@@ -1,6 +1,5 @@
 package io.github.aedev.flow.ui.components.videoplayer.controls
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,8 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -46,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,9 +57,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.ui.screens.playon.PlayOnButton
 import io.github.aedev.flow.ui.theme.PlayerScrim
-import io.github.aedev.flow.ui.theme.PlayerScrimAffordance
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
-import io.github.aedev.flow.ui.theme.PlayerScrimContentDisabled
 import io.github.aedev.flow.ui.theme.PlayerScrimContentSecondary
 
 /**
@@ -102,6 +99,12 @@ internal fun VideoPlayerTopBar(
     actions: PlayerControlActions,
     modifier: Modifier = Modifier,
 ) {
+    val showsTitle = isFullscreen && !isPortraitFullscreen && !videoTitle.isNullOrBlank()
+    // Beside a two-line title the buttons line up with its first line, not the middle of the block.
+    val rowAlignment = if (showsTitle) Alignment.Top else Alignment.CenterVertically
+    val titleLineHeightSp = MaterialTheme.typography.titleMedium.lineHeight
+    val titleLineHeight = with(LocalDensity.current) { titleLineHeightSp.toDp() }
+    val titleTopInset = ((actionButtonSize - titleLineHeight) / 2 - TitleRippleVerticalInset).coerceAtLeast(0.dp)
     Column(
         modifier =
             modifier
@@ -116,12 +119,12 @@ internal fun VideoPlayerTopBar(
                     .heightIn(min = rowMinHeight)
                     .insetPadding(horizontalPadding)
                     .padding(vertical = verticalPadding),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = rowAlignment,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = rowAlignment,
                 horizontalArrangement = Arrangement.spacedBy(actionSpacing),
             ) {
                 PlayerPillIconButton(
@@ -133,17 +136,21 @@ internal fun VideoPlayerTopBar(
                     containerColor = Color.Transparent,
                 )
 
-                if (isFullscreen && !isPortraitFullscreen && !videoTitle.isNullOrBlank()) {
+                if (showsTitle) {
                     Column(
                         modifier =
                             Modifier
                                 .weight(1f)
+                                .padding(top = titleTopInset)
+                                // The ripple's padding sits inside the clip, so its rounded corners
+                                // never shave a glyph; the offset keeps the text where it was.
+                                .offset(x = -TitleRippleHorizontalInset)
                                 .clip(MaterialTheme.shapes.small)
                                 .clickable(onClick = actions.onDescriptionClick)
-                                .padding(end = 8.dp),
+                                .padding(horizontal = TitleRippleHorizontalInset, vertical = TitleRippleVerticalInset),
                     ) {
                         Text(
-                            text = videoTitle,
+                            text = videoTitle.orEmpty(),
                             color = PlayerScrimContent,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -229,6 +236,7 @@ internal fun VideoPlayerTopBar(
                                 ImageVector.vectorResource(R.drawable.ic_block)
                             },
                         contentDescription = stringResource(R.string.player_settings_sponsorblock_video),
+                        showCheckedContainer = false,
                     )
                 }
 
@@ -333,83 +341,8 @@ internal fun VideoPlayerTopBar(
  */
 private val TitleInsetCorrection = 4.dp
 
-/**
- * A top-bar action that is on or off.
- *
- * Over arbitrary video a tint shift is close to invisible against a bright frame, so checked state
- * takes a container and the Expressive checked shape instead of a colour alone.
- */
-@Composable
-private fun TopBarToggleIconButton(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    buttonSize: Dp,
-    iconSize: Dp,
-    icon: ImageVector,
-    contentDescription: String,
-    enabled: Boolean = true,
-    onLongClick: (() -> Unit)? = null,
-) {
-    val haptics = LocalHapticFeedback.current
-    val toggle: (Boolean) -> Unit = { next ->
-        haptics.performHapticFeedback(
-            if (next) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
-        )
-        onCheckedChange(next)
-    }
-
-    if (onLongClick != null) {
-        Box(
-            modifier =
-                Modifier
-                    .size(buttonSize)
-                    .clip(CircleShape)
-                    .background(
-                        color = if (checked) PlayerScrimAffordance else Color.Transparent,
-                        shape = CircleShape,
-                    ).combinedClickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = false, radius = buttonSize / 2),
-                        onClick = { toggle(!checked) },
-                        onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onLongClick()
-                        },
-                        onClickLabel = contentDescription,
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (checked) MaterialTheme.colorScheme.primary else PlayerScrimContent,
-                modifier = Modifier.size(iconSize),
-            )
-        }
-        return
-    }
-
-    IconToggleButton(
-        checked = checked,
-        onCheckedChange = toggle,
-        enabled = enabled,
-        shapes = IconButtonDefaults.toggleableShapes(),
-        colors =
-            IconButtonDefaults.iconToggleButtonColors(
-                contentColor = PlayerScrimContent,
-                disabledContentColor = PlayerScrimContentDisabled,
-                checkedContainerColor = PlayerScrimAffordance,
-                checkedContentColor = MaterialTheme.colorScheme.primary,
-            ),
-        modifier = Modifier.size(buttonSize),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(iconSize),
-        )
-    }
-}
+private val TitleRippleHorizontalInset = 4.dp
+private val TitleRippleVerticalInset = 2.dp
 
 @Composable
 private fun TopBarIconButton(
