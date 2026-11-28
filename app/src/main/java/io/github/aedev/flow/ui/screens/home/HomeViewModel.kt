@@ -105,7 +105,9 @@ class HomeViewModel
 
         private val enricher = HomeChannelEnricher(repository, session)
 
-        private val wave2Discovery = HomeWave2Discovery(viewModelScope, session, persistentHomeFeedCache)
+        private val firstRound = HomeFirstRound.forHeap(deviceTier.isSmallHeap)
+
+        private val wave2Discovery = HomeWave2Discovery(viewModelScope, session, persistentHomeFeedCache, firstRound.discoveryRound)
 
         private val lateMerges =
             HomeLateMerges(
@@ -138,7 +140,7 @@ class HomeViewModel
                 enricher = enricher,
                 wave2 = wave2Discovery,
                 lateMerges = lateMerges,
-                firstRound = HomeFirstRound.forHeap(deviceTier.isSmallHeap),
+                firstRound = firstRound,
                 onRefreshFailed = { refreshFailureEvents.trySend(Unit) },
             )
 
