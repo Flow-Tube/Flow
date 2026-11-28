@@ -8,8 +8,8 @@ class AmbientLightModelTest {
     private val width = 4
     private val height = 18
     private val rows = 40
-    private val dark = AmbientGlowTone(0.0070f, 0.0060f, 0.0091f, textLuminance = 0.76f, gain = IMMERSIVE_GAIN_DARK, mix = 0f)
-    private val light = AmbientGlowTone(0.991f, 0.930f, 1f, textLuminance = 0.011f, gain = IMMERSIVE_MIX_LIGHT, mix = IMMERSIVE_MIX_LIGHT)
+    private val dark = AmbientGlowTone(0.0070f, 0.0060f, 0.0091f, textLuminance = 0.76f, gain = IMMERSIVE_GAIN_DARK, tint = 0f)
+    private val light = AmbientGlowTone(0.991f, 0.930f, 1f, textLuminance = 0.011f, gain = 0f, tint = IMMERSIVE_TINT_LIGHT)
 
     /** Column x is lit only in red, and only in its bottom half: a picture with distinct shapes. */
     private fun shapedGrid() =

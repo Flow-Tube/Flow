@@ -2,12 +2,14 @@ package io.github.aedev.flow.ui.components.videoplayer.ambient
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 class AmbientGlowToneTest {
     // M3 baseline dark background / onBackground and light background / onBackground, in linear light.
-    private val dark = AmbientGlowTone(0.0070f, 0.0060f, 0.0091f, textLuminance = 0.76f, gain = GLOW_GAIN_DARK, mix = 0f)
-    private val light = AmbientGlowTone(0.991f, 0.930f, 1f, textLuminance = 0.011f, gain = GLOW_MIX_LIGHT, mix = GLOW_MIX_LIGHT)
+    private val dark = AmbientGlowTone(0.0070f, 0.0060f, 0.0091f, textLuminance = 0.76f, gain = GLOW_GAIN_DARK, tint = 0f)
+    private val light = AmbientGlowTone(0.991f, 0.930f, 1f, textLuminance = 0.011f, gain = 0f, tint = GLOW_TINT_LIGHT)
     private val strip = AmbientGlowTone(0f, 0f, 0f, STATUS_ICON_LUMINANCE, GLOW_GAIN_DARK, 0f)
 
     private fun AmbientGlowTone.of(
@@ -18,6 +20,21 @@ class AmbientGlowToneTest {
     ) = FloatArray(3).also { apply(r, g, b, it, 0, weight) }
 
     private fun FloatArray.luminance(at: Int = 0) = relativeLuminance(this[at], this[at + 1], this[at + 2])
+
+    private fun linear(channel: Int): Float {
+        val c = channel / 255f
+        return if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+    }
+
+    private fun encode(linear: Float): Int {
+        val c = if (linear <= 0.0031308f) linear * 12.92f else 1.055f * linear.pow(1f / 2.4f) - 0.055f
+        return (c.coerceIn(0f, 1f) * 255f).roundToInt()
+    }
+
+    private fun AmbientGlowTone.swatch(rgb: Int): Int {
+        val out = of(linear(rgb shr 16 and 0xFF), linear(rgb shr 8 and 0xFF), linear(rgb and 0xFF))
+        return (encode(out[0]) shl 16) or (encode(out[1]) shl 8) or encode(out[2])
+    }
 
     @Test
     fun `dark tone adds a dim share of the light over the background`() {
@@ -37,20 +54,42 @@ class AmbientGlowToneTest {
     }
 
     @Test
-    fun `light tone is a pastel of the frame over the background`() {
-        val out = light.of(1f, 0f, 0f)
+    fun `light tone leans the background to the frame's hue`() {
+        val out = light.of(0.8f, 0.1f, 0.1f)
 
-        assertThat(out[0]).isGreaterThan(out[1])
-        assertThat(out[1]).isWithin(1e-5f).of(0.930f * (1f - GLOW_MIX_LIGHT))
-        assertThat(out.luminance()).isGreaterThan(0.5f)
+        assertThat(out[0]).isWithin(1e-5f).of(0.991f)
+        assertThat(out[1]).isWithin(1e-5f).of(0.930f * (1f + (0.1f / 0.8f - 1f) * GLOW_TINT_LIGHT))
+        assertThat(out[1]).isWithin(1e-5f).of(out[2] * 0.930f)
     }
 
     @Test
-    fun `light tone holds dark text readable over a black frame`() {
-        val strongMix = light.copy(gain = 0.9f, mix = 0.9f)
-        val out = strongMix.of(0f, 0f, 0f)
+    fun `light tone keeps the background in a dark scene`() {
+        val black = light.of(0f, 0f, 0f)
+        val night = light.of(0.01f, 0.013f, 0.026f)
+
+        assertThat(black.toList()).containsExactly(0.991f, 0.930f, 1f).inOrder()
+        for (c in 0 until 3) assertThat(night[c]).isWithin(0.02f).of(black[c])
+        assertThat(contrastRatio(0.011f, night.luminance())).isWithin(0.1f).of(contrastRatio(0.011f, black.luminance()))
+    }
+
+    @Test
+    fun `light tone on white matches the reference swatches`() {
+        val white = AmbientGlowTone(1f, 1f, 1f, textLuminance = linear(0x0F).let { relativeLuminance(it, it, it) }, gain = 0f, tint = 0.42f)
+
+        assertThat(white.swatch(0xC82828)).isEqualTo(0xFFCBCB)
+        assertThat(white.swatch(0x3C82DC)).isEqualTo(0xCCDBFF)
+        val night = white.swatch(0x191E2D)
+        for (shift in intArrayOf(16, 8, 0)) assertThat(night shr shift and 0xFF).isAtLeast(0xFD)
+    }
+
+    @Test
+    fun `light tone holds dark text readable over a saturated frame`() {
+        val strong = light.copy(tint = 1f)
+        val out = strong.of(0f, 0f, 1f)
 
         assertThat(contrastRatio(0.011f, out.luminance())).isAtLeast(MIN_TEXT_CONTRAST)
+        assertThat(contrastRatio(0.011f, out.luminance())).isLessThan(4.7f)
+        assertThat(out[2]).isGreaterThan(out[0])
     }
 
     @Test

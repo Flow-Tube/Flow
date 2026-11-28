@@ -52,7 +52,7 @@ fun AmbientImmersiveLayer(
         remember(colors.background, colors.onBackground, nearFraction) {
             AmbientPageStyle.Immersive(
                 strip = AmbientGlowTone.forStatusBar(PlayerGround),
-                page = AmbientGlowTone.forSurface(colors.background, colors.onBackground, IMMERSIVE_GAIN_DARK, IMMERSIVE_MIX_LIGHT),
+                page = AmbientGlowTone.forSurface(colors.background, colors.onBackground, IMMERSIVE_GAIN_DARK, IMMERSIVE_TINT_LIGHT),
                 nearFraction = nearFraction,
             )
         }
