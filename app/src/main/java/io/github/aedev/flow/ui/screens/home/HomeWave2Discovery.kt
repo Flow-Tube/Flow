@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -19,6 +20,7 @@ internal class HomeWave2Discovery(
     private val scope: CoroutineScope,
     private val session: HomeFeedSession,
     private val persistentHomeFeedCache: HomeFeedCacheRepository,
+    private val roundSize: Int,
 ) {
     private val uiState = session.uiState
     private var job: Job? = null
@@ -46,24 +48,7 @@ internal class HomeWave2Discovery(
             job =
                 scope.launch(PerformanceDispatcher.networkIO) wave2@{
                     try {
-                        val wave2Raw =
-                            wave2Queries
-                                .map { q ->
-                                    async {
-                                        q to (
-                                            withTimeoutOrNull(6_000L) {
-                                                try {
-                                                    session.searchPages.firstPage(q)
-                                                } catch (cancellation: CancellationException) {
-                                                    throw cancellation
-                                                } catch (error: Exception) {
-                                                    Log.d(HOME_LOG_TAG, "Wave 2 query failed for $q: ${error.message}")
-                                                    emptyList()
-                                                }
-                                            } ?: emptyList()
-                                        )
-                                    }
-                                }.awaitAll()
+                        val wave2Raw = askInRounds(wave2Queries, roundSize, session.searchPages::firstPage)
 
                         reportQueryNovelty(wave2Raw)
 
@@ -126,6 +111,39 @@ internal class HomeWave2Discovery(
         }
     }
 }
+
+private const val WAVE2_QUERY_TIMEOUT_MS = 6_000L
+
+/**
+ * Asks each of [queries] once, [roundSize] at a time so a round's pages are parsed and dropped before
+ * the next is fetched. Each query has [WAVE2_QUERY_TIMEOUT_MS]; one that fails or runs out yields nothing.
+ */
+internal suspend fun askInRounds(
+    queries: List<String>,
+    roundSize: Int,
+    ask: suspend (String) -> List<Video>,
+): List<Pair<String, List<Video>>> =
+    coroutineScope {
+        queries.chunked(roundSize.coerceAtLeast(1)).flatMap { round ->
+            round
+                .map { q ->
+                    async {
+                        q to (
+                            withTimeoutOrNull(WAVE2_QUERY_TIMEOUT_MS) {
+                                try {
+                                    ask(q)
+                                } catch (cancellation: CancellationException) {
+                                    throw cancellation
+                                } catch (error: Exception) {
+                                    Log.d(HOME_LOG_TAG, "Wave 2 query failed for $q: ${error.message}")
+                                    emptyList()
+                                }
+                            } ?: emptyList()
+                        )
+                    }
+                }.awaitAll()
+        }
+    }
 
 /**
  * Reports per-query result novelty to the engine: a query whose results
