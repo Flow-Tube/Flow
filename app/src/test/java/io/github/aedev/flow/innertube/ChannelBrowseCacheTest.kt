@@ -35,7 +35,7 @@ class ChannelBrowseCacheTest {
         maxAgeSeconds: Int? = 300,
     ): Int =
         cache
-            .read(key, body(maxAgeSeconds))
+            .read(key, body(maxAgeSeconds)) { it }
             .jsonObject["request"]!!
             .jsonPrimitive.content
             .toInt()

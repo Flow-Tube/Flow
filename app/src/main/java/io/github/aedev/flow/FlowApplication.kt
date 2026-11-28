@@ -25,6 +25,7 @@ import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
+import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.network.VpnStateMonitor
@@ -33,6 +34,7 @@ import io.github.aedev.flow.notification.BackgroundCheckScheduler
 import io.github.aedev.flow.notification.BreakReminderTimer
 import io.github.aedev.flow.notification.DailyLimitGuard
 import io.github.aedev.flow.notification.NotificationHelper
+import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.platform.memory.HeapSampler
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackShutdown
@@ -42,6 +44,7 @@ import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
 import io.github.aedev.flow.sync2.service.LinkedSync
 import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
+import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.FlowCrashHandler
 import io.github.aedev.flow.utils.PerformanceDispatcher
@@ -123,6 +126,9 @@ class FlowApplication :
     lateinit var heapSampler: HeapSampler
 
     @Inject
+    lateinit var deviceTier: DeviceTier
+
+    @Inject
     lateinit var youTubeRepository: dagger.Lazy<YouTubeRepository>
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
@@ -161,7 +167,9 @@ class FlowApplication :
 
         // Install crash handler for real-time monitoring
         FlowCrashHandler.install(this)
+        registerActivityLifecycleCallbacks(ActivityCreationBreadcrumbs())
         heapSampler.install()
+        YouTube.limitResponsesInFlight(InnerTubeBodyGate.permitsFor(deviceTier.isSmallHeap))
 
         try {
             io.github.aedev.flow.utils.cipher.CipherDeobfuscator
