@@ -8,6 +8,7 @@ class TvTouchSettingsTest {
         listOf(
             PlaybackGesturesIndex.doubleTapSeek,
             PlaybackGesturesIndex.seekZoneWidth,
+            PlaybackGesturesIndex.seekIndicator,
             PlaybackGesturesIndex.brightnessGesture,
             PlaybackGesturesIndex.rememberBrightness,
             PlaybackGesturesIndex.volumeGesture,

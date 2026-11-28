@@ -1862,6 +1862,10 @@
     <string name="player_settings_double_tap_seek_dialog_body">How far a double tap on either side jumps.</string>
     <string name="player_settings_double_tap_seek_off">Off</string>
     <string name="player_settings_seek_zone_width">Seek Zone Width</string>
+    <string name="player_settings_seek_indicator">Seek indicator</string>
+    <string name="player_settings_seek_indicator_summary">How double-tap seeking shows on the video</string>
+    <string name="player_settings_seek_indicator_dome">Classic</string>
+    <string name="player_settings_seek_indicator_pill">Pill</string>
     <string name="player_settings_seek_zone_width_dialog_body">How much of each side a double tap seeks on.</string>
     <string name="player_settings_seek_zone_normal">Normal</string>
     <string name="player_settings_seek_zone_normal_desc">Thirds on every width.</string>

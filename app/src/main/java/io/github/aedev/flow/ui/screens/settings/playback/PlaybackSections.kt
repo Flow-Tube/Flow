@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.service.SessionLyricDelay
 import io.github.aedev.flow.ui.components.equalizer.equalizerSummary
@@ -17,6 +18,7 @@ import io.github.aedev.flow.ui.components.settings.SettingsListScope
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.settings.SettingsToggleGroupRow
 import io.github.aedev.flow.ui.components.settings.choice
+import io.github.aedev.flow.ui.components.settings.isNew
 import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.slider
 import io.github.aedev.flow.ui.components.settings.switch
@@ -108,6 +110,22 @@ internal fun SettingsListScope.playbackSections(
             choice(PlaybackGesturesIndex.seekZoneWidth, onClick = { openDialog(PlaybackDialog.SEEK_ZONE_WIDTH) }) {
                 val zone by viewModel.seekZone.collectAsStateWithLifecycle()
                 stringResource(zone.labelRes())
+            }
+            entryRow(PlaybackGesturesIndex.seekIndicator) { shape ->
+                val selected by viewModel.seekIndicatorStyle.collectAsStateWithLifecycle()
+                SettingsToggleGroupRow(
+                    title = stringResource(PlaybackGesturesIndex.seekIndicator.title),
+                    summary = stringResource(R.string.player_settings_seek_indicator_summary),
+                    options =
+                        listOf(
+                            FlowToggleOption(SeekIndicatorStyle.DOME, stringResource(R.string.player_settings_seek_indicator_dome)),
+                            FlowToggleOption(SeekIndicatorStyle.PILL, stringResource(R.string.player_settings_seek_indicator_pill)),
+                        ),
+                    selected = selected,
+                    onSelected = viewModel::setSeekIndicatorStyle,
+                    shape = shape,
+                    titleBadge = PlaybackGesturesIndex.seekIndicator.isNew(),
+                )
             }
         }
         switch(
