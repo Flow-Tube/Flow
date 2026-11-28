@@ -76,6 +76,7 @@ class PlaybackLoadResolverTest {
         every { playerPreferences.preferredAudioLanguage } returns flowOf("original")
         every { playerPreferences.preferredSubtitleLanguage } returns flowOf(CaptionTrackResolver.NO_PREFERRED_LANGUAGE)
         every { playerPreferences.videoCodecPriority } returns flowOf("auto")
+        every { playerPreferences.limitFrameRate30 } returns flowOf(false)
         every { playerPreferences.autoplayEnabled } returns flowOf(true)
         every { viewHistory.getPlaybackPosition(any()) } returns flowOf(0L)
 

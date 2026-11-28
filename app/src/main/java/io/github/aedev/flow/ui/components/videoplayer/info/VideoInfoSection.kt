@@ -85,6 +85,7 @@ internal fun VideoInfoSection(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     isDeviceFile: Boolean = false,
+    actions: List<WatchAction> = WatchActionOrder.DEFAULT,
     modifier: Modifier = Modifier,
 ) {
     var showCollaborators by remember { mutableStateOf(false) }
@@ -283,28 +284,34 @@ internal fun VideoInfoSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
         // ============ ACTION ROW ============
-        VideoActionRow(
-            likeState = likeState,
-            likeCount = likeCount,
-            dislikeCount = dislikeCount,
-            onLikeClick = onLikeClick,
-            onDislikeClick = onDislikeClick,
-            onShareClick = onShareClick,
-            onDownloadClick = onDownloadClick,
-            onSaveClick = onSaveClick,
-            onBackgroundPlayClick = onBackgroundPlayClick,
-            onCopyLinkClick = onCopyLinkClick,
-            onCopyLinkAtTimeClick = onCopyLinkAtTimeClick,
-            isSaved = isSaved,
-            isDownloaded = isDownloaded,
-            onNoteClick = onNoteClick,
-            hasNote = hasNote,
-            isDeviceFile = isDeviceFile,
-            contentPadding = PaddingValues(horizontal = InfoPadding),
-        )
+        val notesAvailable = onNoteClick != null
+        val rowActions =
+            remember(actions, notesAvailable, isDeviceFile) {
+                WatchActionOrder.forVideo(actions, notesAvailable = notesAvailable, isDeviceFile = isDeviceFile)
+            }
+        if (rowActions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            VideoActionRow(
+                actions = rowActions,
+                likeState = likeState,
+                likeCount = likeCount,
+                dislikeCount = dislikeCount,
+                onLikeClick = onLikeClick,
+                onDislikeClick = onDislikeClick,
+                onShareClick = onShareClick,
+                onDownloadClick = onDownloadClick,
+                onSaveClick = onSaveClick,
+                onBackgroundPlayClick = onBackgroundPlayClick,
+                onCopyLinkClick = onCopyLinkClick,
+                onCopyLinkAtTimeClick = onCopyLinkAtTimeClick,
+                isSaved = isSaved,
+                isDownloaded = isDownloaded,
+                onNoteClick = onNoteClick,
+                hasNote = hasNote,
+                contentPadding = PaddingValues(horizontal = InfoPadding),
+            )
+        }
     }
 
     if (showCollaborators) {

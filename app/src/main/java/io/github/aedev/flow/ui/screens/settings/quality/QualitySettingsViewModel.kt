@@ -27,6 +27,7 @@ class QualitySettingsViewModel
         val videoMobile = preferences.defaultQualityCellular.asState(VideoQuality.AUTO)
         val rememberVideo = preferences.rememberVideoQuality.asState(false)
         val lowerWhenSmall = preferences.lowerQualityWhenSmall.asState(true)
+        val limitFrameRate = preferences.limitFrameRate30.asState(false)
         val shortsWifi = preferences.shortsQualityWifi.asState(VideoQuality.Q_720P)
         val shortsMobile = preferences.shortsQualityCellular.asState(VideoQuality.Q_480P)
         val music = preferences.musicAudioQuality.asState(MusicAudioQuality.AUTO)
@@ -46,6 +47,8 @@ class QualitySettingsViewModel
         fun setRememberVideo(enabled: Boolean) = write { preferences.setRememberVideoQuality(enabled) }
 
         fun setLowerWhenSmall(enabled: Boolean) = write { preferences.setLowerQualityWhenSmall(enabled) }
+
+        fun setLimitFrameRate(enabled: Boolean) = write { preferences.setLimitFrameRate30(enabled) }
 
         fun setShortsWifi(value: VideoQuality) = write { preferences.setShortsQualityWifi(value) }
 

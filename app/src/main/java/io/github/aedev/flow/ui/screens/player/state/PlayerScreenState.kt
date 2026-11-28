@@ -68,6 +68,9 @@ class PlayerScreenState {
     var showSpeedSwipeOverlay by mutableStateOf(false)
     var speedSwipeLevel by mutableFloatStateOf(1.0f)
 
+    /** The speed read-out sits in the middle for a two-finger swipe, which has no thumb side to stay clear of. */
+    var speedSwipeCentred by mutableStateOf(false)
+
     // Seek Animation States
     var showSeekForwardAnimation by mutableStateOf(false)
     var seekAccumulation by mutableIntStateOf(10)

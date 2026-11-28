@@ -128,6 +128,7 @@ internal fun VideoPlayerUiState.applyLiveStreams(
         upcomingReleaseTimeMs = null,
         innerTubeVideoFormats = emptyList(),
         innerTubeAudioFormats = emptyList(),
+        highFrameRateHidden = false,
     )
 
 /** The InnerTube VOD path threw: the related lane it had already gathered survives the error. */

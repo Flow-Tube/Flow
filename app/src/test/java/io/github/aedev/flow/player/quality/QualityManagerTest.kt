@@ -54,6 +54,15 @@ class QualityManagerTest {
     ).also { it.setAvailableStreams(streams) }
 
     @Test
+    fun `with the 30 fps limit the menu and auto offer no 60 fps quality`() {
+        val qm =
+            manager(streams = FrameRateLimit.streams(listOf(h360, h480, h264(720, 3_500_000, fps = 60), vp9(1080, 3_800_000, fps = 60))))
+
+        assertThat(qm.buildQualityOptions().drop(1).map { it.label }).containsExactly("480p H264", "360p H264").inOrder()
+        assertThat(qm.adaptiveLadder(h480).map { it.testHeight }).containsNoneOf(720, 1080)
+    }
+
+    @Test
     fun `available streams drop duplicate URLs and run tallest first`() {
         val qm = manager(streams = listOf(h480, h1080, h360, h480, h720))
 

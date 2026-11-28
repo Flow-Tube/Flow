@@ -68,6 +68,7 @@ internal fun BoxScope.VideoStageOverlays(session: VideoPlayerStageSession) {
         style = prefs.gestureOverlayStyle,
         seekZoneFraction = prefs.doubleTapSeekZone.sideFraction,
         speedSwipeSide = prefs.speedSwipeSide,
+        seekIndicatorStyle = prefs.seekIndicatorStyle,
         storyboard = playerUiState.storyboard,
         speedBoostSpeed =
             PlayerSpeedBoost.boostedPlaybackSpeed(

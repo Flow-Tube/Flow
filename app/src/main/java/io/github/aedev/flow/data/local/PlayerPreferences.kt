@@ -401,6 +401,8 @@ class PlayerPreferences(
 
         // Video title display — max lines in the player info section (0 = no limit)
         val VIDEO_TITLE_MAX_LINES = intPreferencesKey("video_title_max_lines")
+        val WATCH_ACTION_ORDER = stringPreferencesKey("watch_action_order")
+        val HIDDEN_WATCH_ACTIONS = stringSetPreferencesKey("hidden_watch_actions")
 
         // Screen-level view mode toggles
         val SEARCH_IS_GRID_MODE = booleanPreferencesKey("search_is_grid_mode")
@@ -474,6 +476,7 @@ class PlayerPreferences(
         val LINKED_LEFT_OUT = device(stringSetPreferencesKey("linked_left_out"))
         val LINKED_TAKEN_BACK = device(stringSetPreferencesKey("linked_taken_back"))
         val DEFAULT_QUALITY_CELLULAR = device(stringPreferencesKey("default_quality_cellular"))
+        val LIMIT_FRAME_RATE_30 = device(booleanPreferencesKey("limit_frame_rate_30"))
         val REMEMBER_VIDEO_QUALITY = device(booleanPreferencesKey("remember_video_quality"))
         val LOWER_QUALITY_WHEN_SMALL = device(booleanPreferencesKey("lower_quality_when_small"))
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
@@ -556,6 +559,7 @@ class PlayerPreferences(
         val CHAPTER_SKIP_GESTURE_ENABLED = device(booleanPreferencesKey("chapter_skip_gesture_enabled"))
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
         val DOUBLE_TAP_SEEK_ZONE = device(stringPreferencesKey("double_tap_seek_zone"))
+        val SEEK_INDICATOR_STYLE = device(stringPreferencesKey("seek_indicator_style"))
 
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
@@ -618,6 +622,7 @@ class PlayerPreferences(
         val LONG_PRESS_PLAYBACK_SPEED = device(floatPreferencesKey("long_press_playback_speed"))
         val SPEED_SWIPE_SIDE = device(stringPreferencesKey("speed_swipe_side"))
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
+        val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
 
         // Cache size
         val MEDIA_CACHE_SIZE_MB = device(intPreferencesKey("media_cache_size_mb"))
@@ -1988,6 +1993,20 @@ class PlayerPreferences(
         }
     }
 
+    val seekIndicatorStyle: Flow<SeekIndicatorStyle> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.SEEK_INDICATOR_STYLE]
+                    ?.let { stored -> runCatching { SeekIndicatorStyle.valueOf(stored) }.getOrNull() }
+                    ?: SeekIndicatorStyle.DOME
+            }
+
+    suspend fun setSeekIndicatorStyle(style: SeekIndicatorStyle) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SEEK_INDICATOR_STYLE] = style.name
+        }
+    }
+
     val doubleTapSeekZone: Flow<DoubleTapSeekZone> =
         context.devicePreferencesDataStore.data
             .map { preferences ->
@@ -2209,6 +2228,17 @@ class PlayerPreferences(
             .map { preferences ->
                 VideoQuality.fromString(preferences[DeviceKeys.DEFAULT_QUALITY_CELLULAR] ?: VideoQuality.AUTO.label)
             }
+
+    /** Playback keeps to 30 fps streams where a video has them; see FrameRateLimit. */
+    val limitFrameRate30: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.LIMIT_FRAME_RATE_30] ?: false }
+
+    suspend fun setLimitFrameRate30(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.LIMIT_FRAME_RATE_30] = enabled
+        }
+    }
 
     suspend fun setDefaultQualityWifi(quality: VideoQuality) {
         context.devicePreferencesDataStore.edit { preferences ->
@@ -3685,6 +3715,17 @@ class PlayerPreferences(
         }
     }
 
+    /** A two-finger vertical swipe in fullscreen changes the speed, leaving both screen halves to brightness and volume. */
+    val twoFingerSpeedSwipe: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.TWO_FINGER_SPEED_SWIPE] ?: false }
+
+    suspend fun setTwoFingerSpeedSwipe(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.TWO_FINGER_SPEED_SWIPE] = enabled
+        }
+    }
+
     // Subscriptions feed view mode
     val subsFullWidthView: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -4488,6 +4529,38 @@ class PlayerPreferences(
     suspend fun setVideoTitleMaxLines(lines: Int) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.VIDEO_TITLE_MAX_LINES] = lines
+        }
+    }
+
+    /** The buttons under a video in the user's order, as comma-joined names; empty keeps the default order. */
+    val watchActionOrder: Flow<String> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.WATCH_ACTION_ORDER] ?: "" }
+
+    val hiddenWatchActions: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HIDDEN_WATCH_ACTIONS] ?: emptySet() }
+
+    suspend fun setWatchActionOrder(order: String) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.WATCH_ACTION_ORDER] = order
+        }
+    }
+
+    suspend fun setWatchActionHidden(
+        name: String,
+        hidden: Boolean,
+    ) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.HIDDEN_WATCH_ACTIONS].orEmpty()
+            preferences[Keys.HIDDEN_WATCH_ACTIONS] = if (hidden) current + name else current - name
+        }
+    }
+
+    suspend fun resetWatchActions() {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences.remove(Keys.WATCH_ACTION_ORDER)
+            preferences.remove(Keys.HIDDEN_WATCH_ACTIONS)
         }
     }
 
@@ -5968,6 +6041,12 @@ enum class SpeedSwipeSide {
     OFF,
     LEFT,
     RIGHT,
+}
+
+/** How a double-tap seek shows on the video: the tinted side zone, or a compact pill (#2254). */
+enum class SeekIndicatorStyle {
+    DOME,
+    PILL,
 }
 
 /** How much one step of a speed swipe changes the speed by. */

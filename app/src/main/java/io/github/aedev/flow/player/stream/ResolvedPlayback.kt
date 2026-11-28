@@ -63,6 +63,8 @@ sealed interface ResolvedPlayback {
         val preferredCodecKey: String,
         val preferredSubtitleLanguage: String,
         val resumePositionOverrideMs: Long?,
+        /** The 30 fps limit left some of this video's qualities out. */
+        val highFrameRateHidden: Boolean = false,
     ) : ResolvedPlayback
 
     /** The video has not premiered yet, so the screen shows a countdown rather than an error. */
