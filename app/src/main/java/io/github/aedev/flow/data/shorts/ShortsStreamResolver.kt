@@ -12,6 +12,7 @@ import io.github.aedev.flow.AppMemoryTrim
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.audio.LoudnessGain
+import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.shorts.ShortsStartupTrace
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InFlightRequestCoalescer
@@ -122,14 +123,17 @@ class ShortsStreamResolver internal constructor(
         ShortsStartupTrace.onRequested(videoId)
         val codecKey = playerPreferences.videoCodecPriority.first()
         val stableVolume = playerPreferences.videoStableVolume.first()
-        val key = "$videoId|$targetHeight|$preferredAudioLanguage|$codecKey|$stableVolume"
+        val limitFrameRate = playerPreferences.limitFrameRate30.first()
+        val key = "$videoId|$targetHeight|$preferredAudioLanguage|$codecKey|$stableVolume|$limitFrameRate"
         cached(streams, key)?.let {
             ShortsStartupTrace.onStreamsResolved(videoId, cached = true, strategy = "cache")
             return it
         }
         return streamCoalescer.run(key) {
             val result = extraction(videoId) ?: return@run null
-            val resolved = result.toPlaybackStreams(targetHeight, preferredAudioLanguage, codecKey, stableVolume) ?: return@run null
+            val resolved =
+                result.toPlaybackStreams(targetHeight, preferredAudioLanguage, codecKey, stableVolume, limitFrameRate)
+                    ?: return@run null
             synchronized(streams) { streams[key] = Expiring(resolved, expiryOf(result)) }
             ShortsStartupTrace.onStreamsResolved(videoId, cached = false, strategy = result.usedClient.clientName)
             resolved
@@ -141,6 +145,7 @@ class ShortsStreamResolver internal constructor(
         val durationMs = result.durationMs()
         return result
             .playableVideoFormats()
+            .frameRateLimited(playerPreferences.limitFrameRate30.first())
             .groupBy { "${shortsQualityClass(it)}_${VideoCodecUtils.codecKeyFromMimeType(it.mimeType)}" }
             .mapNotNull { (_, group) ->
                 val best = group.maxByOrNull { it.averageBitrate ?: it.bitrate } ?: return@mapNotNull null
@@ -209,6 +214,9 @@ class ShortsStreamResolver internal constructor(
         }
     }
 
+    private fun List<PlayerResponse.StreamingData.Format>.frameRateLimited(enabled: Boolean) =
+        if (enabled) FrameRateLimit.formats(this) else this
+
     private fun <T> cached(
         cache: MutableMap<String, Expiring<T>>,
         key: String,
@@ -234,8 +242,9 @@ class ShortsStreamResolver internal constructor(
         preferredAudioLanguage: String,
         codecKey: String,
         stableVolume: Boolean,
+        limitFrameRate: Boolean,
     ): ShortPlaybackStreams? {
-        val videoFormats = playableVideoFormats()
+        val videoFormats = playableVideoFormats().frameRateLimited(limitFrameRate)
         val video = selectShortVideoFormat(videoFormats, targetHeight, codecKey) ?: return null
         val videoUrl = video.url ?: return null
         val audio = selectShortAudioFormat(playableAudioFormats(), preferredAudioLanguage, stableVolume)

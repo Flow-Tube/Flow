@@ -163,6 +163,7 @@ internal class VideoPlayerViewModelHarness(
         every { playerPreferences.preferredAudioLanguage } returns flowOf("original")
         every { playerPreferences.preferredSubtitleLanguage } returns flowOf(CaptionTrackResolver.NO_PREFERRED_LANGUAGE)
         every { playerPreferences.videoCodecPriority } returns flowOf("auto")
+        every { playerPreferences.limitFrameRate30 } returns flowOf(false)
         every { playerPreferences.rememberPlaybackSpeed } returns flowOf(false)
         every { playerPreferences.playbackSpeed } returns flowOf(1f)
         every { playerPreferences.musicAtNormalSpeed } returns flowOf(false)

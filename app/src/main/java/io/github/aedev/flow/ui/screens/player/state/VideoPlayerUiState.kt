@@ -68,6 +68,8 @@ data class VideoPlayerUiState(
     val offlineSponsorBlockSegments: List<SponsorBlockSegment>? = null,
     val innerTubeVideoFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
     val innerTubeAudioFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
+    /** The 30 fps limit left some of this video's qualities out, which the quality menu says. */
+    val highFrameRateHidden: Boolean = false,
     val isLive: Boolean = false,
     val isLiveChatAvailable: Boolean = false,
     val liveChatMessages: List<LiveChatMessage> = emptyList(),

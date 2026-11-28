@@ -66,6 +66,7 @@ class ShortsStreamResolverTest {
                 mockk<PlayerPreferences> {
                     every { videoCodecPriority } returns flowOf("vp9")
                     every { videoStableVolume } returns flowOf(false)
+                    every { limitFrameRate30 } returns flowOf(false)
                 },
             extract = {
                 extractions.incrementAndGet()
