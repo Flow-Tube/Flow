@@ -5359,4 +5359,14 @@
     <string name="scrobbling_webhook_url">URL</string>
     <string name="scrobbling_webhook_url_note">Bir http:// yaxud https:// ünvanı</string>
     <string name="search_age_check_music_results">YouTube bu axtarış üçün daxil olmağını istəyir. YouTube Music-dən nəticələr göstərilir.</string>
+    <string name="content_settings_channel_videos_tab_title">Videolarda kanalları aç</string>
+    <string name="content_settings_channel_videos_tab_subtitle">Əsas səhifə əvəzinə, Videolarda başlat</string>
+    <string name="content_settings_subs_search_global_title">Bütün YouTube-u axtar</string>
+    <string name="content_settings_subs_search_global_subtitle">Axtarış düyməsi tətbiq axtarışını açır</string>
+    <string name="settings_nav_hide_top_search_title">Axtarış düyməsini yuxarı zolaqlarda gizlət</string>
+    <string name="settings_nav_hide_top_search_summary">Axtarış səhifəsi onu əvəzləyir</string>
+    <string name="player_settings_stable_volume">Stabil səs səviyyəsi</string>
+    <string name="player_settings_stable_volume_summary">Gurultulu və sakit hissələri bərabərləşdir</string>
+    <string name="player_settings_stable_volume_unavailable">Bu video üçün əlçatan deyil</string>
+    <string name="settings_section_channels">Kanallar</string>
 </resources>
