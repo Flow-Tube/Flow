@@ -12,5 +12,6 @@ internal object PlayerBuffers {
 
     fun track(allocator: DefaultAllocator): DefaultAllocator = allocator.also { synchronized(allocators) { allocators.add(it) } }
 
-    fun heldBytes(): Long = synchronized(allocators) { allocators.sumOf { it.totalBytesAllocated.toLong() } }
+    /** Every block the allocators hold: the ones in use and the free ones each keeps pooled for reuse. */
+    fun heldBytes(): Long = synchronized(allocators) { allocators.sumOf { it.totalBytesAllocated.toLong() + it.unusedBytesAllocated } }
 }

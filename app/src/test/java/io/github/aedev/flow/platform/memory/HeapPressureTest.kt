@@ -28,4 +28,19 @@ class HeapPressureTest {
 
         assertThat(text).isEqualTo("heap 100/128 MB, home 107, watch 3")
     }
+
+    @Test
+    fun `every holding fits in one breadcrumb`() {
+        val holdings = sortedMapOf("home" to 1_250, "watch" to 3, "bufferMb" to 128, "musicLists" to 1_999, "innertube" to 4)
+
+        val text = HeapPressure.describe(125 * mb, 128 * mb, holdings)
+
+        assertThat(text).endsWith("innertube 4, musicLists 1999, watch 3")
+        assertThat(text.length).isAtMost(BREADCRUMB_DETAIL_LIMIT)
+    }
+
+    private companion object {
+        // FlowCrashHandler.recordPhase keeps this much of a breadcrumb's detail.
+        const val BREADCRUMB_DETAIL_LIMIT = 240
+    }
 }
