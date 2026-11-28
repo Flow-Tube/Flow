@@ -31,6 +31,8 @@ import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.ResetYouTubeSession
 import io.github.aedev.flow.player.stream.UpcomingPoll
 import io.github.aedev.flow.player.stream.UpcomingPremiereProbe
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.player.state.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
@@ -206,6 +208,10 @@ class VideoPlayerViewModel
 
         val videoTitleMaxLines: StateFlow<Int> =
             playerPreferences.videoTitleMaxLines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
+
+        internal val watchActions: StateFlow<List<WatchAction>> =
+            combine(playerPreferences.watchActionOrder, playerPreferences.hiddenWatchActions, WatchActionOrder::resolve)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WatchActionOrder.DEFAULT)
 
         fun isVideoSavedToAnyPlaylist(videoId: String): Flow<Boolean> = playlistRepository.isVideoSavedToAnyPlaylistFlow(videoId)
 

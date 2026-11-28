@@ -168,7 +168,7 @@ internal fun SettingsListScope.playbackSections(
         }
         switch(PlaybackIndex.autoCaptions, viewModel.autoCaptions, viewModel::setAutoCaptions)
     }
-    watchPageSection(viewModel, state)
+    watchPageSection(viewModel, state, openDialog)
     shortsPlayerSection(viewModel, state, openDialog)
     group(key = "playback.music", header = R.string.settings_section_music) {
         switch(PlaybackIndex.endlessRadio, viewModel.endlessRadio, viewModel::setEndlessRadio)
@@ -228,6 +228,7 @@ internal fun SettingsListScope.playbackSections(
 private fun SettingsListScope.watchPageSection(
     viewModel: PlaybackSettingsViewModel,
     state: PlaybackStructure,
+    openDialog: (PlaybackDialog) -> Unit,
 ) = group(key = "playback.watch_page", header = R.string.settings_section_watch_page) {
     switch(PlaybackIndex.relatedVideos, viewModel.relatedVideos, viewModel::setRelatedVideos)
     switch(PlaybackIndex.relatedCollections, viewModel.relatedCollections, viewModel::setRelatedCollections)
@@ -262,6 +263,11 @@ private fun SettingsListScope.watchPageSection(
             onSelected = viewModel::setTitleLines,
             shape = shape,
         )
+    }
+    choice(PlaybackIndex.watchActions, onClick = { openDialog(PlaybackDialog.WATCH_ACTIONS) }) {
+        val actions by viewModel.watchActions.collectAsStateWithLifecycle()
+        val names = actions.filter { it.visible }.map { stringResource(it.action.label) }
+        names.joinToString().ifEmpty { stringResource(R.string.settings_watch_actions_all_hidden) }
     }
     switch(PlaybackIndex.comments, viewModel.comments, viewModel::setComments)
     switch(PlaybackIndex.commentsPreview, viewModel.commentsPreview, viewModel::setCommentsPreview, enabled = state.comments)

@@ -401,6 +401,8 @@ class PlayerPreferences(
 
         // Video title display — max lines in the player info section (0 = no limit)
         val VIDEO_TITLE_MAX_LINES = intPreferencesKey("video_title_max_lines")
+        val WATCH_ACTION_ORDER = stringPreferencesKey("watch_action_order")
+        val HIDDEN_WATCH_ACTIONS = stringSetPreferencesKey("hidden_watch_actions")
 
         // Screen-level view mode toggles
         val SEARCH_IS_GRID_MODE = booleanPreferencesKey("search_is_grid_mode")
@@ -4488,6 +4490,38 @@ class PlayerPreferences(
     suspend fun setVideoTitleMaxLines(lines: Int) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.VIDEO_TITLE_MAX_LINES] = lines
+        }
+    }
+
+    /** The buttons under a video in the user's order, as comma-joined names; empty keeps the default order. */
+    val watchActionOrder: Flow<String> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.WATCH_ACTION_ORDER] ?: "" }
+
+    val hiddenWatchActions: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HIDDEN_WATCH_ACTIONS] ?: emptySet() }
+
+    suspend fun setWatchActionOrder(order: String) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.WATCH_ACTION_ORDER] = order
+        }
+    }
+
+    suspend fun setWatchActionHidden(
+        name: String,
+        hidden: Boolean,
+    ) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.HIDDEN_WATCH_ACTIONS].orEmpty()
+            preferences[Keys.HIDDEN_WATCH_ACTIONS] = if (hidden) current + name else current - name
+        }
+    }
+
+    suspend fun resetWatchActions() {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences.remove(Keys.WATCH_ACTION_ORDER)
+            preferences.remove(Keys.HIDDEN_WATCH_ACTIONS)
         }
     }
 

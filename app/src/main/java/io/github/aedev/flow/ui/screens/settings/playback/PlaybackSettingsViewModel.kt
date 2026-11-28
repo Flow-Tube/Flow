@@ -18,6 +18,8 @@ import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.service.HeadphoneResume
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -27,6 +29,12 @@ import javax.inject.Inject
 data class LyricsProviderState(
     val name: String,
     val enabled: Boolean,
+)
+
+/** A button under a video as the action buttons sheet lists it: in the user's order, with its switch. */
+internal data class WatchActionState(
+    val action: WatchAction,
+    val visible: Boolean,
 )
 
 /** Player & playback and its Buffer sub-page. */
@@ -100,6 +108,10 @@ class PlaybackSettingsViewModel
         val relatedCollections = preferences.showRelatedCollections.asState(true)
         val relatedCardStyle = preferences.playerRelatedCardStyle.asState(PlayerRelatedCardStyle.FULL_WIDTH)
         val titleLines = preferences.videoTitleMaxLines.asState(1)
+        internal val watchActions =
+            combine(preferences.watchActionOrder, preferences.hiddenWatchActions) { order, hidden ->
+                WatchActionOrder.ordered(order).map { WatchActionState(it, it.name !in hidden) }
+            }.asState(WatchActionOrder.DEFAULT.map { WatchActionState(it, true) })
         val comments = preferences.commentsEnabled.asState(true)
         val liveChat = preferences.liveChatEnabled.asState(true)
         val commentsPreview = preferences.commentsPreviewEnabled.asState(true)
@@ -337,6 +349,16 @@ class PlaybackSettingsViewModel
         ) = write { preferences.setLyricsProviderEnabled(name, enabled) }
 
         fun setLyricsProviderOrder(names: List<String>) = write { preferences.setLyricsProviderOrder(LyricsProviderOrder.serialize(names)) }
+
+        internal fun setWatchActionOrder(actions: List<WatchAction>) =
+            write { preferences.setWatchActionOrder(WatchActionOrder.serialize(actions)) }
+
+        internal fun setWatchActionVisible(
+            action: WatchAction,
+            visible: Boolean,
+        ) = write { preferences.setWatchActionHidden(action.name, hidden = !visible) }
+
+        fun resetWatchActions() = write { preferences.resetWatchActions() }
 
         companion object {
             const val ORIGINAL_AUDIO = "original"

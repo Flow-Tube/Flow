@@ -22,6 +22,7 @@ class TvTouchSettingsTest {
             PlaybackIndex.lockButton,
             PlaybackIndex.musicSideSwipes,
             PlaybackIndex.lockScreenPlayer,
+            PlaybackIndex.watchActions,
             AppearanceIndex.appIcon,
             AppearanceIndex.appLogo,
             AppearanceIndex.haptics,

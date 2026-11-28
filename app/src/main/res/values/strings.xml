@@ -1463,6 +1463,10 @@
     <string name="content_settings_related_card_full_width_desc">Large thumbnail with title below</string>
     <string name="content_settings_video_title_lines_title">Video Title Lines</string>
     <string name="content_settings_video_title_lines_subtitle">How many lines to show for video titles in the player</string>
+    <string name="settings_watch_actions_title">Action buttons</string>
+    <string name="settings_watch_actions_summary">Choose and order the buttons under a video</string>
+    <string name="settings_watch_actions_all_hidden">All buttons hidden</string>
+    <string name="watch_action_like_dislike">Like and dislike</string>
     <string name="content_settings_title_lines_1">1 line</string>
     <string name="content_settings_title_lines_2">2 lines</string>
     <string name="content_settings_title_lines_3">3 lines</string>
@@ -4686,6 +4690,7 @@
     <string name="settings_section_advanced">Advanced</string>
     <string name="settings_keywords_autoplay">next video, up next, continuous play</string>
     <string name="settings_keywords_captions">subtitles, cc, closed captions</string>
+    <string name="settings_keywords_watch_actions">reorder, hide, like, save, download, share, copy link</string>
     <string name="settings_keywords_next_prev">skip, previous video, next video, double tap</string>
     <string name="settings_keywords_gestures">swipe, double tap, touch</string>
     <string name="settings_keywords_haptics">haptics, haptic feedback, vibrate, touch</string>

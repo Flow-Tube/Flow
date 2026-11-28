@@ -29,6 +29,7 @@ internal enum class PlaybackDialog {
     SUBTITLE_LANGUAGE,
     SHORTS_MODE,
     LYRICS,
+    WATCH_ACTIONS,
     CROSSFADE_DURATION,
     CROSSFADE_CURVE,
 }
