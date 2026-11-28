@@ -357,6 +357,7 @@ fun VideoPlayerHost(
                 scope = scope,
             )
 
+        FullscreenSidePanelGround(sidePanelState)
         DraggablePlayerLayout(
             state = playerSheetState,
             progress = progressProvider,

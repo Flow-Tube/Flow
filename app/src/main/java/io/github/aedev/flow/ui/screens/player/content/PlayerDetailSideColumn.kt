@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -81,16 +84,18 @@ internal fun PlayerDetailSideColumn(
         when {
             screenState.activeSheet == PlayerSheet.Comments() && commentsEnabled -> {
                 BackHandler(onBack = closeSheet)
-                PlayerCommentsPanelHost(
-                    videoId = video.id,
-                    screenState = screenState,
-                    viewModel = viewModel,
-                    commentsUiState = commentsUiState,
-                    artworkUrl = video.thumbnailUrl,
-                    onNavigateToChannel = onChannelClick,
-                    onClose = closeSheet,
-                    modifier = paneModifier,
-                )
+                PaneContentColor {
+                    PlayerCommentsPanelHost(
+                        videoId = video.id,
+                        screenState = screenState,
+                        viewModel = viewModel,
+                        commentsUiState = commentsUiState,
+                        artworkUrl = video.thumbnailUrl,
+                        onNavigateToChannel = onChannelClick,
+                        onClose = closeSheet,
+                        modifier = paneModifier,
+                    )
+                }
             }
 
             screenState.isSettingsOpen -> {
@@ -204,29 +209,33 @@ internal fun PlayerDetailSideColumn(
                         val restingHeight = maxHeight
                         when {
                             uiState.isLiveChatAvailable && screenState.showLiveChatPanel -> {
-                                PlayerLiveChatColumn(
-                                    messages = uiState.liveChatMessages,
-                                    isLoading = uiState.isLiveChatLoading,
-                                    onClose = { screenState.showLiveChatPanel = false },
-                                    modifier = paneModifier,
-                                    isReplay = !uiState.isLive,
-                                )
+                                PaneContentColor {
+                                    PlayerLiveChatColumn(
+                                        messages = uiState.liveChatMessages,
+                                        isLoading = uiState.isLiveChatLoading,
+                                        onClose = { screenState.showLiveChatPanel = false },
+                                        modifier = paneModifier,
+                                        isReplay = !uiState.isLive,
+                                    )
+                                }
                             }
 
                             // With related videos switched off the resting pane had nothing in it, leaving a
                             // column of empty space beside the video (#1022). It keeps its place and shows the next
                             // most useful thing instead: the comments, or the description when those are off too.
                             !showRelatedVideos && commentsEnabled -> {
-                                PlayerCommentsPanelHost(
-                                    videoId = video.id,
-                                    screenState = screenState,
-                                    viewModel = viewModel,
-                                    commentsUiState = commentsUiState,
-                                    artworkUrl = video.thumbnailUrl,
-                                    onNavigateToChannel = onChannelClick,
-                                    onClose = closeSheet,
-                                    modifier = paneModifier,
-                                )
+                                PaneContentColor {
+                                    PlayerCommentsPanelHost(
+                                        videoId = video.id,
+                                        screenState = screenState,
+                                        viewModel = viewModel,
+                                        commentsUiState = commentsUiState,
+                                        artworkUrl = video.thumbnailUrl,
+                                        onNavigateToChannel = onChannelClick,
+                                        onClose = closeSheet,
+                                        modifier = paneModifier,
+                                    )
+                                }
                             }
 
                             !showRelatedVideos -> {
@@ -291,4 +300,10 @@ internal fun PlayerDetailSideColumn(
             }
         }
     }
+}
+
+/** The pane draws on the page background, not a Surface, so untinted panel icons need a content colour. */
+@Composable
+private fun PaneContentColor(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
 }
