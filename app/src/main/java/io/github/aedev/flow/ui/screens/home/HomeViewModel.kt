@@ -25,6 +25,7 @@ import io.github.aedev.flow.ui.screens.home.chips.ChipFeedContext
 import io.github.aedev.flow.ui.screens.home.chips.HomeChip
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipFeeds
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipsState
+import io.github.aedev.flow.utils.FlowCrashHandler
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -182,6 +183,7 @@ class HomeViewModel
         private val feedSizeGauge = { _uiState.value.videos.size }
 
         init {
+            FlowCrashHandler.recordPhase("home", "HomeViewModel init")
             memoryGauges.register(HOME_FEED_GAUGE, feedSizeGauge)
             viewModelScope.launch(PerformanceDispatcher.networkIO) { enricher.enrichLandedChannels() }
             chipFeeds.attach(
