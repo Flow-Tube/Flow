@@ -5372,4 +5372,18 @@
     <string name="player_settings_stable_volume_summary">Yüksek ve sessiz kısımları eşitler</string>
     <string name="player_settings_stable_volume_unavailable">Bu video için kullanılamıyor</string>
     <string name="settings_section_channels">Kanallar</string>
+    <string name="settings_watch_actions_title">İşlem butonları</string>
+    <string name="settings_watch_actions_summary">Bir videonun altındaki butonları seçin ve sıralayın</string>
+    <string name="settings_watch_actions_all_hidden">Tüm butonlar gizli</string>
+    <string name="watch_action_like_dislike">Beğen ve beğenmeme</string>
+    <string name="player_settings_seek_indicator">Sarma göstergesi</string>
+    <string name="player_settings_seek_indicator_summary">Çift dokunarak sarmanın videoda nasıl gösterildiği</string>
+    <string name="player_settings_seek_indicator_dome">Klasik</string>
+    <string name="player_settings_seek_indicator_pill">Kapsül</string>
+    <string name="player_settings_two_finger_speed_swipe">Hız için iki parmakla kaydırma</string>
+    <string name="player_settings_two_finger_speed_swipe_summary">Tam ekranda iki parmakla yukarı veya aşağı kaydırın</string>
+    <string name="settings_keywords_watch_actions">yeniden sırala, gizle, beğen, kaydet, indir, paylaş, bağlantıyı kopyala</string>
+    <string name="settings_quality_limit_frame_rate">30 fps ile sınırla</string>
+    <string name="settings_quality_limit_frame_rate_summary">Eski telefonlarda veri ve pil tasarrufu sağlar</string>
+    <string name="quality_high_frame_rate_hidden">60 fps kalite seçenekleri gizlenir</string>
 </resources>
