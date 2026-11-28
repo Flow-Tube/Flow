@@ -94,17 +94,11 @@ class DownloadJobService : JobService() {
         ): Boolean {
             val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
             if (scheduler.getPendingJob(JOB_ID) != null) return true
-            val network =
-                NetworkRequest
-                    .Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .apply { if (wifiOnly) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
-                    .build()
             val job =
                 JobInfo
                     .Builder(JOB_ID, ComponentName(context, DownloadJobService::class.java))
                     .setUserInitiated(true)
-                    .setRequiredNetwork(network)
+                    .setRequiredNetwork(networkRequest(wifiOnly))
                     .build()
             return try {
                 scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
@@ -113,6 +107,18 @@ class DownloadJobService : JobService() {
                 false
             }
         }
+
+        /**
+         * A request starts with NOT_VPN among its capabilities. A VPN-routed app never has a network
+         * that satisfies it, so the job would wait for ever with a VPN on.
+         */
+        internal fun networkRequest(wifiOnly: Boolean): NetworkRequest =
+            NetworkRequest
+                .Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .apply { if (wifiOnly) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
+                .build()
 
         /** Drops a pending job whose network rule changed; the caller schedules it again. */
         fun cancel(context: Context) {
