@@ -6,6 +6,7 @@ import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.local.FeedAutoplay
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.player.preview.FeedPreviewConditions
 import io.github.aedev.flow.player.preview.FeedPreviewPlayer
@@ -78,6 +79,13 @@ internal class HomePreviewViewModel
 
         /** The player the active card's surface shows, null when there is none. */
         val surfacePlayer: StateFlow<Player?> = _surfacePlayer.asStateFlow()
+
+        val seekIndicatorStyle: StateFlow<SeekIndicatorStyle> =
+            preferences.seekIndicatorStyle.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(GATE_SUBSCRIPTION_TIMEOUT_MS),
+                SeekIndicatorStyle.DOME,
+            )
 
         init {
             player.listener = this

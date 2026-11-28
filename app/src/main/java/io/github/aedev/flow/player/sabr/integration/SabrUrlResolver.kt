@@ -298,6 +298,38 @@ object SabrUrlResolver {
         return audioPool.maxByOrNull { it.bitrate }
     }
 
+    /**
+     * [info] moved onto the best video of those [allowed] keeps, with its audio re-paired, or [info]
+     * itself when its video is already allowed. The session, its token and its URL stay as they
+     * were: GVS is told which formats to send, so a different pick needs no new session.
+     */
+    fun withAllowedVideo(
+        info: SabrStreamInfo,
+        playerResponse: PlayerResponse,
+        allowed: (List<PlayerResponse.StreamingData.Format>) -> List<PlayerResponse.StreamingData.Format>,
+        preferredCodec: String? = null,
+    ): SabrStreamInfo {
+        val adaptiveFormats = playerResponse.streamingData?.adaptiveFormats.orEmpty()
+        val videoFormats = allowed(adaptiveFormats.filter { !it.isAudio && !it.isText })
+        if (videoFormats.any { it.itag == info.videoItag && (it.lastModified ?: 0L) == info.videoLmt }) return info
+        val video = selectBestVideo(videoFormats, preferredCodec) ?: return info
+        val audio =
+            selectBestAudio(adaptiveFormats.filter { it.isAudio }, video, info.audioTrackId.ifEmpty { null })
+                ?: return info
+        return info.copy(
+            videoItag = video.itag,
+            videoLmt = video.lastModified ?: 0L,
+            videoXtags = video.xtags.orEmpty(),
+            videoMimeType = video.mimeType,
+            videoHeight = video.height ?: 0,
+            audioItag = audio.itag,
+            audioLmt = audio.lastModified ?: 0L,
+            audioXtags = audio.xtags.orEmpty(),
+            audioMimeType = audio.mimeType,
+            audioLoudnessGainDb = audio.loudnessGainIn(playerResponse),
+        )
+    }
+
     private fun selectBestVideo(
         videoFormats: List<PlayerResponse.StreamingData.Format>,
         preferredCodec: String?,

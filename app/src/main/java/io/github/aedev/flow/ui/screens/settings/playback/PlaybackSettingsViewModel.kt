@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.DoubleTapSeekZone
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -72,6 +73,7 @@ class PlaybackSettingsViewModel
 
         val doubleTapSeek = preferences.doubleTapSeekSeconds.asState(DEFAULT_DOUBLE_TAP_SEEK)
         val seekZone = preferences.doubleTapSeekZone.asState(DoubleTapSeekZone.NORMAL)
+        val seekIndicatorStyle = preferences.seekIndicatorStyle.asState(SeekIndicatorStyle.DOME)
         val brightnessGesture = preferences.brightnessSwipeGesturesEnabled.asState(true)
         val rememberBrightness = preferences.rememberBrightnessEnabled.asState(false)
         val volumeGesture = preferences.volumeSwipeGesturesEnabled.asState(true)
@@ -221,6 +223,8 @@ class PlaybackSettingsViewModel
         fun setDoubleTapSeek(value: Int) = write { preferences.setDoubleTapSeekSeconds(value) }
 
         fun setSeekZone(zone: DoubleTapSeekZone) = write { preferences.setDoubleTapSeekZone(zone) }
+
+        fun setSeekIndicatorStyle(style: SeekIndicatorStyle) = write { preferences.setSeekIndicatorStyle(style) }
 
         fun setSpeedSwipeSide(side: SpeedSwipeSide) = write { preferences.setSpeedSwipeSide(side) }
 

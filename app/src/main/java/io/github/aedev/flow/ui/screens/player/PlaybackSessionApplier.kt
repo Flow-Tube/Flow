@@ -412,7 +412,11 @@ internal class PlaybackSessionApplier(
                                     ?.spec,
                             durationMs = streams.durationSeconds * 1000L,
                         ),
-                ).copy(streamClient = result.usedClient.clientName, ratingsAllowed = streams.ratingsAllowed)
+                ).copy(
+                    streamClient = result.usedClient.clientName,
+                    ratingsAllowed = streams.ratingsAllowed,
+                    highFrameRateHidden = step.highFrameRateHidden,
+                )
         }
 
         // Queue and preloaded playback may already own this media item. Arm secondary metadata

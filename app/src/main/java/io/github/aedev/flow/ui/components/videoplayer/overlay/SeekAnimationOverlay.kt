@@ -1,16 +1,37 @@
 package io.github.aedev.flow.ui.components.videoplayer.overlay
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -22,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 
 private const val SEEK_RIPPLE_ALPHA = 0.15f
@@ -44,35 +66,39 @@ internal fun SeekAnimationOverlay(
     zoneFraction: Float = DoubleTapSeekZone.NORMAL.sideFraction,
     chapterSkip: ChapterSkipFeedback? = null,
     showChapterSkip: Boolean = false,
+    style: SeekIndicatorStyle = SeekIndicatorStyle.DOME,
     modifier: Modifier = Modifier,
 ) {
     val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val chapterBack = showChapterSkip && chapterSkip?.forward == false
     val chapterForward = showChapterSkip && chapterSkip?.forward == true
     val pulseKey = if (showChapterSkip && chapterSkip != null) chapterSkip.hashCode() else seekSeconds
+    val pill = style == SeekIndicatorStyle.PILL
+    val seekLabel: @Composable (Boolean) -> Unit = { forward ->
+        if (pill) {
+            SeekIndicatorPill(forward = forward, text = seekSecondsText(forward, seekSeconds), pulseKey = seekSeconds)
+        } else {
+            SeekChevronLabel(forward = forward, seconds = seekSeconds)
+        }
+    }
+    val chapterLabel: @Composable (Boolean) -> Unit = { forward ->
+        val title = chapterSkip?.title.orEmpty()
+        if (pill) {
+            SeekIndicatorPill(forward = forward, text = title, pulseKey = pulseKey)
+        } else {
+            SeekChevronLabel(forward = forward, text = title)
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
-        SeekZoneRipple(
-            visible = showSeekBack || chapterBack,
-            forward = false,
-            pulseKey = pulseKey,
-            modifier =
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxHeight()
-                    .fillMaxWidth(zoneFraction),
-        )
-
-        SeekZoneRipple(
-            visible = showSeekForward || chapterForward,
-            forward = true,
-            pulseKey = pulseKey,
-            modifier =
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .fillMaxWidth(zoneFraction),
-        )
+        if (!pill) {
+            SeekZoneRipples(
+                showBack = showSeekBack || chapterBack,
+                showForward = showSeekForward || chapterForward,
+                pulseKey = pulseKey,
+                zoneFraction = zoneFraction,
+            )
+        }
 
         AnimatedVisibility(
             visible = showSeekBack,
@@ -81,7 +107,7 @@ internal fun SeekAnimationOverlay(
             exit = if (showSeekForward) fadeOut(snap()) else fadeOut(fadeSpec),
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 48.dp),
         ) {
-            SeekChevronLabel(forward = false, seconds = seekSeconds)
+            seekLabel(false)
         }
 
         AnimatedVisibility(
@@ -91,7 +117,7 @@ internal fun SeekAnimationOverlay(
             exit = if (showSeekBack) fadeOut(snap()) else fadeOut(fadeSpec),
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 48.dp),
         ) {
-            SeekChevronLabel(forward = true, seconds = seekSeconds)
+            seekLabel(true)
         }
 
         AnimatedVisibility(
@@ -100,7 +126,7 @@ internal fun SeekAnimationOverlay(
             exit = fadeOut(fadeSpec),
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 48.dp),
         ) {
-            SeekChevronLabel(forward = false, text = chapterSkip?.title.orEmpty())
+            chapterLabel(false)
         }
 
         AnimatedVisibility(
@@ -109,24 +135,58 @@ internal fun SeekAnimationOverlay(
             exit = fadeOut(fadeSpec),
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 48.dp),
         ) {
-            SeekChevronLabel(forward = true, text = chapterSkip?.title.orEmpty())
+            chapterLabel(true)
         }
     }
 }
+
+/** The dome behind each side of a double-tap seek. */
+@Composable
+private fun BoxScope.SeekZoneRipples(
+    showBack: Boolean,
+    showForward: Boolean,
+    pulseKey: Int,
+    zoneFraction: Float,
+) {
+    SeekZoneRipple(
+        visible = showBack,
+        forward = false,
+        pulseKey = pulseKey,
+        modifier =
+            Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxHeight()
+                .fillMaxWidth(zoneFraction),
+    )
+
+    SeekZoneRipple(
+        visible = showForward,
+        forward = true,
+        pulseKey = pulseKey,
+        modifier =
+            Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .fillMaxWidth(zoneFraction),
+    )
+}
+
+@Composable
+private fun seekSecondsText(
+    forward: Boolean,
+    seconds: Int,
+): String =
+    stringResource(
+        if (forward) R.string.player_seek_seconds_forward else R.string.player_seek_seconds_back,
+        seconds,
+    )
 
 @Composable
 private fun SeekChevronLabel(
     forward: Boolean,
     seconds: Int,
 ) {
-    SeekChevronLabel(
-        forward = forward,
-        text =
-            stringResource(
-                if (forward) R.string.player_seek_seconds_forward else R.string.player_seek_seconds_back,
-                seconds,
-            ),
-    )
+    SeekChevronLabel(forward = forward, text = seekSecondsText(forward, seconds))
 }
 
 /**
