@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.player.stage
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -249,7 +249,7 @@ internal fun BoxScope.FullscreenSidePanel(
     val playerPreferences = prefs.preferences
     val closeFullscreenSidePanel = panelState.close
 
-    androidx.compose.foundation.layout.Box(
+    Surface(
         modifier =
             Modifier
                 .align(Alignment.CenterEnd)
@@ -257,8 +257,8 @@ internal fun BoxScope.FullscreenSidePanel(
                 .width(panelState.drawerWidth)
                 .fillMaxHeight()
                 .then(panelState.dragModifier)
-                .background(MaterialTheme.colorScheme.surface)
                 .zIndex(8f),
+        color = MaterialTheme.colorScheme.surface,
     ) {
         if (panelState.showSettings) {
             PlayerSettingsSheetHost(
