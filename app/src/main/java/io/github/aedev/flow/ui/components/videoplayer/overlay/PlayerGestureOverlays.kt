@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.local.GestureOverlayStyle
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.stream.StoryboardLevel
 import io.github.aedev.flow.ui.components.shared.BrightnessOverlay
@@ -30,6 +31,7 @@ fun PlayerGestureOverlays(
     seekZoneFraction: Float,
     speedSwipeSide: SpeedSwipeSide,
     modifier: Modifier = Modifier,
+    seekIndicatorStyle: SeekIndicatorStyle = SeekIndicatorStyle.DOME,
     storyboard: List<StoryboardLevel> = emptyList(),
 ) {
     // Force LTR so CenterStart/CenterEnd always map to physical left/right,
@@ -52,6 +54,7 @@ fun PlayerGestureOverlays(
                 zoneFraction = seekZoneFraction,
                 chapterSkip = screenState.chapterSkip,
                 showChapterSkip = screenState.showChapterSkip,
+                style = seekIndicatorStyle,
                 modifier = Modifier.align(Alignment.Center),
             )
 

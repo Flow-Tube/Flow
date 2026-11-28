@@ -559,6 +559,7 @@ class PlayerPreferences(
         val CHAPTER_SKIP_GESTURE_ENABLED = device(booleanPreferencesKey("chapter_skip_gesture_enabled"))
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
         val DOUBLE_TAP_SEEK_ZONE = device(stringPreferencesKey("double_tap_seek_zone"))
+        val SEEK_INDICATOR_STYLE = device(stringPreferencesKey("seek_indicator_style"))
 
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
@@ -1989,6 +1990,20 @@ class PlayerPreferences(
     suspend fun setDoubleTapSeekSeconds(seconds: Int) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DOUBLE_TAP_SEEK_SECONDS] = seconds.coerceAtLeast(0)
+        }
+    }
+
+    val seekIndicatorStyle: Flow<SeekIndicatorStyle> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.SEEK_INDICATOR_STYLE]
+                    ?.let { stored -> runCatching { SeekIndicatorStyle.valueOf(stored) }.getOrNull() }
+                    ?: SeekIndicatorStyle.DOME
+            }
+
+    suspend fun setSeekIndicatorStyle(style: SeekIndicatorStyle) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SEEK_INDICATOR_STYLE] = style.name
         }
     }
 
@@ -6026,6 +6041,12 @@ enum class SpeedSwipeSide {
     OFF,
     LEFT,
     RIGHT,
+}
+
+/** How a double-tap seek shows on the video: the tinted side zone, or a compact pill (#2254). */
+enum class SeekIndicatorStyle {
+    DOME,
+    PILL,
 }
 
 /** How much one step of a speed swipe changes the speed by. */
