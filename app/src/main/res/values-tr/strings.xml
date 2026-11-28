@@ -1724,7 +1724,7 @@
     <string name="content_settings_watched_threshold_99">%99 oynatıldığında</string>
     <string name="content_settings_watched_threshold_almost">Neredeyse bittiğinde (son dakika)</string>
     <string name="content_settings_navbar_hide_on_scroll_title">Kaydırırken gezinme çubuğunu gizle</string>
-    <string name="content_settings_navbar_hide_on_scroll_subtitle">Aşağı kaydırırken gezinme çubuğunu gizle.</string>
+    <string name="content_settings_navbar_hide_on_scroll_subtitle">Aşağı kaydırırken gezinme çubuğunu gizle</string>
     <string name="content_settings_shorts_player_prompt_title">Shorts oynatıcı önerisi</string>
     <string name="content_settings_shorts_player_prompt_subtitle">2 dakikadan kısa videolar Shorts oynatıcısına geçirilmeden önce sor</string>
     <string name="settings_home_nav_tab_title">Ana Sayfa sekmesi</string>
@@ -5362,4 +5362,14 @@
     <string name="scrobbling_webhook_url">URL</string>
     <string name="scrobbling_webhook_url_note">Bir http:// veya https:// adresi</string>
     <string name="search_age_check_music_results">YouTube bu arama için oturum açmanızı istiyor. YouTube Music\'ten sonuçlar gösteriliyor.</string>
+    <string name="content_settings_channel_videos_tab_title">Kanalları Videolar sekmesinde aç</string>
+    <string name="content_settings_channel_videos_tab_subtitle">Ana Sayfa yerine Videolar\'da başla</string>
+    <string name="content_settings_subs_search_global_title">Tüm YouTube\'da ara</string>
+    <string name="content_settings_subs_search_global_subtitle">Arama düğmesi uygulama içi aramayı açar</string>
+    <string name="settings_nav_hide_top_search_title">Üst çubuklardaki arama düğmesini gizle</string>
+    <string name="settings_nav_hide_top_search_summary">Arama sekmesi onun yerini alır</string>
+    <string name="player_settings_stable_volume">Sabit ses düzeyi</string>
+    <string name="player_settings_stable_volume_summary">Yüksek ve sessiz kısımları eşitler</string>
+    <string name="player_settings_stable_volume_unavailable">Bu video için kullanılamıyor</string>
+    <string name="settings_section_channels">Kanallar</string>
 </resources>
