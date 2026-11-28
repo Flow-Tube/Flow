@@ -76,7 +76,6 @@ internal fun Modifier.playerTapGestures(
         var speedBeforeLongPress: Float? = null
 
         var revealedOnTap = false
-        var hidePending = false
 
         fun zoneOf(x: Float): TapZone =
             tapZoneOf(
@@ -149,36 +148,24 @@ internal fun Modifier.playerTapGestures(
             onTapUp = { offset ->
                 if (!currentIsSpeedBoostActive) {
                     val zone = zoneOf(offset.x)
-                    val continuesActiveSeek =
-                        (zone == TapZone.BACK && currentIsSeekBackActive) ||
-                            (zone == TapZone.FORWARD && currentIsSeekForwardActive)
-                    when {
-                        continuesActiveSeek -> {
-                            applyZoneSeek(forward = zone == TapZone.FORWARD)
-                        }
-
-                        !currentShowControls -> {
-                            currentOnShowControlsChange(true)
-                            revealedOnTap = true
-                            hidePending = false
-                        }
-
-                        else -> {
-                            hidePending = true
-                            revealedOnTap = false
-                        }
+                    val tap =
+                        PlayerTapPolicy.onTapUp(
+                            zone = zone,
+                            controlsShown = currentShowControls,
+                            seekBackActive = currentIsSeekBackActive,
+                            seekForwardActive = currentIsSeekForwardActive,
+                        )
+                    revealedOnTap = tap == PlayerTapUp.SHOW_CONTROLS
+                    when (tap) {
+                        PlayerTapUp.CONTINUE_SEEK -> applyZoneSeek(forward = zone == TapZone.FORWARD)
+                        PlayerTapUp.SHOW_CONTROLS -> currentOnShowControlsChange(true)
+                        PlayerTapUp.HIDE_CONTROLS -> currentOnShowControlsChange(false)
                     }
                 }
             },
-            onSingleTapConfirmed = {
-                if (hidePending) currentOnShowControlsChange(false)
-                hidePending = false
-                revealedOnTap = false
-            },
             onDoubleTap = { offset ->
-                hidePending = false
                 val zone = zoneOf(offset.x)
-                if (zone != TapZone.CENTER && revealedOnTap) {
+                if (PlayerTapPolicy.hidesControlsOnDoubleTap(zone, revealedOnTap)) {
                     currentOnShowControlsChange(false)
                 }
                 revealedOnTap = false
@@ -237,8 +224,8 @@ internal fun Modifier.playerTapGestures(
  *
  * `detectTapGestures` withholds its tap callback until the double-tap timeout expires whenever an
  * `onDoubleTap` is supplied. The player needs the opposite ordering: [onTapUp] runs the instant the
- * finger lifts, so the controls reveal and a running seek accumulation continues without the wait,
- * while [onSingleTapConfirmed] still fires only once the window closes with no second touch.
+ * finger lifts, so the controls show or hide and a running seek accumulation continues without the
+ * wait, and [onDoubleTap] follows only when a second touch lands inside the window.
  *
  * A touch that starts on [isEdge] may belong to the system back gesture, whose down reaches the app
  * before the system cancels it: such a touch never opens the double-tap window and never counts as a
@@ -257,7 +244,6 @@ private suspend fun PointerInputScope.detectPlayerTaps(
     isNearEdge: (Offset) -> Boolean,
     onTapWindowChange: (Boolean) -> Unit,
     onTapUp: (Offset) -> Unit,
-    onSingleTapConfirmed: () -> Unit,
     onDoubleTap: (Offset) -> Unit,
     onLongPress: (Offset) -> Boolean,
     onLongPressReleased: () -> Unit,
@@ -285,10 +271,7 @@ private suspend fun PointerInputScope.detectPlayerTaps(
             } ?: return@awaitEachGesture
 
         onTapUp(firstUp.position)
-        if (startsAtEdge) {
-            onSingleTapConfirmed()
-            return@awaitEachGesture
-        }
+        if (startsAtEdge) return@awaitEachGesture
 
         onTapWindowChange(true)
         val secondUp =
@@ -301,12 +284,7 @@ private suspend fun PointerInputScope.detectPlayerTaps(
             } finally {
                 onTapWindowChange(false)
             }
-        if (secondUp == null) {
-            onSingleTapConfirmed()
-            return@awaitEachGesture
-        }
-
-        onDoubleTap(secondUp.position)
+        if (secondUp != null) onDoubleTap(secondUp.position)
     }
 }
 
