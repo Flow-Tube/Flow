@@ -50,6 +50,7 @@ internal fun PlaybackSettingsScreen(
     val doubleTapSeek by viewModel.doubleTapSeek.collectAsStateWithLifecycle()
     val speedSwipeSide by viewModel.speedSwipeSide.collectAsStateWithLifecycle()
     val musicSideSwipes by viewModel.musicSideSwipes.collectAsStateWithLifecycle()
+    val twoFingerSpeedSwipe by viewModel.twoFingerSpeedSwipe.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val commentGifs by viewModel.commentGifs.collectAsStateWithLifecycle()
     val shortsContent by viewModel.shortsContent.collectAsStateWithLifecycle()
@@ -87,6 +88,7 @@ internal fun PlaybackSettingsScreen(
                     crossfadeEnabled = crossfadeEnabled,
                     lyricsOnLockScreen = lyricsOnLockScreen,
                     lyricsOnLockScreenDelayMs = lyricsOnLockScreenDelayMs,
+                    twoFingerSpeedSwipe = twoFingerSpeedSwipe,
                 ),
             openDialog = { dialog = it },
             onNavigate = onNavigate,
@@ -114,4 +116,5 @@ internal data class PlaybackStructure(
     val crossfadeEnabled: Boolean,
     val lyricsOnLockScreen: Boolean,
     val lyricsOnLockScreenDelayMs: Int,
+    val twoFingerSpeedSwipe: Boolean,
 )

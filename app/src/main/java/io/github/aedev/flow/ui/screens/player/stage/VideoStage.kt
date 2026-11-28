@@ -31,6 +31,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.MediaBufferingIndicator
+import io.github.aedev.flow.ui.components.shared.SpeedSwipeDrag
 import io.github.aedev.flow.ui.components.shared.VideoThumbnailImage
 import io.github.aedev.flow.ui.components.videoplayer.MINI_PLAYER_CORNER_RADIUS_DP
 import io.github.aedev.flow.ui.components.videoplayer.VideoPlayerSurface
@@ -108,11 +109,11 @@ internal fun VideoStage(
     val chapters = playerUiState.chapters
     val chapterStartsMs = remember(chapters) { chapters.map { it.startTimeSeconds * 1000L } }
     val canSkipChapters = prefs.chapterSkipGestureEnabled && chapterStartsMs.isNotEmpty() && !playerState.isLive
+    val playerManager = remember { EnhancedPlayerManager.getInstance() }
     val skipChapter by rememberUpdatedState { forward: Boolean ->
-        val manager = EnhancedPlayerManager.getInstance()
-        val position = manager.getPlayer()?.currentPosition ?: screenState.currentPosition
+        val position = playerManager.getPlayer()?.currentPosition ?: screenState.currentPosition
         chapterSkipTarget(chapterStartsMs, position, forward)?.let { index ->
-            manager.seekTo(chapterStartsMs[index], exact = true)
+            playerManager.seekTo(chapterStartsMs[index], exact = true)
             screenState.showSeekBackAnimation = false
             screenState.showSeekForwardAnimation = false
             val title = chapters[index].title.orEmpty().ifBlank { session.context.getString(R.string.player_chapter_number, index + 1) }
@@ -121,6 +122,27 @@ internal fun VideoStage(
             haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         }
     }
+
+    val onSpeedSwipeEnd: (Float) -> Unit = { speed ->
+        screenState.normalSpeed = speed
+        scope.saveChosenPlaybackSpeed(
+            playerPreferences = playerPreferences,
+            speed = speed,
+            rememberPlaybackSpeed = prefs.rememberPlaybackSpeed,
+            channelId = playerUiState.cachedVideo?.channelId,
+        )
+    }
+    val twoFingerSpeed =
+        rememberTwoFingerSpeedDrag(
+            playerManager = playerManager,
+            step = prefs.speedSwipeStep,
+            onSpeed = { speed ->
+                screenState.speedSwipeLevel = speed
+                screenState.speedSwipeCentred = true
+                screenState.showSpeedSwipeOverlay = true
+            },
+            onEnd = onSpeedSwipeEnd,
+        )
 
     // ALWAYS use the same video surface
     val exitGive = rememberExitDragGive(screenState, session.isFullscreenShown)
@@ -151,9 +173,7 @@ internal fun VideoStage(
                     onShowBrightnessChange = { screenState.showBrightnessOverlay = it },
                     onVolumeChange = { level ->
                         screenState.volumeLevel = level
-                        EnhancedPlayerManager
-                            .getInstance()
-                            .setVolumeBoost(if (level > 1f) level else 1f)
+                        playerManager.setVolumeBoost(if (level > 1f) level else 1f)
                     },
                     onShowVolumeChange = { screenState.showVolumeOverlay = it },
                     onSeekDragChange = { dragging ->
@@ -178,17 +198,10 @@ internal fun VideoStage(
                     speedSwipeStep = prefs.speedSwipeStep,
                     onSpeedSwipe = { speed ->
                         screenState.speedSwipeLevel = speed
+                        screenState.speedSwipeCentred = false
                         screenState.showSpeedSwipeOverlay = true
                     },
-                    onSpeedSwipeEnd = { speed ->
-                        screenState.normalSpeed = speed
-                        scope.saveChosenPlaybackSpeed(
-                            playerPreferences = playerPreferences,
-                            speed = speed,
-                            rememberPlaybackSpeed = prefs.rememberPlaybackSpeed,
-                            channelId = playerUiState.cachedVideo?.channelId,
-                        )
-                    },
+                    onSpeedSwipeEnd = onSpeedSwipeEnd,
                     doubleTapSeekMs = prefs.doubleTapSeekSeconds * 1000L,
                     seekZoneFraction = prefs.doubleTapSeekZone.sideFraction,
                     seekZoneReachesEdges = prefs.doubleTapSeekZone.reachesEdges,
@@ -236,6 +249,7 @@ internal fun VideoStage(
                         if (atFill) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     },
                     onTwoFingerDoubleTap = if (canSkipChapters) { forward -> skipChapter(forward) } else null,
+                    twoFingerSpeed = twoFingerSpeed.takeIf { prefs.twoFingerSpeedSwipe && session.isFullscreenShown && !spherical },
                     onTransform = { newScale, newOffsetX, newOffsetY ->
                         screenState.zoomScale = newScale
                         screenState.zoomOffsetX = newOffsetX
@@ -255,7 +269,7 @@ internal fun VideoStage(
     // Removed rather than just unplaced while the player is small, so the panel's reads stop with it.
     val expandedSurfacesPlacedNow by remember { derivedStateOf(expandedSurfacesPlaced) }
     val configuration = LocalConfiguration.current
-    val firstFrameVideoId by EnhancedPlayerManager.getInstance().firstFrameVideoId.collectAsStateWithLifecycle()
+    val firstFrameVideoId by playerManager.firstFrameVideoId.collectAsStateWithLifecycle()
 
     Box(modifier = gestureModifier) {
         // Zoomable layer: video + subtitles scale together with the pinch transform
@@ -401,4 +415,32 @@ private fun rememberExitDragGive(
             }
     }
     return give
+}
+
+/**
+ * The speed swipe two fingers drive in fullscreen, kept across recompositions so the gesture handler
+ * holding it is not restarted, and reading the latest [step] and callbacks when it runs.
+ */
+@Composable
+private fun rememberTwoFingerSpeedDrag(
+    playerManager: EnhancedPlayerManager,
+    step: Float,
+    onSpeed: (Float) -> Unit,
+    onEnd: (Float) -> Unit,
+): SpeedSwipeDrag {
+    val haptics = LocalHapticFeedback.current
+    val currentStep by rememberUpdatedState(step)
+    val currentOnSpeed by rememberUpdatedState(onSpeed)
+    val currentOnEnd by rememberUpdatedState(onEnd)
+    return remember(haptics, playerManager) {
+        SpeedSwipeDrag(
+            haptics = haptics,
+            step = { currentStep },
+            currentSpeed = { playerManager.getPlayer()?.playbackParameters?.speed ?: playerManager.playerState.value.playbackSpeed },
+            isLiveStream = { playerManager.playerState.value.isLive || playerManager.getPlayer()?.isCurrentMediaItemLive == true },
+            setSpeed = { playerManager.setPlaybackSpeed(it) },
+            onSpeed = { currentOnSpeed(it) },
+            onEnd = { currentOnEnd(it) },
+        )
+    }
 }

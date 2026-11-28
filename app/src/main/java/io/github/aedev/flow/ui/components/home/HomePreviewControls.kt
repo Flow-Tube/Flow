@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.player.stream.StoryboardLevel
 import io.github.aedev.flow.player.stream.StoryboardSpec
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
@@ -92,6 +93,7 @@ internal fun HomePreviewControls(
     onToggleCaptions: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onOpen: () -> Unit,
+    seekIndicatorStyle: SeekIndicatorStyle = SeekIndicatorStyle.DOME,
     modifier: Modifier = Modifier,
 ) {
     var positionMs by remember { mutableLongStateOf(readPositionMs()) }
@@ -162,6 +164,7 @@ internal fun HomePreviewControls(
             showSeekForward = seekFeedback?.forward == true,
             seekSeconds = seekFeedback?.seconds ?: 0,
             zoneFraction = HALF,
+            style = seekIndicatorStyle,
         )
 
         Column(

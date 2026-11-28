@@ -10,6 +10,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.util.lerp
+import io.github.aedev.flow.ui.components.shared.SpeedSwipeDrag
+import io.github.aedev.flow.ui.components.shared.SpeedSwipeStepTravel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -27,7 +29,7 @@ private const val ZOOM_OVERSHOOT_MAX = 8f
 private const val ZOOM_RESISTANCE = 0.35f
 
 /** Scale at which releasing settles the video all the way back to unzoomed. */
-private const val ZOOM_RESET_THRESHOLD = 1.02f
+internal const val ZOOM_RESET_THRESHOLD = 1.02f
 
 /** How close to the fill scale, as a share of it, the pinch locks onto it and a release lands on it. */
 private const val FILL_DETENT = 0.04f
@@ -72,6 +74,9 @@ internal fun snapToFill(
  * video fills the view ([videoAspectRatio] against the view's own shape) it locks onto that scale,
  * and [onFillDetent] reports entering and leaving the lock; a release inside it lands exactly there.
  *
+ * With [twoFingerSpeed] set, two fingers moving up or down together at 1x drive that speed swipe
+ * instead, for the whole gesture, and the transform is left alone; see [isTwoFingerSpeedSwipe].
+ *
  * [scale] and [offsetX]/[offsetY] read back the transform the caller is currently applying;
  * [onTransform] publishes the next one. They are plain values rather than a state object because
  * the transform lives in the player screen state and is read in the draw phase — routing it through
@@ -86,9 +91,10 @@ fun Modifier.videoPlayerZoom(
     videoAspectRatio: () -> Float = { 0f },
     onFillDetent: (atFill: Boolean) -> Unit = {},
     onTwoFingerDoubleTap: ((forward: Boolean) -> Unit)? = null,
+    twoFingerSpeed: SpeedSwipeDrag? = null,
     onTransform: (scale: Float, offsetX: Float, offsetY: Float) -> Unit,
 ): Modifier =
-    pointerInput("playerZoom", panEnabled, onTwoFingerDoubleTap != null) {
+    pointerInput("playerZoom", panEnabled, onTwoFingerDoubleTap != null, twoFingerSpeed) {
         var settleJob: Job? = null
         var lastTwoFingerTapUpMs: Long? = null
 
@@ -122,6 +128,7 @@ fun Modifier.videoPlayerZoom(
             // Tracked unresisted so that pushing past a bound and easing off retraces the same path.
             var rawScale = scale()
             var transforming = false
+            var speedSwipe = false
             var liftedAtMs = firstDown.uptimeMillis
             val fill = fillScaleFor(size.width, size.height, videoAspectRatio())
             var atFill = fill != null && scale() == fill
@@ -135,6 +142,7 @@ fun Modifier.videoPlayerZoom(
                     p1?.consume()
                     p2?.consume()
                     liftedAtMs = event.changes.maxOf { it.uptimeMillis }
+                    if (speedSwipe) twoFingerSpeed?.end()
                     break
                 }
                 p1.consume()
@@ -145,7 +153,21 @@ fun Modifier.videoPlayerZoom(
                 if (!transforming) {
                     val slop = viewConfiguration.touchSlop
                     transforming = abs(span - startSpan) > slop || (centroid - startCentroid).getDistance() > slop
+                    speedSwipe = transforming &&
+                        isTwoFingerSpeedSwipe(
+                            available = twoFingerSpeed != null,
+                            scale = scale(),
+                            centroidDx = centroid.x - startCentroid.x,
+                            centroidDy = centroid.y - startCentroid.y,
+                            spanChange = span - startSpan,
+                        )
+                    if (speedSwipe) twoFingerSpeed?.begin()
                     previousSpan = span
+                    previousCentroid = centroid
+                    continue
+                }
+                if (speedSwipe) {
+                    twoFingerSpeed?.drag(centroid.y - previousCentroid.y, SpeedSwipeStepTravel.toPx())
                     previousCentroid = centroid
                     continue
                 }
@@ -188,18 +210,21 @@ fun Modifier.videoPlayerZoom(
                 }
             }
 
-            settleJob =
-                scope.launch {
-                    settleZoom(
-                        fromScale = scale(),
-                        fill = fill,
-                        fromOffset = Offset(offsetX(), offsetY()),
-                        width = size.width,
-                        height = size.height,
-                        aspect = videoAspectRatio(),
-                        onTransform = onTransform,
-                    )
-                }
+            // A speed swipe never touched the transform, so there is nothing to settle.
+            if (!speedSwipe) {
+                settleJob =
+                    scope.launch {
+                        settleZoom(
+                            fromScale = scale(),
+                            fill = fill,
+                            fromOffset = Offset(offsetX(), offsetY()),
+                            width = size.width,
+                            height = size.height,
+                            aspect = videoAspectRatio(),
+                            onTransform = onTransform,
+                        )
+                    }
+            }
 
             // The finger still down after the other lifts must not start a tap or a drag of its own.
             while (currentEvent.changes.any { it.pressed }) {

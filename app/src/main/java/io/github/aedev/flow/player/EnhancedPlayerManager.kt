@@ -64,6 +64,7 @@ import io.github.aedev.flow.player.media.MediaLoader
 import io.github.aedev.flow.player.preload.GaplessPreloadController
 import io.github.aedev.flow.player.preload.PreloadTarget
 import io.github.aedev.flow.player.quality.AdaptiveLadder
+import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.quality.LiveQualityPick
 import io.github.aedev.flow.player.quality.LiveQualitySelection
 import io.github.aedev.flow.player.quality.PlayerViewport
@@ -2303,7 +2304,7 @@ class EnhancedPlayerManager private constructor() {
                     val committed =
                         prepareExtractedStreams(
                             videoId = enrichedVideo.id,
-                            extraction = extraction,
+                            extracted = extraction,
                             startPositionMs = 0L,
                             keepAudioOnly = resumeInAudioOnly,
                             beforeCommit = { !shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "before-commit") },
@@ -2342,7 +2343,7 @@ class EnhancedPlayerManager private constructor() {
      */
     private suspend fun prepareExtractedStreams(
         videoId: String,
-        extraction: InnerTubeVideoStreamExtractor.VideoExtractionResult,
+        extracted: InnerTubeVideoStreamExtractor.VideoExtractionResult,
         startPositionMs: Long,
         keepAudioOnly: Boolean,
         beforeCommit: () -> Boolean = { true },
@@ -2358,6 +2359,7 @@ class EnhancedPlayerManager private constructor() {
         val preferredAudioLanguage = prefs.preferredAudioLanguage.first()
         val preferredSubtitleLanguage = prefs.preferredSubtitleLanguage.first()
         val preferredCodecKey = prefs.videoCodecPriority.first()
+        val extraction = FrameRateLimit.extraction(extracted, prefs.limitFrameRate30.first(), preferredCodecKey)
         val mergedVideoStreams =
             io.github.aedev.flow.player.stream.InnerTubeStreamBridge
                 .convertVideoFormats(extraction.videoFormats)
@@ -2488,9 +2490,10 @@ class EnhancedPlayerManager private constructor() {
                         null
                     }
                 }
-            val extraction = extractionDeferred.await() ?: return@coroutineScope null
-            val enrichedVideo = InnerTubeVideoMapper.videoFromResult(video.id, extraction, fallback = video)
             val prefs = PlayerPreferences(context)
+            val extraction =
+                FrameRateLimit.extraction(extractionDeferred.await() ?: return@coroutineScope null, prefs.limitFrameRate30.first())
+            val enrichedVideo = InnerTubeVideoMapper.videoFromResult(video.id, extraction, fallback = video)
             val preferredQuality =
                 if (NetworkState.isOnWifi(
                         context,

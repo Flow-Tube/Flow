@@ -76,6 +76,7 @@ fun SettingsMenuDialog(
     collapsedHeight: Dp = 0.dp,
     enableVerticalDismiss: Boolean = true,
     useGroupedQualitySelector: Boolean = false,
+    highFrameRateHidden: Boolean = false,
     onSheetProgressChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -188,6 +189,7 @@ fun SettingsMenuDialog(
                         currentQuality = playerState.currentQuality,
                         currentQualityKey = playerState.currentQualityKey,
                         useGroupedQualitySelector = useGroupedQualitySelector,
+                        highFrameRateHidden = highFrameRateHidden,
                         onQualitySelected = {
                             onQualitySelected(it)
                             sheetState.dismiss()

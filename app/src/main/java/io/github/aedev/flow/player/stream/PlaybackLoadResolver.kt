@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.di.IoDispatcher
 import io.github.aedev.flow.di.NetworkIoDispatcher
+import io.github.aedev.flow.player.quality.FrameRateLimit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ internal data class StreamPreferences(
     val audioLanguage: String,
     val codecKey: String,
     val subtitleLanguage: String,
+    val limitFrameRate30: Boolean = false,
 )
 
 /**
@@ -187,15 +189,17 @@ class PlaybackLoadResolver
             if (liveFromInnerTube && innerTubeResult != null) {
                 onStep(ResolvedPlayback.Live(innerTubeResult, relatedVideos))
             } else if (innerTubeResult != null && innerTubeHasPlayableVod(innerTubeResult)) {
+                val limited = FrameRateLimit.extraction(innerTubeResult, preferences.limitFrameRate30, preferences.codecKey)
                 onStep(
                     ResolvedPlayback.VodFromInnerTube(
-                        result = innerTubeResult,
+                        result = limited,
                         relatedVideos = relatedVideos,
                         preferredQuality = preferences.quality,
                         preferredAudioLanguage = preferences.audioLanguage,
                         preferredCodecKey = preferences.codecKey,
                         preferredSubtitleLanguage = preferences.subtitleLanguage,
                         resumePositionOverrideMs = request.resumePositionOverrideMs,
+                        highFrameRateHidden = FrameRateLimit.hidesAny(innerTubeResult, limited),
                     ),
                 )
             } else {
@@ -273,6 +277,7 @@ class PlaybackLoadResolver
                 audioLanguage = playerPreferences.preferredAudioLanguage.first(),
                 codecKey = playerPreferences.videoCodecPriority.first(),
                 subtitleLanguage = playerPreferences.preferredSubtitleLanguage.first(),
+                limitFrameRate30 = playerPreferences.limitFrameRate30.first(),
             )
 
         private suspend fun localCopyOf(videoId: String): DownloadedVideo? =
