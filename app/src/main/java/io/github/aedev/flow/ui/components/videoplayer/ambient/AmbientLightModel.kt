@@ -2,7 +2,7 @@ package io.github.aedev.flow.ui.components.videoplayer.ambient
 
 /** Immersive glow lights the whole page, so it carries more of the frame than the glow does. */
 internal const val IMMERSIVE_GAIN_DARK = 0.45f
-internal const val IMMERSIVE_MIX_LIGHT = 0.38f
+internal const val IMMERSIVE_TINT_LIGHT = 0.42f
 
 /** Rows of light from the bottom of the player to the bottom of the page. */
 internal const val IMMERSIVE_ROWS = 48

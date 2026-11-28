@@ -15,8 +15,11 @@ private const val CONTRAST_AIM = 4.6f
 /** Dark surfaces: the share of the frame's light added on top of the surface. */
 internal const val GLOW_GAIN_DARK = 0.32f
 
-/** Light surfaces: the share of the surface given up to the frame's light, which makes it a pastel. */
-internal const val GLOW_MIX_LIGHT = 0.30f
+/** Light surfaces: how far the surface leans to the frame's hue once the frame is bright enough. */
+internal const val GLOW_TINT_LIGHT = 0.33f
+
+/** The brightest channel, in linear light, at which a frame tints a light surface fully; darker frames fade it out. */
+private const val TINT_FULL_PEAK = 0.25f
 
 /** The status bar over the expanded player always has light icons. */
 internal const val STATUS_ICON_LUMINANCE = 1f
@@ -34,8 +37,10 @@ internal fun contrastRatio(
 
 /**
  * How the frame's light lands on one surface, in linear light. A dark surface keeps its colour and
- * gains [gain] of the light; a light one gives [mix] of itself up to it. Either way the result is
- * then pulled back toward the surface until text of [textLuminance] keeps [MIN_TEXT_CONTRAST].
+ * gains [gain] of the light. A light one keeps its brightness and leans [tint] of the way to the
+ * frame's hue, less as the frame darkens, so a dark scene leaves it plain instead of grey. Either
+ * way the result is then pulled back toward the surface until text of [textLuminance] keeps
+ * [MIN_TEXT_CONTRAST].
  */
 @Immutable
 internal data class AmbientGlowTone(
@@ -44,7 +49,7 @@ internal data class AmbientGlowTone(
     val backgroundB: Float,
     val textLuminance: Float,
     val gain: Float,
-    val mix: Float,
+    val tint: Float,
 ) {
     private val backgroundLuminance = relativeLuminance(backgroundR, backgroundG, backgroundB)
     private val textIsLighter = textLuminance > backgroundLuminance
@@ -67,10 +72,26 @@ internal data class AmbientGlowTone(
         at: Int,
         weight: Float = 1f,
     ) {
-        val keep = 1f - mix
-        val litR = backgroundR * keep + r * gain
-        val litG = backgroundG * keep + g * gain
-        val litB = backgroundB * keep + b * gain
+        val litR: Float
+        val litG: Float
+        val litB: Float
+        if (textIsLighter) {
+            litR = backgroundR + r * gain
+            litG = backgroundG + g * gain
+            litB = backgroundB + b * gain
+        } else {
+            val peak = max(r, max(g, b))
+            if (peak <= 1e-6f) {
+                out[at] = backgroundR
+                out[at + 1] = backgroundG
+                out[at + 2] = backgroundB
+                return
+            }
+            val strength = tint * smoothStep(peak / TINT_FULL_PEAK)
+            litR = backgroundR * (1f + (r / peak - 1f) * strength)
+            litG = backgroundG * (1f + (g / peak - 1f) * strength)
+            litB = backgroundB * (1f + (b / peak - 1f) * strength)
+        }
         val lit = relativeLuminance(litR, litG, litB)
         // Luminance is linear in linear light, so the step back toward the surface that meets the
         // contrast bound exactly has a closed form.
@@ -92,7 +113,7 @@ internal data class AmbientGlowTone(
             background: Color,
             text: Color,
             darkGain: Float = GLOW_GAIN_DARK,
-            lightMix: Float = GLOW_MIX_LIGHT,
+            lightTint: Float = GLOW_TINT_LIGHT,
         ): AmbientGlowTone {
             val bg = background.convert(ColorSpaces.LinearSrgb)
             val fg = text.convert(ColorSpaces.LinearSrgb)
@@ -103,8 +124,8 @@ internal data class AmbientGlowTone(
                 backgroundG = bg.green,
                 backgroundB = bg.blue,
                 textLuminance = textLuminance,
-                gain = if (dark) darkGain else lightMix,
-                mix = if (dark) 0f else lightMix,
+                gain = if (dark) darkGain else 0f,
+                tint = if (dark) 0f else lightTint,
             )
         }
 
