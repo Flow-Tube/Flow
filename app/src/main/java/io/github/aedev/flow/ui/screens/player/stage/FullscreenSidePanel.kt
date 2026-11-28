@@ -1,7 +1,9 @@
 package io.github.aedev.flow.ui.screens.player.stage
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +44,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.hasTranscriptTrack
+import io.github.aedev.flow.ui.theme.PlayerGround
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -146,6 +149,12 @@ internal fun rememberFullscreenSidePanelState(
         }
     }
 
+    // The stage is laid out at its narrow width from the first frame and scaled back up while the
+    // drawer slides in, so controls left on would show at the wrong size and then re-lay out.
+    LaunchedEffect(fullscreenSidePanelVisible) {
+        if (fullscreenSidePanelVisible) screenState.showControls = false
+    }
+
     fun closeFullscreenSidePanel() {
         scope.launch {
             fullscreenDrawerOffsetPx.animateTo(
@@ -227,6 +236,18 @@ internal fun rememberFullscreenSidePanelState(
         dragModifier = fullscreenSidePanelDragModifier,
         close = ::closeFullscreenSidePanel,
     )
+}
+
+/** Fills the bars beside the stage while [FullscreenSidePanelState.playerSlide] scales it to the picture's width. */
+@Composable
+internal fun BoxScope.FullscreenSidePanelGround(panelState: FullscreenSidePanelState) {
+    if (panelState.visible) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(PlayerGround),
+        )
+    }
 }
 
 @UnstableApi
