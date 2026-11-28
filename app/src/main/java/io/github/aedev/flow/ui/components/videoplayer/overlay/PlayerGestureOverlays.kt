@@ -91,20 +91,29 @@ fun PlayerGestureOverlays(
                     },
             )
 
-            // Like the level bars, the speed bar reads out opposite the thumb doing the swiping.
+            // Like the level bars, the speed bar reads out opposite the thumb doing the swiping; a
+            // two-finger swipe has no such side, so its bar sits in the middle.
             SpeedSwipeOverlay(
                 isVisible = screenState.showSpeedSwipeOverlay,
                 speed = { screenState.speedSwipeLevel },
                 style = style,
                 modifier =
-                    if (isVertical) {
-                        Modifier
-                            .align(if (speedSwipeSide == SpeedSwipeSide.RIGHT) Alignment.CenterStart else Alignment.CenterEnd)
-                            .padding(horizontal = edgeInset)
-                    } else {
-                        Modifier
-                            .align(centredAlignment)
-                            .padding(top = centredTopInset)
+                    when {
+                        isVertical && screenState.speedSwipeCentred -> {
+                            Modifier.align(Alignment.Center)
+                        }
+
+                        isVertical -> {
+                            Modifier
+                                .align(if (speedSwipeSide == SpeedSwipeSide.RIGHT) Alignment.CenterStart else Alignment.CenterEnd)
+                                .padding(horizontal = edgeInset)
+                        }
+
+                        else -> {
+                            Modifier
+                                .align(centredAlignment)
+                                .padding(top = centredTopInset)
+                        }
                     },
             )
 

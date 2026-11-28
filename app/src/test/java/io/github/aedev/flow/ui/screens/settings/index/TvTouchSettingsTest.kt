@@ -13,6 +13,7 @@ class TvTouchSettingsTest {
             PlaybackGesturesIndex.volumeGesture,
             PlaybackGesturesIndex.volumeBoost,
             PlaybackGesturesIndex.speedSwipe,
+            PlaybackGesturesIndex.twoFingerSpeedSwipe,
             PlaybackGesturesIndex.speedSwipeStep,
             PlaybackGesturesIndex.seekGesture,
             PlaybackGesturesIndex.moreVideosGesture,

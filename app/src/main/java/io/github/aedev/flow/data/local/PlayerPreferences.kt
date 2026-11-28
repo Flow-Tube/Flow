@@ -620,6 +620,7 @@ class PlayerPreferences(
         val LONG_PRESS_PLAYBACK_SPEED = device(floatPreferencesKey("long_press_playback_speed"))
         val SPEED_SWIPE_SIDE = device(stringPreferencesKey("speed_swipe_side"))
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
+        val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
 
         // Cache size
         val MEDIA_CACHE_SIZE_MB = device(intPreferencesKey("media_cache_size_mb"))
@@ -3684,6 +3685,17 @@ class PlayerPreferences(
     suspend fun setSpeedSwipeStep(step: Float) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.SPEED_SWIPE_STEP] = step.takeIf { it in SPEED_SWIPE_STEPS } ?: DEFAULT_SPEED_SWIPE_STEP
+        }
+    }
+
+    /** A two-finger vertical swipe in fullscreen changes the speed, leaving both screen halves to brightness and volume. */
+    val twoFingerSpeedSwipe: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.TWO_FINGER_SPEED_SWIPE] ?: false }
+
+    suspend fun setTwoFingerSpeedSwipe(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.TWO_FINGER_SPEED_SWIPE] = enabled
         }
     }
 

@@ -127,7 +127,8 @@ internal fun SettingsListScope.playbackSections(
         choice(PlaybackGesturesIndex.speedSwipe, onClick = { openDialog(PlaybackDialog.SPEED_SWIPE_SIDE) }) {
             speedSwipeSideLabel(state.speedSwipeSide)
         }
-        if (state.speedSwipeSide != SpeedSwipeSide.OFF || state.musicSideSwipes) {
+        switch(PlaybackGesturesIndex.twoFingerSpeedSwipe, viewModel.twoFingerSpeedSwipe, viewModel::setTwoFingerSpeedSwipe)
+        if (state.speedSwipeSide != SpeedSwipeSide.OFF || state.twoFingerSpeedSwipe || state.musicSideSwipes) {
             choice(PlaybackGesturesIndex.speedSwipeStep, onClick = { openDialog(PlaybackDialog.SPEED_SWIPE_STEP) }) {
                 val step by viewModel.speedSwipeStep.collectAsStateWithLifecycle()
                 speedSwipeStepLabel(step)

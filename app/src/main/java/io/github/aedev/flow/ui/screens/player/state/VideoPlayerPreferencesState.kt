@@ -46,6 +46,7 @@ internal class VideoPlayerPreferencesState(
     val longPressPlaybackSpeed: Float,
     val speedSwipeSide: SpeedSwipeSide,
     val speedSwipeStep: Float,
+    val twoFingerSpeedSwipe: Boolean,
     val disableShortsPlayer: Boolean,
     val showShortsPlayerPrompt: Boolean,
     val savedSubtitleStyle: SubtitleStyle,
@@ -99,6 +100,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val longPressPlaybackSpeed by playerPreferences.longPressPlaybackSpeed.collectAsState(initial = 2.0f)
     val speedSwipeSide by playerPreferences.speedSwipeSide.collectAsState(initial = SpeedSwipeSide.OFF)
     val speedSwipeStep by playerPreferences.speedSwipeStep.collectAsState(initial = DEFAULT_SPEED_SWIPE_STEP)
+    val twoFingerSpeedSwipe by playerPreferences.twoFingerSpeedSwipe.collectAsState(initial = false)
     val disableShortsPlayer by playerPreferences.effectiveDisableShortsPlayer.collectAsState(initial = false)
     val showShortsPlayerPrompt by playerPreferences.showShortsPlayerPrompt.collectAsState(initial = true)
     val savedSubtitleStyle by playerPreferences.subtitleStyle.collectAsState(initial = SubtitleStyle())
@@ -152,6 +154,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         longPressPlaybackSpeed = longPressPlaybackSpeed,
         speedSwipeSide = speedSwipeSide,
         speedSwipeStep = speedSwipeStep,
+        twoFingerSpeedSwipe = twoFingerSpeedSwipe,
         disableShortsPlayer = disableShortsPlayer,
         showShortsPlayerPrompt = showShortsPlayerPrompt,
         savedSubtitleStyle = savedSubtitleStyle,

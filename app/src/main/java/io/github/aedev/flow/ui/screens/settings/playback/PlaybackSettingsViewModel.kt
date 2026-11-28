@@ -78,6 +78,7 @@ class PlaybackSettingsViewModel
         val volumeBoost = preferences.allowVolumeBoost.asState(false)
         val speedSwipeSide = preferences.speedSwipeSide.asState(SpeedSwipeSide.OFF)
         val speedSwipeStep = preferences.speedSwipeStep.asState(DEFAULT_SPEED_SWIPE_STEP)
+        val twoFingerSpeedSwipe = preferences.twoFingerSpeedSwipe.asState(false)
         val seekGesture = preferences.seekSwipeGesturesEnabled.asState(true)
         val moreVideosGesture = preferences.moreVideosSwipeEnabled.asState(true)
         val chapterSkipGesture = preferences.chapterSkipGestureEnabled.asState(true)
@@ -224,6 +225,8 @@ class PlaybackSettingsViewModel
         fun setSpeedSwipeSide(side: SpeedSwipeSide) = write { preferences.setSpeedSwipeSide(side) }
 
         fun setSpeedSwipeStep(step: Float) = write { preferences.setSpeedSwipeStep(step) }
+
+        fun setTwoFingerSpeedSwipe(enabled: Boolean) = write { preferences.setTwoFingerSpeedSwipe(enabled) }
 
         fun setBrightnessGesture(value: Boolean) = write { preferences.setBrightnessSwipeGesturesEnabled(value) }
 
