@@ -300,7 +300,7 @@ internal fun ShortsReelPage(
 
         SpeedBoostOverlay(
             isVisible = pageState.isFastForwarding,
-            speed = FAST_FORWARD_SPEED,
+            speed = { FAST_FORWARD_SPEED },
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
