@@ -45,6 +45,7 @@ import io.github.aedev.flow.sync2.store.WebDavStore
 import io.github.aedev.flow.sync2.store.checkFolder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -92,6 +94,9 @@ class LinkedSync
         private val leaving: LeftOut,
     ) {
         private val running = Mutex()
+
+        /** Stands while a sync runs: still there at the next start means the process died in it. */
+        private val unfinished by lazy { File(context.noBackupFilesDir, UNFINISHED_FILE) }
         private val last = MutableStateFlow<LastSync?>(null)
         private val active = MutableStateFlow(false)
         private val arrivals = MutableSharedFlow<Received>(extraBufferCapacity = 16)
@@ -171,6 +176,9 @@ class LinkedSync
             if (adopted) LinkedSyncWorker.syncSoon(context) else credentials.save(login.copy(refused = true))
         }
 
+        /** The last sync was still running when the app stopped. */
+        suspend fun lastRunUnfinished(): Boolean = withContext(Dispatchers.IO) { unfinished.exists() }
+
         /** [announce]: say what arrived, for a sync the user asked for; the others stay silent. */
         suspend fun syncNow(announce: Boolean = false): LastSync =
             running.withLock {
@@ -178,6 +186,7 @@ class LinkedSync
                 // A cancelled sync is not a failed one: it stops, and the next run picks up where it left off.
                 val error =
                     try {
+                        withContext(Dispatchers.IO) { unfinished.createNewFile() }
                         withContext(Dispatchers.Default) { run(announce) }
                         null
                     } catch (e: CancellationException) {
@@ -195,6 +204,7 @@ class LinkedSync
                     } finally {
                         active.value = false
                         indicator.hide()
+                        withContext(NonCancellable + Dispatchers.IO) { unfinished.delete() }
                     }
                 error?.let { Log.w(TAG, "Linked-devices sync failed: $it") }
                 LastSync(System.currentTimeMillis(), error).also { last.value = it }
@@ -369,5 +379,6 @@ class LinkedSync
 
         private companion object {
             const val TAG = "LinkedSync"
+            const val UNFINISHED_FILE = "linked_sync_running"
         }
     }
