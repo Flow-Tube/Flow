@@ -67,9 +67,13 @@ class ShortsQueueLoaderFactory
 
         private fun optionalFeedLoader(): ShortsQueueLoader =
             GatedShortsLoader(
-                enabled = { playerPreferences.shortsQueueContinuesIntoFeed.first() },
+                enabled = ::continuesIntoFeed,
                 delegate = AlgorithmicFeedLoader(shortsRepository),
             )
+
+        /** Read at the handover. With Shorts hidden the feed is what the person turned off. */
+        internal suspend fun continuesIntoFeed(): Boolean =
+            playerPreferences.shortsContentEnabled.first() && playerPreferences.shortsQueueContinuesIntoFeed.first()
 
         private fun loaderFor(source: ShortsQueueSource): ShortsQueueLoader =
             when (source) {
