@@ -53,6 +53,14 @@ object NetworkState {
             false
         }
 
+    /** Whether the active network is metered; true when it cannot be read, so data is never spent by mistake. */
+    fun isMetered(context: Context): Boolean =
+        try {
+            (context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.isActiveNetworkMetered ?: true
+        } catch (_: SecurityException) {
+            true
+        }
+
     private fun capabilities(context: Context): NetworkCapabilities? =
         try {
             val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager

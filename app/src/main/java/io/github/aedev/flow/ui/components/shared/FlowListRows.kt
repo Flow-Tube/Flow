@@ -183,6 +183,7 @@ fun FlowSwitchRow(
     enabled: Boolean = true,
     shape: Shape = RectangleShape,
     titleBadge: Boolean = false,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     SegmentedListItem(
         verticalAlignment = Alignment.CenterVertically,
@@ -197,7 +198,7 @@ fun FlowSwitchRow(
                 },
         enabled = enabled,
         supportingContent = rowSupportingContent(supportingText),
-        leadingContent = rowLeadingContent(leadingIcon, leadingPainter),
+        leadingContent = leadingContent ?: rowLeadingContent(leadingIcon, leadingPainter),
         trailingContent = {
             FlowSwitch(
                 checked = checked,
