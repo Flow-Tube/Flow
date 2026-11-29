@@ -5383,4 +5383,57 @@
     <string name="settings_quality_limit_frame_rate">30 fps ilə məhdudlaşdır</string>
     <string name="settings_quality_limit_frame_rate_summary">Köhnə telefonlarda məlumat və batareyaya qənaət edir</string>
     <string name="quality_high_frame_rate_hidden">60 fps keyfiyyətləri gizlidir</string>
+    <string name="channel_all_watched_title">Buradakı hər şeyi izləmisiniz</string>
+    <string name="channel_all_watched_body">Yeni videolar siz izləyənə qədər burada görünəcək.</string>
+    <string name="channel_none_watched_title">Burada baxılmış video yoxdur</string>
+    <string name="channel_none_watched_body">Bitirdiyiniz videolar burada görünür.</string>
+    <string name="channel_watch_filter_show_all">Hamısını göstər</string>
+    <string name="profiles_settings_for">Profil tənzimləmələri, %1$s</string>
+    <string name="profiles_delete_profile">Profili sil</string>
+    <string name="profiles_delete_running">Bunu silmək üçün başqa profilə keç</string>
+    <string name="profiles_delete_main">Əsas profil silinə bilməz</string>
+    <string name="settings_auto_download_playlist_additions_title">Yüklənmiş pleylistlərdəki yeni elementləri yüklə</string>
+    <string name="settings_auto_download_playlist_additions_summary">Əlavə etdiyiniz mahnılar və videolar oflayn üçün də saxlanılır</string>
+    <string name="channel_auto_download_title">Kanallardan yeni yükləmələr</string>
+    <string name="channel_auto_download_summary">Seçdiyiniz kanallardan yeni videoları yükləyin</string>
+    <string name="channel_auto_download_keywords">avtomatik, avtomatik yükləmə, abunəliklər, yeni videolar, kanallar, yükləmələr</string>
+    <string name="channel_auto_download_enabled">Yeni yükləmələri yüklə</string>
+    <string name="channel_auto_download_enabled_summary">Aşağıdakı kanallardan, göründükləri kimi</string>
+    <string name="channel_auto_download_quality">Keyfiyyət</string>
+    <string name="channel_auto_download_quality_same">Yükləmə keyfiyyəti ilə eyni</string>
+    <string name="channel_auto_download_shorts">Shorts-ları Daxil Et</string>
+    <string name="channel_auto_download_shorts_summary">Yeni Shorts-ları da Yüklə</string>
+    <string name="channel_auto_download_wifi_only">Yalnız Wi-Fi-da</string>
+    <string name="channel_auto_download_wifi_only_summary">Yükləməzdən əvvəl Wi-Fi-ı gözləyir</string>
+    <string name="channel_auto_download_interval">Hər birini yoxla</string>
+    <string name="channel_auto_download_interval_summary">%1$s, yeni video bildirişləri ilə paylaşılıb</string>
+    <string name="channel_auto_download_check_now">İndi yoxla</string>
+    <string name="channel_auto_download_channels">Kanallar</string>
+    <string name="channel_auto_download_channels_count">Kanallar, %2$d \'dən %1$d</string>
+    <string name="channel_auto_download_no_channels">Burada kanal seçmək üçün ona abunə ol</string>
+    <plurals name="channel_auto_download_channel_count">
+        <item quantity="one">%d kanal</item>
+        <item quantity="many">%d canales</item>
+        <item quantity="other">%d kanal</item>
+    </plurals>
+    <string name="subscribe_menu_download_new_uploads">Yeni yükləmələri yüklə</string>
+    <string name="ai_hidden_title">Sizin üçün gizlədilib</string>
+    <string name="ai_hidden_summary">Neçə AI kanalı və sənətçisi gizlədilib</string>
+    <string name="ai_hidden_none">Hələ heç nə gizlədilməyib</string>
+    <plurals name="ai_hidden_channels">
+        <item quantity="one">%1$s kanal</item>
+        <item quantity="many">%1$s canales</item>
+        <item quantity="other">%1$s kanal</item>
+    </plurals>
+    <plurals name="ai_hidden_artists">
+        <item quantity="one">%1$s sənətçi</item>
+        <item quantity="many">%1$s artistas</item>
+        <item quantity="other">%1$s sənətçi</item>
+    </plurals>
+    <string name="ai_hidden_counts_since">%2$s \'dən bəri %1$s</string>
+    <string name="ai_hidden_both_since">%3$s \'dən bəri %1$s və %2$s</string>
+    <string name="ai_hidden_since">%1$s \'dən bəri hesablanıb</string>
+    <string name="ai_hidden_channels_header">Kanallar</string>
+    <string name="ai_hidden_artists_header">Sənətçilər</string>
+    <string name="ai_hidden_show">Göstər</string>
 </resources>
