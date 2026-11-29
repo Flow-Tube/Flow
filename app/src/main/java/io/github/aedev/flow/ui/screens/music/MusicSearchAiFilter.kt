@@ -34,7 +34,7 @@ internal fun MusicSearchUiState.withoutAiMusic(ai: AiListMatcher): MusicSearchUi
 }
 
 internal fun List<YTItem>.withoutAiMusic(ai: AiListMatcher): List<YTItem> {
-    val filtered = filterNot { item -> ai.hidesMusic(item.aiCreditedIds()) }
+    val filtered = filterNot { item -> ai.hidesMusic(item.aiCreditedIds(), item::aiCreditedName) }
     return if (filtered.size == size) this else filtered
 }
 
@@ -45,4 +45,12 @@ internal fun YTItem.aiCreditedIds(): List<String> =
         is AlbumItem -> artists.orEmpty().mapNotNull { it.id }
         is PlaylistItem -> listOfNotNull(author?.id)
         else -> emptyList()
+    }
+
+private fun YTItem.aiCreditedName(id: String): String? =
+    when (this) {
+        is SongItem -> artists.firstOrNull { it.id == id }?.name
+        is AlbumItem -> artists?.firstOrNull { it.id == id }?.name
+        is PlaylistItem -> author?.name
+        else -> null
     }

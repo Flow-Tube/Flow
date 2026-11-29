@@ -2,6 +2,8 @@ package io.github.aedev.flow.ui.screens.settings.integrations
 
 import androidx.compose.runtime.Immutable
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.contentfilter.aislist.AiHideCounts
+import io.github.aedev.flow.data.contentfilter.aislist.AiHideTally
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.contentfilter.aislist.AiListSource
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -31,6 +33,7 @@ class IntegrationsViewModel
         private val preferences: PlayerPreferences,
         private val discord: DiscordPresenceController,
         private val aiList: AiListRepository,
+        private val aiHideTally: AiHideTally,
     ) : SettingsViewModel() {
         val sponsorBlock = preferences.sponsorBlockEnabled.asState(false)
         val submitButton = preferences.sbSubmitEnabled.asState(false)
@@ -46,6 +49,7 @@ class IntegrationsViewModel
         val aiListWarn = aiList.warnEnabled.asState(false)
         val aiMusic = aiList.musicEnabled.asState(false)
         val aiListStatus = aiList.status.asState(null)
+        val aiHidden = aiHideTally.counts.asState(AiHideCounts.EMPTY)
         val aiListSource = aiList.source.asState(AiListSource.DEFAULT)
         val aiListSourceInput = preferences.aiListSource.asState(null to null)
         val aiReport = preferences.aiListReportEnabled.asState(false)
@@ -103,6 +107,8 @@ class IntegrationsViewModel
         fun setAiListWarn(value: Boolean) = write { aiList.setWarnEnabled(value) }
 
         fun setAiMusic(value: Boolean) = write { aiList.setMusicEnabled(value) }
+
+        fun resetAiHidden() = write { aiHideTally.reset() }
 
         fun setAiReport(value: Boolean) = write { preferences.setAiListReportEnabled(value) }
 
