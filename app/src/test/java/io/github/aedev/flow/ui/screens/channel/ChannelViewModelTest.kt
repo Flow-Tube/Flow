@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.notes.NotesRepository
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.mockk.coEvery
@@ -54,6 +55,7 @@ class ChannelViewModelTest {
                 playerPreferences = playerPreferences,
                 aiList = aiList,
                 hiddenContent = HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
+                watchProgress = mockk(relaxed = true),
             )
     }
 
@@ -107,5 +109,14 @@ class ChannelViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 0) { subscriptionRepository.updateNotificationState(any(), any()) }
+        }
+
+    @Test
+    fun `choosing a watched filter applies it and remembers it`() =
+        runTest {
+            viewModel.setWatchState(WatchState.UNWATCHED)
+
+            assertThat(viewModel.watchState.value).isEqualTo(WatchState.UNWATCHED)
+            coVerify(timeout = 5_000) { playerPreferences.setChannelWatchFilter(WatchState.UNWATCHED) }
         }
 }

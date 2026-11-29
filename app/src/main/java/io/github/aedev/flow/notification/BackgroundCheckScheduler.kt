@@ -10,15 +10,26 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Keeps the periodic background checks in step with the notification switches, wherever they are
- * changed (settings, onboarding, a restored backup). A check whose notifications are off is
- * cancelled, so Flow is never woken for a result it would throw away.
+ * Keeps the periodic background checks in step with the notification and automatic download
+ * switches, wherever they are changed (settings, onboarding, a restored backup). A check nothing
+ * wants is cancelled, so Flow is never woken for a result it would throw away.
  */
 internal object BackgroundCheckScheduler {
-    fun subscriptionCheckWanted(
+    fun alertsWanted(
         notificationsEnabled: Boolean,
         newVideosEnabled: Boolean,
     ): Boolean = notificationsEnabled && newVideosEnabled
+
+    fun autoDownloadWanted(
+        enabled: Boolean,
+        channels: Set<String>,
+    ): Boolean = enabled && channels.isNotEmpty()
+
+    /** The subscription check runs for new video alerts, for automatic channel downloads, or both. */
+    fun subscriptionCheckWanted(
+        alertsWanted: Boolean,
+        autoDownloadWanted: Boolean,
+    ): Boolean = alertsWanted || autoDownloadWanted
 
     fun updateCheckWanted(
         notificationsEnabled: Boolean,
@@ -38,8 +49,12 @@ internal object BackgroundCheckScheduler {
                 preferences.notificationsEnabled,
                 preferences.notifNewVideosEnabled,
                 preferences.subscriptionCheckIntervalMinutes,
-            ) { enabled, newVideos, minutes -> if (subscriptionCheckWanted(enabled, newVideos)) minutes else null }
-                .distinctUntilChanged()
+                preferences.channelAutoDownloadEnabled,
+                preferences.autoDownloadChannels,
+            ) { enabled, newVideos, minutes, autoEnabled, autoChannels ->
+                val wanted = subscriptionCheckWanted(alertsWanted(enabled, newVideos), autoDownloadWanted(autoEnabled, autoChannels))
+                if (wanted) minutes else null
+            }.distinctUntilChanged()
                 .collectIndexed { index, minutes ->
                     if (minutes == null) {
                         SubscriptionCheckWorker.cancelScheduledChecks(context)

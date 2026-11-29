@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.local.DEFAULT_CONCURRENT_DOWNLOADS
 import io.github.aedev.flow.data.local.DownloadDialogStyle
 import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.VideoCodec
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.local.entity.DownloadFileType
@@ -85,6 +86,7 @@ class DownloadSettingsViewModel
         private val downloadManager: VideoDownloadManager,
         private val downloadController: DownloadController,
         private val recoveryScanner: DownloadRecoveryScanner,
+        subscriptionRepository: SubscriptionRepository,
     ) : SettingsViewModel() {
         private val refreshTick = MutableStateFlow(0)
 
@@ -103,6 +105,16 @@ class DownloadSettingsViewModel
         val threads = preferences.downloadThreads.asState(DEFAULT_THREADS)
         val concurrentDownloads = preferences.concurrentDownloads.asState(DEFAULT_CONCURRENT_DOWNLOADS)
         val retagStatus = downloadController.retagStatus.asState(null)
+
+        /** How many subscribed channels download their new uploads, or null while the feature is off. */
+        val channelAutoDownloadCount =
+            combine(
+                preferences.channelAutoDownloadEnabled,
+                preferences.autoDownloadChannels,
+                subscriptionRepository.getAllSubscriptions(),
+            ) { enabled, chosen, subscriptions ->
+                if (enabled) subscriptions.count { it.channelId in chosen } else null
+            }.asState(null)
 
         init {
             downloadController.scheduleRetagOnce()

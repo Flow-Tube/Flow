@@ -105,6 +105,7 @@ internal fun DownloadSettingsScreen(
     val threads by viewModel.threads.collectAsStateWithLifecycle()
     val concurrentDownloads by viewModel.concurrentDownloads.collectAsStateWithLifecycle()
     val autoDownloadOpened by viewModel.autoDownloadOpened.collectAsStateWithLifecycle()
+    val channelAutoDownloadCount by viewModel.channelAutoDownloadCount.collectAsStateWithLifecycle()
 
     var picker by rememberSaveable { mutableStateOf<DownloadPicker?>(null) }
     var locationTarget by rememberSaveable { mutableStateOf<DownloadTarget?>(null) }
@@ -197,6 +198,11 @@ internal fun DownloadSettingsScreen(
             choice(DownloadsIndex.autoDownloadOpened, onClick = { picker = DownloadPicker.AUTO_DOWNLOAD }) {
                 stringResource(autoDownloadLabel(autoDownloadOpened))
             }
+            nav(
+                DestinationIndex.entry(SettingsDestination.CHANNEL_AUTO_DOWNLOAD),
+                valueText = { channelAutoDownloadValue(channelAutoDownloadCount) },
+                onClick = { onNavigate(SettingsTarget(SettingsDestination.CHANNEL_AUTO_DOWNLOAD)) },
+            )
             switch(DownloadsIndex.wifiOnly, viewModel.wifiOnly, viewModel::setWifiOnly)
             switch(DownloadsIndex.subtitleFile, viewModel.subtitleFile, viewModel::setSubtitleFile)
         }
