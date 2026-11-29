@@ -50,7 +50,7 @@ private sealed interface ProfileAction {
     ) : ProfileAction
 }
 
-/** Every profile on this device: switch to one, edit, rename or delete it, or add another, up to five. */
+/** Every profile on this device: switch to one, edit, rename or delete it, or add another, up to [ProfileRegistry.MAX_PROFILES]. */
 @Composable
 internal fun ProfilesScreen(
     onBack: (() -> Unit)?,
