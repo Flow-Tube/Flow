@@ -4,9 +4,13 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -18,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,6 +39,9 @@ import io.github.aedev.flow.ui.components.profiles.ProfileAvatar
 import io.github.aedev.flow.ui.components.profiles.ProfileSwitchViewModel
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
+import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
+import io.github.aedev.flow.ui.tv.focus.ProvideTvRowPivot
+import io.github.aedev.flow.ui.tv.theme.LocalTvDimens
 
 private val CardAvatarSize = 96.dp
 private val CardSpacing = 28.dp
@@ -91,7 +99,7 @@ fun TvProfileGate(
     )
 }
 
-/** Every profile as a card, focus starting on the one in use; Back leaves the app. */
+/** Every profile as a card in a row that scrolls when they don't fit, focus starting on the one in use; Back leaves the app. */
 @Composable
 private fun TvWhoIsWatchingScreen(
     profiles: List<Profile>,
@@ -101,8 +109,13 @@ private fun TvWhoIsWatchingScreen(
 ) {
     val context = LocalContext.current
     val runningFocus = remember { FocusRequester() }
+    val rowState = rememberLazyListState(initialFirstVisibleItemIndex = profiles.indexOfFirst { it.id == runningId }.coerceAtLeast(0))
     BackHandler { (context as? Activity)?.finish() }
-    LaunchedEffect(Unit) { runningFocus.requestFocus() }
+    LaunchedEffect(Unit) {
+        // Lazy rows place their items in the first layout pass, after this effect starts.
+        withFrameNanos {}
+        runningFocus.requestFocus()
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -111,21 +124,28 @@ private fun TvWhoIsWatchingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(stringResource(R.string.profiles_whos_watching), style = MaterialTheme.typography.displaySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(CardSpacing)) {
-                profiles.forEach { profile ->
-                    Surface(
-                        onClick = { onPick(profile) },
-                        modifier = if (profile.id == runningId) Modifier.focusRequester(runningFocus) else Modifier,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.background,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(CardPadding),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+            ProvideTvRowPivot {
+                LazyRow(
+                    state = rowState,
+                    modifier = Modifier.fillMaxWidth().dpadFocusGroup(),
+                    contentPadding = PaddingValues(horizontal = LocalTvDimens.current.overscanHorizontal),
+                    horizontalArrangement = Arrangement.spacedBy(CardSpacing, Alignment.CenterHorizontally),
+                ) {
+                    items(profiles, key = { it.id }) { profile ->
+                        Surface(
+                            onClick = { onPick(profile) },
+                            modifier = if (profile.id == runningId) Modifier.focusRequester(runningFocus) else Modifier,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = MaterialTheme.colorScheme.background,
                         ) {
-                            ProfileAvatar(profile, size = CardAvatarSize)
-                            Text(profile.displayName(context), style = MaterialTheme.typography.titleMedium)
+                            Column(
+                                modifier = Modifier.padding(CardPadding),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                ProfileAvatar(profile, size = CardAvatarSize)
+                                Text(profile.displayName(context), style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
                 }
