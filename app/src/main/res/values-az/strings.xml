@@ -5369,4 +5369,18 @@
     <string name="player_settings_stable_volume_summary">Gurultulu və sakit hissələri bərabərləşdir</string>
     <string name="player_settings_stable_volume_unavailable">Bu video üçün əlçatan deyil</string>
     <string name="settings_section_channels">Kanallar</string>
+    <string name="settings_watch_actions_title">Fəaliyyət düymələri</string>
+    <string name="settings_watch_actions_summary">Videonun altındakı düymələri seç və sırala</string>
+    <string name="settings_watch_actions_all_hidden">Bütün düymələr gizlidir</string>
+    <string name="watch_action_like_dislike">Bəyən və bəyənməmə</string>
+    <string name="player_settings_seek_indicator">Çevirmə göstəricisi</string>
+    <string name="player_settings_seek_indicator_summary">İkiqat toxunuşla videoda çevirmənin necə göründüyü</string>
+    <string name="player_settings_seek_indicator_dome">Klassik</string>
+    <string name="player_settings_seek_indicator_pill">Həb</string>
+    <string name="player_settings_two_finger_speed_swipe">Sürət üçün iki barmaqla sürüşdür</string>
+    <string name="player_settings_two_finger_speed_swipe_summary">Tam ekranda iki barmaqla yuxarı və ya aşağı sürüşdür</string>
+    <string name="settings_keywords_watch_actions">yenidən sırala, gizlət, bəyən, saxla, yüklə, paylaş, linki köçür</string>
+    <string name="settings_quality_limit_frame_rate">30 fps ilə məhdudlaşdır</string>
+    <string name="settings_quality_limit_frame_rate_summary">Köhnə telefonlarda məlumat və batareyaya qənaət edir</string>
+    <string name="quality_high_frame_rate_hidden">60 fps keyfiyyətləri gizlidir</string>
 </resources>
