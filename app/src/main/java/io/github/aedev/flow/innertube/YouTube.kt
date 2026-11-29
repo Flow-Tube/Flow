@@ -156,6 +156,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -638,6 +639,7 @@ object YouTube {
         val channelVideoCountText: String? = null,
         /** The tab's Latest/Popular/Oldest bar. Empty on a continuation, which carries no header. */
         val sorts: List<ChannelSortOption> = emptyList(),
+        val playlists: List<io.github.aedev.flow.innertube.pages.renderer.FeedItem.PlaylistItem> = emptyList(),
     )
 
     /**
@@ -653,7 +655,7 @@ object YouTube {
         runCatching {
             suspend fun search(searchLocale: YouTubeLocale): ChannelVideoSearchResult {
                 val httpResponse = innerTube.channelSearch(currentWebClient(), channelId, query, searchLocale = searchLocale)
-                val response =
+                val (response, element) =
                     bodyGate.withPermit {
                         val lenientJson =
                             Json {
@@ -661,13 +663,15 @@ object YouTube {
                                 explicitNulls = false
                             }
                         val rawBody = httpResponse.bodyAsText()
-                        lenientJson.decodeFromString<io.github.aedev.flow.innertube.models.response.ChannelSearchResponse>(rawBody)
+                        val json = lenientJson.parseToJsonElement(rawBody)
+                        lenientJson.decodeFromJsonElement<io.github.aedev.flow.innertube.models.response.ChannelSearchResponse>(json) to
+                            json
                     }
-                return parseChannelSearchResponse(response, channelId, channelName, channelThumbnailUrl)
+                return parseChannelSearchResponse(response, element, channelId, channelName, channelThumbnailUrl)
             }
             val searchLocale = locale
             val first = search(searchLocale)
-            if (!shouldSearchChannelInEnglish(first.videos.size, searchLocale.hl)) return@runCatching first
+            if (!shouldSearchChannelInEnglish(first.videos.size + first.playlists.size, searchLocale.hl)) return@runCatching first
             Log.d("ChannelSearch", "no videos with hl=${searchLocale.hl}, asking again in English")
             search(searchLocale.copy(hl = CHANNEL_SEARCH_FALLBACK_LANGUAGE))
         }

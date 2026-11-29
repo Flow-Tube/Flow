@@ -28,9 +28,11 @@ import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
+import io.github.aedev.flow.ui.components.FeedGridLayout
 import io.github.aedev.flow.ui.components.PlaylistCard
 import io.github.aedev.flow.ui.components.PlaylistCardLayout
 import io.github.aedev.flow.ui.components.rememberFeedGridLayout
+import io.github.aedev.flow.ui.components.shared.FeedGridPlan
 import io.github.aedev.flow.ui.components.shared.FeedGridTopPadding
 import io.github.aedev.flow.ui.components.shared.FeedPagingFooter
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
@@ -40,6 +42,7 @@ import io.github.aedev.flow.ui.components.shared.RetryWhenBackOnline
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
+import io.github.aedev.flow.utils.filterBySearch
 
 /**
  * Every channel tab's list, whatever it holds.
@@ -62,6 +65,7 @@ internal fun ChannelTabItems(
     onShortClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onChannelClick: (String) -> Unit,
+    filterQuery: String = "",
 ) {
     pagingItems?.let { RetryWhenBackOnline(it) }
     if (pagingItems == null || pagingItems.loadState.refresh is LoadState.Loading) {
@@ -80,17 +84,41 @@ internal fun ChannelTabItems(
         return
     }
 
+    // Filtering reads the snapshot because indexing pagingItems would load more pages.
+    val filtered =
+        remember(pagingItems.itemSnapshotList, filterQuery, kind) {
+            if (kind == ChannelTabKind.Playlists && filterQuery.isNotBlank()) {
+                pagingItems.itemSnapshotList.items.loadedPlaylistsMatching(filterQuery)
+            } else {
+                null
+            }
+        }
+
+    if (filtered != null && filtered.isEmpty()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = topInset),
+            contentAlignment = Alignment.Center,
+        ) { FlowEmptyState(title = stringResource(R.string.channel_search_no_results, filterQuery)) }
+        return
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val feedLayout = rememberFeedGridLayout(maxWidth, columnPreference)
         val isShorts = kind == ChannelTabKind.Shorts
+        val itemCount = filtered?.size ?: pagingItems.itemCount
+        val peekAt: (Int) -> FeedItem? = if (filtered != null) filtered::get else pagingItems::peek
+        val itemAt: (Int) -> FeedItem? = if (filtered != null) filtered::get else { index -> pagingItems[index] }
         val plan =
             rememberFeedGridPlan(
                 layout = feedLayout,
                 listMode = !isGridView,
-                itemCount = pagingItems.itemCount,
-                spansOwnRow = { pagingItems.peek(it).spansRow() },
-                includeLastRun = pagingItems.loadState.append.endOfPaginationReached,
-                itemsKey = pagingItems.itemSnapshotList,
+                itemCount = itemCount,
+                spansOwnRow = { peekAt(it).spansRow() },
+                includeLastRun = filtered != null || pagingItems.loadState.append.endOfPaginationReached,
+                itemsKey = filtered ?: pagingItems.itemSnapshotList,
             )
         val sidePadding = if (isShorts) ShortCardDefaults.gridPadding(feedLayout) else plan.horizontalPadding
         val topGap = if (feedLayout.isCompact || !hasFilterBar) FeedGridTopPadding else 0.dp
@@ -114,55 +142,29 @@ internal fun ChannelTabItems(
             verticalArrangement = Arrangement.spacedBy(if (isShorts) ShortCardDefaults.Spacing else plan.rowSpacing),
         ) {
             items(
-                count = pagingItems.itemCount,
-                key = { index -> pagingItems.peek(index)?.itemKey() ?: "placeholder:$index" },
-                contentType = { index -> pagingItems.peek(index)?.contentType() ?: "placeholder" },
+                count = itemCount,
+                key = { index -> peekAt(index)?.itemKey() ?: "placeholder:$index" },
+                contentType = { index -> peekAt(index)?.contentType() ?: "placeholder" },
                 span = { index ->
                     if (isShorts) {
                         GridItemSpan(1)
                     } else {
-                        plan.span(index, pagingItems.peek(index).spansRow(), maxLineSpan)
+                        plan.span(index, peekAt(index).spansRow(), maxLineSpan)
                     }
                 },
             ) { index ->
-                when (val item = pagingItems[index]) {
-                    is FeedItem.VideoItem -> {
-                        MediaVideoCard(
-                            video = item.video,
-                            spec = plan.videoCard(index),
-                            showChannel = false,
-                            onClick = { onVideoClick(item.video) },
-                        )
-                    }
-
-                    is FeedItem.ShortItem -> {
-                        MediaShortCard(
-                            video = item.video,
-                            onClick = { onShortClick(item.video.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-
-                    is FeedItem.PlaylistItem -> {
-                        val asRow = plan.isListCard(index) || feedLayout.isCompact
-                        PlaylistCard(
-                            playlist = item.playlist,
-                            onClick = { onPlaylistClick(item.playlist.id) },
-                            layout = if (asRow) PlaylistCardLayout.LIST else PlaylistCardLayout.SHELF,
-                            modifier = if (asRow) Modifier else Modifier.padding(horizontal = plan.cardInset),
-                        )
-                    }
-
-                    is FeedItem.RelatedChannelItem -> {
-                        ChannelRow(channel = item.channel, onClick = { onChannelClick(item.channel.id) })
-                    }
-
-                    is FeedItem.PostItem, null -> {
-                        Unit
-                    }
-                }
+                FeedTabCell(
+                    item = itemAt(index),
+                    index = index,
+                    plan = plan,
+                    feedLayout = feedLayout,
+                    onVideoClick = onVideoClick,
+                    onShortClick = onShortClick,
+                    onPlaylistClick = onPlaylistClick,
+                    onChannelClick = onChannelClick,
+                )
             }
-            if (append is LoadState.Loading || append is LoadState.Error) {
+            if (filtered == null && (append is LoadState.Loading || append is LoadState.Error)) {
                 fullSpanItem(key = "append_footer") {
                     FeedPagingFooter(appendState = append, itemCount = pagingItems.itemCount, onRetry = pagingItems::retry)
                 }
@@ -171,6 +173,58 @@ internal fun ChannelTabItems(
         }
     }
 }
+
+@Composable
+private fun FeedTabCell(
+    item: FeedItem?,
+    index: Int,
+    plan: FeedGridPlan,
+    feedLayout: FeedGridLayout,
+    onVideoClick: (Video) -> Unit,
+    onShortClick: (String) -> Unit,
+    onPlaylistClick: (String) -> Unit,
+    onChannelClick: (String) -> Unit,
+) {
+    when (item) {
+        is FeedItem.VideoItem -> {
+            MediaVideoCard(
+                video = item.video,
+                spec = plan.videoCard(index),
+                showChannel = false,
+                onClick = { onVideoClick(item.video) },
+            )
+        }
+
+        is FeedItem.ShortItem -> {
+            MediaShortCard(
+                video = item.video,
+                onClick = { onShortClick(item.video.id) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        is FeedItem.PlaylistItem -> {
+            val asRow = plan.isListCard(index) || feedLayout.isCompact
+            PlaylistCard(
+                playlist = item.playlist,
+                onClick = { onPlaylistClick(item.playlist.id) },
+                layout = if (asRow) PlaylistCardLayout.LIST else PlaylistCardLayout.SHELF,
+                modifier = if (asRow) Modifier else Modifier.padding(horizontal = plan.cardInset),
+            )
+        }
+
+        is FeedItem.RelatedChannelItem -> {
+            ChannelRow(channel = item.channel, onClick = { onChannelClick(item.channel.id) })
+        }
+
+        is FeedItem.PostItem, null -> {
+            Unit
+        }
+    }
+}
+
+internal fun List<FeedItem>.loadedPlaylistsMatching(query: String): List<FeedItem.PlaylistItem> =
+    filterIsInstance<FeedItem.PlaylistItem>().filterBySearch(query) { it.playlist.name }
 
 private fun LazyGridScope.fullSpanItem(
     key: String,

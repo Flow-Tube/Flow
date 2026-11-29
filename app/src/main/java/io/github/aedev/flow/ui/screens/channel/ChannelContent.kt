@@ -331,6 +331,7 @@ internal fun ChannelContent(
                         isGridView = isGridView,
                         columnPreference = columnPreference,
                         onVideoClick = onVideoClick,
+                        onPlaylistClick = onPlaylistClick,
                         onRetry = { onSearchQueryChange(uiState.searchQuery) },
                     )
                 }
@@ -410,6 +411,7 @@ internal fun ChannelContent(
                         onShortClick = onShortClick,
                         onPlaylistClick = onPlaylistClick,
                         onChannelClick = onChannelClick,
+                        filterQuery = if (uiState.searchActive) uiState.searchQuery else "",
                     )
                 }
             }
