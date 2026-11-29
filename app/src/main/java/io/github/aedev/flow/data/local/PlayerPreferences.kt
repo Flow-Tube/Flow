@@ -74,7 +74,7 @@ const val DEFAULT_BACKGROUND_PLAY_ENABLED = true
 /** On until turned off: a swipe from recents has kept playback going since #1321. */
 const val DEFAULT_KEEP_PLAYING_AFTER_SWIPE = true
 
-val DEFAULT_NAV_TAB_ORDER = listOf(0, 1, 2, 3, 4, 5, 6, 7)
+val DEFAULT_NAV_TAB_ORDER = listOf(0, 1, 2, 3, 4, 5, 6, 7, 8)
 
 private const val MAX_UNPLAYABLE_VIDEO_IDS = 1_000
 
@@ -175,6 +175,7 @@ class PlayerPreferences(
         val PAID_PROMOTION_LABEL = booleanPreferencesKey("paid_promotion_label")
         val SHORTS_CONTENT_ENABLED = booleanPreferencesKey("shorts_content_enabled")
         val CHANNEL_SHORTS_TAB_WHEN_HIDDEN = booleanPreferencesKey("channel_shorts_tab_when_hidden")
+        val SEARCH_SHORTS_WHEN_HIDDEN = booleanPreferencesKey("search_shorts_when_hidden")
         val NOTES_ENABLED = booleanPreferencesKey("notes_enabled")
         val CHANNEL_NOTES_ENABLED = booleanPreferencesKey("channel_notes_enabled")
         val VIDEO_NOTES_ENABLED = booleanPreferencesKey("video_notes_enabled")
@@ -213,6 +214,7 @@ class PlayerPreferences(
         val SEARCH_NAV_TAB_ENABLED = booleanPreferencesKey("search_nav_tab_enabled")
         val CATEGORIES_NAV_TAB_ENABLED = booleanPreferencesKey("categories_nav_tab_enabled")
         val DOWNLOADS_NAV_TAB_ENABLED = booleanPreferencesKey("downloads_nav_tab_enabled")
+        val LOCAL_MEDIA_NAV_TAB_ENABLED = booleanPreferencesKey("local_media_nav_tab_enabled")
         val PREFERRED_LYRICS_PROVIDER = stringPreferencesKey("preferred_lyrics_provider")
         val LYRICS_PROVIDER_ORDER = stringPreferencesKey("lyrics_provider_order")
         val LYRICS_TEXT_ALIGN = stringPreferencesKey("lyrics_text_align")
@@ -634,6 +636,7 @@ class PlayerPreferences(
         val SPEED_SWIPE_SIDE = device(stringPreferencesKey("speed_swipe_side"))
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
         val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
+        val HOLD_SPEED_SLIDE = device(booleanPreferencesKey("hold_speed_slide"))
 
         // Cache size
         val MEDIA_CACHE_SIZE_MB = device(intPreferencesKey("media_cache_size_mb"))
@@ -1522,6 +1525,22 @@ class PlayerPreferences(
         }
     }
 
+    /** Keeps the Shorts chip in search while the master switch hides Shorts everywhere else. */
+    val searchShortsWhenHidden: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.SEARCH_SHORTS_WHEN_HIDDEN] ?: false
+            }
+
+    val effectiveSearchShortsChip: Flow<Boolean> =
+        combine(shortsContentEnabled, searchShortsWhenHidden) { master, keep -> master || keep }
+
+    suspend fun setSearchShortsWhenHidden(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SEARCH_SHORTS_WHEN_HIDDEN] = enabled
+        }
+    }
+
     /**
      * When OFF the Library screen drops the horizontal preview shelves and lists each section as a
      * single navigation row with its item count.
@@ -1965,6 +1984,16 @@ class PlayerPreferences(
     suspend fun setDownloadsNavigationEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.DOWNLOADS_NAV_TAB_ENABLED] = enabled
+        }
+    }
+
+    val localMediaNavigationEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.LOCAL_MEDIA_NAV_TAB_ENABLED] ?: false }
+
+    suspend fun setLocalMediaNavigationEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.LOCAL_MEDIA_NAV_TAB_ENABLED] = enabled
         }
     }
 
@@ -3759,6 +3788,17 @@ class PlayerPreferences(
     suspend fun setTwoFingerSpeedSwipe(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.TWO_FINGER_SPEED_SWIPE] = enabled
+        }
+    }
+
+    /** A sideways slide during a press-and-hold steps the held speed. */
+    val holdSpeedSlide: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.HOLD_SPEED_SLIDE] ?: true }
+
+    suspend fun setHoldSpeedSlide(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.HOLD_SPEED_SLIDE] = enabled
         }
     }
 

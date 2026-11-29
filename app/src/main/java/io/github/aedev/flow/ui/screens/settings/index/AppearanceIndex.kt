@@ -282,6 +282,7 @@ internal object NavigationBarIndex {
         )
     val explore = tab("explore", R.string.settings_categories_nav_tab_title, R.string.settings_categories_nav_tab_subtitle)
     val downloads = tab("downloads", R.string.settings_downloads_nav_tab_title, R.string.settings_downloads_nav_tab_subtitle)
+    val localMedia = tab("local_media", R.string.settings_local_media_nav_tab_title, R.string.settings_local_media_nav_tab_subtitle)
     val hideOnScroll =
         SettingEntry(
             key = "navigation_bar.hide_on_scroll",
@@ -391,6 +392,7 @@ internal object NavigationBarIndex {
             hideTopSearch,
             explore,
             downloads,
+            localMedia,
             hideOnScroll,
             showOnSearch,
             showOnOtherPages,

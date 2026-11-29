@@ -39,6 +39,7 @@ internal fun ContentSettingsScreen(
 ) {
     val shortsContent by viewModel.shortsContent.collectAsStateWithLifecycle()
     val channelShortsTab by viewModel.channelShortsTab.collectAsStateWithLifecycle()
+    val searchShorts by viewModel.searchShorts.collectAsStateWithLifecycle()
     val subsAllChip by viewModel.subsAllChip.collectAsStateWithLifecycle()
     val subsHasGroupChip by viewModel.subsHasGroupChip.collectAsStateWithLifecycle()
     val hideWatchedHome by viewModel.hideWatchedHome.collectAsStateWithLifecycle()
@@ -121,6 +122,16 @@ internal fun ContentSettingsScreen(
                     supportingText = stringResource(R.string.content_settings_channel_shorts_tab_subtitle),
                     checked = channelShortsTab || shortsContent,
                     onCheckedChange = viewModel::setChannelShortsTab,
+                    enabled = !shortsContent,
+                    shape = shape,
+                )
+            }
+            row(ContentIndex.searchShorts.key) { shape ->
+                FlowSwitchRow(
+                    title = stringResource(ContentIndex.searchShorts.title),
+                    supportingText = stringResource(R.string.content_settings_search_shorts_subtitle),
+                    checked = searchShorts || shortsContent,
+                    onCheckedChange = viewModel::setSearchShorts,
                     enabled = !shortsContent,
                     shape = shape,
                 )

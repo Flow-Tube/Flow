@@ -83,6 +83,16 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val holdSpeedSlide =
+        SettingEntry(
+            key = "playback.hold_speed_slide",
+            title = R.string.player_settings_hold_speed_slide,
+            summary = R.string.player_settings_hold_speed_slide_summary,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val twoFingerSpeedSwipe =
         SettingEntry(
             key = "playback.two_finger_speed_swipe",
@@ -150,6 +160,7 @@ internal object PlaybackGesturesIndex {
             volumeGesture,
             volumeBoost,
             speedSwipe,
+            holdSpeedSlide,
             twoFingerSpeedSwipe,
             speedSwipeStep,
             seekGesture,

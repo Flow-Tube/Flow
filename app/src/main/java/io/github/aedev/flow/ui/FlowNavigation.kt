@@ -11,8 +11,6 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
-import io.github.aedev.flow.data.localmedia.toMusicTrack
-import io.github.aedev.flow.data.localmedia.toVideo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.music.model.toVideo
@@ -73,6 +71,7 @@ fun NavGraphBuilder.flowAppGraph(
     defaultStartRoute: String = "home",
     onMusicStarted: () -> Unit = {},
     openDownloads: () -> Unit = {},
+    openLocalMedia: () -> Unit = {},
     searchExitTab: () -> FlowTab = { FlowTab.Home },
     searchIsTab: () -> Boolean = { false },
     showTopBarSearch: () -> Boolean = { true },
@@ -221,9 +220,7 @@ fun NavGraphBuilder.flowAppGraph(
                 navController.navigate("savedShorts")
             },
             onNavigateToDownloads = openDownloads,
-            onNavigateToLocalMedia = {
-                navController.navigate("localMedia")
-            },
+            onNavigateToLocalMedia = openLocalMedia,
             onNavigateToNotes = {
                 navController.navigate("notes")
             },
@@ -529,29 +526,10 @@ fun NavGraphBuilder.flowAppGraph(
             onPlay = { video, startPositionMs -> playerViewModel.playVideo(video, startPositionMs = startPositionMs) },
         )
     }
-    page("localMedia") {
-        val musicPlayerViewModel = sharedMusicPlayerViewModel()
-        val localTitle =
-            androidx.compose.ui.res
-                .stringResource(io.github.aedev.flow.R.string.local_media_title)
-        io.github.aedev.flow.ui.screens.library.LocalMediaScreen(
-            onBackClick = { navController.popBackStack() },
-            onPlayVideos = { items, index, shuffle ->
-                playerViewModel.playPlaylist(items.map { it.toVideo() }, index, localTitle, shuffle)
-            },
-            onPlayMusic = { items, index, shuffle ->
-                val tracks = items.map { it.toMusicTrack() }.let { if (shuffle) it.shuffled() else it }
-                val start = if (shuffle) tracks.first() else tracks[index]
-                musicPlayerViewModel.loadAndPlayTrack(start, tracks, localTitle)
-                onMusicStarted()
-            },
-            onOpenSettings = {
-                navController.navigate("settings?target=${SettingsTarget(SettingsDestination.LOCAL_MEDIA).encode()}")
-            },
-        )
-    }
 
     downloadsRoutes(navController, mediaNavigator, playerViewModel, onMusicStarted)
+
+    localMediaRoutes(navController, playerViewModel, onMusicStarted)
 
     postRoutes(navController, mediaNavigator)
 

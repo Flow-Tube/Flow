@@ -26,7 +26,7 @@ private val HudTopInset = 12.dp
 fun PlayerGestureOverlays(
     screenState: PlayerScreenState,
     allowVolumeBoost: Boolean,
-    speedBoostSpeed: Float,
+    speedBoostSpeed: () -> Float,
     style: GestureOverlayStyle,
     seekZoneFraction: Float,
     speedSwipeSide: SpeedSwipeSide,
