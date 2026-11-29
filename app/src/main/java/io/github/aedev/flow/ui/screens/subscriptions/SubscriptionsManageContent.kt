@@ -68,6 +68,8 @@ internal fun SubscriptionsManageContent(
     pinnedIds: List<String> = emptyList(),
     onTogglePin: ((String) -> Unit)? = null,
     onPinnedOrderChanged: (List<String>) -> Unit = {},
+    autoDownloadChannelIds: Set<String>? = null,
+    onAutoDownloadChange: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val selectedTabIndex = if (showsMusic) 1 else 0
 
@@ -110,6 +112,8 @@ internal fun SubscriptionsManageContent(
         areShortsExcluded = channel.id in excludedShortsChannelIds,
         onNotificationChange = { enabled -> onNotificationChange(channel.id, enabled) },
         onShortsExcludeChange = { excluded -> onShortsExcludeChange(channel.id, excluded) },
+        downloadsNewUploads = autoDownloadChannelIds?.let { channel.id in it },
+        onDownloadNewUploadsChange = { enabled -> onAutoDownloadChange(channel.id, enabled) },
         isPinned = channel.id in pinnedIds,
         onTogglePin = onTogglePin?.let { toggle -> { toggle(channel.id) } },
         dragHandle = dragHandle,

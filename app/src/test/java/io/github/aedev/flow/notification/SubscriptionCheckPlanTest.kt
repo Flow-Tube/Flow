@@ -109,4 +109,13 @@ class SubscriptionCheckPlanTest {
         assertThat(SubscriptionCheckPlan.downloadsKind(NewVideoKind.Premiere(1L), lookedUp = true)).isFalse()
         assertThat(SubscriptionCheckPlan.downloadsKind(NewVideoKind.ScheduledStream(1L), lookedUp = true)).isFalse()
     }
+
+    @Test
+    fun `a channel both belled and chosen alerts and downloads the same upload`() {
+        val plan = plan(auto = true, autoChannels = setOf("belled"))
+        val upload = entry("belled", belled = true)
+        assertThat(plan.channelsToPoll(subscriptions)).containsExactly(belled)
+        assertThat(plan.alert(upload)).isTrue()
+        assertThat(plan.download(upload)).isTrue()
+    }
 }

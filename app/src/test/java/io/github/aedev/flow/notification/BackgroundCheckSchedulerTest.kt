@@ -20,6 +20,13 @@ class BackgroundCheckSchedulerTest {
     }
 
     @Test
+    fun `automatic downloads want the check only while on with at least one channel`() {
+        assertThat(BackgroundCheckScheduler.autoDownloadWanted(enabled = true, channels = setOf("c"))).isTrue()
+        assertThat(BackgroundCheckScheduler.autoDownloadWanted(enabled = true, channels = emptySet())).isFalse()
+        assertThat(BackgroundCheckScheduler.autoDownloadWanted(enabled = false, channels = setOf("c"))).isFalse()
+    }
+
+    @Test
     fun `the update check runs only while update notifications can be posted`() {
         assertThat(BackgroundCheckScheduler.updateCheckWanted(notificationsEnabled = true, updatesEnabled = true)).isTrue()
         assertThat(BackgroundCheckScheduler.updateCheckWanted(notificationsEnabled = true, updatesEnabled = false)).isFalse()
