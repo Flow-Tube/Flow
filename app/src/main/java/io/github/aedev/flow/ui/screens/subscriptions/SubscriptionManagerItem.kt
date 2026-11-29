@@ -50,6 +50,8 @@ internal fun SubscriptionManagerItem(
     isPinned: Boolean = false,
     onTogglePin: (() -> Unit)? = null,
     dragHandle: (@Composable () -> Unit)? = null,
+    downloadsNewUploads: Boolean? = null,
+    onDownloadNewUploadsChange: (Boolean) -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val organize =
@@ -118,6 +120,8 @@ internal fun SubscriptionManagerItem(
             onNotificationChange = onNotificationChange,
             areShortsExcluded = areShortsExcluded,
             onShortsExcludeChange = onShortsExcludeChange,
+            downloadsNewUploads = downloadsNewUploads,
+            onDownloadNewUploadsChange = onDownloadNewUploadsChange,
             showSubscribedLabel = false,
             onAddNote = organize.onAddNote,
             onManageGroups = organize.onManageGroups,

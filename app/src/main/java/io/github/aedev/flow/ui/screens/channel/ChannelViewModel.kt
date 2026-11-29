@@ -370,6 +370,20 @@ class ChannelViewModel
             }
         }
 
+        /** Whether this channel's new uploads download, or null while automatic channel downloads are off. */
+        val downloadsNewUploads: StateFlow<Boolean?> =
+            combine(
+                playerPreferences.channelAutoDownloadEnabled,
+                playerPreferences.autoDownloadChannels,
+                _uiState.map { it.channelId }.distinctUntilChanged(),
+            ) { enabled, chosen, channelId -> if (enabled && channelId != null) channelId in chosen else null }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(GROUPS_SUBSCRIPTION_TIMEOUT_MS), null)
+
+        fun setDownloadsNewUploads(enabled: Boolean) {
+            val channelId = _uiState.value.channelId ?: return
+            viewModelScope.launch { playerPreferences.setChannelAutoDownload(channelId, enabled) }
+        }
+
         fun setNotificationState(enabled: Boolean) {
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val state = _uiState.value

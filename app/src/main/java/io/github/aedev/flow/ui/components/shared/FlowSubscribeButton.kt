@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.StickyNote2
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -81,7 +83,8 @@ enum class FlowSubscribeButtonSize {
  * action always needs a second, deliberate tap. A control that stands for several channels passes
  * [onSubscribedClick] instead: it then reads "Subscribed" with no bell or menu, since neither can
  * say which channel they act on. A surface short on room, or a list in which every row is already
- * subscribed, passes [showSubscribedLabel] false to keep only the bell and the menu.
+ * subscribed, passes [showSubscribedLabel] false to keep only the bell and the menu. A non-null
+ * [downloadsNewUploads] adds the "Download new uploads" switch for the channel to the menu.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -94,6 +97,8 @@ fun FlowSubscribeButton(
     onNotificationChange: ((Boolean) -> Unit)? = null,
     areShortsExcluded: Boolean? = null,
     onShortsExcludeChange: (Boolean) -> Unit = {},
+    downloadsNewUploads: Boolean? = null,
+    onDownloadNewUploadsChange: (Boolean) -> Unit = {},
     onManageGroups: (() -> Unit)? = null,
     onAddNote: (() -> Unit)? = null,
     size: FlowSubscribeButtonSize = FlowSubscribeButtonSize.Default,
@@ -277,6 +282,20 @@ fun FlowSubscribeButton(
                     },
                     onClick = {
                         onShortsExcludeChange(!areShortsExcluded)
+                        menuExpanded = false
+                    },
+                )
+                HorizontalDivider()
+            }
+
+            if (downloadsNewUploads != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.subscribe_menu_download_new_uploads)) },
+                    leadingIcon = { Icon(Icons.Outlined.DownloadForOffline, contentDescription = null) },
+                    trailingIcon = { if (downloadsNewUploads) Icon(Icons.Rounded.Check, contentDescription = null) },
+                    modifier = Modifier.semantics { toggleableState = ToggleableState(downloadsNewUploads) },
+                    onClick = {
+                        onDownloadNewUploadsChange(!downloadsNewUploads)
                         menuExpanded = false
                     },
                 )
