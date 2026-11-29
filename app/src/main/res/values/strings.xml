@@ -3698,11 +3698,11 @@
     <string name="profiles_footer">Profiles keep feeds, history and settings apart. They are not locked, so anyone using this device can switch. Downloads, language, region and player controls are shared by all profiles.</string>
     <string name="profiles_in_use">In use</string>
     <string name="profiles_default_syncs">Syncs with your other devices</string>
-    <string name="profiles_more">More options for %1$s</string>
-    <string name="profiles_switch">Switch</string>
-    <string name="profiles_edit">Edit</string>
-    <string name="profiles_rename">Rename</string>
+    <string name="profiles_settings_for">Profile settings, %1$s</string>
     <string name="profiles_delete">Delete</string>
+    <string name="profiles_delete_profile">Delete profile</string>
+    <string name="profiles_delete_running">Switch to another profile to delete this one</string>
+    <string name="profiles_delete_main">The main profile can\'t be deleted</string>
     <string name="profiles_delete_title">Delete %1$s?</string>
     <string name="profiles_delete_body">Its history, subscriptions, playlists, notes and recommendations are removed from this device. Downloads stay. This can\'t be undone.</string>
     <string name="profiles_deleted">Profile deleted</string>
