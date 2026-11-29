@@ -51,6 +51,8 @@ internal fun PlaybackSettingsScreen(
     val speedSwipeSide by viewModel.speedSwipeSide.collectAsStateWithLifecycle()
     val musicSideSwipes by viewModel.musicSideSwipes.collectAsStateWithLifecycle()
     val twoFingerSpeedSwipe by viewModel.twoFingerSpeedSwipe.collectAsStateWithLifecycle()
+    val holdSpeedSlide by viewModel.holdSpeedSlide.collectAsStateWithLifecycle()
+    val longPressSpeed by viewModel.longPressSpeed.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val commentGifs by viewModel.commentGifs.collectAsStateWithLifecycle()
     val shortsContent by viewModel.shortsContent.collectAsStateWithLifecycle()
@@ -89,6 +91,8 @@ internal fun PlaybackSettingsScreen(
                     lyricsOnLockScreen = lyricsOnLockScreen,
                     lyricsOnLockScreenDelayMs = lyricsOnLockScreenDelayMs,
                     twoFingerSpeedSwipe = twoFingerSpeedSwipe,
+                    holdSpeedSlide = holdSpeedSlide,
+                    holdSpeedOn = longPressSpeed > 0f,
                 ),
             openDialog = { dialog = it },
             onNavigate = onNavigate,
@@ -117,4 +121,6 @@ internal data class PlaybackStructure(
     val lyricsOnLockScreen: Boolean,
     val lyricsOnLockScreenDelayMs: Int,
     val twoFingerSpeedSwipe: Boolean,
+    val holdSpeedSlide: Boolean,
+    val holdSpeedOn: Boolean,
 )

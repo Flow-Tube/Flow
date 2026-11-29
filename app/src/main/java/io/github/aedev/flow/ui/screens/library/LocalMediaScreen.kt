@@ -48,6 +48,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaItem
 import io.github.aedev.flow.data.localmedia.toMusicTrack
 import io.github.aedev.flow.data.localmedia.toVideo
+import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.library.LibraryKindHeader
 import io.github.aedev.flow.ui.components.library.LibrarySelection
@@ -69,7 +70,7 @@ private val FolderPaneWidth = 360.dp
 
 @Composable
 fun LocalMediaScreen(
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     onPlayVideos: (items: List<LocalMediaItem>, startIndex: Int, shuffle: Boolean) -> Unit,
     onPlayMusic: (items: List<LocalMediaItem>, startIndex: Int, shuffle: Boolean) -> Unit,
     onOpenSettings: () -> Unit,
@@ -222,13 +223,12 @@ fun LocalMediaScreen(
                         openFolder != null && !twoPaneFolders -> openFolder.name
                         else -> stringResource(R.string.local_media_title)
                     },
-                onBack = {
+                onBack =
                     when {
-                        selectionMode -> exitSelection()
-                        openFolder != null && !twoPaneFolders -> viewModel.openFolder(null)
-                        else -> onBackClick()
-                    }
-                },
+                        selectionMode -> exitSelection
+                        openFolder != null && !twoPaneFolders -> ({ viewModel.openFolder(null) })
+                        else -> onBackClick
+                    },
                 selectionMode = selectionMode,
                 canSelect = state.items.isNotEmpty() && access != MediaAccess.NONE,
                 showGridToggle = isVideos && access != MediaAccess.NONE,
@@ -309,6 +309,7 @@ fun LocalMediaScreen(
                                     isRefreshing = isRefreshing,
                                     onRefresh = viewModel::refresh,
                                     banner = banner,
+                                    scrollToTopRoute = if (onBackClick == null) FlowTab.LocalMedia.route else null,
                                 )
                             }
                             if (twoPaneFolders) {
@@ -352,7 +353,7 @@ fun LocalMediaScreen(
 @Composable
 private fun LocalMediaTopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     selectionMode: Boolean,
     canSelect: Boolean,
     showGridToggle: Boolean,
@@ -365,6 +366,7 @@ private fun LocalMediaTopBar(
     FlowTopBar(
         title = title,
         onBack = onBack,
+        crowded = true,
         actions = {
             if (selectionMode) {
                 IconButton(
