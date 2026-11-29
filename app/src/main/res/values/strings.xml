@@ -5505,6 +5505,9 @@
     <string name="ai_hidden_counts_since">%1$s since %2$s</string>
     <string name="ai_hidden_both_since">%1$s and %2$s since %3$s</string>
     <string name="ai_hidden_since">Counted since %1$s</string>
+    <string name="ai_hidden_channels_header">Channels</string>
+    <string name="ai_hidden_artists_header">Artists</string>
+    <string name="ai_hidden_show">Show</string>
     <string name="ai_report_header">Report AI channels</string>
     <string name="ai_report_enabled_title">Report from the video menu</string>
     <string name="ai_report_enabled_summary">Adds Report AI channel to each video\'s menu</string>

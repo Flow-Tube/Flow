@@ -149,12 +149,15 @@ internal fun IntegrationsDialogs(
 
         IntegrationsDialog.AI_HIDDEN -> {
             val counts by viewModel.aiHidden.collectAsStateWithLifecycle()
+            val entries by viewModel.aiHiddenEntries.collectAsStateWithLifecycle()
             val channelsOn by viewModel.aiListBlock.collectAsStateWithLifecycle()
             val musicOn by viewModel.aiMusic.collectAsStateWithLifecycle()
             AiHiddenDialog(
                 counts = counts,
                 channelsOn = channelsOn,
                 musicOn = musicOn,
+                entries = entries,
+                onShow = viewModel::showAiHidden,
                 onReset = viewModel::resetAiHidden,
                 onDismiss = onDismiss,
             )

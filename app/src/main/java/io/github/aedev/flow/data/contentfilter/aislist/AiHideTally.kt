@@ -13,6 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
@@ -77,6 +78,20 @@ data class AiHideCounts(
     }
 }
 
+/** What was hidden, newest first. */
+data class AiHiddenEntries(
+    val channels: List<AiHiddenEntry>,
+    val artists: List<AiHiddenEntry>,
+) {
+    /** Without the entries the viewer has shown again; their hides still count. */
+    fun without(ids: Set<String>): AiHiddenEntries =
+        if (ids.isEmpty()) this else AiHiddenEntries(channels.filterNot { it.id in ids }, artists.filterNot { it.id in ids })
+
+    companion object {
+        val EMPTY = AiHiddenEntries(emptyList(), emptyList())
+    }
+}
+
 @Serializable
 internal data class StoredAiHideTally(
     val sinceMs: Long = 0,
@@ -121,6 +136,12 @@ class AiHideTally internal constructor(
             .onStart { startLoad() }
             .map { AiHideCounts(channels.size, artists.size, since.get().takeIf { it > 0 }) }
             .distinctUntilChanged()
+
+    val entries: Flow<AiHiddenEntries> =
+        version
+            .onStart { startLoad() }
+            .map { AiHiddenEntries(channels.values.newestFirst(), artists.values.newestFirst()) }
+            .flowOn(Dispatchers.Default)
 
     override fun recordChannel(
         id: String,
@@ -219,6 +240,8 @@ class AiHideTally internal constructor(
         const val TAG = "AiHideTally"
         const val FILE_NAME = "ai_hidden_tally.json"
         const val SAVE_DELAY_MS = 5_000L
+
+        fun Collection<AiHiddenEntry>.newestFirst(): List<AiHiddenEntry> = sortedByDescending { it.firstHiddenAtMs }
 
         fun older(
             current: AiHiddenEntry,
