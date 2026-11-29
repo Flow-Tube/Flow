@@ -128,4 +128,25 @@ class AiHideTallyTest {
             val stored = aiListJson.decodeFromString(StoredAiHideTally.serializer(), file.readText())
             assertThat(stored.artists).containsExactly(AiHiddenEntry("UCx", "X", 1_000L))
         }
+
+    @Test
+    fun `entries list newest first and leave out what was shown again`() =
+        runTest {
+            val tally = tally()
+            tally.recordChannel("UCa", "A")
+            now = 2_000L
+            tally.recordChannel("UCb", "B")
+            now = 3_000L
+            tally.recordArtist("UCx", "X")
+            runCurrent()
+
+            val entries = tally.entries.first()
+            assertThat(entries.channels.map { it.id }).containsExactly("UCb", "UCa").inOrder()
+            assertThat(entries.artists.map { it.id }).containsExactly("UCx")
+
+            val shown = entries.without(setOf("UCb", "UCx"))
+            assertThat(shown.channels.map { it.id }).containsExactly("UCa")
+            assertThat(shown.artists).isEmpty()
+            assertThat(tally.counts.first()).isEqualTo(AiHideCounts(channels = 2, artists = 1, sinceMs = 1_000L))
+        }
 }
