@@ -5,6 +5,7 @@ import androidx.navigation.NavController
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
+import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_ROUTE
 import io.github.aedev.flow.ui.screens.search.SEARCH_ROUTE_PATTERN
 import java.net.URI
 import java.net.URLEncoder
@@ -27,19 +28,34 @@ internal fun NavBackStackEntry.flowTab(): FlowTab? = flowTabForDestination(desti
 internal fun flowTabForRoute(
     route: String,
     downloadsTab: Boolean,
+    localMediaTab: Boolean = false,
 ): FlowTab? =
     FlowTab.entries.firstOrNull { it.route == route }
         ?: FlowTab.Downloads.takeIf { route == DOWNLOADS_ROUTE && downloadsTab }
+        ?: FlowTab.LocalMedia.takeIf { route == LOCAL_MEDIA_ROUTE && localMediaTab }
 
 /** Downloads as its tab when the bar has one, else as a page over the current screen. */
 internal fun NavController.openDownloads(
     tabs: List<FlowTab>,
     startRoute: String,
+) = openTabOrPage(FlowTab.Downloads, DOWNLOADS_ROUTE, tabs, startRoute)
+
+/** Local media as its tab when the bar has one, else as a page over the current screen. */
+internal fun NavController.openLocalMedia(
+    tabs: List<FlowTab>,
+    startRoute: String,
+) = openTabOrPage(FlowTab.LocalMedia, LOCAL_MEDIA_ROUTE, tabs, startRoute)
+
+private fun NavController.openTabOrPage(
+    tab: FlowTab,
+    pageRoute: String,
+    tabs: List<FlowTab>,
+    startRoute: String,
 ) {
-    if (FlowTab.Downloads in tabs) {
-        navigateToTab(FlowTab.Downloads, startRoute)
+    if (tab in tabs) {
+        navigateToTab(tab, startRoute)
     } else {
-        navigate(DOWNLOADS_ROUTE) { launchSingleTop = true }
+        navigate(pageRoute) { launchSingleTop = true }
     }
 }
 
@@ -147,7 +163,7 @@ internal val PAGES_WITH_NAVIGATION_BAR: Set<String> =
         "musicSearch?query={query}",
         "history",
         DOWNLOADS_ROUTE,
-        "localMedia",
+        LOCAL_MEDIA_ROUTE,
         "savedShorts",
         "notes",
         "notifications",

@@ -1605,6 +1605,9 @@
     <string name="nav_downloads">Downloads</string>
     <string name="settings_downloads_nav_tab_title">Downloads tab in navigation</string>
     <string name="settings_downloads_nav_tab_subtitle">Add a Downloads tab to the navigation bar</string>
+    <string name="nav_local_media">Local</string>
+    <string name="settings_local_media_nav_tab_title">Local media tab in navigation</string>
+    <string name="settings_local_media_nav_tab_subtitle">Add a Local media tab to the navigation bar</string>
     <string name="nav_more">More</string>
     <string name="nav_rail_expand">Expand navigation</string>
     <string name="nav_rail_collapse">Collapse navigation</string>

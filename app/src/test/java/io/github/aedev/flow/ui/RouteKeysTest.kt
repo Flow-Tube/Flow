@@ -3,6 +3,8 @@ package io.github.aedev.flow.ui
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_TAB_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
+import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_ROUTE
+import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_TAB_ROUTE
 import io.github.aedev.flow.ui.screens.recap.RecapRoutes
 import io.github.aedev.flow.ui.screens.search.SEARCH_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.update.UPDATE_ROUTE
@@ -44,6 +46,12 @@ class RouteKeysTest {
     fun downloadsKeepsWhichEntryWasOpened() {
         assertEquals(DOWNLOADS_ROUTE, routeKeyFor(DOWNLOADS_ROUTE))
         assertEquals(DOWNLOADS_TAB_ROUTE, routeKeyFor(DOWNLOADS_TAB_ROUTE))
+    }
+
+    @Test
+    fun localMediaKeepsWhichEntryWasOpened() {
+        assertEquals(LOCAL_MEDIA_ROUTE, routeKeyFor(LOCAL_MEDIA_ROUTE))
+        assertEquals(LOCAL_MEDIA_TAB_ROUTE, routeKeyFor(LOCAL_MEDIA_TAB_ROUTE))
     }
 
     @Test
