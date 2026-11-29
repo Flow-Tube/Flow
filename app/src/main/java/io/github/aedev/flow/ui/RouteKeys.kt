@@ -2,6 +2,8 @@ package io.github.aedev.flow.ui
 
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_TAB_ROUTE
+import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_ROUTE
+import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_TAB_ROUTE
 import io.github.aedev.flow.ui.screens.recap.RecapRoutes
 import io.github.aedev.flow.ui.screens.search.SEARCH_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.settings.wellbeing.TIMES_UP_ROUTE
@@ -32,7 +34,7 @@ private val ROUTE_KEYS: Map<String, String> =
         "playlist/{playlistId}" to "playlist",
         "savedShorts" to "savedShorts",
         "notes" to "notes",
-        "localMedia" to "localMedia",
+        LOCAL_MEDIA_ROUTE to LOCAL_MEDIA_ROUTE,
         "music" to "music",
         "moodsAndGenres" to "moodsAndGenres",
         "musicSearch?query={query}" to "musicSearch",
@@ -44,6 +46,7 @@ private val ROUTE_KEYS: Map<String, String> =
         WIDGET_PLAYLIST_ROUTE to MUSIC_PLAYER_KEY,
         DOWNLOADS_ROUTE to DOWNLOADS_ROUTE,
         DOWNLOADS_TAB_ROUTE to DOWNLOADS_TAB_ROUTE,
+        LOCAL_MEDIA_TAB_ROUTE to LOCAL_MEDIA_TAB_ROUTE,
     )
 
 /**

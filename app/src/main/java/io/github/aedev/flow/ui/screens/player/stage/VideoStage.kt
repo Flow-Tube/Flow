@@ -206,6 +206,8 @@ internal fun VideoStage(
                     seekZoneFraction = prefs.doubleTapSeekZone.sideFraction,
                     seekZoneReachesEdges = prefs.doubleTapSeekZone.reachesEdges,
                     longPressPlaybackSpeed = prefs.longPressPlaybackSpeed,
+                    holdSpeedSlide = prefs.holdSpeedSlide,
+                    onBoostSpeedChange = { screenState.boostSpeed = it },
                     onExitFullscreen = { releaseOffsetPx, releaseVelocityPx ->
                         if (!isLandscapeWindow) playerSheetState.exitPortraitFullscreenFrom(releaseOffsetPx, releaseVelocityPx)
                         screenState.isFullscreen = false

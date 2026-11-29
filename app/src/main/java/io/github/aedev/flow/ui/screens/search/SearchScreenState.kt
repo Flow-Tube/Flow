@@ -221,3 +221,19 @@ private fun logSuggestTiming(
     val waited = SystemClock.elapsedRealtime() - startedAt + SUGGESTION_DEBOUNCE_MS
     Log.d("FlowRequests", "suggest len=${typed.trim().length} $outcome ${waited}ms after keystroke")
 }
+
+internal enum class SearchTabReselect { EDIT_QUERY, SHOW_KEYBOARD, SCROLL_TO_TOP }
+
+/**
+ * What tapping the Search tab does on its own page (#2478). On results it opens the field with the
+ * query, however far the results are scrolled; while typing it brings a closed keyboard back.
+ */
+internal fun searchTabReselect(
+    showResults: Boolean,
+    isTyping: Boolean,
+): SearchTabReselect =
+    when {
+        showResults -> SearchTabReselect.EDIT_QUERY
+        isTyping -> SearchTabReselect.SHOW_KEYBOARD
+        else -> SearchTabReselect.SCROLL_TO_TOP
+    }

@@ -55,9 +55,10 @@ object PlayerSpeedSwipe {
 }
 
 /**
- * One speed swipe in progress. It starts from the speed actually playing once the drag is claimed:
- * claiming it ends a held long-press boost, whose release restores the speed underneath first. Live
- * streams stay at their speed, so a swipe there changes nothing.
+ * One speed swipe in progress. It starts from the speed actually playing once the drag is claimed.
+ * A held long-press boost consumes every move, so a swipe never starts during a hold; a sideways
+ * slide there steps the held speed instead. Live streams stay at their speed, so a swipe there
+ * changes nothing.
  */
 class SpeedSwipeDrag(
     private val haptics: HapticFeedback,
