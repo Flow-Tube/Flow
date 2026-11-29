@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.profile.ProfileWorkReconciler
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFollower
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
@@ -123,6 +124,9 @@ class FlowApplication :
     lateinit var aiList: AiListRepository
 
     @Inject
+    lateinit var playlistDownloadFollower: PlaylistDownloadFollower
+
+    @Inject
     lateinit var heapSampler: HeapSampler
 
     @Inject
@@ -156,6 +160,7 @@ class FlowApplication :
         breakReminderTimer.install()
         dailyLimitGuard.install()
         appLock.install()
+        playlistDownloadFollower.install()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             // Left by the InnerTube HTTP cache of older builds; nothing writes to it any more.
             cacheDir.resolve("innertube_http_cache").deleteRecursively()

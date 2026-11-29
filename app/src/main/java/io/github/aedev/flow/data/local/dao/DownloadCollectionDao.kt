@@ -45,6 +45,9 @@ interface DownloadCollectionDao {
     @Query("SELECT * FROM download_collections WHERE id = :id")
     fun observeCollection(id: String): Flow<DownloadCollectionEntity?>
 
+    @Query("SELECT * FROM download_collections ORDER BY id")
+    fun observeCollections(): Flow<List<DownloadCollectionEntity>>
+
     @Query("SELECT * FROM download_collection_items WHERE collectionId = :collectionId ORDER BY position")
     suspend fun itemsOf(collectionId: String): List<DownloadCollectionItemEntity>
 

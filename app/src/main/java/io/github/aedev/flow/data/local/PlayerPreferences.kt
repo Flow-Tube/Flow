@@ -617,6 +617,7 @@ class PlayerPreferences(
         val SHORTS_CAPTIONS = device(stringPreferencesKey("shorts_captions"))
         val COMMENT_GIFS_WIFI_ONLY = device(booleanPreferencesKey("comment_gifs_wifi_only"))
         val AUTO_DOWNLOAD_LIKED_MUSIC = device(booleanPreferencesKey("auto_download_liked_music"))
+        val AUTO_DOWNLOAD_PLAYLIST_ADDITIONS = device(booleanPreferencesKey("auto_download_playlist_additions"))
 
         // Custom playback speeds
         val LONG_PRESS_PLAYBACK_SPEED = device(floatPreferencesKey("long_press_playback_speed"))
@@ -3346,6 +3347,17 @@ class PlayerPreferences(
     suspend fun setAutoDownloadLikedMusic(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.AUTO_DOWNLOAD_LIKED_MUSIC] = enabled
+        }
+    }
+
+    val autoDownloadPlaylistAdditions: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.AUTO_DOWNLOAD_PLAYLIST_ADDITIONS] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setAutoDownloadPlaylistAdditions(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.AUTO_DOWNLOAD_PLAYLIST_ADDITIONS] = enabled
         }
     }
 

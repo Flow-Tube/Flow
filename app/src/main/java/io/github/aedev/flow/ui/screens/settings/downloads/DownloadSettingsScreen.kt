@@ -189,6 +189,11 @@ internal fun DownloadSettingsScreen(
             toggleGroup(DownloadsIndex.menuStyle, menuStyles, menuStyle, viewModel::setMenuStyle)
             switch(DownloadsIndex.askEveryTime, viewModel.askEveryTime, viewModel::setAskEveryTime)
             switch(DownloadsIndex.autoDownloadLikes, viewModel.autoDownloadLikes, viewModel::setAutoDownloadLikes)
+            switch(
+                DownloadsIndex.autoDownloadPlaylistAdditions,
+                viewModel.autoDownloadPlaylistAdditions,
+                viewModel::setAutoDownloadPlaylistAdditions,
+            )
             choice(DownloadsIndex.autoDownloadOpened, onClick = { picker = DownloadPicker.AUTO_DOWNLOAD }) {
                 stringResource(autoDownloadLabel(autoDownloadOpened))
             }

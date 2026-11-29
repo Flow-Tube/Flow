@@ -97,6 +97,7 @@ class DownloadSettingsViewModel
         val confirmDelete = preferences.downloadsConfirmDelete.asState(true)
         val wifiOnly = preferences.downloadOverWifiOnly.asState(false)
         val autoDownloadLikes = preferences.autoDownloadLikedMusic.asState(false)
+        val autoDownloadPlaylistAdditions = preferences.autoDownloadPlaylistAdditions.asState(false)
         val autoDownloadOpened = preferences.autoDownloadOpenedVideos.asState(AutoDownloadMode.OFF)
         val subtitleFile = preferences.downloadSubtitleFile.asState(false)
         val threads = preferences.downloadThreads.asState(DEFAULT_THREADS)
@@ -174,6 +175,8 @@ class DownloadSettingsViewModel
 
         // Queued downloads wait on the network the setting allowed when they were queued, so it is re-applied.
         fun setAutoDownloadLikes(value: Boolean) = write { preferences.setAutoDownloadLikedMusic(value) }
+
+        fun setAutoDownloadPlaylistAdditions(value: Boolean) = write { preferences.setAutoDownloadPlaylistAdditions(value) }
 
         fun setAutoDownloadOpened(value: AutoDownloadMode) = write { preferences.setAutoDownloadOpenedVideos(value) }
 
