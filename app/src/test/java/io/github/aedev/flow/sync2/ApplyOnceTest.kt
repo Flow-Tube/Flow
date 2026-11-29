@@ -3,6 +3,7 @@ package io.github.aedev.flow.sync2
 import android.content.Context
 import io.github.aedev.flow.data.local.dao.SyncLogDao
 import io.github.aedev.flow.data.profile.ProfileSlices
+import io.github.aedev.flow.data.profile.RollbackPart
 import io.github.aedev.flow.sync.apply.PeerInfo
 import io.github.aedev.flow.sync.apply.ReceivedCollection
 import io.github.aedev.flow.sync.apply.SyncApplier
@@ -25,7 +26,7 @@ class ApplyOnceTest {
     private val syncLog = mockk<SyncLogDao>(relaxed = true) { coEvery { isAlreadyApplied(any(), any(), any()) } returns true }
 
     // The pre-merge backup fails, so a call that gets past the guard ends there, without touching any data.
-    private val slices = mockk<ProfileSlices> { coEvery { export(any<File>()) } returns Result.failure(IllegalStateException()) }
+    private val slices = mockk<ProfileSlices> { coEvery { exportRollback(any(), any()) } returns Result.failure(IllegalStateException()) }
 
     private val applier =
         SyncApplier(
@@ -52,7 +53,7 @@ class ApplyOnceTest {
         runTest {
             val stats = applier.applyPayload(peer, received, "0:0:node0000")
             assertEquals(1, stats.getValue(SyncCollection.LIKES).skipped)
-            coVerify(exactly = 0) { slices.export(any<File>()) }
+            coVerify(exactly = 0) { slices.exportRollback(any(), any()) }
         }
 
     @Test
@@ -61,17 +62,18 @@ class ApplyOnceTest {
             val error = runCatching { applier.applyPayload(peer, received, "0:0:node0000", onceEach = false) }.exceptionOrNull()
             assertTrue("$error", error is SyncApplyException)
             coVerify(exactly = 0) { syncLog.isAlreadyApplied(any(), any(), any()) }
-            coVerify(exactly = 1) { slices.export(any<File>()) }
+            coVerify(exactly = 1) { slices.exportRollback(any(), setOf(RollbackPart.LIKES)) }
+            coVerify(exactly = 0) { slices.export(any<File>()) }
         }
 
-    // The Room transaction undoes a failed merge of Room collections, so no full-profile backup is taken.
+    // The Room transaction undoes a failed merge of Room collections, so no backup is taken.
     @Test
     fun a_merge_inside_the_room_transaction_takes_no_backup() =
         runTest {
             val history = mapOf(SyncCollection.WATCH_HISTORY to ReceivedCollection(listOf("""{"videoId":"a"}"""), "hash"))
             val error = runCatching { applier.applyPayload(peer, history, "0:0:node0000", onceEach = false) }.exceptionOrNull()
             assertTrue("$error", error is SyncApplyException)
-            coVerify(exactly = 0) { slices.export(any<File>()) }
+            coVerify(exactly = 0) { slices.exportRollback(any(), any()) }
             coVerify(exactly = 0) { slices.import(any()) }
         }
 }
