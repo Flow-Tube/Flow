@@ -9,6 +9,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.scrobble.Scrobbler
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -57,14 +58,27 @@ class MusicPlayerTrackActionsTest {
         )
 
     @Test
-    fun `liking a song downloads it when the option is on`() =
+    fun `liking a song with no download row downloads it when the option is on`() =
         runTest(dispatcher) {
             every { preferences.autoDownloadLikedMusic } returns flowOf(true)
+            coEvery { downloadManager.hasDownload(track.videoId) } returns false
 
             actions(isLiked = false).toggleLike()
             advanceUntilIdle()
 
             coVerify(exactly = 1) { downloadManager.downloadTrack(track) }
+        }
+
+    @Test
+    fun `liking a song whose download was cancelled does not queue it again`() =
+        runTest(dispatcher) {
+            every { preferences.autoDownloadLikedMusic } returns flowOf(true)
+            coEvery { downloadManager.hasDownload(track.videoId) } returns true
+
+            actions(isLiked = false).toggleLike()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { downloadManager.downloadTrack(any()) }
         }
 
     @Test
