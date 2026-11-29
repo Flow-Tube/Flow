@@ -880,6 +880,12 @@
     <string name="channel_search_open">Search in channel</string>
     <string name="channel_search_close">Close search</string>
     <string name="channel_search_no_results">No results found for "%1$s"</string>
+    <!-- Channel watched filter -->
+    <string name="channel_all_watched_title">You\'ve watched everything here</string>
+    <string name="channel_all_watched_body">New videos show up here until you watch them.</string>
+    <string name="channel_none_watched_title">No watched videos here</string>
+    <string name="channel_none_watched_body">Videos you finish show up here.</string>
+    <string name="channel_watch_filter_show_all">Show all</string>
     <!-- History Screen -->
     <string name="music_history">Music History</string>
     <string name="remove_from_history">Remove from history</string>
@@ -5327,11 +5333,35 @@
     <string name="favourite_artists_remove">Remove %1$s</string>
     <string name="settings_auto_download_likes_title">Download liked songs</string>
     <string name="settings_auto_download_likes_summary">Songs you like are saved for offline</string>
+    <string name="settings_auto_download_playlist_additions_title">Download new items in downloaded playlists</string>
+    <string name="settings_auto_download_playlist_additions_summary">Songs and videos you add are saved for offline too</string>
     <string name="settings_auto_download_opened_title">Download videos you open</string>
     <string name="settings_auto_download_opened_summary">Uses your default quality and codec</string>
     <string name="auto_download_wifi">On Wi-Fi</string>
     <string name="auto_download_always">Always</string>
     <string name="auto_download_queued">Saving for offline</string>
+    <string name="channel_auto_download_title">New uploads from channels</string>
+    <string name="channel_auto_download_summary">Download new videos from channels you choose</string>
+    <string name="channel_auto_download_keywords">automatic, auto download, subscriptions, new videos, channels, uploads</string>
+    <string name="channel_auto_download_enabled">Download new uploads</string>
+    <string name="channel_auto_download_enabled_summary">From the channels below, as they appear</string>
+    <string name="channel_auto_download_quality">Quality</string>
+    <string name="channel_auto_download_quality_same">Same as download quality</string>
+    <string name="channel_auto_download_shorts">Include Shorts</string>
+    <string name="channel_auto_download_shorts_summary">Also download new Shorts</string>
+    <string name="channel_auto_download_wifi_only">Only on Wi-Fi</string>
+    <string name="channel_auto_download_wifi_only_summary">Waits for Wi-Fi before downloading</string>
+    <string name="channel_auto_download_interval">Check every</string>
+    <string name="channel_auto_download_interval_summary">%1$s, shared with new video alerts</string>
+    <string name="channel_auto_download_check_now">Check now</string>
+    <string name="channel_auto_download_channels">Channels</string>
+    <string name="channel_auto_download_channels_count">Channels, %1$d of %2$d</string>
+    <string name="channel_auto_download_no_channels">Subscribe to a channel to choose it here</string>
+    <plurals name="channel_auto_download_channel_count">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <string name="subscribe_menu_download_new_uploads">Download new uploads</string>
     <string name="recap_top_albums">Top albums</string>
     <string name="music_home_your_subscriptions">Your subscriptions</string>
     <string name="music_home_shelf_rotation">Time of day mix</string>

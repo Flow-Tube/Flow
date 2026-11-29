@@ -46,6 +46,7 @@ enum class SettingsDestination(
     HISTORY("history", R.string.settings_history_title),
     DOWNLOADS("downloads", R.string.settings_downloads_title),
     LOCAL_MEDIA("local_media", R.string.settings_local_media_title, DOWNLOADS),
+    CHANNEL_AUTO_DOWNLOAD("channel_auto_download", R.string.channel_auto_download_title, DOWNLOADS),
     NOTIFICATIONS("notifications", R.string.settings_header_notifications),
     NETWORK("network", R.string.settings_network_title),
     WELLBEING("wellbeing", R.string.settings_wellbeing_title),

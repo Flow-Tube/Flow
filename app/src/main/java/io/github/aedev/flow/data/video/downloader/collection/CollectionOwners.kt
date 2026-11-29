@@ -43,6 +43,21 @@ internal object CollectionOwners {
         }
     }
 
+    /** What [profile] sees of [items]: its own collections and the shared ones, less a shared one its own playlist of that id hides. */
+    fun <T> shown(
+        items: List<T>,
+        profile: RunningProfile,
+        collection: (T) -> DownloadCollectionEntity,
+    ): List<T> {
+        val visible = items.filter { isVisible(collection(it), profile) }
+        val own =
+            visible
+                .map { collection(it).id }
+                .filter { it != playlistId(it) }
+                .mapTo(HashSet(), ::playlistId)
+        return visible.filterNot { collection(it).id in own }
+    }
+
     /** The collection as its page knows it: under its playlist id. */
     fun DownloadCollectionEntity.asPage(): DownloadCollectionEntity = copy(id = playlistId(id))
 

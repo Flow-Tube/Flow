@@ -2,12 +2,14 @@ package io.github.aedev.flow.data.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.model.DistinctKeyTracker
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabContent
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
+import io.github.aedev.flow.innertube.pages.renderer.videoOrNull
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
@@ -22,8 +24,11 @@ import kotlin.coroutines.CoroutineContext
  * @param onPageLoaded reports the sort bar and the resolved owner back once, so the screen can render
  *   chips without a second browse.
  *
+ * @param watchState the watched filter, applied here because YouTube has none: a page it thins out
+ *   reads on, up to [MAX_REQUESTS_PER_LOAD] requests, rather than reaching the grid nearly empty.
+ *
  * The list ends when a page hands back the token it was loaded with, which Paging refuses as a key,
- * or after [MAX_EMPTY_LOADS] pages in a row that added nothing new.
+ * or after [MAX_EMPTY_LOADS] loads in a row that added nothing new.
  */
 class FeedTabPagingSource(
     private val browseId: String,
@@ -41,6 +46,8 @@ class FeedTabPagingSource(
             }
         },
     private val loadContext: CoroutineContext = PerformanceDispatcher.networkIO,
+    private val watchState: WatchState = WatchState.ANY,
+    private val watchedVideos: WatchedVideoLookup = WatchedVideoLookup { emptySet() },
 ) : PagingSource<String, FeedItem>() {
     private val seen = DistinctKeyTracker()
     private var emptyLoadsInARow = 0
@@ -49,23 +56,46 @@ class FeedTabPagingSource(
 
     override suspend fun load(params: LoadParams<String>): LoadResult<String, FeedItem> =
         withContext(loadContext) {
-            val cursor = params.key
-            val requested = cursor ?: sortToken
-            val page = loadPage(requested, owner).getOrElse { return@withContext LoadResult.Error(it) }
+            val results = mutableListOf<FeedItem>()
+            var requested = params.key ?: sortToken
+            var requests = 0
+            do {
+                // A failed refill keeps what it already kept and hands the failed token on: those items
+                // are already marked seen, so an error here would drop them from the retry.
+                val page =
+                    loadPage(requested, owner).getOrElse { error ->
+                        if (results.isEmpty()) return@withContext LoadResult.Error(error)
+                        emptyLoadsInARow = 0
+                        return@withContext LoadResult.Page(data = results, prevKey = null, nextKey = requested)
+                    }
+                if (page.owner.id.isNotBlank()) owner = page.owner
+                if ((params.key == null && requests == 0) || page.filters.isNotEmpty()) onPageLoaded(page)
+                requests++
 
-            if (page.owner.id.isNotBlank()) owner = page.owner
-            if (cursor == null || page.filters.isNotEmpty()) onPageLoaded(page)
-
-            val items = seen.filter(page.items) { it.pagingKey() }
-            emptyLoadsInARow = if (items.isEmpty()) emptyLoadsInARow + 1 else 0
+                results += seen.filter(page.items.watchFiltered()) { it.pagingKey() }
+                requested = page.continuation.takeUnless { it == requested }
+            } while (watchState != WatchState.ANY &&
+                results.size < MIN_FILTERED_PAGE &&
+                requested != null &&
+                requests < MAX_REQUESTS_PER_LOAD
+            )
+            emptyLoadsInARow = if (results.isEmpty()) emptyLoadsInARow + 1 else 0
             LoadResult.Page(
-                data = items,
+                data = results,
                 prevKey = null,
-                nextKey = page.continuation.takeUnless { it == requested || emptyLoadsInARow >= MAX_EMPTY_LOADS },
+                nextKey = requested.takeUnless { emptyLoadsInARow >= MAX_EMPTY_LOADS },
             )
         }
 
+    private suspend fun List<FeedItem>.watchFiltered(): List<FeedItem> {
+        if (watchState == WatchState.ANY) return this
+        val watched = watchedVideos(mapNotNull { it.videoOrNull() })
+        return filter { item -> item.keptBy(watchState) { video -> video.id in watched } }
+    }
+
     private companion object {
+        const val MIN_FILTERED_PAGE = 6
+        const val MAX_REQUESTS_PER_LOAD = 3
         const val MAX_EMPTY_LOADS = 2
     }
 }

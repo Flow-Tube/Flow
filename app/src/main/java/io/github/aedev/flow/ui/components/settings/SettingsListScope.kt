@@ -49,12 +49,18 @@ class SettingsListScope internal constructor(
     fun header(
         key: String,
         @StringRes text: Int,
+    ) = header(key) { stringResource(text) }
+
+    /** [header] whose text is built from state, such as a count. */
+    fun header(
+        key: String,
+        text: @Composable () -> String,
     ) {
         lazy.item(key = keys.add(key)) {
             SettingsColumnFrame(Modifier.padding(horizontal = GroupHeaderInset)) {
                 SettingsHighlightFrame(key = key, shape = RectangleShape) {
                     FlowSectionHeader(
-                        text = stringResource(text),
+                        text = text(),
                         modifier = Modifier.padding(top = GroupHeaderTopPadding),
                     )
                 }

@@ -66,12 +66,12 @@ internal fun watchedVideoIds(
 ): Set<String> {
     val byId = progress.associateBy { it.videoId }
     return videos
-        .filter { video ->
-            val entry = byId[video.id] ?: return@filter false
-            if (video.isShort) {
-                isShortComplete(entry.position, entry.duration)
-            } else {
-                threshold.isWatched(entry.position, entry.duration, countImported)
-            }
-        }.mapTo(HashSet()) { it.id }
+        .filter { video -> byId[video.id]?.isWatched(video.isShort, threshold, countImported) == true }
+        .mapTo(HashSet()) { it.id }
 }
+
+internal fun WatchProgress.isWatched(
+    asShort: Boolean,
+    threshold: WatchedThreshold,
+    countImported: Boolean,
+): Boolean = if (asShort) isShortComplete(position, duration) else threshold.isWatched(position, duration, countImported)

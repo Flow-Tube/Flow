@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.innertube.pages.channel.ChannelFilterGroup
 import io.github.aedev.flow.ui.components.shared.FlowDropdownFilterChip
 import io.github.aedev.flow.ui.components.shared.FlowFilterChip
@@ -55,6 +58,8 @@ internal fun ChannelFilterBar(
     searchQuery: String = "",
     showListControls: Boolean = true,
     onFilterSelected: (groupIndex: Int, optionIndex: Int) -> Unit,
+    watchState: WatchState? = null,
+    onWatchStateChange: (WatchState) -> Unit = {},
     onSearchToggle: () -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
 ) {
@@ -97,9 +102,14 @@ internal fun ChannelFilterBar(
                     }
                 }
             }
+        // The watch chips show before the tab's first page brings its sort chips. Kept on the same
+        // state, the row would hold the watch chips in view as the sort chips arrive in front of
+        // them and open scrolled past "Latest", so it starts over at the first control.
+        val rowState = rememberSaveable(controls.isEmpty(), saver = LazyListState.Saver) { LazyListState() }
 
         Box(modifier = Modifier.weight(1f)) {
             LazyRow(
+                state = rowState,
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -121,6 +131,16 @@ internal fun ChannelFilterBar(
                             label = option.label,
                             selected = optionIndex == chosen,
                             onClick = { onFilterSelected(groupIndex, optionIndex) },
+                        )
+                    }
+                }
+                if (watchState != null) {
+                    items(items = WATCH_CHIPS, key = { (state, _) -> "watch_${state.name.lowercase()}" }) { (state, label) ->
+                        val chosen = watchState == state
+                        FlowFilterChip(
+                            label = stringResource(label),
+                            selected = chosen,
+                            onClick = { onWatchStateChange(if (chosen) WatchState.ANY else state) },
                         )
                     }
                 }
@@ -184,3 +204,9 @@ private fun ChannelFilterDropdown(
         }
     }
 }
+
+private val WATCH_CHIPS =
+    listOf(
+        WatchState.UNWATCHED to R.string.search_filter_unwatched,
+        WatchState.WATCHED to R.string.search_filter_watched,
+    )

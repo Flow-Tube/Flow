@@ -146,6 +146,15 @@ class SubscriptionsViewModel
             }
 
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
+                combine(
+                    playerPreferences.channelAutoDownloadEnabled,
+                    playerPreferences.autoDownloadChannels,
+                ) { on, ids -> ids.takeIf { on } }
+                    .distinctUntilChanged()
+                    .collect { ids -> _uiState.update { it.copy(autoDownloadChannelIds = ids) } }
+            }
+
+            viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 playerPreferences.subsFullWidthView.collect { fullWidth ->
                     _uiState.update { it.copy(isFullWidthView = fullWidth) }
                 }
@@ -537,6 +546,13 @@ class SubscriptionsViewModel
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 subscriptionRepository.updateNotificationState(channelId, enabled)
             }
+        }
+
+        fun setChannelAutoDownload(
+            channelId: String,
+            enabled: Boolean,
+        ) {
+            viewModelScope.launch(PerformanceDispatcher.diskIO) { playerPreferences.setChannelAutoDownload(channelId, enabled) }
         }
 
         fun setShortsChannelExcluded(

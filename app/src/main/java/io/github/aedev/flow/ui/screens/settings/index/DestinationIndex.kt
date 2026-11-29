@@ -11,13 +11,14 @@ internal object DestinationIndex {
 
     /**
      * Pages about phone hardware or features TV leaves out: widgets, the navigation bar, local media,
-     * notifications, and the app lock, which needs a screen lock most TVs don't have.
+     * notifications and the background check behind automatic channel downloads, and the app lock, which needs a screen lock most TVs don't have.
      */
     private val notOnTv =
         setOf(
             SettingsDestination.WIDGETS,
             SettingsDestination.NAVIGATION_BAR,
             SettingsDestination.LOCAL_MEDIA,
+            SettingsDestination.CHANNEL_AUTO_DOWNLOAD,
             SettingsDestination.NOTIFICATIONS,
             SettingsDestination.SECURITY,
         )
@@ -91,6 +92,7 @@ internal object DestinationIndex {
             SettingsDestination.HISTORY -> R.string.settings_history_summary
             SettingsDestination.DOWNLOADS -> R.string.settings_downloads_summary
             SettingsDestination.LOCAL_MEDIA -> R.string.settings_local_media_summary
+            SettingsDestination.CHANNEL_AUTO_DOWNLOAD -> R.string.channel_auto_download_summary
             SettingsDestination.NOTIFICATIONS -> R.string.settings_item_notifications_subtitle
             SettingsDestination.NETWORK -> R.string.settings_network_summary
             SettingsDestination.WELLBEING -> R.string.settings_wellbeing_summary

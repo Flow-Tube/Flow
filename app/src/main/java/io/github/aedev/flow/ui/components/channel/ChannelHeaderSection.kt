@@ -62,6 +62,8 @@ internal fun ChannelHeaderSection(
     onEditNote: (() -> Unit)?,
     aiVerdict: AiVerdict = AiVerdict.NONE,
     onShowAiChannel: () -> Unit = {},
+    downloadsNewUploads: Boolean? = null,
+    onDownloadNewUploadsChange: (Boolean) -> Unit = {},
 ) {
     val bannerUrl = remember(header.bannerUrl) { ThumbnailUrlResolver.resolveChannelBanner(header.bannerUrl, targetWidth = 2048) }
     var showFullSizeAvatar by remember(header.id) { mutableStateOf(false) }
@@ -111,6 +113,8 @@ internal fun ChannelHeaderSection(
                 onSubscribeClick = onSubscribeClick,
                 onUnsubscribeClick = onUnsubscribeClick,
                 onNotificationChange = onNotificationChange,
+                downloadsNewUploads = downloadsNewUploads,
+                onDownloadNewUploadsChange = onDownloadNewUploadsChange,
                 onManageGroups = onManageGroups,
                 onAddNote = onEditNote,
             )

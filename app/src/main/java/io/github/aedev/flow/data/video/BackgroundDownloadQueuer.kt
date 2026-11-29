@@ -169,9 +169,20 @@ class BackgroundDownloadQueuer
             _batches.update { batches -> if (batches[collectionId]?.isFinished == true) batches - collectionId else batches }
         }
 
-        /** Queues [video]; a song goes in as music, so it lands in the music folder with its tags. */
-        suspend fun queue(video: Video): QueueOutcome =
-            if (video.isMusic) queueSong(video.toMusicTrack()) else controller.enqueue(video.toDownloadRequest()).toQueueOutcome()
+        /**
+         * Queues [video]; a song goes in as music, so it lands in the music folder with its tags. A
+         * null [targetHeight] is the default download quality.
+         */
+        suspend fun queue(
+            video: Video,
+            audioOnly: Boolean = false,
+            targetHeight: Int? = null,
+        ): QueueOutcome =
+            if (video.isMusic) {
+                queueSong(video.toMusicTrack())
+            } else {
+                controller.enqueue(video.toDownloadRequest(audioOnly = audioOnly, targetHeight = targetHeight)).toQueueOutcome()
+            }
 
         private suspend fun queueSong(track: MusicTrack): QueueOutcome = controller.enqueue(track.toDownloadRequest()).toQueueOutcome()
 
