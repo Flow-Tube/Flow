@@ -2,8 +2,13 @@ package io.github.aedev.flow.ui.screens.settings.integrations
 
 import androidx.compose.runtime.Immutable
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.contentfilter.aislist.AiHiddenEntries
+import io.github.aedev.flow.data.contentfilter.aislist.AiHiddenEntry
+import io.github.aedev.flow.data.contentfilter.aislist.AiHideCounts
+import io.github.aedev.flow.data.contentfilter.aislist.AiHideTally
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.contentfilter.aislist.AiListSource
+import io.github.aedev.flow.data.contentfilter.aislist.AllowedAiChannel
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
@@ -31,6 +36,7 @@ class IntegrationsViewModel
         private val preferences: PlayerPreferences,
         private val discord: DiscordPresenceController,
         private val aiList: AiListRepository,
+        private val aiHideTally: AiHideTally,
     ) : SettingsViewModel() {
         val sponsorBlock = preferences.sponsorBlockEnabled.asState(false)
         val submitButton = preferences.sbSubmitEnabled.asState(false)
@@ -46,6 +52,12 @@ class IntegrationsViewModel
         val aiListWarn = aiList.warnEnabled.asState(false)
         val aiMusic = aiList.musicEnabled.asState(false)
         val aiListStatus = aiList.status.asState(null)
+        val aiHidden = aiHideTally.counts.asState(AiHideCounts.EMPTY)
+
+        val aiHiddenEntries =
+            combine(aiHideTally.entries, aiList.allowedChannels) { entries, allowed ->
+                entries.without(allowed.mapTo(HashSet()) { it.id })
+            }.asState(AiHiddenEntries.EMPTY)
         val aiListSource = aiList.source.asState(AiListSource.DEFAULT)
         val aiListSourceInput = preferences.aiListSource.asState(null to null)
         val aiReport = preferences.aiListReportEnabled.asState(false)
@@ -103,6 +115,11 @@ class IntegrationsViewModel
         fun setAiListWarn(value: Boolean) = write { aiList.setWarnEnabled(value) }
 
         fun setAiMusic(value: Boolean) = write { aiList.setMusicEnabled(value) }
+
+        fun resetAiHidden() = write { aiHideTally.reset() }
+
+        /** The same allowlist the channel and artist pages use; the count keeps the entry. */
+        fun showAiHidden(entry: AiHiddenEntry) = write { aiList.allow(AllowedAiChannel(id = entry.id, name = entry.name)) }
 
         fun setAiReport(value: Boolean) = write { preferences.setAiListReportEnabled(value) }
 

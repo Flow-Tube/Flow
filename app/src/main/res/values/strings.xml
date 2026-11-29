@@ -5491,6 +5491,23 @@
     <string name="ai_list_source_key_help">Only needed when the server signs the list with its own key</string>
     <string name="ai_list_source_invalid">Enter an https URL and, if given, a valid Ed25519 public key</string>
     <string name="ai_list_source_reset">Use Flow\'s</string>
+    <string name="ai_hidden_title">Hidden for you</string>
+    <string name="ai_hidden_summary">How many AI channels and artists were hidden</string>
+    <string name="ai_hidden_none">Nothing hidden yet</string>
+    <plurals name="ai_hidden_channels">
+        <item quantity="one">%1$s channel</item>
+        <item quantity="other">%1$s channels</item>
+    </plurals>
+    <plurals name="ai_hidden_artists">
+        <item quantity="one">%1$s artist</item>
+        <item quantity="other">%1$s artists</item>
+    </plurals>
+    <string name="ai_hidden_counts_since">%1$s since %2$s</string>
+    <string name="ai_hidden_both_since">%1$s and %2$s since %3$s</string>
+    <string name="ai_hidden_since">Counted since %1$s</string>
+    <string name="ai_hidden_channels_header">Channels</string>
+    <string name="ai_hidden_artists_header">Artists</string>
+    <string name="ai_hidden_show">Show</string>
     <string name="ai_report_header">Report AI channels</string>
     <string name="ai_report_enabled_title">Report from the video menu</string>
     <string name="ai_report_enabled_summary">Adds Report AI channel to each video\'s menu</string>
