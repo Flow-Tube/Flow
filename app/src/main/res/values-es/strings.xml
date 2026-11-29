@@ -5605,4 +5605,57 @@
     <string name="scrobbling_webhook_url">URL</string>
     <string name="scrobbling_webhook_url_note">Una dirección http:// o https://</string>
     <string name="search_age_check_music_results">YouTube pide iniciar sesión para esta búsqueda. Se muestran resultados de YouTube Music.</string>
+    <string name="channel_all_watched_title">Has visto todo lo que hay aquí</string>
+    <string name="channel_all_watched_body">Los vídeos nuevos aparecen aquí hasta que los veas.</string>
+    <string name="channel_none_watched_title">Aquí no hay vídeos vistos</string>
+    <string name="channel_none_watched_body">Los vídeos que termines aparecerán aquí.</string>
+    <string name="channel_watch_filter_show_all">Mostrar todo</string>
+    <string name="profiles_settings_for">Ajustes del perfil, %1$s</string>
+    <string name="profiles_delete_profile">Eliminar perfil</string>
+    <string name="profiles_delete_running">Cambia a otro perfil para eliminar este</string>
+    <string name="profiles_delete_main">El perfil principal no se puede eliminar</string>
+    <string name="settings_auto_download_playlist_additions_title">Descargar elementos nuevos en las listas descargadas</string>
+    <string name="settings_auto_download_playlist_additions_summary">Las canciones y los vídeos que añadas también se guardan para usarlos sin conexión</string>
+    <string name="channel_auto_download_title">Nuevas subidas de canales</string>
+    <string name="channel_auto_download_summary">Descargar los vídeos nuevos de los canales que elijas</string>
+    <string name="channel_auto_download_keywords">automático, descarga automática, suscripciones, vídeos nuevos, canales, subidas</string>
+    <string name="channel_auto_download_enabled">Descargar las nuevas subidas</string>
+    <string name="channel_auto_download_enabled_summary">De los canales de abajo, tal como aparecen</string>
+    <string name="channel_auto_download_quality">Calidad</string>
+    <string name="channel_auto_download_quality_same">Igual que la calidad de descarga</string>
+    <string name="channel_auto_download_shorts">Incluir Shorts</string>
+    <string name="channel_auto_download_shorts_summary">Descargar también los Shorts nuevos</string>
+    <string name="channel_auto_download_wifi_only">Solo con Wi-Fi</string>
+    <string name="channel_auto_download_wifi_only_summary">Espera a tener Wi-Fi antes de descargar</string>
+    <string name="channel_auto_download_interval">Comprobar cada</string>
+    <string name="channel_auto_download_interval_summary">%1$s, compartido con las alertas de vídeos nuevos</string>
+    <string name="channel_auto_download_check_now">Comprobar ahora</string>
+    <string name="channel_auto_download_channels">Canales</string>
+    <string name="channel_auto_download_channels_count">Canales, %1$d de %2$d</string>
+    <string name="channel_auto_download_no_channels">Suscríbete a un canal para poder elegirlo aquí</string>
+    <plurals name="channel_auto_download_channel_count">
+        <item quantity="one">%d canal</item>
+        <item quantity="many">%d canales</item>
+        <item quantity="other">%d canales</item>
+    </plurals>
+    <string name="subscribe_menu_download_new_uploads">Descargar las nuevas subidas</string>
+    <string name="ai_hidden_title">Oculto para ti</string>
+    <string name="ai_hidden_summary">Cuántos canales y artistas de IA se ocultaron</string>
+    <string name="ai_hidden_none">Aún no hay nada oculto</string>
+    <plurals name="ai_hidden_channels">
+        <item quantity="one">%1$s canal</item>
+        <item quantity="many">%1$s canales</item>
+        <item quantity="other">%1$s canales</item>
+    </plurals>
+    <plurals name="ai_hidden_artists">
+        <item quantity="one">%1$s artista</item>
+        <item quantity="many">%1$s artistas</item>
+        <item quantity="other">%1$s artistas</item>
+    </plurals>
+    <string name="ai_hidden_counts_since">%1$s desde %2$s</string>
+    <string name="ai_hidden_both_since">%1$s y %2$s desde %3$s</string>
+    <string name="ai_hidden_since">Contado desde %1$s</string>
+    <string name="ai_hidden_channels_header">Canales</string>
+    <string name="ai_hidden_artists_header">Artistas</string>
+    <string name="ai_hidden_show">Mostrar</string>
 </resources>
