@@ -175,6 +175,7 @@ class PlayerPreferences(
         val PAID_PROMOTION_LABEL = booleanPreferencesKey("paid_promotion_label")
         val SHORTS_CONTENT_ENABLED = booleanPreferencesKey("shorts_content_enabled")
         val CHANNEL_SHORTS_TAB_WHEN_HIDDEN = booleanPreferencesKey("channel_shorts_tab_when_hidden")
+        val SEARCH_SHORTS_WHEN_HIDDEN = booleanPreferencesKey("search_shorts_when_hidden")
         val NOTES_ENABLED = booleanPreferencesKey("notes_enabled")
         val CHANNEL_NOTES_ENABLED = booleanPreferencesKey("channel_notes_enabled")
         val VIDEO_NOTES_ENABLED = booleanPreferencesKey("video_notes_enabled")
@@ -1519,6 +1520,22 @@ class PlayerPreferences(
     suspend fun setChannelShortsTabWhenHidden(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.CHANNEL_SHORTS_TAB_WHEN_HIDDEN] = enabled
+        }
+    }
+
+    /** Keeps the Shorts chip in search while the master switch hides Shorts everywhere else. */
+    val searchShortsWhenHidden: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.SEARCH_SHORTS_WHEN_HIDDEN] ?: false
+            }
+
+    val effectiveSearchShortsChip: Flow<Boolean> =
+        combine(shortsContentEnabled, searchShortsWhenHidden) { master, keep -> master || keep }
+
+    suspend fun setSearchShortsWhenHidden(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SEARCH_SHORTS_WHEN_HIDDEN] = enabled
         }
     }
 

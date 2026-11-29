@@ -31,7 +31,7 @@ class SearchScreenStateTest {
         allHistoryState = mutableStateOf(emptyList()),
         suggestionsEnabledState = mutableStateOf(suggestionsEnabled),
         gridModeState = mutableStateOf(false),
-        shortsEnabledState = mutableStateOf(true),
+        shortsChipState = mutableStateOf(true),
         feedColumnsState = mutableStateOf(HomeFeedColumns.AUTO),
         deepFlowState = mutableStateOf(DeepFlowState()),
         setDeepFlow = {},

@@ -51,7 +51,7 @@ class SearchScreenState(
     private val allHistoryState: State<List<SearchHistoryItem>>,
     private val suggestionsEnabledState: State<Boolean>,
     private val gridModeState: State<Boolean>,
-    private val shortsEnabledState: State<Boolean>,
+    private val shortsChipState: State<Boolean>,
     private val feedColumnsState: State<HomeFeedColumns>,
     private val deepFlowState: State<DeepFlowState>,
     private val setDeepFlow: suspend (Boolean) -> Unit,
@@ -68,7 +68,7 @@ class SearchScreenState(
         private set
 
     val isGridMode: Boolean get() = gridModeState.value
-    val shortsContentEnabled: Boolean get() = shortsEnabledState.value
+    val shortsChipEnabled: Boolean get() = shortsChipState.value
     val feedColumns: HomeFeedColumns get() = feedColumnsState.value
     val deepFlow: DeepFlowState get() = deepFlowState.value
 
@@ -150,7 +150,7 @@ fun rememberSearchState(
     val allHistory = viewModel.searchHistoryItems.collectAsStateWithLifecycle(emptyList())
     val suggestionsEnabled = viewModel.suggestionsEnabled.collectAsStateWithLifecycle(true)
     val gridMode = viewModel.gridMode.collectAsStateWithLifecycle(false)
-    val shortsEnabled = viewModel.shortsContentEnabled.collectAsStateWithLifecycle(true)
+    val shortsChip = viewModel.shortsChipEnabled.collectAsStateWithLifecycle(true)
     val feedColumns = viewModel.feedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
     val deepFlow = viewModel.deepFlow.collectAsStateWithLifecycle(DeepFlowState())
     val active by rememberUpdatedState(suggestionsActive)
@@ -171,7 +171,7 @@ fun rememberSearchState(
                 allHistoryState = allHistory,
                 suggestionsEnabledState = suggestionsEnabled,
                 gridModeState = gridMode,
-                shortsEnabledState = shortsEnabled,
+                shortsChipState = shortsChip,
                 feedColumnsState = feedColumns,
                 deepFlowState = deepFlow,
                 setDeepFlow = { DeepFlowManager.setEnabled(context, it) },

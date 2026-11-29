@@ -168,7 +168,7 @@ fun SearchScreen(
                     },
                     onHistorySelect = { item ->
                         state.textFieldState.setTextAndPlaceCursorAtEnd(item.query)
-                        submitWith(item.query, item.filters?.availableWith(state.shortsContentEnabled) ?: uiState.filters)
+                        submitWith(item.query, item.filters?.availableWith(state.shortsChipEnabled) ?: uiState.filters)
                     },
                     onFill = state.textFieldState::setTextAndPlaceCursorAtEnd,
                     onDeleteHistoryItem = state::deleteHistoryItem,
@@ -182,7 +182,7 @@ fun SearchScreen(
             SearchResultsBody(
                 viewModel = viewModel,
                 filters = uiState.filters,
-                shortsEnabled = state.shortsContentEnabled,
+                shortsEnabled = state.shortsChipEnabled,
                 isGridMode = state.isGridMode,
                 feedColumns = state.feedColumns,
                 pagingItems = pagingItems,
@@ -205,7 +205,7 @@ fun SearchScreen(
     if (showFilters) {
         SearchFilterDialog(
             filter = uiState.filters,
-            shortsEnabled = state.shortsContentEnabled,
+            shortsEnabled = state.shortsChipEnabled,
             onApply = {
                 showFilters = false
                 viewModel.updateFilters(it)

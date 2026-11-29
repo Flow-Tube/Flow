@@ -220,6 +220,14 @@ internal object ContentIndex {
             section = R.string.content_settings_header_shorts,
             destination = page,
         )
+    val searchShorts =
+        SettingEntry(
+            key = "content.shorts.search_chip",
+            title = R.string.content_settings_search_shorts_title,
+            summary = R.string.content_settings_search_shorts_subtitle,
+            section = R.string.content_settings_header_shorts,
+            destination = page,
+        )
     val hideWatchedShorts =
         SettingEntry(
             key = "content.shorts.hide_watched",
@@ -359,6 +367,7 @@ internal object ContentIndex {
             channelVideosTab,
             shortsContent,
             channelShortsTab,
+            searchShorts,
             hideWatchedShorts,
             removeWatchedWatchLater,
             hideWatchedSuggestions,
