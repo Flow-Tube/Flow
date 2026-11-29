@@ -61,6 +61,9 @@ fun SettingsHost(
     // A page leaves composition while a sub-page covers it; this keeps its scroll for the way back.
     val pageStates = rememberSaveableStateHolder()
     var startConsumed by rememberSaveable { mutableStateOf(false) }
+    val enteredFromOutside = start != null
+    var leftEntry by rememberSaveable { mutableStateOf(false) }
+    val returnsToCaller = SettingsBackPolicy.returnsToCaller(enteredFromOutside, leftEntry)
     val dpad = LocalDpadNavigation.current
     val listFocus = remember { FocusRequester() }
     val selectedRowFocus = remember { FocusRequester() }
@@ -81,16 +84,15 @@ fun SettingsHost(
         stack = next
     }
 
-    fun open(target: SettingsTarget) {
+    fun open(
+        target: SettingsTarget,
+        fromOutside: Boolean = false,
+    ) {
         // A new page takes focus as it enters; the one already open beside the list has to be asked.
         if (dpad && twoPane && target.destination == current.destination) pageFocus.requestFocus()
         // Opening from the list is a fresh visit, so even the page already showing starts from the top.
         pageStates.removeState(target.destination.id)
-        updateStack(
-            target.destination.path
-                .dropLast(1)
-                .map { SettingsTarget(it).encode() } + target.encode(),
-        )
+        updateStack(SettingsBackPolicy.entryStack(target, fromOutside).map { it.encode() })
         scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, target.destination.root.id) }
     }
 
@@ -107,25 +109,38 @@ fun SettingsHost(
         stack = settled + target.encode()
     }
 
+    fun openFromList(target: SettingsTarget) {
+        leftEntry = true
+        open(target)
+    }
+
     fun back() {
-        if (stack.size > 1) {
-            updateStack(stack.dropLast(1))
-        } else {
-            pageStates.removeState(current.destination.id)
-            scope.launch { if (!navigator.navigateBack()) onExit() }
+        when (SettingsBackPolicy.onBack(stack.size, enteredFromOutside, leftEntry)) {
+            SettingsBackAction.POP -> {
+                updateStack(stack.dropLast(1))
+            }
+
+            SettingsBackAction.EXIT -> {
+                onExit()
+            }
+
+            SettingsBackAction.SHOW_LIST -> {
+                pageStates.removeState(current.destination.id)
+                scope.launch { if (!navigator.navigateBack()) onExit() }
+            }
         }
     }
 
     LaunchedEffect(start) {
         if (start != null && !startConsumed) {
             startConsumed = true
-            open(start)
+            open(start, fromOutside = true)
         }
     }
 
     // Beside the list, OK on a page moves a remote into it; Back from that page's top level returns to
     // the page's row, or to the list when that row has scrolled away. Registered before the pages, so a page's own Back comes first.
-    BackHandler(enabled = dpad && twoPane && stack.size <= 1 && pageHasFocus) {
+    BackHandler(enabled = dpad && twoPane && stack.size <= 1 && pageHasFocus && !returnsToCaller) {
         if (!selectedRowFocus.requestFocus()) listFocus.requestFocus()
     }
 
@@ -136,7 +151,7 @@ fun SettingsHost(
                 AnimatedPane(modifier = Modifier.focusRequester(listFocus).dpadFocusGroup()) {
                     SettingsHomeScreen(
                         selected = if (twoPane) current.destination.root else null,
-                        onOpen = ::open,
+                        onOpen = ::openFromList,
                         onOpenDonations = onOpenDonations,
                         onOpenUpdate = onOpenUpdate,
                         onBack = onExit,
@@ -156,6 +171,8 @@ fun SettingsHost(
                             Modifier
                         },
                 ) {
+                    // Registered after the scaffold's own Back, which would show the list, and before the pages' own.
+                    BackHandler(enabled = returnsToCaller && stack.size <= 1, onBack = onExit)
                     val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     AnimatedContent(
                         targetState = current,
@@ -167,7 +184,7 @@ fun SettingsHost(
                             pageStates.SaveableStateProvider(target.destination.id) {
                                 SettingsDetail(
                                     target = target,
-                                    onBack = if (twoPane && stack.size <= 1) null else ::back,
+                                    onBack = if (twoPane && stack.size <= 1 && !returnsToCaller) null else ::back,
                                     onNavigate = ::push,
                                     onOpenRecap = onOpenRecap,
                                     options = options,
