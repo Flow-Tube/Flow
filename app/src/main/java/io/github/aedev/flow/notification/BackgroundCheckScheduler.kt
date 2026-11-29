@@ -15,10 +15,16 @@ import kotlinx.coroutines.launch
  * cancelled, so Flow is never woken for a result it would throw away.
  */
 internal object BackgroundCheckScheduler {
-    fun subscriptionCheckWanted(
+    fun alertsWanted(
         notificationsEnabled: Boolean,
         newVideosEnabled: Boolean,
     ): Boolean = notificationsEnabled && newVideosEnabled
+
+    /** The subscription check runs for new video alerts, for automatic channel downloads, or both. */
+    fun subscriptionCheckWanted(
+        alertsWanted: Boolean,
+        autoDownloadWanted: Boolean,
+    ): Boolean = alertsWanted || autoDownloadWanted
 
     fun updateCheckWanted(
         notificationsEnabled: Boolean,
@@ -38,8 +44,9 @@ internal object BackgroundCheckScheduler {
                 preferences.notificationsEnabled,
                 preferences.notifNewVideosEnabled,
                 preferences.subscriptionCheckIntervalMinutes,
-            ) { enabled, newVideos, minutes -> if (subscriptionCheckWanted(enabled, newVideos)) minutes else null }
-                .distinctUntilChanged()
+            ) { enabled, newVideos, minutes ->
+                if (subscriptionCheckWanted(alertsWanted(enabled, newVideos), autoDownloadWanted = false)) minutes else null
+            }.distinctUntilChanged()
                 .collectIndexed { index, minutes ->
                     if (minutes == null) {
                         SubscriptionCheckWorker.cancelScheduledChecks(context)
