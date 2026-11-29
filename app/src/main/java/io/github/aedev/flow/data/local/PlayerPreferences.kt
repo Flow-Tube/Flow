@@ -204,6 +204,7 @@ class PlayerPreferences(
         val SUBS_SEARCH_OPENS_GLOBAL = booleanPreferencesKey("subs_search_opens_global")
         val HIDE_TOP_SEARCH_WITH_TAB = booleanPreferencesKey("hide_top_search_with_tab")
         val CHANNEL_OPENS_ON_VIDEOS = booleanPreferencesKey("channel_opens_on_videos")
+        val CHANNEL_WATCH_FILTER = stringPreferencesKey("channel_watch_filter")
         val INNER_PAGES_SHOW_NAV_BAR = booleanPreferencesKey("inner_pages_show_nav_bar")
         val MUSIC_NAVIGATION_ENABLED = booleanPreferencesKey("music_navigation_enabled")
         val SEARCH_NAV_TAB_ENABLED = booleanPreferencesKey("search_nav_tab_enabled")
@@ -1892,6 +1893,20 @@ class PlayerPreferences(
     suspend fun setChannelOpensOnVideos(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.CHANNEL_OPENS_ON_VIDEOS] = enabled
+        }
+    }
+
+    /** The Unwatched or Watched chip last chosen on a channel's video tabs. */
+    val channelWatchFilter: Flow<WatchState> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                runCatching { WatchState.valueOf(preferences[Keys.CHANNEL_WATCH_FILTER] ?: WatchState.ANY.name) }
+                    .getOrDefault(WatchState.ANY)
+            }.distinctUntilChanged()
+
+    suspend fun setChannelWatchFilter(state: WatchState) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.CHANNEL_WATCH_FILTER] = state.name
         }
     }
 

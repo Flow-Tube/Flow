@@ -53,10 +53,10 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.contentfilter.aislist.AiVerdict
 import io.github.aedev.flow.data.local.HomeFeedColumns
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.CommunityPost
-import io.github.aedev.flow.innertube.pages.renderer.FeedShelf
 import io.github.aedev.flow.ui.components.channel.ChannelAboutSection
 import io.github.aedev.flow.ui.components.channel.ChannelCommunityPosts
 import io.github.aedev.flow.ui.components.channel.ChannelFilterBar
@@ -84,6 +84,8 @@ internal fun ChannelContent(
     tabStates: Map<ChannelTabKind, ChannelTabState>,
     showShortsTab: Boolean,
     onFilterSelected: (ChannelTabKind, Int, Int) -> Unit,
+    watchState: WatchState,
+    onWatchStateChange: (WatchState) -> Unit,
     subscribedChannelIds: Set<String>,
     notifyingChannelIds: Set<String>,
     onChannelNotificationChange: (String, Boolean) -> Unit,
@@ -150,7 +152,7 @@ internal fun ChannelContent(
     val activeState = tabStates[settledTab.kind]
     val activeFilters = activeState?.filters.orEmpty()
     val activeSelection = activeState?.selected.orEmpty()
-    val showFilterBar = activeFilters.isNotEmpty() && !settledTab.isAbout
+    val showFilterBar = (activeFilters.isNotEmpty() || settledTab.kind.supportsWatchFilter()) && !settledTab.isAbout
 
     var collapsingHeaderHeightPx by remember { mutableFloatStateOf(0f) }
     var stickySectionHeightPx by remember { mutableFloatStateOf(0f) }
@@ -257,8 +259,8 @@ internal fun ChannelContent(
 
     // A new tab or filter starts at the top; coming back to the page keeps the list where it was.
     var scrolledFor by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(activeSelection, settledTab.kind) {
-        val target = "${settledTab.kind}:$activeSelection"
+    LaunchedEffect(activeSelection, settledTab.kind, watchState) {
+        val target = "${settledTab.kind}:$activeSelection:$watchState"
         if (scrolledFor != null && scrolledFor != target) listStateFor(settledTab.kind).scrollToItem(0)
         scrolledFor = target
     }
@@ -402,7 +404,9 @@ internal fun ChannelContent(
                         kind = tab.kind,
                         isGridView = isGridView,
                         columnPreference = columnPreference,
-                        hasFilterBar = tabStates[tab.kind]?.filters.orEmpty().isNotEmpty(),
+                        hasFilterBar = tabStates[tab.kind]?.filters.orEmpty().isNotEmpty() || tab.kind.supportsWatchFilter(),
+                        watchState = if (tab.kind.supportsWatchFilter()) watchState else WatchState.ANY,
+                        onShowAll = { onWatchStateChange(WatchState.ANY) },
                         listState = listStateFor(tab.kind),
                         contentPadding = listPadding,
                         topInset = contentTopInset,
@@ -466,6 +470,8 @@ internal fun ChannelContent(
                         // The Shorts tab is a fixed portrait grid and has no in-channel search.
                         showListControls = settledTab.kind != ChannelTabKind.Shorts,
                         onFilterSelected = { group, option -> onFilterSelected(settledTab.kind, group, option) },
+                        watchState = watchState.takeIf { settledTab.kind.supportsWatchFilter() },
+                        onWatchStateChange = onWatchStateChange,
                         onSearchToggle = onSearchToggle,
                         onSearchQueryChange = onSearchQueryChange,
                     )
@@ -473,30 +479,4 @@ internal fun ChannelContent(
             }
         }
     }
-}
-
-// Filter + grid toggle bar
-
-/**
- * Where a Home shelf's chevron leads. Most shelves carry a `moreParams` that maps to no tab the app
- * shows, so the chevron is drawn only when this resolves — a chevron that does nothing reads as broken.
- */
-private sealed interface SectionTarget {
-    data class Playlist(
-        val playlistId: String,
-    ) : SectionTarget
-
-    data class Tab(
-        val index: Int,
-    ) : SectionTarget
-}
-
-private fun sectionTarget(
-    section: FeedShelf,
-    tabs: List<ChannelScreenTab>,
-): SectionTarget? {
-    section.morePlaylistId?.let { return SectionTarget.Playlist(it) }
-    val params = section.moreParams ?: return null
-    val index = tabs.indexOfFirst { it.params == params }
-    return if (index >= 0) SectionTarget.Tab(index) else null
 }
