@@ -97,6 +97,9 @@ class DownloadManager
                 track.videoId
             }.onFailure { Log.e(TAG, "Could not queue ${track.videoId}", it) }
 
+        /** Whether [videoId] has a download row in any state, finished, waiting, paused, failed or cancelled. */
+        suspend fun hasDownload(videoId: String): Boolean = downloadDao.exists(videoId)
+
         suspend fun isDownloaded(videoId: String): Boolean =
             getDownloadedTrackPath(videoId) != null || videoId in legacySongs.completedIds()
 

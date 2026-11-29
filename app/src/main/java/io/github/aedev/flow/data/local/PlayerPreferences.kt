@@ -16,6 +16,9 @@ import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
 import io.github.aedev.flow.data.translation.TranslationSettings
+import io.github.aedev.flow.data.video.ChannelAutoDownloadQuality
+import io.github.aedev.flow.data.video.PendingChannelDownload
+import io.github.aedev.flow.data.video.PendingChannelDownloads
 import io.github.aedev.flow.data.video.downloader.work.RetagResult
 import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
@@ -204,6 +207,7 @@ class PlayerPreferences(
         val SUBS_SEARCH_OPENS_GLOBAL = booleanPreferencesKey("subs_search_opens_global")
         val HIDE_TOP_SEARCH_WITH_TAB = booleanPreferencesKey("hide_top_search_with_tab")
         val CHANNEL_OPENS_ON_VIDEOS = booleanPreferencesKey("channel_opens_on_videos")
+        val CHANNEL_WATCH_FILTER = stringPreferencesKey("channel_watch_filter")
         val INNER_PAGES_SHOW_NAV_BAR = booleanPreferencesKey("inner_pages_show_nav_bar")
         val MUSIC_NAVIGATION_ENABLED = booleanPreferencesKey("music_navigation_enabled")
         val SEARCH_NAV_TAB_ENABLED = booleanPreferencesKey("search_nav_tab_enabled")
@@ -434,6 +438,8 @@ class PlayerPreferences(
         val SUBSCRIPTION_SHOW_LIVE = booleanPreferencesKey("subscription_show_live")
         val SUBSCRIPTION_SHOW_UPCOMING = booleanPreferencesKey("subscription_show_upcoming")
         val SUBSCRIPTION_SHORTS_EXCLUDED_CHANNELS = stringSetPreferencesKey("subscription_shorts_excluded_channels")
+        val AUTO_DOWNLOAD_CHANNELS = stringSetPreferencesKey("auto_download_channels")
+        val CHANNEL_AUTO_DOWNLOAD_PENDING = stringSetPreferencesKey("channel_auto_download_pending")
         val UPCOMING_VIDEO_REMINDER_IDS = stringSetPreferencesKey("upcoming_video_reminder_ids")
         val UPCOMING_VIDEO_REMINDERS = stringPreferencesKey("upcoming_video_reminders")
 
@@ -617,6 +623,11 @@ class PlayerPreferences(
         val SHORTS_CAPTIONS = device(stringPreferencesKey("shorts_captions"))
         val COMMENT_GIFS_WIFI_ONLY = device(booleanPreferencesKey("comment_gifs_wifi_only"))
         val AUTO_DOWNLOAD_LIKED_MUSIC = device(booleanPreferencesKey("auto_download_liked_music"))
+        val AUTO_DOWNLOAD_PLAYLIST_ADDITIONS = device(booleanPreferencesKey("auto_download_playlist_additions"))
+        val CHANNEL_AUTO_DOWNLOAD_ENABLED = device(booleanPreferencesKey("channel_auto_download_enabled"))
+        val CHANNEL_AUTO_DOWNLOAD_QUALITY = device(stringPreferencesKey("channel_auto_download_quality"))
+        val CHANNEL_AUTO_DOWNLOAD_SHORTS = device(booleanPreferencesKey("channel_auto_download_shorts"))
+        val CHANNEL_AUTO_DOWNLOAD_WIFI_ONLY = device(booleanPreferencesKey("channel_auto_download_wifi_only"))
 
         // Custom playback speeds
         val LONG_PRESS_PLAYBACK_SPEED = device(floatPreferencesKey("long_press_playback_speed"))
@@ -1891,6 +1902,20 @@ class PlayerPreferences(
     suspend fun setChannelOpensOnVideos(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.CHANNEL_OPENS_ON_VIDEOS] = enabled
+        }
+    }
+
+    /** The Unwatched or Watched chip last chosen on a channel's video tabs. */
+    val channelWatchFilter: Flow<WatchState> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                runCatching { WatchState.valueOf(preferences[Keys.CHANNEL_WATCH_FILTER] ?: WatchState.ANY.name) }
+                    .getOrDefault(WatchState.ANY)
+            }.distinctUntilChanged()
+
+    suspend fun setChannelWatchFilter(state: WatchState) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.CHANNEL_WATCH_FILTER] = state.name
         }
     }
 
@@ -3349,6 +3374,17 @@ class PlayerPreferences(
         }
     }
 
+    val autoDownloadPlaylistAdditions: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.AUTO_DOWNLOAD_PLAYLIST_ADDITIONS] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setAutoDownloadPlaylistAdditions(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.AUTO_DOWNLOAD_PLAYLIST_ADDITIONS] = enabled
+        }
+    }
+
     /** Music videos start at 1x whatever speed would otherwise apply. */
     val musicAtNormalSpeed: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -4339,6 +4375,71 @@ class PlayerPreferences(
             val current = preferences[Keys.SUBSCRIPTION_SHORTS_EXCLUDED_CHANNELS].orEmpty()
             preferences[Keys.SUBSCRIPTION_SHORTS_EXCLUDED_CHANNELS] =
                 if (excluded) current + channelId else current - channelId
+        }
+    }
+
+    val channelAutoDownloadEnabled: Flow<Boolean> =
+        context.devicePreferencesDataStore.data.map { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_ENABLED] ?: false }
+
+    suspend fun setChannelAutoDownloadEnabled(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_ENABLED] = enabled }
+    }
+
+    val channelAutoDownloadQuality: Flow<ChannelAutoDownloadQuality> =
+        context.devicePreferencesDataStore.data.map {
+            ChannelAutoDownloadQuality.fromStorage(it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_QUALITY])
+        }
+
+    suspend fun setChannelAutoDownloadQuality(quality: ChannelAutoDownloadQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_QUALITY] = quality.name }
+    }
+
+    val channelAutoDownloadShorts: Flow<Boolean> =
+        context.devicePreferencesDataStore.data.map { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_SHORTS] ?: false }
+
+    suspend fun setChannelAutoDownloadShorts(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_SHORTS] = enabled }
+    }
+
+    val channelAutoDownloadWifiOnly: Flow<Boolean> =
+        context.devicePreferencesDataStore.data.map { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_WIFI_ONLY] ?: true }
+
+    suspend fun setChannelAutoDownloadWifiOnly(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_WIFI_ONLY] = enabled }
+    }
+
+    /** Channels whose new uploads download on their own while [channelAutoDownloadEnabled] is on. */
+    val autoDownloadChannels: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data.map { it[Keys.AUTO_DOWNLOAD_CHANNELS].orEmpty() }
+
+    suspend fun setChannelAutoDownload(
+        channelId: String,
+        enabled: Boolean,
+    ) {
+        if (channelId.isBlank()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.AUTO_DOWNLOAD_CHANNELS].orEmpty()
+            preferences[Keys.AUTO_DOWNLOAD_CHANNELS] = if (enabled) current + channelId else current - channelId
+        }
+    }
+
+    /** New uploads waiting for Wi-Fi, each stored as [PendingChannelDownloads] encodes it. */
+    internal val channelAutoDownloadPending: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data.map { it[Keys.CHANNEL_AUTO_DOWNLOAD_PENDING].orEmpty() }
+
+    internal suspend fun addChannelAutoDownloadPending(entries: List<PendingChannelDownload>) {
+        if (entries.isEmpty()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.CHANNEL_AUTO_DOWNLOAD_PENDING] =
+                PendingChannelDownloads.add(preferences[Keys.CHANNEL_AUTO_DOWNLOAD_PENDING].orEmpty(), entries)
+        }
+    }
+
+    internal suspend fun removeChannelAutoDownloadPending(videoIds: Set<String>) {
+        if (videoIds.isEmpty()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.CHANNEL_AUTO_DOWNLOAD_PENDING] =
+                PendingChannelDownloads.remove(preferences[Keys.CHANNEL_AUTO_DOWNLOAD_PENDING].orEmpty(), videoIds)
         }
     }
 
