@@ -113,6 +113,7 @@ import io.github.aedev.flow.innertube.pages.reel.toReelLockups
 import io.github.aedev.flow.innertube.pages.reel.toReelSequencePage
 import io.github.aedev.flow.innertube.pages.renderer.CommunityCommentsPage
 import io.github.aedev.flow.innertube.pages.renderer.CommunityPostsPage
+import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
 import io.github.aedev.flow.innertube.pages.renderer.FeedShelf
 import io.github.aedev.flow.innertube.pages.renderer.SinglePostPage
@@ -639,7 +640,7 @@ object YouTube {
         val channelVideoCountText: String? = null,
         /** The tab's Latest/Popular/Oldest bar. Empty on a continuation, which carries no header. */
         val sorts: List<ChannelSortOption> = emptyList(),
-        val playlists: List<io.github.aedev.flow.innertube.pages.renderer.FeedItem.PlaylistItem> = emptyList(),
+        val playlists: List<FeedItem.PlaylistItem> = emptyList(),
     )
 
     /**

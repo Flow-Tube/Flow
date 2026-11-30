@@ -39,28 +39,44 @@ class ChannelSearchTest {
     }
 
     @Test
-    fun `parses playlist and videos from channel search fixture`() {
+    fun `parses a playlist next to the videos of a channel search`() {
         val raw =
-            requireNotNull(javaClass.getResourceAsStream("/channel/search_with_playlist.json"))
-                .bufferedReader()
-                .readText()
+            """
+            { "contents": { "twoColumnBrowseResultsRenderer": { "tabs": [ {
+              "expandableTabRenderer": {
+                "selected": true,
+                "content": { "sectionListRenderer": { "contents": [
+                  { "itemSectionRenderer": { "contents": [ { "playlistRenderer": {
+                    "playlistId": "PLseries01",
+                    "title": { "simpleText": "Building Series" },
+                    "videoCount": "45"
+                  } } ] } },
+                  { "itemSectionRenderer": { "contents": [ { "videoRenderer": {
+                    "videoId": "vid00000001",
+                    "title": { "runs": [ { "text": "Building a house, part 1" } ] },
+                    "publishedTimeText": { "simpleText": "7 years ago" },
+                    "lengthText": { "simpleText": "26:23" },
+                    "viewCountText": { "simpleText": "23,975,887 views" }
+                  } } ] } }
+                ] } }
+              }
+            } ] } } }
+            """.trimIndent()
 
         val result = parse(raw)
 
-        assertThat(result.playlists).hasSize(1)
         val playlist = result.playlists.single().playlist
-        assertThat(playlist.id).startsWith("PL")
-        assertThat(playlist.name).isEqualTo("Minecraft The Series")
+        assertThat(playlist.id).isEqualTo("PLseries01")
+        assertThat(playlist.name).isEqualTo("Building Series")
         assertThat(playlist.videoCount).isEqualTo(45)
 
-        assertThat(result.videos).hasSize(2)
-        val firstVideo = result.videos.first()
-        assertThat(firstVideo.id).isEqualTo("yncoNo7tr2s")
-        assertThat(firstVideo.title).isEqualTo("We finally play Minecraft! - Minecraft with Marzia - Part 1")
-        assertThat(firstVideo.duration).isEqualTo(26 * 60 + 23)
-        assertThat(firstVideo.viewCount).isEqualTo(23_975_887L)
-        assertThat(firstVideo.uploadDate).isEqualTo("7 years ago")
-        assertThat(firstVideo.channelId).isEqualTo("UC-lHJZR3Gqxm24_Vd_AJ5Yw")
+        val video = result.videos.single()
+        assertThat(video.id).isEqualTo("vid00000001")
+        assertThat(video.title).isEqualTo("Building a house, part 1")
+        assertThat(video.duration).isEqualTo(26 * 60 + 23)
+        assertThat(video.viewCount).isEqualTo(23_975_887L)
+        assertThat(video.uploadDate).isEqualTo("7 years ago")
+        assertThat(video.channelId).isEqualTo("UC-lHJZR3Gqxm24_Vd_AJ5Yw")
     }
 
     @Test
