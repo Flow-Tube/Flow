@@ -42,6 +42,16 @@ class ProfileSlices
 
         suspend fun export(file: File): Result<Unit> = export(Uri.fromFile(file)).also { logSize(file) }
 
+        /** Only [parts] of the running profile, which a sync merge restores with [import] if it fails. */
+        suspend fun exportRollback(
+            file: File,
+            parts: Set<RollbackPart>,
+        ): Result<Unit> =
+            measured("rollback") {
+                val music = if (RollbackPart.MUSIC_BRAIN in parts) musicBrainBytes() else null
+                repository.exportMergeRollback(Uri.fromFile(file), parts, music)
+            }.also { logSize(file) }
+
         /**
          * Every profile: the running one exported now, the others from the slice each wrote when it was left. Returns
          * the names of profiles that have no slice yet, which the backup can't hold.
