@@ -1,8 +1,11 @@
 package io.github.aedev.flow.player
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.core.content.IntentCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
@@ -41,6 +44,7 @@ internal object VideoSessionControls {
 /**
  * Repeat and shuffle on the video session, for the media card and older notifications. They are
  * session commands because the queue lives in the app: the player only ever holds the current video.
+ * [onMediaKey] takes a media key first and returns true when it handled it elsewhere.
  */
 @OptIn(UnstableApi::class)
 internal class VideoSessionButtons(
@@ -48,6 +52,7 @@ internal class VideoSessionButtons(
     private val currentState: () -> VideoSessionControls.State,
     private val onLoop: (VideoSessionControls.LoopTarget) -> Unit,
     private val onShuffle: (Boolean) -> Unit,
+    private val onMediaKey: (KeyEvent) -> Boolean,
 ) {
     val callback: MediaSession.Callback =
         object : MediaSession.Callback {
@@ -67,6 +72,16 @@ internal class VideoSessionButtons(
                     )
                 }
                 return Futures.immediateFuture(result.build())
+            }
+
+            override fun onMediaButtonEvent(
+                session: MediaSession,
+                controllerInfo: MediaSession.ControllerInfo,
+                intent: Intent,
+            ): Boolean {
+                val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                if (key != null && onMediaKey(key)) return true
+                return super.onMediaButtonEvent(session, controllerInfo, intent)
             }
 
             override fun onCustomCommand(
