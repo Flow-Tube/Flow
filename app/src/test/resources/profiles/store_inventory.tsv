@@ -92,6 +92,7 @@ files_dir	local_subtitles.json	main:data/localmedia/LocalSubtitleStore.kt	DEVICE
 files_dir	fake_stream_wall, fake_stream_wall_all	main:player/datasource/FakeStreamWallDataSource.kt	DEVICE	-	Debug switch files.
 no_backup_dir	headphone_resume_off	main:service/HeadphoneResume.kt	DEVICE	-	Player control; written during a switch so no headset resumes.
 no_backup_dir	aislist/	main:data/contentfilter/aislist/AiListRepository.kt	DEVICE	-	AiSList channel list and its handle index; re-downloadable, the same for every profile, never backed up or synced.
+no_backup_dir	linked_sync_running	main:sync2/service/LinkedSync.kt	DEVICE	-	An empty file that stands while a linked sync runs, so the next start skips its sync after one that never finished.
 profile_file	ai_hidden_tally.json	main:data/contentfilter/aislist/AiHideTally.kt	PROFILE	private	The channels and artists the AI filter hid for this profile, for the settings count; never backed up or synced.
 cache_dir	innertube_http_cache/	main:FlowApplication.kt	CACHE	-	Left by the InnerTube HTTP cache older builds kept; deleted at every start.
 cache_dir	recap/, lyrics/	main:utils/SharedFiles.kt	CACHE	-	Share images from the active profile; deleted at switch.
