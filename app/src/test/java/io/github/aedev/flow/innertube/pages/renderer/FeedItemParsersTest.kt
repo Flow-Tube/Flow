@@ -242,6 +242,24 @@ class FeedItemParsersTest {
     }
 
     @Test
+    fun `a show lockup is a playlist with its episodes, not an upcoming video`() {
+        val parsed =
+            item(
+                lockup(
+                    "PLants",
+                    "LOCKUP_CONTENT_TYPE_SHOW",
+                    "Ants",
+                    overlays = durationOverlay("28 episodes"),
+                ),
+            )
+
+        val playlist = (parsed as FeedItem.PlaylistItem).playlist
+        assertEquals("PLants", playlist.id)
+        assertEquals("Ants", playlist.name)
+        assertEquals(28, playlist.videoCount)
+    }
+
+    @Test
     fun `a course lockup is a playlist with its lessons, not an upcoming video (#1299)`() {
         val lessonsBadge =
             """[ { "thumbnailOverlayBadgeViewModel": { "thumbnailBadges": [ { "thumbnailBadgeViewModel": {
