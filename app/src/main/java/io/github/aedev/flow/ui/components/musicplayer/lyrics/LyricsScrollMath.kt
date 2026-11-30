@@ -72,3 +72,31 @@ internal fun lyricsMinScrollOffset(
 
 /** How far the user may drag the list down: the first row stops at the anchor. */
 internal fun lyricsMaxScrollOffset(offsets: Map<Int, Float>): Float = maxOf(0f, 0f - (offsets[0] ?: 0f))
+
+/**
+ * The rows whose top falls within [paddingPx] of the panel at [scrollOffset]. Rows sit in index order,
+ * so the rows in range are one run; an unmeasured row is assumed [fallbackLineHeightPx] per step.
+ */
+internal fun lyricsVisibleRows(
+    itemCount: Int,
+    activeIndex: Int,
+    offsets: Map<Int, Float>,
+    fallbackLineHeightPx: Float,
+    scrollOffset: Float,
+    anchorY: Float,
+    viewportHeightPx: Float,
+    paddingPx: Float,
+): IntRange {
+    var first = -1
+    var last = -1
+    for (index in 0 until itemCount) {
+        val top = anchorY + (offsets[index] ?: ((index - activeIndex) * fallbackLineHeightPx)) + scrollOffset
+        if (top > -paddingPx && top < viewportHeightPx + paddingPx) {
+            if (first == -1) first = index
+            last = index
+        } else if (first != -1) {
+            break
+        }
+    }
+    return if (first == -1) IntRange.EMPTY else first..last
+}

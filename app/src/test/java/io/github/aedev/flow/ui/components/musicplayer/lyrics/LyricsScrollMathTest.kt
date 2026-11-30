@@ -86,4 +86,51 @@ class LyricsScrollMathTest {
         assertThat(lyricsMinScrollOffset(emptyMap(), 0)).isEqualTo(0f)
         assertThat(lyricsMaxScrollOffset(emptyMap())).isEqualTo(0f)
     }
+
+    @Test
+    fun `the rows in range are the ones whose top lies within the padding`() {
+        val offsets = mapOf(0 to -200f, 1 to -100f, 2 to 0f, 3 to 100f, 4 to 200f, 5 to 300f)
+
+        val rows = visible(offsets, scrollOffset = 0f, viewport = 150f, padding = 120f)
+
+        assertThat(rows).isEqualTo(1..4)
+    }
+
+    @Test
+    fun `scrolling moves the range with the rows`() {
+        val offsets = mapOf(0 to -200f, 1 to -100f, 2 to 0f, 3 to 100f, 4 to 200f, 5 to 300f)
+
+        assertThat(visible(offsets, scrollOffset = -150f, viewport = 150f, padding = 120f)).isEqualTo(3..5)
+    }
+
+    @Test
+    fun `an unmeasured row is assumed a fallback line from the active one`() {
+        val rows = visible(emptyMap(), scrollOffset = 0f, viewport = 100f, padding = 80f, activeIndex = 2)
+
+        assertThat(rows).isEqualTo(1..4)
+    }
+
+    @Test
+    fun `nothing in range gives an empty range`() {
+        assertThat(visible(mapOf(0 to 0f), scrollOffset = -10_000f, viewport = 100f, padding = 10f)).isEqualTo(IntRange.EMPTY)
+        assertThat(visible(emptyMap(), scrollOffset = 0f, viewport = 100f, padding = 10f, itemCount = 0)).isEqualTo(IntRange.EMPTY)
+    }
+
+    private fun visible(
+        offsets: Map<Int, Float>,
+        scrollOffset: Float,
+        viewport: Float,
+        padding: Float,
+        activeIndex: Int = 2,
+        itemCount: Int = 6,
+    ) = lyricsVisibleRows(
+        itemCount = itemCount,
+        activeIndex = activeIndex,
+        offsets = offsets,
+        fallbackLineHeightPx = 68f,
+        scrollOffset = scrollOffset,
+        anchorY = 0f,
+        viewportHeightPx = viewport,
+        paddingPx = padding,
+    )
 }
