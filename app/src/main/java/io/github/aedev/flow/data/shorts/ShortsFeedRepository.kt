@@ -224,31 +224,24 @@ class ShortsFeedRepository
                 }
 
                 override suspend fun seedInputs(): List<ShortsSeedInput> {
-                    val history = runCatching { viewHistory.getVideoHistoryFlow().first() }.getOrDefault(emptyList()).filter { it.isShort }
-                    val reelIds = history.mapTo(HashSet()) { it.videoId }
-                    val liked =
-                        runCatching { likedVideosRepository.getLikedVideosFlow().first() }
+                    val likedVideos = runCatching { likedVideosRepository.getLikedVideosFlow().first() }.getOrDefault(emptyList())
+                    val likedShorts =
+                        runCatching { viewHistory.getShortEntries(likedVideos.map { it.videoId }) }
                             .getOrDefault(emptyList())
-                            .filter { it.videoId in reelIds }
-                            .map {
-                                ShortsSeedInput(
-                                    it.videoId,
-                                    history
-                                        .first { h ->
-                                            h.videoId == it.videoId
-                                        }.channelId,
-                                    ShortsSeedSource.LIKED,
-                                    it.likedAt,
-                                )
+                            .associateBy { it.videoId }
+                    val liked =
+                        likedVideos.mapNotNull { video ->
+                            likedShorts[video.videoId]?.let { row ->
+                                ShortsSeedInput(video.videoId, row.channelId, ShortsSeedSource.LIKED, video.likedAt)
                             }
+                        }
                     val saved =
                         runCatching { playlistRepository.getSavedShortsFlow().first() }
                             .getOrDefault(emptyList())
                             .map { ShortsSeedInput(it.id, it.channelId, ShortsSeedSource.SAVED, it.timestamp) }
                     val watched =
-                        history
-                            .sortedByDescending { it.timestamp }
-                            .take(SEED_HISTORY_MAX)
+                        runCatching { viewHistory.getRecentShorts(SEED_HISTORY_MAX) }
+                            .getOrDefault(emptyList())
                             .map {
                                 ShortsSeedInput(
                                     it.videoId,

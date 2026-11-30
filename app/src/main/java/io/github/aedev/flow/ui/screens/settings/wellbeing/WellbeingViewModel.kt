@@ -134,7 +134,7 @@ class WellbeingViewModel
                     summarizeLedgerTime(days, RecapAggregates.videoLedgerStart(it), today)
                 }
             return ledger ?: summarizeWatchTime(
-                viewHistory.getAllHistory().first().map { WatchRecord(it.timestamp, it.position) },
+                viewHistory.getProgressSince(weekStartMillis(today, zone)).map { WatchRecord(it.timestamp, it.position) },
                 today,
                 zone,
             )

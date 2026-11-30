@@ -102,4 +102,38 @@ class WatchHistoryPagingTest {
         assertEquals(40, recent.size)
         assertEquals(true, recent.none { it.isShort || it.isMusic || it.isLocal })
     }
+
+    @Test
+    fun recentShortsAreBoundedNewestFirst() {
+        val rows = seed(5_000)
+
+        val recent = runBlocking { dao.getRecentShorts(limit = 40) }
+
+        val expected =
+            rows
+                .filter { it.isShort && !it.isMusic && !it.isLocal }
+                .sortedWith(compareByDescending<WatchHistoryEntity> { it.timestamp }.thenBy { it.videoId })
+                .take(40)
+        assertEquals(expected.map { it.videoId }, recent.map { it.videoId })
+    }
+
+    @Test
+    fun shortEntriesKeepOnlyYouTubeShorts() {
+        seed(200)
+
+        val found = runBlocking { dao.getShortEntries((0 until 200).map { row(it).videoId }) }
+
+        assertEquals((0 until 200).map(::row).count { it.isShort && !it.isMusic && !it.isLocal }, found.size)
+        assertEquals(true, found.all { it.isShort && !it.isMusic && !it.isLocal })
+    }
+
+    @Test
+    fun progressSinceStartsAtItsBoundary() {
+        val rows = seed(3_000)
+        val since = rows[1_500].timestamp
+
+        val progress = runBlocking { dao.getProgressSince(since) }
+
+        assertEquals(rows.count { it.timestamp >= since }, progress.size)
+    }
 }

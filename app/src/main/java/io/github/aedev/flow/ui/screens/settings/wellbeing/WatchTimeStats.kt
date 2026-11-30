@@ -64,6 +64,17 @@ data class WatchRecord(
     val watchedMillis: Long,
 )
 
+/** The first moment [summarizeWatchTime] counts for the week ending [today]. */
+internal fun weekStartMillis(
+    today: LocalDate,
+    zone: ZoneId,
+): Long =
+    today
+        .minusDays((WEEK_DAYS - 1).toLong())
+        .atStartOfDay(zone)
+        .toInstant()
+        .toEpochMilli()
+
 /**
  * Buckets [records] into the seven calendar days ending [today] in [zone]. A record counts on the
  * day it was last watched, for as far as playback got, which is the only duration history keeps.

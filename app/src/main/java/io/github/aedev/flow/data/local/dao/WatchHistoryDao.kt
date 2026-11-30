@@ -92,6 +92,18 @@ interface WatchHistoryDao {
         includeShorts: Boolean,
     ): List<WatchHistoryEntity>
 
+    @Query(
+        "SELECT * FROM watch_history WHERE isMusic = 0 AND isLocal = 0 AND isShort = 1 " +
+            "ORDER BY timestamp DESC, videoId ASC LIMIT :limit",
+    )
+    suspend fun getRecentShorts(limit: Int): List<WatchHistoryEntity>
+
+    @Query("SELECT * FROM watch_history WHERE isMusic = 0 AND isLocal = 0 AND isShort = 1 AND videoId IN (:videoIds)")
+    suspend fun getShortEntries(videoIds: List<String>): List<WatchHistoryEntity>
+
+    @Query("SELECT videoId, position, duration, timestamp, isMusic, isLocal, isShort FROM watch_history WHERE timestamp >= :sinceMs")
+    suspend fun getProgressSince(sinceMs: Long): List<WatchProgress>
+
     @Query("SELECT * FROM watch_history WHERE videoId = :videoId")
     fun getEntry(videoId: String): Flow<WatchHistoryEntity?>
 

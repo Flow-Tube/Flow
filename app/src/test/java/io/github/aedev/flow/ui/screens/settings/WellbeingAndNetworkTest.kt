@@ -5,6 +5,7 @@ import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.ui.screens.settings.network.ProxyDraft
 import io.github.aedev.flow.ui.screens.settings.wellbeing.WatchRecord
 import io.github.aedev.flow.ui.screens.settings.wellbeing.summarizeWatchTime
+import io.github.aedev.flow.ui.screens.settings.wellbeing.weekStartMillis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,6 +47,19 @@ class WellbeingAndNetworkTest {
         assertEquals(30_000L, summary.days[0].millis)
         assertEquals(210_000L, summary.weekMillis)
         assertEquals(30_000L, summary.dailyAverageMillis)
+    }
+
+    @Test
+    fun `rows from before the week's first moment never change the summary`() {
+        val start = weekStartMillis(today, zone)
+        val records =
+            (0..30).map { WatchRecord(at(today.minusDays(it.toLong()), LocalTime.of(it % 24, 0)), 10_000L + it) } +
+                listOf(WatchRecord(start, 7_000L), WatchRecord(start - 1, 9_000_000L))
+
+        val bounded = records.filter { it.timestamp >= start }
+
+        assertEquals(summarizeWatchTime(records, today, zone), summarizeWatchTime(bounded, today, zone))
+        assertEquals(7_000L + 10_006L, summarizeWatchTime(bounded, today, zone).days[0].millis)
     }
 
     @Test

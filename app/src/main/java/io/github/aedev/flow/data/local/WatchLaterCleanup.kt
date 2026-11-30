@@ -41,7 +41,7 @@ class WatchLaterCleanup
             val watched =
                 watchedIds(
                     videos,
-                    viewHistory.getVideoHistoryFlow().first(),
+                    viewHistory.getEntries(videos.map { it.id }).filter { !it.isMusic && !it.isLocal },
                     preferences.watchedThreshold.first(),
                     preferences.countImportedAsWatched.first(),
                 )

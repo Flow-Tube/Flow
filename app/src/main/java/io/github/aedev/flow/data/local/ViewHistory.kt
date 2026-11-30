@@ -344,6 +344,16 @@ class ViewHistory private constructor(
         includeShorts: Boolean,
     ): List<VideoHistoryEntry> = dao.getRecentVideoHistory(limit, includeShorts).map { it.toDomain() }
 
+    /** The latest [limit] Shorts, newest first, without reading the rest of the table. */
+    suspend fun getRecentShorts(limit: Int): List<VideoHistoryEntry> = dao.getRecentShorts(limit).map { it.toDomain() }
+
+    /** The YouTube Shorts among [videoIds], in no particular order. */
+    suspend fun getShortEntries(videoIds: Collection<String>): List<VideoHistoryEntry> =
+        videoIds.chunked(ID_BATCH).flatMap { chunk -> dao.getShortEntries(chunk).map { it.toDomain() } }
+
+    /** Progress of every entry of any kind last touched at or after [sinceMs]. */
+    suspend fun getProgressSince(sinceMs: Long): List<WatchProgress> = dao.getProgressSince(sinceMs)
+
     /** [getRecentVideoHistory], read again whenever the history table changes. */
     fun observeRecentVideoHistory(
         limit: Int,
