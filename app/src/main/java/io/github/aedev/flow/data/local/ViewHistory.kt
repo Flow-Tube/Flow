@@ -322,8 +322,8 @@ class ViewHistory private constructor(
     /** Plays of files on the device, newest first: their progress and when they were last played. */
     fun getLocalHistoryFlow(): Flow<List<VideoHistoryEntry>> = observeHistory(isLocal = 1)
 
-    /** Position and duration of every entry. Readers that stay subscribed go through [WatchProgressStore]. */
-    suspend fun readAllProgress(): List<WatchProgress> = dao.readProgress()
+    /** Position and duration of every entry, a page at a time. Readers that stay subscribed go through [WatchProgressStore]. */
+    suspend fun forEachProgressPage(onPage: (List<WatchProgress>) -> Unit) = dao.forEachProgressPage(onPage)
 
     /** Progress rows for [videoIds]; an id without a row is absent. */
     suspend fun readProgressRows(videoIds: Collection<String>): List<WatchProgress> =

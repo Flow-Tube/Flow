@@ -68,7 +68,7 @@ class WatchHistoryPagingTest {
 
         val videos = runBlocking { dao.readHistory(isMusic = 0, isLocal = 0) }
         val local = runBlocking { dao.readHistory(isLocal = 1) }
-        val progress = runBlocking { dao.readProgress(isMusic = 0, isLocal = 0) }
+        val progress = runBlocking { buildList { dao.forEachProgressPage(::addAll) } }.filter { !it.isMusic && !it.isLocal }
 
         assertEquals(rows.count { !it.isMusic && !it.isLocal }, videos.size)
         assertEquals(rows.count { it.isLocal }, local.size)

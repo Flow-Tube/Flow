@@ -52,15 +52,18 @@ class WatchProgressStore
                 .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
                 .filterNotNull()
 
-        /** Rows for YouTube videos only, as watched checks read them: no music, no device files. */
+        /** Rows for YouTube videos only, as watched checks read them: no music, no device files. Filtered once for every reader. */
         val videoProgress: Flow<List<WatchProgress>> =
-            entries.map { rows -> rows.values.filter { !it.isMusic && !it.isLocal } }
+            entries
+                .map { rows -> rows.values.filter { !it.isMusic && !it.isLocal } }
+                .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+                .filterNotNull()
 
         @OptIn(FlowPreview::class)
         private fun observeRows(): Flow<Map<String, WatchProgress>?> =
             flow {
                 val table = WatchProgressTable()
-                table.replaceAll(viewHistory.readAllProgress())
+                table.reload(viewHistory)
                 emit(table.snapshot())
                 merge(
                     viewHistory.changes,
@@ -82,9 +85,10 @@ class WatchProgressStore
 internal class WatchProgressTable {
     private val rows = HashMap<String, WatchProgress>()
 
-    fun replaceAll(all: List<WatchProgress>) {
+    /** Reads every row again a page at a time, so the table is never held twice; the first copy of a repeated row wins. */
+    suspend fun reload(history: ViewHistory) {
         rows.clear()
-        all.associateByTo(rows) { it.videoId }
+        history.forEachProgressPage { page -> page.forEach { rows.putIfAbsent(it.videoId, it) } }
     }
 
     /** Applies [change], or checks for unannounced writes when it is null. Returns whether any row changed. */
@@ -98,7 +102,7 @@ internal class WatchProgressTable {
             }
 
             HistoryChange.All -> {
-                replaceAll(history.readAllProgress())
+                reload(history)
                 true
             }
 
@@ -106,7 +110,7 @@ internal class WatchProgressTable {
                 if (fingerprint() == history.progressFingerprint()) {
                     false
                 } else {
-                    replaceAll(history.readAllProgress())
+                    reload(history)
                     true
                 }
             }

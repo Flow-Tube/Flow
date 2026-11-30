@@ -4,7 +4,10 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -18,7 +21,15 @@ class WatchProgressStoreTest {
 
     private val history: ViewHistory = mockk(relaxed = true)
 
-    private fun tableOf(vararg rows: WatchProgress) = WatchProgressTable().apply { replaceAll(rows.toList()) }
+    private fun tableOf(vararg rows: WatchProgress) =
+        WatchProgressTable().apply { applyRows(rows.mapTo(HashSet()) { it.videoId }, rows.toList()) }
+
+    private fun pagesOf(vararg pages: List<WatchProgress>) {
+        coEvery { history.forEachProgressPage(any()) } answers {
+            val onPage = firstArg<(List<WatchProgress>) -> Unit>()
+            pages.forEach(onPage)
+        }
+    }
 
     @Test
     fun `a save updates only its own row`() =
@@ -30,7 +41,7 @@ class WatchProgressStoreTest {
 
             assertThat(changed).isTrue()
             assertThat(table.snapshot()).containsExactly("a", row("a", 50), "b", row("b", 20))
-            coVerify(exactly = 0) { history.readAllProgress() }
+            coVerify(exactly = 0) { history.forEachProgressPage(any()) }
         }
 
     @Test
@@ -61,10 +72,33 @@ class WatchProgressStoreTest {
     fun `a bulk change reloads the whole table`() =
         runTest {
             val table = tableOf(row("a", 10))
-            coEvery { history.readAllProgress() } returns listOf(row("x", 1), row("y", 2))
+            pagesOf(listOf(row("x", 1)), listOf(row("y", 2)))
 
             assertThat(table.applyChange(HistoryChange.All, history)).isTrue()
             assertThat(table.snapshot().keys).containsExactly("x", "y")
+        }
+
+    @Test
+    fun `a reload builds the same table from pages as from one list`() =
+        runTest {
+            val rows = (1..25).map { row("v$it", position = it.toLong(), timestamp = 100L - it) }
+            val table = WatchProgressTable()
+            pagesOf(*rows.chunked(7).toTypedArray())
+
+            table.reload(history)
+
+            assertThat(table.snapshot()).isEqualTo(tableOf(*rows.toTypedArray()).snapshot())
+        }
+
+    @Test
+    fun `a row repeated on a later page keeps its first copy`() =
+        runTest {
+            val table = WatchProgressTable()
+            pagesOf(listOf(row("a", 50), row("b", 20)), listOf(row("a", 10)))
+
+            table.reload(history)
+
+            assertThat(table.snapshot()).containsExactly("a", row("a", 50), "b", row("b", 20))
         }
 
     @Test
@@ -74,7 +108,7 @@ class WatchProgressStoreTest {
             coEvery { history.progressFingerprint() } returns table.fingerprint()
 
             assertThat(table.applyChange(null, history)).isFalse()
-            coVerify(exactly = 0) { history.readAllProgress() }
+            coVerify(exactly = 0) { history.forEachProgressPage(any()) }
         }
 
     @Test
@@ -83,7 +117,7 @@ class WatchProgressStoreTest {
             val table = tableOf(row("a", 10))
             val synced = tableOf(row("a", 10), row("from-sync", 70))
             coEvery { history.progressFingerprint() } returns synced.fingerprint()
-            coEvery { history.readAllProgress() } returns synced.snapshot().values.toList()
+            pagesOf(synced.snapshot().values.toList())
 
             assertThat(table.applyChange(null, history)).isTrue()
             assertThat(table.snapshot().keys).containsExactly("a", "from-sync")
@@ -107,4 +141,20 @@ class WatchProgressStoreTest {
 
         assertThat(before["a"]).isEqualTo(row("a", 10))
     }
+
+    @Test
+    fun `video progress is shared by every reader and leaves out music and device files`() =
+        runTest {
+            every { history.changes } returns emptyFlow()
+            every { history.invalidations() } returns emptyFlow()
+            pagesOf(listOf(row("v", 10), WatchProgress("m", 5, 30, 1, isMusic = true), WatchProgress("l", 5, 30, 1, isLocal = true)))
+            val store = WatchProgressStore(history, backgroundScope)
+
+            val first = store.videoProgress.first()
+            val second = store.videoProgress.first()
+
+            assertThat(first.map { it.videoId }).containsExactly("v")
+            assertThat(second).isSameInstanceAs(first)
+            coVerify(exactly = 1) { history.forEachProgressPage(any()) }
+        }
 }
