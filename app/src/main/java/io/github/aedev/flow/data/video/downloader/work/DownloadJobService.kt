@@ -6,8 +6,6 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
@@ -94,17 +92,11 @@ class DownloadJobService : JobService() {
         ): Boolean {
             val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
             if (scheduler.getPendingJob(JOB_ID) != null) return true
-            val network =
-                NetworkRequest
-                    .Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .apply { if (wifiOnly) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
-                    .build()
             val job =
                 JobInfo
                     .Builder(JOB_ID, ComponentName(context, DownloadJobService::class.java))
                     .setUserInitiated(true)
-                    .setRequiredNetwork(network)
+                    .setRequiredNetworkType(if (wifiOnly) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY)
                     .build()
             return try {
                 scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
