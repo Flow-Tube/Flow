@@ -50,8 +50,8 @@ class AdaptiveTrackSelectorDefaultsTest {
     }
 
     @Test
-    fun `only a low-RAM device is held at 1080p`() {
-        assertThat(VideoSizeCap.forRam(isLowRamDevice = true)).isEqualTo(VideoSizeCap(1920, 1080))
-        assertThat(VideoSizeCap.forRam(isLowRamDevice = false)).isEqualTo(VideoSizeCap.UHD)
+    fun `only a low-end device is held at 1080p`() {
+        assertThat(VideoSizeCap.forLowEnd(isLowEnd = true)).isEqualTo(VideoSizeCap(1920, 1080))
+        assertThat(VideoSizeCap.forLowEnd(isLowEnd = false)).isEqualTo(VideoSizeCap.UHD)
     }
 }
