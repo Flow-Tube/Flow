@@ -335,6 +335,59 @@ class YouTubeTakeoutCsvParserTest {
     }
 
     @Test
+    fun `playlist name falls back to filenames with a space before videos`() {
+        val cyberFilename = "Takeout/YouTube and YouTube Music/playlists/Cyber videos.csv"
+        val copyFilename = "Takeout/YouTube and YouTube Music/playlists/Watch Later videos(1).csv"
+
+        assertThat(resolvePlaylistNames(listOf(cyberFilename, copyFilename), emptyList()))
+            .containsExactly(cyberFilename, "Cyber", copyFilename, "Watch Later")
+    }
+
+    @Test
+    fun `playlist names match titles when filenames use a space before videos`() {
+        val cyberFilename = "Takeout/YouTube and YouTube Music/playlists/Cyber videos.csv"
+        val gameFilename = "Takeout/YouTube and YouTube Music/playlists/Game Soundtracks videos.csv"
+
+        assertThat(
+            resolvePlaylistNames(
+                listOf(cyberFilename, gameFilename),
+                listOf("Game Soundtracks", "Cyber"),
+            ),
+        ).containsExactly(cyberFilename, "Cyber", gameFilename, "Game Soundtracks")
+    }
+
+    @Test
+    fun `only the unnumbered Watch later file goes to Watch Later (2360)`() {
+        val folder = "Takeout/YouTube and YouTube Music/playlists/"
+        val filenames =
+            listOf("Cyber videos.csv", "Watch later videos.csv", "Watch Later videos(1).csv", "Game Soundtracks videos.csv")
+                .map { folder + it }
+
+        val names = resolvePlaylistNames(filenames, listOf("Cyber", "Game Soundtracks", "Watch Later"))
+
+        assertThat(names.filter { (file, name) -> isTakeoutWatchLater(file, name) }.keys)
+            .containsExactly(folder + "Watch later videos.csv")
+        assertThat(names[folder + "Watch Later videos(1).csv"]).isEqualTo("Watch Later")
+    }
+
+    @Test
+    fun `a numbered Watch Later file is the user's own playlist`() {
+        assertThat(isTakeoutWatchLater("playlists/Watch later-videos.csv", "Watch later")).isTrue()
+        assertThat(isTakeoutWatchLater("playlists/Watch later videos.csv", "Watch later")).isTrue()
+        assertThat(isTakeoutWatchLater("playlists/Watch Later videos(1).csv", "Watch Later")).isFalse()
+        assertThat(isTakeoutWatchLater("Watch Later videos (2).csv", "Watch Later")).isFalse()
+        assertThat(isTakeoutWatchLater("playlists/Cyber videos.csv", "Cyber")).isFalse()
+    }
+
+    @Test
+    fun `an underscore before videos is part of the name`() {
+        val filename = "Takeout/YouTube and YouTube Music/playlists/Road_videos.csv"
+
+        assertThat(resolvePlaylistNames(listOf(filename), emptyList()))
+            .containsExactly(filename, "Road_videos")
+    }
+
+    @Test
     fun `playlist name matching ignores parent directory text`() {
         val roadFilename = "Takeout/YouTube and YouTube Music/playlists/Road-videos.csv"
         val musicFilename = "Takeout/YouTube and YouTube Music/playlists/Music-videos.csv"
