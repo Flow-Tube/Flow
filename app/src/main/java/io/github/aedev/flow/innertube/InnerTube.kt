@@ -408,6 +408,17 @@ class InnerTube {
         ResolveUrlBody(context = client.toContext(locale, requestVisitorData, null), url = url)
     }
 
+    /** [resolveUrl] asked of YouTube Music, which alone follows a song re-released under a new id (#2306). */
+    suspend fun musicResolveUrl(
+        client: YouTubeClient,
+        url: String,
+    ) = withRetry {
+        httpClient.post("navigation/resolve_url") {
+            ytClient(client)
+            setBody(ResolveUrlBody(context = client.toContext(locale, visitorData, null), url = url))
+        }
+    }
+
     private suspend fun <T> withVisitorDataFallback(
         includeVisitorData: Boolean = true,
         block: suspend (String?) -> T,

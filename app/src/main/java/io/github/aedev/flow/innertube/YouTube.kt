@@ -527,6 +527,17 @@ object YouTube {
             channelId
         }
 
+    /** The video YouTube Music opens for [videoId]'s link: the same id, or the one a re-released song moved to. */
+    suspend fun musicVideoIdBehind(videoId: String): Result<String?> =
+        runCatching {
+            innerTube
+                .musicResolveUrl(currentMusicClient(), "https://music.youtube.com/watch?v=$videoId")
+                .body<ResolveUrlResponse>()
+                .endpoint
+                ?.watchEndpoint
+                ?.videoId
+        }
+
     /** [channel] without the About request, for callers that only need the header and the tabs. */
     suspend fun channelLanding(channelId: String): Result<ChannelPage> =
         runCatching {
