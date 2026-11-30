@@ -80,6 +80,10 @@ internal fun AiReportPage(
             AiReportCheck.NoHandle -> {
                 Text(stringResource(R.string.ai_report_no_handle), style = MaterialTheme.typography.bodyLarge)
             }
+
+            AiReportCheck.LookupFailed -> {
+                Text(stringResource(R.string.ai_report_lookup_failed), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }

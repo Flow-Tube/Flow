@@ -67,8 +67,18 @@ class AiHandleTest {
     }
 
     @Test
+    fun `a report keeps short handles, as CJK channels have them`() {
+        assertThat(AiHandle.forReport("@寂鳶")).isEqualTo("@寂鳶")
+        assertThat(AiHandle.forReport("/@%E5%AF%82%E9%B3%B6")).isEqualTo("@寂鳶")
+        assertThat(AiHandle.forReport("@거위")).isEqualTo("@거위")
+        assertThat(AiHandle.forReport("@鳶")).isEqualTo("@鳶")
+        assertThat(AiHandle.forReport("@ab")).isEqualTo("@ab")
+    }
+
+    @Test
     fun `a report refuses what YouTube would not take as a handle`() {
-        assertThat(AiHandle.forReport("@ab")).isNull()
+        assertThat(AiHandle.forReport("@")).isNull()
+        assertThat(AiHandle.forReport("")).isNull()
         assertThat(AiHandle.forReport("@" + "a".repeat(31))).isNull()
         assertThat(AiHandle.forReport("@has space")).isNull()
         assertThat(AiHandle.forReport("@emoji\uD83D\uDE00")).isNull()

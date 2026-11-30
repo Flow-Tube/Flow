@@ -32,6 +32,8 @@ sealed interface AiReportCheck {
     data object NoName : AiReportCheck
 
     data object NoHandle : AiReportCheck
+
+    data object LookupFailed : AiReportCheck
 }
 
 enum class AiReportResult {
@@ -72,7 +74,7 @@ class AiChannelReporter
 
         suspend fun check(video: Video): AiReportCheck {
             if (preferences.aiListReportName.first().isBlank()) return AiReportCheck.NoName
-            val handle = handleOf(video) ?: return AiReportCheck.NoHandle
+            val handle = handleOf(video).getOrElse { return AiReportCheck.LookupFailed } ?: return AiReportCheck.NoHandle
             val listed = aiList.listing(video.channelId, handle)
             return if (listed == AiVerdict.NONE) AiReportCheck.Ready(handle) else AiReportCheck.AlreadyListed(listed)
         }
@@ -106,12 +108,13 @@ class AiChannelReporter
             }
         }
 
-        /** The card's handle when the feed sent one, otherwise the channel page's. */
-        private suspend fun handleOf(video: Video): String? {
-            video.channelHandle?.let(AiHandle::forReport)?.let { return it }
-            if (!video.channelId.startsWith("UC")) return video.channelId.takeIf { it.startsWith('@') }?.let(AiHandle::forReport)
-            val header = YouTube.channelLanding(video.channelId).getOrNull()?.header ?: return null
-            return header.handle?.let(AiHandle::forReport)
+        /** The card's handle when the feed sent one, otherwise the channel page's; a failure means the page didn't load. */
+        private suspend fun handleOf(video: Video): Result<String?> {
+            video.channelHandle?.let(AiHandle::forReport)?.let { return Result.success(it) }
+            if (!video.channelId.startsWith("UC")) {
+                return Result.success(video.channelId.takeIf { it.startsWith('@') }?.let(AiHandle::forReport))
+            }
+            return YouTube.channelLanding(video.channelId).map { page -> page.header?.handle?.let(AiHandle::forReport) }
         }
 
         private companion object {

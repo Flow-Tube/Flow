@@ -5570,6 +5570,7 @@
     <string name="ai_report_already_warned">This channel is already on the AiSList warn list</string>
     <string name="ai_report_no_name">Set a submitter name in Settings, Integrations first</string>
     <string name="ai_report_no_handle">Can\'t find this channel\'s handle</string>
+    <string name="ai_report_lookup_failed">Couldn\'t look up this channel, try again later</string>
     <string name="ai_report_sent">Reported, waiting for review</string>
     <string name="ai_report_busy">AiSList couldn\'t take the report, try again later</string>
     <string name="ai_report_rate_limited">Too many reports sent, try again later</string>

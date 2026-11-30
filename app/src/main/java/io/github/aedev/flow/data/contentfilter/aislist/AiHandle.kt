@@ -27,7 +27,8 @@ internal object AiHandle {
 
     /**
      * The handle as a report names it, `@Name` in its own case, or null when it is not one AiSList
-     * takes: 3 to 30 letters, digits, marks, `_`, `-`, `.` or `·` after the `@`, as YouTube allows.
+     * takes: up to 30 letters, digits, marks, `_`, `-`, `.` or `·` after the `@`. CJK handles can be
+     * a single character.
      */
     fun forReport(input: String): String? {
         val handle = Normalizer.normalize(percentDecode(extract(input.trimJs())), Normalizer.Form.NFC)
@@ -42,7 +43,7 @@ internal object AiHandle {
         return if (allowed) "@$handle" else null
     }
 
-    private const val MIN_REPORT_LENGTH = 3
+    private const val MIN_REPORT_LENGTH = 1
     private const val MAX_REPORT_LENGTH = 30
     private val MARK_TYPES = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK)
     private val REPORT_PUNCTUATION = setOf('_'.code, '-'.code, '.'.code, '·'.code)

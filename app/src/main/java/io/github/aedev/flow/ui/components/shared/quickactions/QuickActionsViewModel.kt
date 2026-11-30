@@ -280,7 +280,7 @@ class QuickActionsViewModel
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AiReportCheck.NoHandle
+                AiReportCheck.LookupFailed
             }
 
         /** Sends the report after the sheet closes; the snackbar says how AiSList answered. */

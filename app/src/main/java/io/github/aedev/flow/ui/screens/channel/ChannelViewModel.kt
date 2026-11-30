@@ -186,6 +186,7 @@ class ChannelViewModel
                 id = state.channelId.orEmpty(),
                 name = state.header?.title.orEmpty(),
                 avatarUrl = state.header?.avatarUrl.orEmpty(),
+                handle = state.header?.handle,
             )
         }
 
