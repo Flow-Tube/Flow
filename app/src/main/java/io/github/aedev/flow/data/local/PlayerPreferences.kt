@@ -340,6 +340,7 @@ class PlayerPreferences(
         val SUBS_REFRESH_ON_STARTUP = booleanPreferencesKey("subs_refresh_on_startup")
         val SUBS_LAST_REFRESH_TIME = longPreferencesKey("subs_last_refresh_time")
         val INBOX_FEED_SINCE = longPreferencesKey("inbox_feed_since")
+        val INBOX_SOURCE = stringPreferencesKey("inbox_source")
         val SUBS_LAST_REFRESHED_COUNT = intPreferencesKey("subs_last_refreshed_count")
         val SUBS_SHOW_CHECKED_VIDEO_COUNT = booleanPreferencesKey("subs_show_checked_video_count")
         val SHOW_CHANNEL_GROUP_BADGES = booleanPreferencesKey("show_channel_group_badges")
@@ -4011,6 +4012,21 @@ class PlayerPreferences(
         return since
     }
 
+    /** Which followed channels the inbox lists new uploads from; the phone notifications always follow the bell. */
+    val inboxSource: Flow<InboxSource> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.INBOX_SOURCE]
+                    ?.let { stored -> InboxSource.entries.firstOrNull { it.name == stored } }
+                    ?: InboxSource.ALL
+            }.distinctUntilChanged()
+
+    suspend fun setInboxSource(source: InboxSource) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.INBOX_SOURCE] = source.name
+        }
+    }
+
     suspend fun setSubscriptionLastRefresh(
         timeMillis: Long,
         count: Int,
@@ -6429,3 +6445,9 @@ enum class SharedLinkAction {
 const val LYRICS_ALIGN_LEFT = "left"
 const val LYRICS_ALIGN_CENTER = "center"
 const val LYRICS_ALIGN_RIGHT = "right"
+
+/** Which followed channels fill the notification inbox. */
+enum class InboxSource {
+    ALL,
+    BELLED,
+}

@@ -1,6 +1,8 @@
 package io.github.aedev.flow.notification
 
 import android.util.Log
+import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.InboxSource
 import io.github.aedev.flow.data.local.NotificationRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -12,9 +14,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Lists new uploads from every followed channel in the inbox. Each path that adds rows to the
- * subscription feed cache hands them here, because a row is new only once: the next writer sees it
- * as cached.
+ * Lists new uploads from followed channels in the inbox: all of them, or only those with the bell on
+ * ([InboxSource]). Each path that adds rows to the subscription feed cache hands them here, because
+ * a row is new only once: the next writer sees it as cached.
  */
 @Singleton
 class SubscriptionInbox
@@ -36,7 +38,7 @@ class SubscriptionInbox
                     selectInboxUploads(
                         written = added,
                         cachedBefore = cachedBefore,
-                        followedAt = subscriptions.getAllSubscriptions().first().associate { it.channelId to it.subscribedAt },
+                        followedAt = inboxFollowedAt(subscriptions.getAllSubscriptions().first(), preferences.inboxSource.first()),
                         sinceMs = preferences.inboxFeedSince(now - INBOX_BACKFILL_MS),
                         showShorts = preferences.effectiveSubscriptionShowShorts.first(),
                         notifyShorts = preferences.notifShortsEnabled.first(),
@@ -54,6 +56,15 @@ class SubscriptionInbox
             const val TAG = "SubscriptionInbox"
         }
     }
+
+/** When each channel the inbox lists was followed; with [InboxSource.BELLED], only channels with the bell on. */
+internal fun inboxFollowedAt(
+    subscriptions: List<ChannelSubscription>,
+    source: InboxSource,
+): Map<String, Long> =
+    subscriptions
+        .filter { source == InboxSource.ALL || it.isNotificationEnabled }
+        .associate { it.channelId to it.subscribedAt }
 
 internal const val INBOX_BACKFILL_MS = 24L * 60L * 60L * 1000L
 internal const val INBOX_WINDOW_MS = 7L * INBOX_BACKFILL_MS
