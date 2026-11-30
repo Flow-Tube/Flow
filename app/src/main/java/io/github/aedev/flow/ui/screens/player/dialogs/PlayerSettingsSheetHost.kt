@@ -83,6 +83,7 @@ internal fun PlayerSettingsSheetHost(
     SettingsMenuDialog(
         playerState = playerState,
         autoplayEnabled = uiState.autoplayEnabled,
+        highFrameRateHidden = uiState.highFrameRateHidden,
         subtitlesEnabled = playerState.selectedSubtitleUrl != null,
         initialPage = screenState.settingsPage,
         onDismiss = onDismiss,
@@ -133,6 +134,7 @@ internal fun PlayerSettingsSheetHost(
         onAutoplayToggle = { viewModel.toggleAutoplay(it) },
         onSkipSilenceToggle = { viewModel.toggleSkipSilence(it) },
         onVolumeNormalizationToggle = { viewModel.toggleVolumeNormalization(it) },
+        onStableVolumeToggle = { scope.launch { playerPreferences.setVideoStableVolume(it) } },
         subtitleStyle = screenState.subtitleStyle,
         onSubtitleStyleChange = { style ->
             screenState.subtitleStyle = style

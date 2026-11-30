@@ -22,6 +22,7 @@ import io.github.aedev.flow.data.local.SearchHistoryItem
 import io.github.aedev.flow.data.local.SearchHistoryRepository
 import io.github.aedev.flow.data.local.SearchHistoryScope
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
+import io.github.aedev.flow.data.local.searchShowsShorts
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.paging.SearchPagingSource
 import io.github.aedev.flow.data.paging.SearchResultItem
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -58,6 +60,8 @@ data class SearchUiState(
     val header: SearchHeader = SearchHeader(),
     /** The query runs as typed, without YouTube's spelling correction. */
     val exactQuery: Boolean = false,
+    /** YouTube answered with its age check, so the results are YouTube Music's videos. */
+    val musicFallback: Boolean = false,
 )
 
 @HiltViewModel
@@ -97,7 +101,10 @@ class SearchViewModel
             _searchKey
                 .filterNotNull()
                 .filter { it.query.isNotBlank() }
-                .combine(shortsContentFilter.enabled) { key, shortsEnabled -> key to shortsEnabled }
+                .combine(
+                    combine(shortsContentFilter.enabled, shortsContentFilter.keptInSearch, ::Pair),
+                ) { key, (master, keep) -> key to searchShowsShorts(master, keep, key.filter.contentType) }
+                .distinctUntilChanged()
                 .flatMapLatest { (key, shortsEnabled) ->
                     Pager(
                         config =
@@ -116,6 +123,7 @@ class SearchViewModel
                                 onHeader = ::onHeader,
                                 watchedVideos = watchedVideos,
                                 exclusions = { neuroEngine.feedExclusions() },
+                                onMusicFallback = ::onMusicFallback,
                             )
                         },
                     ).flow
@@ -207,7 +215,7 @@ class SearchViewModel
         val searchHistoryItems: Flow<List<SearchHistoryItem>> = searchHistory.getSearchHistoryFlow()
         val suggestionsEnabled: Flow<Boolean> = searchHistory.isSearchSuggestionsEnabledFlow()
         val gridMode: Flow<Boolean> = preferences.searchIsGridMode
-        val shortsContentEnabled: Flow<Boolean> = preferences.shortsContentEnabled
+        val shortsChipEnabled: Flow<Boolean> = preferences.effectiveSearchShortsChip
         val feedColumns: Flow<HomeFeedColumns> = preferences.homeFeedColumns
         val deepFlow: Flow<DeepFlowState> =
             combine(
@@ -232,8 +240,14 @@ class SearchViewModel
             viewModelScope.launch { preferences.setSearchIsGridMode(enabled) }
         }
 
+        suspend fun opensKeyboard(): Boolean = preferences.searchAutoKeyboard.first()
+
         private fun onHeader(header: SearchHeader) {
-            _uiState.update { it.copy(header = header) }
+            _uiState.update { it.copy(header = header, musicFallback = false) }
+        }
+
+        private fun onMusicFallback() {
+            _uiState.update { it.copy(musicFallback = true) }
         }
 
         // A search page opened for a query runs it once; a recreated process shows it again without

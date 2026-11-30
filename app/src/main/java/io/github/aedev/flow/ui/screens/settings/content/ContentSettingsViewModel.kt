@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.settings.content
 
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.local.ExploreStartCategory
 import io.github.aedev.flow.data.local.FeedAutoplay
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SharedLinkAction
@@ -47,15 +48,20 @@ class ContentSettingsViewModel
         val hideUnplayableSubs = preferences.hideUnplayableVideosFromSubscriptions.asState(false)
         val subsRefreshOnStartup = preferences.subscriptionRefreshOnStartup.asState(false)
         val subsCheckedCount = preferences.subscriptionShowCheckedVideoCount.asState(true)
+        val subsSearchGlobal = preferences.subsSearchOpensGlobal.asState(false)
+        val channelVideosTab = preferences.channelOpensOnVideos.asState(false)
 
         val shortsContent = preferences.shortsContentEnabled.asState(true)
         val channelShortsTab = preferences.channelShortsTabWhenHidden.asState(false)
+        val searchShorts = preferences.searchShortsWhenHidden.asState(false)
         val hideWatchedShorts = preferences.hideWatchedShorts.asState(true)
         val hideWatchedSuggestions = preferences.hideWatchedSuggestions.asState(false)
         val removeWatchedWatchLater = preferences.removeWatchedFromWatchLater.asState(false)
         val watchedThreshold = preferences.watchedThreshold.asState(WatchedThreshold.ALMOST_FINISHED)
         val countImportedAsWatched = preferences.countImportedAsWatched.asState(false)
         val sharedLinkAction = preferences.sharedLinkAction.asState(SharedLinkAction.ASK_WHILE_PLAYING)
+        val searchKeyboard = preferences.searchAutoKeyboard.asState(true)
+        val exploreStart = preferences.exploreStartCategory.asState(ExploreStartCategory.LAST)
 
         val notes = preferences.notesEnabled.asState(true)
         val channelNotes = preferences.channelNotesEnabled.asState(true)
@@ -106,9 +112,15 @@ class ContentSettingsViewModel
 
         fun setSubsCheckedCount(value: Boolean) = write { preferences.setSubscriptionShowCheckedVideoCount(value) }
 
+        fun setSubsSearchGlobal(value: Boolean) = write { preferences.setSubsSearchOpensGlobal(value) }
+
+        fun setChannelVideosTab(value: Boolean) = write { preferences.setChannelOpensOnVideos(value) }
+
         fun setShortsContent(value: Boolean) = write { preferences.setShortsContentEnabled(value) }
 
         fun setChannelShortsTab(value: Boolean) = write { preferences.setChannelShortsTabWhenHidden(value) }
+
+        fun setSearchShorts(value: Boolean) = write { preferences.setSearchShortsWhenHidden(value) }
 
         fun setHideWatchedShorts(value: Boolean) = write { preferences.setHideWatchedShorts(value) }
 
@@ -121,6 +133,10 @@ class ContentSettingsViewModel
         fun setCountImportedAsWatched(value: Boolean) = write { preferences.setCountImportedAsWatched(value) }
 
         fun setSharedLinkAction(value: SharedLinkAction) = write { preferences.setSharedLinkAction(value) }
+
+        fun setSearchKeyboard(value: Boolean) = write { preferences.setSearchAutoKeyboard(value) }
+
+        fun setExploreStart(value: ExploreStartCategory) = write { preferences.setExploreStartCategory(value) }
 
         fun setNotes(value: Boolean) = write { preferences.setNotesEnabled(value) }
 

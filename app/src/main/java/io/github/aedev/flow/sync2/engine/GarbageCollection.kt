@@ -52,11 +52,17 @@ internal suspend fun Session.recordManifests(logged: List<Logged>) {
 }
 
 /** Keeps what garbage collection needs from a read: each device's latest ack, manifests, and the links named. */
-internal suspend fun Session.recordCollection(pulled: Pulled) {
+internal suspend fun Session.recordCollection(pulled: Pulled) = recordCollection(pulled.acks, pulled.manifests, pulled.links)
+
+internal suspend fun Session.recordCollection(
+    acks: Map<String, Map<String, Long>>,
+    manifests: List<Logged>,
+    links: Set<String?>,
+) {
     val dao = db.collection()
-    dao.saveAcks(pulled.acks.map { (did, vv) -> AckRow(did, Json.encodeToString(vvSerializer, vv)) })
-    recordManifests(pulled.manifests)
-    dao.addLinks(pulled.links.map { LinkRow(Json.encodeToString(linkSerializer, it)) })
+    dao.saveAcks(acks.map { (did, vv) -> AckRow(did, Json.encodeToString(vvSerializer, vv)) })
+    recordManifests(manifests)
+    dao.addLinks(links.map { LinkRow(Json.encodeToString(linkSerializer, it)) })
 }
 
 /** What may be deleted: a range of each collectable log, and superseded manifests. */

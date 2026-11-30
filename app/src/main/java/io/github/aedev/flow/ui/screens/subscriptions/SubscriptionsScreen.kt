@@ -67,6 +67,8 @@ fun SubscriptionsScreen(
     onVideoClick: (Video) -> Unit,
     onShortClick: (ShortsQueueSource) -> Unit = {},
     onChannelClick: (Channel) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    showGlobalSearchAction: Boolean = true,
     modifier: Modifier = Modifier,
     openMusicSubscriptions: Boolean = false,
     onMusicSubscriptionsOpened: () -> Unit = {},
@@ -77,6 +79,7 @@ fun SubscriptionsScreen(
     val preferences = remember(context) { PlayerPreferences(context) }
     val columnPreference by preferences.homeFeedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
     val topBarHideOnScroll by preferences.topBarHideOnScroll.collectAsStateWithLifecycle(initialValue = true)
+    val searchOpensGlobal by preferences.subsSearchOpensGlobal.collectAsStateWithLifecycle(initialValue = false)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val feedGridState = rememberLazyGridState()
@@ -208,6 +211,8 @@ fun SubscriptionsScreen(
                         onChannelClick = onChannelClick,
                         onNotificationChange = viewModel::updateNotificationState,
                         onShortsExcludeChange = viewModel::setShortsChannelExcluded,
+                        autoDownloadChannelIds = uiState.autoDownloadChannelIds,
+                        onAutoDownloadChange = viewModel::setChannelAutoDownload,
                         showsMusic = manageShowsMusic,
                         onShowsMusicChange = { manageShowsMusic = it },
                         pinnedIds = uiState.pinnedChannelIds,
@@ -242,11 +247,16 @@ fun SubscriptionsScreen(
                                             contentDescription = stringResource(R.string.toggle_view_mode),
                                         )
                                     }
-                                    IconButton(onClick = { openManage(false) }) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Search,
-                                            contentDescription = stringResource(R.string.search_subscriptions),
-                                        )
+                                    if (!searchOpensGlobal || showGlobalSearchAction) {
+                                        IconButton(onClick = { if (searchOpensGlobal) onOpenSearch() else openManage(false) }) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Search,
+                                                contentDescription =
+                                                    stringResource(
+                                                        if (searchOpensGlobal) R.string.search else R.string.search_subscriptions,
+                                                    ),
+                                            )
+                                        }
                                     }
                                 },
                             )

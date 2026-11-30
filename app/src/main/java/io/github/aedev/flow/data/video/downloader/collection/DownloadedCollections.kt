@@ -42,14 +42,7 @@ class DownloadedCollections
         /** The running profile's collections and the shared ones, each under the playlist id its page opens with. */
         val summaries: Flow<List<DownloadCollectionSummary>> =
             collectionDao.observeSummaries().map { list ->
-                val visible = list.filter { CollectionOwners.isVisible(it.collection, profile) }
-                // A playlist of this profile's own hides a shared collection that happens to have its id.
-                val own =
-                    visible
-                        .map { it.collection.id }
-                        .filter { it != CollectionOwners.playlistId(it) }
-                        .mapTo(HashSet(), CollectionOwners::playlistId)
-                visible.filterNot { it.collection.id in own }.map { it.copy(collection = it.collection.asPage()) }
+                CollectionOwners.shown(list, profile) { it.collection }.map { it.copy(collection = it.collection.asPage()) }
             }
 
         fun observe(id: String): Flow<DownloadCollectionSummary?> = summaries.map { list -> list.firstOrNull { it.collection.id == id } }

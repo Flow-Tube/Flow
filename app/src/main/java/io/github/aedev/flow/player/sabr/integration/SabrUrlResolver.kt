@@ -3,8 +3,10 @@ package io.github.aedev.flow.player.sabr.integration
 import android.net.Uri
 import android.util.Log
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
+import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.sabr.core.SabrBase64
 import io.github.aedev.flow.player.stream.VideoCodecUtils
+import io.github.aedev.flow.player.stream.selectAudioVariants
 
 data class SabrStreamInfo(
     val streamingUrl: String,
@@ -31,10 +33,15 @@ data class SabrStreamInfo(
     val clientNameId: Int = SabrClientIdentity.WEB_CLIENT_NAME_ID,
     val clientVersion: String = "",
     val clientUserAgent: String = "",
+    /** The playback gain for the selected audio, which a SABR download saves with its file. */
+    val audioLoudnessGainDb: Float? = null,
 )
 
 object SabrUrlResolver {
     private const val TAG = "SabrUrlResolver"
+
+    private fun PlayerResponse.StreamingData.Format.loudnessGainIn(response: PlayerResponse): Float? =
+        LoudnessGain.gainDb(response.playerConfig?.audioConfig, loudnessDb, trackAbsoluteLoudnessLkfs)
 
     private val PREFERRED_AUDIO_ITAGS = listOf(251, 250, 249, 140, 141)
 
@@ -141,6 +148,7 @@ object SabrUrlResolver {
             videoMimeType = selectedVideo.mimeType,
             audioTrackId = selectedAudio.audioTrack?.id.orEmpty(),
             videoHeight = selectedVideo.height ?: 0,
+            audioLoudnessGainDb = selectedAudio.loudnessGainIn(playerResponse),
         )
     }
 
@@ -201,6 +209,7 @@ object SabrUrlResolver {
             audioTrackId = selectedAudio.audioTrack?.id.orEmpty(),
             targetHeight = targetHeight,
             videoHeight = selectedVideo.height ?: targetHeight,
+            audioLoudnessGainDb = selectedAudio.loudnessGainIn(playerResponse),
         )
     }
 
@@ -250,10 +259,12 @@ object SabrUrlResolver {
 
     /** The chosen [audioTrackId] when the response still offers it, otherwise the original track. */
     internal fun selectBestAudio(
-        audioFormats: List<PlayerResponse.StreamingData.Format>,
+        allAudioFormats: List<PlayerResponse.StreamingData.Format>,
         selectedVideo: PlayerResponse.StreamingData.Format,
         audioTrackId: String? = null,
+        stable: Boolean = false,
     ): PlayerResponse.StreamingData.Format? {
+        val audioFormats = allAudioFormats.selectAudioVariants(stable)
         val chosen = audioTrackId?.let { id -> audioFormats.filter { it.audioTrack?.id == id } }.orEmpty()
         val candidates = chosen.ifEmpty { audioFormats.filter(::isOriginalAudioTrack).ifEmpty { audioFormats } }
         val videoMime = selectedVideo.mimeType.lowercase()
@@ -285,6 +296,38 @@ object SabrUrlResolver {
         if (webmAudio != null) return webmAudio
 
         return audioPool.maxByOrNull { it.bitrate }
+    }
+
+    /**
+     * [info] moved onto the best video of those [allowed] keeps, with its audio re-paired, or [info]
+     * itself when its video is already allowed. The session, its token and its URL stay as they
+     * were: GVS is told which formats to send, so a different pick needs no new session.
+     */
+    fun withAllowedVideo(
+        info: SabrStreamInfo,
+        playerResponse: PlayerResponse,
+        allowed: (List<PlayerResponse.StreamingData.Format>) -> List<PlayerResponse.StreamingData.Format>,
+        preferredCodec: String? = null,
+    ): SabrStreamInfo {
+        val adaptiveFormats = playerResponse.streamingData?.adaptiveFormats.orEmpty()
+        val videoFormats = allowed(adaptiveFormats.filter { !it.isAudio && !it.isText })
+        if (videoFormats.any { it.itag == info.videoItag && (it.lastModified ?: 0L) == info.videoLmt }) return info
+        val video = selectBestVideo(videoFormats, preferredCodec) ?: return info
+        val audio =
+            selectBestAudio(adaptiveFormats.filter { it.isAudio }, video, info.audioTrackId.ifEmpty { null })
+                ?: return info
+        return info.copy(
+            videoItag = video.itag,
+            videoLmt = video.lastModified ?: 0L,
+            videoXtags = video.xtags.orEmpty(),
+            videoMimeType = video.mimeType,
+            videoHeight = video.height ?: 0,
+            audioItag = audio.itag,
+            audioLmt = audio.lastModified ?: 0L,
+            audioXtags = audio.xtags.orEmpty(),
+            audioMimeType = audio.mimeType,
+            audioLoudnessGainDb = audio.loudnessGainIn(playerResponse),
+        )
     }
 
     private fun selectBestVideo(

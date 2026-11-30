@@ -70,16 +70,9 @@ internal class ProfilesViewModel
             _message.value = null
         }
 
-        fun switchTo(id: String) = work { switch(id) }
-
         fun setAskWhosWatching(ask: Boolean) {
             viewModelScope.launch { profiles.setAskWhosWatching(ask) }
         }
-
-        fun rename(
-            id: String,
-            name: String,
-        ) = work { profiles.rename(id, name) }
 
         fun delete(id: String) =
             work {

@@ -64,7 +64,7 @@ fun MusicSearchScreen(
             viewModel.onQueryChange(initialQuery)
             viewModel.performSearch(initialQuery)
             keyboardController?.hide()
-        } else {
+        } else if (viewModel.opensKeyboard()) {
             delay(FOCUS_DELAY_MS)
             focusRequester.requestFocus()
             keyboardController?.show()
@@ -151,6 +151,6 @@ internal fun convertSongToMusicTrack(item: SongItem): MusicTrack =
         album = item.album?.name ?: "Unknown Album",
         channelId = item.artists.firstOrNull()?.id ?: "",
         isExplicit = item.explicit,
-        isVideoSong = item.isVideoSong,
+        isVideoSong = item.isVideoTrack,
         artists = item.artists.map { MusicArtist(it.name, it.id) },
     )

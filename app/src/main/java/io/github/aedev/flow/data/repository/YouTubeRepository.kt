@@ -26,6 +26,7 @@ import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.search.resultVideos
 import io.github.aedev.flow.innertube.pages.toWatchPageHeader
 import io.github.aedev.flow.innertube.pages.toWatchPlaylistWindow
+import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.player.stream.InFlightRequestCoalescer
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -47,7 +48,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -82,10 +82,17 @@ class YouTubeRepository
         // response, so it is fetched once per video and held for the few videos in play.
         private val watchResponses =
             WatchResponseCache<JsonElement>(
-                capacity = WATCH_NEXT_CACHE_SIZE,
+                capacity = DeviceTier.WATCH_CACHE_ENTRIES,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                identity = { YouTube.locale },
                 fetch = { videoId -> YouTube.watchNextJson(videoId, watchPlaylistFor.remove(videoId)).getOrNull() },
             )
+
+        fun watchCacheEntries(): Int = watchResponses.size()
+
+        fun limitWatchCache(entries: Int) = watchResponses.resize(entries)
+
+        fun trimWatchCache(keepVideoId: String?) = watchResponses.retainOnly(keepVideoId)
 
         // The playlist a video is about to play from, so its one watch request also brings the queue window.
         private val watchPlaylistFor = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -95,6 +102,11 @@ class YouTubeRepository
         private val videoAvatarStackCache = LruCache<String, List<String>>(300)
         private val videoCollaboratorCache = LruCache<String, List<VideoCollaborator>>(300)
         private val videoChannelMetadataCache = LruCache<String, VideoChannelMetadata>(300)
+
+        fun trimMetadataCaches() {
+            listOf(channelAvatarCache, videoAvatarStackCache, videoCollaboratorCache, videoChannelMetadataCache)
+                .forEach { it.trimToSize(it.size() / 2) }
+        }
 
         private data class VideoChannelMetadata(
             val channelId: String,
@@ -771,7 +783,6 @@ class YouTubeRepository
 
         companion object {
             private const val TAG = "YouTubeRepository"
-            private const val WATCH_NEXT_CACHE_SIZE = 3
             private const val VIDEO_CATEGORY_CACHE_SIZE = 500
             private const val PAID_PROMOTION_CACHE_SIZE = 100
             private val CHANNEL_ID_IN_URL = Regex("""/channel/(UC[\w-]{22})""")
@@ -869,12 +880,6 @@ internal fun parseDurationTextToSeconds(text: String?): Int {
     }
 }
 
-internal fun String?.isLiveViewCountText(): Boolean {
-    if (isNullOrBlank()) return false
-    val lower = lowercase(Locale.US)
-    return lower.contains("watching") || lower.contains("viewer")
-}
-
 /**
  * Process-lifetime memo for video categories. Separate from the repository so the keep/skip rules
  * can be exercised without standing one up; a category never changes, so there is no TTL.
@@ -917,7 +922,6 @@ internal object WatchMetadataVideoMapper {
         resp.relatedVideos(YouTube.locale.hl).mapNotNull { cv ->
             val id = cv.videoId ?: return@mapNotNull null
             val viewText = cv.viewCountText?.text()
-            val isLive = cv.isLive || viewText.isLiveViewCountText()
             val uploadDateText = cv.publishedTimeText?.text() ?: ""
             Video(
                 id = id,
@@ -931,14 +935,16 @@ internal object WatchMetadataVideoMapper {
                     cv.channelAvatarUrl?.let(ThumbnailUrlResolver::resolveChannelAvatar).orEmpty(),
                 channelThumbnailUrls = cv.collaborators.map { it.thumbnailUrl }.filter { it.isNotBlank() },
                 collaborators = cv.collaborators,
-                duration = if (isLive) 0 else parseDurationTextToSeconds(cv.lengthText?.text()),
+                duration = if (cv.isLive) 0 else parseDurationTextToSeconds(cv.lengthText?.text()),
                 viewCount = parseYouTubeViewCount(viewText),
                 uploadDate = uploadDateText,
                 // Video.timestamp defaults to now(), which made every related item
                 // look brand new — defeating the age filter and shorts-shelf sort.
                 // Parse the real age; 0 means unknown (callers fall back to text).
                 timestamp = RelativeUploadDateParser.parse(uploadDateText, YouTube.locale.hl) ?: 0L,
-                isLive = isLive,
+                isLive = cv.isLive,
+                isShort = cv.isShort,
+                membersOnlyText = cv.membersOnlyText,
                 channelHandle = cv.channelHandle,
             )
         }

@@ -8,15 +8,19 @@ import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
 import io.github.aedev.flow.data.local.DEFAULT_CROSSFADE_MS
 import io.github.aedev.flow.data.local.DEFAULT_KEEP_PLAYING_AFTER_SWIPE
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
+import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.service.HeadphoneResume
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -26,6 +30,12 @@ import javax.inject.Inject
 data class LyricsProviderState(
     val name: String,
     val enabled: Boolean,
+)
+
+/** A button under a video as the action buttons sheet lists it: in the user's order, with its switch. */
+internal data class WatchActionState(
+    val action: WatchAction,
+    val visible: Boolean,
 )
 
 /** Player & playback and its Buffer sub-page. */
@@ -63,12 +73,15 @@ class PlaybackSettingsViewModel
 
         val doubleTapSeek = preferences.doubleTapSeekSeconds.asState(DEFAULT_DOUBLE_TAP_SEEK)
         val seekZone = preferences.doubleTapSeekZone.asState(DoubleTapSeekZone.NORMAL)
+        val seekIndicatorStyle = preferences.seekIndicatorStyle.asState(SeekIndicatorStyle.DOME)
         val brightnessGesture = preferences.brightnessSwipeGesturesEnabled.asState(true)
         val rememberBrightness = preferences.rememberBrightnessEnabled.asState(false)
         val volumeGesture = preferences.volumeSwipeGesturesEnabled.asState(true)
         val volumeBoost = preferences.allowVolumeBoost.asState(false)
         val speedSwipeSide = preferences.speedSwipeSide.asState(SpeedSwipeSide.OFF)
         val speedSwipeStep = preferences.speedSwipeStep.asState(DEFAULT_SPEED_SWIPE_STEP)
+        val twoFingerSpeedSwipe = preferences.twoFingerSpeedSwipe.asState(false)
+        val holdSpeedSlide = preferences.holdSpeedSlide.asState(true)
         val seekGesture = preferences.seekSwipeGesturesEnabled.asState(true)
         val moreVideosGesture = preferences.moreVideosSwipeEnabled.asState(true)
         val chapterSkipGesture = preferences.chapterSkipGestureEnabled.asState(true)
@@ -99,6 +112,10 @@ class PlaybackSettingsViewModel
         val relatedCollections = preferences.showRelatedCollections.asState(true)
         val relatedCardStyle = preferences.playerRelatedCardStyle.asState(PlayerRelatedCardStyle.FULL_WIDTH)
         val titleLines = preferences.videoTitleMaxLines.asState(1)
+        internal val watchActions =
+            combine(preferences.watchActionOrder, preferences.hiddenWatchActions) { order, hidden ->
+                WatchActionOrder.ordered(order).map { WatchActionState(it, it.name !in hidden) }
+            }.asState(WatchActionOrder.DEFAULT.map { WatchActionState(it, true) })
         val comments = preferences.commentsEnabled.asState(true)
         val liveChat = preferences.liveChatEnabled.asState(true)
         val commentsPreview = preferences.commentsPreviewEnabled.asState(true)
@@ -117,6 +134,7 @@ class PlaybackSettingsViewModel
         val endlessRadio = preferences.musicEndlessRadioEnabled.asState(true)
         val musicVideoSwitch = preferences.musicVideoSwitch.asState(false)
         val pauseMusicWhenMuted = preferences.pauseMusicWhenMuted.asState(false)
+        val musicNormalizeVolume = preferences.musicLoudnessNormalizationEnabled.asState(true)
         val pauseVideoWhenMuted = preferences.pauseVideoWhenMuted.asState(false)
         val musicResume = preferences.musicResumeLongTracks.asState(false)
         val crossfadeEnabled = preferences.musicCrossfadeEnabled.asState(false)
@@ -148,6 +166,7 @@ class PlaybackSettingsViewModel
         val lyricsSponsorBlockTiming = preferences.lyricsSponsorBlockTiming.asState(false)
         val lyricsOnDemand = preferences.lyricsOnDemand.asState(false)
         val normalizeVolume = preferences.videoVolumeNormalizationEnabled.asState(DEFAULT_VIDEO_VOLUME_NORMALIZATION)
+        val stableVolume = preferences.videoStableVolume.asState(DEFAULT_VIDEO_STABLE_VOLUME)
         val lyricsProviders =
             combine(preferences.lyricsProviderOrder, preferences.allLyricsProviderEnabledStates()) { order, enabled ->
                 LyricsProviderOrder.resolve(order).map { LyricsProviderState(it, enabled[it] ?: true) }
@@ -206,9 +225,15 @@ class PlaybackSettingsViewModel
 
         fun setSeekZone(zone: DoubleTapSeekZone) = write { preferences.setDoubleTapSeekZone(zone) }
 
+        fun setSeekIndicatorStyle(style: SeekIndicatorStyle) = write { preferences.setSeekIndicatorStyle(style) }
+
         fun setSpeedSwipeSide(side: SpeedSwipeSide) = write { preferences.setSpeedSwipeSide(side) }
 
         fun setSpeedSwipeStep(step: Float) = write { preferences.setSpeedSwipeStep(step) }
+
+        fun setTwoFingerSpeedSwipe(enabled: Boolean) = write { preferences.setTwoFingerSpeedSwipe(enabled) }
+
+        fun setHoldSpeedSlide(enabled: Boolean) = write { preferences.setHoldSpeedSlide(enabled) }
 
         fun setBrightnessGesture(value: Boolean) = write { preferences.setBrightnessSwipeGesturesEnabled(value) }
 
@@ -324,12 +349,26 @@ class PlaybackSettingsViewModel
 
         fun setNormalizeVolume(value: Boolean) = write { preferences.setVideoVolumeNormalizationEnabled(value) }
 
+        fun setStableVolume(value: Boolean) = write { preferences.setVideoStableVolume(value) }
+
+        fun setMusicNormalizeVolume(value: Boolean) = write { preferences.setMusicLoudnessNormalizationEnabled(value) }
+
         fun setLyricsProviderEnabled(
             name: String,
             enabled: Boolean,
         ) = write { preferences.setLyricsProviderEnabled(name, enabled) }
 
         fun setLyricsProviderOrder(names: List<String>) = write { preferences.setLyricsProviderOrder(LyricsProviderOrder.serialize(names)) }
+
+        internal fun setWatchActionOrder(actions: List<WatchAction>) =
+            write { preferences.setWatchActionOrder(WatchActionOrder.serialize(actions)) }
+
+        internal fun setWatchActionVisible(
+            action: WatchAction,
+            visible: Boolean,
+        ) = write { preferences.setWatchActionHidden(action.name, hidden = !visible) }
+
+        fun resetWatchActions() = write { preferences.resetWatchActions() }
 
         companion object {
             const val ORIGINAL_AUDIO = "original"

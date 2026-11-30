@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaItem
+import io.github.aedev.flow.ui.OnTabReselected
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.library.LibrarySelection
 import io.github.aedev.flow.ui.components.library.libraryGridLayoutFor
@@ -78,9 +80,12 @@ internal fun LocalMediaContent(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     banner: (@Composable () -> Unit)? = null,
+    scrollToTopRoute: String? = null,
 ) {
     val isVideos = state.selection.kind == MediaKind.Videos
     val filters = state.selection.filters
+    val gridState = rememberLazyGridState()
+    if (scrollToTopRoute != null) OnTabReselected(scrollToTopRoute) { gridState.animateScrollToItem(0) }
     FlowPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
@@ -95,6 +100,7 @@ internal fun LocalMediaContent(
                 remember(state.items.size, grid, asGrid) { if (asGrid) grid.partialRows(state.items.size) else emptySet() }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(if (showFolders) 1 else columns),
+                state = gridState,
                 contentPadding = PaddingValues(start = gridPadding, end = gridPadding, bottom = flowBottomContentPadding()),
                 horizontalArrangement = Arrangement.spacedBy(grid.spacing),
                 modifier = Modifier.fillMaxSize(),

@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.videoplayer.UpcomingVideoOverlay
-import io.github.aedev.flow.ui.components.videoplayer.gesture.PlayerSpeedBoost
 import io.github.aedev.flow.ui.components.videoplayer.overlay.PaidPromotionChip
 import io.github.aedev.flow.ui.components.videoplayer.overlay.PlayerGestureOverlays
 import io.github.aedev.flow.ui.components.videoplayer.overlay.cutoutTopInset
@@ -68,12 +67,9 @@ internal fun BoxScope.VideoStageOverlays(session: VideoPlayerStageSession) {
         style = prefs.gestureOverlayStyle,
         seekZoneFraction = prefs.doubleTapSeekZone.sideFraction,
         speedSwipeSide = prefs.speedSwipeSide,
+        seekIndicatorStyle = prefs.seekIndicatorStyle,
         storyboard = playerUiState.storyboard,
-        speedBoostSpeed =
-            PlayerSpeedBoost.boostedPlaybackSpeed(
-                currentSpeed = screenState.normalSpeed,
-                targetSpeed = prefs.longPressPlaybackSpeed,
-            ),
+        speedBoostSpeed = { screenState.boostSpeed },
     )
 
     AnimatedVisibility(

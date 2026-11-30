@@ -30,6 +30,12 @@ class ChangeBatchesTest {
             collection: String,
         ) = records.values.filter { it.link == link && it.collection == collection }
 
+        override suspend fun forKeys(
+            link: String,
+            collection: String,
+            keys: List<String>,
+        ) = forCollection(link, collection).filter { it.recordKey in keys }
+
         override suspend fun lastSent(link: String) =
             records.values
                 .filter { it.link == link }
@@ -134,10 +140,10 @@ class ChangeBatchesTest {
         }
 
     @Test
-    fun applying_exports_only_the_received_collections_once_before_and_once_after_the_merge() =
+    fun applying_exports_only_the_received_records_once_before_and_once_after_the_merge() =
         runTest {
             val remote = outgoingBatches(MemorySent(), history("a" to "one"), head, "link-a", 0)
-            val exports = ArrayList<List<String>>()
+            val exports = ArrayList<Map<String, Set<String>>>()
             var received: ReceivedCollection? = null
             applyBatches(
                 MemorySent(),
@@ -149,9 +155,43 @@ class ChangeBatchesTest {
                     history("a" to "one")
                 },
             ) { received = it.getValue(SyncCollection.WATCH_HISTORY) }
-            assertEquals(listOf(listOf(SyncCollection.WATCH_HISTORY), listOf(SyncCollection.WATCH_HISTORY)), exports)
+            val asked = mapOf(SyncCollection.WATCH_HISTORY to setOf("a"))
+            assertEquals(listOf(asked, asked), exports)
             val lines = checkNotNull(received).lines
             assertEquals(SyncSerialization.sha256Hex(lines.joinToString("\n")), checkNotNull(received).hash)
+        }
+
+    @Test
+    fun a_few_records_into_a_large_library_never_ask_for_a_whole_collection() =
+        runTest {
+            val incoming =
+                history("v7" to "seven", "v99" to "ninety-nine") +
+                    mapOf(SyncCollection.LIKES to wire("""{"id":"v7","kind":"video","state":"liked"}"""))
+            val remote = outgoingBatches(MemorySent(), incoming, head, "link-a", 0)
+            val library = (1..5_000).map { "v$it" to "t" }.toTypedArray()
+            val exports = ArrayList<Map<String, Set<String>>>()
+            applyBatches(
+                MemorySent(),
+                "link-a",
+                remote.batches.map { parseBatch(it.content) },
+                0,
+                { keys ->
+                    exports += keys
+                    history(*library).mapValues { (_, wire) ->
+                        wire(
+                            *wire.lines
+                                .filter { line ->
+                                    keys.getValue(SyncCollection.WATCH_HISTORY).any {
+                                        "\"$it\"" in
+                                            line
+                                    }
+                                }.toTypedArray(),
+                        )
+                    }
+                },
+            ) {}
+            val asked = mapOf(SyncCollection.WATCH_HISTORY to setOf("v7", "v99"), SyncCollection.LIKES to setOf("video:v7"))
+            assertEquals(listOf(asked, asked), exports)
         }
 
     /** One device's watch history, exported in its own canonical form: Desktop orders the fields differently. */

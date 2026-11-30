@@ -53,6 +53,22 @@ class UpcomingPremierePolicyTest {
     }
 
     @Test
+    fun `a probed scheduled stream is not shown as a premiere`() {
+        val details =
+            UpcomingDetails(
+                title = "Launch",
+                channelName = "Agency",
+                channelId = "UCagency",
+                thumbnailUrl = "",
+                description = "",
+                isScheduledLive = true,
+            )
+
+        assertThat(UpcomingPremierePolicy.upcomingVideo("vid", cached = null, releaseMs = now, details = details).isScheduledLive).isTrue()
+        assertThat(UpcomingPremierePolicy.upcomingVideo("vid", cached = null, releaseMs = now, details = null).isScheduledLive).isFalse()
+    }
+
+    @Test
     fun `a video that is not upcoming has no release time`() {
         assertThat(
             UpcomingPremierePolicy.releaseTimeFor(video(isUpcoming = false, timestamp = now + 3_600_000L), now),
@@ -169,14 +185,5 @@ class UpcomingPremierePolicyTest {
         val fromCache = UpcomingPremierePolicy.upcomingVideo("vid", cached = video(timestamp = 42L), releaseMs = null)
         assertThat(fromCache.timestamp).isEqualTo(42L)
         assertThat(fromCache.title).isEqualTo("Title")
-    }
-
-    @Test
-    fun `the refresh poll settles briefly, asks every thirty seconds, and gives up after ten minutes`() {
-        assertThat(UpcomingPremierePolicy.SETTLE_MS).isEqualTo(3_000L)
-        assertThat(UpcomingPremierePolicy.REFRESH_INTERVAL_MS).isEqualTo(30_000L)
-        assertThat(UpcomingPremierePolicy.MAX_REFRESH_ATTEMPTS).isEqualTo(20)
-        assertThat(UpcomingPremierePolicy.MAX_REFRESH_ATTEMPTS * UpcomingPremierePolicy.REFRESH_INTERVAL_MS)
-            .isEqualTo(600_000L)
     }
 }

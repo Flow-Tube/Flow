@@ -85,6 +85,7 @@ internal fun VideoInfoSection(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     isDeviceFile: Boolean = false,
+    actions: List<WatchAction> = WatchActionOrder.DEFAULT,
     modifier: Modifier = Modifier,
 ) {
     var showCollaborators by remember { mutableStateOf(false) }
@@ -159,28 +160,26 @@ internal fun VideoInfoSection(
                         .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val views =
+                    when {
+                        isUpcoming && viewCount > 0L -> stringResource(R.string.upcoming_waiting_count, formatViewCount(viewCount))
+                        isUpcoming -> stringResource(R.string.upcoming_label)
+                        else -> stringResource(R.string.views_count_short_template, formatViewCount(viewCount))
+                    }
                 Text(
                     text =
-                        when {
-                            isUpcoming && viewCount > 0L -> stringResource(R.string.upcoming_waiting_count, formatViewCount(viewCount))
-                            isUpcoming -> stringResource(R.string.upcoming_label)
-                            else -> stringResource(R.string.views_count_short_template, formatViewCount(viewCount))
+                        if (!isUpcoming && !uploadDate.isNullOrBlank()) {
+                            stringResource(
+                                R.string.video_metadata_short_template,
+                                views,
+                                dateSettings.format(uploadDate, DateContext.WATCH, dateLabels, video.timestamp, video.timestampIsExact),
+                            )
+                        } else {
+                            views
                         },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isUpcoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                if (!isUpcoming && !uploadDate.isNullOrBlank()) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.duration_with_dot_template,
-                                dateSettings.format(uploadDate, DateContext.WATCH, dateLabels, video.timestamp, video.timestampIsExact),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
 
                 Spacer(modifier = Modifier.width(4.dp))
 
@@ -285,28 +284,34 @@ internal fun VideoInfoSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
         // ============ ACTION ROW ============
-        VideoActionRow(
-            likeState = likeState,
-            likeCount = likeCount,
-            dislikeCount = dislikeCount,
-            onLikeClick = onLikeClick,
-            onDislikeClick = onDislikeClick,
-            onShareClick = onShareClick,
-            onDownloadClick = onDownloadClick,
-            onSaveClick = onSaveClick,
-            onBackgroundPlayClick = onBackgroundPlayClick,
-            onCopyLinkClick = onCopyLinkClick,
-            onCopyLinkAtTimeClick = onCopyLinkAtTimeClick,
-            isSaved = isSaved,
-            isDownloaded = isDownloaded,
-            onNoteClick = onNoteClick,
-            hasNote = hasNote,
-            isDeviceFile = isDeviceFile,
-            contentPadding = PaddingValues(horizontal = InfoPadding),
-        )
+        val notesAvailable = onNoteClick != null
+        val rowActions =
+            remember(actions, notesAvailable, isDeviceFile) {
+                WatchActionOrder.forVideo(actions, notesAvailable = notesAvailable, isDeviceFile = isDeviceFile)
+            }
+        if (rowActions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            VideoActionRow(
+                actions = rowActions,
+                likeState = likeState,
+                likeCount = likeCount,
+                dislikeCount = dislikeCount,
+                onLikeClick = onLikeClick,
+                onDislikeClick = onDislikeClick,
+                onShareClick = onShareClick,
+                onDownloadClick = onDownloadClick,
+                onSaveClick = onSaveClick,
+                onBackgroundPlayClick = onBackgroundPlayClick,
+                onCopyLinkClick = onCopyLinkClick,
+                onCopyLinkAtTimeClick = onCopyLinkAtTimeClick,
+                isSaved = isSaved,
+                isDownloaded = isDownloaded,
+                onNoteClick = onNoteClick,
+                hasNote = hasNote,
+                contentPadding = PaddingValues(horizontal = InfoPadding),
+            )
+        }
     }
 
     if (showCollaborators) {

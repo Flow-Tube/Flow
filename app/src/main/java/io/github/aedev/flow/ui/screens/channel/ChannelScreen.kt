@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -95,6 +96,7 @@ import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
 import io.github.aedev.flow.ui.components.shared.ChannelOrganizeTarget
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
+import io.github.aedev.flow.ui.components.shared.FlowGoneState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowSubscribeButton
 import io.github.aedev.flow.ui.components.shared.FullSizeImageDialog
@@ -137,6 +139,8 @@ fun ChannelScreen(
     val aiVerdict by viewModel.aiVerdict.collectAsStateWithLifecycle()
     val notesEnabled by viewModel.notesEnabled.collectAsStateWithLifecycle()
     val showShortsTab by viewModel.showShortsTab.collectAsStateWithLifecycle()
+    val watchState by viewModel.watchState.collectAsStateWithLifecycle()
+    val downloadsNewUploads by viewModel.downloadsNewUploads.collectAsStateWithLifecycle()
 
     // Shelves and posts have their own layout; only the item grids can switch.
     val showLayoutToggle =
@@ -223,6 +227,15 @@ fun ChannelScreen(
                         FlowLoadingIndicator()
                     }
 
+                    uiState.isGone -> {
+                        FlowGoneState(
+                            message = uiState.error.orEmpty(),
+                            icon = Icons.Outlined.PersonOff,
+                            onBack = onBackClick,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+
                     uiState.error != null -> {
                         FlowErrorState(
                             error = uiState.error ?: stringResource(R.string.failed_to_load_channel),
@@ -238,6 +251,8 @@ fun ChannelScreen(
                             tabStates = tabStates,
                             showShortsTab = showShorts && showShortsTab,
                             onFilterSelected = viewModel::selectTabFilter,
+                            watchState = watchState,
+                            onWatchStateChange = viewModel::setWatchState,
                             subscribedChannelIds = subscribedChannelIds,
                             notifyingChannelIds = notifyingChannelIds,
                             onChannelNotificationChange = viewModel::setChannelNotifications,
@@ -255,6 +270,8 @@ fun ChannelScreen(
                             onSubscribeClick = { viewModel.toggleSubscription() },
                             onUnsubscribeClick = { viewModel.unsubscribe() },
                             onNotificationChange = { viewModel.setNotificationState(it) },
+                            downloadsNewUploads = downloadsNewUploads,
+                            onDownloadNewUploadsChange = viewModel::setDownloadsNewUploads,
                             onManageGroups = organize.onManageGroups,
                             onTabSelected = { viewModel.selectTab(it) },
                             onSearchToggle = { viewModel.setSearchActive(!uiState.searchActive) },

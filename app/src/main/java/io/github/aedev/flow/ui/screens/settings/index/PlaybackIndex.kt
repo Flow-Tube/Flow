@@ -164,12 +164,21 @@ internal object PlaybackIndex {
             keywords = R.string.settings_keywords_gestures,
             section = R.string.settings_section_speed,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val normalizeVolume =
         SettingEntry(
             key = "playback.normalize_volume",
             title = R.string.player_settings_normalize_volume,
             summary = R.string.player_settings_normalize_volume_summary,
+            section = R.string.eq_settings_section,
+            destination = page,
+        )
+    val stableVolume =
+        SettingEntry(
+            key = "playback.stable_volume",
+            title = R.string.player_settings_stable_volume,
+            summary = R.string.player_settings_stable_volume_summary,
             section = R.string.eq_settings_section,
             destination = page,
         )
@@ -180,6 +189,7 @@ internal object PlaybackIndex {
             summary = R.string.player_settings_overlay_cast_subtitle,
             section = R.string.settings_section_player_buttons,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val captionsButton =
         SettingEntry(
@@ -221,6 +231,7 @@ internal object PlaybackIndex {
             summary = R.string.player_settings_overlay_lock_mode_subtitle,
             section = R.string.settings_section_player_buttons,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val speedIndicator =
         SettingEntry(
@@ -352,6 +363,16 @@ internal object PlaybackIndex {
             section = R.string.settings_section_watch_page,
             destination = page,
         )
+    val watchActions =
+        SettingEntry(
+            key = "playback.watch_actions",
+            title = R.string.settings_watch_actions_title,
+            summary = R.string.settings_watch_actions_summary,
+            keywords = R.string.settings_keywords_watch_actions,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val comments =
         SettingEntry(
             key = "playback.comments",
@@ -408,6 +429,14 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
         )
+    val musicNormalizeVolume =
+        SettingEntry(
+            key = "playback.music_normalize_volume",
+            title = R.string.music_normalize_volume_title,
+            summary = R.string.music_normalize_volume_desc,
+            section = R.string.settings_section_music,
+            destination = page,
+        )
     val musicResume =
         SettingEntry(
             key = "playback.music_resume",
@@ -431,6 +460,7 @@ internal object PlaybackIndex {
             summary = R.string.settings_music_side_swipes_summary,
             section = R.string.settings_section_music,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val musicVideoSwitch =
         SettingEntry(
@@ -448,6 +478,7 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
             keywords = R.string.settings_keywords_lock_screen_player,
+            availability = SettingAvailability.NotOnTv,
         )
 
     val all =
@@ -465,6 +496,7 @@ internal object PlaybackIndex {
             playDuringCalls,
             pauseVideoWhenMuted,
             normalizeVolume,
+            stableVolume,
             rememberSpeed,
             musicNormalSpeed,
             speedPerChannel,
@@ -497,6 +529,7 @@ internal object PlaybackIndex {
                 relatedCollections,
                 relatedCardStyle,
                 titleLines,
+                watchActions,
                 comments,
                 commentsPreview,
                 commentGifs,
@@ -507,6 +540,7 @@ internal object PlaybackIndex {
             listOf(
                 endlessRadio,
                 pauseMusicWhenMuted,
+                musicNormalizeVolume,
             ) +
             PlaybackCrossfadeIndex.all +
             listOf(

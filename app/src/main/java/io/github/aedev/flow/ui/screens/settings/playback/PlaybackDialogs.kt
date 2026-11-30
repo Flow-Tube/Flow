@@ -154,6 +154,10 @@ internal fun PlaybackDialogs(
             LyricsProvidersSheet(viewModel = viewModel, onDismiss = onDismiss)
         }
 
+        PlaybackDialog.WATCH_ACTIONS -> {
+            WatchActionsSheet(viewModel = viewModel, onDismiss = onDismiss)
+        }
+
         PlaybackDialog.CROSSFADE_DURATION -> {
             val ms by viewModel.crossfadeMs.collectAsStateWithLifecycle()
             FlowChoiceDialog(

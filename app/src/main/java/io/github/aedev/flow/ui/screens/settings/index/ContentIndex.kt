@@ -187,6 +187,23 @@ internal object ContentIndex {
             section = R.string.settings_section_subscriptions,
             destination = page,
         )
+    val subsSearchGlobal =
+        SettingEntry(
+            key = "content.subs.search_global",
+            title = R.string.content_settings_subs_search_global_title,
+            summary = R.string.content_settings_subs_search_global_subtitle,
+            section = R.string.settings_section_subscriptions,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val channelVideosTab =
+        SettingEntry(
+            key = "content.channels.videos_tab",
+            title = R.string.content_settings_channel_videos_tab_title,
+            summary = R.string.content_settings_channel_videos_tab_subtitle,
+            section = R.string.settings_section_channels,
+            destination = page,
+        )
     val shortsContent =
         SettingEntry(
             key = "content.shorts.enabled",
@@ -200,6 +217,14 @@ internal object ContentIndex {
             key = "content.shorts.channel_tab",
             title = R.string.content_settings_channel_shorts_tab_title,
             summary = R.string.content_settings_channel_shorts_tab_subtitle,
+            section = R.string.content_settings_header_shorts,
+            destination = page,
+        )
+    val searchShorts =
+        SettingEntry(
+            key = "content.shorts.search_chip",
+            title = R.string.content_settings_search_shorts_title,
+            summary = R.string.content_settings_search_shorts_subtitle,
             section = R.string.content_settings_header_shorts,
             destination = page,
         )
@@ -295,6 +320,24 @@ internal object ContentIndex {
             section = R.string.settings_section_links,
             destination = page,
         )
+    val searchKeyboard =
+        SettingEntry(
+            key = "content.search.keyboard",
+            title = R.string.content_settings_search_keyboard_title,
+            summary = R.string.content_settings_search_keyboard_subtitle,
+            section = R.string.search,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val exploreStart =
+        SettingEntry(
+            key = "content.explore.start",
+            title = R.string.content_settings_explore_start_title,
+            summary = R.string.content_settings_explore_start_subtitle,
+            section = R.string.nav_explore,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
 
     val all =
         listOf(
@@ -320,8 +363,11 @@ internal object ContentIndex {
             hideUnplayableSubs,
             subsRefreshOnStartup,
             subsCheckedCount,
+            subsSearchGlobal,
+            channelVideosTab,
             shortsContent,
             channelShortsTab,
+            searchShorts,
             hideWatchedShorts,
             removeWatchedWatchLater,
             hideWatchedSuggestions,
@@ -333,5 +379,7 @@ internal object ContentIndex {
             shareWithoutText,
             openLinks,
             sharedLinks,
+            searchKeyboard,
+            exploreStart,
         )
 }

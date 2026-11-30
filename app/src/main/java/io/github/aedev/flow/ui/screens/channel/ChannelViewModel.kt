@@ -15,13 +15,17 @@ import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.WatchProgressStore
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.distinctByNonBlankKey
 import io.github.aedev.flow.data.notes.NoteKind
 import io.github.aedev.flow.data.notes.NotesRepository
+import io.github.aedev.flow.data.paging.WatchedIds
 import io.github.aedev.flow.data.shorts.withoutShorts
 import io.github.aedev.flow.data.subscriptions.markChannelSeen
 import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.innertube.pages.YouTubeAlertException
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabContent
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
@@ -30,17 +34,21 @@ import io.github.aedev.flow.ui.youtubeChannelUrl
 import io.github.aedev.flow.utils.LoadErrorKind
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -57,6 +65,7 @@ class ChannelViewModel
         private val playerPreferences: PlayerPreferences,
         private val aiList: AiListRepository,
         hiddenContent: HiddenContentStore,
+        watchProgress: WatchProgressStore,
     ) : ViewModel() {
         /** Which channels the user follows, so a featured-channel row can show its real state. */
         val subscribedChannelIds: StateFlow<Set<String>> =
@@ -145,7 +154,27 @@ class ChannelViewModel
         internal val communityUiState: StateFlow<ChannelCommunityUiState> = communityController.state
         val postComments = PostCommentsLoader(viewModelScope)
 
-        private val tabController = ChannelTabController(viewModelScope, hiddenContent.hidden)
+        private val watchedIds: Flow<WatchedIds> =
+            combine(
+                watchProgress.videoProgress,
+                playerPreferences.watchedThreshold,
+                playerPreferences.countImportedAsWatched,
+            ) { progress, threshold, countImported -> WatchedIds.of(progress, threshold, countImported) }
+                .distinctUntilChanged()
+                .flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(GROUPS_SUBSCRIPTION_TIMEOUT_MS), null)
+                .filterNotNull()
+
+        private val tabController = ChannelTabController(viewModelScope, hiddenContent.hidden, watchedIds)
+
+        /** Unwatched or Watched on the Videos, Shorts and Live tabs, remembered across channels. */
+        val watchState: StateFlow<WatchState> = tabController.watchState
+
+        fun setWatchState(state: WatchState) {
+            tabController.setWatchState(state)
+            viewModelScope.launch(PerformanceDispatcher.diskIO) { playerPreferences.setChannelWatchFilter(state) }
+        }
+
         internal val tabStates: StateFlow<Map<ChannelTabKind, ChannelTabState>> =
             combine(tabController.states, playerPreferences.shortsContentEnabled) { states, shortsEnabled ->
                 if (shortsEnabled) states else states.mapValues { (_, state) -> state.copy(sections = state.sections.withoutShorts()) }
@@ -198,7 +227,7 @@ class ChannelViewModel
                 return
             }
 
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, isGone = false) }
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 val browseId =
                     directId ?: YouTube.resolveChannelId(checkNotNull(vanityUrl)).getOrElse { error ->
@@ -211,26 +240,45 @@ class ChannelViewModel
                     onSuccess = { page ->
                         val header = page.header
                         val channelId = header.id.ifBlank { browseId }
+                        val preferVideos = playerPreferences.channelOpensOnVideos.first()
+                        val watchFilter = playerPreferences.channelWatchFilter.first()
+                        // Chosen with the tabs, not after: the pager settles on its first page as soon as
+                        // the tabs land and would otherwise select Home before onTabsResolved runs.
                         _uiState.update {
                             it.copy(
                                 channelId = channelId,
                                 header = header,
                                 tabs = page.tabs,
+                                selectedTab = it.selectedTab ?: initialChannelTab(page.tabs, preferVideos),
                                 isLoading = false,
                             )
                         }
-                        communityController.reset(channelId, header.title, header.avatarUrl)
+                        communityController.reset(
+                            channelId,
+                            header.title,
+                            header.avatarUrl,
+                            page.tabs.firstOrNull { tab -> tab.kind == ChannelTabKind.Posts }?.params,
+                        )
                         postComments.close()
                         loadSubscriptionState(channelId)
                         observeNote(channelId)
                         markSeen(channelId)
-                        onTabsResolved(page.tabs.firstOrNull { it.selected }?.kind, page.initialTab)
+                        onTabsResolved(page.tabs.firstOrNull { it.selected }?.kind, page.initialTab, watchFilter)
                     },
                     onFailure = { error ->
                         Log.e(TAG, "Failed to load channel", error)
+                        val refusal = error as? YouTubeAlertException
+                        val failure = LoadErrorKind.of(error).messageRes(R.string.error_failed_to_load_channel)
+                        val message =
+                            when {
+                                refusal == null -> appContext.getString(failure)
+                                refusal.alert.isBlank() -> appContext.getString(R.string.youtube_page_unavailable)
+                                else -> refusal.alert
+                            }
                         _uiState.update {
                             it.copy(
-                                error = appContext.getString(LoadErrorKind.of(error).messageRes(R.string.error_failed_to_load_channel)),
+                                error = message,
+                                isGone = refusal != null,
                                 isLoading = false,
                             )
                         }
@@ -250,14 +298,13 @@ class ChannelViewModel
         private fun onTabsResolved(
             landingKind: ChannelTabKind?,
             landing: ChannelTabContent?,
+            watchFilter: WatchState,
         ) {
             val state = _uiState.value
             val channelId = state.channelId ?: return
-            tabController.reset(channelId, channelOwner())
+            tabController.reset(channelId, channelOwner(), watchFilter)
             if (landingKind != null && landing != null) tabController.seedSections(landingKind, landing)
-            val first = state.selectedTab ?: state.tabs.firstOrNull()?.kind ?: return
-            _uiState.update { it.copy(selectedTab = first) }
-            ensureTabLoaded(first)
+            ensureTabLoaded(state.selectedTab ?: return)
         }
 
         private fun ensureTabLoaded(kind: ChannelTabKind) {
@@ -321,6 +368,20 @@ class ChannelViewModel
                 val channelId = state.channelId ?: return@launch
                 subscriptionRepository.unsubscribe(channelId)
             }
+        }
+
+        /** Whether this channel's new uploads download, or null while automatic channel downloads are off. */
+        val downloadsNewUploads: StateFlow<Boolean?> =
+            combine(
+                playerPreferences.channelAutoDownloadEnabled,
+                playerPreferences.autoDownloadChannels,
+                _uiState.map { it.channelId }.distinctUntilChanged(),
+            ) { enabled, chosen, channelId -> if (enabled && channelId != null) channelId in chosen else null }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(GROUPS_SUBSCRIPTION_TIMEOUT_MS), null)
+
+        fun setDownloadsNewUploads(enabled: Boolean) {
+            val channelId = _uiState.value.channelId ?: return
+            viewModelScope.launch { playerPreferences.setChannelAutoDownload(channelId, enabled) }
         }
 
         fun setNotificationState(enabled: Boolean) {

@@ -82,6 +82,7 @@ private fun HomePreviewCardOverlay(
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.videoId != videoId || state.phase == HomePreviewPhase.FINISHED) return
     val player by viewModel.surfacePlayer.collectAsStateWithLifecycle()
+    val seekIndicatorStyle by viewModel.seekIndicatorStyle.collectAsStateWithLifecycle()
     HomePreviewSurface(
         player = player,
         showVideo = state.showsVideo,
@@ -104,6 +105,7 @@ private fun HomePreviewCardOverlay(
             onToggleCaptions = viewModel::toggleCaptions,
             onSeekTo = viewModel::seekTo,
             onOpen = onOpen,
+            seekIndicatorStyle = seekIndicatorStyle,
         )
     }
 }

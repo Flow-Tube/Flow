@@ -9,6 +9,7 @@ import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.DownloadBatch
 import io.github.aedev.flow.data.video.downloader.collection.CollectionSpec
 import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollections
+import io.github.aedev.flow.data.video.downloader.collection.PlaylistAdditions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -46,7 +47,7 @@ internal class PlaylistDownloads(
             .mapLatest { videos ->
                 if (videos.isNullOrEmpty()) return@mapLatest 0
                 val known = collections.memberIds(playlistId)
-                if (known.isEmpty()) 0 else videos.count { it.id !in known }
+                if (known.isEmpty()) 0 else PlaylistAdditions.newIds(videos.map { it.id }, known).size
             }.stateIn(scope, sharing, 0)
 
     /** Downloads what joined the playlist since its last download, leaving out what was left out then. */

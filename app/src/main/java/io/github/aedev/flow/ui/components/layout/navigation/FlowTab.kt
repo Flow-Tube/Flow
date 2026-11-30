@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -27,6 +29,12 @@ const val DOWNLOADS_ROUTE = "downloads"
 
 /** The Downloads tab's own copy of that page, so the page opened from Library never shows the bar. */
 const val DOWNLOADS_TAB_ROUTE = "downloadsTab"
+
+/** The local media page opened from Library, with a back arrow. */
+const val LOCAL_MEDIA_ROUTE = "localMedia"
+
+/** The Local media tab's own copy of that page, kept apart for the same reason as [DOWNLOADS_TAB_ROUTE]. */
+const val LOCAL_MEDIA_TAB_ROUTE = "localMediaTab"
 
 /**
  * A root destination of the app's primary navigation.
@@ -46,6 +54,7 @@ enum class FlowTab(
     Search(5, "search", R.string.nav_search),
     Explore(6, "categories", R.string.nav_explore),
     Downloads(7, DOWNLOADS_TAB_ROUTE, R.string.nav_downloads),
+    LocalMedia(8, LOCAL_MEDIA_TAB_ROUTE, R.string.nav_local_media),
     ;
 
     companion object {
@@ -64,6 +73,7 @@ fun FlowTab.icon(selected: Boolean): ImageVector =
         FlowTab.Search -> if (selected) Icons.Filled.Search else Icons.Outlined.Search
         FlowTab.Explore -> if (selected) Icons.Filled.Explore else Icons.Outlined.Explore
         FlowTab.Downloads -> if (selected) Icons.Filled.Download else Icons.Outlined.Download
+        FlowTab.LocalMedia -> if (selected) Icons.Filled.PermMedia else Icons.Outlined.PermMedia
     }
 
 data class NavigationVisibility(
@@ -73,6 +83,7 @@ data class NavigationVisibility(
     val search: Boolean = false,
     val categories: Boolean = false,
     val downloads: Boolean = false,
+    val localMedia: Boolean = false,
 )
 
 /**
@@ -93,12 +104,19 @@ fun visibleFlowTabs(
             if (visibility.search) add(FlowTab.Search)
             if (visibility.categories) add(FlowTab.Explore)
             if (visibility.downloads) add(FlowTab.Downloads)
+            if (visibility.localMedia) add(FlowTab.LocalMedia)
         }
     return (order + DEFAULT_NAV_TAB_ORDER)
         .distinct()
         .mapNotNull(FlowTab::fromId)
         .filter(enabled::contains)
 }
+
+/** Whether top bars keep their search button; a Search tab behind "More" still counts as a tab. */
+fun topBarSearchVisible(
+    tabs: List<FlowTab>,
+    hide: Boolean,
+): Boolean = !(hide && FlowTab.Search in tabs)
 
 fun resolveDefaultFlowTab(
     preferredId: Int,

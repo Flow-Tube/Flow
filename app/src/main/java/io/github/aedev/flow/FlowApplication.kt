@@ -13,6 +13,7 @@ import io.github.aedev.flow.applock.AppLock
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.music.MusicCache
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.PendingSlice
 import io.github.aedev.flow.data.profile.PostSwitchWork
@@ -23,7 +24,9 @@ import io.github.aedev.flow.data.profile.ProfileWorkReconciler
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFollower
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
+import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.network.VpnStateMonitor
@@ -32,13 +35,18 @@ import io.github.aedev.flow.notification.BackgroundCheckScheduler
 import io.github.aedev.flow.notification.BreakReminderTimer
 import io.github.aedev.flow.notification.DailyLimitGuard
 import io.github.aedev.flow.notification.NotificationHelper
+import io.github.aedev.flow.platform.memory.DeviceTier
+import io.github.aedev.flow.platform.memory.HeapSampler
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackShutdown
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
 import io.github.aedev.flow.sync2.service.LinkedSync
+import io.github.aedev.flow.sync2.service.syncAtStart
 import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
+import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.FlowCrashHandler
 import io.github.aedev.flow.utils.PerformanceDispatcher
@@ -116,6 +124,18 @@ class FlowApplication :
     @Inject
     lateinit var aiList: AiListRepository
 
+    @Inject
+    lateinit var playlistDownloadFollower: PlaylistDownloadFollower
+
+    @Inject
+    lateinit var heapSampler: HeapSampler
+
+    @Inject
+    lateinit var deviceTier: DeviceTier
+
+    @Inject
+    lateinit var youTubeRepository: dagger.Lazy<YouTubeRepository>
+
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
 
     companion object {
@@ -141,7 +161,11 @@ class FlowApplication :
         breakReminderTimer.install()
         dailyLimitGuard.install()
         appLock.install()
-        YouTube.cacheDirectory = cacheDir.resolve("innertube_http_cache")
+        playlistDownloadFollower.install()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            // Left by the InnerTube HTTP cache of older builds; nothing writes to it any more.
+            cacheDir.resolve("innertube_http_cache").deleteRecursively()
+        }
 
         DiscordPresenceRuntime.initialize(this, okHttpClient)
 
@@ -149,6 +173,9 @@ class FlowApplication :
 
         // Install crash handler for real-time monitoring
         FlowCrashHandler.install(this)
+        registerActivityLifecycleCallbacks(ActivityCreationBreadcrumbs())
+        heapSampler.install()
+        YouTube.limitResponsesInFlight(InnerTubeBodyGate.permitsFor(deviceTier.isSmallHeap))
 
         try {
             io.github.aedev.flow.utils.cipher.CipherDeobfuscator
@@ -179,7 +206,7 @@ class FlowApplication :
         }
         LinkedCatchUp.start(CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
             PendingSlice.await()
-            if (linkedProfiles.get().catchingUp()) linkedSync.get().syncNow()
+            if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             FlowNeuroEngine.getInstance(this@FlowApplication).aiListMatcher = aiList::currentMatcher
@@ -242,28 +269,6 @@ class FlowApplication :
         }
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            var lastRegion: String? = null
-            playerPreferences.trendingRegion.collectLatest { region ->
-                if (lastRegion != null && lastRegion != region) {
-                    Log.d(TAG, "Trending region changed from $lastRegion to $region. Invalidate visitor data.")
-                    YouTube.visitorData = null
-
-                    YouTube
-                        .visitorData()
-                        .onSuccess { data ->
-                            if (!data.isNullOrEmpty()) {
-                                YouTube.visitorData = data
-                                Log.d(TAG, "Fresh visitorData fetched for region: $region")
-                            }
-                        }.onFailure { e ->
-                            Log.w(TAG, "Failed to fetch fresh visitorData: ${e.message}")
-                        }
-                }
-                lastRegion = region
-            }
-        }
-
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val repository = SubscriptionRepository.getInstance(this@FlowApplication)
                 val youtubeRepository = YouTubeRepository.getInstance(playerPreferences)
@@ -308,17 +313,28 @@ class FlowApplication :
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         FlowCrashHandler.recordPhase("memory", "FlowApplication.onTrimMemory level=$level")
+        if (AppMemoryTrim.releasesRefetchableCaches(level)) {
+            releaseRefetchableCaches()
+        }
         if (AppMemoryTrim.releasesVolatileMemory(level)) {
             releaseVolatileMemory()
         }
     }
 
+    private fun releaseRefetchableCaches() {
+        if (::youTubeRepository.isInitialized) {
+            youTubeRepository.get().trimWatchCache(keepVideoId = GlobalPlayerState.currentVideo.value?.id)
+        }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { MusicCache.clearAll() }
+    }
+
     private fun releaseVolatileMemory() {
         if (::playlistRepository.isInitialized) playlistRepository.trimMemory()
-        if (::okHttpClient.isInitialized) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                okHttpClient.connectionPool.evictAll()
-            }
+        if (::youTubeRepository.isInitialized) {
+            val repository = youTubeRepository.get()
+            repository.trimWatchCache(keepVideoId = GlobalPlayerState.currentVideo.value?.id)
+            repository.trimMetadataCaches()
         }
+        YouTube.trimMemory()
     }
 }

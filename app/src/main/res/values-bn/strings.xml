@@ -9,4 +9,63 @@
     <string name="subscriptions_sort_most_watched">সবচেয়ে বেশি দেখা</string>
     <string name="subscriptions_pin_channel">স্টার্ট মেনুতে পিন করুন</string>
     <string name="subscriptions_unpin_channel">আনপিন করুন</string>
+    <string name="subscriptions_open_channel">চ্যানেল খুলুন</string>
+    <string name="subscriptions_pinned_section">আটকে রাখা</string>
+    <string name="top_bar_subscriptions_title">সদস্যপদ নেওয়া</string>
+    <string name="top_bar_close_search">অনুসন্ধান বন্ধ করুন</string>
+    <string name="view_all_button_label">সব</string>
+    <string name="subscribed">যুক্ত হয়েছেন</string>
+    <string name="no_subscriptions_yet">কোনো সদস্যপদ নেই</string>
+    <string name="empty_subscriptions_body">চ্যানেলগুলোর সর্বশেষ ভিডিও এখানে দেখতে সেগুলোর সদস্যপদ নেন</string>
+    <string name="home_refresh_feed">ফিড রিফ্রেশ করুন</string>
+    <string name="home_load_more_failed">আরও ভিডিও লোড করা সম্ভব হয়নি</string>
+    <string name="home_load_more_failed_body">আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন</string>
+    <string name="home_refresh_failed">আপনার ফিড রিফ্রেশ করা সম্ভব হয়নি</string>
+    <string name="music_refresh_failed">গানের তালিকা রিফ্রেশ করা সম্ভব হয়নি</string>
+    <plurals name="subscriptions_refresh_progress_template">
+        <item quantity="one">%2$dটি চ্যানেলের মধ্যে %1$dটি রিফ্রেশ হচ্ছে</item>
+        <item quantity="other">%2$dটি চ্যানেলগুলোর মধ্যে %1$dটি রিফ্রেশ হচ্ছে</item>
+    </plurals>
+    <plurals name="subscriptions_refresh_checks_template">
+        <item quantity="one">শর্টস এবং লাইভের জন্য %2$dটি চ্যানেলের মধ্যে %1$dটি যাচাই করা হচ্ছে</item>
+        <item quantity="other">শর্টস এবং লাইভের জন্য মোট %2$dটি চ্যানেলের মধ্যে %1$dটি যাচাই করা হচ্ছে</item>
+    </plurals>
+    <plurals name="subscriptions_last_refreshed_template">
+        <item quantity="one">সর্বশেষ রিফ্রেশ %1$s - %2$dটি ভিডিও যাচাই করা হয়েছে</item>
+        <item quantity="other">সর্বশেষ রিফ্রেশ %1$s - মোট %2$dটি ভিডিও যাচাই করা হয়েছে</item>
+    </plurals>
+    <string name="subscriptions_last_refreshed_time_only_template">সর্বশেষ রিফ্রেশ %1$s</string>
+    <plurals name="subscriptions_failed_channels_title">
+        <item quantity="one">%dটি চ্যানেল লোড করা সম্ভব হয়নি</item>
+        <item quantity="other">মোট %dটি চ্যানেল লোড করা সম্ভব হয়নি</item>
+    </plurals>
+    <string name="subscriptions_failed_channels_copy_logs">লগ কপি করুন</string>
+    <string name="content_settings_channel_group_badge_title">চ্যানেলের ছবির গ্রুপ দেখান</string>
+    <string name="content_settings_channel_group_badge_subtitle">প্রোফাইল ছবি তাদের সাবস্ক্রিপশন গ্রুপ অনুযায়ী লেবেল করুন</string>
+    <string name="channel_add_to_group">গ্রুপে যোগ করুন</string>
+    <string name="channel_groups_sheet_title">চ্যানেল গ্রুপসমূহ</string>
+    <string name="channel_groups_empty">এখনো কোনো গ্রুপ নেই</string>
+    <string name="subscriptions_failed_channels_body">এই ফিডে তাদের সর্বশেষ ভিডিওগুলো অনুপস্থিত: %1$s</string>
+    <string name="subscriptions_failed_channels_more">%1$s এবং আরও %2$dটি</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+    <string name="copy_logs">লগ কপি করুন</string>
+    <string name="logs_copied">লগ কপি হয়েছে</string>
+    <string name="logs_copy_failed">লগ কপি করা সম্ভব হয়নি</string>
+    <string name="channel_error_log_clip_label">Flow চ্যানেলের ত্রুটি লগ</string>
+    <string name="shorts">শর্টস</string>
+    <string name="failed_to_load_channel">চ্যানেল লোড করা সম্ভব হয়নি</string>
+    <string name="subscribers">সাবস্ক্রাইবার</string>
+    <string name="collaborators">সহযোগীবৃন্দ</string>
+    <string name="collaborator">সহযোগী</string>
+    <string name="conjunction_and">এবং</string>
+    <string name="streamed_date_template">%1$s আগে স্ট্রিম করা হয়েছে</string>
+    <string name="premiered_date_template">প্রিমিয়ার করা হয়েছে %1$s</string>
+    <string name="channel_and_more_template">%1$s এবং আরও %2$d টি</string>
+    <string name="stats">পরিসংখ্যান</string>
+    <string name="library">লাইব্রেরি</string>
+    <string name="library_section_header">আপনার কনটেন্ট</string>
+    <string name="library_history_label">ইতিহাস</string>
+    <string name="library_playlists_label">প্লেলিস্টগুলো</string>
+    <string name="auto_group_music_playlists">গানের প্লেলিস্ট</string>
+    <string name="auto_group_video_playlists">ভিডিও প্লেলিস্ট</string>
 </resources>

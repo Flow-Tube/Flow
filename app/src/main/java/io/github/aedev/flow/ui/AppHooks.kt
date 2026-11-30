@@ -37,6 +37,7 @@ fun HandlePendingRoute(
     navController: NavController,
     startRoute: String,
     downloadsTab: suspend () -> Boolean,
+    localMediaTab: suspend () -> Boolean,
     onConsumed: () -> Unit,
     onBeforeNavigate: () -> Unit = {},
 ) {
@@ -44,7 +45,7 @@ fun HandlePendingRoute(
         pendingRoute?.let { route ->
             navController.awaitGraph()
             onBeforeNavigate()
-            val tab = flowTabForRoute(route, downloadsTab())
+            val tab = flowTabForRoute(route, downloadsTab(), localMediaTab())
             when {
                 tab != null -> navController.navigateToTab(tab, startRoute)
                 else -> openExternalPage(navController, route)

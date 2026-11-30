@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +72,6 @@ fun SearchScreen(
     val quickActions: QuickActionsViewModel = sharedQuickActionsViewModel()
     val pagingItems = viewModel.searchResults.collectAsLazyPagingItems()
     val gridState = rememberLazyGridState()
-    OnTabReselected(FlowTab.Search.route) { gridState.animateScrollToItem(0) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
     val submitWith = rememberSearchSubmitter(viewModel, state, quickActions, onNewSearch)
@@ -96,13 +96,42 @@ fun SearchScreen(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
+    val firstEntry = remember { mutableStateOf(true) }
+    val typingFromTab = remember { mutableStateOf(false) }
     LaunchedEffect(showResults) {
+        val entering = firstEntry.value
+        firstEntry.value = false
+        val fromTab = typingFromTab.value
+        typingFromTab.value = false
         if (showResults) {
             focusManager.clearFocus(force = true)
             keyboard?.hide()
         } else {
-            runCatching { focusRequester.requestFocus() }
-            keyboard?.show()
+            // The tab opens the field the way the Search tab opens from elsewhere: keyboard by the setting.
+            val openKeyboard = if (fromTab) viewModel.opensKeyboard() else !entering || viewModel.opensKeyboard()
+            if (openKeyboard) {
+                runCatching { focusRequester.requestFocus() }
+                keyboard?.show()
+            }
+        }
+    }
+
+    OnTabReselected(FlowTab.Search.route) {
+        when (searchTabReselect(showResults = showResults, isTyping = state.isTyping)) {
+            SearchTabReselect.EDIT_QUERY -> {
+                state.textFieldState.edit { selectAll() }
+                typingFromTab.value = true
+                state.startTyping()
+            }
+
+            SearchTabReselect.SHOW_KEYBOARD -> {
+                runCatching { focusRequester.requestFocus() }
+                keyboard?.show()
+            }
+
+            SearchTabReselect.SCROLL_TO_TOP -> {
+                gridState.animateScrollToItem(0)
+            }
         }
     }
 
@@ -165,7 +194,7 @@ fun SearchScreen(
                     },
                     onHistorySelect = { item ->
                         state.textFieldState.setTextAndPlaceCursorAtEnd(item.query)
-                        submitWith(item.query, item.filters?.availableWith(state.shortsContentEnabled) ?: uiState.filters)
+                        submitWith(item.query, item.filters?.availableWith(state.shortsChipEnabled) ?: uiState.filters)
                     },
                     onFill = state.textFieldState::setTextAndPlaceCursorAtEnd,
                     onDeleteHistoryItem = state::deleteHistoryItem,
@@ -179,7 +208,7 @@ fun SearchScreen(
             SearchResultsBody(
                 viewModel = viewModel,
                 filters = uiState.filters,
-                shortsEnabled = state.shortsContentEnabled,
+                shortsEnabled = state.shortsChipEnabled,
                 isGridMode = state.isGridMode,
                 feedColumns = state.feedColumns,
                 pagingItems = pagingItems,
@@ -202,7 +231,7 @@ fun SearchScreen(
     if (showFilters) {
         SearchFilterDialog(
             filter = uiState.filters,
-            shortsEnabled = state.shortsContentEnabled,
+            shortsEnabled = state.shortsChipEnabled,
             onApply = {
                 showFilters = false
                 viewModel.updateFilters(it)

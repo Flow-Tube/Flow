@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.recommendation.RankTrace
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipFeeds
+import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import io.github.aedev.flow.utils.traced
@@ -55,10 +56,10 @@ internal class HomeFeedLoader(
     private val enricher: HomeChannelEnricher,
     private val wave2: HomeWave2Discovery,
     private val lateMerges: HomeLateMerges,
+    private val firstRound: HomeFirstRound,
     private val onRefreshFailed: () -> Unit,
 ) {
     private companion object {
-        const val MAX_RELATED_SEEDS = 4
         const val SNAPSHOT_FEED_DEBOUNCE_MS = 2_000L
 
         // Trace section the Home refresh benchmark reads (#1301).
@@ -79,16 +80,20 @@ internal class HomeFeedLoader(
                     persistentHomeFeedCache.loadLastFeed(session.cacheFilters())
                 }.getOrElse { emptyList() }
             if (cached.isEmpty()) return@launch
-            // Cards the viewer already had on screen are old news; only the rest come back (#1447).
+            // Cards the viewer already had on screen are old news; only the rest come back (#1447), unless offline.
             val feedHistory = runCatching { FlowNeuroEngine.getBrainSnapshot().feedHistory }.getOrDefault(emptyMap())
-            val unseen = unseenCachedCards(cached.filterWatched(session.watchedVideoIds.value)) { (feedHistory[it]?.showCount ?: 0) > 0 }
-            if (unseen.isEmpty()) return@launch
+            val launchCards =
+                cachedCardsAtLaunch(
+                    cached = cached.filterWatched(session.watchedVideoIds.value),
+                    isOnline = NetworkState.isOnline(appContext),
+                ) { (feedHistory[it]?.showCount ?: 0) > 0 }
+            if (launchCards.isEmpty()) return@launch
 
             // Shown before any network call: the collaboration avatars fill in after (#1301).
             var shownIds = emptyList<String>()
             uiState.update { state ->
                 if (state.videos.isNotEmpty()) return@update state
-                val videos = unseen
+                val videos = launchCards
                 shownIds = videos.map { it.id }
                 session.cachedOnScreenIds = shownIds.toSet()
                 HomeFeedCache.update(videos, state.shorts)
@@ -138,8 +143,8 @@ internal class HomeFeedLoader(
                     val region = playerPreferences.trendingRegion.first()
                     val fetchStart = System.currentTimeMillis()
 
-                    // ── Wave 1: first 3 queries + related lanes; subscriptions come from the store ──
-                    val wave1QueryCount = session.discoveryQueries.size.coerceAtMost(3)
+                    // ── Wave 1: first queries + related lanes (see HomeFirstRound); subscriptions come from the store ──
+                    val wave1QueryCount = session.discoveryQueries.size.coerceAtMost(firstRound.queryCount)
                     val wave1Queries = session.discoveryQueries.take(wave1QueryCount)
                     session.currentQueryIndex = wave1QueryCount
 
@@ -162,11 +167,17 @@ internal class HomeFeedLoader(
                                     }
 
                                 // ── Related-graph lane: harvest /next neighbours of recent positives ──
+                                if (!firstRound.lanesTogether) deferredDiscovery.join()
                                 val deferredRelated =
                                     async {
                                         val seedInputs = feedSources.historySeedInputs()
                                         val longTermInputs = feedSources.longTermSeedInputs()
-                                        val seedIds = FlowNeuroEngine.selectRelatedSeeds(seedInputs, MAX_RELATED_SEEDS, longTermInputs)
+                                        val seedIds =
+                                            FlowNeuroEngine.selectRelatedSeeds(
+                                                seedInputs,
+                                                firstRound.relatedSeeds,
+                                                longTermInputs,
+                                            )
                                         feedSources.fetchRelatedGraph(seedInputs + longTermInputs, seedIds, session::cacheFilters)
                                     }
 

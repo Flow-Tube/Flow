@@ -13,6 +13,8 @@ data class PlaybackResolutionRequest(
     val allowShorts: Boolean,
     /** Creators the viewer has blocked; their videos never enter the related list. */
     val blockedChannelIds: Set<String> = emptySet(),
+    /** A retry: an extraction kept from an earlier open is dropped instead of played again. */
+    val freshStreams: Boolean = false,
 )
 
 /** Why a resolution produced nothing to play, and therefore which error string the screen shows. */
@@ -42,6 +44,8 @@ sealed interface ResolvedPlayback {
         val needsSponsorBlockBackfill: Boolean = false,
         /** What the download row knows about the video, for a screen opened with only its id. */
         val downloadedVideo: Video? = null,
+        /** The gain saved with the download; there is no player response to read one from. */
+        val loudnessGainDb: Float? = null,
     ) : ResolvedPlayback
 
     /** A live stream, from the manifest InnerTube produced. */
@@ -59,6 +63,8 @@ sealed interface ResolvedPlayback {
         val preferredCodecKey: String,
         val preferredSubtitleLanguage: String,
         val resumePositionOverrideMs: Long?,
+        /** The 30 fps limit left some of this video's qualities out. */
+        val highFrameRateHidden: Boolean = false,
     ) : ResolvedPlayback
 
     /** The video has not premiered yet, so the screen shows a countdown rather than an error. */

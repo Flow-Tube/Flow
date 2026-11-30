@@ -94,6 +94,7 @@ internal object UpcomingPremierePolicy {
             thumbnailUrl = base.thumbnailUrl.ifBlank { details?.thumbnailUrl.orEmpty() },
             description = base.description.ifBlank { details?.description.orEmpty() },
             isUpcoming = true,
+            isScheduledLive = base.isScheduledLive || details?.isScheduledLive == true,
             timestamp = releaseMs ?: base.timestamp,
         )
     }
@@ -123,21 +124,6 @@ internal object UpcomingPremierePolicy {
             isUpcoming = true,
             upcomingReleaseTimeMs = releaseMs,
         )
-
-    /**
-     * How long after the announced start the player waits before its first re-fetch. Upstream
-     * metadata flips a few seconds late, so asking at the announced instant always misses.
-     */
-    const val SETTLE_MS = 3_000L
-
-    /** How often the player asks again while the premiere still reports itself as upcoming. */
-    const val REFRESH_INTERVAL_MS = 30_000L
-
-    /**
-     * The total number of re-fetches one premiere is worth. At [REFRESH_INTERVAL_MS] this is ten
-     * minutes past the announced start, after which the premiere is not going to appear on its own.
-     */
-    const val MAX_REFRESH_ATTEMPTS = 20
 
     private const val TRUSTED_TIMESTAMP_LEAD_MS = 60_000L
 }

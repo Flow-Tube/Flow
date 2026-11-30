@@ -62,12 +62,7 @@ class MediaLoader(
         private const val TAG = "MediaLoader"
 
         init {
-            // TrackGroup derives its type from MimeTypes.getTrackType(sampleMimeType), so without
-            // this an srv3 track group reports TRACK_TYPE_UNKNOWN and every `groups.filter { it.type
-            // == C.TRACK_TYPE_TEXT }` lookup - including EnhancedPlayerManager's track-id override -
-            // silently stops finding it. Registration is idempotent and keyed by MIME type, and
-            // the empty codec prefix is right: srv3 never appears in a Format's codec string.
-            MimeTypes.registerCustomMimeType(Srv3SubtitleParser.MIME_TYPE, "", C.TRACK_TYPE_TEXT)
+            Srv3SubtitleParser.registerTrackType()
         }
 
         private const val SUBTITLE_TRACK_ID_PREFIX = "flow-subtitle-"
@@ -96,8 +91,8 @@ class MediaLoader(
         private set
     var onSabrFallbackNeeded: (() -> Unit)? = null
 
-    /** Invoked with a subtitle track's index and display label once its fetch has finally given up. */
-    var onSubtitleLoadFailed: ((Int, String) -> Unit)? = null
+    /** Invoked with a subtitle track's index, display label and last HTTP status once its fetch has finally given up. */
+    var onSubtitleLoadFailed: ((Int, String, Int?) -> Unit)? = null
 
     /**
      * Load media with video and audio streams.
@@ -514,8 +509,9 @@ class MediaLoader(
                         captionTransport != null && captionTransport.handles(uri) -> captionTransport
                         else -> dataSourceFactory
                     }
+                val otherTransport = dataSourceFactory.takeIf { factory === captionTransport }
                 SingleSampleMediaSource
-                    .Factory(factory)
+                    .Factory(captionDataSourceFactory(caption, factory, otherTransport, label))
                     .setLoadErrorHandlingPolicy(SubtitleLoadErrorHandlingPolicy(caption.isTranslated))
                     // Stays true: a propagated subtitle error would surface as a fatal
                     // ExoPlaybackException and stop the video over a failed sidecar text track.
@@ -524,8 +520,8 @@ class MediaLoader(
                     .also { source ->
                         source.addEventListener(
                             Handler(Looper.getMainLooper()),
-                            subtitleLoadFailureReporter(index, label, subtitleUrl) { failedIndex, failedLabel ->
-                                onSubtitleLoadFailed?.invoke(failedIndex, failedLabel)
+                            subtitleLoadFailureReporter(index, label, subtitleUrl) { failedIndex, failedLabel, status ->
+                                onSubtitleLoadFailed?.invoke(failedIndex, failedLabel, status)
                             },
                         )
                     }

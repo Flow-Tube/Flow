@@ -1,20 +1,29 @@
 package io.github.aedev.flow.data.shorts
 
+import android.content.ComponentCallbacks2
+import android.content.Context
+import android.content.res.Configuration
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.dash.manifest.DashManifest
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.AppMemoryTrim
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.audio.LoudnessGain
+import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.shorts.ShortsStartupTrace
+import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InFlightRequestCoalescer
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor.VideoExtractionResult
+import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.durationMs
 import io.github.aedev.flow.player.stream.playableAudioFormats
 import io.github.aedev.flow.player.stream.playableVideoFormats
+import io.github.aedev.flow.player.stream.selectAudioVariants
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +53,8 @@ data class ShortPlaybackStreams(
     val details: ShortDetails? = null,
     /** YouTube's loudness for the reel, in dB, for volume normalization. */
     val loudnessGainDb: Float? = null,
+    /** The reel's own caption tracks; each loads only while captions show on it. */
+    val captions: List<ResolvedCaption> = emptyList(),
 )
 
 data class ShortVideoQuality(
@@ -61,6 +72,7 @@ data class ShortAudioTrack(
     val dashManifest: String?,
     val isOriginal: Boolean,
     val bitrate: Int,
+    val loudnessGainDb: Float? = null,
 )
 
 /**
@@ -75,10 +87,17 @@ class ShortsStreamResolver internal constructor(
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     @Inject
-    constructor(playerPreferences: PlayerPreferences) : this(
+    constructor(
+        @ApplicationContext context: Context,
+        playerPreferences: PlayerPreferences,
+    ) : this(
         playerPreferences = playerPreferences,
         extract = { videoId -> InnerTubeVideoStreamExtractor.extract(videoId) },
-    )
+    ) {
+        // Listening here rather than being trimmed from the application means a trim never creates a
+        // resolver for a user who has not opened Shorts.
+        context.registerComponentCallbacks(TrimOnMemoryPressure(::trimMemory))
+    }
 
     private class Expiring<T>(
         val value: T,
@@ -91,6 +110,11 @@ class ShortsStreamResolver internal constructor(
     private val extractionCoalescer = InFlightRequestCoalescer<String, VideoExtractionResult?>(scope)
     private val streamCoalescer = InFlightRequestCoalescer<String, ShortPlaybackStreams?>(scope)
 
+    fun trimMemory() {
+        synchronized(extractions) { extractions.clear() }
+        synchronized(streams) { streams.clear() }
+    }
+
     suspend fun resolve(
         videoId: String,
         targetHeight: Int,
@@ -98,14 +122,18 @@ class ShortsStreamResolver internal constructor(
     ): ShortPlaybackStreams? {
         ShortsStartupTrace.onRequested(videoId)
         val codecKey = playerPreferences.videoCodecPriority.first()
-        val key = "$videoId|$targetHeight|$preferredAudioLanguage|$codecKey"
+        val stableVolume = playerPreferences.videoStableVolume.first()
+        val limitFrameRate = playerPreferences.limitFrameRate30.first()
+        val key = "$videoId|$targetHeight|$preferredAudioLanguage|$codecKey|$stableVolume|$limitFrameRate"
         cached(streams, key)?.let {
             ShortsStartupTrace.onStreamsResolved(videoId, cached = true, strategy = "cache")
             return it
         }
         return streamCoalescer.run(key) {
             val result = extraction(videoId) ?: return@run null
-            val resolved = result.toPlaybackStreams(targetHeight, preferredAudioLanguage, codecKey) ?: return@run null
+            val resolved =
+                result.toPlaybackStreams(targetHeight, preferredAudioLanguage, codecKey, stableVolume, limitFrameRate)
+                    ?: return@run null
             synchronized(streams) { streams[key] = Expiring(resolved, expiryOf(result)) }
             ShortsStartupTrace.onStreamsResolved(videoId, cached = false, strategy = result.usedClient.clientName)
             resolved
@@ -117,6 +145,7 @@ class ShortsStreamResolver internal constructor(
         val durationMs = result.durationMs()
         return result
             .playableVideoFormats()
+            .frameRateLimited(playerPreferences.limitFrameRate30.first())
             .groupBy { "${shortsQualityClass(it)}_${VideoCodecUtils.codecKeyFromMimeType(it.mimeType)}" }
             .mapNotNull { (_, group) ->
                 val best = group.maxByOrNull { it.averageBitrate ?: it.bitrate } ?: return@mapNotNull null
@@ -141,8 +170,11 @@ class ShortsStreamResolver internal constructor(
     suspend fun availableAudioTracks(videoId: String): List<ShortAudioTrack> {
         val result = extraction(videoId) ?: return emptyList()
         val durationMs = result.durationMs()
+        val audioConfig = result.playerResponse.playerConfig?.audioConfig
+        val stableVolume = playerPreferences.videoStableVolume.first()
         return result
             .playableAudioFormats()
+            .selectAudioVariants(stableVolume)
             .groupBy { it.audioTrack?.id ?: it.audioLanguageTag ?: "default" }
             .mapNotNull { (_, group) ->
                 val best = group.maxByOrNull { it.averageBitrate ?: it.bitrate } ?: return@mapNotNull null
@@ -153,6 +185,7 @@ class ShortsStreamResolver internal constructor(
                     dashManifest = ShortsDashManifest.forAudio(best, url, durationMs),
                     isOriginal = best.isOriginal,
                     bitrate = (best.averageBitrate ?: best.bitrate).coerceAtLeast(0),
+                    loudnessGainDb = LoudnessGain.gainDb(audioConfig, best.loudnessDb, best.trackAbsoluteLoudnessLkfs),
                 )
             }.sortedWith(compareByDescending<ShortAudioTrack> { it.isOriginal }.thenBy { it.label })
     }
@@ -181,6 +214,9 @@ class ShortsStreamResolver internal constructor(
         }
     }
 
+    private fun List<PlayerResponse.StreamingData.Format>.frameRateLimited(enabled: Boolean) =
+        if (enabled) FrameRateLimit.formats(this) else this
+
     private fun <T> cached(
         cache: MutableMap<String, Expiring<T>>,
         key: String,
@@ -205,11 +241,13 @@ class ShortsStreamResolver internal constructor(
         targetHeight: Int,
         preferredAudioLanguage: String,
         codecKey: String,
+        stableVolume: Boolean,
+        limitFrameRate: Boolean,
     ): ShortPlaybackStreams? {
-        val videoFormats = playableVideoFormats()
+        val videoFormats = playableVideoFormats().frameRateLimited(limitFrameRate)
         val video = selectShortVideoFormat(videoFormats, targetHeight, codecKey) ?: return null
         val videoUrl = video.url ?: return null
-        val audio = selectShortAudioFormat(playableAudioFormats(), preferredAudioLanguage)
+        val audio = selectShortAudioFormat(playableAudioFormats(), preferredAudioLanguage, stableVolume)
         val durationMs = durationMs()
         return ShortPlaybackStreams(
             videoUrl = videoUrl,
@@ -219,7 +257,13 @@ class ShortsStreamResolver internal constructor(
             audioDashManifest = audio?.url?.let { ShortsDashManifest.forAudio(audio, it, durationMs) },
             videoAdaptiveManifest = if (targetHeight == 0) shortsAutoLadder(videoFormats, video, durationMs) else null,
             details = playerResponse.videoDetails?.toShortDetails(durationMs),
-            loudnessGainDb = LoudnessGain.gainDb(playerResponse.playerConfig?.audioConfig, audio?.loudnessDb),
+            loudnessGainDb =
+                LoudnessGain.gainDb(
+                    playerResponse.playerConfig?.audioConfig,
+                    audio?.loudnessDb,
+                    audio?.trackAbsoluteLoudnessLkfs,
+                ),
+            captions = CaptionTrackResolver.resolve(playerResponse),
         )
     }
 
@@ -245,4 +289,17 @@ class ShortsStreamResolver internal constructor(
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = size > maxEntries
             }
     }
+}
+
+internal class TrimOnMemoryPressure(
+    private val trim: () -> Unit,
+) : ComponentCallbacks2 {
+    override fun onTrimMemory(level: Int) {
+        if (AppMemoryTrim.releasesVolatileMemory(level)) trim()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() = trim()
 }

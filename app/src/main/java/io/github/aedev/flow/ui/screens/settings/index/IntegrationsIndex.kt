@@ -117,6 +117,15 @@ internal object IntegrationsIndex {
             section = R.string.ai_list_title,
             destination = page,
         )
+    val aiHidden =
+        SettingEntry(
+            key = "integrations.ai_list.hidden",
+            title = R.string.ai_hidden_title,
+            summary = R.string.ai_hidden_summary,
+            keywords = R.string.settings_keywords_ai_list,
+            section = R.string.ai_list_title,
+            destination = page,
+        )
     val aiListServer =
         SettingEntry(
             key = "integrations.ai_list.server",
@@ -211,6 +220,7 @@ internal object IntegrationsIndex {
             aiListBlock,
             aiListWarn,
             aiMusicBlock,
+            aiHidden,
             aiListServer,
             aiListSource,
             aiMusicSoulSource,

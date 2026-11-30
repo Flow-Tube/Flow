@@ -13,10 +13,12 @@ data class ChannelUiState(
     val isLoading: Boolean = false,
     val isLoadingVideos: Boolean = false,
     val error: String? = null,
+    /** YouTube says the channel does not exist, so [error] is final and retrying cannot help. */
+    val isGone: Boolean = false,
     val videosError: String? = null,
     val isSubscribed: Boolean = false,
     val isNotificationsEnabled: Boolean = false,
-    /** Null until the tab list lands: the channel decides which tab is first, not the app. */
+    /** Null until the tab list lands, then [initialChannelTab]: the channel's first tab, or Videos when preferred. */
     val selectedTab: ChannelTabKind? = null,
     val searchActive: Boolean = false,
     val searchQuery: String = "",

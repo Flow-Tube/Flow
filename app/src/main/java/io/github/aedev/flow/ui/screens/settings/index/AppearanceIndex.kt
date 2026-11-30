@@ -16,6 +16,7 @@ internal object AppearanceIndex {
             keywords = R.string.settings_keywords_app_icon,
             section = R.string.settings_section_style,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val interfaceMode =
         SettingEntry(
@@ -73,6 +74,7 @@ internal object AppearanceIndex {
             summary = R.string.content_settings_show_app_logo_subtitle,
             section = R.string.settings_section_layout,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val topBarProfile =
         SettingEntry(
@@ -156,6 +158,14 @@ internal object AppearanceIndex {
             section = R.string.settings_section_style,
             destination = page,
         )
+    val loadingAnimation =
+        SettingEntry(
+            key = "appearance.loading_animation",
+            title = R.string.settings_loading_animation_title,
+            keywords = R.string.settings_loading_animation_keywords,
+            section = R.string.settings_section_style,
+            destination = page,
+        )
     val marquee =
         SettingEntry(
             key = "appearance.marquee",
@@ -182,6 +192,7 @@ internal object AppearanceIndex {
             keywords = R.string.settings_keywords_haptics,
             section = R.string.settings_section_style,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val hapticsIgnoreSystem =
         SettingEntry(
@@ -191,6 +202,7 @@ internal object AppearanceIndex {
             keywords = R.string.settings_keywords_haptics,
             section = R.string.settings_section_style,
             destination = page,
+            availability = SettingAvailability.NotOnTv,
         )
     val highlightNewSettings =
         SettingEntry(
@@ -214,6 +226,7 @@ internal object AppearanceIndex {
             appIcon,
             interfaceMode,
             skeletonGradient,
+            loadingAnimation,
             marquee,
             classicLoadingIndicator,
             haptics,
@@ -257,8 +270,19 @@ internal object NavigationBarIndex {
     val shorts = tab("shorts", R.string.settings_shorts_nav_tab_title, R.string.settings_shorts_nav_tab_subtitle)
     val music = tab("music", R.string.settings_music_nav_tab_title, R.string.settings_music_nav_tab_subtitle)
     val search = tab("search", R.string.settings_search_nav_tab_title, R.string.settings_search_nav_tab_subtitle)
+    val hideTopSearch =
+        SettingEntry(
+            key = "navigation_bar.hide_top_search",
+            title = R.string.settings_nav_hide_top_search_title,
+            summary = R.string.settings_nav_hide_top_search_summary,
+            keywords = R.string.settings_keywords_nav_bar,
+            section = R.string.settings_section_tabs,
+            destination = page,
+            revealVia = search.key,
+        )
     val explore = tab("explore", R.string.settings_categories_nav_tab_title, R.string.settings_categories_nav_tab_subtitle)
     val downloads = tab("downloads", R.string.settings_downloads_nav_tab_title, R.string.settings_downloads_nav_tab_subtitle)
+    val localMedia = tab("local_media", R.string.settings_local_media_nav_tab_title, R.string.settings_local_media_nav_tab_subtitle)
     val hideOnScroll =
         SettingEntry(
             key = "navigation_bar.hide_on_scroll",
@@ -365,8 +389,10 @@ internal object NavigationBarIndex {
             shorts,
             music,
             search,
+            hideTopSearch,
             explore,
             downloads,
+            localMedia,
             hideOnScroll,
             showOnSearch,
             showOnOtherPages,

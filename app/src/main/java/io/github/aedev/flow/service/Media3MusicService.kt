@@ -63,6 +63,7 @@ import io.github.aedev.flow.data.scrobble.ScrobbleRules
 import io.github.aedev.flow.extensions.setOffloadEnabled
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.WatchEndpoint
+import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
 import io.github.aedev.flow.player.MusicFailureStreak
 import io.github.aedev.flow.player.MusicLoadErrorPolicy
@@ -92,6 +93,7 @@ import io.github.aedev.flow.player.isVideoListItem
 import io.github.aedev.flow.player.musicvideo.MusicMediaSourceFactory
 import io.github.aedev.flow.player.musicvideo.MusicVideoFormats
 import io.github.aedev.flow.player.musicvideo.MusicVideoSwitch
+import io.github.aedev.flow.player.reorderAround
 import io.github.aedev.flow.player.restoredMusicQueue
 import io.github.aedev.flow.player.sessionArtworkBitmapLoader
 import io.github.aedev.flow.player.stream.ClientGateTracker
@@ -266,6 +268,9 @@ class Media3MusicService : MediaLibraryService() {
     lateinit var legacySongs: LegacySongDownloads
 
     @Inject
+    lateinit var deviceTier: DeviceTier
+
+    @Inject
     lateinit var widgetPublisher: io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher
 
     @Inject
@@ -387,14 +392,24 @@ class Media3MusicService : MediaLibraryService() {
         }
     }
 
+    private var downloadGainLookupFor: String? = null
+
     private fun applyLoudnessGain() {
         if (!::player.isInitialized) return
-        val mediaId = player.currentMediaItem?.mediaId
-        val gainDb =
-            mediaId
+        val mediaId =
+            player.currentMediaItem
+                ?.mediaId
                 ?.takeIf { loudnessNormalizationEnabled && !LocalMediaIds.isLocal(it) }
-                ?.let(MusicPlayerUtils::cachedLoudnessGainDb)
+        val gainDb = mediaId?.let { MusicPlayerUtils.cachedLoudnessGainDb(it) ?: downloadUtil.knownDownloadedLoudnessGainDb(it) }
         player.volume = LoudnessGain.volume(gainDb) * (crossfader?.sessionScale ?: 1f)
+        // The crossfade calls this on every volume step, so each song is looked up once.
+        if (mediaId != null && gainDb == null && mediaId != downloadGainLookupFor) {
+            downloadGainLookupFor = mediaId
+            lifecycleScope.launch {
+                downloadUtil.downloadedLoudnessGainDb(mediaId) ?: return@launch
+                if (player.currentMediaItem?.mediaId == mediaId) applyLoudnessGain()
+            }
+        }
     }
 
     /** The player that plays the outgoing song's last seconds during a crossfade; see [MusicCrossfader]. */
@@ -458,8 +473,6 @@ class Media3MusicService : MediaLibraryService() {
         try {
             downloadUtil.clearUrlCache()
             MusicPlayerUtils.clearPlaybackCache()
-            io.github.aedev.flow.player.EnhancedMusicPlayerManager
-                .clearUrlCache()
         } catch (e: Exception) {
             Log.w(TAG, "Failed to clear caches on quality change: ${e.message}")
         }
@@ -548,8 +561,9 @@ class Media3MusicService : MediaLibraryService() {
 
         val renderersFactory = musicRenderers(equalizer)
 
-        val isLowRamDevice = (getSystemService(ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-        val loadControl = MusicLoadControl(LoadControlFactory.forMusic(wholeSong = !isLowRamDevice), NetworkState.isDataSaverOn(this))
+        // A whole song plus ten minutes already played is up to 24 MB, too much of a small heap (#2204).
+        val loadControl =
+            MusicLoadControl(LoadControlFactory.forMusic(wholeSong = !deviceTier.isSmallHeap), NetworkState.isDataSaverOn(this))
 
         player =
             ExoPlayer
@@ -625,7 +639,14 @@ class Media3MusicService : MediaLibraryService() {
                     val versionSwap =
                         videoSwitch.consumeSwap(mediaItem?.mediaId) &&
                             reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
-                    if (!versionSwap) {
+                    val recovered =
+                        ListenRecovery.continuesThroughTransition(
+                            reason = reason,
+                            nextListenId = mediaItem?.mediaId?.let(videoSwitch::listenId),
+                            currentListenId = learnMediaId,
+                            recoveringListenId = recoveringListenId,
+                        )
+                    if (!versionSwap && !recovered) {
                         finalizeListenSession()
                         startListenSession(mediaItem?.mediaId)
                         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) failureStreak.reset()
@@ -680,9 +701,13 @@ class Media3MusicService : MediaLibraryService() {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     onPlaybackActivityChanged(isPlaybackActive())
                     widgetPublisher.publish(player)
-                    if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
+                    val endsListen =
+                        playbackState == Player.STATE_ENDED ||
+                            (playbackState == Player.STATE_IDLE && ListenRecovery.endsOnIdle(failed = player.playerError != null))
+                    if (endsListen) {
                         // ENDED: the queue ran out — no transition fires for the last track.
-                        // IDLE: player.stop() from a dismiss/stop path — same deal.
+                        // IDLE: player.stop() from a dismiss/stop path — same deal. An error also
+                        // idles the player, but recovery plays the same song on as the same listen.
                         finalizeListenSession()
                     }
                     if (playbackState == Player.STATE_ENDED) {
@@ -694,6 +719,7 @@ class Media3MusicService : MediaLibraryService() {
                         }
                     }
                     if (playbackState == Player.STATE_READY) {
+                        recoveringListenId = null
                         refreshLearnDuration()
                         if (player.isPlaying) scheduleScrobbleCheck()
                         applyLoudnessGain()
@@ -803,6 +829,9 @@ class Media3MusicService : MediaLibraryService() {
     // so relistens still count once each.
 
     private var learnMediaId: String? = null
+
+    /** The song a playback error is being recovered for; its listen survives the restart. */
+    private var recoveringListenId: String? = null
     private var learnTrack: MusicTrack? = null
     private var learnGenre: String? = null
     private var learnFromVideoList = false
@@ -972,6 +1001,7 @@ class Media3MusicService : MediaLibraryService() {
             return
         }
         val mediaId = failed.mediaId
+        recoveringListenId = videoSwitch.listenId(mediaId)
 
         Log.e(TAG, "Playback error for $mediaId: ${error.errorCodeName} (code=${error.errorCode})", error)
         lastPlaybackErrorAtMap[mediaId] = System.currentTimeMillis()
@@ -1079,8 +1109,7 @@ class Media3MusicService : MediaLibraryService() {
     private fun shuffleFromCurrentItem() {
         val order = List(player.mediaItemCount) { it }
         if (order.size < 2) return
-        val target = PlaylistQueueOrder.shuffleFromCurrent(order, player.currentMediaItemIndex).items
-        PlaylistQueueOrder.movesTo(order, target)?.forEach { (from, to) -> player.moveMediaItem(from, to) }
+        player.reorderAround(PlaylistQueueOrder.shuffleFromCurrent(order, player.currentMediaItemIndex).items)
     }
 
     private fun skipPastFailedItem(failed: MusicPlaybackRecoveryPlanner.FailedItem) {
@@ -1118,12 +1147,6 @@ class Media3MusicService : MediaLibraryService() {
             MusicPlayerUtils.forceRefreshForVideo(mediaId)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to clear decryption cache for $mediaId", e)
-        }
-        try {
-            io.github.aedev.flow.player.EnhancedMusicPlayerManager
-                .invalidateResolvedStream(mediaId)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to clear resolved stream cache for $mediaId", e)
         }
     }
 
@@ -1235,8 +1258,6 @@ class Media3MusicService : MediaLibraryService() {
                 try {
                     downloadUtil.invalidateUrlCache(mediaId)
                     MusicPlayerUtils.forceRefreshForVideo(mediaId)
-                    io.github.aedev.flow.player.EnhancedMusicPlayerManager
-                        .invalidateResolvedStream(mediaId)
                     player.stop()
                     if (refreshStreamMediaItem(failed)) {
                         player.prepare()

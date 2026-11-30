@@ -44,10 +44,10 @@ import io.github.aedev.flow.ui.components.layout.LocalFlowSnackbarHostState
 import io.github.aedev.flow.ui.components.layout.navigation.FlowNavigationChrome
 import io.github.aedev.flow.ui.components.layout.navigation.FlowNavigationDefaults
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
-import io.github.aedev.flow.ui.components.layout.navigation.NavigationVisibility
 import io.github.aedev.flow.ui.components.layout.navigation.flowUsesNavigationRail
 import io.github.aedev.flow.ui.components.layout.navigation.rememberFlowNavigationScrollState
 import io.github.aedev.flow.ui.components.layout.navigation.resolveDefaultFlowTab
+import io.github.aedev.flow.ui.components.layout.navigation.topBarSearchVisible
 import io.github.aedev.flow.ui.components.layout.navigation.visibleFlowTabs
 import io.github.aedev.flow.ui.components.layout.topbar.ProvideFlowGlobalActions
 import io.github.aedev.flow.ui.components.music.common.ProvideMusicPlaybackState
@@ -119,12 +119,7 @@ fun FlowApp(
     val playerUiState by playerUiStateResult
 
     val preferences = remember { PlayerPreferences(context) }
-    val isHomeNavigationEnabled by preferences.homeNavigationEnabled.collectAsState(initial = true)
-    val isShortsNavigationEnabled by preferences.effectiveShortsNavigationEnabled.collectAsState(initial = true)
-    val isMusicNavigationEnabled by preferences.musicNavigationEnabled.collectAsState(initial = true)
-    val isSearchNavigationEnabled by preferences.searchNavigationEnabled.collectAsState(initial = false)
-    val isCategoriesNavigationEnabled by preferences.categoriesNavigationEnabled.collectAsState(initial = false)
-    val isDownloadsNavigationEnabled by preferences.downloadsNavigationEnabled.collectAsState(initial = false)
+    val navigationVisibility = preferences.rememberNavigationVisibility()
     val disableShortsPlayer by preferences.effectiveDisableShortsPlayer.collectAsState(initial = false)
     val navTabOrder by preferences.navTabOrder.collectAsState(initial = io.github.aedev.flow.data.local.DEFAULT_NAV_TAB_ORDER)
     val defaultNavTabIndex by preferences.defaultNavTabIndex.collectAsState(initial = 0)
@@ -132,19 +127,11 @@ fun FlowApp(
     val bottomNavHideOnScroll by preferences.bottomNavHideOnScroll.collectAsState(initial = true)
     val bottomNavLook by preferences.bottomNavLook.collectAsState(initial = NavBarLook())
     val searchShowsNavBar by preferences.searchShowsNavBar.collectAsState(initial = false)
+    val hideTopSearchWithTab by preferences.hideTopSearchWithTab.collectAsState(initial = false)
     val innerPagesShowNavBar by preferences.innerPagesShowNavBar.collectAsState(initial = false)
     val sleepTimerCloseAppOnExpiry by preferences.sleepTimerCloseAppOnExpiry.collectAsState(
         initial = SleepTimerManager.preferredCloseAppOnExpiry,
     )
-    val navigationVisibility =
-        NavigationVisibility(
-            home = isHomeNavigationEnabled,
-            shorts = isShortsNavigationEnabled,
-            music = isMusicNavigationEnabled,
-            search = isSearchNavigationEnabled,
-            categories = isCategoriesNavigationEnabled,
-            downloads = isDownloadsNavigationEnabled,
-        )
     val navigationTabs = remember(navTabOrder, navigationVisibility) { visibleFlowTabs(navTabOrder, navigationVisibility) }
     val defaultTab = resolveDefaultFlowTab(defaultNavTabIndex, navTabOrder, navigationVisibility)
     val defaultStartRoute = defaultTab.route
@@ -157,6 +144,7 @@ fun FlowApp(
         }
     val currentStartRoute by rememberUpdatedState(defaultStartRoute)
     val openDownloads = remember(navController) { { navController.openDownloads(currentNavigationTabs, currentStartRoute) } }
+    val openLocalMedia = remember(navController) { { navController.openLocalMedia(currentNavigationTabs, currentStartRoute) } }
 
     // Mini Player Customizations
     val miniPlayerScale by preferences.miniPlayerScale.collectAsState(initial = 0.45f)
@@ -229,7 +217,7 @@ fun FlowApp(
         navController = navController,
         currentRoute = currentRoute,
         defaultTab = defaultTab,
-        isHomeNavigationEnabled = isHomeNavigationEnabled,
+        isHomeNavigationEnabled = navigationVisibility.home,
         needsOnboarding = needsOnboarding,
     )
 
@@ -284,6 +272,7 @@ fun FlowApp(
             defaultStartRoute,
             // Read from the setting itself: a widget opening a cold start runs before the bar's state has loaded.
             downloadsTab = { preferences.downloadsNavigationEnabled.first() },
+            localMediaTab = { preferences.localMediaNavigationEnabled.first() },
             onPendingRouteConsumed,
             onBeforeNavigate = collapseExpandedPlayers,
         )
@@ -531,8 +520,10 @@ fun FlowApp(
                                                 defaultStartRoute = defaultStartRoute,
                                                 onMusicStarted = onMusicStarted,
                                                 openDownloads = openDownloads,
+                                                openLocalMedia = openLocalMedia,
                                                 searchExitTab = { exitTab(currentNavigationTabs, FlowTab.Search) },
                                                 searchIsTab = { FlowTab.Search in currentNavigationTabs },
+                                                showTopBarSearch = { topBarSearchVisible(currentNavigationTabs, hideTopSearchWithTab) },
                                             )
                                         }
                                     }

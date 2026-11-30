@@ -47,6 +47,8 @@ data class VideoPlayerUiState(
     val storyboard: List<StoryboardLevel> = emptyList(),
     /** A livestream that has ended: its date reads "Streamed …" rather than a plain date. */
     val isArchivedLivestream: Boolean = false,
+    /** False when the creator hides the video's likes, so no like or dislike count is shown. */
+    val ratingsAllowed: Boolean = true,
     val heatmap: VideoHeatmap? = null,
     val autoplayEnabled: Boolean = true,
     val streamSizes: Map<String, Long> = emptyMap(),
@@ -66,6 +68,8 @@ data class VideoPlayerUiState(
     val offlineSponsorBlockSegments: List<SponsorBlockSegment>? = null,
     val innerTubeVideoFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
     val innerTubeAudioFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
+    /** The 30 fps limit left some of this video's qualities out, which the quality menu says. */
+    val highFrameRateHidden: Boolean = false,
     val isLive: Boolean = false,
     val isLiveChatAvailable: Boolean = false,
     val liveChatMessages: List<LiveChatMessage> = emptyList(),
@@ -109,6 +113,7 @@ data class VideoPlayerUiState(
             chapters = emptyList(),
             heatmap = null,
             storyboard = emptyList(),
+            ratingsAllowed = true,
             watchHeader = null,
         )
 }

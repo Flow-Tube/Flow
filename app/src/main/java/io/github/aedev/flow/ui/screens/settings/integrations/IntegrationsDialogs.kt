@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
@@ -58,7 +59,7 @@ private val CustomButtonSpacing = 12.dp
 private const val ARGB_MASK = 0xFFFFFFFFL
 private const val LIGHT_SWATCH_LUMINANCE = 0.5f
 
-internal enum class IntegrationsDialog { USER_ID, DISCORD_RISK, SKIP_BUTTON_STYLE, AI_LIST_SOURCE, AI_REPORT_NAME }
+internal enum class IntegrationsDialog { USER_ID, DISCORD_RISK, SKIP_BUTTON_STYLE, AI_LIST_SOURCE, AI_REPORT_NAME, AI_HIDDEN }
 
 @StringRes
 private fun skipButtonStyleDetail(style: SponsorBlockSkipButtonStyle): Int =
@@ -144,6 +145,22 @@ internal fun IntegrationsDialogs(
 
         IntegrationsDialog.AI_REPORT_NAME -> {
             AiReportNameDialog(initial = aiReportName, onSave = viewModel::setAiReportName, onDismiss = onDismiss)
+        }
+
+        IntegrationsDialog.AI_HIDDEN -> {
+            val counts by viewModel.aiHidden.collectAsStateWithLifecycle()
+            val entries by viewModel.aiHiddenEntries.collectAsStateWithLifecycle()
+            val channelsOn by viewModel.aiListBlock.collectAsStateWithLifecycle()
+            val musicOn by viewModel.aiMusic.collectAsStateWithLifecycle()
+            AiHiddenDialog(
+                counts = counts,
+                channelsOn = channelsOn,
+                musicOn = musicOn,
+                entries = entries,
+                onShow = viewModel::showAiHidden,
+                onReset = viewModel::resetAiHidden,
+                onDismiss = onDismiss,
+            )
         }
 
         null -> {

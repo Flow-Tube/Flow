@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.di.IoDispatcher
 import io.github.aedev.flow.di.NetworkIoDispatcher
+import io.github.aedev.flow.player.quality.FrameRateLimit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,6 +33,7 @@ internal data class StreamPreferences(
     val audioLanguage: String,
     val codecKey: String,
     val subtitleLanguage: String,
+    val limitFrameRate30: Boolean = false,
 )
 
 /**
@@ -81,13 +84,20 @@ class PlaybackLoadResolver
                             offlineSegments = sponsorBlockRepository.parseSegments(storedSponsorBlockJson),
                             needsSponsorBlockBackfill = storedSponsorBlockJson == null,
                             downloadedVideo = localCopy.video,
+                            loudnessGainDb = localCopy.loudnessGainDb,
                         ),
                     )
                     return
                 }
 
+                // The watch page reads /next for every streamed video. Asked beside /player instead of
+                // after it, it is still the one request: the page's own reads join it or find it cached.
+                scope.launch(networkDispatcher) { repository.watchNextResponse(videoId) }
+
                 val innerTubeDeferred =
-                    scope.async(networkDispatcher) { extractInnerTube(videoId, forceSabr = request.escalateToSabr) }
+                    scope.async(networkDispatcher) {
+                        extractInnerTube(videoId, forceSabr = request.escalateToSabr, freshStreams = request.freshStreams)
+                    }
 
                 // Startup-critical disk reads, resolved in parallel with stream extraction so the
                 // playback-preparation path below never blocks on DataStore/DB.
@@ -179,15 +189,17 @@ class PlaybackLoadResolver
             if (liveFromInnerTube && innerTubeResult != null) {
                 onStep(ResolvedPlayback.Live(innerTubeResult, relatedVideos))
             } else if (innerTubeResult != null && innerTubeHasPlayableVod(innerTubeResult)) {
+                val limited = FrameRateLimit.extraction(innerTubeResult, preferences.limitFrameRate30, preferences.codecKey)
                 onStep(
                     ResolvedPlayback.VodFromInnerTube(
-                        result = innerTubeResult,
+                        result = limited,
                         relatedVideos = relatedVideos,
                         preferredQuality = preferences.quality,
                         preferredAudioLanguage = preferences.audioLanguage,
                         preferredCodecKey = preferences.codecKey,
                         preferredSubtitleLanguage = preferences.subtitleLanguage,
                         resumePositionOverrideMs = request.resumePositionOverrideMs,
+                        highFrameRateHidden = FrameRateLimit.hidesAny(innerTubeResult, limited),
                     ),
                 )
             } else {
@@ -226,15 +238,26 @@ class PlaybackLoadResolver
         private suspend fun extractInnerTube(
             videoId: String,
             forceSabr: Boolean,
+            freshStreams: Boolean,
         ): InnerTubeVideoStreamExtractor.VideoExtractionResult? =
             try {
-                if (forceSabr) {
-                    InnerTubeVideoStreamExtractor.extract(videoId, forceSabr = true)
-                } else {
-                    InnerTubeVideoStreamExtractor.takePromoted(videoId)
-                        ?: withTimeoutOrNull(INNERTUBE_TIMEOUT_MS) {
-                            InnerTubeVideoStreamExtractor.extract(videoId, forceSabr = false)
-                        }
+                when {
+                    forceSabr -> {
+                        InnerTubeVideoStreamExtractor.extract(videoId, forceSabr = true)
+                    }
+
+                    freshStreams -> {
+                        InnerTubeVideoStreamExtractor.forgetReusable(videoId)
+                        withTimeoutOrNull(INNERTUBE_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extractForPage(videoId) }
+                    }
+
+                    else -> {
+                        // Both offers are spent by this first load, so a reload after a refusal extracts fresh.
+                        val tapped = PlaybackPrefetcher.take(videoId)
+                        (InnerTubeVideoStreamExtractor.takePromoted(videoId) ?: tapped)
+                            ?.also { Log.d(TAG, "Load of $videoId took a finished extraction; no new client ladder") }
+                            ?: withTimeoutOrNull(INNERTUBE_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extractForPage(videoId) }
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -254,6 +277,7 @@ class PlaybackLoadResolver
                 audioLanguage = playerPreferences.preferredAudioLanguage.first(),
                 codecKey = playerPreferences.videoCodecPriority.first(),
                 subtitleLanguage = playerPreferences.preferredSubtitleLanguage.first(),
+                limitFrameRate30 = playerPreferences.limitFrameRate30.first(),
             )
 
         private suspend fun localCopyOf(videoId: String): DownloadedVideo? =

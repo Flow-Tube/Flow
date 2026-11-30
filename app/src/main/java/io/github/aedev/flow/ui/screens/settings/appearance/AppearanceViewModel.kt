@@ -9,6 +9,7 @@ import io.github.aedev.flow.data.local.DEFAULT_NEW_SETTINGS_HIGHLIGHT
 import io.github.aedev.flow.data.local.DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.HomeViewMode
+import io.github.aedev.flow.data.local.LoadingAnimation
 import io.github.aedev.flow.data.local.LocalDataManager
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarScroll
@@ -76,6 +77,7 @@ class AppearanceViewModel
             ) { home, shorts, music, search, categories ->
                 NavigationVisibility(home = home, shorts = shorts, music = music, search = search, categories = categories)
             }.combine(preferences.downloadsNavigationEnabled) { visibility, downloads -> visibility.copy(downloads = downloads) }
+                .combine(preferences.localMediaNavigationEnabled) { visibility, localMedia -> visibility.copy(localMedia = localMedia) }
                 .asState(NavigationVisibility())
         val hideNavOnScroll = preferences.bottomNavHideOnScroll.asState(true)
         val navLabels = preferences.bottomNavLabels.asState(NavBarLabels.ALWAYS)
@@ -85,6 +87,7 @@ class AppearanceViewModel
         val navScroll = preferences.bottomNavScroll.asState(NavBarScroll.SHRINK)
         val navMiniBeside = preferences.bottomNavMiniBeside.asState(false)
         val searchShowsNavBar = preferences.searchShowsNavBar.asState(false)
+        val hideTopSearchWithTab = preferences.hideTopSearchWithTab.asState(false)
         val innerPagesShowNavBar = preferences.innerPagesShowNavBar.asState(false)
         val navTabOrder = preferences.navTabOrder.asState(DEFAULT_NAV_TAB_ORDER)
         val defaultNavTabIndex = preferences.defaultNavTabIndex.asState(0)
@@ -105,6 +108,7 @@ class AppearanceViewModel
             }
 
         val skeletonGradient = localDataManager.skeletonGradient.asState(false)
+        val loadingAnimation = localDataManager.loadingAnimation.asState(LoadingAnimation.PULSE)
         val marqueeEnabled = localDataManager.marqueeEnabled.asState(true)
         val classicLoadingIndicator = localDataManager.classicLoadingIndicator.asState(false)
         val haptics = preferences.hapticsEnabled.asState(true)
@@ -113,6 +117,8 @@ class AppearanceViewModel
         val newSettingsDays = preferences.newSettingsHighlightDays.asState(DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS)
 
         fun setSkeletonGradient(enabled: Boolean) = write { localDataManager.setSkeletonGradient(enabled) }
+
+        fun setLoadingAnimation(animation: LoadingAnimation) = write { localDataManager.setLoadingAnimation(animation) }
 
         fun setMarqueeEnabled(enabled: Boolean) = write { localDataManager.setMarqueeEnabled(enabled) }
 
@@ -162,6 +168,8 @@ class AppearanceViewModel
 
         fun setDownloadsTab(enabled: Boolean) = write { preferences.setDownloadsNavigationEnabled(enabled) }
 
+        fun setLocalMediaTab(enabled: Boolean) = write { preferences.setLocalMediaNavigationEnabled(enabled) }
+
         fun setHideNavOnScroll(enabled: Boolean) = write { preferences.setBottomNavHideOnScroll(enabled) }
 
         fun setTopBarHideOnScroll(enabled: Boolean) = write { preferences.setTopBarHideOnScroll(enabled) }
@@ -181,6 +189,8 @@ class AppearanceViewModel
         fun setNavMiniBeside(enabled: Boolean) = write { preferences.setBottomNavMiniBeside(enabled) }
 
         fun setSearchShowsNavBar(enabled: Boolean) = write { preferences.setSearchShowsNavBar(enabled) }
+
+        fun setHideTopSearchWithTab(enabled: Boolean) = write { preferences.setHideTopSearchWithTab(enabled) }
 
         fun setInnerPagesShowNavBar(enabled: Boolean) = write { preferences.setInnerPagesShowNavBar(enabled) }
 

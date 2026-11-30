@@ -103,6 +103,8 @@ data class SubscriptionsUiState(
     val showSubscriptionLive: Boolean = true,
     val showSubscriptionUpcoming: Boolean = true,
     val excludedShortsChannelIds: Set<String> = emptySet(),
+    /** Channels whose new uploads download, or null while automatic channel downloads are off. */
+    val autoDownloadChannelIds: Set<String>? = null,
     /** Channels the last refresh could not reach at all; surfaced instead of silently showing less. */
     val failedChannelIds: Set<String> = emptySet(),
     val failedChannelReasons: Map<String, String> = emptyMap(),
