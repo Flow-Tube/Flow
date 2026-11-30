@@ -36,18 +36,24 @@ internal object WatchActionOrder {
 
     fun serialize(actions: List<WatchAction>): String = actions.distinct().joinToString(",") { it.name }
 
+    /** The buttons that exist at all: Report AI only while AI reporting is switched on. */
+    fun available(
+        actions: List<WatchAction>,
+        aiReportEnabled: Boolean,
+    ): List<WatchAction> = if (aiReportEnabled) actions else actions - WatchAction.REPORT_AI
+
     /**
      * The buttons one video can use: a file on the device can only play in the background and be
-     * shared, and the note button needs notes switched on.
+     * shared, the note button needs notes switched on, and Report AI needs reporting on.
      */
     fun forVideo(
         actions: List<WatchAction>,
         notesAvailable: Boolean,
         isDeviceFile: Boolean,
-    ): List<WatchAction> =
-        when {
-            isDeviceFile -> actions.filter { it in deviceFileActions }
-            notesAvailable -> actions
-            else -> actions - WatchAction.NOTE
-        }
+        aiReportAvailable: Boolean = false,
+    ): List<WatchAction> {
+        if (isDeviceFile) return actions.filter { it in deviceFileActions }
+        val withNotes = if (notesAvailable) actions else actions - WatchAction.NOTE
+        return available(withNotes, aiReportAvailable)
+    }
 }

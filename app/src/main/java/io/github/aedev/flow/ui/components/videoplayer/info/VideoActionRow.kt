@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Share
@@ -76,6 +77,7 @@ internal fun VideoActionRow(
     isDownloaded: Boolean = false,
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
+    onReportAiClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Keyed items keep the first visible button anchored, so a reordered row would open scrolled past its new first button.
@@ -159,6 +161,16 @@ internal fun VideoActionRow(
                         haptic = HapticFeedbackType.ContextClick,
                         onClick = onCopyLinkAtTimeClick,
                     )
+                }
+
+                WatchAction.REPORT_AI -> {
+                    onReportAiClick?.let {
+                        ActionButton(
+                            icon = Icons.Outlined.Flag,
+                            label = stringResource(R.string.player_action_report_ai),
+                            onClick = it,
+                        )
+                    }
                 }
             }
         }

@@ -10,4 +10,5 @@ internal enum class WatchAction {
     SHARE,
     COPY_LINK,
     COPY_AT_TIME,
+    REPORT_AI,
 }

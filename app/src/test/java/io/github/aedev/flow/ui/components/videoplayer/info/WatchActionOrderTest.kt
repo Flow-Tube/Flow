@@ -7,6 +7,7 @@ import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.COPY_LINK
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.DOWNLOAD
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.LIKE_DISLIKE
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.NOTE
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.REPORT_AI
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.SAVE
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.SHARE
 import org.junit.Test
@@ -15,7 +16,7 @@ class WatchActionOrderTest {
     @Test
     fun `the default is the order the row has always had`() {
         assertThat(WatchActionOrder.DEFAULT)
-            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, SHARE, COPY_LINK, COPY_AT_TIME)
+            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, SHARE, COPY_LINK, COPY_AT_TIME, REPORT_AI)
             .inOrder()
     }
 
@@ -44,7 +45,7 @@ class WatchActionOrderTest {
         val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,BACKGROUND,COPY_LINK,COPY_AT_TIME")
 
         assertThat(order)
-            .containsExactly(SHARE, LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, COPY_LINK, COPY_AT_TIME)
+            .containsExactly(SHARE, LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, COPY_LINK, COPY_AT_TIME, REPORT_AI)
             .inOrder()
     }
 
@@ -59,7 +60,7 @@ class WatchActionOrderTest {
         val saved = "SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,COPY_LINK,COPY_AT_TIME"
 
         assertThat(WatchActionOrder.resolve(saved, setOf("SAVE", "COPY_LINK", "Gone")))
-            .containsExactly(SHARE, LIKE_DISLIKE, DOWNLOAD, NOTE, BACKGROUND, COPY_AT_TIME)
+            .containsExactly(SHARE, LIKE_DISLIKE, DOWNLOAD, NOTE, BACKGROUND, COPY_AT_TIME, REPORT_AI)
             .inOrder()
     }
 
@@ -90,7 +91,39 @@ class WatchActionOrderTest {
     fun `the note button needs notes switched on`() {
         assertThat(WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = false, isDeviceFile = false))
             .doesNotContain(NOTE)
+        assertThat(
+            WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = true, isDeviceFile = false, aiReportAvailable = true),
+        ).isEqualTo(WatchActionOrder.DEFAULT)
+    }
+
+    @Test
+    fun `report AI shows only while reporting is on`() {
         assertThat(WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = true, isDeviceFile = false))
-            .isEqualTo(WatchActionOrder.DEFAULT)
+            .doesNotContain(REPORT_AI)
+        assertThat(
+            WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = true, isDeviceFile = false, aiReportAvailable = true),
+        ).contains(REPORT_AI)
+        assertThat(WatchActionOrder.available(WatchActionOrder.DEFAULT, aiReportEnabled = false)).doesNotContain(REPORT_AI)
+    }
+
+    @Test
+    fun `a device file never offers report AI`() {
+        assertThat(
+            WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = true, isDeviceFile = true, aiReportAvailable = true),
+        ).doesNotContain(REPORT_AI)
+    }
+
+    @Test
+    fun `an order saved before report AI existed gets it at the end`() {
+        val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,COPY_LINK,COPY_AT_TIME")
+
+        assertThat(order.last()).isEqualTo(REPORT_AI)
+    }
+
+    @Test
+    fun `report AI follows copy at time wherever the user moved it`() {
+        val order = WatchActionOrder.ordered("COPY_AT_TIME,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,SHARE,COPY_LINK")
+
+        assertThat(order.take(2)).containsExactly(COPY_AT_TIME, REPORT_AI).inOrder()
     }
 }
