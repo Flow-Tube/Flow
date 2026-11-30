@@ -285,12 +285,17 @@ internal fun SubscriptionCreateEditGroupDialog(
     var selectedChannelIds by remember { mutableStateOf(existingGroup?.channelIds.orEmpty().toSet()) }
     var searchQuery by remember { mutableStateOf("") }
 
+    // Ordered by the saved members rather than the live selection, so a row stays put when it is ticked.
+    val orderedChannels =
+        remember(allChannels, existingGroup) {
+            groupMembersFirst(allChannels, existingGroup?.channelIds.orEmpty().toSet())
+        }
     val filteredChannels =
-        remember(allChannels, searchQuery) {
+        remember(orderedChannels, searchQuery) {
             if (searchQuery.isBlank()) {
-                allChannels
+                orderedChannels
             } else {
-                allChannels.filter { it.name.contains(searchQuery, ignoreCase = true) }
+                orderedChannels.filter { it.name.contains(searchQuery, ignoreCase = true) }
             }
         }
 
