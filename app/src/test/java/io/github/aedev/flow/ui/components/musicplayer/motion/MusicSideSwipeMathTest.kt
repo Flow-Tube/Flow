@@ -10,7 +10,9 @@ class MusicSideSwipeMathTest {
         width: Float = 1080f,
         topBandPx: Float = 250f,
         edgePx: Float = 60f,
-    ) = musicSwipeZoneAt(x, y, width, topBandPx, leftEdgePx = edgePx, rightEdgePx = edgePx)
+        speedOn: Boolean = true,
+        volumeOn: Boolean = true,
+    ) = musicSwipeZoneAt(x, y, width, topBandPx, leftEdgePx = edgePx, rightEdgePx = edgePx, speedOn = speedOn, volumeOn = volumeOn)
 
     @Test
     fun `the player splits into thirds`() {
@@ -40,6 +42,26 @@ class MusicSideSwipeMathTest {
         assertThat(zone(x = 1021f)).isEqualTo(MusicSwipeZone.CENTER)
         assertThat(zone(x = 61f)).isEqualTo(MusicSwipeZone.SPEED)
         assertThat(zone(x = 1019f)).isEqualTo(MusicSwipeZone.VOLUME)
+    }
+
+    @Test
+    fun `each side follows its own switch`() {
+        assertThat(zone(x = 200f, speedOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+        assertThat(zone(x = 900f, speedOn = false)).isEqualTo(MusicSwipeZone.VOLUME)
+        assertThat(zone(x = 200f, volumeOn = false)).isEqualTo(MusicSwipeZone.SPEED)
+        assertThat(zone(x = 900f, volumeOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+        assertThat(zone(x = 200f, speedOn = false, volumeOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+        assertThat(zone(x = 900f, speedOn = false, volumeOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+    }
+
+    @Test
+    fun `a side that is off never takes the middle or the edges`() {
+        assertThat(zone(x = 540f, speedOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+        assertThat(zone(x = 540f, volumeOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+        assertThat(zone(x = 1019f, speedOn = false)).isEqualTo(MusicSwipeZone.VOLUME)
+        assertThat(zone(x = 1021f, speedOn = false)).isEqualTo(MusicSwipeZone.CENTER)
+        assertThat(zone(x = 61f, volumeOn = false)).isEqualTo(MusicSwipeZone.SPEED)
+        assertThat(zone(x = 200f, y = 249f, volumeOn = false)).isEqualTo(MusicSwipeZone.CENTER)
     }
 
     @Test
