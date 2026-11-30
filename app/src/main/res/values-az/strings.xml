@@ -5443,4 +5443,6 @@
     <string name="settings_local_media_nav_tab_subtitle">Naviqasiya zolağına Yerli media səhifəsini əlavə et</string>
     <string name="player_settings_hold_speed_slide">Basaraq sürüşdür</string>
     <string name="player_settings_hold_speed_slide_summary">Sürətini dəyişmək üçün basma zamanı yanlara sürüşdür</string>
+    <string name="notif_inbox_title">Gələnlər qutusu</string>
+    <string name="notif_inbox_all">Bütün abunəliklər</string>
 </resources>
