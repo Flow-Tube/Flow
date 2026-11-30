@@ -159,6 +159,7 @@ internal fun relaxedVideoPlayerViewModel(
     every { viewModel.downloadedVideoIds } returns MutableStateFlow(emptySet())
     every { viewModel.videoNote } returns MutableStateFlow(null)
     every { viewModel.videoNotesEnabled } returns MutableStateFlow(false)
+    every { viewModel.aiReportEnabled } returns MutableStateFlow(false)
     every { viewModel.videoTitleMaxLines } returns MutableStateFlow(1)
     every { viewModel.watchActions } returns MutableStateFlow(WatchActionOrder.DEFAULT)
     every { viewModel.isVideoSavedToAnyPlaylist(any()) } returns flowOf(false)

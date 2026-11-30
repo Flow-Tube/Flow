@@ -84,6 +84,7 @@ internal fun VideoInfoSection(
     isDownloaded: Boolean = false,
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
+    onReportAiClick: (() -> Unit)? = null,
     isDeviceFile: Boolean = false,
     actions: List<WatchAction> = WatchActionOrder.DEFAULT,
     modifier: Modifier = Modifier,
@@ -286,9 +287,15 @@ internal fun VideoInfoSection(
 
         // ============ ACTION ROW ============
         val notesAvailable = onNoteClick != null
+        val aiReportAvailable = onReportAiClick != null
         val rowActions =
-            remember(actions, notesAvailable, isDeviceFile) {
-                WatchActionOrder.forVideo(actions, notesAvailable = notesAvailable, isDeviceFile = isDeviceFile)
+            remember(actions, notesAvailable, isDeviceFile, aiReportAvailable) {
+                WatchActionOrder.forVideo(
+                    actions,
+                    notesAvailable = notesAvailable,
+                    isDeviceFile = isDeviceFile,
+                    aiReportAvailable = aiReportAvailable,
+                )
             }
         if (rowActions.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -309,6 +316,7 @@ internal fun VideoInfoSection(
                 isDownloaded = isDownloaded,
                 onNoteClick = onNoteClick,
                 hasNote = hasNote,
+                onReportAiClick = onReportAiClick,
                 contentPadding = PaddingValues(horizontal = InfoPadding),
             )
         }

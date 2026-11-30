@@ -94,6 +94,9 @@ class VideoPlayerViewModel
         val videoNote: StateFlow<String?> = notes.note
         val videoNotesEnabled: StateFlow<Boolean> = notes.enabled
 
+        val aiReportEnabled: StateFlow<Boolean> =
+            playerPreferences.aiListReportEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
         fun saveVideoNote(
             videoId: String,
             text: String,

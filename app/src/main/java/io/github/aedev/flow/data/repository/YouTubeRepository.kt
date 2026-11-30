@@ -834,10 +834,12 @@ internal fun mergeWatchMetadata(
             ?: parseToTimestamp(uploadDate)
             ?: video.timestamp
     val avatarUrl = response.channelAvatarUrl().orEmpty().ifBlank { video.channelThumbnailUrl }
+    val channelId = response.channelId().orEmpty().ifBlank { video.channelId }
     return video.copy(
         title = response.title().orEmpty().ifBlank { video.title },
         channelName = response.channelName().orEmpty().ifBlank { video.channelName },
-        channelId = response.channelId().orEmpty().ifBlank { video.channelId },
+        channelId = channelId,
+        channelHandle = response.channelHandle() ?: video.channelHandle.takeIf { channelId == video.channelId },
         viewCount = YouTubeCountParser.parse(response.viewCountText(), YouTube.locale.hl) ?: video.viewCount,
         likeCount = YouTubeCountParser.parse(response.likeCountText(), YouTube.locale.hl) ?: video.likeCount,
         uploadDate = uploadDate,

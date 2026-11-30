@@ -5555,13 +5555,14 @@
     <string name="ai_hidden_show">Show</string>
     <string name="ai_report_header">Report AI channels</string>
     <string name="ai_report_enabled_title">Report from the video menu</string>
-    <string name="ai_report_enabled_summary">Adds Report AI channel to each video\'s menu</string>
+    <string name="ai_report_enabled_summary">Adds Report AI channel to video menus and the video page</string>
     <string name="ai_report_name_title">Submitter name</string>
     <string name="ai_report_name_unset">Not set</string>
     <string name="ai_report_name_dialog_body">AiSList shows this name next to your reports on its public leaderboard.</string>
     <string name="ai_report_name_hint">Name</string>
     <string name="ai_report_footer">A report sends the channel, the video and your submitter name to AiSList. Their reviewers check it before the channel is added.</string>
     <string name="ai_report_action">Report AI channel</string>
+    <string name="player_action_report_ai">Report AI</string>
     <string name="ai_report_looking_up">Looking up the channel…</string>
     <string name="ai_report_confirm">Report %1$s to AiSList, with this video as evidence?</string>
     <string name="ai_report_confirm_note">Reviewers check every report before a channel is added.</string>

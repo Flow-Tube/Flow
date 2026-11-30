@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Share
@@ -78,7 +79,9 @@ internal fun WatchActionsSheet(
     val haptic = LocalHapticFeedback.current
     val moveUp = stringResource(R.string.move_up)
     val moveDown = stringResource(R.string.move_down)
-    val isDefault = actions.all { it.visible } && actions.map { it.action } == WatchActionOrder.DEFAULT
+    val isDefault =
+        actions.all { it.visible } &&
+            actions.map { it.action } == WatchActionOrder.DEFAULT.filter { default -> actions.any { it.action == default } }
 
     fun move(
         from: Int,
@@ -199,6 +202,7 @@ internal val WatchAction.label: Int
             WatchAction.SHARE -> R.string.share
             WatchAction.COPY_LINK -> R.string.player_action_copy_link
             WatchAction.COPY_AT_TIME -> R.string.player_action_copy_link_at_time
+            WatchAction.REPORT_AI -> R.string.player_action_report_ai
         }
 
 private val WatchAction.icon: ImageVector
@@ -212,4 +216,5 @@ private val WatchAction.icon: ImageVector
             WatchAction.SHARE -> Icons.Outlined.Share
             WatchAction.COPY_LINK -> Icons.Outlined.Link
             WatchAction.COPY_AT_TIME -> Icons.Outlined.Timer
+            WatchAction.REPORT_AI -> Icons.Outlined.Flag
         }

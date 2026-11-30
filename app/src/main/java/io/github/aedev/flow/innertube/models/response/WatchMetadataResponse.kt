@@ -548,6 +548,16 @@ data class WatchMetadataResponse(
             ?.browseEndpoint
             ?.browseId
 
+    /** The owner's `/@handle` path, as cards carry it. */
+    fun channelHandle(): String? =
+        secondary()
+            ?.owner
+            ?.videoOwnerRenderer
+            ?.navigationEndpoint
+            ?.browseEndpoint
+            ?.canonicalBaseUrl
+            ?.takeIf { it.startsWith("/@") }
+
     fun channelAvatarUrl(): String? =
         secondary()
             ?.owner

@@ -113,8 +113,14 @@ class PlaybackSettingsViewModel
         val relatedCardStyle = preferences.playerRelatedCardStyle.asState(PlayerRelatedCardStyle.FULL_WIDTH)
         val titleLines = preferences.videoTitleMaxLines.asState(1)
         internal val watchActions =
-            combine(preferences.watchActionOrder, preferences.hiddenWatchActions) { order, hidden ->
-                WatchActionOrder.ordered(order).map { WatchActionState(it, it.name !in hidden) }
+            combine(
+                preferences.watchActionOrder,
+                preferences.hiddenWatchActions,
+                preferences.aiListReportEnabled,
+            ) { order, hidden, aiReport ->
+                WatchActionOrder
+                    .available(WatchActionOrder.ordered(order), aiReportEnabled = aiReport)
+                    .map { WatchActionState(it, it.name !in hidden) }
             }.asState(WatchActionOrder.DEFAULT.map { WatchActionState(it, true) })
         val comments = preferences.commentsEnabled.asState(true)
         val liveChat = preferences.liveChatEnabled.asState(true)
