@@ -814,7 +814,8 @@ class BackupRepository(
      *   Video ID,Playlist Video Creation Timestamp
      *   wxmYUyLS47w,2026-02-25T19:35:57+00:00
      *
-     * The playlist name is derived from the file's display name: strip "-videos.csv" suffix.
+     * The playlist name is the file's display name without Takeout's "-videos" or " videos" ending and
+     * its "(1)" counter.
      * [forceWatchLater] targets the app's Watch Later list regardless of that name, which Takeout
      * localises to the account language.
      */
@@ -863,7 +864,7 @@ class BackupRepository(
                     return@withContext Result.failure(Exception("no_videos"))
                 }
 
-                val isWatchLater = forceWatchLater || playlistName.equals("watch later", ignoreCase = true)
+                val isWatchLater = forceWatchLater || isTakeoutWatchLater(displayName, playlistName)
                 val playlistId =
                     if (isWatchLater) {
                         PlaylistRepository.WATCH_LATER_ID

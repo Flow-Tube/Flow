@@ -341,7 +341,7 @@ internal class YouTubeTakeoutImporter(
         videoIds: List<String>,
         knownMusic: Set<String>,
     ): Boolean {
-        val isWatchLater = name.equals("watch later", ignoreCase = true)
+        val isWatchLater = isTakeoutWatchLater(file, name)
         val isMusic = !isWatchLater && isTakeoutMusicPlaylist(videoIds, knownMusic)
         val playlistId =
             when {

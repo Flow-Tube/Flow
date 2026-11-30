@@ -337,9 +337,20 @@ private fun String.takeoutLeafStem(): String {
 }
 
 // Takeout names playlist files "<title>-videos.csv" or "<title> videos.csv", and adds "(1)", "(2)"... when two names clash.
-private val takeoutVideosSuffix = Regex("""[\s_-]+videos(\s*\(\d+\))?$""", RegexOption.IGNORE_CASE)
+private val takeoutVideosSuffix = Regex("""[\s-]+videos(\s*\(\d+\))?$""", RegexOption.IGNORE_CASE)
 
 internal fun String.withoutEnglishVideosSuffix(): String = replace(takeoutVideosSuffix, "")
+
+/**
+ * Whether [file] holds the account's Watch later list. A numbered file is a playlist whose name
+ * clashed with an earlier one, such as the user's own "Watch Later", so it never is.
+ */
+internal fun isTakeoutWatchLater(
+    file: String,
+    name: String,
+): Boolean =
+    name.equals("watch later", ignoreCase = true) &&
+        takeoutVideosSuffix.find(file.takeoutLeafStem())?.groups?.get(1) == null
 
 private fun String.fallbackTakeoutPlaylistName(fallbackPlaylistName: String): String {
     val fallback =
