@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import android.view.KeyEvent
 import android.view.SurfaceHolder
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
@@ -514,6 +515,7 @@ class EnhancedPlayerManager private constructor() {
                         if (queue.loopEnabled != target.queueLoop) toggleQueueLoop(target.queueLoop)
                     },
                     onShuffle = ::toggleQueueShuffle,
+                    onMediaKey = ::handOffMediaKeyToMusic,
                 )
             val builder =
                 MediaSession
@@ -534,6 +536,30 @@ class EnhancedPlayerManager private constructor() {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to create video MediaSession", e)
         }
+    }
+
+    /** A media key Android gave the video session while music is the one in use goes to music instead. */
+    private fun handOffMediaKeyToMusic(key: KeyEvent): Boolean {
+        val action = mediaKeyAction(key.keyCode) ?: return false
+        val loaded = (player?.mediaItemCount ?: 0) > 0
+        val video = SessionLoad(hasMedia = loaded, wantsToPlay = loaded && player?.playWhenReady == true)
+        val music =
+            SessionLoad(
+                hasMedia = EnhancedMusicPlayerManager.currentTrack.value != null,
+                wantsToPlay = EnhancedMusicPlayerManager.playerState.value.playWhenReady,
+            )
+        if (!keyBelongsToOther(receiver = video, other = music)) return false
+        if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) {
+            autoNextLog("media key ${KeyEvent.keyCodeToString(key.keyCode)} handed to music")
+            when (action) {
+                MediaKeyAction.PLAY -> EnhancedMusicPlayerManager.play()
+                MediaKeyAction.PAUSE -> EnhancedMusicPlayerManager.pause()
+                MediaKeyAction.PLAY_PAUSE -> EnhancedMusicPlayerManager.togglePlayPause()
+                MediaKeyAction.NEXT -> EnhancedMusicPlayerManager.playNext()
+                MediaKeyAction.PREVIOUS -> EnhancedMusicPlayerManager.playPrevious()
+            }
+        }
+        return true
     }
 
     private fun releaseVideoMediaSession() {
