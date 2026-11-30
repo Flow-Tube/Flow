@@ -27,3 +27,13 @@ object LinkedCatchUp {
         withTimeoutOrNull(WAIT_MS) { runCatching { catching?.await() } }
     }
 }
+
+/**
+ * Whether the app start syncs a profile still catching up: not right after a sync that never finished, since running
+ * out of memory in it may be what stopped the app, and syncing again at every start crashed it in a loop (#2497). The
+ * worker and Sync now still run it.
+ */
+internal fun syncAtStart(
+    catchingUp: Boolean,
+    lastUnfinished: Boolean,
+): Boolean = catchingUp && !lastUnfinished

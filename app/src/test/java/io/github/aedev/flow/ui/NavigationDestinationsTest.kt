@@ -66,6 +66,14 @@ class NavigationDestinationsTest {
     }
 
     @Test
+    fun theLocalMediaPageOpensAsTheTabOnlyWhenTheBarHasIt() {
+        assertEquals(FlowTab.LocalMedia, flowTabForRoute("localMedia", downloadsTab = false, localMediaTab = true))
+        assertNull(flowTabForRoute("localMedia", downloadsTab = true, localMediaTab = false))
+        assertEquals(FlowTab.LocalMedia, flowTabForDestination("localMediaTab", shortsSourceArg = null))
+        assertNull(flowTabForDestination("localMedia", shortsSourceArg = null))
+    }
+
+    @Test
     fun searchIsTheOnlyTabWithoutTheBar() {
         FlowTab.entries.forEach { tab -> assertEquals(tab != FlowTab.Search, tab.showsNavigationBar()) }
         assertFalse((null as FlowTab?).showsNavigationBar())

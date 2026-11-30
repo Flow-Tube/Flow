@@ -37,6 +37,7 @@ class AiListMatcher internal constructor(
     private val index: ChannelHandleIndex?,
     private val musicEnabled: Boolean = false,
     private val music: AiListSets = AiListSets.EMPTY,
+    private val sink: AiHideSink = AiHideSink.NONE,
 ) {
     val isActive: Boolean =
         (blockEnabled || warnEnabled) &&
@@ -47,7 +48,19 @@ class AiListMatcher internal constructor(
 
     fun verdict(video: Video): AiVerdict = verdict(video.channelId, video.channelHandle)
 
-    fun blocks(video: Video): Boolean = verdict(video) == AiVerdict.BLOCK
+    /** [verdict] for a surface that leaves the video out, so the hide is counted. */
+    fun blocks(video: Video): Boolean = blocksChannel(video.channelId, video.channelName, video.channelHandle)
+
+    /** [blocks] for an item known by its channel alone, such as a Short named after the feed was built. */
+    fun blocksChannel(
+        channelId: String,
+        channelName: String,
+        handle: String? = null,
+    ): Boolean {
+        val blocked = verdict(channelId, handle) == AiVerdict.BLOCK
+        if (blocked && channelId.isNotBlank()) sink.recordChannel(channelId, channelName)
+        return blocked
+    }
 
     fun verdict(
         channelId: String,
@@ -73,21 +86,34 @@ class AiListMatcher internal constructor(
      */
     fun verdict(track: MusicTrack): AiVerdict {
         if (!isMusicActive) return AiVerdict.NONE
-        return verdictOfIds(track.artists.mapNotNull { it.id } + track.channelId)
+        return verdictOfIds(track.creditedIds()) {}
     }
 
-    fun hides(track: MusicTrack): Boolean = verdict(track) == AiVerdict.BLOCK
+    /** [verdict] for a surface that leaves the track out, so the credited artist that hid it is counted. */
+    fun hides(track: MusicTrack): Boolean {
+        if (!isMusicActive) return false
+        return verdictOfIds(track.creditedIds()) { id ->
+            sink.recordArtist(id, track.artists.firstOrNull { it.id == id }?.name ?: track.artist)
+        } == AiVerdict.BLOCK
+    }
 
     /** An album or playlist card, by its structured author. */
-    fun hides(album: MusicPlaylist): Boolean = hidesMusic(listOfNotNull(album.authorId))
+    fun hides(album: MusicPlaylist): Boolean =
+        hidesMusic(listOfNotNull(album.authorId)) { album.authorName?.takeIf(String::isNotBlank) ?: album.author }
 
-    fun hides(artist: ArtistDetails): Boolean = hidesMusic(listOf(artist.channelId))
+    fun hides(artist: ArtistDetails): Boolean = hidesMusic(listOf(artist.channelId)) { artist.name }
 
-    /** Any music item by the IDs it credits, such as a search result's artists. */
-    fun hidesMusic(ids: List<String>): Boolean = musicVerdict(ids) == AiVerdict.BLOCK
+    /** Any music item by the IDs it credits, such as a search result's artists; [nameOf] names the one that hid it. */
+    fun hidesMusic(
+        ids: List<String>,
+        nameOf: (String) -> String? = { null },
+    ): Boolean {
+        if (!isMusicActive) return false
+        return verdictOfIds(ids) { id -> sink.recordArtist(id, nameOf(id).orEmpty()) } == AiVerdict.BLOCK
+    }
 
     /** [verdict] for a music item known only by the IDs it credits, such as an album or playlist row. */
-    fun musicVerdict(ids: List<String>): AiVerdict = if (isMusicActive) verdictOfIds(ids) else AiVerdict.NONE
+    fun musicVerdict(ids: List<String>): AiVerdict = if (isMusicActive) verdictOfIds(ids) {} else AiVerdict.NONE
 
     /** An artist page: which list it is on, for the banner. */
     fun artistVerdict(channelId: String): AiVerdict = musicVerdict(listOf(channelId))
@@ -95,14 +121,27 @@ class AiListMatcher internal constructor(
     /** True when the music artist list, rather than AiSList, is why [artistVerdict] flags this artist. */
     fun isOnMusicList(channelId: String): Boolean = musicEnabled && channelId !in exemptChannelIds && channelId in music.ids
 
-    private fun verdictOfIds(ids: List<String>): AiVerdict {
+    private fun MusicTrack.creditedIds(): List<String> = artists.mapNotNull { it.id } + channelId
+
+    /** [onBlock] gets the first credited ID that blocks, which is the artist a hide is counted against. */
+    private inline fun verdictOfIds(
+        ids: List<String>,
+        onBlock: (String) -> Unit,
+    ): AiVerdict {
         var result = AiVerdict.NONE
         for (raw in ids) {
             val id = raw.takeIf { it.isChannelId() } ?: continue
             if (id in exemptChannelIds) continue
-            if (musicEnabled && id in music.ids) return AiVerdict.BLOCK
-            val listed = if (isActive) verdict(id, null) else AiVerdict.NONE
-            if (listed == AiVerdict.BLOCK) return AiVerdict.BLOCK
+            val listed =
+                when {
+                    musicEnabled && id in music.ids -> AiVerdict.BLOCK
+                    isActive -> verdict(id, null)
+                    else -> AiVerdict.NONE
+                }
+            if (listed == AiVerdict.BLOCK) {
+                onBlock(id)
+                return AiVerdict.BLOCK
+            }
             if (listed == AiVerdict.WARN) result = AiVerdict.WARN
         }
         return result

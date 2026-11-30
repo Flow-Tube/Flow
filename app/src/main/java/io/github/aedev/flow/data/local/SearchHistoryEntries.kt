@@ -32,8 +32,18 @@ internal fun SearchFilter.sanitized(): SearchFilter =
         watchState = watchState.orDefault(WatchState.ANY),
     )
 
-/** The stored filters this device can still run: a Shorts search falls back to everything once Shorts are hidden. */
+/** The stored filters this device can still run: a Shorts search falls back to everything once the Shorts chip is gone. */
 fun SearchFilter.availableWith(shortsEnabled: Boolean): SearchFilter =
     if (!shortsEnabled && contentType == ContentType.SHORTS) copy(contentType = ContentType.ALL) else this
+
+/**
+ * Whether a search of [type] may return Shorts. With Shorts hidden ([master] off) and the chip kept
+ * ([keepChip] on), only the Shorts type shows them, so All and the other types stay without Shorts.
+ */
+fun searchShowsShorts(
+    master: Boolean,
+    keepChip: Boolean,
+    type: ContentType,
+): Boolean = master || (keepChip && type == ContentType.SHORTS)
 
 private fun <T : Any> T?.orDefault(default: T): T = this ?: default

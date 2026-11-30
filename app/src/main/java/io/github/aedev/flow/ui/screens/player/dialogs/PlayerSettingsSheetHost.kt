@@ -83,6 +83,7 @@ internal fun PlayerSettingsSheetHost(
     SettingsMenuDialog(
         playerState = playerState,
         autoplayEnabled = uiState.autoplayEnabled,
+        highFrameRateHidden = uiState.highFrameRateHidden,
         subtitlesEnabled = playerState.selectedSubtitleUrl != null,
         initialPage = screenState.settingsPage,
         onDismiss = onDismiss,

@@ -51,7 +51,7 @@ class SearchScreenState(
     private val allHistoryState: State<List<SearchHistoryItem>>,
     private val suggestionsEnabledState: State<Boolean>,
     private val gridModeState: State<Boolean>,
-    private val shortsEnabledState: State<Boolean>,
+    private val shortsChipState: State<Boolean>,
     private val feedColumnsState: State<HomeFeedColumns>,
     private val deepFlowState: State<DeepFlowState>,
     private val setDeepFlow: suspend (Boolean) -> Unit,
@@ -68,7 +68,7 @@ class SearchScreenState(
         private set
 
     val isGridMode: Boolean get() = gridModeState.value
-    val shortsContentEnabled: Boolean get() = shortsEnabledState.value
+    val shortsChipEnabled: Boolean get() = shortsChipState.value
     val feedColumns: HomeFeedColumns get() = feedColumnsState.value
     val deepFlow: DeepFlowState get() = deepFlowState.value
 
@@ -150,7 +150,7 @@ fun rememberSearchState(
     val allHistory = viewModel.searchHistoryItems.collectAsStateWithLifecycle(emptyList())
     val suggestionsEnabled = viewModel.suggestionsEnabled.collectAsStateWithLifecycle(true)
     val gridMode = viewModel.gridMode.collectAsStateWithLifecycle(false)
-    val shortsEnabled = viewModel.shortsContentEnabled.collectAsStateWithLifecycle(true)
+    val shortsChip = viewModel.shortsChipEnabled.collectAsStateWithLifecycle(true)
     val feedColumns = viewModel.feedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
     val deepFlow = viewModel.deepFlow.collectAsStateWithLifecycle(DeepFlowState())
     val active by rememberUpdatedState(suggestionsActive)
@@ -171,7 +171,7 @@ fun rememberSearchState(
                 allHistoryState = allHistory,
                 suggestionsEnabledState = suggestionsEnabled,
                 gridModeState = gridMode,
-                shortsEnabledState = shortsEnabled,
+                shortsChipState = shortsChip,
                 feedColumnsState = feedColumns,
                 deepFlowState = deepFlow,
                 setDeepFlow = { DeepFlowManager.setEnabled(context, it) },
@@ -221,3 +221,19 @@ private fun logSuggestTiming(
     val waited = SystemClock.elapsedRealtime() - startedAt + SUGGESTION_DEBOUNCE_MS
     Log.d("FlowRequests", "suggest len=${typed.trim().length} $outcome ${waited}ms after keystroke")
 }
+
+internal enum class SearchTabReselect { EDIT_QUERY, SHOW_KEYBOARD, SCROLL_TO_TOP }
+
+/**
+ * What tapping the Search tab does on its own page (#2478). On results it opens the field with the
+ * query, however far the results are scrolled; while typing it brings a closed keyboard back.
+ */
+internal fun searchTabReselect(
+    showResults: Boolean,
+    isTyping: Boolean,
+): SearchTabReselect =
+    when {
+        showResults -> SearchTabReselect.EDIT_QUERY
+        isTyping -> SearchTabReselect.SHOW_KEYBOARD
+        else -> SearchTabReselect.SCROLL_TO_TOP
+    }

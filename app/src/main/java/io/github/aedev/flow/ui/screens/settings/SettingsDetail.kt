@@ -18,6 +18,7 @@ import io.github.aedev.flow.ui.screens.settings.content.ContentSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.content.LibrarySettingsScreen
 import io.github.aedev.flow.ui.screens.settings.content.MusicHomeSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.diagnostics.DiagnosticsScreen
+import io.github.aedev.flow.ui.screens.settings.downloads.ChannelAutoDownloadScreen
 import io.github.aedev.flow.ui.screens.settings.downloads.DownloadSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.history.HistorySettingsScreen
 import io.github.aedev.flow.ui.screens.settings.integrations.IntegrationsScreen
@@ -182,6 +183,10 @@ internal fun SettingsDetail(
 
         SettingsDestination.LOCAL_MEDIA -> {
             LocalMediaSettingsScreen(onBack = onBack, highlight = target.highlight)
+        }
+
+        SettingsDestination.CHANNEL_AUTO_DOWNLOAD -> {
+            ChannelAutoDownloadScreen(onBack = onBack, highlight = target.highlight)
         }
 
         SettingsDestination.NOTIFICATIONS -> {

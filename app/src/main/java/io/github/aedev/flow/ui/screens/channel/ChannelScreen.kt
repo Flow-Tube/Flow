@@ -139,6 +139,8 @@ fun ChannelScreen(
     val aiVerdict by viewModel.aiVerdict.collectAsStateWithLifecycle()
     val notesEnabled by viewModel.notesEnabled.collectAsStateWithLifecycle()
     val showShortsTab by viewModel.showShortsTab.collectAsStateWithLifecycle()
+    val watchState by viewModel.watchState.collectAsStateWithLifecycle()
+    val downloadsNewUploads by viewModel.downloadsNewUploads.collectAsStateWithLifecycle()
 
     // Shelves and posts have their own layout; only the item grids can switch.
     val showLayoutToggle =
@@ -249,6 +251,8 @@ fun ChannelScreen(
                             tabStates = tabStates,
                             showShortsTab = showShorts && showShortsTab,
                             onFilterSelected = viewModel::selectTabFilter,
+                            watchState = watchState,
+                            onWatchStateChange = viewModel::setWatchState,
                             subscribedChannelIds = subscribedChannelIds,
                             notifyingChannelIds = notifyingChannelIds,
                             onChannelNotificationChange = viewModel::setChannelNotifications,
@@ -266,6 +270,8 @@ fun ChannelScreen(
                             onSubscribeClick = { viewModel.toggleSubscription() },
                             onUnsubscribeClick = { viewModel.unsubscribe() },
                             onNotificationChange = { viewModel.setNotificationState(it) },
+                            downloadsNewUploads = downloadsNewUploads,
+                            onDownloadNewUploadsChange = viewModel::setDownloadsNewUploads,
                             onManageGroups = organize.onManageGroups,
                             onTabSelected = { viewModel.selectTab(it) },
                             onSearchToggle = { viewModel.setSearchActive(!uiState.searchActive) },

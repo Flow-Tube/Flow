@@ -9,6 +9,7 @@ import dagger.Lazy
 import io.github.aedev.flow.data.music.MusicCache
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.di.ApplicationScope
+import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.player.factory.PlayerBuffers
 import io.github.aedev.flow.utils.FlowCrashHandler
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +58,7 @@ class HeapSampler
                     "watch" to youTubeRepository.get().watchCacheEntries(),
                     "bufferMb" to (PlayerBuffers.heldBytes() / BYTES_PER_MB).toInt(),
                     "musicLists" to music.trendingCount + music.genreCount + music.searchCount + music.relatedCount,
+                    "innertube" to YouTube.responsesInFlight,
                 )
         }
 

@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonElement
  */
 internal class ChannelBrowseCache(
     capacity: Int = CAPACITY,
+    private val gate: InnerTubeBodyGate = InnerTubeBodyGate(),
     now: () -> Long = System::currentTimeMillis,
 ) {
     data class Key(
@@ -30,15 +31,20 @@ internal class ChannelBrowseCache(
 
     private val responses = ExpiringLruCache<Key, String>(capacity, now)
 
-    suspend fun read(
+    /** The tree for [key], from a fresh kept body or else from [request]; [text] reads its body under a [gate] permit. */
+    suspend fun <R> read(
         key: Key,
-        fetch: suspend () -> String,
+        request: suspend () -> R,
+        text: suspend (R) -> String,
     ): JsonElement {
-        responses.fresh(key)?.let { return Json.parseToJsonElement(it) }
-        val body = fetch()
-        val json = Json.parseToJsonElement(body)
-        json.responseMaxAgeSeconds()?.let { seconds -> responses.put(key, body, seconds * MS_PER_SECOND) }
-        return json
+        responses.fresh(key)?.let { return gate.withPermit { Json.parseToJsonElement(it) } }
+        val response = request()
+        return gate.withPermit {
+            val body = text(response)
+            val json = Json.parseToJsonElement(body)
+            json.responseMaxAgeSeconds()?.let { seconds -> responses.put(key, body, seconds * MS_PER_SECOND) }
+            json
+        }
     }
 
     fun clear() = responses.clear()

@@ -363,6 +363,16 @@ internal object PlaybackIndex {
             section = R.string.settings_section_watch_page,
             destination = page,
         )
+    val watchActions =
+        SettingEntry(
+            key = "playback.watch_actions",
+            title = R.string.settings_watch_actions_title,
+            summary = R.string.settings_watch_actions_summary,
+            keywords = R.string.settings_keywords_watch_actions,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val comments =
         SettingEntry(
             key = "playback.comments",
@@ -519,6 +529,7 @@ internal object PlaybackIndex {
                 relatedCollections,
                 relatedCardStyle,
                 titleLines,
+                watchActions,
                 comments,
                 commentsPreview,
                 commentGifs,

@@ -6,8 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
@@ -34,6 +35,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -54,10 +56,11 @@ private val ActionContentPadding = PaddingValues(horizontal = 14.dp, vertical = 
  * Each one is a real Material 3 button rather than a tinted `Surface`, so it carries the shape
  * morph on press and the checked shape on a state it owns. The like/dislike pair is one connected
  * group: the two belong to a single choice, and the group draws the seam the hand-rolled divider
- * used to stand in for.
+ * used to stand in for. [actions] is the list this video shows, already in the user's order.
  */
 @Composable
 internal fun VideoActionRow(
+    actions: List<WatchAction>,
     likeState: String,
     likeCount: Long? = null,
     dislikeCount: Long?,
@@ -73,111 +76,92 @@ internal fun VideoActionRow(
     isDownloaded: Boolean = false,
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
-    isDeviceFile: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    // Keyed items keep the first visible button anchored, so a reordered row would open scrolled past its new first button.
+    val listState = remember(actions) { LazyListState() }
     LazyRow(
+        state = listState,
         horizontalArrangement = Arrangement.spacedBy(ActionSpacing),
         contentPadding = contentPadding,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        if (isDeviceFile) {
-            deviceFileActions(onBackgroundPlayClick, onShareClick)
-            return@LazyRow
-        }
-        item {
-            SegmentedLikeDislikeButton(
-                likeState = likeState,
-                likeCount = likeCount,
-                dislikeCount = dislikeCount,
-                onLikeClick = onLikeClick,
-                onDislikeClick = onDislikeClick,
-            )
-        }
+        items(actions, key = { it.name }) { action ->
+            when (action) {
+                WatchAction.LIKE_DISLIKE -> {
+                    SegmentedLikeDislikeButton(
+                        likeState = likeState,
+                        likeCount = likeCount,
+                        dislikeCount = dislikeCount,
+                        onLikeClick = onLikeClick,
+                        onDislikeClick = onDislikeClick,
+                    )
+                }
 
-        item {
-            ActionToggle(
-                icon = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                label = if (isSaved) stringResource(R.string.saved) else stringResource(R.string.save),
-                checked = isSaved,
-                onCheckedChange = onSaveClick,
-            )
-        }
+                WatchAction.SAVE -> {
+                    ActionToggle(
+                        icon = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        label = if (isSaved) stringResource(R.string.saved) else stringResource(R.string.save),
+                        checked = isSaved,
+                        onCheckedChange = onSaveClick,
+                    )
+                }
 
-        item {
-            ActionToggle(
-                icon = if (isDownloaded) Icons.Outlined.CheckCircle else Icons.Outlined.Download,
-                label = if (isDownloaded) stringResource(R.string.downloaded) else stringResource(R.string.download),
-                checked = isDownloaded,
-                onCheckedChange = onDownloadClick,
-            )
-        }
+                WatchAction.DOWNLOAD -> {
+                    ActionToggle(
+                        icon = if (isDownloaded) Icons.Outlined.CheckCircle else Icons.Outlined.Download,
+                        label = if (isDownloaded) stringResource(R.string.downloaded) else stringResource(R.string.download),
+                        checked = isDownloaded,
+                        onCheckedChange = onDownloadClick,
+                    )
+                }
 
-        if (onNoteClick != null) {
-            item {
-                ActionToggle(
-                    icon = if (hasNote) Icons.Filled.StickyNote2 else Icons.Outlined.StickyNote2,
-                    label = stringResource(if (hasNote) R.string.note_title else R.string.note_add),
-                    checked = hasNote,
-                    onCheckedChange = onNoteClick,
-                )
+                WatchAction.NOTE -> {
+                    onNoteClick?.let {
+                        ActionToggle(
+                            icon = if (hasNote) Icons.Filled.StickyNote2 else Icons.Outlined.StickyNote2,
+                            label = stringResource(if (hasNote) R.string.note_title else R.string.note_add),
+                            checked = hasNote,
+                            onCheckedChange = it,
+                        )
+                    }
+                }
+
+                WatchAction.BACKGROUND -> {
+                    ActionButton(
+                        icon = Icons.Outlined.Headphones,
+                        label = stringResource(R.string.player_action_background),
+                        onClick = onBackgroundPlayClick,
+                    )
+                }
+
+                WatchAction.SHARE -> {
+                    ActionButton(
+                        icon = Icons.Outlined.Share,
+                        label = stringResource(R.string.share),
+                        onClick = onShareClick,
+                    )
+                }
+
+                WatchAction.COPY_LINK -> {
+                    ActionButton(
+                        icon = Icons.Outlined.Link,
+                        label = stringResource(R.string.player_action_copy_link),
+                        haptic = HapticFeedbackType.ContextClick,
+                        onClick = onCopyLinkClick,
+                    )
+                }
+
+                WatchAction.COPY_AT_TIME -> {
+                    ActionButton(
+                        icon = Icons.Outlined.Timer,
+                        label = stringResource(R.string.player_action_copy_link_at_time),
+                        haptic = HapticFeedbackType.ContextClick,
+                        onClick = onCopyLinkAtTimeClick,
+                    )
+                }
             }
         }
-
-        item {
-            ActionButton(
-                icon = Icons.Outlined.Headphones,
-                label = stringResource(R.string.player_action_background),
-                onClick = onBackgroundPlayClick,
-            )
-        }
-
-        item {
-            ActionButton(
-                icon = Icons.Outlined.Share,
-                label = stringResource(R.string.share),
-                onClick = onShareClick,
-            )
-        }
-
-        item {
-            ActionButton(
-                icon = Icons.Outlined.Link,
-                label = stringResource(R.string.player_action_copy_link),
-                haptic = HapticFeedbackType.ContextClick,
-                onClick = onCopyLinkClick,
-            )
-        }
-
-        item {
-            ActionButton(
-                icon = Icons.Outlined.Timer,
-                label = stringResource(R.string.player_action_copy_link_at_time),
-                haptic = HapticFeedbackType.ContextClick,
-                onClick = onCopyLinkAtTimeClick,
-            )
-        }
-    }
-}
-
-/** A file on the device has no likes, link or download; it can play in the background and be shared. */
-private fun LazyListScope.deviceFileActions(
-    onBackgroundPlayClick: () -> Unit,
-    onShareClick: () -> Unit,
-) {
-    item {
-        ActionButton(
-            icon = Icons.Outlined.Headphones,
-            label = stringResource(R.string.player_action_background),
-            onClick = onBackgroundPlayClick,
-        )
-    }
-    item {
-        ActionButton(
-            icon = Icons.Outlined.Share,
-            label = stringResource(R.string.share),
-            onClick = onShareClick,
-        )
     }
 }
 

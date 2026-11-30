@@ -141,6 +141,7 @@ import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.avatarImageIdentityKey
 import io.github.aedev.flow.utils.relativedate.RelativeUploadDateParser
 import io.ktor.client.call.body
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -168,6 +169,7 @@ import kotlin.random.Random
  */
 object YouTube {
     private val innerTube = InnerTube()
+    private val bodyGate = InnerTubeBodyGate()
     private const val CHANNEL_VIDEOS_PARAMS = "EgZ2aWRlb3PyBgQKAjoA"
     private const val CHANNEL_LIVE_PARAMS = "EgdzdHJlYW1z8gYECgJ6AA%3D%3D"
     private const val CHANNEL_POSTS_PARAMS = "EgVwb3N0c_IGBAoCSgA="
@@ -219,6 +221,16 @@ object YouTube {
             innerTube.useLoginForBrowse = value
         }
 
+    /** How many page-sized bodies may be read and parsed at once; [InnerTubeBodyGate.PERMITS] until set. */
+    fun limitResponsesInFlight(permits: Int) = bodyGate.limit(permits)
+
+    /** Page-sized bodies being read or parsed right now. */
+    val responsesInFlight: Int get() = bodyGate.inFlight
+
+    private suspend inline fun <reified T> HttpResponse.parsedBody(): T = parsedBody(bodyGate)
+
+    private suspend fun HttpResponse.parsedJson(): JsonElement = parsedJson(bodyGate)
+
     suspend fun searchSuggestions(query: String): Result<SearchSuggestions> =
         runCatching {
             val response = innerTube.getSearchSuggestions(currentMusicClient(), query).body<GetSearchSuggestionsResponse>()
@@ -249,7 +261,7 @@ object YouTube {
 
     suspend fun searchSummary(query: String): Result<SearchSummaryPage> =
         runCatching {
-            SearchSummaryPage.fromSearchResponse(innerTube.search(currentMusicClient(), query).body<SearchResponse>())
+            SearchSummaryPage.fromSearchResponse(innerTube.search(currentMusicClient(), query).parsedBody<SearchResponse>())
         }
 
     suspend fun search(
@@ -257,7 +269,7 @@ object YouTube {
         filter: SearchFilter,
     ): Result<SearchResult> =
         runCatching {
-            val response = innerTube.search(currentMusicClient(), query, filter.value).body<SearchResponse>()
+            val response = innerTube.search(currentMusicClient(), query, filter.value).parsedBody<SearchResponse>()
             // The results shelf is not always the last section: a "did you mean" or message can follow it.
             val shelf =
                 response.contents
@@ -291,7 +303,7 @@ object YouTube {
                     params = ReelParams.SEARCH_SHORTS_FILTER,
                     anonymous = true,
                     includeVisitorData = true,
-                ).body<JsonObject>()
+                ).parsedBody<JsonObject>()
                 .toReelLockups()
         }.onFailure { Log.w("SearchShorts", "query='$query' failed: ${it.message}") }
 
@@ -325,7 +337,7 @@ object YouTube {
                     continuation = continuation,
                     anonymous = true,
                     includeVisitorData = true,
-                ).body<JsonObject>()
+                ).parsedBody<JsonObject>()
                 .toSearchResultsPage()
         }
 
@@ -356,7 +368,7 @@ object YouTube {
 
     suspend fun searchContinuation(continuation: String): Result<SearchResult> =
         runCatching {
-            val response = innerTube.search(currentMusicClient(), continuation = continuation).body<SearchResponse>()
+            val response = innerTube.search(currentMusicClient(), continuation = continuation).parsedBody<SearchResponse>()
             SearchResult(
                 items =
                     response.continuationContents
@@ -567,7 +579,7 @@ object YouTube {
             keep = keep,
         )
 
-    private val channelBrowses = ChannelBrowseCache()
+    private val channelBrowses = ChannelBrowseCache(gate = bodyGate)
 
     fun trimMemory() = channelBrowses.clear()
 
@@ -582,8 +594,8 @@ object YouTube {
         continuation: String?,
         keep: Boolean = continuation == null,
     ): JsonElement {
-        val fetch = suspend { innerTube.channelBrowse(client, browseId, params, continuation).bodyAsText() }
-        if (!keep) return Json.parseToJsonElement(fetch())
+        val request = suspend { innerTube.channelBrowse(client, browseId, params, continuation) }
+        if (!keep) return request().parsedJson()
         val key =
             ChannelBrowseCache.Key(
                 browseId = browseId.takeIf { continuation == null },
@@ -592,7 +604,7 @@ object YouTube {
                 locale = locale,
                 visitorData = visitorData,
             )
-        return channelBrowses.read(key, fetch)
+        return channelBrowses.read(key, request) { it.bodyAsText() }
     }
 
     /**
@@ -641,13 +653,16 @@ object YouTube {
         runCatching {
             suspend fun search(searchLocale: YouTubeLocale): ChannelVideoSearchResult {
                 val httpResponse = innerTube.channelSearch(currentWebClient(), channelId, query, searchLocale = searchLocale)
-                val rawBody = httpResponse.bodyAsText()
-                val lenientJson =
-                    Json {
-                        ignoreUnknownKeys = true
-                        explicitNulls = false
+                val response =
+                    bodyGate.withPermit {
+                        val lenientJson =
+                            Json {
+                                ignoreUnknownKeys = true
+                                explicitNulls = false
+                            }
+                        val rawBody = httpResponse.bodyAsText()
+                        lenientJson.decodeFromString<io.github.aedev.flow.innertube.models.response.ChannelSearchResponse>(rawBody)
                     }
-                val response = lenientJson.decodeFromString<io.github.aedev.flow.innertube.models.response.ChannelSearchResponse>(rawBody)
                 return parseChannelSearchResponse(response, channelId, channelName, channelThumbnailUrl)
             }
             val searchLocale = locale
@@ -800,7 +815,7 @@ object YouTube {
                     ?.takeIf { it.browseId == POST_DETAIL_BROWSE_ID }
                     ?.params
                     ?: error("No post behind $postId")
-            val page = Json.parseToJsonElement(innerTube.postCommentsBrowse(currentWebClient(), params = params).bodyAsText())
+            val page = innerTube.postCommentsBrowse(currentWebClient(), params = params).parsedJson()
             val post =
                 page.toCommunityPostsPage(fallbackAuthorName = "", fallbackAuthorAvatarUrl = "").posts.firstOrNull()
                     ?: error("No post in the page of $postId")
@@ -832,14 +847,13 @@ object YouTube {
                     params = params.takeIf { continuation == null },
                     continuation = continuation,
                 )
-            Json.parseToJsonElement(response.bodyAsText()).toVideoPlaylistPage()
+            response.parsedJson().toVideoPlaylistPage()
         }
 
     /** A mix's queue, which is the only list of it: the playlist browse refuses mixes. */
     suspend fun mixPlaylistPage(playlistId: String): Result<VideoPlaylistPage> =
         runCatching {
-            val response = innerTube.nextMix(mixSeedVideoId(playlistId), playlistId)
-            Json.parseToJsonElement(response.bodyAsText()).toMixPlaylistPage()
+            innerTube.nextMix(mixSeedVideoId(playlistId), playlistId).parsedJson().toMixPlaylistPage()
         }
 
     private suspend fun communityPostsPage(
@@ -874,7 +888,7 @@ object YouTube {
                 params = params,
                 continuation = continuation,
             )
-        return Json.parseToJsonElement(response.bodyAsText()).toCommunityCommentsPage()
+        return response.parsedJson().toCommunityCommentsPage()
     }
 
     private suspend fun channelVideosPage(
@@ -894,14 +908,16 @@ object YouTube {
                     params = params,
                     continuation = continuation,
                 )
-            val rawBody = httpResponse.bodyAsText()
-            val lenientJson =
-                Json {
-                    ignoreUnknownKeys = true
-                    explicitNulls = false
+            val (response, sorts) =
+                bodyGate.withPermit {
+                    val rawBody = httpResponse.bodyAsText()
+                    val lenientJson =
+                        Json {
+                            ignoreUnknownKeys = true
+                            explicitNulls = false
+                        }
+                    lenientJson.decodeFromString<ChannelVideosResponse>(rawBody) to Json.parseToJsonElement(rawBody).channelSortOptions()
                 }
-            val response = lenientJson.decodeFromString<ChannelVideosResponse>(rawBody)
-            val sorts = Json.parseToJsonElement(rawBody).channelSortOptions()
             parseChannelVideosResponse(response, channelId, channelName, channelThumbnailUrl, isLive)
                 .copy(sorts = sorts)
         }
@@ -1105,7 +1121,7 @@ object YouTube {
         withSongs: Boolean = true,
     ): Result<AlbumPage> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), browseId).body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), browseId).parsedBody<BrowseResponse>()
             if (browseId.contains("FEmusic_library_privately_owned_release_detail")) {
                 val playlistId =
                     response.header
@@ -1274,7 +1290,7 @@ object YouTube {
         album: AlbumItem? = null,
     ): Result<List<SongItem>> =
         runCatching {
-            var response = innerTube.browse(currentMusicClient(), "VL$playlistId").body<BrowseResponse>()
+            var response = innerTube.browse(currentMusicClient(), "VL$playlistId").parsedBody<BrowseResponse>()
 
             val twoColumnRenderer = response.contents?.twoColumnBrowseResultsRenderer
             val secondaryContents = twoColumnRenderer?.secondaryContents
@@ -1308,7 +1324,7 @@ object YouTube {
                         .browse(
                             client = currentMusicClient(),
                             continuation = continuation,
-                        ).body<BrowseResponse>()
+                        ).parsedBody<BrowseResponse>()
                 songs +=
                     response.onResponseReceivedActions
                         ?.firstOrNull()
@@ -1329,12 +1345,12 @@ object YouTube {
 
     suspend fun artist(browseId: String): Result<ArtistPage> =
         runCatching {
-            ArtistPage.fromBrowseResponse(browseId, innerTube.browse(currentMusicClient(), browseId).body<BrowseResponse>())
+            ArtistPage.fromBrowseResponse(browseId, innerTube.browse(currentMusicClient(), browseId).parsedBody<BrowseResponse>())
         }
 
     suspend fun artistItems(endpoint: BrowseEndpoint): Result<ArtistItemsPage> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), endpoint.browseId, endpoint.params).body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), endpoint.browseId, endpoint.params).parsedBody<BrowseResponse>()
             val sectionContent =
                 response.contents
                     ?.singleColumnBrowseResultsRenderer
@@ -1437,7 +1453,7 @@ object YouTube {
 
     suspend fun artistItemsContinuation(continuation: String): Result<ArtistItemsContinuationPage> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), continuation = continuation).body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), continuation = continuation).parsedBody<BrowseResponse>()
 
             when {
                 response.continuationContents?.gridContinuation != null -> {
@@ -1497,7 +1513,7 @@ object YouTube {
         runCatching {
             innerTube
                 .browse(client = currentMusicClient(), browseId = "MPSP$playlistId", setLogin = true)
-                .body<BrowseResponse>()
+                .parsedBody<BrowseResponse>()
                 .contents
                 ?.twoColumnBrowseResultsRenderer
                 ?.tabs
@@ -1518,7 +1534,7 @@ object YouTube {
                         client = currentMusicClient(),
                         browseId = "VL$playlistId",
                         setLogin = true,
-                    ).body<BrowseResponse>()
+                    ).parsedBody<BrowseResponse>()
             val base =
                 response.contents
                     ?.twoColumnBrowseResultsRenderer
@@ -1630,7 +1646,7 @@ object YouTube {
                         continuation = continuation,
                         browseId = "",
                         setLogin = true,
-                    ).body<BrowseResponse>()
+                    ).parsedBody<BrowseResponse>()
 
             val mainContents =
                 response.continuationContents
@@ -1688,7 +1704,7 @@ object YouTube {
                 return@runCatching homeContinuation(continuation).getOrThrow()
             }
 
-            val response = innerTube.browse(currentMusicClient(), browseId = browseId, params = params).body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), browseId = browseId, params = params).parsedBody<BrowseResponse>()
             val continuation =
                 response.contents
                     ?.singleColumnBrowseResultsRenderer
@@ -1725,7 +1741,7 @@ object YouTube {
     private suspend fun homeContinuation(continuation: String): Result<HomePage> =
         runCatching {
             val response =
-                innerTube.browse(currentMusicClient(), continuation = continuation).body<BrowseResponse>()
+                innerTube.browse(currentMusicClient(), continuation = continuation).parsedBody<BrowseResponse>()
             val continuation =
                 response.continuationContents
                     ?.sectionListContinuation
@@ -1746,7 +1762,7 @@ object YouTube {
 
     suspend fun explore(): Result<ExplorePage> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_explore").body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_explore").parsedBody<BrowseResponse>()
             ExplorePage(
                 newReleaseAlbums =
                     response.contents
@@ -1799,7 +1815,7 @@ object YouTube {
 
     suspend fun newReleaseAlbums(): Result<List<AlbumItem>> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_new_releases_albums").body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_new_releases_albums").parsedBody<BrowseResponse>()
             response.contents
                 ?.singleColumnBrowseResultsRenderer
                 ?.tabs
@@ -1818,7 +1834,7 @@ object YouTube {
 
     suspend fun moodAndGenres(): Result<List<MoodAndGenres>> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_moods_and_genres").body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_moods_and_genres").parsedBody<BrowseResponse>()
             response.contents
                 ?.singleColumnBrowseResultsRenderer
                 ?.tabs
@@ -1835,7 +1851,7 @@ object YouTube {
         params: String?,
     ): Result<BrowseResult> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), browseId = browseId, params = params).body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), browseId = browseId, params = params).parsedBody<BrowseResponse>()
             BrowseResult(
                 title =
                     response.header
@@ -1905,7 +1921,7 @@ object YouTube {
                     client = currentMusicClient(),
                     browseId = browseId,
                     setLogin = true,
-                ).body<BrowseResponse>()
+                ).parsedBody<BrowseResponse>()
 
         val tabs = response.contents?.singleColumnBrowseResultsRenderer?.tabs
 
@@ -1953,7 +1969,7 @@ object YouTube {
                         client = currentMusicClient(),
                         continuation = continuation,
                         setLogin = true,
-                    ).body<BrowseResponse>()
+                    ).parsedBody<BrowseResponse>()
 
             val contents = response.continuationContents
 
@@ -1992,7 +2008,7 @@ object YouTube {
                         client = currentMusicClient(),
                         continuation = continuation,
                         setLogin = true,
-                    ).body<BrowseResponse>()
+                    ).parsedBody<BrowseResponse>()
 
             val items =
                 response.continuationContents
@@ -2032,7 +2048,7 @@ object YouTube {
                         params = "ggMGCgQIgAQ%3D",
                         continuation = continuation,
                         formData = country?.let { BrowseBody.FormData(selectedValues = listOf(it)) },
-                    ).body<BrowseResponse>()
+                    ).parsedBody<BrowseResponse>()
             ChartsPage.fromBrowseResponse(response, country)
         }
 
@@ -2044,7 +2060,7 @@ object YouTube {
                         client = currentMusicClient(),
                         browseId = "FEmusic_history",
                         setLogin = true,
-                    ).body<BrowseResponse>()
+                    ).parsedBody<BrowseResponse>()
 
             HistoryPage(
                 sections =
@@ -2199,7 +2215,7 @@ object YouTube {
         apiUrl: String? = null,
     ): Result<PlayerResponse> =
         runCatching {
-            innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken, localeOverride, apiUrl).body<PlayerResponse>()
+            innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken, localeOverride, apiUrl).parsedBody<PlayerResponse>()
         }
 
     suspend fun playerWeb(
@@ -2215,7 +2231,7 @@ object YouTube {
         runCatching {
             innerTube
                 .playerWeb(videoId, signatureTimestamp, poToken, visitorData, locale, cpn, reloadToken, webClients.live(client))
-                .body<PlayerResponse>()
+                .parsedBody<PlayerResponse>()
         }
 
     /**
@@ -2250,7 +2266,7 @@ object YouTube {
                     playlistId = null,
                     signatureTimestamp = null,
                     apiUrl = YouTubeClient.API_URL_YOUTUBE,
-                ).body<PlayerResponse>()
+                ).parsedBody<PlayerResponse>()
         }
 
     suspend fun paidPromotion(videoId: String): Result<PaidPromotionLabel?> =
@@ -2267,19 +2283,19 @@ object YouTube {
         playlistId: String? = null,
     ): Result<JsonElement> =
         runCatching {
-            Json.parseToJsonElement(innerTube.nextWatch(videoId = videoId, playlistId = playlistId).bodyAsText())
+            innerTube.nextWatch(videoId = videoId, playlistId = playlistId).parsedJson()
         }
 
     /** The playlist panel's next videos after a [WatchPlaylistWindow], from its continuation [token]. */
     suspend fun watchPlaylistContinuation(token: String): Result<Pair<List<Video>, String?>?> =
         runCatching {
-            Json.parseToJsonElement(innerTube.nextWatch(continuation = token).bodyAsText()).toWatchPlaylistContinuation()
+            innerTube.nextWatch(continuation = token).parsedJson().toWatchPlaylistContinuation()
         }
 
     /** The next page of a watch page's related lane, from the same host and client as the first. */
     suspend fun relatedContinuationJson(continuation: String): Result<JsonElement> =
         runCatching {
-            Json.parseToJsonElement(innerTube.nextWatch(continuation = continuation).bodyAsText())
+            innerTube.nextWatch(continuation = continuation).parsedJson()
         }
 
     /** The live counts [videoId]'s watch page asks for, or the next round of them through [continuation]. */
@@ -2309,8 +2325,9 @@ object YouTube {
         ownVideoId: String?,
     ): Result<VideoCommentsPage> =
         runCatching {
-            Json
-                .parseToJsonElement(innerTube.nextWatch(continuation = continuation).bodyAsText())
+            innerTube
+                .nextWatch(continuation = continuation)
+                .parsedJson()
                 .toVideoCommentsPage(ownVideoId)
         }
 
@@ -2320,8 +2337,9 @@ object YouTube {
         ownVideoId: String?,
     ): Result<List<Comment>> =
         runCatching {
-            Json
-                .parseToJsonElement(innerTube.timedComments(continuation).bodyAsText())
+            innerTube
+                .timedComments(continuation)
+                .parsedJson()
                 .toTimedComments(ownVideoId)
         }
 
@@ -2330,8 +2348,9 @@ object YouTube {
         ownVideoId: String?,
     ): Result<VideoCommentsPage> =
         runCatching {
-            Json
-                .parseToJsonElement(innerTube.nextWatch(continuation = continuation).bodyAsText())
+            innerTube
+                .nextWatch(continuation = continuation)
+                .parsedJson()
                 .toCommentRepliesPage(ownVideoId)
         }
 
@@ -2390,7 +2409,7 @@ object YouTube {
                         endpoint.index,
                         endpoint.params,
                         continuation,
-                    ).body<NextResponse>()
+                    ).parsedBody<NextResponse>()
             // YouTube inserts/reorders watch-next tabs (a Comments tab appeared at
             // index 2 in 2026), so lyrics/related must be found by browseId prefix,
             // never by position.
@@ -2489,18 +2508,18 @@ object YouTube {
         runCatching {
             innerTube
                 .next(currentMusicClient(), videoId, null, null, null, null)
-                .body<NextResponse>()
+                .parsedBody<NextResponse>()
                 .lyricsBrowseEndpoint()
         }
 
     suspend fun timedLyrics(endpoint: BrowseEndpoint): Result<List<TimedLyricLine>> =
         runCatching {
-            timedLyricLines(innerTube.browse(ANDROID_MUSIC, endpoint.browseId, endpoint.params).body<JsonObject>())
+            timedLyricLines(innerTube.browse(ANDROID_MUSIC, endpoint.browseId, endpoint.params).parsedBody<JsonObject>())
         }
 
     suspend fun lyrics(endpoint: BrowseEndpoint): Result<String?> =
         runCatching {
-            val response = innerTube.browse(currentMusicClient(), endpoint.browseId, endpoint.params).body<BrowseResponse>()
+            val response = innerTube.browse(currentMusicClient(), endpoint.browseId, endpoint.params).parsedBody<BrowseResponse>()
             response.contents
                 ?.sectionListRenderer
                 ?.contents
@@ -2514,7 +2533,7 @@ object YouTube {
 
     suspend fun related(endpoint: BrowseEndpoint): Result<RelatedPage> =
         runCatching {
-            RelatedPage.fromBrowseResponse(innerTube.browse(currentMusicClient(), endpoint.browseId).body<BrowseResponse>())
+            RelatedPage.fromBrowseResponse(innerTube.browse(currentMusicClient(), endpoint.browseId).parsedBody<BrowseResponse>())
         }
 
     suspend fun queue(
@@ -2527,7 +2546,7 @@ object YouTube {
             }
             innerTube
                 .getQueue(currentMusicClient(), videoIds, playlistId)
-                .body<GetQueueResponse>()
+                .parsedBody<GetQueueResponse>()
                 .queueDatas
                 .mapNotNull {
                     it.content.playlistPanelVideoRenderer?.let { renderer ->
@@ -2663,7 +2682,7 @@ object YouTube {
     private suspend fun reelSequence(
         client: YouTubeClient,
         sequenceParams: String,
-    ): ReelSequencePage = innerTube.reel(client = client, sequenceParams = sequenceParams).body<JsonObject>().toReelSequencePage()
+    ): ReelSequencePage = innerTube.reel(client = client, sequenceParams = sequenceParams).parsedBody<JsonObject>().toReelSequencePage()
 
     /** The reels that follow [videoId]. The response never contains the seed itself. */
     suspend fun shortsFromVideo(videoId: String): Result<ReelSequencePage> = shorts(ReelParams.seedSequenceParams(videoId))
@@ -2671,7 +2690,7 @@ object YouTube {
     /** Title, channel, counts, sound, comment panel and description for one reel: everything the sequence leaves out. */
     suspend fun reelItem(videoId: String): Result<ReelItem?> =
         runCatching {
-            innerTube.reelItemWatch(client = currentWebClient(), videoId = videoId).body<JsonObject>().toReelItem(videoId)
+            innerTube.reelItemWatch(client = currentWebClient(), videoId = videoId).parsedBody<JsonObject>().toReelItem(videoId)
         }
 
     /** A page of a reel's comments: its panel serves them through `/browse`, which `/next` answers with nothing. */
@@ -2680,8 +2699,9 @@ object YouTube {
         ownVideoId: String?,
     ): Result<VideoCommentsPage> =
         runCatching {
-            Json
-                .parseToJsonElement(innerTube.webBrowseContinuation(currentWebClient(), continuation).bodyAsText())
+            innerTube
+                .webBrowseContinuation(currentWebClient(), continuation)
+                .parsedJson()
                 .toVideoCommentsPage(ownVideoId)
         }
 
@@ -2690,8 +2710,9 @@ object YouTube {
         ownVideoId: String?,
     ): Result<VideoCommentsPage> =
         runCatching {
-            Json
-                .parseToJsonElement(innerTube.webBrowseContinuation(currentWebClient(), continuation).bodyAsText())
+            innerTube
+                .webBrowseContinuation(currentWebClient(), continuation)
+                .parsedJson()
                 .toCommentRepliesPage(ownVideoId)
         }
 }

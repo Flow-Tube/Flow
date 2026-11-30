@@ -41,3 +41,12 @@ internal fun earlierDownloadsLabel(search: EarlierDownloadsSearch): String =
             }
         }
     }
+
+/** "Off", or how many channels download their new uploads. */
+@Composable
+internal fun channelAutoDownloadValue(count: Int?): String =
+    if (count == null) {
+        stringResource(R.string.off)
+    } else {
+        pluralStringResource(R.plurals.channel_auto_download_channel_count, count, count)
+    }

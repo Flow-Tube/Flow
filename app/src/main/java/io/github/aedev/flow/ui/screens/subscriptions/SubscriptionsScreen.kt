@@ -211,6 +211,8 @@ fun SubscriptionsScreen(
                         onChannelClick = onChannelClick,
                         onNotificationChange = viewModel::updateNotificationState,
                         onShortsExcludeChange = viewModel::setShortsChannelExcluded,
+                        autoDownloadChannelIds = uiState.autoDownloadChannelIds,
+                        onAutoDownloadChange = viewModel::setChannelAutoDownload,
                         showsMusic = manageShowsMusic,
                         onShowsMusicChange = { manageShowsMusic = it },
                         pinnedIds = uiState.pinnedChannelIds,

@@ -4,14 +4,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +35,6 @@ import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 
 private val PreviewSize = 88.dp
-private val ButtonSpacing = 8.dp
 private const val NEW_PROFILE_COLOR = "blue"
 
 /**
@@ -85,7 +79,8 @@ internal fun ProfileEditScreen(
             onBack?.invoke()
         }
     }
-    ProfilesMessageEffect(message, snackbarHostState, viewModel::consumeMessage)
+    // The Profiles page this one returns to says a delete happened, not this page as it leaves.
+    ProfilesMessageEffect(message.takeUnless { it == ProfilesMessage.Deleted }, snackbarHostState, viewModel::consumeMessage)
 
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -208,26 +203,18 @@ internal fun ProfileEditScreen(
             }
         }
         item("profile_edit.actions") {
-            if (isNew) {
-                Column(verticalArrangement = Arrangement.spacedBy(ButtonSpacing)) {
-                    Button(
-                        onClick = { viewModel.create(draft, andSwitch = true) { onBack?.invoke() } },
-                        enabled = canSave,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.profiles_create_and_switch)) }
-                    FilledTonalButton(
-                        onClick = { viewModel.create(draft, andSwitch = false) { onBack?.invoke() } },
-                        enabled = canSave,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.profiles_create)) }
-                }
-            } else {
-                Button(
-                    onClick = { existing?.let { viewModel.save(it, draft) { onBack?.invoke() } } },
-                    enabled = canSave,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.profiles_save)) }
-            }
+            ProfileEditActions(
+                deletion = profileDeletion(profileId, viewModel.runningId, state?.defaultId),
+                name = existing?.displayName(context).orEmpty(),
+                canSave = canSave,
+                busy = busy,
+                onCreate = { andSwitch -> viewModel.create(draft, andSwitch) { onBack?.invoke() } },
+                onSave = { existing?.let { viewModel.save(it, draft) { onBack?.invoke() } } },
+                onDelete = {
+                    existing?.let { viewModel.delete(it.id) }
+                    onBack?.invoke()
+                },
+            )
         }
     }
 }

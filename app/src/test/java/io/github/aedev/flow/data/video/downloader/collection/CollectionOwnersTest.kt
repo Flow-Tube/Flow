@@ -50,6 +50,18 @@ class CollectionOwnersTest {
     }
 
     @Test
+    fun `a profile's own playlist hides a shared collection of the same playlist id`() {
+        val shared = collection("PLmix", DownloadCollectionKind.MUSIC_PLAYLIST)
+        val studysMix = collection("7f3c:PLmix", DownloadCollectionKind.MUSIC_PLAYLIST)
+        val gamingsMix = collection("9a1b:PLmix", DownloadCollectionKind.MUSIC_PLAYLIST)
+        val all = listOf(shared, studysMix, gamingsMix)
+
+        assertThat(CollectionOwners.shown(all, study) { it }).containsExactly(studysMix)
+        assertThat(CollectionOwners.shown(all, gaming) { it }).containsExactly(gamingsMix)
+        assertThat(CollectionOwners.shown(all, default) { it }).containsExactly(shared)
+    }
+
+    @Test
     fun `a deleted profile's collections are exactly those under its prefix`() {
         val prefix = CollectionOwners.prefixOf(study.id)
 

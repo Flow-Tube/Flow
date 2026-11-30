@@ -58,7 +58,10 @@ internal class MusicPlayerTrackActions(
                     ),
                 )
                 musicBrain.onExplicitLike(currentTrack)
-                if (playerPreferences.autoDownloadLikedMusic.first()) downloadManager.downloadTrack(currentTrack)
+                // A paused, failed or cancelled download was the listener's own call, so a like never restarts it.
+                if (playerPreferences.autoDownloadLikedMusic.first() && !downloadManager.hasDownload(currentTrack.videoId)) {
+                    downloadManager.downloadTrack(currentTrack)
+                }
             } else {
                 playlistRepository.removeFromFavorites(currentTrack.videoId)
                 likedVideosRepository.removeLikeState(currentTrack.videoId)

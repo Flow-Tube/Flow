@@ -226,7 +226,7 @@ class ProfileRegistry internal constructor(
 
     companion object {
         const val FILE_NAME = "profiles_registry.json"
-        const val MAX_PROFILES = 5
+        const val MAX_PROFILES = 20
         private const val TAG = "ProfileRegistry"
 
         /**

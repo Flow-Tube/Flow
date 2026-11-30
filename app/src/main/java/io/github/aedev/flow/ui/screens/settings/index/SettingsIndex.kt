@@ -31,6 +31,7 @@ internal object SettingsIndex {
             BackupIndex.all +
             DownloadsIndex.all +
             LocalMediaIndex.all +
+            ChannelAutoDownloadIndex.all +
             NotificationsIndex.all +
             NetworkIndex.all +
             HistoryIndex.all +

@@ -26,6 +26,16 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val seekIndicator =
+        SettingEntry(
+            key = "playback.seek_indicator",
+            title = R.string.player_settings_seek_indicator,
+            summary = R.string.player_settings_seek_indicator_summary,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val brightnessGesture =
         SettingEntry(
             key = "playback.brightness_gesture",
@@ -68,6 +78,26 @@ internal object PlaybackGesturesIndex {
         SettingEntry(
             key = "playback.speed_swipe",
             title = R.string.player_settings_speed_swipe,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val holdSpeedSlide =
+        SettingEntry(
+            key = "playback.hold_speed_slide",
+            title = R.string.player_settings_hold_speed_slide,
+            summary = R.string.player_settings_hold_speed_slide_summary,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val twoFingerSpeedSwipe =
+        SettingEntry(
+            key = "playback.two_finger_speed_swipe",
+            title = R.string.player_settings_two_finger_speed_swipe,
+            summary = R.string.player_settings_two_finger_speed_swipe_summary,
             keywords = R.string.settings_keywords_gestures,
             section = R.string.player_appearance_gestures_header,
             destination = page,
@@ -124,11 +154,14 @@ internal object PlaybackGesturesIndex {
         listOf(
             doubleTapSeek,
             seekZoneWidth,
+            seekIndicator,
             brightnessGesture,
             rememberBrightness,
             volumeGesture,
             volumeBoost,
             speedSwipe,
+            holdSpeedSlide,
+            twoFingerSpeedSwipe,
             speedSwipeStep,
             seekGesture,
             moreVideosGesture,

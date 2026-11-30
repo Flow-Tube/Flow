@@ -135,6 +135,17 @@ class FlowTabTest {
     }
 
     @Test
+    fun theLocalMediaTabJoinsAnOldSavedOrderAtTheEndOnlyWhenTurnedOn() {
+        val savedBeforeTheTab = listOf(7, 6, 5, 4, 3, 2, 1, 0)
+
+        assertFalse(FlowTab.LocalMedia in visibleFlowTabs(savedBeforeTheTab, NavigationVisibility()))
+        assertEquals(
+            FlowTab.LocalMedia,
+            visibleFlowTabs(savedBeforeTheTab, NavigationVisibility(localMedia = true)).last(),
+        )
+    }
+
+    @Test
     fun topBarSearchHidesOnlyWhenAskedAndSearchIsATab() {
         val withSearch = listOf(FlowTab.Home, FlowTab.Subscriptions, FlowTab.Search)
         val withoutSearch = listOf(FlowTab.Home, FlowTab.Subscriptions)

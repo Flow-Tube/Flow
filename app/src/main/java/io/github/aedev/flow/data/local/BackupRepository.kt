@@ -22,6 +22,7 @@ import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.local.entity.SubscriptionGroupEntity
 import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.profile.RollbackPart
 import io.github.aedev.flow.data.profile.SlicePart
 import io.github.aedev.flow.data.profile.seedFor
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -1415,6 +1416,47 @@ class BackupRepository(
                     writeMasterZip(out, backupData, brainBytes, musicBrain, recap, favouriteArtists)
                 } ?: return@withContext Result.failure(Exception("Could not open output stream"))
 
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    /** Only [parts] of the running profile, in the master backup format, for a sync merge that fails to restore. */
+    suspend fun exportMergeRollback(
+        uri: Uri,
+        parts: Set<RollbackPart>,
+        musicBrain: ByteArray?,
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                // Every field is named: a default empty list would restore as "no search history".
+                val backupData =
+                    BackupData(
+                        viewHistory = null,
+                        searchHistory = null,
+                        musicSearchHistory = null,
+                        subscriptions =
+                            if (RollbackPart.SUBSCRIBED_CHANNELS in
+                                parts
+                            ) {
+                                subscriptionRepo.getAllSubscriptions().first()
+                            } else {
+                                null
+                            },
+                        playlists = null,
+                        playlistVideos = null,
+                        videos = null,
+                        subscriptionGroups = null,
+                        notes = null,
+                        likedVideos = if (RollbackPart.LIKES in parts) likedVideosRepo.getAllLikedVideos().first() else null,
+                        contentPreferences = null,
+                        settings = if (RollbackPart.SETTINGS in parts) getMergedSettingsBackup() else null,
+                    )
+                val brainBytes = if (RollbackPart.VIDEO_BRAIN in parts) exportBrainBytes() else null
+                context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                    writeMasterZip(out, backupData, brainBytes, musicBrain, recap = null, favouriteArtists = null)
+                } ?: return@withContext Result.failure(Exception("Could not open output stream"))
                 Result.success(Unit)
             } catch (e: Exception) {
                 Result.failure(e)

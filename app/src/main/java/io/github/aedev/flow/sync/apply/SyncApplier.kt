@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.dao.SyncPeerDao
 import io.github.aedev.flow.data.local.entity.SyncLogEntity
 import io.github.aedev.flow.data.local.entity.SyncPeerEntity
 import io.github.aedev.flow.data.profile.ProfileSlices
+import io.github.aedev.flow.data.profile.RollbackPart
 import io.github.aedev.flow.di.ProfileDb
 import io.github.aedev.flow.sync.identity.DeviceIdentity
 import io.github.aedev.flow.sync.merge.LikesMerger
@@ -47,7 +48,7 @@ data class PeerInfo(
  * [applyPayload] — merges each collection with its local state (CRDT), applies Room collections in
  * a single `withTransaction`, applies DataStore/brain collections (individually atomic), and records
  * the `sync_log` idempotency ledger + known peer. A payload reaching beyond the Room transaction
- * takes a pre-merge backup first and restores it on any failure.
+ * first backs up the stores it reaches there, and restores them on any failure.
  */
 @Singleton
 class SyncApplier
@@ -68,41 +69,48 @@ class SyncApplier
         /** The language this device's topic keys are stemmed for, announced with the brain's capability. */
         suspend fun neuroKeyLanguage(): String = brains.keyLanguage()
 
+        /** [collections] whole, or with [only] the records of each collection it lists by record key; brains always whole. */
         suspend fun exportPayload(
             collections: List<String>,
             node: String,
             hlc: String,
+            only: Map<String, Set<String>>? = null,
         ): Map<String, CollectionWire> {
+            fun <T> List<T>.keep(
+                collection: String,
+                key: (T) -> String,
+            ): List<T> = only?.get(collection)?.let { wanted -> filter { key(it) in wanted } } ?: this
             val out = LinkedHashMap<String, CollectionWire>()
             for (c in collections) {
                 val wire =
                     when (c) {
                         SyncCollection.WATCH_HISTORY -> {
-                            SyncSerialization.encodeWatchHistory(tracker.watchHistory(node))
+                            val history = only?.get(c)?.let { tracker.watchHistoryOf(node, it) } ?: tracker.watchHistory(node)
+                            SyncSerialization.encodeWatchHistory(history)
                         }
 
                         SyncCollection.PLAYLISTS -> {
-                            SyncSerialization.encodePlaylists(tracker.playlists(node))
+                            SyncSerialization.encodePlaylists(tracker.playlists(node).keep(c) { it.syncId })
                         }
 
                         SyncCollection.LIKES -> {
-                            SyncSerialization.encodeLikes(tracker.likes(node))
+                            SyncSerialization.encodeLikes(tracker.likes(node).keep(c) { "${it.kind}:${it.id}" })
                         }
 
                         SyncCollection.SETTINGS -> {
-                            SyncSerialization.encodeSettings(tracker.settings(node))
+                            SyncSerialization.encodeSettings(tracker.settings(node).keep(c) { it.key })
                         }
 
                         SyncCollection.SUBSCRIBED_CHANNELS -> {
-                            SyncSerialization.encodeSubscribedChannels(dataAccess.readSubscribedChannels(node))
+                            SyncSerialization.encodeSubscribedChannels(dataAccess.readSubscribedChannels(node).keep(c) { it.channelId })
                         }
 
                         SyncCollection.SUBSCRIPTIONS -> {
-                            SyncSerialization.encodeSubscriptions(tracker.groups(node))
+                            SyncSerialization.encodeSubscriptions(tracker.groups(node).keep(c) { it.name })
                         }
 
                         SyncCollection.NOTES -> {
-                            SyncSerialization.encodeNotes(tracker.notes())
+                            SyncSerialization.encodeNotes(tracker.notes().keep(c) { it.id })
                         }
 
                         SyncCollection.FLOW_NEURO_BRAIN -> {
@@ -153,10 +161,11 @@ class SyncApplier
                 return stats
             }
 
-            // The Room transaction alone undoes a failed merge of Room collections; a full-profile backup
-            // there only cost seconds and tens of megabytes on every linked sync.
-            val crossStore = fresh.keys.any { it !in ROOM_COLLECTIONS }
-            if (crossStore) takeBackup()
+            // The Room transaction undoes a failed merge of Room collections, so only the other stores the
+            // payload reaches are backed up: a full-profile backup held the whole library at once (#2497).
+            val rollback = rollbackParts(fresh.keys)
+            val crossStore = rollback.isNotEmpty()
+            if (crossStore) takeBackup(rollback)
             var failedCollection: String? = null
             // The ledgers learn what was written only once the whole merge has stuck.
             val settles = ArrayList<suspend () -> Unit>()
@@ -166,10 +175,12 @@ class SyncApplier
                     fresh[SyncCollection.WATCH_HISTORY]?.let { rc ->
                         failedCollection = SyncCollection.WATCH_HISTORY
                         val remote = SyncSerialization.decodeWatchHistory(rc.lines)
-                        val local = tracker.watchHistory(node)
+                        // Merging is per record, so only the received ones are read and written (#2497).
+                        val received = remote.mapTo(HashSet()) { it.videoId }
+                        val local = tracker.watchHistoryOf(node, received)
                         val merged = WatchHistoryMerger.merge(local, remote)
                         dataAccess.writeWatchHistory(merged)
-                        settles += { tracker.settleWatchHistory(merged) }
+                        settles += { tracker.settleWatchHistoryOf(received, merged) }
                         stats[SyncCollection.WATCH_HISTORY] = statsFor(remote.map { it.videoId to it.deleted }, local.map { it.videoId })
                     }
                     fresh[SyncCollection.SUBSCRIPTIONS]?.let { rc ->
@@ -277,10 +288,6 @@ class SyncApplier
 
         private companion object {
             const val TAG = "SyncApplier"
-
-            /** Collections [applyPayload] writes inside its one Room transaction. */
-            val ROOM_COLLECTIONS =
-                setOf(SyncCollection.WATCH_HISTORY, SyncCollection.SUBSCRIPTIONS, SyncCollection.NOTES, SyncCollection.PLAYLISTS)
         }
 
         private suspend fun recordPeer(peer: PeerInfo) {
@@ -310,8 +317,8 @@ class SyncApplier
 
         private fun snapshotFile() = File(context.cacheDir, "sync_premerge_backup.zip")
 
-        private suspend fun takeBackup() {
-            val result = slices.export(snapshotFile())
+        private suspend fun takeBackup(parts: Set<RollbackPart>) {
+            val result = slices.exportRollback(snapshotFile(), parts)
             if (result.isFailure) {
                 throw SyncApplyException("Could not take the pre-merge safety backup; aborting merge", result.exceptionOrNull())
             }
@@ -319,6 +326,22 @@ class SyncApplier
 
         private suspend fun restoreBackup() {
             slices.import(Uri.fromFile(snapshotFile()))
+        }
+    }
+
+/**
+ * The stores outside the Room transaction that merging [collections] writes: the Room collections (watch history,
+ * subscription groups, notes, playlists) need none, since their transaction undoes a failed merge by itself.
+ */
+internal fun rollbackParts(collections: Collection<String>): Set<RollbackPart> =
+    collections.mapNotNullTo(LinkedHashSet()) {
+        when (it) {
+            SyncCollection.LIKES -> RollbackPart.LIKES
+            SyncCollection.SUBSCRIBED_CHANNELS -> RollbackPart.SUBSCRIBED_CHANNELS
+            SyncCollection.SETTINGS -> RollbackPart.SETTINGS
+            SyncCollection.FLOW_NEURO_BRAIN -> RollbackPart.VIDEO_BRAIN
+            SyncCollection.MUSIC_BRAIN -> RollbackPart.MUSIC_BRAIN
+            else -> null
         }
     }
 

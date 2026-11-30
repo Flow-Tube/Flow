@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -43,9 +44,12 @@ internal class VideoPlayerPreferencesState(
     val sponsorBlockEnabled: Boolean,
     val doubleTapSeekSeconds: Int,
     val doubleTapSeekZone: DoubleTapSeekZone,
+    val seekIndicatorStyle: SeekIndicatorStyle,
     val longPressPlaybackSpeed: Float,
     val speedSwipeSide: SpeedSwipeSide,
     val speedSwipeStep: Float,
+    val twoFingerSpeedSwipe: Boolean,
+    val holdSpeedSlide: Boolean,
     val disableShortsPlayer: Boolean,
     val showShortsPlayerPrompt: Boolean,
     val savedSubtitleStyle: SubtitleStyle,
@@ -96,9 +100,12 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val sponsorBlockEnabled by playerPreferences.sponsorBlockEnabled.collectAsState(initial = false)
     val doubleTapSeekSeconds by playerPreferences.doubleTapSeekSeconds.collectAsState(initial = 10)
     val doubleTapSeekZone by playerPreferences.doubleTapSeekZone.collectAsState(initial = DoubleTapSeekZone.NORMAL)
+    val seekIndicatorStyle by playerPreferences.seekIndicatorStyle.collectAsState(initial = SeekIndicatorStyle.DOME)
     val longPressPlaybackSpeed by playerPreferences.longPressPlaybackSpeed.collectAsState(initial = 2.0f)
     val speedSwipeSide by playerPreferences.speedSwipeSide.collectAsState(initial = SpeedSwipeSide.OFF)
     val speedSwipeStep by playerPreferences.speedSwipeStep.collectAsState(initial = DEFAULT_SPEED_SWIPE_STEP)
+    val twoFingerSpeedSwipe by playerPreferences.twoFingerSpeedSwipe.collectAsState(initial = false)
+    val holdSpeedSlide by playerPreferences.holdSpeedSlide.collectAsState(initial = true)
     val disableShortsPlayer by playerPreferences.effectiveDisableShortsPlayer.collectAsState(initial = false)
     val showShortsPlayerPrompt by playerPreferences.showShortsPlayerPrompt.collectAsState(initial = true)
     val savedSubtitleStyle by playerPreferences.subtitleStyle.collectAsState(initial = SubtitleStyle())
@@ -149,9 +156,12 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         sponsorBlockEnabled = sponsorBlockEnabled,
         doubleTapSeekSeconds = doubleTapSeekSeconds,
         doubleTapSeekZone = doubleTapSeekZone,
+        seekIndicatorStyle = seekIndicatorStyle,
         longPressPlaybackSpeed = longPressPlaybackSpeed,
         speedSwipeSide = speedSwipeSide,
         speedSwipeStep = speedSwipeStep,
+        twoFingerSpeedSwipe = twoFingerSpeedSwipe,
+        holdSpeedSlide = holdSpeedSlide,
         disableShortsPlayer = disableShortsPlayer,
         showShortsPlayerPrompt = showShortsPlayerPrompt,
         savedSubtitleStyle = savedSubtitleStyle,

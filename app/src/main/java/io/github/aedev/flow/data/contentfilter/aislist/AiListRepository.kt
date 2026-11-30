@@ -99,6 +99,7 @@ class AiListRepository
         private val preferences: PlayerPreferences,
         private val subscriptions: SubscriptionRepository,
         private val client: OkHttpClient,
+        private val hideTally: AiHideTally,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val directory = File(context.noBackupFilesDir, DIRECTORY)
@@ -354,6 +355,7 @@ class AiListRepository
                 index = index,
                 musicEnabled = settings.musicEnabled,
                 music = music?.block ?: AiListSets.EMPTY,
+                sink = hideTally,
             )
 
         private fun StoredAiList.toData() =
