@@ -60,24 +60,29 @@ data class CollectionLedger(
             )
         }
         val out = HashMap<String, LedgerEntry>(current.size + entries.size)
-        for ((key, hash) in current) {
-            val previous = entries[key]
-            val atMs =
-                when {
-                    previous == null || previous.deleted || previous.hash != hash -> nowMs
-                    else -> previous.atMs
-                }
-            out[key] = LedgerEntry(hash = hash, atMs = atMs, record = templates[key] ?: previous?.liveRecord())
-        }
         val cutoff = nowMs - TOMBSTONE_TTL_MS
+        for ((key, hash) in current) out[key] = observed(hash, entries[key], nowMs, cutoff, templates[key])!!
         for ((key, previous) in entries) {
             if (key in current) continue
-            when {
-                !previous.deleted -> out[key] = LedgerEntry(atMs = nowMs, deleted = true, record = previous.record)
-                previous.atMs >= cutoff -> out[key] = previous
-            }
+            observed(null, previous, nowMs, cutoff, null)?.let { out[key] = it }
         }
         return CollectionLedger(initialized = true, entries = out)
+    }
+
+    /**
+     * [observe] for [keys] only, with [current] holding those of them that exist; every other entry
+     * stays as it is. For [keys] the result is exactly [observe]'s, so a sync can diff the records it
+     * received without reading the whole collection. Needs an [initialized] ledger: the first run
+     * stamps every record, which only a whole read can do.
+     */
+    fun observeKeys(
+        current: Map<String, Int>,
+        keys: Set<String>,
+        nowMs: Long,
+    ): CollectionLedger {
+        check(initialized) { "observeKeys needs an initialized ledger" }
+        val cutoff = nowMs - TOMBSTONE_TTL_MS
+        return withKeys(keys + current.keys) { key -> observed(current[key], entries[key], nowMs, cutoff, null) }
     }
 
     /**
@@ -92,26 +97,93 @@ data class CollectionLedger(
         templates: Map<String, String> = emptyMap(),
     ): CollectionLedger {
         val out = HashMap<String, LedgerEntry>(current.size + entries.size)
-        for ((key, hash) in current) {
-            val previous = entries[key]?.takeUnless { it.deleted }
-            out[key] =
-                LedgerEntry(
-                    hash = hash,
-                    atMs = stamps[key] ?: previous?.atMs ?: 0L,
-                    record = templates[key] ?: previous?.record,
-                )
-        }
-        for ((key, entry) in entries) {
-            if (key !in current && entry.deleted) out[key] = entry
-        }
-        for ((key, tombstone) in peerTombstones) {
-            if (key in current) continue
-            val mine = out[key]
-            if (mine == null || !mine.deleted || mine.atMs < tombstone.atMs) {
-                out[key] = LedgerEntry(atMs = tombstone.atMs, deleted = true, record = tombstone.record, fromPeer = true)
-            }
+        for (key in current.keys + entries.keys + peerTombstones.keys) {
+            settled(key, current, stamps, peerTombstones, templates)?.let { out[key] = it }
         }
         return CollectionLedger(initialized = true, entries = out)
+    }
+
+    /** [settle] for [keys] only: for them the result is exactly [settle]'s, and every other entry stays as it is. */
+    fun settleKeys(
+        keys: Set<String>,
+        current: Map<String, Int>,
+        stamps: Map<String, Long>,
+        peerTombstones: Map<String, PeerTombstone>,
+    ): CollectionLedger =
+        withKeys(keys + current.keys + peerTombstones.keys) { key ->
+            settled(key, current, stamps, peerTombstones, emptyMap())
+        }.let { if (it.initialized) it else it.copy(initialized = true) }
+
+    /** What [observe] makes of one record: [hash] when it exists now, null when it doesn't. */
+    private fun observed(
+        hash: Int?,
+        previous: LedgerEntry?,
+        nowMs: Long,
+        cutoff: Long,
+        template: String?,
+    ): LedgerEntry? =
+        when {
+            hash != null -> {
+                val atMs = if (previous == null || previous.deleted || previous.hash != hash) nowMs else previous.atMs
+                LedgerEntry(hash = hash, atMs = atMs, record = template ?: previous?.liveRecord())
+            }
+
+            previous == null -> {
+                null
+            }
+
+            !previous.deleted -> {
+                LedgerEntry(atMs = nowMs, deleted = true, record = previous.record)
+            }
+
+            previous.atMs >= cutoff -> {
+                previous
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    /** What [settle] makes of one key. */
+    private fun settled(
+        key: String,
+        current: Map<String, Int>,
+        stamps: Map<String, Long>,
+        peerTombstones: Map<String, PeerTombstone>,
+        templates: Map<String, String>,
+    ): LedgerEntry? {
+        val previous = entries[key]
+        current[key]?.let { hash ->
+            val live = previous?.takeUnless { it.deleted }
+            return LedgerEntry(
+                hash = hash,
+                atMs = stamps[key] ?: live?.atMs ?: 0L,
+                record = templates[key] ?: live?.record,
+            )
+        }
+        val mine = previous?.takeIf { it.deleted }
+        val tombstone = peerTombstones[key] ?: return mine
+        return if (mine == null || mine.atMs < tombstone.atMs) {
+            LedgerEntry(atMs = tombstone.atMs, deleted = true, record = tombstone.record, fromPeer = true)
+        } else {
+            mine
+        }
+    }
+
+    /** This ledger with [keys] set to what [entry] gives (null removes one); itself when none of them changes, so nothing is rewritten. */
+    private inline fun withKeys(
+        keys: Set<String>,
+        entry: (String) -> LedgerEntry?,
+    ): CollectionLedger {
+        var out: HashMap<String, LedgerEntry>? = null
+        for (key in keys) {
+            val next = entry(key)
+            if (next == entries[key]) continue
+            val changed = out ?: HashMap(entries).also { out = it }
+            if (next == null) changed.remove(key) else changed[key] = next
+        }
+        return out?.let { CollectionLedger(initialized = true, entries = it) } ?: this
     }
 
     private fun LedgerEntry.liveRecord(): String? = record.takeUnless { deleted }

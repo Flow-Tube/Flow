@@ -161,14 +161,16 @@ fun parseBatch(content: ByteArray): IncomingBatch =
  * behind a pre-merge backup. What an applied record looks like in this device's own [export] counts
  * as known to the group, so it isn't sent back: another app's canonical form of the same record
  * differs, and sending that back would bounce between the two forever. A record of this device's
- * that changed since its last upload stays unknown, so it still goes out.
+ * that changed since its last upload stays unknown, so it still goes out. [export] is asked for the
+ * received records only, by collection and record key: exporting whole collections twice per apply
+ * held the library in memory again (#2497).
  */
 suspend fun applyBatches(
     sentDao: SentDao,
     link: String,
     batches: List<IncomingBatch>,
     nowMs: Long,
-    export: suspend (collections: List<String>) -> Map<String, CollectionWire>,
+    export: suspend (keys: Map<String, Set<String>>) -> Map<String, CollectionWire>,
     apply: suspend (Map<String, ReceivedCollection>) -> Unit,
 ) {
     val keys = HashMap<String, MutableSet<String>>()
@@ -180,13 +182,16 @@ suspend fun applyBatches(
             }
             ReceivedCollection(lines)
         }
-    val collections = keys.keys.toList()
-    val before = ownHashes(export(collections), keys)
+    val before = ownHashes(export(keys), keys)
     apply(received)
-    val after = ownHashes(export(collections), keys)
+    val after = ownHashes(export(keys), keys)
     val known = ArrayList<SentRecord>()
     for ((collection, hashes) in after) {
-        val previous = sentDao.forCollection(link, collection).associateBy { it.recordKey }
+        val previous =
+            hashes.keys
+                .chunked(SENT_KEYS_PER_QUERY)
+                .flatMap { sentDao.forKeys(link, collection, it) }
+                .associateBy { it.recordKey }
         for ((key, hash) in hashes) {
             val last = previous[key]?.hash
             val pending = before[collection]?.get(key).let { it != null && it != last }
@@ -209,3 +214,6 @@ private fun ownHashes(
                 recordKey(collection, record)?.takeIf { it in wanted }?.let { it to recordHash(collection, record, line) }
             }.toMap()
     }
+
+/** Record keys per IN query, under SQLite's 999-variable limit on older Android. */
+private const val SENT_KEYS_PER_QUERY = 500

@@ -69,41 +69,48 @@ class SyncApplier
         /** The language this device's topic keys are stemmed for, announced with the brain's capability. */
         suspend fun neuroKeyLanguage(): String = brains.keyLanguage()
 
+        /** [collections] whole, or with [only] the records of each collection it lists by record key; brains always whole. */
         suspend fun exportPayload(
             collections: List<String>,
             node: String,
             hlc: String,
+            only: Map<String, Set<String>>? = null,
         ): Map<String, CollectionWire> {
+            fun <T> List<T>.keep(
+                collection: String,
+                key: (T) -> String,
+            ): List<T> = only?.get(collection)?.let { wanted -> filter { key(it) in wanted } } ?: this
             val out = LinkedHashMap<String, CollectionWire>()
             for (c in collections) {
                 val wire =
                     when (c) {
                         SyncCollection.WATCH_HISTORY -> {
-                            SyncSerialization.encodeWatchHistory(tracker.watchHistory(node))
+                            val history = only?.get(c)?.let { tracker.watchHistoryOf(node, it) } ?: tracker.watchHistory(node)
+                            SyncSerialization.encodeWatchHistory(history)
                         }
 
                         SyncCollection.PLAYLISTS -> {
-                            SyncSerialization.encodePlaylists(tracker.playlists(node))
+                            SyncSerialization.encodePlaylists(tracker.playlists(node).keep(c) { it.syncId })
                         }
 
                         SyncCollection.LIKES -> {
-                            SyncSerialization.encodeLikes(tracker.likes(node))
+                            SyncSerialization.encodeLikes(tracker.likes(node).keep(c) { "${it.kind}:${it.id}" })
                         }
 
                         SyncCollection.SETTINGS -> {
-                            SyncSerialization.encodeSettings(tracker.settings(node))
+                            SyncSerialization.encodeSettings(tracker.settings(node).keep(c) { it.key })
                         }
 
                         SyncCollection.SUBSCRIBED_CHANNELS -> {
-                            SyncSerialization.encodeSubscribedChannels(dataAccess.readSubscribedChannels(node))
+                            SyncSerialization.encodeSubscribedChannels(dataAccess.readSubscribedChannels(node).keep(c) { it.channelId })
                         }
 
                         SyncCollection.SUBSCRIPTIONS -> {
-                            SyncSerialization.encodeSubscriptions(tracker.groups(node))
+                            SyncSerialization.encodeSubscriptions(tracker.groups(node).keep(c) { it.name })
                         }
 
                         SyncCollection.NOTES -> {
-                            SyncSerialization.encodeNotes(tracker.notes())
+                            SyncSerialization.encodeNotes(tracker.notes().keep(c) { it.id })
                         }
 
                         SyncCollection.FLOW_NEURO_BRAIN -> {
@@ -168,10 +175,12 @@ class SyncApplier
                     fresh[SyncCollection.WATCH_HISTORY]?.let { rc ->
                         failedCollection = SyncCollection.WATCH_HISTORY
                         val remote = SyncSerialization.decodeWatchHistory(rc.lines)
-                        val local = tracker.watchHistory(node)
+                        // Merging is per record, so only the received ones are read and written (#2497).
+                        val received = remote.mapTo(HashSet()) { it.videoId }
+                        val local = tracker.watchHistoryOf(node, received)
                         val merged = WatchHistoryMerger.merge(local, remote)
                         dataAccess.writeWatchHistory(merged)
-                        settles += { tracker.settleWatchHistory(merged) }
+                        settles += { tracker.settleWatchHistoryOf(received, merged) }
                         stats[SyncCollection.WATCH_HISTORY] = statsFor(remote.map { it.videoId to it.deleted }, local.map { it.videoId })
                     }
                     fresh[SyncCollection.SUBSCRIPTIONS]?.let { rc ->
