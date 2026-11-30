@@ -5439,4 +5439,11 @@
     <string name="ai_hidden_channels_header">Kanallar</string>
     <string name="ai_hidden_artists_header">Sanatçılar</string>
     <string name="ai_hidden_show">Göster</string>
+    <string name="content_settings_search_shorts_title">Aramada Shorts\'lar</string>
+    <string name="content_settings_search_shorts_subtitle">Shorts\'lar gizliyken aramada Shorts çipini tut</string>
+    <string name="nav_local_media">Yerel</string>
+    <string name="settings_local_media_nav_tab_title">Gezinmede yerel medya sekmesi</string>
+    <string name="settings_local_media_nav_tab_subtitle">Gezinme çubuğuna bir Yerel medya sekmesi ekle</string>
+    <string name="player_settings_hold_speed_slide">Basılı tutarak kaydır</string>
+    <string name="player_settings_hold_speed_slide_summary">Hızını değiştirmek için basılı tutarken yana kaydırın</string>
 </resources>
