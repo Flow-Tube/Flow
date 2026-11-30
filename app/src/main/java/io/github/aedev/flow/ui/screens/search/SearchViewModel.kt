@@ -22,6 +22,7 @@ import io.github.aedev.flow.data.local.SearchHistoryItem
 import io.github.aedev.flow.data.local.SearchHistoryRepository
 import io.github.aedev.flow.data.local.SearchHistoryScope
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
+import io.github.aedev.flow.data.local.searchShowsShorts
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.paging.SearchPagingSource
 import io.github.aedev.flow.data.paging.SearchResultItem
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -99,7 +101,10 @@ class SearchViewModel
             _searchKey
                 .filterNotNull()
                 .filter { it.query.isNotBlank() }
-                .combine(shortsContentFilter.enabled) { key, shortsEnabled -> key to shortsEnabled }
+                .combine(
+                    combine(shortsContentFilter.enabled, shortsContentFilter.keptInSearch, ::Pair),
+                ) { key, (master, keep) -> key to searchShowsShorts(master, keep, key.filter.contentType) }
+                .distinctUntilChanged()
                 .flatMapLatest { (key, shortsEnabled) ->
                     Pager(
                         config =
@@ -210,7 +215,7 @@ class SearchViewModel
         val searchHistoryItems: Flow<List<SearchHistoryItem>> = searchHistory.getSearchHistoryFlow()
         val suggestionsEnabled: Flow<Boolean> = searchHistory.isSearchSuggestionsEnabledFlow()
         val gridMode: Flow<Boolean> = preferences.searchIsGridMode
-        val shortsContentEnabled: Flow<Boolean> = preferences.shortsContentEnabled
+        val shortsChipEnabled: Flow<Boolean> = preferences.effectiveSearchShortsChip
         val feedColumns: Flow<HomeFeedColumns> = preferences.homeFeedColumns
         val deepFlow: Flow<DeepFlowState> =
             combine(

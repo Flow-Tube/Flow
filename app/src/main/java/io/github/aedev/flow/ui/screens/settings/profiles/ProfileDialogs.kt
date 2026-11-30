@@ -11,41 +11,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.profile.ProfileRegistry
 import io.github.aedev.flow.ui.components.profiles.switchRefusalText
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
-
-@Composable
-internal fun RenameProfileDialog(
-    initialName: String,
-    otherNames: List<String>,
-    allowBlank: Boolean,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
-    val issue = nameIssue(name, otherNames).takeUnless { it == NameIssue.BLANK && allowBlank }
-
-    FlowAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profiles_rename)) },
-        text = { ProfileNameField(name = name, onNameChange = { name = it }, taken = issue == NameIssue.TAKEN) },
-        confirmButton = {
-            TextButton(enabled = issue == null, onClick = {
-                onConfirm(name.trim())
-                onDismiss()
-            }) { Text(stringResource(R.string.profiles_rename)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
 
 @Composable
 internal fun ProfileNameField(

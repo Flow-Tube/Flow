@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.profile.ProfileWorkReconciler
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFollower
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
@@ -43,6 +44,7 @@ import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
 import io.github.aedev.flow.sync2.service.LinkedSync
+import io.github.aedev.flow.sync2.service.syncAtStart
 import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
 import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
@@ -123,6 +125,9 @@ class FlowApplication :
     lateinit var aiList: AiListRepository
 
     @Inject
+    lateinit var playlistDownloadFollower: PlaylistDownloadFollower
+
+    @Inject
     lateinit var heapSampler: HeapSampler
 
     @Inject
@@ -156,6 +161,7 @@ class FlowApplication :
         breakReminderTimer.install()
         dailyLimitGuard.install()
         appLock.install()
+        playlistDownloadFollower.install()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             // Left by the InnerTube HTTP cache of older builds; nothing writes to it any more.
             cacheDir.resolve("innertube_http_cache").deleteRecursively()
@@ -200,7 +206,7 @@ class FlowApplication :
         }
         LinkedCatchUp.start(CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
             PendingSlice.await()
-            if (linkedProfiles.get().catchingUp()) linkedSync.get().syncNow()
+            if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             FlowNeuroEngine.getInstance(this@FlowApplication).aiListMatcher = aiList::currentMatcher

@@ -22,7 +22,7 @@ import io.github.aedev.flow.utils.formatMultiplierLabel
 @Composable
 internal fun SpeedBoostOverlay(
     isVisible: Boolean,
-    speed: Float = 2.0f,
+    speed: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -46,7 +46,7 @@ internal fun SpeedBoostOverlay(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = formatMultiplierLabel(speed, maxValue = 4.0f),
+                    text = formatMultiplierLabel(speed(), maxValue = 4.0f),
                     color = PlayerScrimContent,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,

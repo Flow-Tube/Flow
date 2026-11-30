@@ -62,6 +62,17 @@ class SyncDataAccess
                 .readHistory(isLocal = 0) // device-local media files don't sync
                 .map { WatchHistoryMapper.toCanonical(it, node) }
 
+        /** [readWatchHistory] for just [videoIds]; an id with no row is simply absent. */
+        suspend fun readWatchHistoryOf(
+            node: String,
+            videoIds: Collection<String>,
+        ): List<CanonicalWatchHistory> =
+            videoIds
+                .chunked(ID_BATCH)
+                .flatMap { watchHistoryDao.getEntries(it) }
+                .filterNot { it.isLocal }
+                .map { WatchHistoryMapper.toCanonical(it, node) }
+
         suspend fun writeWatchHistory(merged: List<CanonicalWatchHistory>) {
             val toUpsert = merged.filter { !it.deleted }.map { WatchHistoryMapper.toEntity(it) }
             if (toUpsert.isNotEmpty()) watchHistoryDao.upsertAll(toUpsert)
@@ -274,3 +285,6 @@ class SyncDataAccess
                 else -> "sync_${UUID.randomUUID()}"
             }
     }
+
+/** Ids per IN query, under SQLite's 999-variable limit on older Android. */
+private const val ID_BATCH = 500

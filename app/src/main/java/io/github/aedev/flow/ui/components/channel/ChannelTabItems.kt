@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +29,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeFeedColumns
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
@@ -58,6 +63,8 @@ internal fun ChannelTabItems(
     isGridView: Boolean,
     columnPreference: HomeFeedColumns,
     hasFilterBar: Boolean,
+    watchState: WatchState,
+    onShowAll: () -> Unit,
     listState: LazyGridState,
     contentPadding: PaddingValues,
     topInset: Dp,
@@ -74,13 +81,24 @@ internal fun ChannelTabItems(
     }
 
     if (pagingItems.itemCount == 0) {
+        // A filtered first load can keep nothing yet still have pages to read.
+        if (watchState != WatchState.ANY && pagingItems.loadState.append is LoadState.Loading) {
+            FlowLoadingIndicator(modifier = Modifier.padding(top = topInset))
+            return
+        }
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(top = topInset),
             contentAlignment = Alignment.Center,
-        ) { FlowEmptyState(title = stringResource(kind.emptyLabel())) }
+        ) {
+            if (watchState == WatchState.ANY) {
+                FlowEmptyState(title = stringResource(kind.emptyLabel()))
+            } else {
+                ChannelWatchFilterEmptyState(watchState = watchState, onShowAll = onShowAll)
+            }
+        }
         return
     }
 
@@ -225,6 +243,24 @@ private fun FeedTabCell(
 
 internal fun List<FeedItem>.loadedPlaylistsMatching(query: String): List<FeedItem.PlaylistItem> =
     filterIsInstance<FeedItem.PlaylistItem>().filterBySearch(query) { it.playlist.name }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ChannelWatchFilterEmptyState(
+    watchState: WatchState,
+    onShowAll: () -> Unit,
+) {
+    val allWatched = watchState == WatchState.UNWATCHED
+    FlowEmptyState(
+        title = stringResource(if (allWatched) R.string.channel_all_watched_title else R.string.channel_none_watched_title),
+        subtitle = stringResource(if (allWatched) R.string.channel_all_watched_body else R.string.channel_none_watched_body),
+        action = {
+            FilledTonalButton(onClick = onShowAll, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.channel_watch_filter_show_all))
+            }
+        },
+    )
+}
 
 private fun LazyGridScope.fullSpanItem(
     key: String,

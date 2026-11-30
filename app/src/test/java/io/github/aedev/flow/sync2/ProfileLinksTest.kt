@@ -150,7 +150,14 @@ class ProfileLinksTest {
             val dbB = g.deviceDb()
             readAll(dbB, Session.open(dbB, g.store, g.b), setOf(LINK))
             val b = Session.open(dbB, g.store, g.b)
-            val snapshot = checkNotNull(b.startReading(other))
+            val snapshot = HashMap<String, MutableList<IncomingBatch>>()
+            assertTrue(
+                b.startReading(other) { read ->
+                    read.forEach { (did, batches) ->
+                        snapshot.getOrPut(did) { ArrayList() } += batches
+                    }
+                },
+            )
             assertEquals(listOf("aaaaaaaaaaa"), ids(snapshot[SyncBytes.toHex(g.a.did)], other))
             val caught = readAll(dbB, b, setOf(LINK, other)).batches[SyncBytes.toHex(g.a.did)]
             assertEquals(listOf("bbbbbbbbbbb"), ids(caught, other))

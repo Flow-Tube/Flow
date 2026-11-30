@@ -239,6 +239,10 @@ interface PlaylistDao {
     )
     fun getVideosForPlaylist(playlistId: String): Flow<List<VideoEntity>>
 
+    /** The videos of [playlistIds], each playlist in its own order; only the membership table, so a metadata update does not wake it. */
+    @Query("SELECT * FROM playlist_video_cross_ref WHERE playlistId IN (:playlistIds) ORDER BY playlistId, position ASC")
+    fun observeVideoRefsOf(playlistIds: List<String>): Flow<List<PlaylistVideoCrossRef>>
+
     @Query("SELECT playlistId FROM playlist_video_cross_ref WHERE videoId = :videoId")
     suspend fun getPlaylistIdsForVideo(videoId: String): List<String>
 

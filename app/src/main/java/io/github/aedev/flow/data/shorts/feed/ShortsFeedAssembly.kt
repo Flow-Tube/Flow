@@ -33,7 +33,7 @@ internal fun assembleShortsPage(
                         short.id !in filters.suppressedIds &&
                         (short.channelId.isBlank() || short.channelId !in filters.excludedChannelIds) &&
                         !filters.isBlockedText(short.title, short.channelName) &&
-                        !filters.isAiBlocked(short.channelId)
+                        !filters.isAiBlocked(short.channelId, short.channelName)
                 if (!keep) consumed += short.id
                 keep
             }

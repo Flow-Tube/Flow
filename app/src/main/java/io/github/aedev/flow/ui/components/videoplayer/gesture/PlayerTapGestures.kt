@@ -12,17 +12,22 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.ui.components.shared.NORMAL_PLAYBACK_SPEED
+import io.github.aedev.flow.ui.components.shared.SpeedSwipeStepTravel
 
 private val LongPressBottomExclusion = 40.dp
 private val LongPressBottomExclusionFullscreen = 28.dp
+private val HoldSlideDeadZone = 24.dp
 
 internal fun Modifier.playerTapGestures(
     isSpeedBoostActive: State<Boolean>,
@@ -40,6 +45,10 @@ internal fun Modifier.playerTapGestures(
     seekZoneFraction: State<Float>,
     seekZoneReachesEdges: State<Boolean>,
     longPressPlaybackSpeed: State<Float>,
+    holdSpeedSlide: State<Boolean>,
+    speedStep: State<Float>,
+    isRtl: State<Boolean>,
+    onBoostSpeedChange: State<(Float) -> Unit>,
     isSeekForwardActive: State<Boolean>,
     isSeekBackActive: State<Boolean>,
     sideEdgeIgnorePx: State<Float>,
@@ -61,6 +70,10 @@ internal fun Modifier.playerTapGestures(
     val currentSeekZoneFraction by seekZoneFraction
     val currentSeekZoneReachesEdges by seekZoneReachesEdges
     val currentLongPressPlaybackSpeed by longPressPlaybackSpeed
+    val currentHoldSpeedSlide by holdSpeedSlide
+    val currentSpeedStep by speedStep
+    val currentIsRtl by isRtl
+    val currentOnBoostSpeedChange by onBoostSpeedChange
     val currentIsSeekForwardActive by isSeekForwardActive
     val currentIsSeekBackActive by isSeekBackActive
     val currentSideEdgeIgnorePx by sideEdgeIgnorePx
@@ -74,6 +87,7 @@ internal fun Modifier.playerTapGestures(
         var pendingForwardTargetMs: Long? = null
         var pendingBackTargetMs: Long? = null
         var speedBeforeLongPress: Float? = null
+        var slide: HoldSpeedSlide? = null
 
         var revealedOnTap = false
 
@@ -192,20 +206,47 @@ internal fun Modifier.playerTapGestures(
                         manager.playerState.value.playbackSpeed
                             .takeIf { it > 0f }
                             ?: player.playbackParameters.speed
-                    speedBeforeLongPress = restoreSpeed
-                    currentOnNormalSpeedChange(restoreSpeed)
-                    currentOnSpeedBoostChange(true)
-                    manager.setPlaybackSpeed(
+                    val boostSpeed =
                         PlayerSpeedBoost.boostedPlaybackSpeed(
                             currentSpeed = restoreSpeed,
                             targetSpeed = currentLongPressPlaybackSpeed,
-                        ),
-                    )
+                        )
+                    speedBeforeLongPress = restoreSpeed
+                    slide =
+                        if (currentHoldSpeedSlide) {
+                            HoldSpeedSlide(
+                                startSpeed = boostSpeed,
+                                step = currentSpeedStep,
+                                isLive = manager.playerState.value.isLive || player.isCurrentMediaItemLive,
+                                isRtl = currentIsRtl,
+                                deadZonePx = HoldSlideDeadZone.toPx(),
+                                stepTravelPx = SpeedSwipeStepTravel.toPx(),
+                            )
+                        } else {
+                            null
+                        }
+                    currentOnNormalSpeedChange(restoreSpeed)
+                    currentOnBoostSpeedChange(boostSpeed)
+                    currentOnSpeedBoostChange(true)
+                    manager.setPlaybackSpeed(boostSpeed)
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     true
                 }
             },
+            onHoldMove = { travel ->
+                val held = slide
+                val next = held?.moveTo(travel)
+                if (held != null && next != null) {
+                    EnhancedPlayerManager.getInstance().setPlaybackSpeed(next)
+                    currentOnBoostSpeedChange(next)
+                    val landmark = next == NORMAL_PLAYBACK_SPEED || next == held.startSpeed
+                    haptics.performHapticFeedback(
+                        if (landmark) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentFrequentTick,
+                    )
+                }
+            },
             onLongPressReleased = {
+                slide = null
                 val restoreSpeed = speedBeforeLongPress
                 if (restoreSpeed != null) {
                     EnhancedPlayerManager.getInstance().setPlaybackSpeed(restoreSpeed)
@@ -238,6 +279,7 @@ internal fun Modifier.playerTapGestures(
  * mid-gesture on minimise, PiP and touch lock, and a window left open would lock the controls.
  * [onLongPress] reports whether it boosted the speed; only then is the press held, and
  * [onLongPressReleased] runs in a finally for the same reason, so a hold never leaves the speed boosted.
+ * [onHoldMove] gets the held finger's travel from where the hold started.
  */
 private suspend fun PointerInputScope.detectPlayerTaps(
     isEdge: (Offset) -> Boolean,
@@ -246,6 +288,7 @@ private suspend fun PointerInputScope.detectPlayerTaps(
     onTapUp: (Offset) -> Unit,
     onDoubleTap: (Offset) -> Unit,
     onLongPress: (Offset) -> Boolean,
+    onHoldMove: (Offset) -> Unit,
     onLongPressReleased: () -> Unit,
 ) {
     awaitEachGesture {
@@ -260,8 +303,9 @@ private suspend fun PointerInputScope.detectPlayerTaps(
                     withTimeout(viewConfiguration.longPressTimeoutMillis) { awaitStillUp(down) }
                 } catch (_: PointerEventTimeoutCancellationException) {
                     if (onLongPress(down.position)) {
+                        val holdStart = currentEvent.changes.firstOrNull { it.id == down.id }?.position ?: down.position
                         try {
-                            holdUntilAllUp()
+                            holdUntilAllUp(down.id) { position -> onHoldMove(position - holdStart) }
                         } finally {
                             onLongPressReleased()
                         }
@@ -291,11 +335,16 @@ private suspend fun PointerInputScope.detectPlayerTaps(
 /**
  * Holds a long press until every finger lifts. Each move is consumed on the Initial pass, before the
  * drag, zoom and player-sheet detectors see it, so a slide during the hold neither ends it nor seeks,
- * changes brightness or volume, or drags the sheet (#2185).
+ * changes brightness or volume, or drags the sheet (#2185). [onMove] gets each new position of the
+ * finger [heldId] while it stays down.
  */
-private suspend fun AwaitPointerEventScope.holdUntilAllUp() {
+private suspend fun AwaitPointerEventScope.holdUntilAllUp(
+    heldId: PointerId,
+    onMove: (Offset) -> Unit,
+) {
     do {
         val event = awaitPointerEvent(PointerEventPass.Initial)
+        event.changes.firstOrNull { it.id == heldId && it.pressed && it.positionChanged() }?.let { onMove(it.position) }
         event.changes.forEach { it.consume() }
     } while (event.changes.any { it.pressed })
 }

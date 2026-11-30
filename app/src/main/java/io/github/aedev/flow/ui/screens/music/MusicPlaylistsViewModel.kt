@@ -190,6 +190,7 @@ class MusicPlaylistsViewModel
                             kind = DownloadCollectionKind.MUSIC_PLAYLIST,
                             title = playlist.name,
                             thumbnailUrl = playlist.thumbnailUrl.takeIf { it.isNotBlank() },
+                            ownPlaylist = true,
                         ),
                     tracks = videos.map { it.toMusicTrack() },
                     complete = true,

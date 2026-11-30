@@ -33,6 +33,13 @@ interface SentDao {
         collection: String,
     ): List<SentRecord>
 
+    @Query("SELECT * FROM sent WHERE link = :link AND collection = :collection AND recordKey IN (:keys)")
+    suspend fun forKeys(
+        link: String,
+        collection: String,
+        keys: List<String>,
+    ): List<SentRecord>
+
     @Query("SELECT collection, MAX(sentAt) AS sentAt FROM sent WHERE link = :link GROUP BY collection")
     suspend fun lastSent(link: String): List<LastSent>
 

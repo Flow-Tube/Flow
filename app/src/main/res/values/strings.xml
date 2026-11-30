@@ -880,6 +880,12 @@
     <string name="channel_search_open">Search in channel</string>
     <string name="channel_search_close">Close search</string>
     <string name="channel_search_no_results">No results found for "%1$s"</string>
+    <!-- Channel watched filter -->
+    <string name="channel_all_watched_title">You\'ve watched everything here</string>
+    <string name="channel_all_watched_body">New videos show up here until you watch them.</string>
+    <string name="channel_none_watched_title">No watched videos here</string>
+    <string name="channel_none_watched_body">Videos you finish show up here.</string>
+    <string name="channel_watch_filter_show_all">Show all</string>
     <!-- History Screen -->
     <string name="music_history">Music History</string>
     <string name="remove_from_history">Remove from history</string>
@@ -1502,6 +1508,8 @@
     <string name="content_settings_shorts_content_subtitle">Hide Shorts everywhere. Saved Shorts and history are kept.</string>
     <string name="content_settings_channel_shorts_tab_title">Shorts tab on channels</string>
     <string name="content_settings_channel_shorts_tab_subtitle">Keep a channel\'s Shorts tab while Shorts are hidden</string>
+    <string name="content_settings_search_shorts_title">Shorts in search</string>
+    <string name="content_settings_search_shorts_subtitle">Keep the Shorts chip in search while Shorts are hidden</string>
     <string name="content_settings_channel_videos_tab_title">Open channels on Videos</string>
     <string name="content_settings_channel_videos_tab_subtitle">Start on Videos instead of Home</string>
     <string name="content_settings_hide_watched_shorts_title">Hide watched Shorts</string>
@@ -1597,6 +1605,9 @@
     <string name="nav_downloads">Downloads</string>
     <string name="settings_downloads_nav_tab_title">Downloads tab in navigation</string>
     <string name="settings_downloads_nav_tab_subtitle">Add a Downloads tab to the navigation bar</string>
+    <string name="nav_local_media">Local</string>
+    <string name="settings_local_media_nav_tab_title">Local media tab in navigation</string>
+    <string name="settings_local_media_nav_tab_subtitle">Add a Local media tab to the navigation bar</string>
     <string name="nav_more">More</string>
     <string name="nav_rail_expand">Expand navigation</string>
     <string name="nav_rail_collapse">Collapse navigation</string>
@@ -1880,6 +1891,8 @@
     <string name="player_settings_speed_swipe_step">Speed step</string>
     <string name="player_settings_two_finger_speed_swipe">Two-finger swipe for speed</string>
     <string name="player_settings_two_finger_speed_swipe_summary">Swipe up or down with two fingers in fullscreen</string>
+    <string name="player_settings_hold_speed_slide">Slide while holding</string>
+    <string name="player_settings_hold_speed_slide_summary">Slide sideways during a hold to change its speed</string>
     <string name="player_settings_speed_swipe_step_dialog_body">How much each step of a speed swipe changes the speed.</string>
     <string name="player_settings_speed_swipe_step_value">%1$s per step</string>
     <string name="player_settings_seek_zone_edge_to_edge_desc">Thirds that reach the screen edges, so taps there count too.</string>
@@ -3698,11 +3711,11 @@
     <string name="profiles_footer">Profiles keep feeds, history and settings apart. They are not locked, so anyone using this device can switch. Downloads, language, region and player controls are shared by all profiles.</string>
     <string name="profiles_in_use">In use</string>
     <string name="profiles_default_syncs">Syncs with your other devices</string>
-    <string name="profiles_more">More options for %1$s</string>
-    <string name="profiles_switch">Switch</string>
-    <string name="profiles_edit">Edit</string>
-    <string name="profiles_rename">Rename</string>
+    <string name="profiles_settings_for">Profile settings, %1$s</string>
     <string name="profiles_delete">Delete</string>
+    <string name="profiles_delete_profile">Delete profile</string>
+    <string name="profiles_delete_running">Switch to another profile to delete this one</string>
+    <string name="profiles_delete_main">The main profile can\'t be deleted</string>
     <string name="profiles_delete_title">Delete %1$s?</string>
     <string name="profiles_delete_body">Its history, subscriptions, playlists, notes and recommendations are removed from this device. Downloads stay. This can\'t be undone.</string>
     <string name="profiles_deleted">Profile deleted</string>
@@ -5327,11 +5340,35 @@
     <string name="favourite_artists_remove">Remove %1$s</string>
     <string name="settings_auto_download_likes_title">Download liked songs</string>
     <string name="settings_auto_download_likes_summary">Songs you like are saved for offline</string>
+    <string name="settings_auto_download_playlist_additions_title">Download new items in downloaded playlists</string>
+    <string name="settings_auto_download_playlist_additions_summary">Songs and videos you add are saved for offline too</string>
     <string name="settings_auto_download_opened_title">Download videos you open</string>
     <string name="settings_auto_download_opened_summary">Uses your default quality and codec</string>
     <string name="auto_download_wifi">On Wi-Fi</string>
     <string name="auto_download_always">Always</string>
     <string name="auto_download_queued">Saving for offline</string>
+    <string name="channel_auto_download_title">New uploads from channels</string>
+    <string name="channel_auto_download_summary">Download new videos from channels you choose</string>
+    <string name="channel_auto_download_keywords">automatic, auto download, subscriptions, new videos, channels, uploads</string>
+    <string name="channel_auto_download_enabled">Download new uploads</string>
+    <string name="channel_auto_download_enabled_summary">From the channels below, as they appear</string>
+    <string name="channel_auto_download_quality">Quality</string>
+    <string name="channel_auto_download_quality_same">Same as download quality</string>
+    <string name="channel_auto_download_shorts">Include Shorts</string>
+    <string name="channel_auto_download_shorts_summary">Also download new Shorts</string>
+    <string name="channel_auto_download_wifi_only">Only on Wi-Fi</string>
+    <string name="channel_auto_download_wifi_only_summary">Waits for Wi-Fi before downloading</string>
+    <string name="channel_auto_download_interval">Check every</string>
+    <string name="channel_auto_download_interval_summary">%1$s, shared with new video alerts</string>
+    <string name="channel_auto_download_check_now">Check now</string>
+    <string name="channel_auto_download_channels">Channels</string>
+    <string name="channel_auto_download_channels_count">Channels, %1$d of %2$d</string>
+    <string name="channel_auto_download_no_channels">Subscribe to a channel to choose it here</string>
+    <plurals name="channel_auto_download_channel_count">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <string name="subscribe_menu_download_new_uploads">Download new uploads</string>
     <string name="recap_top_albums">Top albums</string>
     <string name="music_home_your_subscriptions">Your subscriptions</string>
     <string name="music_home_shelf_rotation">Time of day mix</string>
@@ -5491,6 +5528,23 @@
     <string name="ai_list_source_key_help">Only needed when the server signs the list with its own key</string>
     <string name="ai_list_source_invalid">Enter an https URL and, if given, a valid Ed25519 public key</string>
     <string name="ai_list_source_reset">Use Flow\'s</string>
+    <string name="ai_hidden_title">Hidden for you</string>
+    <string name="ai_hidden_summary">How many AI channels and artists were hidden</string>
+    <string name="ai_hidden_none">Nothing hidden yet</string>
+    <plurals name="ai_hidden_channels">
+        <item quantity="one">%1$s channel</item>
+        <item quantity="other">%1$s channels</item>
+    </plurals>
+    <plurals name="ai_hidden_artists">
+        <item quantity="one">%1$s artist</item>
+        <item quantity="other">%1$s artists</item>
+    </plurals>
+    <string name="ai_hidden_counts_since">%1$s since %2$s</string>
+    <string name="ai_hidden_both_since">%1$s and %2$s since %3$s</string>
+    <string name="ai_hidden_since">Counted since %1$s</string>
+    <string name="ai_hidden_channels_header">Channels</string>
+    <string name="ai_hidden_artists_header">Artists</string>
+    <string name="ai_hidden_show">Show</string>
     <string name="ai_report_header">Report AI channels</string>
     <string name="ai_report_enabled_title">Report from the video menu</string>
     <string name="ai_report_enabled_summary">Adds Report AI channel to each video\'s menu</string>

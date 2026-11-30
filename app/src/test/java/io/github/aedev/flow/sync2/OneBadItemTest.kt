@@ -23,6 +23,7 @@ import io.github.aedev.flow.sync2.store.StorePaths
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -228,10 +229,10 @@ class OneBadItemTest {
             assertTrue(blobs.isNotEmpty())
             val taken = blobs.associateWith { g.store.take(it) }
 
-            assertNull(Session.open(db, g.store, g.b).startReading("other-link"))
+            assertFalse(Session.open(db, g.store, g.b).startReading("other-link") {})
 
             taken.forEach { (path, bytes) -> g.store.put(path, bytes) }
-            assertNotNull(Session.open(db, g.store, g.b).startReading("other-link"))
+            assertTrue(Session.open(db, g.store, g.b).startReading("other-link") {})
         }
 
     /** The Flow server, where reading a path or a key's name in [failing] throws what it names. */
