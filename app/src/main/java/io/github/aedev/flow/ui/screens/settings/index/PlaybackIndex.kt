@@ -453,11 +453,20 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
         )
-    val musicSideSwipes =
+    val musicSpeedSwipe =
         SettingEntry(
-            key = "playback.music_side_swipes",
-            title = R.string.settings_music_side_swipes_title,
-            summary = R.string.settings_music_side_swipes_summary,
+            key = "playback.music_speed_swipe",
+            title = R.string.settings_music_speed_swipe_title,
+            summary = R.string.settings_music_speed_swipe_summary,
+            section = R.string.settings_section_music,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val musicVolumeSwipe =
+        SettingEntry(
+            key = "playback.music_volume_swipe",
+            title = R.string.settings_music_volume_swipe_title,
+            summary = R.string.settings_music_volume_swipe_summary,
             section = R.string.settings_section_music,
             destination = page,
             availability = SettingAvailability.NotOnTv,
@@ -546,7 +555,8 @@ internal object PlaybackIndex {
             listOf(
                 musicResume,
                 resumeFromHeadphones,
-                musicSideSwipes,
+                musicSpeedSwipe,
+                musicVolumeSwipe,
                 musicVideoSwitch,
                 lockScreenPlayer,
             ) +

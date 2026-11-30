@@ -616,6 +616,8 @@ class PlayerPreferences(
         val PAUSE_MUSIC_WHEN_MUTED = device(booleanPreferencesKey("pause_music_when_muted"))
         val PAUSE_VIDEO_WHEN_MUTED = device(booleanPreferencesKey("pause_video_when_muted"))
         val MUSIC_SIDE_SWIPES = device(booleanPreferencesKey("music_side_swipes"))
+        val MUSIC_SPEED_SWIPE = device(booleanPreferencesKey("music_speed_swipe"))
+        val MUSIC_VOLUME_SWIPE = device(booleanPreferencesKey("music_volume_swipe"))
         val LOCK_SCREEN_PLAYER = device(booleanPreferencesKey("lock_screen_player"))
         val APP_LOCK_ENABLED = device(booleanPreferencesKey("app_lock_enabled"))
         val APP_LOCK_DELAY_MINUTES = device(intPreferencesKey("app_lock_delay_minutes"))
@@ -3547,15 +3549,29 @@ class PlayerPreferences(
         }
     }
 
-    /** Vertical swipes on the music player's left and right thirds change speed and volume. */
-    val musicSideSwipes: Flow<Boolean> =
+    // Both switches replace the one music_side_swipes switch (#2517), so each starts from its value.
+
+    /** Vertical swipes on the music player's left third change the speed. */
+    val musicSpeedSwipe: Flow<Boolean> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.MUSIC_SIDE_SWIPES] ?: false }
+            .map { preferences -> preferences[DeviceKeys.MUSIC_SPEED_SWIPE] ?: preferences[DeviceKeys.MUSIC_SIDE_SWIPES] ?: false }
             .distinctUntilChanged()
 
-    suspend fun setMusicSideSwipes(enabled: Boolean) {
+    suspend fun setMusicSpeedSwipe(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.MUSIC_SIDE_SWIPES] = enabled
+            preferences[DeviceKeys.MUSIC_SPEED_SWIPE] = enabled
+        }
+    }
+
+    /** Vertical swipes on the music player's right third change the volume. */
+    val musicVolumeSwipe: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.MUSIC_VOLUME_SWIPE] ?: preferences[DeviceKeys.MUSIC_SIDE_SWIPES] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setMusicVolumeSwipe(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.MUSIC_VOLUME_SWIPE] = enabled
         }
     }
 

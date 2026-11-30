@@ -158,7 +158,8 @@ class PlaybackSettingsViewModel
         fun setCrossfadeKeepAlbums(enabled: Boolean) = write { preferences.setMusicCrossfadeKeepAlbums(enabled) }
 
         val resumeFromHeadphones = preferences.resumeFromHeadphones.asState(true)
-        val musicSideSwipes = preferences.musicSideSwipes.asState(false)
+        val musicSpeedSwipe = preferences.musicSpeedSwipe.asState(false)
+        val musicVolumeSwipe = preferences.musicVolumeSwipe.asState(false)
         val lockScreenPlayer = preferences.lockScreenPlayer.asState(false)
         val lyricsOnLockScreen = preferences.lyricsOnLockScreen.asState(false)
         val lyricsInMiniPlayer = preferences.lyricsInMiniPlayer.asState(false)
@@ -333,7 +334,9 @@ class PlaybackSettingsViewModel
 
         fun setMusicResume(value: Boolean) = write { preferences.setMusicResumeLongTracks(value) }
 
-        fun setMusicSideSwipes(value: Boolean) = write { preferences.setMusicSideSwipes(value) }
+        fun setMusicSpeedSwipe(value: Boolean) = write { preferences.setMusicSpeedSwipe(value) }
+
+        fun setMusicVolumeSwipe(value: Boolean) = write { preferences.setMusicVolumeSwipe(value) }
 
         fun setLockScreenPlayer(value: Boolean) = write { preferences.setLockScreenPlayer(value) }
 

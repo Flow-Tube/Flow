@@ -67,6 +67,8 @@ internal class MusicSideSwipes(
     private val topBandPx: () -> Float,
     private val leftEdgePx: () -> Float,
     private val rightEdgePx: () -> Float,
+    private val speedOn: () -> Boolean,
+    private val volumeOn: () -> Boolean,
     private val blocked: () -> Boolean,
 ) {
     var zone by mutableStateOf(MusicSwipeZone.CENTER)
@@ -99,7 +101,16 @@ internal class MusicSideSwipes(
         if (blocked()) {
             MusicSwipeZone.CENTER
         } else {
-            musicSwipeZoneAt(position.x, position.y, size.width.toFloat(), topBandPx(), leftEdgePx(), rightEdgePx())
+            musicSwipeZoneAt(
+                x = position.x,
+                y = position.y,
+                width = size.width.toFloat(),
+                topBandPx = topBandPx(),
+                leftEdgePx = leftEdgePx(),
+                rightEdgePx = rightEdgePx(),
+                speedOn = speedOn(),
+                volumeOn = volumeOn(),
+            )
         }
 
     fun begin(zone: MusicSwipeZone) {
@@ -164,7 +175,7 @@ internal class MusicSideSwipes(
     }
 }
 
-/** Null unless the user turned the swipes on and the player is [expanded] in a [layout] that has them. */
+/** Null unless the user turned a side's swipe on and the player is [expanded] in a [layout] that has them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun rememberMusicSideSwipes(
@@ -174,7 +185,8 @@ internal fun rememberMusicSideSwipes(
 ): MusicSideSwipes? {
     val context = LocalContext.current
     val preferences = remember(context) { PlayerPreferences(context) }
-    val enabled by preferences.musicSideSwipes.collectAsState(initial = false)
+    val speedOn = preferences.musicSpeedSwipe.collectAsState(initial = false)
+    val volumeOn = preferences.musicVolumeSwipe.collectAsState(initial = false)
     val step = preferences.speedSwipeStep.collectAsState(initial = DEFAULT_SPEED_SWIPE_STEP)
     val style = preferences.gestureOverlayStyle.collectAsState(initial = GestureOverlayStyle.CIRCULAR)
     val density = LocalDensity.current
@@ -199,10 +211,12 @@ internal fun rememberMusicSideSwipes(
                 topBandPx = { topBand.value },
                 leftEdgePx = { leftEdge.value },
                 rightEdgePx = { rightEdge.value },
+                speedOn = { speedOn.value },
+                volumeOn = { volumeOn.value },
                 blocked = { currentBlocked.value() },
             )
         }
-    return swipes.takeIf { enabled && expanded && layout.hasSideSwipes }
+    return swipes.takeIf { (speedOn.value || volumeOn.value) && expanded && layout.hasSideSwipes }
 }
 
 /**

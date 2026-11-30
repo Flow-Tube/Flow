@@ -2665,6 +2665,10 @@
     <string name="playback_background_restricted_subtitle">Your phone may stop Flow when you swipe it away. Tap to allow it.</string>
     <string name="settings_music_side_swipes_title">Speed and volume swipes</string>
     <string name="settings_music_side_swipes_summary">Swipe the left side for speed, the right for volume</string>
+    <string name="settings_music_speed_swipe_title">Speed swipe</string>
+    <string name="settings_music_speed_swipe_summary">Swipe up or down on the left side of the player</string>
+    <string name="settings_music_volume_swipe_title">Volume swipe</string>
+    <string name="settings_music_volume_swipe_summary">Swipe up or down on the right side of the player</string>
     <string name="music_watch_video_desc">Open the music video in the video player</string>
     <string name="player_appearance_animated_artwork_title">Animated artwork</string>
     <string name="player_appearance_animated_artwork_subtitle">Loop the song\'s motion artwork when it has one</string>

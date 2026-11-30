@@ -18,7 +18,8 @@ internal enum class MusicSwipeZone {
 /**
  * The zone for a touch at ([x], [y]) on a player [width] wide. The top bar band and the system
  * gesture edges stay [MusicSwipeZone.CENTER], so pulling the player down from the top always
- * collapses it and a back swipe never turns into a level change.
+ * collapses it and a back swipe never turns into a level change. A side whose swipe is off
+ * ([speedOn], [volumeOn]) is [MusicSwipeZone.CENTER] too, so it keeps the queue and collapse swipes.
  */
 internal fun musicSwipeZoneAt(
     x: Float,
@@ -27,11 +28,13 @@ internal fun musicSwipeZoneAt(
     topBandPx: Float,
     leftEdgePx: Float,
     rightEdgePx: Float,
+    speedOn: Boolean = true,
+    volumeOn: Boolean = true,
 ): MusicSwipeZone =
     when {
         width <= 0f || y < topBandPx || x < leftEdgePx || x > width - rightEdgePx -> MusicSwipeZone.CENTER
-        x < width * SIDE_FRACTION -> MusicSwipeZone.SPEED
-        x > width * (1f - SIDE_FRACTION) -> MusicSwipeZone.VOLUME
+        x < width * SIDE_FRACTION -> if (speedOn) MusicSwipeZone.SPEED else MusicSwipeZone.CENTER
+        x > width * (1f - SIDE_FRACTION) -> if (volumeOn) MusicSwipeZone.VOLUME else MusicSwipeZone.CENTER
         else -> MusicSwipeZone.CENTER
     }
 
