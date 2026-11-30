@@ -630,7 +630,7 @@ object YouTube {
             )
         }
 
-    private fun ChannelHeader.toOwner() = FeedItemOwner(id = id, name = title, avatarUrl = avatarUrl)
+    private fun ChannelHeader.toOwner() = FeedItemOwner(id = id, name = title, avatarUrl = avatarUrl, handle = handle)
 
     // ── Channel-scoped video search (YouTube.com WEB API) ─────────────────────
 
