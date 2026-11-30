@@ -147,7 +147,7 @@ private fun JsonObject.toPlaylistRendererItem(): FeedItem? {
         Playlist(
             id = playlistId,
             name = title,
-            thumbnailUrl = this["thumbnail"].largestImageUrl().orEmpty(),
+            thumbnailUrl = playlistRendererThumbnail().orEmpty(),
             videoCount =
                 this["videoCount"].stringOrNull()?.toIntOrNull()
                     ?: this["videoCountText"].youtubeText()?.leadingCount()
@@ -158,6 +158,18 @@ private fun JsonObject.toPlaylistRendererItem(): FeedItem? {
         ),
     )
 }
+
+// A channel search's playlistRenderer has no "thumbnail": its image sits in thumbnailRenderer, and
+// "thumbnails" lists one image per video, the cover first.
+private fun JsonObject.playlistRendererThumbnail(): String? =
+    this["thumbnail"].largestImageUrl()
+        ?: this["thumbnailRenderer"]
+            .objectOrNull()
+            ?.get("playlistVideoThumbnailRenderer")
+            .objectOrNull()
+            ?.get("thumbnail")
+            .largestImageUrl()
+        ?: this["thumbnails"].arrayOrNull()?.firstOrNull().largestImageUrl()
 
 /** A channel's Courses tab lists plain playlist rows; only the thumbnail's graduation-cap panel says "course". */
 private fun JsonObject.marksCourse(): Boolean =
@@ -355,15 +367,22 @@ private fun JsonObject.toShortItem(
  * prefix, and its thumbnail hides one level deeper than every other grid item's.
  */
 private fun JsonObject.toShowItem(): FeedItem? {
-    val browseId =
-        this["navigationEndpoint"]
-            .objectOrNull()
-            ?.get("browseEndpoint")
-            .objectOrNull()
-            ?.get("browseId")
-            .stringOrNull()
-            ?.takeIf(String::isNotBlank)
-            ?: return null
+    val endpoint = this["navigationEndpoint"].objectOrNull()
+    // A channel search links the show to its first episode, with the playlist on the watch endpoint.
+    val playlistId =
+        (
+            endpoint
+                ?.get("browseEndpoint")
+                .objectOrNull()
+                ?.get("browseId")
+                .stringOrNull()
+                ?.removePrefix("VL")
+                ?: endpoint
+                    ?.get("watchEndpoint")
+                    .objectOrNull()
+                    ?.get("playlistId")
+                    .stringOrNull()
+        )?.takeIf(String::isNotBlank) ?: return null
     val title = this["title"].youtubeText()?.takeIf(String::isNotBlank) ?: return null
     val thumbnail =
         this["thumbnailRenderer"]
@@ -374,7 +393,7 @@ private fun JsonObject.toShowItem(): FeedItem? {
             .largestImageUrl()
     return FeedItem.PlaylistItem(
         Playlist(
-            id = browseId.removePrefix("VL"),
+            id = playlistId,
             name = title,
             thumbnailUrl = thumbnail.orEmpty(),
             videoCount = this["thumbnailOverlays"].episodeCount() ?: 0,
