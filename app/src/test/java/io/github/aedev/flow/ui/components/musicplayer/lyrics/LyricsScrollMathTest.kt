@@ -5,7 +5,7 @@ import io.github.aedev.flow.data.lyrics.LyricsEntry
 import org.junit.Test
 
 class LyricsScrollMathTest {
-    private val metrics = LyricsRowMetrics(lineHeightPx = 68f, indicatorHeightPx = 72f, constraintLineHeightPx = 120f, gapPx = 16f)
+    private val metrics = LyricsRowMetrics(lineHeightPx = 68f, indicatorHeightPx = 72f, gapPx = 16f)
     private val items = (0 until 6).map { LyricsListItem.Line(it, LyricsEntry(it * 1_000L, "line $it")) }
 
     @Test
@@ -42,5 +42,48 @@ class LyricsScrollMathTest {
         assertThat(measured[3]).isEqualTo(guessed[3])
         assertThat(guessed[2]!! - measured[2]!!).isEqualTo(42f)
         assertThat(guessed[0]!! - measured[0]!!).isEqualTo(42f)
+    }
+
+    @Test
+    fun `dragged up as far as it goes, the last row stops at the anchor`() {
+        val offsets = lyricsRowOffsets(items, heights = mapOf(4 to 110), activeIndex = 1, metrics = metrics)
+
+        val min = lyricsMinScrollOffset(offsets, items.size)
+
+        assertThat(offsets[5]!! + min).isEqualTo(0f)
+    }
+
+    @Test
+    fun `dragged down as far as it goes, the first row stops at the anchor`() {
+        val offsets = lyricsRowOffsets(items, heights = emptyMap(), activeIndex = 4, metrics = metrics)
+
+        val max = lyricsMaxScrollOffset(offsets)
+
+        assertThat(offsets[0]!! + max).isEqualTo(0f)
+    }
+
+    @Test
+    fun `following the song is inside the limits for every active row`() {
+        items.indices.forEach { active ->
+            val offsets = lyricsRowOffsets(items, heights = emptyMap(), activeIndex = active, metrics = metrics)
+
+            assertThat(lyricsMinScrollOffset(offsets, items.size)).isAtMost(0f)
+            assertThat(lyricsMaxScrollOffset(offsets)).isAtLeast(0f)
+        }
+    }
+
+    @Test
+    fun `on the last line or the first, the list cannot move past it`() {
+        val atEnd = lyricsRowOffsets(items, heights = emptyMap(), activeIndex = 5, metrics = metrics)
+        val atStart = lyricsRowOffsets(items, heights = emptyMap(), activeIndex = 0, metrics = metrics)
+
+        assertThat(lyricsMinScrollOffset(atEnd, items.size)).isEqualTo(0f)
+        assertThat(lyricsMaxScrollOffset(atStart)).isEqualTo(0f)
+    }
+
+    @Test
+    fun `no rows, no scrolling`() {
+        assertThat(lyricsMinScrollOffset(emptyMap(), 0)).isEqualTo(0f)
+        assertThat(lyricsMaxScrollOffset(emptyMap())).isEqualTo(0f)
     }
 }

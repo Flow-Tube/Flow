@@ -251,7 +251,6 @@ internal fun InlineLyricsPanel(
                     LyricsRowMetrics(
                         lineHeightPx = LYRICS_ITEM_FALLBACK_HEIGHT_DP.toPx(),
                         indicatorHeightPx = 72.dp.toPx(),
-                        constraintLineHeightPx = 120.dp.toPx(),
                         gapPx = LYRICS_ITEM_GAP_DP.toPx(),
                     )
                 }
@@ -260,29 +259,8 @@ internal fun InlineLyricsPanel(
             remember(itemHeights.toMap(), activeListIndex, mergedLyricsList) {
                 lyricsRowOffsets(mergedLyricsList, itemHeights, activeListIndex, metrics)
             }
-        val minOffset =
-            remember(itemHeights.toMap(), mergedLyricsList, activeListIndex, anchorY) {
-                lyricsMinScrollOffset(
-                    items = mergedLyricsList,
-                    heights = itemHeights,
-                    activeIndex = activeListIndex,
-                    anchorY = anchorY,
-                    bottomMarginPx = with(density) { 100.dp.toPx() },
-                    metrics = metrics,
-                )
-            }
-        val maxOffset =
-            remember(itemHeights.toMap(), mergedLyricsList, activeListIndex, maxHeightPx, anchorY) {
-                lyricsMaxScrollOffset(
-                    items = mergedLyricsList,
-                    heights = itemHeights,
-                    activeIndex = activeListIndex,
-                    anchorY = anchorY,
-                    viewportHeightPx = maxHeightPx,
-                    topMarginPx = with(density) { 150.dp.toPx() },
-                    metrics = metrics,
-                )
-            }
+        val minOffset = remember(positions, mergedLyricsList) { lyricsMinScrollOffset(positions, mergedLyricsList.size) }
+        val maxOffset = remember(positions) { lyricsMaxScrollOffset(positions) }
 
         val scrollClampMin = minOf(minOffset, maxOffset)
         val scrollClampMax = maxOf(minOffset, maxOffset)

@@ -1,16 +1,9 @@
 package io.github.aedev.flow.ui.components.musicplayer.lyrics
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import kotlinx.coroutines.flow.first
-
 /** Row heights to assume until a row has been measured, and the gap between main lines. */
 internal class LyricsRowMetrics(
     val lineHeightPx: Float,
     val indicatorHeightPx: Float,
-    val constraintLineHeightPx: Float,
     val gapPx: Float,
 )
 
@@ -68,42 +61,14 @@ internal fun lyricsRowMove(
         else -> LyricsRowMove.FOLLOW
     }
 
-/** How far the user may drag the list: the last row stays [bottomMarginPx] from the top edge. */
+/**
+ * How far the user may drag the list up, from the row offsets the panel places rows with: the last
+ * row stops at the anchor, where a sung line sits, so the panel never scrolls into empty space (#2449).
+ */
 internal fun lyricsMinScrollOffset(
-    items: List<LyricsListItem>,
-    heights: Map<Int, Int>,
-    activeIndex: Int,
-    anchorY: Float,
-    bottomMarginPx: Float,
-    metrics: LyricsRowMetrics,
-): Float {
-    if (items.isEmpty() || activeIndex == -1) return 0f
-    val totalBelow =
-        (activeIndex until items.size - 1)
-            .sumOf { i ->
-                val height = heights[i]?.toFloat() ?: items[i].fallbackHeight(metrics.constraintLineHeightPx, metrics)
-                (height + if (items[i + 1].hugsPrevious()) 0f else metrics.gapPx).toDouble()
-            }.toFloat()
-    val lastHeight = heights[items.size - 1]?.toFloat() ?: items.last().fallbackHeight(metrics.constraintLineHeightPx, metrics)
-    return bottomMarginPx - anchorY - totalBelow - lastHeight
-}
+    offsets: Map<Int, Float>,
+    itemCount: Int,
+): Float = if (itemCount == 0) 0f else minOf(0f, 0f - (offsets[itemCount - 1] ?: 0f))
 
-/** How far the user may drag the list down: the first row stays [topMarginPx] above the bottom. */
-internal fun lyricsMaxScrollOffset(
-    items: List<LyricsListItem>,
-    heights: Map<Int, Int>,
-    activeIndex: Int,
-    anchorY: Float,
-    viewportHeightPx: Float,
-    topMarginPx: Float,
-    metrics: LyricsRowMetrics,
-): Float {
-    if (items.isEmpty() || activeIndex == -1) return 0f
-    val totalAbove =
-        (0 until activeIndex)
-            .sumOf { i ->
-                val height = heights[i]?.toFloat() ?: items[i].fallbackHeight(metrics.constraintLineHeightPx, metrics)
-                (height + if (items[i].hugsPrevious()) 0f else metrics.gapPx).toDouble()
-            }.toFloat()
-    return viewportHeightPx - topMarginPx - anchorY + totalAbove
-}
+/** How far the user may drag the list down: the first row stops at the anchor. */
+internal fun lyricsMaxScrollOffset(offsets: Map<Int, Float>): Float = maxOf(0f, 0f - (offsets[0] ?: 0f))
