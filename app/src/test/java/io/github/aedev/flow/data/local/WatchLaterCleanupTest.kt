@@ -2,6 +2,13 @@ package io.github.aedev.flow.data.local
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.Video
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class WatchLaterCleanupTest {
@@ -36,4 +43,23 @@ class WatchLaterCleanupTest {
         assertThat(watchedIds(watchLater, history, WatchedThreshold.ALMOST_FINISHED)).isEmpty()
         assertThat(watchedIds(watchLater, history, WatchedThreshold.ALMOST_FINISHED, countImported = true)).containsExactly("imported")
     }
+
+    @Test
+    fun `a sweep reads the history of its own videos only`() =
+        runTest {
+            val playlists = mockk<PlaylistRepository>()
+            val preferences = mockk<PlayerPreferences>()
+            val history = mockk<ViewHistory>()
+            every { preferences.removeWatchedFromWatchLater } returns flowOf(true)
+            every { preferences.watchedThreshold } returns flowOf(WatchedThreshold.ALMOST_FINISHED)
+            every { preferences.countImportedAsWatched } returns flowOf(false)
+            coEvery { history.getEntries(listOf("a", "song")) } returns
+                listOf(entry("a", 600_000L), entry("song", 600_000L).copy(isMusic = true))
+            coEvery { playlists.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, listOf("a")) } returns emptyList()
+
+            WatchLaterCleanup(playlists, preferences, history).sweep(listOf(video("a"), video("song")))
+
+            coVerify { playlists.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, listOf("a")) }
+            verify(exactly = 0) { history.getVideoHistoryFlow() }
+        }
 }

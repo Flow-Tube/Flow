@@ -91,4 +91,43 @@ class HistoryPagingTest {
             assertThat(ids).containsNoDuplicates()
             assertThat(ids).hasSize(30)
         }
+
+    @Test
+    fun `a page reader is handed one page at a time and can stop early`() =
+        runTest {
+            val table = FakeTable((1..95L).map { Row("v$it", it) })
+            val sizes = mutableListOf<Int>()
+
+            forEachPage(
+                pageSize = 20,
+                readPage = { before, after, limit -> table.page(before, after, limit) },
+                timestamp = { it.timestamp },
+                videoId = { it.id },
+            ) { page ->
+                sizes += page.size
+                sizes.size < 3
+            }
+
+            assertThat(sizes).containsExactly(20, 20, 20).inOrder()
+            assertThat(table.reads).isEqualTo(3)
+        }
+
+    @Test
+    fun `a capped read returns the newest rows and stops reading once it has them`() =
+        runTest {
+            val rows = (1..1_000L).map { Row("v$it", it) }
+            val table = FakeTable(rows)
+
+            val read =
+                readAllPages(
+                    pageSize = 100,
+                    readPage = { before, after, limit -> table.page(before, after, limit) },
+                    timestamp = { it.timestamp },
+                    videoId = { it.id },
+                    maxRows = 250,
+                )
+
+            assertThat(read).containsExactlyElementsIn(newestFirst(rows).take(250)).inOrder()
+            assertThat(table.reads).isEqualTo(3)
+        }
 }

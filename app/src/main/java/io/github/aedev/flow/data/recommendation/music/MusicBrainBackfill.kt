@@ -66,8 +66,7 @@ class MusicBrainBackfill
         ) {
             val rows =
                 watchHistoryDao
-                    .readHistory(isMusic = 1, isLocal = 0)
-                    .take(MusicBrainParams.BACKFILL_MAX_ROWS)
+                    .readHistory(isMusic = 1, isLocal = 0, maxRows = MusicBrainParams.BACKFILL_MAX_ROWS)
                     .asReversed()
 
             for (row in rows) {
