@@ -410,6 +410,7 @@ class ChannelViewModel
                     searchActive = active,
                     searchQuery = if (!active) "" else it.searchQuery,
                     searchResults = if (!active) emptyList() else it.searchResults,
+                    searchPlaylists = if (!active) emptyList() else it.searchPlaylists,
                     searchErrorLog = null,
                 )
             }
@@ -432,7 +433,7 @@ class ChannelViewModel
             }
 
             if (trimmed.isBlank()) {
-                _uiState.update { it.copy(searchResults = emptyList(), isSearching = false) }
+                _uiState.update { it.copy(searchResults = emptyList(), searchPlaylists = emptyList(), isSearching = false) }
                 return
             }
 
@@ -464,6 +465,7 @@ class ChannelViewModel
                         _uiState.update {
                             it.copy(
                                 searchResults = page.videos.distinctByNonBlankKey(Video::id),
+                                searchPlaylists = page.playlists,
                                 searchContinuation = page.continuation,
                                 isSearching = false,
                                 searchErrorLog = null,

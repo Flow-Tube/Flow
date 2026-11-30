@@ -4,6 +4,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.channel.ChannelHeader
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabDescriptor
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
+import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 
 data class ChannelUiState(
     val channelId: String? = null,
@@ -27,6 +28,7 @@ data class ChannelUiState(
     val searchErrorLog: String? = null,
     val searchContinuation: String? = null,
     val isLoadingMoreSearch: Boolean = false,
+    val searchPlaylists: List<FeedItem.PlaylistItem> = emptyList(),
 ) {
     fun tabParams(kind: ChannelTabKind): String? = tabs.firstOrNull { it.kind == kind }?.params ?: kind.defaultParams
 

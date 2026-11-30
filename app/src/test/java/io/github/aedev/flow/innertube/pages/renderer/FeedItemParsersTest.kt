@@ -418,4 +418,85 @@ class FeedItemParsersTest {
         assertNull(parseDurationText("LIVE"))
         assertEquals(84, parseDurationText("1:24"))
     }
+
+    @Test
+    fun `a playlist from a channel search takes its cover from the thumbnail renderer (2476)`() {
+        val playlist =
+            item(
+                """
+                { "playlistRenderer": {
+                  "playlistId": "PLspace",
+                  "title": { "simpleText": "The Universe and Space stuff" },
+                  "thumbnails": [
+                    { "thumbnails": [ { "url": "https://i.ytimg.com/vi/first/hqdefault.jpg", "width": 480, "height": 270 } ] },
+                    { "thumbnails": [ { "url": "https://i.ytimg.com/vi/second/default.jpg", "width": 43, "height": 20 } ] }
+                  ],
+                  "thumbnailRenderer": { "playlistVideoThumbnailRenderer": { "thumbnail": { "thumbnails": [
+                    { "url": "https://i.ytimg.com/vi/cover/hqdefault.jpg", "width": 480, "height": 270 }
+                  ] } } },
+                  "videoCount": "54"
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertTrue(playlist.playlist.thumbnailUrl.contains("/vi/cover/"))
+        assertEquals(54, playlist.playlist.videoCount)
+    }
+
+    @Test
+    fun `a playlist with only the per-video thumbnails uses the first`() {
+        val playlist =
+            item(
+                """
+                { "playlistRenderer": {
+                  "playlistId": "PLspace",
+                  "title": { "simpleText": "Space" },
+                  "thumbnails": [
+                    { "thumbnails": [ { "url": "https://i.ytimg.com/vi/first/hqdefault.jpg", "width": 480, "height": 270 } ] }
+                  ]
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertTrue(playlist.playlist.thumbnailUrl.contains("/vi/first/"))
+    }
+
+    @Test
+    fun `a show from a channel search is a playlist keyed by its watch endpoint (2476)`() {
+        val show =
+            item(
+                """
+                { "showRenderer": {
+                  "title": { "simpleText": "Immune System" },
+                  "thumbnailRenderer": { "showCustomThumbnailRenderer": { "thumbnail": { "thumbnails": [
+                    { "url": "https://i.ytimg.com/vi/episode1/hqdefault.jpg", "width": 480, "height": 270 }
+                  ] } } },
+                  "navigationEndpoint": { "watchEndpoint": { "videoId": "episode1", "playlistId": "PLimmune" } },
+                  "thumbnailOverlays": [ { "thumbnailOverlayBottomPanelRenderer": {
+                    "text": { "runs": [ { "text": "18" }, { "text": " episodes" } ] }
+                  } } ]
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertEquals("PLimmune", show.playlist.id)
+        assertEquals("Immune System", show.playlist.name)
+        assertEquals(18, show.playlist.videoCount)
+        assertTrue(show.playlist.thumbnailUrl.contains("/vi/episode1/"))
+    }
+
+    @Test
+    fun `a show on a Shows tab keeps its browse id without the VL prefix`() {
+        val show =
+            item(
+                """
+                { "showRenderer": {
+                  "title": { "simpleText": "Ants" },
+                  "navigationEndpoint": { "browseEndpoint": { "browseId": "VLPLants" } }
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertEquals("PLants", show.playlist.id)
+    }
 }
