@@ -72,6 +72,24 @@ private val DotSize = 10.dp
 private val DotGap = 12.dp
 private val IndicatorHeight = 64.dp
 
+/**
+ * How many 4 dp blur steps a line gets: none for the sung line, background vocals, unsynced lyrics or
+ * while the user browses (auto-scroll off), so the lines being read stay sharp; more the further away.
+ */
+internal fun lyricsBlurSteps(
+    blurOtherLines: Boolean,
+    isSynced: Boolean,
+    isActiveLine: Boolean,
+    isBackground: Boolean,
+    followsSong: Boolean,
+    lineDistance: Int,
+): Int =
+    if (!blurOtherLines || !isSynced || isActiveLine || isBackground || !followsSong) {
+        0
+    } else {
+        lineDistance.coerceAtMost(MAX_BLUR_DISTANCE)
+    }
+
 /** How one lyric line is dressed: its size, spacing, colour and alignment, decided by the panel. */
 internal class LyricsLineLook(
     val textSize: Float,
@@ -179,14 +197,11 @@ internal fun LyricsLine(
     val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
     val lineDistance = abs(index - displayedCurrentLineIndex)
+    val blurSteps = lyricsBlurSteps(blurOtherLines, isSynced, isActiveLine, item.isBackground, isAutoScrollEnabled, lineDistance)
     val dofBlurRadius by animateFloatAsState(
-        targetValue =
-            if (!blurOtherLines || !isSynced || isActiveLine || item.isBackground) {
-                0f
-            } else {
-                with(density) { (lineDistance.coerceAtMost(MAX_BLUR_DISTANCE) * 4.dp.toPx()) }
-            },
-        animationSpec = if (motionEnabled) motion.slowEffectsSpec() else snap(),
+        targetValue = with(density) { blurSteps * 4.dp.toPx() },
+        // Browsing drops the blur at once, so no blurred layer moves under the finger (#2448); it eases back in.
+        animationSpec = if (motionEnabled && isAutoScrollEnabled) motion.slowEffectsSpec() else snap(),
         label = "lyricsDofBlur",
     )
     val depthScale by animateFloatAsState(

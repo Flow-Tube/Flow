@@ -65,6 +65,8 @@ private val LYRICS_ITEM_FALLBACK_HEIGHT_DP = 68.dp
 private val LYRICS_ITEM_GAP_DP = 16.dp
 private val LYRICS_FADE_TOP_DP = 130.dp
 private val LYRICS_FADE_BOTTOM_DP = 160.dp
+private val LYRICS_RENDER_PADDING_DP = 420.dp
+private const val LYRICS_ROWS_KEPT_NEAR_ACTIVE = 14
 private const val LYRICS_PREVIEW_TIME = 8000L
 
 /** The main lyric size, in sp, before long lines are scaled down. */
@@ -251,7 +253,6 @@ internal fun InlineLyricsPanel(
                     LyricsRowMetrics(
                         lineHeightPx = LYRICS_ITEM_FALLBACK_HEIGHT_DP.toPx(),
                         indicatorHeightPx = 72.dp.toPx(),
-                        constraintLineHeightPx = 120.dp.toPx(),
                         gapPx = LYRICS_ITEM_GAP_DP.toPx(),
                     )
                 }
@@ -260,32 +261,31 @@ internal fun InlineLyricsPanel(
             remember(itemHeights.toMap(), activeListIndex, mergedLyricsList) {
                 lyricsRowOffsets(mergedLyricsList, itemHeights, activeListIndex, metrics)
             }
-        val minOffset =
-            remember(itemHeights.toMap(), mergedLyricsList, activeListIndex, anchorY) {
-                lyricsMinScrollOffset(
-                    items = mergedLyricsList,
-                    heights = itemHeights,
-                    activeIndex = activeListIndex,
-                    anchorY = anchorY,
-                    bottomMarginPx = with(density) { 100.dp.toPx() },
-                    metrics = metrics,
-                )
-            }
-        val maxOffset =
-            remember(itemHeights.toMap(), mergedLyricsList, activeListIndex, maxHeightPx, anchorY) {
-                lyricsMaxScrollOffset(
-                    items = mergedLyricsList,
-                    heights = itemHeights,
-                    activeIndex = activeListIndex,
-                    anchorY = anchorY,
-                    viewportHeightPx = maxHeightPx,
-                    topMarginPx = with(density) { 150.dp.toPx() },
-                    metrics = metrics,
-                )
-            }
+        val minOffset = remember(positions, mergedLyricsList) { lyricsMinScrollOffset(positions, mergedLyricsList.size) }
+        val maxOffset = remember(positions) { lyricsMaxScrollOffset(positions) }
 
         val scrollClampMin = minOf(minOffset, maxOffset)
         val scrollClampMax = maxOf(minOffset, maxOffset)
+        // Read inside the gesture, not as its keys: a row measured mid-drag moves the limits, and a
+        // restarted pointerInput drops the finger until it lifts (#2448).
+        val dragLimits by rememberUpdatedState(scrollClampMin..scrollClampMax)
+        val layingOut by rememberUpdatedState(isInitialLayout)
+        val renderPaddingPx = with(density) { LYRICS_RENDER_PADDING_DP.toPx() }
+        // Derived, so a drag recomposes the list only when a row comes into or leaves range.
+        val visibleRows by remember(positions, activeListIndex, mergedLyricsList, anchorY, maxHeightPx, renderPaddingPx) {
+            derivedStateOf {
+                lyricsVisibleRows(
+                    itemCount = mergedLyricsList.size,
+                    activeIndex = activeListIndex,
+                    offsets = positions,
+                    fallbackLineHeightPx = metrics.lineHeightPx,
+                    scrollOffset = state.userManualOffset,
+                    anchorY = anchorY,
+                    viewportHeightPx = maxHeightPx,
+                    paddingPx = renderPaddingPx,
+                )
+            }
+        }
 
         val resyncToCurrentLine = {
             flingJob?.cancel()
@@ -348,12 +348,12 @@ internal fun InlineLyricsPanel(
                     .fillMaxSize()
                     .fadingEdge(top = LYRICS_FADE_TOP_DP, bottom = LYRICS_FADE_BOTTOM_DP)
                     .clipToBounds()
-                    .pointerInput(scrollClampMin, scrollClampMax, isInitialLayout) {
+                    .pointerInput(Unit) {
                         val touchSlop = viewConfiguration.touchSlop
                         awaitPointerEventScope {
                             while (true) {
                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                if (isInitialLayout) continue
+                                if (layingOut) continue
                                 flingJob?.cancel()
                                 velocityTracker.resetTracking()
                                 velocityTracker.addPosition(down.uptimeMillis, down.position)
@@ -370,7 +370,7 @@ internal fun InlineLyricsPanel(
                                     }
 
                                     if (isDragging) {
-                                        val next = (state.userManualOffset + delta).coerceIn(scrollClampMin, scrollClampMax)
+                                        val next = (state.userManualOffset + delta).coerceIn(dragLimits)
                                         velocityTracker.addPosition(change.uptimeMillis, change.position)
                                         if (next != state.userManualOffset) {
                                             state.onUserScroll(next, System.currentTimeMillis())
@@ -385,7 +385,7 @@ internal fun InlineLyricsPanel(
                                         scope.launch {
                                             AnimationState(initialValue = state.userManualOffset, initialVelocity = velocity)
                                                 .animateDecay(decayAnimSpec) {
-                                                    val clamped = value.coerceIn(scrollClampMin, scrollClampMax)
+                                                    val clamped = value.coerceIn(dragLimits)
                                                     state.userManualOffset = clamped
                                                     if (value != clamped) cancelAnimation()
                                                 }
@@ -395,21 +395,8 @@ internal fun InlineLyricsPanel(
                         }
                     },
         ) {
-            val renderPaddingPx = with(density) { 420.dp.toPx() }
             mergedLyricsList.forEachIndexed { listIndex, listItem ->
-                val estimatedOffset =
-                    anchorY +
-                        positions.getOrDefault(
-                            listIndex,
-                            (listIndex - activeListIndex) * metrics.lineHeightPx,
-                        ) + state.userManualOffset
-                val shouldRender =
-                    (
-                        estimatedOffset > -renderPaddingPx &&
-                            estimatedOffset < maxHeightPx + renderPaddingPx
-                    ) ||
-                        abs(listIndex - activeListIndex) <= 14
-                if (!shouldRender) return@forEachIndexed
+                if (listIndex !in visibleRows && abs(listIndex - activeListIndex) > LYRICS_ROWS_KEPT_NEAR_ACTIVE) return@forEachIndexed
 
                 key(listItem) {
                     LyricsListRow(
