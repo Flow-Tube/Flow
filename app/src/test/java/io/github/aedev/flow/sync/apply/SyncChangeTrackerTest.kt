@@ -9,6 +9,7 @@ import io.github.aedev.flow.sync.canonical.CanonicalWatchHistory
 import io.github.aedev.flow.sync.identity.DeviceIdentity
 import io.github.aedev.flow.sync.identity.Hlc
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.runBlocking
@@ -54,6 +55,50 @@ class SyncChangeTrackerTest {
             val tombstone = out.single { it.videoId == "b" }
             assertTrue(tombstone.deleted)
             assertTrue("stamped when the deletion was seen, after the watch", Hlc.decode(tombstone.hlc).physicalMs > 10)
+        }
+
+    @Test
+    fun a_received_part_reads_and_diffs_only_its_own_history() =
+        runBlocking {
+            coEvery { data.readWatchHistory(node) } returns history("a", "b", "c")
+            tracker.watchHistory(node)
+            coEvery { data.readWatchHistoryOf(node, setOf("b", "c", "z")) } returns history("c")
+
+            val out = tracker.watchHistoryOf(node, setOf("b", "c", "z"))
+
+            assertEquals(setOf("b", "c"), out.map { it.videoId }.toSet())
+            assertTrue(out.single { it.videoId == "b" }.deleted)
+            coVerify(exactly = 1) { data.readWatchHistory(node) }
+            assertTrue(
+                "a is untouched",
+                ledgers
+                    .getValue(SyncChangeLedgerStore.WATCH_HISTORY)
+                    .entries
+                    .getValue("a")
+                    .let { !it.deleted },
+            )
+        }
+
+    @Test
+    fun settling_a_part_keeps_the_rest_of_the_ledger() =
+        runBlocking {
+            coEvery { data.readWatchHistory(node) } returns history("a", "b")
+            tracker.watchHistory(node)
+
+            tracker.settleWatchHistoryOf(setOf("n"), history("n"))
+
+            assertEquals(setOf("a", "b", "n"), ledgers.getValue(SyncChangeLedgerStore.WATCH_HISTORY).entries.keys)
+        }
+
+    @Test
+    fun the_first_part_sets_the_ledger_up_from_the_whole_history() =
+        runBlocking {
+            coEvery { data.readWatchHistory(node) } returns history("a", "b")
+
+            val out = tracker.watchHistoryOf(node, setOf("b"))
+
+            assertEquals(listOf("b"), out.map { it.videoId })
+            assertEquals(setOf("a", "b"), ledgers.getValue(SyncChangeLedgerStore.WATCH_HISTORY).entries.keys)
         }
 
     @Test

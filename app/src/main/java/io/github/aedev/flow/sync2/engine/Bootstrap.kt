@@ -15,9 +15,8 @@ import io.github.aedev.flow.sync2.store.StorePaths
 import io.github.aedev.flow.sync2.store.StreamPosition
 import java.security.MessageDigest
 
-/** The snapshots a device starts from: their records by writer, and where each log goes on. */
+/** Where each log goes on after the snapshots a device starts from, whose records went to the caller. */
 internal class Start(
-    val batches: Map<String, List<IncomingBatch>>,
     val positions: Map<String, StreamPosition>,
     /** How far each link's snapshot includes each log: that link's batches up to there are in it already. */
     val floors: Map<Pair<String?, String>, Long>,
@@ -44,8 +43,12 @@ private fun Manifest.covers(first: Map<String, Long>): Boolean =
  * Where a device that has read nothing starts (spec/protocol.md, Snapshots): `null` when every log
  * still starts at its first object, or when no snapshot of [links] (every link when null) covers the logs that
  * don't. With several links, each log goes on from the lowest place their snapshots name, chained to its hash.
+ * The chosen snapshots' records go to [hold] one part at a time, by writer.
  */
-internal suspend fun Session.bootstrap(links: Set<String?>?): Start? {
+internal suspend fun Session.bootstrap(
+    links: Set<String?>?,
+    hold: suspend (String, IncomingBatch) -> Unit,
+): Start? {
     val logs = HashMap<String, MutableList<Long>>()
     var cursor = 0L
     while (true) {
@@ -67,19 +70,20 @@ internal suspend fun Session.bootstrap(links: Set<String?>?): Start? {
     }
     val best = HashMap<String?, Found>()
     val starts = ArrayList<Map<String, StreamPosition>>()
-    val batches = HashMap<String, MutableList<IncomingBatch>>()
     for ((link, found) in candidates) {
         // The newest snapshot of the link this device can open (spec/protocol.md, Reading a link from its snapshot).
         for (candidate in found.sortedByDescending { it.manifest.merged() }) {
-            val (at, read) =
+            // Parts handed over before one that can't be read are checked records: merging them twice is harmless.
+            val at =
                 try {
-                    positions(candidate.manifest) to snapshotBatches(candidate.did, candidate.epoch, candidate.manifest)
+                    positions(candidate.manifest).also {
+                        snapshotBatches(candidate.did, candidate.epoch, candidate.manifest) { hold(candidate.did, it) }
+                    }
                 } catch (_: ProtocolException) {
                     continue
                 }
             best[link] = candidate
             starts += at
-            batches.getOrPut(candidate.did) { ArrayList() } += read
             break
         }
     }
@@ -90,7 +94,7 @@ internal suspend fun Session.bootstrap(links: Set<String?>?): Start? {
             lowest.filterKeys { it in next }.mapValues { (did, at) -> minOf(at, next.getValue(did), compareBy { it.seq }) }
         }
     val floors = best.flatMap { (link, found) -> found.manifest.vv.map { (did, tip) -> (link to did) to tip.seq } }.toMap()
-    return Start(batches, positions, floors)
+    return Start(positions, floors)
 }
 
 /** Where each other log goes on after [manifest]'s snapshot, chained to the hash it names. */
@@ -129,16 +133,19 @@ private suspend fun Session.manifests(
         }
     }
 
+/** Each part of [manifest]'s snapshot in turn: a snapshot holds a whole library, too much to hold at once. */
 internal suspend fun Session.snapshotBatches(
     writer: String,
     epoch: Int,
     manifest: Manifest,
-): List<IncomingBatch> =
-    manifest.parts.map { part ->
+    each: suspend (IncomingBatch) -> Unit,
+) {
+    for (part in manifest.parts) {
         val blob = store.getObject(StorePaths.blob(writer, part.blob)) ?: reject(ProtocolError.BLOB_HASH)
         val hash = runCatching { SyncBytes.fromHex(part.blob) }.getOrNull() ?: reject(ProtocolError.BLOB_HASH)
         val sealedBy = SyncBytes.fromHex(writer)
         val payload =
             openUnder(epoch) { openBlob(purposeKey(it, group, epoch, ObjectType.SNAPSHOT.purpose), group, epoch, sealedBy, blob, hash) }
-        parseBatch(decodePayload(payload))
+        each(parseBatch(decodePayload(payload)))
     }
+}

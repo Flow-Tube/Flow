@@ -69,6 +69,40 @@ class SyncChangeTracker
                 merged.filter { it.deleted }.associate { it.videoId to peer(it.hlc, it, CanonicalWatchHistory.serializer()) },
             )
 
+        /**
+         * [watchHistory] for just [videoIds]: what a merge of received records reads, so applying a part of a
+         * sync costs that part and not the whole history (#2497). The first sync reads it all once to set up
+         * the ledger.
+         */
+        suspend fun watchHistoryOf(
+            node: String,
+            videoIds: Set<String>,
+        ): List<CanonicalWatchHistory> {
+            if (!store.load(WATCH_HISTORY).initialized) return watchHistory(node).filter { it.videoId in videoIds }
+            val live = data.readWatchHistoryOf(node, videoIds)
+            val at = now()
+            val ledger = store.update(WATCH_HISTORY) { it.observeKeys(live.associate { r -> r.videoId to PRESENT }, videoIds, at) }
+            return live +
+                videoIds.mapNotNull { videoId ->
+                    ledger.entries[videoId]?.takeIf { it.deleted }?.let { e ->
+                        peerRecord(e, CanonicalWatchHistory.serializer())
+                            ?: CanonicalWatchHistory(videoId = videoId, hlc = stamp(e.atMs, node), deleted = true)
+                    }
+                }
+        }
+
+        /** [settleWatchHistory] for a merge that read only [videoIds]: the rest of the ledger stays as it is. */
+        suspend fun settleWatchHistoryOf(
+            videoIds: Set<String>,
+            merged: List<CanonicalWatchHistory>,
+        ) {
+            val tombstones = merged.filter { it.deleted }.associate { it.videoId to peer(it.hlc, it, CanonicalWatchHistory.serializer()) }
+            store.update(WATCH_HISTORY) {
+                it.settleKeys(videoIds, merged.filter { r -> !r.deleted }.associate { r -> r.videoId to PRESENT }, emptyMap(), tombstones)
+            }
+            tombstones.values.maxOfOrNull { it.atMs }?.let { identity.observe(it) }
+        }
+
         // --- likes ---
 
         suspend fun likes(node: String): List<CanonicalLike> {

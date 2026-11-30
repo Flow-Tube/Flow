@@ -57,50 +57,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.security.MessageDigest
 
-/** What a log object carries, once checked and opened. */
-internal sealed interface Content {
-    class Batch(
-        val batch: IncomingBatch,
-    ) : Content
-
-    class Snapshot(
-        val manifest: Manifest,
-    ) : Content
-
-    class Ack(
-        val vv: Map<String, Long>,
-    ) : Content
-
-    /** A store login this device may take; null when the read rule says to ignore it. */
-    class Login(
-        val login: StoreLogin?,
-    ) : Content
-}
-
 private class ReadObject(
     val position: StreamPosition,
     val content: Content,
-)
-
-/** Batches read from other devices, not applied yet, and how far reading got. */
-class Pulled internal constructor(
-    val batches: Map<String, List<IncomingBatch>>,
-    internal val positions: Map<String, StreamPosition>,
-    internal val cursor: Long,
-    /** Batches and snapshot manifests read; acks alone don't call for an ack. */
-    internal val consumed: Int,
-    /** An object is missing or was discarded, so some log was read short of the end. */
-    internal val stalled: Boolean,
-    internal val acks: Map<String, Map<String, Long>>,
-    internal val manifests: List<Logged>,
-    internal val links: Set<String?>,
-    /** Where reading each link apart from the others stands, and the links that reached where reading of every link stood. */
-    internal val reads: List<LinkReadRow>,
-    internal val readsDone: List<LinkReadRow>,
-    /** The latest store login read, for the caller to keep as pending. */
-    val login: StoreLogin?,
-    /** Objects removed senders wrote after their logs ended, which [Session.finish] deletes. */
-    internal val pastCut: List<String> = emptyList(),
 )
 
 /**
@@ -301,27 +260,34 @@ class Session private constructor(
 
     /**
      * Reads other devices' new objects in stream order, checking each one, and keeps the batches of [links]
-     * (`null` is the `profiles` collection). Nothing is applied: the caller applies or keeps [Pulled.batches] and
-     * then calls [finish].
+     * (`null` is the `profiles` collection). Nothing is applied here. Without a [sink] the caller applies or keeps
+     * [Pulled.batches]; with one, the batches go to it every [HELD_BYTES] and once more at the end, and how far
+     * reading got is saved after each of those hand-overs. Either way the caller then calls [finish].
      */
-    suspend fun pull(links: Set<String?>): Pulled = read(links)
+    suspend fun pull(
+        links: Set<String?>,
+        sink: PullSink? = null,
+    ): Pulled = read(links, sink)
 
     /**
      * The links that change batches and snapshot manifests name for profile data, which a restored device chooses
      * from (spec/protocol.md, Recovery), or null while the logs can't be read to the end yet.
      */
     suspend fun namedLinks(): Set<String>? {
-        val read = read(links = null)
+        val read = read(links = null, keep = false)
         return if (read.stalled) null else read.links.filterNotNull().toSet()
     }
 
     /**
      * Starts reading [link], linked after this device read past the beginning of the logs (spec/protocol.md,
-     * Reading a link from its snapshot). Returns the records of the link's newest snapshot this device knows, by
-     * writer, and from then on each pull also reads the link's earlier batches; null when that snapshot can't be
-     * read yet.
+     * Reading a link from its snapshot). Hands the records of the link's newest snapshot this device knows to [sink],
+     * by writer, a few at a time, and from then on each pull also reads the link's earlier batches; false when that
+     * snapshot can't be read yet.
      */
-    suspend fun startReading(link: String): Map<String, List<IncomingBatch>>? {
+    suspend fun startReading(
+        link: String,
+        sink: PullSink,
+    ): Boolean {
         val positions = db.groups().streams()
         val newest =
             db
@@ -331,15 +297,19 @@ class Session private constructor(
                 .filter { it.manifest.link == link }
                 .maxByOrNull { it.manifest.merged() }
         val tips = newest?.manifest?.vv.orEmpty()
-        val records =
+        if (newest != null) {
+            val buffer = ReadBuffer()
             try {
-                newest?.let {
-                    val parsed = verified(store.getObject(StorePaths.log(it.did, it.seq)) ?: return null, it.did, it.seq)
-                    mapOf(it.did to snapshotBatches(it.did, parsed.header.epoch, it.manifest))
-                } ?: emptyMap()
+                val parsed = verified(store.getObject(StorePaths.log(newest.did, newest.seq)) ?: return false, newest.did, newest.seq)
+                snapshotBatches(newest.did, parsed.header.epoch, newest.manifest) { batch ->
+                    buffer.add(newest.did, batch)
+                    if (buffer.full) sink(buffer.drain())
+                }
             } catch (_: ProtocolException) {
-                return null
+                return false
             }
+            if (!buffer.isEmpty()) sink(buffer.drain())
+        }
         db.profiles().saveReads(
             positions
                 .filter { it.did != me }
@@ -348,17 +318,25 @@ class Session private constructor(
                         ?: LinkReadRow(link, it.did, 0, SyncBytes.toHex(ZERO_HASH))
                 }.filter { read -> read.seq < positions.first { it.did == read.did }.seq },
         )
-        return records
+        return true
     }
 
     /** How far every other device's log can be read now, with nothing saved. */
-    internal suspend fun readablePositions(): Map<String, StreamPosition> = read(links = null).positions
+    internal suspend fun readablePositions(): Map<String, StreamPosition> = read(links = null, keep = false).positions
 
-    /** Batches of [links] only, or every batch when [links] is null. */
-    private suspend fun read(links: Set<String?>?): Pulled {
+    /**
+     * Batches of [links] only, or every batch when [links] is null; none at all without [keep]. With a [sink], what
+     * was read goes to it whenever the buffer fills, and the positions it reached are saved right after, so a sync
+     * that stops part way goes on from there.
+     */
+    private suspend fun read(
+        links: Set<String?>?,
+        sink: PullSink? = null,
+        keep: Boolean = true,
+    ): Pulled {
         fun wanted(link: String?) = links == null || link in links
         val positions = db.groups().streams().associateTo(HashMap()) { it.did to StreamPosition(it.seq, SyncBytes.fromHex(it.hash)) }
-        val batches = LinkedHashMap<String, MutableList<IncomingBatch>>()
+        val buffer = ReadBuffer()
         var cursor = record.cursor
         var consumed = 0
         // Where the first page that left an object unread starts; reading goes on for the other senders.
@@ -370,11 +348,27 @@ class Session private constructor(
         val manifests = ArrayList<Logged>()
         val named = HashSet<String?>()
         var login: StoreLogin? = null
-        val (reads, readsDone) = catchUp(db.profiles().reads().filter { wanted(it.link) }, positions, batches)
+
+        // A login read since the last save waits for finish, which hands it to the caller.
+        suspend fun handOver() {
+            sink?.invoke(buffer.drain())
+            if (login != null) return
+            db.groups().saveStreams(positions.map { (did, p) -> StreamRow(did, p.seq, SyncBytes.toHex(p.hash)) }, held ?: cursor)
+            recordCollection(acks, manifests, named)
+        }
+
+        suspend fun hold(
+            sender: String,
+            batch: IncomingBatch,
+        ) {
+            if (!keep) return
+            buffer.add(sender, batch)
+            if (sink != null && buffer.full) handOver()
+        }
+        val (reads, readsDone) = catchUp(db.profiles().reads().filter { wanted(it.link) }, positions, ::hold)
         var floors = emptyMap<Pair<String?, String>, Long>()
         if (positions.isEmpty() && cursor == 0L) {
-            bootstrap(links)?.let { start ->
-                start.batches.forEach { (writer, records) -> batches.getOrPut(writer) { ArrayList() } += records }
+            bootstrap(links, ::hold)?.let { start ->
                 positions += start.positions
                 floors = start.floors
                 named += start.floors.keys.map { it.first }
@@ -416,7 +410,7 @@ class Session private constructor(
                                 val link = content.batch.link
                                 named += link
                                 // A snapshot this device started from may already include it.
-                                if (wanted(link) && seq > (floors[link to did] ?: 0)) batches.getOrPut(did) { ArrayList() } += content.batch
+                                if (wanted(link) && seq > (floors[link to did] ?: 0)) hold(did, content.batch)
                             }
                         }
                         if (read.content !is Content.Ack) consumed++
@@ -434,6 +428,8 @@ class Session private constructor(
             if (next <= cursor && positions.all { (did, at) -> before[did] == at.seq }) break
             cursor = next
         }
+        if (sink != null && !buffer.isEmpty()) sink(buffer.drain())
+        val batches = if (sink == null) buffer.drain() else emptyMap()
         return Pulled(batches, positions, held ?: cursor, consumed, held != null, acks, manifests, named, reads, readsDone, login, pastCut)
     }
 
@@ -444,7 +440,7 @@ class Session private constructor(
     private suspend fun catchUp(
         rows: List<LinkReadRow>,
         positions: Map<String, StreamPosition>,
-        batches: MutableMap<String, MutableList<IncomingBatch>>,
+        hold: suspend (String, IncomingBatch) -> Unit,
     ): Pair<List<LinkReadRow>, List<LinkReadRow>> {
         val reached =
             rows.map { row ->
@@ -455,7 +451,7 @@ class Session private constructor(
                     val read = readObject(StorePaths.log(row.did, seq), row.did, seq, at) ?: break
                     at = read.position
                     val batch = (read.content as? Content.Batch)?.batch
-                    if (batch?.link == row.link) batches.getOrPut(row.did) { ArrayList() } += batch
+                    if (batch?.link == row.link) hold(row.did, batch)
                 }
                 row.copy(seq = at.seq, hash = SyncBytes.toHex(at.hash)) to (at.seq >= end)
             }
