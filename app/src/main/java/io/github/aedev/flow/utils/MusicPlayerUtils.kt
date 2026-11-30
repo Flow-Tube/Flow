@@ -4,6 +4,7 @@ import android.util.Log
 import io.github.aedev.flow.FlowApplication
 import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.music.moved.MovedSongs
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.audio.LoudnessGain
@@ -12,6 +13,8 @@ import io.github.aedev.flow.player.error.StreamDenialClassifier
 import io.github.aedev.flow.player.stream.AudioStreamSelector
 import io.github.aedev.flow.player.stream.ClientGateTracker
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
+import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor.VideoExtractionResult
+import io.github.aedev.flow.player.stream.MovedCandidates
 import io.github.aedev.flow.player.stream.PlaybackBlockedException
 import io.github.aedev.flow.player.stream.VideoUnavailableException
 import io.github.aedev.flow.player.stream.selectAudioVariants
@@ -149,14 +152,42 @@ object MusicPlayerUtils {
         }
     }
 
+    /**
+     * [videoId]'s audio, or that of the id YouTube Music moved the song to (#2306). The queue keeps
+     * [videoId], so likes, history and stats stay on the entry the listener has. A refusal that fits
+     * a move but has no same-song target skips at once, like any other unavailable song.
+     */
+    private suspend fun extractFollowingMove(videoId: String): VideoExtractionResult {
+        MovedSongs.knownTarget(videoId)?.let { target ->
+            extractAudio(target)?.let { return it }
+            MovedSongs.forget(videoId)
+        }
+        extractAudio(videoId)?.let { return it }
+        val candidate = MovedCandidates.of(videoId) ?: throw resolveFailure(videoId)
+        MovedSongs.find(videoId, candidate)?.let { target -> extractAudio(target)?.let { return it } }
+        throw if (candidate.labelSafe) {
+            VideoUnavailableException(videoId, InnerTubeVideoStreamExtractor.refusalOf(videoId))
+        } else {
+            resolveFailure(videoId)
+        }
+    }
+
+    private class Attempt(
+        val result: VideoExtractionResult?,
+    )
+
+    private suspend fun extractAudio(videoId: String): VideoExtractionResult? {
+        val attempt =
+            withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
+                Attempt(InnerTubeVideoStreamExtractor.extract(videoId, audioOnly = true))
+            } ?: throw MusicResolveTimeoutException(videoId, RESOLVE_TIMEOUT_MS)
+        return attempt.result
+    }
+
     private suspend fun fetchPlaybackData(videoId: String): Result<PlaybackData> {
         val startTime = System.currentTimeMillis()
         return runCatching {
-            val extraction =
-                withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
-                    InnerTubeVideoStreamExtractor.extract(videoId, audioOnly = true)
-                        ?: throw resolveFailure(videoId)
-                } ?: throw MusicResolveTimeoutException(videoId, RESOLVE_TIMEOUT_MS)
+            val extraction = extractFollowingMove(videoId)
             val format =
                 findBestAudioFormat(extraction.audioFormats, loadAudioSelectionPreferences())
                     ?: throw IOException("No playable audio format for $videoId via ${extraction.usedClient.clientName}")

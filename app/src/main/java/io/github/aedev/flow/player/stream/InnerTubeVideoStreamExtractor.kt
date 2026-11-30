@@ -173,6 +173,7 @@ object InnerTubeVideoStreamExtractor {
             blockedVideoIds.remove(videoId)
             goneVideoIds.remove(videoId)
             refusals.remove(videoId)
+            MovedCandidates.clear(videoId)
             if (forceSabr) {
                 val failureReasons = mutableListOf<String>()
                 trySabrClients(videoId, failureReasons)?.let {
@@ -209,6 +210,7 @@ object InnerTubeVideoStreamExtractor {
             }
             if (PlayabilityVerdict.isGone(failureReasons)) goneVideoIds += videoId
             recordBlock(videoId, failureReasons, freshVisitorWalled)
+            MovedCandidates.settle(videoId, failureReasons)
             null
         }
 
@@ -562,6 +564,7 @@ object InnerTubeVideoStreamExtractor {
                     val status = playerResponse.playabilityStatus.status
                     if (status != "OK") {
                         val refusal = PlayabilityVerdict.refusal(playerResponse.playabilityStatus, playerResponse.videoDetails != null)
+                        MovedCandidates.noteRefused(playerResponse.videoDetails)
                         failureReasons.add("${client.clientName}: $refusal")
                         Log.w(TAG, "${client.clientName}: $refusal")
                         PlayerDiagnostics.logWarning(
@@ -772,6 +775,7 @@ object InnerTubeVideoStreamExtractor {
             val status = playerResponse.playabilityStatus.status
             if (status != "OK") {
                 val refusal = PlayabilityVerdict.refusal(playerResponse.playabilityStatus, playerResponse.videoDetails != null)
+                MovedCandidates.noteRefused(playerResponse.videoDetails)
                 failureReasons.add("$label: $refusal")
                 Log.w(TAG, "$label: $refusal")
                 PlayerDiagnostics.logWarning(TAG, "skip $label v${liveClient.clientVersion}: $refusal pot=true")
