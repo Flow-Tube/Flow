@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Schedule
@@ -27,6 +28,7 @@ import io.github.aedev.flow.BuildConfig
 import io.github.aedev.flow.R
 import io.github.aedev.flow.notification.BackgroundWorkPolicy
 import io.github.aedev.flow.ui.components.settings.SettingsPage
+import io.github.aedev.flow.ui.components.settings.choice
 import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.switch
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
@@ -45,6 +47,7 @@ internal fun NotificationSettingsScreen(
     val interval by viewModel.intervalMinutes.collectAsStateWithLifecycle()
     val backgroundAllowed by viewModel.backgroundAllowed.collectAsStateWithLifecycle()
     var showIntervalDialog by rememberSaveable { mutableStateOf(false) }
+    var showInboxDialog by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         viewModel.refreshBackgroundWork()
         onPauseOrDispose { }
@@ -104,6 +107,10 @@ internal fun NotificationSettingsScreen(
                 enabled = enabled,
                 icon = Icons.Outlined.Subscriptions,
             )
+            choice(NotificationsIndex.inbox, onClick = { showInboxDialog = true }, icon = Icons.Outlined.Inbox) {
+                val source by viewModel.inboxSource.collectAsStateWithLifecycle()
+                inboxSourceLabel(source)
+            }
             switch(
                 NotificationsIndex.shorts,
                 viewModel.shorts,
@@ -161,6 +168,14 @@ internal fun NotificationSettingsScreen(
             selected = interval,
             onSelect = viewModel::setInterval,
             onDismiss = { showIntervalDialog = false },
+        )
+    }
+    if (showInboxDialog) {
+        val source by viewModel.inboxSource.collectAsStateWithLifecycle()
+        InboxSourceDialog(
+            selected = source,
+            onSelect = viewModel::setInboxSource,
+            onDismiss = { showInboxDialog = false },
         )
     }
 }

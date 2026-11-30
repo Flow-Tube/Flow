@@ -1,6 +1,8 @@
 package io.github.aedev.flow.notification
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.InboxSource
 import io.github.aedev.flow.data.model.Video
 import org.junit.Test
 
@@ -77,5 +79,32 @@ class SubscriptionInboxTest {
         assertThat(select(written)).containsExactly("reel", "upload")
         assertThat(select(written, notifyShorts = false)).containsExactly("upload")
         assertThat(select(written, showShorts = false)).containsExactly("upload")
+    }
+
+    private fun channel(
+        id: String,
+        belled: Boolean,
+    ) = ChannelSubscription(
+        channelId = id,
+        channelName = id,
+        channelThumbnail = "",
+        subscribedAt = 7L,
+        isNotificationEnabled = belled,
+    )
+
+    @Test
+    fun `the inbox lists every followed channel by default`() {
+        val channels = listOf(channel("UCa", belled = true), channel("UCb", belled = false))
+
+        assertThat(inboxFollowedAt(channels, InboxSource.ALL)).containsExactly("UCa", 7L, "UCb", 7L)
+    }
+
+    @Test
+    fun `with the bell setting only belled channels fill the inbox`() {
+        val channels = listOf(channel("UCa", belled = true), channel("UCb", belled = false))
+        val followedAt = inboxFollowedAt(channels, InboxSource.BELLED)
+
+        assertThat(followedAt).containsExactly("UCa", 7L)
+        assertThat(select(listOf(video("a", 1), video("b", 1, channelId = "UCb")), followedAt = followedAt)).containsExactly("a")
     }
 }

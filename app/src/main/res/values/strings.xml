@@ -974,6 +974,10 @@
     <string name="notif_settings_title">Notification Preferences</string>
     <string name="notif_type_new_videos">New Videos</string>
     <string name="notif_type_new_videos_subtitle">Notify when subscribed channels upload new videos</string>
+    <string name="notif_inbox_title">Inbox</string>
+    <string name="notif_inbox_all">All subscriptions</string>
+    <string name="notif_inbox_belled">Channels with the bell on</string>
+    <string name="notif_inbox_dialog_body">Phone notifications still follow each channel\'s bell.</string>
     <string name="notif_type_shorts">Shorts</string>
     <string name="notif_type_shorts_subtitle">Include Shorts in new-video alerts from subscriptions</string>
     <string name="notif_type_downloads">Download Notifications</string>

@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.subscriptions
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.AppDatabase
 import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.InboxSource
 import io.github.aedev.flow.data.local.NotificationRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -45,6 +46,7 @@ class SubscriptionFeedInboxTest {
             every { subscriptionCollaborationsEnabled } returns flowOf(true)
             every { effectiveSubscriptionShowShorts } returns flowOf(true)
             every { notifShortsEnabled } returns flowOf(true)
+            every { inboxSource } returns flowOf(InboxSource.ALL)
             coEvery { inboxFeedSince(any()) } answers { firstArg() }
         }
     private val followed = ChannelSubscription(bbc, "BBC News", "", subscribedAt = now - 30 * 24 * hour)
