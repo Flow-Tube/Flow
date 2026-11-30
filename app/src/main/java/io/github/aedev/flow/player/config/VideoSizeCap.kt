@@ -2,13 +2,17 @@ package io.github.aedev.flow.player.config
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import io.github.aedev.flow.platform.DeviceFormFactor
+import io.github.aedev.flow.platform.DeviceFormFactorDetector
+import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.player.quality.PlayerViewport
 import io.github.aedev.flow.player.stream.model.VideoStream
 
 /**
- * The largest frame the track selector may pick: never above 4K, and 1080p on a low-RAM device. The
+ * The largest frame the track selector may pick: never above 4K, and 1080p on a low-end device. The
  * screen viewport, applied beside it, is what keeps automatic quality near the display's own size.
  */
 data class VideoSizeCap(
@@ -27,11 +31,18 @@ data class VideoSizeCap(
 
         // Not keyed to memoryClass: most phones report 256 MB, and frame size does not decide playback
         // memory, the buffer byte targets do. A 256 MB bucket held Auto at 1080p everywhere (#1617).
-        fun forRam(isLowRamDevice: Boolean): VideoSizeCap = if (isLowRamDevice) VideoSizeCap(1920, 1080) else UHD
+        fun forLowEnd(isLowEnd: Boolean): VideoSizeCap = if (isLowEnd) VideoSizeCap(1920, 1080) else UHD
 
         fun forDevice(context: Context): VideoSizeCap {
             val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            return forRam(isLowRamDevice = activityManager?.isLowRamDevice == true)
+            val memory = ActivityManager.MemoryInfo().also { activityManager?.getMemoryInfo(it) }
+            val lowEndTv =
+                DeviceTier.isLowEndTv(
+                    isTv = DeviceFormFactorDetector.detect(context) == DeviceFormFactor.TV,
+                    totalRamBytes = memory.totalMem,
+                    is32BitOnly = Build.SUPPORTED_64_BIT_ABIS.isEmpty(),
+                )
+            return forLowEnd(isLowEnd = activityManager?.isLowRamDevice == true || lowEndTv)
         }
     }
 }
