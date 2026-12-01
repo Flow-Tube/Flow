@@ -7,6 +7,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.manifest.DashManifest
@@ -172,6 +173,8 @@ class ShortsPlayerPool private constructor() {
             },
             onPlaybackMode = { mode ->
                 shortsPlaybackMode = mode
+                val repeat = repeatMode()
+                for (slot in 0 until POOL_SIZE) players[slot]?.repeatMode = repeat
                 Log.d(TAG, "Shorts playback mode changed to: $mode")
             },
             onPlaybackSpeed = { speed ->
@@ -364,6 +367,7 @@ class ShortsPlayerPool private constructor() {
 
             if (isTarget) {
                 if (ShortsSlotRules.isOwnedBy(slots.ownerIndices[i], slots.videoIds[i], index, videoId)) {
+                    if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
                     player.playWhenReady = true
                     player.setPlaybackSpeed(basePlaybackSpeed)
                     player.setAudioAttributes(MovieAudio, true)
@@ -517,7 +521,7 @@ class ShortsPlayerPool private constructor() {
 
     fun togglePlayPause() {
         val player = findActivePlayer() ?: return
-        player.playWhenReady = !player.playWhenReady
+        Util.handlePlayPauseButtonAction(player)
     }
 
     fun seekTo(positionMs: Long) {
