@@ -5264,4 +5264,24 @@
     <string name="disk_read_ahead_title">Mémoire tampon sur le disque</string>
     <string name="disk_read_ahead_summary">Enregistre ce qui suit dans le cache vidéo</string>
     <string name="disk_read_ahead_footer">Permet de poursuivre la lecture d\'une vidéo en cas de coupure de connexion. Ne s\'utilise pas pour les diffusions en direct.</string>
+    <string name="settings_related_collections_subtitle">Afficher les playlists, les mixes et les courts métrages parmi les vidéos associées</string>
+    <string name="settings_keywords_related_collections">compilation, compilations, playlist, courts métrages, étagère, à suivre</string>
+    <string name="content_settings_feed_autoplay_title">Lecture automatique sur la page d\'accueil</string>
+    <string name="content_settings_feed_autoplay_dialog_body">Lance la lecture de la vidéo sur laquelle vous vous êtes arrêté, sans son, directement dans le fil d\'actualité.</string>
+    <string name="repeat_mode_all">Tout répéter</string>
+    <string name="repeat_mode_one">Répéter une fois</string>
+    <string name="repeat_mode_off">Répétition désactivée</string>
+    <string name="lyrics_share">Partager les paroles</string>
+    <string name="notif_inbox_all">Tous les abonnements</string>
+    <string name="notif_inbox_belled">Chaînes sur lesquelles la cloche est activée</string>
+    <string name="notif_inbox_dialog_body">Les notifications sur le téléphone continuent d\'être déclenchées par la cloche de chaque chaîne.</string>
+    <string name="player_fullscreen_zoom_to_fill_subtitle">Recadre les bords pour qu\'il n\'y ait pas de bandes noires</string>
+    <string name="player_scroll_away_title">Faites glisser le lecteur pour le faire disparaître</string>
+    <string name="player_scroll_away_subtitle">Faites défiler vers le haut pour masquer la vidéo</string>
+    <string name="player_side_panel_width_title">Largeur du panneau latéral</string>
+    <string name="player_side_panel_width_summary">Pour les commentaires, le chat et les chapitres en plein écran</string>
+    <string name="player_side_panel_width_narrow">Étroit</string>
+    <string name="player_side_panel_width_small">Petit</string>
+    <string name="player_side_panel_width_default">Par défaut</string>
+    <string name="player_side_panel_width_wide">Large</string>
 </resources>
