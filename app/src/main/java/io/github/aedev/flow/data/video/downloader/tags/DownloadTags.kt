@@ -28,6 +28,7 @@ data class DownloadTags(
     val likeCount: Long? = null,
     val thumbnailUrl: String? = null,
     val lyrics: String? = null,
+    val chapters: List<DownloadChapter> = emptyList(),
 ) {
     companion object {
         const val SCHEMA_VERSION = 1

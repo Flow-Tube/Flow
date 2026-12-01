@@ -32,6 +32,7 @@ object FlowTagFields {
     const val VIEW_COUNT = "viewCount"
     const val LIKE_COUNT = "likeCount"
     const val THUMBNAIL_URL = "thumbnailUrl"
+    const val CHAPTERS = "chapters"
 
     private val artistListSerializer = ListSerializer(String.serializer())
     private val json = Json { ignoreUnknownKeys = true }
@@ -61,6 +62,7 @@ object FlowTagFields {
             putIfPresent(VIEW_COUNT, tags.viewCount?.toString())
             putIfPresent(LIKE_COUNT, tags.likeCount?.toString())
             putIfPresent(THUMBNAIL_URL, tags.thumbnailUrl)
+            if (tags.chapters.isNotEmpty()) put(CHAPTERS, DownloadChapters.encode(tags.chapters))
         }
 
     /** Rebuilds tags from [fields]; null when the video id, kind or title is missing. */
@@ -88,6 +90,7 @@ object FlowTagFields {
             viewCount = fields[VIEW_COUNT]?.toLongOrNull(),
             likeCount = fields[LIKE_COUNT]?.toLongOrNull(),
             thumbnailUrl = fields[THUMBNAIL_URL],
+            chapters = DownloadChapters.decode(fields[CHAPTERS]),
         )
     }
 

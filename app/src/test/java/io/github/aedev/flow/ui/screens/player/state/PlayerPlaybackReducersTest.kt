@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.model.SponsorBlockSegment
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.player.error.VideoErrorMapper
 import io.github.aedev.flow.player.stream.ResolvedPlayback
 import io.github.aedev.flow.player.stream.model.MediaFormat
@@ -45,6 +46,26 @@ class PlayerPlaybackReducersTest {
         assertThat(next.errorHint).isNull()
         assertThat(next.isUpcoming).isFalse()
         assertThat(next.upcomingReleaseTimeMs).isNull()
+    }
+
+    @Test
+    fun `a download's stored chapters show at once, and none stored keeps what the screen has`() {
+        val stored = listOf(VideoChapter("Intro", 0), VideoChapter("End", 60))
+        val earlier = listOf(VideoChapter("From watch page", 0))
+
+        val withStored =
+            VideoPlayerUiState(chapters = earlier).applyLocalCopyReady(
+                videoId = "vid_a",
+                step = ResolvedPlayback.LocalCopyReady("/tmp/a.mp4", null, chapters = stored),
+            )
+        val withoutStored =
+            VideoPlayerUiState(chapters = earlier).applyLocalCopyReady(
+                videoId = "vid_a",
+                step = ResolvedPlayback.LocalCopyReady("/tmp/a.mp4", null),
+            )
+
+        assertThat(withStored.chapters).isEqualTo(stored)
+        assertThat(withoutStored.chapters).isEqualTo(earlier)
     }
 
     @Test

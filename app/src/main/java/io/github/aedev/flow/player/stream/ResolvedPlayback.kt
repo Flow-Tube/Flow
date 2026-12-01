@@ -3,6 +3,7 @@ package io.github.aedev.flow.player.stream
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.model.SponsorBlockSegment
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.models.response.VideoChapter
 
 /** Everything [PlaybackLoadResolver] needs that the player screen owns. */
 data class PlaybackResolutionRequest(
@@ -46,6 +47,8 @@ sealed interface ResolvedPlayback {
         val downloadedVideo: Video? = null,
         /** The gain saved with the download; there is no player response to read one from. */
         val loudnessGainDb: Float? = null,
+        /** The chapters saved with the download, so they show without a watch page. */
+        val chapters: List<VideoChapter> = emptyList(),
     ) : ResolvedPlayback
 
     /** A live stream, from the manifest InnerTube produced. */

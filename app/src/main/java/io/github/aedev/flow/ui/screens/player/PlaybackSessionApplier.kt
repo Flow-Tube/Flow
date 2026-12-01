@@ -132,7 +132,10 @@ internal class PlaybackSessionApplier(
             ioDispatcher = ioDispatcher,
         )
 
-    fun applySecondary(result: SecondaryMetadata) = secondaryApplier.apply(result)
+    fun applySecondary(result: SecondaryMetadata) {
+        secondaryApplier.apply(result)
+        if (result is SecondaryMetadata.Chapters) keepChaptersWithDownload(result)
+    }
 
     fun armCountdownMetadata(
         load: LoadContext,
@@ -278,6 +281,20 @@ internal class PlaybackSessionApplier(
         secondaryMetadata.loadChapters(load.videoId, load.token)
         secondaryMetadata.loadWatchHeader(load.videoId, load.token)
         secondaryMetadata.loadWatchInfo(load.videoId, video, load.token)
+    }
+
+    /** A download saved before chapters were kept takes the ones its watch page just showed. */
+    private fun keepChaptersWithDownload(result: SecondaryMetadata.Chapters) {
+        if (!isLoadCurrent(result.loadToken) || uiState.value.localFileVideoId != result.videoId) return
+        scope.launch(ioDispatcher) {
+            try {
+                videoDownloadManager.saveChapters(result.videoId, result.chapters)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Keeping chapters failed for ${result.videoId}", e)
+            }
+        }
     }
 
     private fun backfillSponsorBlockSegments(videoId: String) {

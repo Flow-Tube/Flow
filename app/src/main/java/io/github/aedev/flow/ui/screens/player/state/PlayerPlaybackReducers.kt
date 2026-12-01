@@ -37,6 +37,7 @@ internal fun VideoPlayerUiState.applyLocalCopyReady(
         cachedVideo = cachedVideo.withDownloadIdentity(videoId, step.downloadedVideo),
         localFilePath = step.localFilePath,
         localFileVideoId = videoId,
+        chapters = step.chapters.ifEmpty { chapters },
         offlineSponsorBlockSegments = step.offlineSegments,
         error = null,
         errorHint = null,
