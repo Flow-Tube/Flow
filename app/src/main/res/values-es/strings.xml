@@ -5266,7 +5266,7 @@
     <string name="ai_list_source_reset">Usar la de Flow</string>
     <string name="ai_report_header">Informar sobre canales de IA</string>
     <string name="ai_report_enabled_title">Informar desde el menú del vídeo</string>
-    <string name="ai_report_enabled_summary">Añade «Informar sobre canal de IA» al menú de cada vídeo</string>
+    <string name="ai_report_enabled_summary">Añade «Informar sobre canal de IA» a los menús de los vídeos y a la página del vídeo</string>
     <string name="ai_report_name_title">Nombre del remitente</string>
     <string name="ai_report_name_unset">Sin establecer</string>
     <string name="ai_report_name_dialog_body">AiSList muestra este nombre junto a tus informes en su clasificación pública.</string>
@@ -5658,4 +5658,21 @@
     <string name="ai_hidden_channels_header">Canales</string>
     <string name="ai_hidden_artists_header">Artistas</string>
     <string name="ai_hidden_show">Mostrar</string>
+    <string name="notif_inbox_all">Todas las suscripciones</string>
+    <string name="notif_inbox_belled">Canales con la campana activada</string>
+    <string name="notif_inbox_dialog_body">Las notificaciones del teléfono siguen dependiendo de la campana de cada canal.</string>
+    <string name="content_settings_search_shorts_title">Shorts en la búsqueda</string>
+    <string name="content_settings_search_shorts_subtitle">Mantener la etiqueta de Shorts en la búsqueda mientras los Shorts están ocultos</string>
+    <string name="nav_local_media">Local</string>
+    <string name="settings_local_media_nav_tab_title">Pestaña Medios locales en la navegación</string>
+    <string name="settings_local_media_nav_tab_subtitle">Añadir una pestaña Medios locales a la barra de navegación</string>
+    <string name="player_settings_hold_speed_slide">Desliza mientras mantienes pulsado</string>
+    <string name="player_settings_hold_speed_slide_summary">Desliza hacia los lados mientras mantienes pulsado para cambiar la velocidad</string>
+    <string name="settings_music_speed_swipe_summary">Desliza arriba o abajo por el lado izquierdo del reproductor</string>
+    <string name="settings_music_speed_swipe_title">Velocidad por gesto</string>
+    <string name="settings_music_volume_swipe_title">Volumen por gesto</string>
+    <string name="settings_music_volume_swipe_summary">Desliza arriba o abajo por el lado derecho del reproductor</string>
+    <string name="player_action_report_ai">Informar sobre IA</string>
+    <string name="ai_report_lookup_failed">No se pudo buscar este canal, inténtalo más tarde</string>
+    <string name="notif_inbox_title">Bandeja de entrada</string>
 </resources>
