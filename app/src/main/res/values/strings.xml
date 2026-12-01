@@ -4790,6 +4790,8 @@
     <string name="settings_quality_limit_frame_rate">Limit to 30 fps</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>
+    <string name="quality_stream_online">Stream online</string>
+    <string name="quality_stream_online_summary">Plays from YouTube instead of the download, with every quality</string>
     <string name="settings_section_home">Home</string>
     <string name="settings_section_subscriptions">Subscriptions</string>
     <string name="settings_section_watched">Watched videos</string>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ internal fun PlayerSettingsQualityPage(
     useGroupedQualitySelector: Boolean,
     onQualitySelected: (QualityOption) -> Unit,
     highFrameRateHidden: Boolean = false,
+    onStreamOnline: (() -> Unit)? = null,
 ) {
     val autoLabel = stringResource(R.string.quality_auto)
     val hdrLabel = stringResource(R.string.download_quality_hdr)
@@ -74,6 +76,19 @@ internal fun PlayerSettingsQualityPage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = FooterHorizontalPadding, vertical = FooterVerticalPadding),
         )
+    }
+    if (onStreamOnline != null) {
+        Spacer(modifier = Modifier.height(SubtitleStyleRowSpacing))
+        FlowRowGroup {
+            FlowNavRow(
+                title = stringResource(R.string.quality_stream_online),
+                supportingText = stringResource(R.string.quality_stream_online_summary),
+                leadingIcon = Icons.Filled.Cloud,
+                showChevron = false,
+                shape = flowRowGroupShape(0, 1),
+                onClick = onStreamOnline,
+            )
+        }
     }
 }
 

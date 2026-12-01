@@ -299,6 +299,8 @@ class VideoPlayerViewModel
 
         fun retryLoadVideo(reuseLoadedStreams: Boolean = true) = requests.retryLoadVideo(reuseLoadedStreams)
 
+        fun streamOnline() = requests.streamOnline()
+
         fun ensurePlaybackPrepared(videoId: String) = loads.ensurePrepared(videoId)
 
         /** [shuffle] turns the queue's shuffle on or off for this list; null keeps the current setting. */

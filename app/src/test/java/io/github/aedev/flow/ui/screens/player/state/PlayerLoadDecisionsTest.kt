@@ -297,6 +297,23 @@ class PlayerLoadDecisionsTest {
         assertThat(shouldLoadOnlineMetadataForLocalCopy("local_42", isOnline = true)).isFalse()
     }
 
+    @Test
+    fun `a download playing online can switch to streaming, offline it cannot`() {
+        val download = VideoPlayerUiState(localFilePath = "/files/vid_a.mp4", localFileVideoId = "vid_a")
+
+        assertThat(download.canStreamLocalCopyOnline(isOnline = true)).isTrue()
+        assertThat(download.canStreamLocalCopyOnline(isOnline = false)).isFalse()
+    }
+
+    @Test
+    fun `a device file or a streamed video offers no switch to streaming`() {
+        val deviceFile = VideoPlayerUiState(localFilePath = "content://media/42", localFileVideoId = "local_42")
+        val streamed = VideoPlayerUiState(cachedVideo = video("vid_a"))
+
+        assertThat(deviceFile.canStreamLocalCopyOnline(isOnline = true)).isFalse()
+        assertThat(streamed.canStreamLocalCopyOnline(isOnline = true)).isFalse()
+    }
+
     private fun video(id: String): Video =
         Video(
             id = id,

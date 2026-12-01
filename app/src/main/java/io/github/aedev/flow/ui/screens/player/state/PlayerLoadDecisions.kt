@@ -207,3 +207,9 @@ internal fun shouldLoadOnlineMetadataForLocalCopy(
     videoId: String,
     isOnline: Boolean,
 ): Boolean = isOnline && !LocalMediaIds.isLocal(videoId)
+
+/** Whether the downloaded copy on screen can switch to streaming, which offers every online quality. */
+internal fun VideoPlayerUiState.canStreamLocalCopyOnline(isOnline: Boolean): Boolean {
+    val videoId = localFileVideoId ?: return false
+    return localFilePath != null && shouldLoadOnlineMetadataForLocalCopy(videoId, isOnline)
+}

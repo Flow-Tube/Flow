@@ -179,6 +179,14 @@ internal class PlaybackRequestController(
         load(videoId, freshStreams = true)
     }
 
+    /** Streams the downloaded video on screen instead of its file, from where the file had reached. */
+    fun streamOnline() {
+        val videoId = uiState.value.localFileVideoId?.takeUnless(LocalMediaIds::isLocal) ?: return
+        val position = playerManager.getCurrentPosition().takeIf { it > 0L }
+        playerManager.clearCurrentVideo()
+        load(videoId, resumePositionOverrideMs = position, ignoreLocalCopy = true)
+    }
+
     fun playPlaylist(
         videos: List<Video>,
         startIndex: Int,
@@ -241,6 +249,7 @@ internal class PlaybackRequestController(
         videoId: String,
         resumePositionOverrideMs: Long? = null,
         freshStreams: Boolean = false,
+        ignoreLocalCopy: Boolean = false,
     ) = loads.load(
         videoId = videoId,
         isWifi = NetworkState.isOnWifi(context),
@@ -248,5 +257,6 @@ internal class PlaybackRequestController(
         escalateToSabr = false,
         resumePositionOverrideMs = resumePositionOverrideMs,
         freshStreams = freshStreams,
+        ignoreLocalCopy = ignoreLocalCopy,
     )
 }
