@@ -5675,4 +5675,10 @@
     <string name="player_action_report_ai">Informar sobre IA</string>
     <string name="ai_report_lookup_failed">No se pudo buscar este canal, inténtalo más tarde</string>
     <string name="notif_inbox_title">Bandeja de entrada</string>
+    <string name="update_dont_open_at_launch">No abrir al iniciar</string>
+    <string name="update_page_launch_off_toast">Vuelve a activarlo en Ajustes › Notificaciones</string>
+    <string name="update_page_on_launch">Mostrar la página de actualización al iniciar</string>
+    <string name="update_page_on_launch_summary">Cuando haya una versión nueva</string>
+    <string name="quality_stream_online">Reproducir en línea</string>
+    <string name="quality_stream_online_summary">Se reproduce desde YouTube en lugar de la descarga, con todas las calidades</string>
 </resources>
