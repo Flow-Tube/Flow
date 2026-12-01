@@ -139,6 +139,7 @@ internal class PlaybackLoadController(
      *   extract straight through the durable WEB+PoToken+SABR path — fast clients return the same
      *   session-gated URLs that just 403'd, so re-trying them loops.
      * @param freshStreams If true (a retry), never play an extraction kept from an earlier open.
+     * @param ignoreLocalCopy If true, stream even when the video is downloaded.
      */
     fun load(
         videoId: String,
@@ -147,6 +148,7 @@ internal class PlaybackLoadController(
         escalateToSabr: Boolean,
         resumePositionOverrideMs: Long?,
         freshStreams: Boolean = false,
+        ignoreLocalCopy: Boolean = false,
     ) {
         notes.observe(videoId)
         if (LocalMediaIds.isLocal(videoId)) {
@@ -208,6 +210,7 @@ internal class PlaybackLoadController(
                                 allowShorts = shortsEnabled,
                                 blockedChannelIds = exclusions.blockedChannelIds,
                                 freshStreams = freshStreams,
+                                ignoreLocalCopy = ignoreLocalCopy,
                             ),
                         isCurrent = { isCurrent(loadToken) },
                         resolveUpcoming = collaborators.upcomingPremiere::resolve,

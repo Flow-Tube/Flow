@@ -31,6 +31,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.SubtitleSelection
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import io.github.aedev.flow.ui.screens.player.state.canStreamLocalCopyOnline
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -178,6 +179,7 @@ internal fun PlayerSettingsSheetHost(
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
         useGroupedQualitySelector = groupedQualitySelectorEnabled,
+        onStreamOnline = viewModel::streamOnline.takeIf { uiState.canStreamLocalCopyOnline(NetworkState.isOnline(context)) },
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,
     )

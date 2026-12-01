@@ -15,6 +15,8 @@ data class PlaybackResolutionRequest(
     val blockedChannelIds: Set<String> = emptySet(),
     /** A retry: an extraction kept from an earlier open is dropped instead of played again. */
     val freshStreams: Boolean = false,
+    /** Streams even when a finished download exists; only for this request, so the next open plays the file again. */
+    val ignoreLocalCopy: Boolean = false,
 )
 
 /** Why a resolution produced nothing to play, and therefore which error string the screen shows. */

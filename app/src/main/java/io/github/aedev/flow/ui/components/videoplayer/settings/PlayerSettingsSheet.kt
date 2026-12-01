@@ -77,6 +77,7 @@ fun SettingsMenuDialog(
     enableVerticalDismiss: Boolean = true,
     useGroupedQualitySelector: Boolean = false,
     highFrameRateHidden: Boolean = false,
+    onStreamOnline: (() -> Unit)? = null,
     onSheetProgressChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -194,6 +195,13 @@ fun SettingsMenuDialog(
                             onQualitySelected(it)
                             sheetState.dismiss()
                         },
+                        onStreamOnline =
+                            onStreamOnline?.let { stream ->
+                                {
+                                    stream()
+                                    sheetState.dismiss()
+                                }
+                            },
                     )
                 }
 

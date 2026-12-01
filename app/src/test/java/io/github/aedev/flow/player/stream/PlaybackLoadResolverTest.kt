@@ -156,6 +156,20 @@ class PlaybackLoadResolverTest {
         }
 
     @Test
+    fun `streaming a downloaded video skips the file and resolves streams`() =
+        runTest(testDispatcher) {
+            val file = temporaryFolder.newFile("$VIDEO_ID.mp4")
+            localCopy = DownloadedVideo(video = downloadedVideo(), filePath = file.absolutePath)
+            coEvery { InnerTubeVideoStreamExtractor.extract(any(), any()) } returns playableInnerTubeResult()
+
+            val steps = resolveSteps(ignoreLocalCopy = true).second
+            advanceUntilIdle()
+
+            assertThat(steps.single()).isInstanceOf(ResolvedPlayback.VodFromInnerTube::class.java)
+            coVerify(exactly = 0) { videoDownloadManager.findLocalCopy(any()) }
+        }
+
+    @Test
     fun `a failing local copy lookup falls through to stream resolution`() =
         runTest(testDispatcher) {
             coEvery { videoDownloadManager.findLocalCopy(any()) } throws IllegalStateException("db")
@@ -286,6 +300,7 @@ class PlaybackLoadResolverTest {
         upcoming: UpcomingPremiere = UpcomingPremiere.NOT_UPCOMING,
         blockedChannelIds: Set<String> = emptySet(),
         freshStreams: Boolean = false,
+        ignoreLocalCopy: Boolean = false,
     ): Pair<Job, List<ResolvedPlayback>> {
         val steps = mutableListOf<ResolvedPlayback>()
         val job =
@@ -301,6 +316,7 @@ class PlaybackLoadResolverTest {
                             allowShorts = true,
                             blockedChannelIds = blockedChannelIds,
                             freshStreams = freshStreams,
+                            ignoreLocalCopy = ignoreLocalCopy,
                         ),
                     isCurrent = isCurrent,
                     resolveUpcoming = { _, _ -> upcoming },
