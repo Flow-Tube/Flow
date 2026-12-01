@@ -30,6 +30,11 @@ object LoadControlFactory {
     private const val NEXT_VIDEO_PRELOAD_MARGIN_MS = 500L
     private val StockMaxBufferMs = BufferProfile.entries.maxOf { it.maxBuffer }
 
+    /** The main video player's buffer as last built, for crash breadcrumbs. */
+    @Volatile
+    var videoBufferSummary: String = "unknown"
+        private set
+
     /**
      * Main video player: stored user preferences, re-capped against what this device's heap can
      * afford. The caps are applied at read time because a combination saved as valid on one device
@@ -62,6 +67,7 @@ object LoadControlFactory {
                 "rebuffer=${buffers.rebufferMs}ms, target=${budget.targetBufferBytes / 1024 / 1024}MB, " +
                 "back=${budget.backBufferMs}ms, heap=${memoryClassMb}MB",
         )
+        videoBufferSummary = "min=${buffers.minMs}ms target=${budget.targetBufferBytes / BYTES_PER_MB}MB"
 
         return build(
             minMs = buffers.minMs,

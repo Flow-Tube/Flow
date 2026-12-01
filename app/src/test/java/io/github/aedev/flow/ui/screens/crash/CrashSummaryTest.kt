@@ -284,4 +284,64 @@ class CrashSummaryTest {
         assertThat(context).doesNotContain("step 2")
         assertThat(url.indexOf("&context=")).isLessThan(url.indexOf("&logs="))
     }
+
+    private fun memoryCrash(
+        memoryInfo: String,
+        breadcrumbs: List<FlowCrashBreadcrumb>,
+    ): String =
+        FlowCrashReportFormatter.build(
+            FlowCrashReportSnapshot(
+                timestampMs = 0,
+                threadName = "main",
+                threadId = 2,
+                exceptionClass = "java.lang.OutOfMemoryError",
+                exceptionMessage = "Failed to allocate a 32 byte allocation",
+                stackTrace =
+                    "java.lang.OutOfMemoryError: Failed to allocate a 32 byte allocation\n" +
+                        "\tat android.view.DisplayEventReceiver.dispatchVsync(DisplayEventReceiver.java:260)",
+                deviceInfo = "  App Version: 3.0.5 (20)",
+                memoryInfo = memoryInfo,
+                breadcrumbs = breadcrumbs,
+            ),
+        )
+
+    private fun context(report: String): String =
+        URLDecoder.decode(parseCrashSummary(report).issueUrl().substringAfter("&context=").substringBefore("&"), Charsets.UTF_8.name())
+
+    @Test
+    fun `an older heap sample leads the steps when the last five have none (2542)`() {
+        val crumbs =
+            listOf(FlowCrashBreadcrumb(500L, "heap", "heap 86/128 MB, watch 1, bufferMb 6", heapMb = 86L)) +
+                (1..6).map { FlowCrashBreadcrumb(1_000L * it, "home", "step $it", heapMb = 90L + it) }
+
+        val steps = parseCrashSummary(memoryCrash("  Used heap: 126 MB\n  Max heap: 128 MB", crumbs)).lastSteps
+
+        assertThat(steps).hasSize(5)
+        assertThat(steps.first()).contains("heap: heap 86/128 MB, watch 1, bufferMb 6")
+        assertThat(steps.last()).contains("home: step 6")
+        assertThat(steps.joinToString()).doesNotContain("step 2")
+    }
+
+    @Test
+    fun `steps that already hold a heap sample stay as they are`() {
+        val steps = listOf("a", "b", "10:00:00.000 heap: heap 90/128 MB", "c", "d", "e")
+
+        assertThat(lastStepsKeepingHeap(steps, 5)).isEqualTo(steps.takeLast(5))
+        assertThat(lastStepsKeepingHeap(listOf("a", "b"), 5)).containsExactly("a", "b").inOrder()
+    }
+
+    @Test
+    fun `the holdings line reaches the link and the newest step survives a long context`() {
+        val holdings = "  Holdings: bufferMb 31, home 120, innertube 2, progressRows 15000, sabrKb 18000, watch 1"
+        val crumbs =
+            listOf(FlowCrashBreadcrumb(500L, "heap", "heap 110/128 MB, " + "x".repeat(200), heapMb = 110L)) +
+                (1..6).map { FlowCrashBreadcrumb(1_000L * it, "video-item", "load abc step $it " + "y".repeat(120), heapMb = 110L + it) }
+
+        val context = context(memoryCrash("  Used heap: 126 MB\n  Max heap: 128 MB\n$holdings", crumbs))
+
+        assertThat(context).contains("Holdings: bufferMb 31, home 120, innertube 2, progressRows 15000, sabrKb 18000, watch 1")
+        assertThat(context).contains("heap: heap 110/128 MB")
+        assertThat(context).contains("step 6")
+        assertThat(context.length).isAtMost(700)
+    }
 }

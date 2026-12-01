@@ -55,6 +55,7 @@ import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
+import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.factory.PlayerFactory
 import io.github.aedev.flow.player.live.LiveEdgePolicy
 import io.github.aedev.flow.player.live.LivePegPolicy
@@ -1582,7 +1583,15 @@ class EnhancedPlayerManager private constructor() {
         audioOnly: Boolean = false,
         playWhenReady: Boolean = !isStartPausedArmed(currentVideoId),
     ): Boolean {
-        FlowCrashHandler.recordPhase("video-item", "load $currentVideoId audioOnly=$audioOnly")
+        FlowCrashHandler.recordPhase(
+            "video-item",
+            VideoLoadBreadcrumb.start(
+                videoId = currentVideoId,
+                audioOnly = audioOnly,
+                height = (videoStream ?: currentVideoStream)?.height ?: 0,
+                buffer = LoadControlFactory.videoBufferSummary,
+            ),
+        )
         val loaded =
             prepareMediaSource(
                 videoStream = videoStream,
@@ -1592,6 +1601,18 @@ class EnhancedPlayerManager private constructor() {
                 audioOnly = audioOnly,
                 playWhenReady = playWhenReady,
             )
+        FlowCrashHandler.recordPhase(
+            "video-item",
+            VideoLoadBreadcrumb.source(
+                videoId = currentVideoId,
+                loaded = loaded,
+                sabr = mediaLoader?.getActiveSabrOrchestrator() != null,
+                local = localFilePath != null,
+                hls = !currentHlsUrl.isNullOrEmpty(),
+                dash = !currentDashManifestUrl.isNullOrEmpty(),
+                ladder = mediaLoader?.lastSourceWasAdaptiveLadder == true,
+            ),
+        )
         if (!loaded) {
             // The previous item is still queued (see resetPlaybackStateForNewVideo). Drop it so a
             // failed load doesn't leave the notification advertising the video we just left.

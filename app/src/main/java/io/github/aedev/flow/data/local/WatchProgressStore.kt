@@ -46,6 +46,11 @@ class WatchProgressStore
         private val viewHistory: ViewHistory,
         @ApplicationScope scope: CoroutineScope,
     ) {
+        /** Rows held in memory right now, for memory breadcrumbs; 0 while no one reads the store. */
+        @Volatile
+        var heldRows: Int = 0
+            private set
+
         val entries: Flow<Map<String, WatchProgress>> =
             observeRows()
                 .flowOn(Dispatchers.IO)
@@ -63,13 +68,21 @@ class WatchProgressStore
         private fun observeRows(): Flow<Map<String, WatchProgress>?> =
             flow {
                 val table = WatchProgressTable()
-                table.reload(viewHistory)
-                emit(table.snapshot())
-                merge(
-                    viewHistory.changes,
-                    viewHistory.invalidations().debounce(SETTLE_MS).map { null },
-                ).collect { change ->
-                    if (table.applyChange(change, viewHistory)) emit(table.snapshot())
+                try {
+                    table.reload(viewHistory)
+                    heldRows = table.size
+                    emit(table.snapshot())
+                    merge(
+                        viewHistory.changes,
+                        viewHistory.invalidations().debounce(SETTLE_MS).map { null },
+                    ).collect { change ->
+                        if (table.applyChange(change, viewHistory)) {
+                            heldRows = table.size
+                            emit(table.snapshot())
+                        }
+                    }
+                } finally {
+                    heldRows = 0
                 }
             }
 
@@ -84,6 +97,8 @@ class WatchProgressStore
 /** The store's rows and how each change moves them. Not thread-safe: one collector owns it. */
 internal class WatchProgressTable {
     private val rows = HashMap<String, WatchProgress>()
+
+    val size: Int get() = rows.size
 
     /** Reads every row again a page at a time, so the table is never held twice; the first copy of a repeated row wins. */
     suspend fun reload(history: ViewHistory) {

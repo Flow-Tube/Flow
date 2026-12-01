@@ -27,7 +27,13 @@ class FlowCrashHandler private constructor(
         private const val CRASH_LOG_FILE = "flow_crashes.log"
         private const val MAX_CRASH_LOG_SIZE = 500_000L // 500KB
         private const val MAX_BREADCRUMBS = 80
+        private const val MAX_CAUSE_DEPTH = 8
+        private const val MAX_HOLDINGS_CHARS = 300
         private val breadcrumbs = ConcurrentLinkedDeque<FlowCrashBreadcrumb>()
+
+        /** Names what holds memory right now; read only when an OutOfMemoryError is reported. */
+        @Volatile
+        var holdingsReader: (() -> String)? = null
 
         @Volatile
         private var instance: FlowCrashHandler? = null
@@ -189,7 +195,7 @@ class FlowCrashHandler private constructor(
                 exceptionMessage = throwable.message,
                 stackTrace = stackTrace,
                 deviceInfo = buildDeviceInfo(),
-                memoryInfo = buildMemoryInfo(),
+                memoryInfo = buildMemoryInfo(isOutOfMemory(throwable)),
                 breadcrumbs = breadcrumbs.toList(),
             )
         return FlowCrashReportFormatter.build(snapshot)
@@ -210,7 +216,12 @@ class FlowCrashHandler private constructor(
             }
         }
 
-    private fun buildMemoryInfo(): String {
+    private fun isOutOfMemory(throwable: Throwable): Boolean =
+        generateSequence(throwable) {
+            it.cause
+        }.take(MAX_CAUSE_DEPTH).any { it is OutOfMemoryError }
+
+    private fun buildMemoryInfo(outOfMemory: Boolean): String {
         val runtime = Runtime.getRuntime()
         val used = runtime.totalMemory() - runtime.freeMemory()
         return buildString {
@@ -233,6 +244,7 @@ class FlowCrashHandler private constructor(
                 appendLine("  Memory class: ${activityManager.memoryClass} MB, low-RAM device: ${activityManager.isLowRamDevice}")
                 appendLine("  Device memory free: $freeMb of $totalMb MB, low: ${device.lowMemory}")
             }
+            if (outOfMemory) runCatching { holdingsReader?.invoke()?.let { appendLine("  Holdings: ${it.take(MAX_HOLDINGS_CHARS)}") } }
         }.trimEnd()
     }
 }
