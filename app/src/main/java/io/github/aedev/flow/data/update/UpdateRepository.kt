@@ -46,6 +46,12 @@ internal object UpdateSchedule {
         download: UpdateDownload,
     ): Boolean = version != skippedVersion && (download is UpdateDownload.Idle || download is UpdateDownload.Failed)
 
+    /** With the page turned off at launch, the launch check asks nothing and opens nothing. */
+    suspend fun opensOnLaunch(
+        pageOnLaunch: Boolean,
+        check: suspend () -> Boolean,
+    ): Boolean = pageOnLaunch && check()
+
     /** A launch reuses what this process already learned from GitHub and fetches only when it has asked nothing yet. */
     suspend fun <T> releaseForLaunch(
         alreadyFetched: Boolean,

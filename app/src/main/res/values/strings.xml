@@ -4282,6 +4282,10 @@
     <string name="update_not_now">Not now</string>
     <string name="update_skip_version">Skip this version</string>
     <string name="update_open_github">Open on GitHub</string>
+    <string name="update_dont_open_at_launch">Don\'t open at launch</string>
+    <string name="update_page_launch_off_toast">Turn it back on in Settings › Notifications</string>
+    <string name="update_page_on_launch">Show the update page at launch</string>
+    <string name="update_page_on_launch_summary">When a new version is out</string>
     <string name="update_action_download">Download</string>
     <string name="update_action_downloading">Downloading</string>
     <string name="update_action_downloading_percent">Downloading %1$d%%</string>

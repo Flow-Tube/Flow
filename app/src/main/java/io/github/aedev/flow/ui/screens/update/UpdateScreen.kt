@@ -3,6 +3,7 @@
 package io.github.aedev.flow.ui.screens.update
 
 import android.text.format.Formatter
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.DoNotDisturbOn
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MoreVert
@@ -102,6 +104,11 @@ fun UpdateScreen(
                             enabled = state.stage !is UpdateStage.Installing,
                             onSkip = {
                                 viewModel.skip()
+                                onClose()
+                            },
+                            onStopOpeningAtLaunch = {
+                                viewModel.stopOpeningAtLaunch()
+                                Toast.makeText(context, R.string.update_page_launch_off_toast, Toast.LENGTH_SHORT).show()
                                 onClose()
                             },
                             onOpenGitHub = { uriHandler.openUri(release.pageUrl) },
@@ -225,6 +232,7 @@ private fun UpdateFailure.messageRes(): Int =
 private fun UpdateMenu(
     enabled: Boolean,
     onSkip: () -> Unit,
+    onStopOpeningAtLaunch: () -> Unit,
     onOpenGitHub: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -239,6 +247,14 @@ private fun UpdateMenu(
                 onClick = {
                     open = false
                     onSkip()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.update_dont_open_at_launch)) },
+                leadingIcon = { Icon(Icons.Outlined.DoNotDisturbOn, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onStopOpeningAtLaunch()
                 },
             )
             DropdownMenuItem(

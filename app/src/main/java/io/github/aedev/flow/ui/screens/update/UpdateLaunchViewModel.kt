@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.BuildConfig
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.update.UpdateRepository
 import io.github.aedev.flow.data.update.UpdateSchedule
 import io.github.aedev.flow.ui.startup.LaunchPrompts
@@ -35,7 +36,7 @@ internal fun launchOpensContent(
 
 /**
  * Runs the launch update check once per activity, and opens the update page while a newer version is out that
- * is neither skipped nor downloading or downloaded. The flag lives in saved state, so a restored activity is not
+ * is neither skipped nor downloading or downloaded, unless the user turned the page off at launch. The flag lives in saved state, so a restored activity is not
  * treated as a new launch.
  */
 @HiltViewModel
@@ -45,6 +46,7 @@ class UpdateLaunchViewModel
         private val updates: UpdateRepository,
         private val installer: AppUpdateInstaller,
         private val prompts: LaunchPrompts,
+        private val preferences: PlayerPreferences,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val _openUpdate = MutableStateFlow(false)
@@ -58,14 +60,16 @@ class UpdateLaunchViewModel
                 return
             }
             viewModelScope.launch {
-                val release = updates.releaseForLaunch()
                 val open =
-                    release != null &&
-                        UpdateSchedule.shouldOpenOnLaunch(
-                            release.version,
-                            updates.skippedVersion(),
-                            installer.state(release.version).first(),
-                        )
+                    UpdateSchedule.opensOnLaunch(preferences.updatePageOnLaunch.first()) {
+                        val release = updates.releaseForLaunch()
+                        release != null &&
+                            UpdateSchedule.shouldOpenOnLaunch(
+                                release.version,
+                                updates.skippedVersion(),
+                                installer.state(release.version).first(),
+                            )
+                    }
                 prompts.updateCheckFinished(shownUpdate = open)
                 if (open) _openUpdate.value = true
             }

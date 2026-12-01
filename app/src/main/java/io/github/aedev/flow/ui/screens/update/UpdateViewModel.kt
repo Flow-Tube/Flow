@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.update.AppRelease
 import io.github.aedev.flow.data.update.ReleaseNotes
 import io.github.aedev.flow.data.update.UpdateFailure
@@ -39,6 +40,7 @@ class UpdateViewModel
     constructor(
         private val updates: UpdateRepository,
         private val installer: AppUpdateInstaller,
+        private val preferences: PlayerPreferences,
     ) : ViewModel() {
         private val canInstall = MutableStateFlow(installer.canInstall())
         private val loading = MutableStateFlow(updates.latest.value == null)
@@ -92,6 +94,10 @@ class UpdateViewModel
             val release = state.value.release ?: return
             viewModelScope.launch { updates.skip(release.version) }
             installer.cancel()
+        }
+
+        fun stopOpeningAtLaunch() {
+            viewModelScope.launch { preferences.setUpdatePageOnLaunch(false) }
         }
 
         /** Re-reads what may have changed while the user was in system settings or the installer. */
