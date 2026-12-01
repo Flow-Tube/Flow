@@ -4983,7 +4983,7 @@
     <string name="ai_list_source_reset">Flow\'unkini kullan</string>
     <string name="ai_report_header">Yapay zeka kanallarını bildir</string>
     <string name="ai_report_enabled_title">Video menüsünden bildir</string>
-    <string name="ai_report_enabled_summary">Her videonun menüsüne \"Yapay zeka kanalını bildir\" seçeneğini ekler</string>
+    <string name="ai_report_enabled_summary">Video menülerine ve video sayfasına \"Yapay zeka kanalını bildir\" seçeneğini ekler</string>
     <string name="ai_report_name_title">Gönderen adı</string>
     <string name="ai_report_name_unset">Ayarlanmadı</string>
     <string name="ai_report_name_dialog_body">AiSList, herkese açık liderlik tablosunda bildirimlerinizin yanında bu adı gösterir.</string>
@@ -5446,4 +5446,14 @@
     <string name="settings_local_media_nav_tab_subtitle">Gezinme çubuğuna bir Yerel medya sekmesi ekle</string>
     <string name="player_settings_hold_speed_slide">Basılı tutarak kaydır</string>
     <string name="player_settings_hold_speed_slide_summary">Hızını değiştirmek için basılı tutarken yana kaydırın</string>
+    <string name="notif_inbox_title">Gelen kutusu</string>
+    <string name="notif_inbox_all">Tüm abonelikler</string>
+    <string name="notif_inbox_belled">Zili açık kanallar</string>
+    <string name="notif_inbox_dialog_body">Telefon bildirimleri hâlâ her kanalın zil ayarına göre çalışır.</string>
+    <string name="settings_music_speed_swipe_title">Hız kaydırma</string>
+    <string name="settings_music_speed_swipe_summary">Oynatıcının sol tarafında yukarı veya aşağı kaydırın</string>
+    <string name="settings_music_volume_swipe_title">Ses kaydırma</string>
+    <string name="settings_music_volume_swipe_summary">Oynatıcının sağ tarafında yukarı veya aşağı kaydırın</string>
+    <string name="player_action_report_ai">Yapay zekayı bildir</string>
+    <string name="ai_report_lookup_failed">Bu kanal aranamadı, daha sonra tekrar deneyin</string>
 </resources>
