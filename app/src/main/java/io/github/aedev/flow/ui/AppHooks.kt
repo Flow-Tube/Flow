@@ -85,17 +85,20 @@ fun HandleDeepLinks(
     shortsExitRoute: () -> String,
     asksFirst: suspend () -> Boolean = { false },
     onAsk: (videoId: String) -> Unit = {},
+    disableShortsPlayer: suspend () -> Boolean = { false },
 ) {
     val currentAsksFirst by rememberUpdatedState(asksFirst)
+    val currentDisableShortsPlayer by rememberUpdatedState(disableShortsPlayer)
     LaunchedEffect(deeplinkVideoId, isShort) {
         val videoId = deeplinkVideoId ?: return@LaunchedEffect
-        if (!isShort && currentAsksFirst()) {
+        val asShort = opensInShortsPlayer(isShort, currentDisableShortsPlayer())
+        if (!asShort && currentAsksFirst()) {
             onAsk(videoId)
             onDeeplinkConsumed()
             return@LaunchedEffect
         }
         navController.awaitGraph()
-        if (isShort) {
+        if (asShort) {
             // Every Shorts queue shares one route, so single-top would reuse whichever Shorts screen
             // is on top and keep its old queue instead of opening the linked short.
             navController.openShorts(ShortsQueueSource.SeededFeed(videoId))
