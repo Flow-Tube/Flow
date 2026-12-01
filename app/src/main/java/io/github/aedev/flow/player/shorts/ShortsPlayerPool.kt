@@ -528,12 +528,19 @@ class ShortsPlayerPool private constructor() {
         findActivePlayer()?.seekTo(positionMs)
     }
 
-    fun setPlaybackSpeed(speed: Float) {
-        findActivePlayer()?.setPlaybackSpeed(speed)
+    /** Held fast-forward; the surface keeps its normal frame-rate vote so the display doesn't switch modes (#2546). */
+    fun beginSpeedBoost(speed: Float) {
+        findActivePlayer()?.let { player ->
+            player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+            player.setPlaybackSpeed(speed)
+        }
     }
 
-    fun resetPlaybackSpeed() {
+    fun endSpeedBoost() {
         findActivePlayer()?.setPlaybackSpeed(basePlaybackSpeed)
+        for (slot in 0 until POOL_SIZE) {
+            players[slot]?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+        }
     }
 
     fun setBasePlaybackSpeed(speed: Float) {

@@ -3334,6 +3334,20 @@ class EnhancedPlayerManager private constructor() {
 
     fun setPlaybackSpeed(speed: Float) = audioFeaturesManager?.setPlaybackSpeed(player, speed)
 
+    /**
+     * A held boost keeps the surface's frame-rate vote at the normal speed. Media3 re-votes fps × speed on every
+     * change, and a 90 Hz panel then switches display modes on press and on lift, stalling the screen (#2546).
+     */
+    fun beginSpeedBoost(speed: Float) {
+        player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+        setPlaybackSpeed(speed)
+    }
+
+    fun endSpeedBoost(restoreSpeed: Float) {
+        setPlaybackSpeed(restoreSpeed)
+        player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+    }
+
     fun toggleSkipSilence(isEnabled: Boolean) = audioFeaturesManager?.toggleSkipSilence(isEnabled, appContext)
 
     fun toggleVolumeNormalization(isEnabled: Boolean) = audioFeaturesManager?.toggleVolumeNormalization(isEnabled, appContext)
