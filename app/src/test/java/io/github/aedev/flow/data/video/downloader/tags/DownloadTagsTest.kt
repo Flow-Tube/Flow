@@ -26,6 +26,7 @@ class DownloadTagsTest {
             likeCount = 7L,
             thumbnailUrl = "https://i.ytimg.com/vi/abc123DEF45/hqdefault.jpg",
             lyrics = "la la",
+            chapters = listOf(DownloadChapter("Intro", 0), DownloadChapter("Verse", 42)),
         )
 
     @Test
@@ -60,6 +61,12 @@ class DownloadTagsTest {
         val fields = FlowTagFields.encode(full)
         assertThat(fields).doesNotContainKey("lyrics")
         assertThat(FlowTagFields.decode(fields)).isEqualTo(full.copy(lyrics = null))
+    }
+
+    @Test
+    fun `a broken chapters field still decodes the rest of the tags`() {
+        val fields = FlowTagFields.encode(full) + ("chapters" to "{broken")
+        assertThat(FlowTagFields.decode(fields)).isEqualTo(full.copy(lyrics = null, chapters = emptyList()))
     }
 
     @Test

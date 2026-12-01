@@ -5,8 +5,10 @@ import io.github.aedev.flow.data.local.dao.DownloadDao
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
+import io.github.aedev.flow.data.video.downloader.tags.DownloadChapter
 import io.github.aedev.flow.data.video.downloader.tags.DownloadKind
 import io.github.aedev.flow.data.video.downloader.tags.DownloadTags
+import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -45,12 +47,56 @@ class DownloadMetadataEnricherTest {
         }
 
     @Test
+    fun `chapters are kept with the request even when the card carried everything else`() =
+        runTest {
+            coEvery { repository.videoChapters("v") } returns listOf(VideoChapter("Intro", 0), VideoChapter("Main", 30))
+            val complete =
+                DownloadRequest(
+                    DownloadTags(
+                        kind = DownloadKind.VIDEO,
+                        videoId = "v",
+                        title = "Title",
+                        channelId = "UC",
+                        description = "d",
+                        releaseDate = "2024-01-01",
+                    ),
+                )
+
+            val enriched = enricher.enrich(complete)
+
+            assertThat(enriched.tags.chapters).containsExactly(DownloadChapter("Intro", 0), DownloadChapter("Main", 30)).inOrder()
+            coVerify(exactly = 0) { repository.enrichFromWatchMetadata(any()) }
+            coVerify(exactly = 1) { dao.updateMetadata("v", any(), any(), any(), any(), any(), any(), any(), match { "Intro" in it }) }
+        }
+
+    @Test
+    fun `a request that already has its chapters and details asks nothing`() =
+        runTest {
+            val done =
+                DownloadRequest(
+                    DownloadTags(
+                        kind = DownloadKind.VIDEO,
+                        videoId = "v",
+                        title = "Title",
+                        channelId = "UC",
+                        description = "d",
+                        releaseDate = "2024-01-01",
+                        chapters = listOf(DownloadChapter("Intro", 0)),
+                    ),
+                )
+
+            assertThat(enricher.enrich(done)).isSameInstanceAs(done)
+            coVerify(exactly = 0) { repository.videoChapters(any()) }
+        }
+
+    @Test
     fun `songs never ask the watch page`() =
         runTest {
             val song = request(DownloadKind.MUSIC)
 
             assertThat(enricher.enrich(song)).isSameInstanceAs(song)
             coVerify(exactly = 0) { repository.enrichFromWatchMetadata(any()) }
+            coVerify(exactly = 0) { repository.videoChapters(any()) }
         }
 
     @Test

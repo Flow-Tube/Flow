@@ -201,7 +201,7 @@ internal fun VideoPlayerUiState.holdsVideo(videoId: String): Boolean = cachedVid
 
 /**
  * Whether a downloaded copy of [videoId] should still load its watch page: the title, counts,
- * related lane, chapters and channel all come from there, and the file carries none of them.
+ * related lane and channel all come from there, and the download keeps at most its chapters.
  */
 internal fun shouldLoadOnlineMetadataForLocalCopy(
     videoId: String,

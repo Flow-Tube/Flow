@@ -85,6 +85,7 @@ class PlaybackLoadResolver
                             needsSponsorBlockBackfill = storedSponsorBlockJson == null,
                             downloadedVideo = localCopy.video,
                             loudnessGainDb = localCopy.loudnessGainDb,
+                            chapters = localCopy.chapters,
                         ),
                     )
                     return
