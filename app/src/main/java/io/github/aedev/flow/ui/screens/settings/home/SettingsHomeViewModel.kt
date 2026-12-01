@@ -1,6 +1,10 @@
 package io.github.aedev.flow.ui.screens.settings.home
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,7 +49,17 @@ class SettingsHomeViewModel
         @ApplicationContext private val context: Context,
         private val playerPreferences: PlayerPreferences,
         private val updates: UpdateRepository,
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
+        /** The search text; kept here so it outlives the list pane while a result's page covers it. */
+        var query by mutableStateOf(savedState.get<String>(KEY_QUERY).orEmpty())
+            private set
+
+        fun updateQuery(value: String) {
+            query = value
+            savedState[KEY_QUERY] = value
+        }
+
         val deepFlow: StateFlow<DeepFlowState> =
             combine(
                 playerPreferences.deepFlowActive,
@@ -116,5 +130,6 @@ class SettingsHomeViewModel
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L
+            const val KEY_QUERY = "settings_search_query"
         }
     }
