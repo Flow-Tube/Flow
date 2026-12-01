@@ -10,6 +10,8 @@ private const val MAX_URL_LOG_CHARS = 1_500
 private const val MAX_URL_ACTUAL_CHARS = 300
 private const val MAX_URL_CONTEXT_CHARS = 700
 private const val CONTEXT_STEPS = 5
+private const val HEAP_STEP = " heap: heap "
+private const val MAX_URL_HOLDINGS_CHARS = 200
 private const val STEPS_HEADER = "State/Cache Updates Before Crash"
 private const val UNKNOWN_STEPS = "Not known. Flow crashed during normal use; the stack trace is under Logs."
 private const val EXPECTED = "Flow keeps running."
@@ -40,6 +42,8 @@ data class CrashSummary(
     val rootCause: List<String> = emptyList(),
     val thread: String? = null,
     val heap: String? = null,
+    /** What held memory when an OutOfMemoryError was reported. */
+    val holdings: String? = null,
     /** The last steps recorded before the crash, oldest first. */
     val lastSteps: List<String> = emptyList(),
 ) {
@@ -107,8 +111,23 @@ fun parseCrashSummary(report: String): CrashSummary {
         rootCause = rootCause,
         thread = value("Thread"),
         heap = if (usedHeap != null && maxHeap != null) "$usedHeap of $maxHeap" else null,
-        lastSteps = steps.takeLast(CONTEXT_STEPS),
+        holdings = value("Holdings"),
+        lastSteps = lastStepsKeepingHeap(steps, CONTEXT_STEPS),
     )
+}
+
+/**
+ * The last [count] steps. When none of them is a heap sample but an earlier one exists, the latest
+ * sample leads in place of the oldest step, so a memory crash always says what was held (#2542).
+ */
+internal fun lastStepsKeepingHeap(
+    steps: List<String>,
+    count: Int,
+): List<String> {
+    val last = steps.takeLast(count)
+    if (last.any { HEAP_STEP in it }) return last
+    val heap = steps.lastOrNull { HEAP_STEP in it } ?: return last
+    return listOf(heap) + last.takeLast(count - 1)
 }
 
 private fun qualifiedMethod(frame: String): String = frame.removePrefix(FRAME_PREFIX).substringBefore('(')
@@ -143,10 +162,21 @@ private fun List<String>.headKeepingOwnFrame(count: Int): List<String> {
 
 /** The thread, the heap and the last steps, which tell a memory crash's cause apart from where it surfaced (#2258). */
 private fun CrashSummary.crashContext(): String? {
-    val lines =
-        listOfNotNull(thread?.let { "Thread: $it" }, heap?.let { "Heap: $it" }) +
-            lastSteps.takeIf { it.isNotEmpty() }?.let { listOf("Before the crash:") + it }.orEmpty()
-    return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")?.take(MAX_URL_CONTEXT_CHARS)
+    val head =
+        listOfNotNull(
+            thread?.let { "Thread: $it" },
+            heap?.let { "Heap: $it" },
+            holdings?.let { "Holdings: ${it.take(MAX_URL_HOLDINGS_CHARS)}" },
+        )
+    // The newest steps matter most, so the oldest ones go first when the link runs out of room.
+    val steps = lastSteps.toMutableList()
+
+    fun text() = (head + steps.takeIf { it.isNotEmpty() }?.let { listOf("Before the crash:") + it }.orEmpty()).joinToString("\n")
+    while (text().length > MAX_URL_CONTEXT_CHARS && steps.size > 1) {
+        val oldest = steps.indexOfFirst { HEAP_STEP !in it }.takeIf { it >= 0 && it < steps.lastIndex } ?: 0
+        steps.removeAt(oldest)
+    }
+    return text().takeIf { it.isNotEmpty() }?.take(MAX_URL_CONTEXT_CHARS)
 }
 
 private fun exceptionName(header: String): String? =

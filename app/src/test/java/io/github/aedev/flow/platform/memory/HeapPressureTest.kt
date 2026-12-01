@@ -43,4 +43,15 @@ class HeapPressureTest {
         // FlowCrashHandler.recordPhase keeps this much of a breadcrumb's detail.
         const val BREADCRUMB_DETAIL_LIMIT = 240
     }
+
+    @Test
+    fun `a high heap is sampled every 5 s, otherwise every 30 s`() {
+        assertThat(HeapPressure.nextSampleDelayMs(lastWasHigh = true)).isEqualTo(5_000L)
+        assertThat(HeapPressure.nextSampleDelayMs(lastWasHigh = false)).isEqualTo(30_000L)
+    }
+
+    @Test
+    fun `the crash report's holdings list every gauge`() {
+        assertThat(HeapPressure.describeHoldings(sortedMapOf("sabrKb" to 512, "watch" to 1))).isEqualTo("sabrKb 512, watch 1")
+    }
 }
