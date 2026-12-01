@@ -91,4 +91,35 @@ class UpdateScheduleTest {
             assertThat(release).isEqualTo("nightly.2481")
             assertThat(fetches).isEqualTo(1)
         }
+
+    @Test
+    fun `with the page off at launch the check asks nothing and opens nothing`() =
+        runBlocking {
+            var checks = 0
+            val open =
+                UpdateSchedule.opensOnLaunch(pageOnLaunch = false) {
+                    checks++
+                    true
+                }
+            assertThat(open).isFalse()
+            assertThat(checks).isEqualTo(0)
+        }
+
+    @Test
+    fun `with the page on at launch the usual rule decides`() =
+        runBlocking {
+            var checks = 0
+            val opens =
+                UpdateSchedule.opensOnLaunch(pageOnLaunch = true) {
+                    checks++
+                    UpdateSchedule.shouldOpenOnLaunch("nightly.2481", null, UpdateDownload.Idle)
+                }
+            val skipped =
+                UpdateSchedule.opensOnLaunch(pageOnLaunch = true) {
+                    UpdateSchedule.shouldOpenOnLaunch("2.3.0", "2.3.0", UpdateDownload.Idle)
+                }
+            assertThat(opens).isTrue()
+            assertThat(skipped).isFalse()
+            assertThat(checks).isEqualTo(1)
+        }
 }

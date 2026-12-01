@@ -573,6 +573,7 @@ class PlayerPreferences(
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
+        val UPDATE_PAGE_ON_LAUNCH = device(booleanPreferencesKey("update_page_on_launch"))
 
         // Overlay Controls preferences
         val OVERLAY_CAST_ENABLED = device(booleanPreferencesKey("overlay_cast_enabled"))
@@ -2956,6 +2957,16 @@ class PlayerPreferences(
     suspend fun setNotifUpdatesEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.NOTIF_UPDATES_ENABLED] = enabled
+        }
+    }
+
+    val updatePageOnLaunch: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.UPDATE_PAGE_ON_LAUNCH] ?: true }
+
+    suspend fun setUpdatePageOnLaunch(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.UPDATE_PAGE_ON_LAUNCH] = enabled
         }
     }
 

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Schedule
@@ -139,6 +140,12 @@ internal fun NotificationSettingsScreen(
                     viewModel::setUpdates,
                     enabled = enabled,
                     icon = Icons.Outlined.Update,
+                )
+                switch(
+                    NotificationsIndex.updatePageOnLaunch,
+                    viewModel.updatePageOnLaunch,
+                    viewModel::setUpdatePageOnLaunch,
+                    icon = Icons.Outlined.NewReleases,
                 )
             }
             switch(
