@@ -36,8 +36,6 @@ import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.FlowSearchField
-import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
-import io.github.aedev.flow.ui.screens.settings.index.HomeIndex
 import io.github.aedev.flow.ui.screens.settings.index.SettingsSearch
 
 private val SearchFieldBottomPadding = 8.dp
@@ -62,7 +60,7 @@ internal fun SettingsHomeScreen(
     val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var query by rememberSaveable { mutableStateOf("") }
+    val query = viewModel.query
     var highlight by remember { mutableStateOf<String?>(null) }
     var showDurationDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -81,14 +79,14 @@ internal fun SettingsHomeScreen(
     )
 
     val onResultClick: (SettingEntry) -> Unit = { entry ->
-        query = ""
-        val page = DestinationIndex.destinationOf(entry)
-        when {
-            entry.key == HomeIndex.support.key -> onOpenDonations()
-            entry.key == HomeIndex.checkForUpdates.key -> viewModel.checkForUpdates()
-            page != null -> onOpen(SettingsTarget(page))
-            entry.destination == SettingsDestination.HOME -> highlight = entry.key
-            else -> onOpen(entry.target)
+        val action = SettingsSearchResultAction.of(entry)
+        if (!action.keepsQuery) viewModel.updateQuery("")
+        when (action) {
+            SettingsSearchResultAction.OpenDonations -> onOpenDonations()
+            SettingsSearchResultAction.CheckForUpdates -> viewModel.checkForUpdates()
+            is SettingsSearchResultAction.OpenPage -> onOpen(SettingsTarget(action.page))
+            is SettingsSearchResultAction.Highlight -> highlight = action.key
+            is SettingsSearchResultAction.OpenTarget -> onOpen(action.target)
         }
     }
 
@@ -100,9 +98,9 @@ internal fun SettingsHomeScreen(
         header = {
             FlowSearchField(
                 query = query,
-                onQueryChange = { query = it },
+                onQueryChange = viewModel::updateQuery,
                 placeholder = stringResource(R.string.ui_search_settings),
-                onClear = { query = "" },
+                onClear = { viewModel.updateQuery("") },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 modifier =
                     Modifier
