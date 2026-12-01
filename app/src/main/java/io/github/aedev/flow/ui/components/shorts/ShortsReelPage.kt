@@ -281,7 +281,7 @@ internal fun ShortsReelPage(
                                 } finally {
                                     if (pageState.isFastForwarding) {
                                         pageState.isFastForwarding = false
-                                        playerPool.resetPlaybackSpeed()
+                                        playerPool.endSpeedBoost()
                                     }
                                 }
                             },
@@ -290,7 +290,7 @@ internal fun ShortsReelPage(
                                     actions.onCommentsClick()
                                 } else {
                                     pageState.isFastForwarding = true
-                                    playerPool.setPlaybackSpeed(FAST_FORWARD_SPEED)
+                                    playerPool.beginSpeedBoost(FAST_FORWARD_SPEED)
                                 }
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },

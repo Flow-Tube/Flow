@@ -228,7 +228,7 @@ internal fun Modifier.playerTapGestures(
                     currentOnNormalSpeedChange(restoreSpeed)
                     currentOnBoostSpeedChange(boostSpeed)
                     currentOnSpeedBoostChange(true)
-                    manager.setPlaybackSpeed(boostSpeed)
+                    manager.beginSpeedBoost(boostSpeed)
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     true
                 }
@@ -249,7 +249,7 @@ internal fun Modifier.playerTapGestures(
                 slide = null
                 val restoreSpeed = speedBeforeLongPress
                 if (restoreSpeed != null) {
-                    EnhancedPlayerManager.getInstance().setPlaybackSpeed(restoreSpeed)
+                    EnhancedPlayerManager.getInstance().endSpeedBoost(restoreSpeed)
                     currentOnNormalSpeedChange(restoreSpeed)
                     speedBeforeLongPress = null
                     currentOnSpeedBoostChange(false)
