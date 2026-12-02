@@ -855,6 +855,8 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSleepTimerButton",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSpeedSwipe",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSplitTransport",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicTrackGapKeepAlbums",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicTrackGapMs",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicVideoSwitch",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicVolumeSwipe",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.navTabOrder",

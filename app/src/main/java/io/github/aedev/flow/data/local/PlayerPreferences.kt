@@ -366,6 +366,8 @@ class PlayerPreferences(
         val MUSIC_CROSSFADE_MANUAL_SKIP = booleanPreferencesKey("music_crossfade_manual_skip")
         val FADE_PAUSE_RESUME = booleanPreferencesKey("fade_pause_resume")
         val FADE_PAUSE_RESUME_MS = intPreferencesKey("fade_pause_resume_ms")
+        val MUSIC_TRACK_GAP_MS = intPreferencesKey("music_track_gap_ms")
+        val MUSIC_TRACK_GAP_KEEP_ALBUMS = booleanPreferencesKey("music_track_gap_keep_albums")
         val RECAP_SOURCE = stringPreferencesKey("recap_source")
         val HIDDEN_MUSIC_HOME_SHELVES = stringSetPreferencesKey("hidden_music_home_shelves")
         val HIDDEN_LIBRARY_SECTIONS = stringSetPreferencesKey("hidden_library_sections")
@@ -3583,6 +3585,30 @@ class PlayerPreferences(
     suspend fun setMusicPauseFadeMs(ms: Int) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.FADE_PAUSE_RESUME_MS] = ms
+        }
+    }
+
+    /** A pause between songs, 0 for none (#2291). */
+    val musicTrackGapMs: Flow<Int> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_TRACK_GAP_MS] ?: 0 }
+            .distinctUntilChanged()
+
+    suspend fun setMusicTrackGapMs(ms: Int) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_TRACK_GAP_MS] = ms
+        }
+    }
+
+    /** Songs of one album played in order skip the pause between songs. */
+    val musicTrackGapKeepAlbums: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_TRACK_GAP_KEEP_ALBUMS] ?: true }
+            .distinctUntilChanged()
+
+    suspend fun setMusicTrackGapKeepAlbums(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_TRACK_GAP_KEEP_ALBUMS] = enabled
         }
     }
 

@@ -21,6 +21,7 @@ import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.PauseFadePolicy
+import io.github.aedev.flow.player.crossfade.TrackGapPolicy
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
@@ -196,8 +197,24 @@ internal fun PlaybackDialogs(
                 searchable = false,
             )
         }
+
+        PlaybackDialog.TRACK_GAP -> {
+            val ms by viewModel.trackGapMs.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_track_gap_title),
+                options = TrackGapPolicy.DURATIONS_MS.map { FlowChoice(it, trackGapLabel(it)) },
+                selected = ms.toLong(),
+                onSelect = viewModel::setTrackGapMs,
+                onDismiss = onDismiss,
+                searchable = false,
+            )
+        }
     }
 }
+
+@Composable
+internal fun trackGapLabel(ms: Long): String =
+    if (ms <= 0L) stringResource(R.string.off) else stringResource(R.string.settings_seconds_value, (ms / MS_PER_SECOND).toString())
 
 @Composable
 internal fun crossfadeDurationLabel(ms: Long): String =
