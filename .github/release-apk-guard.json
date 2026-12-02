@@ -809,6 +809,7 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.manualPipButtonEnabled",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.maxBufferMs",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.mediaCacheSizeMb",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.meteredWifiAsMobile",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.minBufferMs",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.miniBarBackground",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.miniBarButtons",

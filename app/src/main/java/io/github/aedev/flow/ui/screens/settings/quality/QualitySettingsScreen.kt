@@ -138,6 +138,7 @@ internal fun QualitySettingsScreen(
                         picker =
                             QualityPicker.VIDEO_MOBILE
                     })
+                    switch(QualityIndex.meteredWifi, viewModel.meteredWifiAsMobile, viewModel::setMeteredWifiAsMobile)
                     switch(QualityIndex.rememberVideo, viewModel.rememberVideo, viewModel::setRememberVideo)
                     switch(QualityIndex.lowerWhenSmall, viewModel.lowerWhenSmall, viewModel::setLowerWhenSmall)
                     switch(QualityIndex.limitFrameRate, viewModel.limitFrameRate, viewModel::setLimitFrameRate)

@@ -488,6 +488,7 @@ class PlayerPreferences(
         val LINKED_TAKEN_BACK = device(stringSetPreferencesKey("linked_taken_back"))
         val DEFAULT_QUALITY_CELLULAR = device(stringPreferencesKey("default_quality_cellular"))
         val LIMIT_FRAME_RATE_30 = device(booleanPreferencesKey("limit_frame_rate_30"))
+        val METERED_WIFI_AS_MOBILE = device(booleanPreferencesKey("metered_wifi_as_mobile"))
         val REMEMBER_VIDEO_QUALITY = device(booleanPreferencesKey("remember_video_quality"))
         val LOWER_QUALITY_WHEN_SMALL = device(booleanPreferencesKey("lower_quality_when_small"))
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
@@ -2297,6 +2298,17 @@ class PlayerPreferences(
     suspend fun setLimitFrameRate30(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.LIMIT_FRAME_RATE_30] = enabled
+        }
+    }
+
+    /** Metered Wi-Fi (a hotspot, or a network marked metered) gets the mobile data quality settings (#2152). */
+    val meteredWifiAsMobile: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.METERED_WIFI_AS_MOBILE] ?: DEFAULT_METERED_WIFI_AS_MOBILE }
+
+    suspend fun setMeteredWifiAsMobile(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.METERED_WIFI_AS_MOBILE] = enabled
         }
     }
 
@@ -5891,6 +5903,8 @@ private val FirstSeenSerializer = MapSerializer(String.serializer(), Long.serial
 const val DEFAULT_VIDEO_VOLUME_NORMALIZATION = true
 
 const val DEFAULT_VIDEO_STABLE_VOLUME = false
+
+const val DEFAULT_METERED_WIFI_AS_MOBILE = true
 
 /** How the skip button looks over the video. Stored and synced by name. */
 enum class SponsorBlockSkipButtonStyle {

@@ -4792,6 +4792,8 @@
     <string name="settings_quality_lower_when_small">Lower quality in mini player and PiP</string>
     <string name="settings_quality_lower_when_small_summary">Auto uses up to 480p while the video is small</string>
     <string name="settings_quality_limit_frame_rate">Limit to 30 fps</string>
+    <string name="settings_quality_metered_wifi">Metered Wi-Fi uses mobile data quality</string>
+    <string name="settings_quality_metered_wifi_summary">Hotspots and networks marked metered in Android</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>
     <string name="quality_stream_online">Stream online</string>
