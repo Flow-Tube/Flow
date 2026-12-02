@@ -40,7 +40,7 @@ class VideoDownloadOptionsLoader
             withContext(PerformanceDispatcher.networkIO) {
                 val result =
                     withTimeoutOrNull(EXTRACT_TIMEOUT_MS) {
-                        runCatching { InnerTubeVideoStreamExtractor.extract(video.id) }.getOrNull()
+                        runCatching { InnerTubeVideoStreamExtractor.extract(video.id, sabrPlayable = false) }.getOrNull()
                     } ?: return@withContext null
                 recent.remember(video.id, result)
                 val videoFormats = result.playableVideoFormats()

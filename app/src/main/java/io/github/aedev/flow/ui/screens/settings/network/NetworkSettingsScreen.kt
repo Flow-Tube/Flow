@@ -43,6 +43,7 @@ import io.github.aedev.flow.ui.components.settings.SettingEntry
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.settings.info
+import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.notice
 import io.github.aedev.flow.ui.components.settings.switch
 import io.github.aedev.flow.ui.components.settings.toggleGroup
@@ -62,6 +63,9 @@ internal fun NetworkSettingsScreen(
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     val pausedByVpn by viewModel.pausedByVpn.collectAsStateWithLifecycle()
+    val streamClient by viewModel.streamClient.collectAsStateWithLifecycle()
+    var pickingStreamClient by rememberSaveable { mutableStateOf(false) }
+    val streamClientLabel = stringResource(streamClient.label)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val savedMessage = stringResource(R.string.proxy_settings_saved)
@@ -137,6 +141,17 @@ internal fun NetworkSettingsScreen(
             }
         }
         notice("network.restart", text = { stringResource(R.string.proxy_settings_restart_notice) })
+        group(key = "network.streams", header = R.string.settings_section_stream_client, footer = R.string.settings_stream_client_footer) {
+            nav(NetworkIndex.streamClient, value = streamClientLabel, showChevron = false, onClick = { pickingStreamClient = true })
+        }
+    }
+
+    if (pickingStreamClient) {
+        StreamClientDialog(
+            selected = streamClient,
+            onSelect = viewModel::setStreamClient,
+            onDismiss = { pickingStreamClient = false },
+        )
     }
 }
 

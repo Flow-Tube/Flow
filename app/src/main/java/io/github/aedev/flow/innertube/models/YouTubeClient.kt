@@ -239,6 +239,27 @@ data class YouTubeClient(
                 isEmbedded = true,
             )
 
+        /**
+         * PlayStation's TV client, offered as a stream client choice (#2235). Its URLs carry `n` and
+         * a cipher, so it needs the player script; probed 02 Dec 2026 with every dubbed track.
+         */
+        val TVHTML5_SIMPLY =
+            YouTubeClient(
+                clientName = "TVHTML5_SIMPLY",
+                clientVersion = "1.1",
+                clientId = "75",
+                userAgent =
+                    "Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 " +
+                        "LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)",
+                platform = "GAME_CONSOLE",
+                osName = "PlayStation 4",
+                deviceMake = "Sony",
+                deviceModel = "PS4",
+                friendlyName = "TV Simply",
+                loginSupported = false,
+                useSignatureTimestamp = true,
+            )
+
         val IOS =
             YouTubeClient(
                 clientName = "IOS",
@@ -384,6 +405,27 @@ data class YouTubeClient(
                 deviceMake = "Apple",
                 deviceModel = "RealityDevice17,1",
                 friendlyName = "visionOS",
+                loginSupported = false,
+                useSignatureTimestamp = false,
+                attestation = AttestationPlatform.IOSGUARD,
+            )
+
+        /**
+         * A newer visionOS build, offered as a stream client choice (#2235). Probed 02 Dec 2026: 132
+         * formats, every dubbed track, and GVS served mid-file ranges to the [VISIONOS] user agent,
+         * which is the one its `c=VISIONOS` URLs are fetched with.
+         */
+        val VISIONOS_1_06 =
+            YouTubeClient(
+                clientName = "VISIONOS",
+                clientVersion = "1.06",
+                clientId = "101",
+                userAgent = "com.google.visionosyoutube/1.06 (RealityDevice14,1; U; CPU visionOS 27_2 like Mac OS X; en_US) gzip",
+                osName = "visionOS",
+                osVersion = "27.2",
+                deviceMake = "Apple",
+                deviceModel = "RealityDevice14,1",
+                friendlyName = "visionOS 1.06",
                 loginSupported = false,
                 useSignatureTimestamp = false,
                 attestation = AttestationPlatform.IOSGUARD,

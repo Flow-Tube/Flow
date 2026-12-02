@@ -40,6 +40,7 @@ import io.github.aedev.flow.platform.memory.HeapSampler
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackShutdown
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
@@ -237,6 +238,9 @@ class FlowApplication :
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             playerPreferences.meteredWifiAsMobile.distinctUntilChanged().collect(NetworkState::setMeteredWifiIsMobile)
+        }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            playerPreferences.streamClient.distinctUntilChanged().collect(StreamClientChoice::set)
         }
 
         YouTube.onVisitorDataChanged = visitorIdentityStore::save

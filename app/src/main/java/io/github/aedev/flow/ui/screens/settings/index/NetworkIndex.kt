@@ -12,12 +12,13 @@ internal object NetworkIndex {
         title: Int,
         section: Int,
         summary: Int? = null,
+        keywords: Int = R.string.settings_keywords_network,
     ) = SettingEntry(
         key = "network.$key",
         title = title,
         summary = summary,
         section = section,
-        keywords = R.string.settings_keywords_network,
+        keywords = keywords,
         destination = page,
     )
 
@@ -34,5 +35,13 @@ internal object NetworkIndex {
     val username = entry("username", R.string.proxy_settings_username, R.string.settings_section_proxy_sign_in)
     val password = entry("password", R.string.proxy_settings_password, R.string.settings_section_proxy_sign_in)
 
-    val all = listOf(enabled, type, bypassOnVpn, host, port, username, password)
+    val streamClient =
+        entry(
+            "stream_client",
+            R.string.settings_stream_client,
+            R.string.settings_section_stream_client,
+            keywords = R.string.settings_keywords_stream_client,
+        )
+
+    val all = listOf(enabled, type, bypassOnVpn, host, port, username, password, streamClient)
 }

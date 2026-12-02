@@ -18,6 +18,7 @@ object GoogleVideoRequestPolicy {
             "WEB_EMBEDDED_PLAYER",
             "TVHTML5",
             "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            "TVHTML5_SIMPLY",
         )
 
     private const val CAPTION_PATH = "/api/timedtext"
@@ -55,6 +56,7 @@ object GoogleVideoRequestPolicy {
             "VISIONOS" -> YouTubeClient.VISIONOS.userAgent
             "TVHTML5" -> YouTubeClient.TV_TIZEN.userAgent
             "TVHTML5_SIMPLY_EMBEDDED_PLAYER" -> YouTubeClient.TVHTML5_SIMPLY_EMBEDDED_PLAYER.userAgent
+            "TVHTML5_SIMPLY" -> YouTubeClient.TVHTML5_SIMPLY.userAgent
             "MWEB" -> YouTubeClient.USER_AGENT_MWEB
             "WEB", "WEB_REMIX" -> YouTubeClient.USER_AGENT_WEB
             else -> fallback

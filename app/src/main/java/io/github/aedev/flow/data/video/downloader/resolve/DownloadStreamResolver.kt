@@ -71,7 +71,7 @@ class DownloadStreamResolver
         ): ResolveOutcome {
             val result =
                 recent.take(request.videoId)
-                    ?: InnerTubeVideoStreamExtractor.extract(request.videoId, audioOnly = request.wantsAudioOnly)
+                    ?: InnerTubeVideoStreamExtractor.extract(request.videoId, audioOnly = request.wantsAudioOnly, sabrPlayable = false)
                     ?: return ResolveOutcome.Unavailable
             if (result.isLive) return ResolveOutcome.Unavailable
             VideoDecoderSupport.attach(context)
