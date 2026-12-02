@@ -5400,4 +5400,10 @@
     <string name="notif_inbox_dialog_body">手機通知仍依各頻道的鈴鐺通知設定。</string>
     <string name="ai_report_lookup_failed">無法查詢這個頻道，請稍後再試</string>
     <string name="player_action_report_ai">回報 AI</string>
+    <string name="update_dont_open_at_launch">啟動時不再開啟</string>
+    <string name="update_page_launch_off_toast">可到「設定」›「通知」重新開啟</string>
+    <string name="update_page_on_launch">啟動時顯示更新頁面</string>
+    <string name="update_page_on_launch_summary">有新版本時</string>
+    <string name="quality_stream_online">線上串流</string>
+    <string name="quality_stream_online_summary">改從平台播放，而非已下載的檔案，並提供所有畫質</string>
 </resources>
