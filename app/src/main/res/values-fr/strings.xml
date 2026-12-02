@@ -327,7 +327,7 @@
         <item quantity="one">%1$d morceau</item>
         <item quantity="other">%1$d morceaux</item>
     </plurals>
-        <string name="lyrics_saved">Paroles enregistrées</string>
+    <string name="lyrics_saved">Paroles enregistrées</string>
     <string name="lyrics_save_failed">Impossible d\'enregistrer les paroles</string>
     <string name="lyrics_choose_source">Choisir la source des paroles</string>
     <string name="lyrics_synced_badge">Synchronisées</string>
@@ -1245,8 +1245,7 @@
     <string name="playlist_swipe_subtitle">Pour les vidéos de vos playlists</string>
     <string name="playlist_move_to_top">Déplacer en haut</string>
     <string name="playlist_move_to_bottom">Déplacer en bas</string>
-  
-  <!-- TalkBack state of a video in a playlist that can be reordered: its place, then how many videos the list has. -->
+   <!-- TalkBack state of a video in a playlist that can be reordered: its place, then how many videos the list has. -->
     <string name="playlist_video_position">%1$d sur %2$d</string>
     <string name="mini_bar_nothing_next">Rien à suivre</string>
     <string name="mini_bar_nothing_previous">Rien avant ceci</string>
@@ -3403,7 +3402,7 @@
     <string name="linked_profile_add_body">Un nouveau profil sur cet appareil se synchronise avec lui.</string>
     <string name="linked_profile_add">Ajouter</string>
     <string name="linked_profile_limit">Cet appareil possède déjà %1$d profils.</string>
-<string name="linked_profile_switch_body">Seul le profil actif peut lancer la synchronisation ; Flow redémarre donc d\'abord dessus. Activez ensuite la synchronisation à cet endroit.</string>
+    <string name="linked_profile_switch_body">Seul le profil actif peut lancer la synchronisation ; Flow redémarre donc d\'abord dessus. Activez ensuite la synchronisation à cet endroit.</string>
     <string name="linked_profile_switch">Passer au profil pour synchroniser</string>
     <string name="sync_default_only_title">Passez sur %1$s pour synchroniser</string>
     <string name="sync_devices_summary">Gardez votre bibliothèque, votre historique et votre profil synchronisés sur vos appareils, avec chiffrement de bout en bout</string>
@@ -4703,7 +4702,7 @@
     <string name="translate_with_server">Votre serveur</string>
     <string name="translate_with_server_summary">Traduit sur place avec un serveur LibreTranslate ou Lingva que vous saisissez</string>
     <string name="translation_server_title">Serveur de traduction</string>
-        <string name="settings_translation_server_summary">Non défini</string>
+    <string name="settings_translation_server_summary">Non défini</string>
     <string name="translation_server_value">%1$s · %2$s</string>
     <string name="translation_server_dialog_body">Flow envoie le texte que vous traduisez à ce serveur. Flow ne dispose pas de son propre serveur.</string>
     <string name="translation_server_libretranslate">LibreTranslate</string>
@@ -4903,7 +4902,7 @@
     <string name="stream_client_mobile_web_desc">Toutes les pistes audio, démarrage plus lent</string>
     <string name="stream_client_web">Web</string>
     <string name="stream_client_web_desc">Web bureau, démarrage plus lent</string>
-        <string name="stream_client_tv">TV</string>
+    <string name="stream_client_tv">TV</string>
     <string name="stream_client_tv_desc">Lit également les vidéos musicales de labels et pour enfants</string>
     <string name="stream_client_tv_simply">TV Simply</string>
     <string name="stream_client_tv_simply_desc">Un client TV pour console de jeu</string>
