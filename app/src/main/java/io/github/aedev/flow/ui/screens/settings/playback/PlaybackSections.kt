@@ -214,6 +214,13 @@ internal fun SettingsListScope.playbackSections(
                 crossfadeCurveLabel(curve)
             }
         }
+        switch(PlaybackCrossfadeIndex.pauseFade, viewModel.pauseFadeEnabled, viewModel::setPauseFadeEnabled)
+        if (state.pauseFadeEnabled) {
+            choice(PlaybackCrossfadeIndex.pauseFadeDuration, onClick = { openDialog(PlaybackDialog.PAUSE_FADE_DURATION) }) {
+                val ms by viewModel.pauseFadeMs.collectAsStateWithLifecycle()
+                pauseFadeDurationLabel(ms.toLong())
+            }
+        }
         switch(PlaybackIndex.musicResume, viewModel.musicResume, viewModel::setMusicResume)
         switch(PlaybackIndex.resumeFromHeadphones, viewModel.resumeFromHeadphones, viewModel::setResumeFromHeadphones)
         switch(PlaybackIndex.musicSpeedSwipe, viewModel.musicSpeedSwipe, viewModel::setMusicSpeedSwipe)

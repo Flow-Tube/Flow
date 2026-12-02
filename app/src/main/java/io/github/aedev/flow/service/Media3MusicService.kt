@@ -83,6 +83,7 @@ import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.MusicCrossfader
+import io.github.aedev.flow.player.crossfade.PauseFade
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import io.github.aedev.flow.player.error.PlaybackErrorLog
 import io.github.aedev.flow.player.error.PlayerDiagnostics
@@ -200,6 +201,7 @@ class Media3MusicService : MediaLibraryService() {
     private lateinit var player: ExoPlayer
     private lateinit var musicSourceFactory: MusicMediaSourceFactory
     private var crossfader: MusicCrossfader? = null
+    private var pauseFade: PauseFade? = null
     private val equalizer = EqualizerAudioProcessor()
     private val carTreeRefreshed = AtomicBoolean(false)
     private val musicAudioAttributes =
@@ -402,7 +404,7 @@ class Media3MusicService : MediaLibraryService() {
                 ?.mediaId
                 ?.takeIf { loudnessNormalizationEnabled && !LocalMediaIds.isLocal(it) }
         val gainDb = mediaId?.let { MusicPlayerUtils.cachedLoudnessGainDb(it) ?: downloadUtil.knownDownloadedLoudnessGainDb(it) }
-        player.volume = LoudnessGain.volume(gainDb) * (crossfader?.sessionScale ?: 1f)
+        player.volume = LoudnessGain.volume(gainDb) * (crossfader?.sessionScale ?: 1f) * (pauseFade?.scale ?: 1f)
         // The crossfade calls this on every volume step, so each song is looked up once.
         if (mediaId != null && gainDb == null && mediaId != downloadGainLookupFor) {
             downloadGainLookupFor = mediaId
@@ -601,6 +603,11 @@ class Media3MusicService : MediaLibraryService() {
         MusicPreload(this, player) { loadControl.savesData = it }.attach(lifecycleScope, prefs.bufferProfile)
         NextSongWarmup(downloadUtil.getPlayerDataSourceFactory(), lifecycleScope, savesData = { loadControl.savesData }).attach(player)
         crossfader = MusicCrossfader(player, ::buildCrossfadeTail, ::crossfadeMoment, ::applyLoudnessGain).also { it.attach() }
+        pauseFade = PauseFade(player, { hold -> crossfader?.holdForPause(hold) ?: true }, ::applyLoudnessGain).also { it.attach() }
+        lifecycleScope.launch {
+            combine(prefs.musicPauseFadeEnabled, prefs.musicPauseFadeMs) { enabled, ms -> enabled to ms.toLong() }
+                .collect { (enabled, ms) -> pauseFade?.let { it.settings = it.settings.copy(enabled = enabled, fadeMs = ms) } }
+        }
         lifecycleScope.launch {
             combine(
                 combine(prefs.musicCrossfadeEnabled, prefs.musicCrossfadeMs, crossfadePause.paused) { enabled, ms, paused ->
@@ -613,6 +620,7 @@ class Media3MusicService : MediaLibraryService() {
                 CrossfadePolicy::Settings,
             ).collect { settings ->
                 crossfader?.setSettings(settings)
+                pauseFade?.let { it.settings = it.settings.copy(crossfadeMs = settings.fadeMs) }
                 updateOffload { it.copy(crossfade = settings.fadeMs > 0) }
             }
         }
@@ -1482,6 +1490,7 @@ class Media3MusicService : MediaLibraryService() {
             player,
             { mediaLibrarySession.controllerForCurrentRequest },
             onSkip = { index, mediaId -> crossfader?.skipTo(index, mediaId) != null },
+            pauseFade = { pauseFade },
         ) {
             updateOffload { it.copy(pausedLong = false) }
         }.also {
@@ -1576,6 +1585,8 @@ class Media3MusicService : MediaLibraryService() {
         if (::mediaLibrarySession.isInitialized) {
             mediaLibrarySession.release()
         }
+        pauseFade?.release()
+        pauseFade = null
         crossfader?.release()
         crossfader = null
         if (::player.isInitialized) {

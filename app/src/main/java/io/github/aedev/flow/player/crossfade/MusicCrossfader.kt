@@ -217,6 +217,11 @@ internal class MusicCrossfader(
     /** A song picked from a list is about to replace the queue; [answer] is true once the old song plays on, on a tail. */
     fun holdForNewQueue(answer: (Boolean) -> Unit) = skip.holdForNewQueue(answer)
 
+    /** Keeps the song's end from starting while a pause fades out; false once a tail plays or a skip is under way. */
+    fun holdForPause(hold: Boolean): Boolean =
+        (!skipFade && (stage == CrossfadeStage.IDLE || stage == CrossfadeStage.PREPARED))
+            .also { free -> if (free) (if (hold) ::cancelMessages else ::schedule)() }
+
     private fun startFade(late: Boolean) {
         stage = CrossfadeStage.FADING
         val now = SystemClock.elapsedRealtime()

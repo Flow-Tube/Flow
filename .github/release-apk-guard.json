@@ -844,6 +844,8 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicEndlessRadioEnabled",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicLoudnessNormalizationEnabled",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicNavigationEnabled",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicPauseFadeEnabled",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicPauseFadeMs",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicPlainControlColors",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicPlayerBackgroundStyle",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicPlayerFollowLightTheme",

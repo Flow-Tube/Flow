@@ -32,6 +32,7 @@ internal enum class PlaybackDialog {
     WATCH_ACTIONS,
     CROSSFADE_DURATION,
     CROSSFADE_CURVE,
+    PAUSE_FADE_DURATION,
 }
 
 /**
@@ -58,6 +59,7 @@ internal fun PlaybackSettingsScreen(
     val shortsContent by viewModel.shortsContent.collectAsStateWithLifecycle()
     val disableShortsPlayer by viewModel.disableShortsPlayer.collectAsStateWithLifecycle()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsStateWithLifecycle()
+    val pauseFadeEnabled by viewModel.pauseFadeEnabled.collectAsStateWithLifecycle()
     val lyricsOnLockScreen by viewModel.lyricsOnLockScreen.collectAsStateWithLifecycle()
     val lyricsOnLockScreenDelayMs by viewModel.lyricsOnLockScreenDelayMs.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<PlaybackDialog?>(null) }
@@ -88,6 +90,7 @@ internal fun PlaybackSettingsScreen(
                     disableShortsPlayer,
                     backgroundRestricted = !backgroundAllowed,
                     crossfadeEnabled = crossfadeEnabled,
+                    pauseFadeEnabled = pauseFadeEnabled,
                     lyricsOnLockScreen = lyricsOnLockScreen,
                     lyricsOnLockScreenDelayMs = lyricsOnLockScreenDelayMs,
                     twoFingerSpeedSwipe = twoFingerSpeedSwipe,
@@ -118,6 +121,7 @@ internal data class PlaybackStructure(
     val disableShortsPlayer: Boolean,
     val backgroundRestricted: Boolean,
     val crossfadeEnabled: Boolean,
+    val pauseFadeEnabled: Boolean,
     val lyricsOnLockScreen: Boolean,
     val lyricsOnLockScreenDelayMs: Int,
     val twoFingerSpeedSwipe: Boolean,

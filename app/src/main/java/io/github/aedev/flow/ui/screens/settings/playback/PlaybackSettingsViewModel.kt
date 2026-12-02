@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
 import io.github.aedev.flow.data.local.DEFAULT_CROSSFADE_MS
 import io.github.aedev.flow.data.local.DEFAULT_KEEP_PLAYING_AFTER_SWIPE
+import io.github.aedev.flow.data.local.DEFAULT_PAUSE_FADE_MS
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
@@ -162,6 +163,13 @@ class PlaybackSettingsViewModel
         fun setCrossfadeMs(ms: Long) = write { preferences.setMusicCrossfadeMs(ms.toInt()) }
 
         fun setCrossfadeKeepAlbums(enabled: Boolean) = write { preferences.setMusicCrossfadeKeepAlbums(enabled) }
+
+        val pauseFadeEnabled = preferences.musicPauseFadeEnabled.asState(false)
+        val pauseFadeMs = preferences.musicPauseFadeMs.asState(DEFAULT_PAUSE_FADE_MS)
+
+        fun setPauseFadeEnabled(enabled: Boolean) = write { preferences.setMusicPauseFadeEnabled(enabled) }
+
+        fun setPauseFadeMs(ms: Long) = write { preferences.setMusicPauseFadeMs(ms.toInt()) }
 
         val resumeFromHeadphones = preferences.resumeFromHeadphones.asState(true)
         val musicSpeedSwipe = preferences.musicSpeedSwipe.asState(false)
