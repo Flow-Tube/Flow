@@ -447,6 +447,7 @@ internal class CrossfadeSkip(
     /** The old song moves to its tail, and the session goes where the skip was going. */
     private fun handOffSkip() {
         if (host.stage != CrossfadeStage.SKIP_STARTING) return
+        CrossfadeTrace.log("skip hand-off", "id=$skippedId sessionPlaying=${session.isPlaying} newQueue=${queueHold != null}")
         handler.removeCallbacks(skipTimeoutStep)
         handler.removeCallbacks(lineUpStep)
         queueHold?.let { answer ->
