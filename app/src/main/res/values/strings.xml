@@ -4756,6 +4756,11 @@
     <string name="settings_crossfade_duration_title">Fade length</string>
     <string name="settings_keywords_crossfade_duration">duration, seconds, milliseconds, crossfade</string>
     <string name="settings_milliseconds_value">%1$s ms</string>
+    <string name="settings_track_gap_title">Pause between songs</string>
+    <string name="settings_track_gap_crossfade_on">Off while crossfade is on</string>
+    <string name="settings_track_gap_albums_title">No pause within an album</string>
+    <string name="settings_track_gap_albums_summary">Songs of the same album play straight on</string>
+    <string name="settings_keywords_track_gap">gap, pause, silence, between songs, delay, break</string>
     <string name="settings_pause_fade_title">Fade on pause and play</string>
     <string name="settings_pause_fade_summary">Fade out when you pause, fade in when you play</string>
     <string name="settings_pause_fade_duration_title">Pause fade length</string>

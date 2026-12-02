@@ -60,6 +60,24 @@ internal object PlaybackCrossfadeIndex {
             destination = page,
             revealVia = "playback.crossfade",
         )
+    val trackGap =
+        SettingEntry(
+            key = "playback.track_gap",
+            title = R.string.settings_track_gap_title,
+            keywords = R.string.settings_keywords_track_gap,
+            section = R.string.settings_section_music,
+            destination = page,
+        )
+    val trackGapKeepAlbums =
+        SettingEntry(
+            key = "playback.track_gap_keep_albums",
+            title = R.string.settings_track_gap_albums_title,
+            summary = R.string.settings_track_gap_albums_summary,
+            keywords = R.string.settings_keywords_track_gap,
+            section = R.string.settings_section_music,
+            destination = page,
+            revealVia = "playback.track_gap",
+        )
     val pauseFade =
         SettingEntry(
             key = "playback.pause_fade",
@@ -87,6 +105,8 @@ internal object PlaybackCrossfadeIndex {
             crossfadeOnManualSkip,
             crossfadeKeepAlbums,
             crossfadeCurve,
+            trackGap,
+            trackGapKeepAlbums,
             pauseFade,
             pauseFadeDuration,
         )

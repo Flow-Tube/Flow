@@ -171,6 +171,13 @@ class PlaybackSettingsViewModel
 
         fun setPauseFadeMs(ms: Long) = write { preferences.setMusicPauseFadeMs(ms.toInt()) }
 
+        val trackGapMs = preferences.musicTrackGapMs.asState(0)
+        val trackGapKeepAlbums = preferences.musicTrackGapKeepAlbums.asState(true)
+
+        fun setTrackGapMs(ms: Long) = write { preferences.setMusicTrackGapMs(ms.toInt()) }
+
+        fun setTrackGapKeepAlbums(enabled: Boolean) = write { preferences.setMusicTrackGapKeepAlbums(enabled) }
+
         val resumeFromHeadphones = preferences.resumeFromHeadphones.asState(true)
         val musicSpeedSwipe = preferences.musicSpeedSwipe.asState(false)
         val musicVolumeSwipe = preferences.musicVolumeSwipe.asState(false)
