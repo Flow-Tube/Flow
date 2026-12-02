@@ -5456,4 +5456,10 @@
     <string name="settings_music_volume_swipe_summary">Oynatıcının sağ tarafında yukarı veya aşağı kaydırın</string>
     <string name="player_action_report_ai">Yapay zekayı bildir</string>
     <string name="ai_report_lookup_failed">Bu kanal aranamadı, daha sonra tekrar deneyin</string>
+    <string name="update_dont_open_at_launch">Başlangıçta açma</string>
+    <string name="update_page_launch_off_toast">Ayarlar › Bildirimler bölümünden tekrar açın</string>
+    <string name="update_page_on_launch">Başlangıçta güncelleme sayfasını göster</string>
+    <string name="update_page_on_launch_summary">Yeni bir sürüm çıktığında</string>
+    <string name="quality_stream_online">Çevrimiçi yayınla</string>
+    <string name="quality_stream_online_summary">İndirme yerine YouTube\'dan, tüm kalite seçenekleriyle oynatır</string>
 </resources>
