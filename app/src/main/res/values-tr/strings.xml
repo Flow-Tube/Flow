@@ -5466,4 +5466,6 @@
     <string name="settings_pause_fade_summary">Duraklattığınızda yavaşça kaybolur, oynattığınızda yavaşça belirir</string>
     <string name="settings_pause_fade_duration_title">Duraklatma solma süresi</string>
     <string name="settings_keywords_pause_fade">solma, duraklat, devam et, oynat, akıcı, ses düzeyi</string>
+    <string name="settings_quality_metered_wifi">Kotalı Wi-Fi, mobil veri kalitesini kullanır</string>
+    <string name="settings_quality_metered_wifi_summary">Android\'de kotalı olarak işaretlenmiş erişim noktaları ve ağlar</string>
 </resources>
