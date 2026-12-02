@@ -26,7 +26,7 @@ internal fun scrubInfoAt(
     heatmap: VideoHeatmap?,
 ): ScrubInfo {
     val positionSeconds = positionMs / 1000f
-    val chapter = chapters.lastOrNull { it.startTimeSeconds <= positionSeconds }
+    val chapter = chapters.getOrNull(chapterIndexAt(positionMs, chapters))
     val sponsor =
         sponsorSegments
             .filter { it.endTime > it.startTime && positionSeconds >= it.startTime && positionSeconds <= it.endTime }
@@ -36,4 +36,13 @@ internal fun scrubInfoAt(
         sponsorCategory = sponsor?.category?.takeIf { it.isNotBlank() },
         highlightLabel = heatmap?.highlightLabelAt(positionMs),
     )
+}
+
+/** The index of the chapter playing at [positionMs], or -1 before the first one. [chapters] are in start order. */
+internal fun chapterIndexAt(
+    positionMs: Long,
+    chapters: List<VideoChapter>,
+): Int {
+    val positionSeconds = positionMs / 1000f
+    return chapters.indexOfLast { it.startTimeSeconds <= positionSeconds }
 }

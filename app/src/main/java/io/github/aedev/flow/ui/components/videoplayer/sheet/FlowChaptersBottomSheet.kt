@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -54,6 +56,7 @@ fun FlowChaptersBottomSheet(
     // A tapped chapter is highlighted straight away instead of waiting for the playhead to report
     // it (#978), and keeps the highlight until the seek has really landed (#2104): see
     // [isReleasedAt] for the readings in between that would otherwise light up the chapter before it.
+    val haptics = LocalHapticFeedback.current
     var pendingSeek by remember(chapters) { mutableStateOf<PendingChapterSeek?>(null) }
     val heldChapterIndex =
         pendingSeek
@@ -135,6 +138,7 @@ fun FlowChaptersBottomSheet(
                     shape = flowSegmentShape(index, chapters.size),
                     tint = tint,
                     onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         pendingSeek = PendingChapterSeek(index, startTimeMs, currentPosition)
                         onChapterClick(startTimeMs)
                     },
