@@ -4,6 +4,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.local.DEFAULT_METERED_WIFI_AS_MOBILE
 import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ThumbnailQuality
@@ -25,6 +26,7 @@ class QualitySettingsViewModel
     ) : SettingsViewModel() {
         val videoWifi = preferences.defaultQualityWifi.asState(VideoQuality.AUTO)
         val videoMobile = preferences.defaultQualityCellular.asState(VideoQuality.AUTO)
+        val meteredWifiAsMobile = preferences.meteredWifiAsMobile.asState(DEFAULT_METERED_WIFI_AS_MOBILE)
         val rememberVideo = preferences.rememberVideoQuality.asState(false)
         val lowerWhenSmall = preferences.lowerQualityWhenSmall.asState(true)
         val limitFrameRate = preferences.limitFrameRate30.asState(false)
@@ -43,6 +45,8 @@ class QualitySettingsViewModel
         fun setVideoWifi(value: VideoQuality) = write { preferences.setDefaultQualityWifi(value) }
 
         fun setVideoMobile(value: VideoQuality) = write { preferences.setDefaultQualityCellular(value) }
+
+        fun setMeteredWifiAsMobile(enabled: Boolean) = write { preferences.setMeteredWifiAsMobile(enabled) }
 
         fun setRememberVideo(enabled: Boolean) = write { preferences.setRememberVideoQuality(enabled) }
 

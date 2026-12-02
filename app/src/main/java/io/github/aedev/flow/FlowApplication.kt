@@ -49,6 +49,7 @@ import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
 import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.FlowCrashHandler
+import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
 import io.github.aedev.flow.utils.contentYouTubeLocale
@@ -232,6 +233,10 @@ class FlowApplication :
                     applyProxyConfig(proxyConfig, vpnActive)
                     warmups.onProxyApplied()
                 }
+        }
+
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            playerPreferences.meteredWifiAsMobile.distinctUntilChanged().collect(NetworkState::setMeteredWifiIsMobile)
         }
 
         YouTube.onVisitorDataChanged = visitorIdentityStore::save
