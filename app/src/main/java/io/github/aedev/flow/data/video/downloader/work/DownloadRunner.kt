@@ -114,7 +114,7 @@ class DownloadRunner
                             withLyrics.cancel()
                             val wait = waitFor(fetched.reason)?.let { holdOrNull(request, item.id, it, fetched, trace) }
                             outcome = wait?.let { "waiting:${it.reason}:${it.attempt}" } ?: "failed:${fetched.reason}"
-                            if (wait == null) fail(request, staging, messageFor(fetched.reason), keepParts = true)
+                            if (wait == null) fail(request, staging, item.id, fetched.reason.asDownloadFailure(), keepParts = true)
                         }
 
                         is FetchOutcome.Fetched -> {
@@ -224,7 +224,7 @@ class DownloadRunner
                     val failed = FetchOutcome.Failed(FetchFailure.DISK_FULL, remuxed.message, partBytes, partBytes)
                     holdOrNull(request, itemId, DownloadWaitReason.STORAGE, failed, trace)?.let { return "waiting:STORAGE:${it.attempt}" }
                 }
-                fail(request, staging, context.getString(R.string.download_failed_merge), keepParts = false)
+                fail(request, staging, itemId, DownloadFailure.MERGE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
                 return "failed:REMUX_${remuxed.reason}"
             }
             fetched.videoPart?.let { keepProjection(request.videoId, it, output) }
@@ -234,7 +234,7 @@ class DownloadRunner
                 Log.w(TAG, "${request.videoId}: tags not written", e)
             }
             if (!validator.isPlayable(output, expectVideo = !request.wantsAudioOnly, expectedDurationMs = fetched.durationMs)) {
-                fail(request, staging, context.getString(R.string.download_failed_unreadable), keepParts = false)
+                fail(request, staging, itemId, DownloadFailure.UNREADABLE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
                 return "failed:UNREADABLE"
             }
             currentCoroutineContext().ensureActive()
@@ -284,7 +284,7 @@ class DownloadRunner
             val placed = placement.place(output, request, ready.extension)
             trace.placeMs = (trace.now() - placeStarted) / NANOS_PER_MS
             if (placed == null) {
-                fail(request, staging, context.getString(R.string.download_failed_save), keepParts = true)
+                fail(request, staging, itemId, DownloadFailure.SAVE, keepParts = true)
                 return "failed:PLACE"
             }
             withContext(NonCancellable) { commit(request, staging, itemId, placed, ready, size, cover, captions.orEmpty()) }
@@ -355,10 +355,30 @@ class DownloadRunner
                 .onFailure { Log.w(TAG, "SponsorBlock segments not saved for $videoId", it) }
         }
 
+        /**
+         * Marks a run that crashed outside the steps above failed, and says so, so its row and
+         * notification do not stay on the step it was in.
+         */
+        suspend fun markCrashed(videoId: String) {
+            withContext(NonCancellable) {
+                val row = downloadDao.getDownloadWithItems(videoId)
+                downloadDao.updateAllItemsStatus(videoId, DownloadItemStatus.FAILED)
+                downloads.emitProgress(failedUpdate(videoId, row?.items?.firstOrNull()?.id ?: 0, DownloadFailure.CRASHED))
+                row?.let {
+                    notifier.show(
+                        videoId,
+                        it.download.title,
+                        DownloadPhase.Failed(context.getString(DownloadFailure.CRASHED.message)),
+                    )
+                }
+            }
+        }
+
         private suspend fun fail(
             request: DownloadRequest,
             staging: DownloadStaging,
-            message: String,
+            itemId: Int,
+            failure: DownloadFailure,
             keepParts: Boolean,
         ) {
             withContext(NonCancellable) {
@@ -370,7 +390,8 @@ class DownloadRunner
                     staging.clearOutputs()
                 }
                 downloadDao.updateAllItemsStatus(request.videoId, DownloadItemStatus.FAILED)
-                notifier.show(request.videoId, request.tags.title, DownloadPhase.Failed(message))
+                downloads.emitProgress(failedUpdate(request.videoId, itemId, failure))
+                notifier.show(request.videoId, request.tags.title, DownloadPhase.Failed(context.getString(failure.message)))
             }
         }
 
@@ -425,17 +446,6 @@ class DownloadRunner
             }
         }
 
-        private fun messageFor(reason: FetchFailure): String =
-            context.getString(
-                when (reason) {
-                    FetchFailure.UNAVAILABLE -> R.string.download_failed_unavailable
-                    FetchFailure.NO_COMPATIBLE_AUDIO -> R.string.download_failed_no_audio
-                    FetchFailure.REFUSED -> R.string.download_failed_refused
-                    FetchFailure.LENGTH_UNKNOWN, FetchFailure.NETWORK -> R.string.download_failed_try_again
-                    FetchFailure.DISK_FULL -> R.string.download_failed_disk_full
-                },
-            )
-
         private companion object {
             const val TAG = "DownloadRunner"
             const val TRACE_TAG = "DownloadTrace"
@@ -446,6 +456,20 @@ class DownloadRunner
             const val ASSUMED_FPS = 30
         }
     }
+
+/** The update that takes a failed run off its last step ("Merging…") and names why it failed. */
+internal fun failedUpdate(
+    videoId: String,
+    itemId: Int,
+    failure: DownloadFailure,
+): DownloadProgressUpdate = DownloadProgressUpdate(videoId, itemId, 0L, 0L, DownloadItemStatus.FAILED, failure = failure)
+
+/**
+ * Whether a failed merge or check keeps the fetched parts, so Retry starts at the merge. A run
+ * that fetched nothing already merged these same parts once before, so they are dropped and the
+ * next Retry fetches them fresh.
+ */
+internal fun keepPartsAfterMergeFailure(bytesFetchedThisRun: Long): Boolean = bytesFetchedThisRun > 0L
 
 /** The wait a failure earns instead of failing the download, or null when it is final. */
 internal fun waitFor(reason: FetchFailure): DownloadWaitReason? =

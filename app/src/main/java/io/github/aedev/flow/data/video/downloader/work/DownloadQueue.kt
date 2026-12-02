@@ -7,7 +7,6 @@ import io.github.aedev.flow.data.local.dao.QueuedDownload
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -72,9 +70,7 @@ class DownloadQueue
                                             throw e
                                         } catch (e: Exception) {
                                             Log.e(TAG, "Download $videoId crashed", e)
-                                            withContext(
-                                                NonCancellable,
-                                            ) { downloadDao.updateAllItemsStatus(videoId, DownloadItemStatus.FAILED) }
+                                            runner.markCrashed(videoId)
                                         } finally {
                                             synchronized(running) { running.remove(videoId) }
                                             finished.update { it + 1 }

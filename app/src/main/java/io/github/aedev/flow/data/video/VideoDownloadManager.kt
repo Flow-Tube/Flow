@@ -20,6 +20,8 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
 import io.github.aedev.flow.data.video.downloader.tags.DownloadChapters
 import io.github.aedev.flow.data.video.downloader.tags.toVideoChapters
+import io.github.aedev.flow.data.video.downloader.work.DownloadFailure
+import io.github.aedev.flow.data.video.downloader.work.DownloadFailureMemory
 import io.github.aedev.flow.data.video.downloader.work.DownloadStaging
 import io.github.aedev.flow.data.video.downloader.work.DownloadWaitReason
 import io.github.aedev.flow.data.video.downloader.work.DownloadWaits
@@ -57,6 +59,7 @@ data class DownloadProgressUpdate(
     val isMerging: Boolean = false,
     val waitingFor: DownloadWaitReason? = null,
     val storageShortBy: Long = 0L,
+    val failure: DownloadFailure? = null,
 ) {
     val progress: Float
         get() = if (totalBytes > 0) downloadedBytes.toFloat() / totalBytes.toFloat() else 0f
@@ -132,7 +135,12 @@ class VideoDownloadManager
         private val _progressUpdates = MutableSharedFlow<DownloadProgressUpdate>(extraBufferCapacity = 64)
         val progressUpdates: SharedFlow<DownloadProgressUpdate> = _progressUpdates.asSharedFlow()
 
+        private val failureMemory = DownloadFailureMemory()
+
+        fun lastFailures(): Map<String, DownloadFailure> = failureMemory.snapshot()
+
         fun emitProgress(update: DownloadProgressUpdate) {
+            failureMemory.record(update.videoId, update.failure)
             _progressUpdates.tryEmit(update)
         }
 
