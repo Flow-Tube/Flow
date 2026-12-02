@@ -10,6 +10,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import io.github.aedev.flow.player.APP_CONTROLLER_HINT
 import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.player.RemotePlayer
+import io.github.aedev.flow.player.crossfade.PauseFade
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -19,13 +20,15 @@ import kotlinx.coroutines.launch
  * that device; the app's own controller still reaches the player here. [onResume] runs before a
  * resume here, which turns offload back on. A Next or Previous from those buttons that changes song
  * goes to [onSkip], which holds the old song for the fade like the app's own buttons, and falls back
- * to the player's seek when it returns false (#2163).
+ * to the player's seek when it returns false (#2163). Pauses and plays go through [pauseFade], which fades
+ * them when that option is on (#2552).
  */
 @OptIn(UnstableApi::class)
 internal class SessionPlayer(
     player: Player,
     private val requester: () -> MediaSession.ControllerInfo?,
     private val onSkip: (index: Int, mediaId: String) -> Boolean,
+    private val pauseFade: () -> PauseFade? = { null },
     private val onResume: () -> Unit,
 ) : ForwardingSimpleBasePlayer(player) {
     private var lyricLine: String? = null
@@ -78,7 +81,12 @@ internal class SessionPlayer(
             return Futures.immediateVoidFuture()
         }
         if (playWhenReady) onResume()
-        return super.handleSetPlayWhenReady(playWhenReady)
+        val fade = pauseFade() ?: return super.handleSetPlayWhenReady(playWhenReady)
+        return if (playWhenReady) {
+            fade.play { super.handleSetPlayWhenReady(true) }
+        } else {
+            fade.pause { super.handleSetPlayWhenReady(false) }
+        }
     }
 
     override fun handleSeek(

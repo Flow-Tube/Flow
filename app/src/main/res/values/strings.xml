@@ -4756,6 +4756,10 @@
     <string name="settings_crossfade_duration_title">Fade length</string>
     <string name="settings_keywords_crossfade_duration">duration, seconds, milliseconds, crossfade</string>
     <string name="settings_milliseconds_value">%1$s ms</string>
+    <string name="settings_pause_fade_title">Fade on pause and play</string>
+    <string name="settings_pause_fade_summary">Fade out when you pause, fade in when you play</string>
+    <string name="settings_pause_fade_duration_title">Pause fade length</string>
+    <string name="settings_keywords_pause_fade">fade, pause, resume, play, smooth, volume</string>
     <string name="crossfade_chart_outgoing">Current song</string>
     <string name="crossfade_chart_incoming">Next song</string>
     <string name="crossfade_pause">Pause crossfade</string>
