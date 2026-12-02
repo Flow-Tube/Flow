@@ -30,7 +30,11 @@ class DownloadValidator
                 val hasVideo = mimes.any { it.startsWith("video/") }
                 val durationUs =
                     tracks.maxOfOrNull { if (it.containsKey(MediaFormat.KEY_DURATION)) it.getLong(MediaFormat.KEY_DURATION) else 0L } ?: 0L
-                hasAudio && (hasVideo || !expectVideo) && durationMatches(durationUs / 1000L, expectedDurationMs)
+                val playable = hasAudio && (hasVideo || !expectVideo) && durationMatches(durationUs / 1000L, expectedDurationMs)
+                if (!playable) {
+                    Log.w(TAG, "Rejected ${file.name}: tracks=$mimes durationMs=${durationUs / 1000L} expectedMs=$expectedDurationMs")
+                }
+                playable
             } catch (e: Exception) {
                 Log.w(TAG, "Unreadable download ${file.name}", e)
                 false
