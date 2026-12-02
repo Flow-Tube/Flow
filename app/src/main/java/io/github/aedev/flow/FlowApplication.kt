@@ -40,6 +40,7 @@ import io.github.aedev.flow.platform.memory.HeapSampler
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackShutdown
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
@@ -49,6 +50,7 @@ import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
 import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.FlowCrashHandler
+import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
 import io.github.aedev.flow.utils.contentYouTubeLocale
@@ -232,6 +234,13 @@ class FlowApplication :
                     applyProxyConfig(proxyConfig, vpnActive)
                     warmups.onProxyApplied()
                 }
+        }
+
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            playerPreferences.meteredWifiAsMobile.distinctUntilChanged().collect(NetworkState::setMeteredWifiIsMobile)
+        }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            playerPreferences.streamClient.distinctUntilChanged().collect(StreamClientChoice::set)
         }
 
         YouTube.onVisitorDataChanged = visitorIdentityStore::save

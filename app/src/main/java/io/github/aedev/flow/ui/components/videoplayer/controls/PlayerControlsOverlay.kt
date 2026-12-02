@@ -406,5 +406,6 @@ internal fun PlayerControlsOverlay(
         )
 
         FineScrubLayer(controller = fineScrub, durationMs = state.duration, onScrubProgress = onScrubProgress)
+        ChapterTickEffect(isScrubbing = isScrubbing, positionProvider = displayedPosition, chapters = state.chapters)
     }
 }

@@ -488,9 +488,11 @@ class PlayerPreferences(
         val LINKED_TAKEN_BACK = device(stringSetPreferencesKey("linked_taken_back"))
         val DEFAULT_QUALITY_CELLULAR = device(stringPreferencesKey("default_quality_cellular"))
         val LIMIT_FRAME_RATE_30 = device(booleanPreferencesKey("limit_frame_rate_30"))
+        val METERED_WIFI_AS_MOBILE = device(booleanPreferencesKey("metered_wifi_as_mobile"))
         val REMEMBER_VIDEO_QUALITY = device(booleanPreferencesKey("remember_video_quality"))
         val LOWER_QUALITY_WHEN_SMALL = device(booleanPreferencesKey("lower_quality_when_small"))
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
+        val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
         val SPHERICAL_MOTION_ENABLED = device(booleanPreferencesKey("spherical_motion_enabled"))
@@ -2300,6 +2302,17 @@ class PlayerPreferences(
         }
     }
 
+    /** Metered Wi-Fi (a hotspot, or a network marked metered) gets the mobile data quality settings (#2152). */
+    val meteredWifiAsMobile: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.METERED_WIFI_AS_MOBILE] ?: DEFAULT_METERED_WIFI_AS_MOBILE }
+
+    suspend fun setMeteredWifiAsMobile(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.METERED_WIFI_AS_MOBILE] = enabled
+        }
+    }
+
     suspend fun setDefaultQualityWifi(quality: VideoQuality) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DEFAULT_QUALITY_WIFI] = quality.label
@@ -2336,6 +2349,17 @@ class PlayerPreferences(
         if (!rememberVideoQuality.first()) return
         val quality = if (height <= 0) VideoQuality.AUTO else VideoQuality.fromHeight(height)
         if (onWifi) setDefaultQualityWifi(quality) else setDefaultQualityCellular(quality)
+    }
+
+    /** The client the video ladder asks first; Automatic keeps the built-in order (#2235). */
+    val streamClient: Flow<StreamClient> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> StreamClient.fromKey(preferences[DeviceKeys.STREAM_CLIENT]) }
+
+    suspend fun setStreamClient(client: StreamClient) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.STREAM_CLIENT] = client.key
+        }
     }
 
     val defaultVideoCodec: Flow<VideoCodec> =
@@ -5891,6 +5915,8 @@ private val FirstSeenSerializer = MapSerializer(String.serializer(), Long.serial
 const val DEFAULT_VIDEO_VOLUME_NORMALIZATION = true
 
 const val DEFAULT_VIDEO_STABLE_VOLUME = false
+
+const val DEFAULT_METERED_WIFI_AS_MOBILE = true
 
 /** How the skip button looks over the video. Stored and synced by name. */
 enum class SponsorBlockSkipButtonStyle {

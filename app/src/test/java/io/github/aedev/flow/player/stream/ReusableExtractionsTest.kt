@@ -11,9 +11,11 @@ class ReusableExtractionsTest {
     private var now = 1_000L
     private var generation = 0
     private val gated = mutableSetOf<String>()
+    private var choice: Any? = "automatic"
     private val kept =
         ReusableExtractions(
             identity = { generation },
+            choice = { choice },
             isGated = { it in gated },
             nowMs = { now },
         )
@@ -45,6 +47,15 @@ class ReusableExtractionsTest {
 
         now += ReusableExtractions.MAX_TTL_MS
         assertThat(kept.get("long-lived")).isNull()
+    }
+
+    @Test
+    fun `an entry from before the stream client choice changed is dropped`() {
+        kept.store("video", playable())
+
+        choice = "web"
+
+        assertThat(kept.get("video")).isNull()
     }
 
     @Test

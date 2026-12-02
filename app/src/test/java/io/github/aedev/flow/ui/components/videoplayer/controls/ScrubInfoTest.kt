@@ -28,6 +28,21 @@ private val CHAPTERS =
 
 class ScrubInfoTest {
     @Test
+    fun `the chapter index changes exactly at each chapter start`() {
+        assertThat(chapterIndexAt(0L, CHAPTERS)).isEqualTo(0)
+        assertThat(chapterIndexAt(59_999L, CHAPTERS)).isEqualTo(0)
+        assertThat(chapterIndexAt(60_000L, CHAPTERS)).isEqualTo(1)
+        assertThat(chapterIndexAt(299_999L, CHAPTERS)).isEqualTo(1)
+        assertThat(chapterIndexAt(300_000L, CHAPTERS)).isEqualTo(2)
+    }
+
+    @Test
+    fun `before the first chapter or without chapters the index is minus one`() {
+        assertThat(chapterIndexAt(5_000L, listOf(chapter("Late start", 10), chapter("Next", 60)))).isEqualTo(-1)
+        assertThat(chapterIndexAt(5_000L, emptyList())).isEqualTo(-1)
+    }
+
+    @Test
     fun `the chapter is the last one to have started`() {
         assertThat(scrubInfoAt(0L, CHAPTERS, emptyList(), null).chapterTitle).isEqualTo("Intro")
         assertThat(scrubInfoAt(59_999L, CHAPTERS, emptyList(), null).chapterTitle).isEqualTo("Intro")

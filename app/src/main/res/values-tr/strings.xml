@@ -3222,7 +3222,7 @@
     <string name="error_rate_limited_hint">Bir süre bekleyip tekrar dene veya başka bir ağa geç.</string>
     <string name="error_bot_wall">YouTube bu ağı engelliyor</string>
     <string name="error_bot_wall_hint">Başka bir ağ dene veya VPN\'ini kapat.</string>
-    <string name="error_bot_wall_network_hint">Mobil veriyi deneyin veya bir süre bekleyin. Bu sorun genellikle kendiliğinden çözülür.</string>
+    <string name="error_bot_wall_network_hint">Mobil veriyi veya bir VPN\'i deneyin ya da bir süre bekleyin. Bu genellikle kendiliğinden düzelir.</string>
     <string name="error_bot_wall_session">YouTube bot olmadığını doğrulamak istiyor</string>
     <string name="error_bot_wall_session_hint">YouTube oturumunu sıfırla ve tekrar dene.</string>
     <string name="error_login_required">Oturum açılması gerekiyor</string>
@@ -5117,7 +5117,7 @@
     <string name="error_policy_removed_hint">YouTube bu videoyu kurallarını ihlal ettiği için kaldırdı.</string>
     <string name="error_recording_unavailable">Kayıt kullanılamıyor</string>
     <string name="error_recording_unavailable_hint">Bu canlı yayın, YouTube\'da kaydı olmadan sona erdi.</string>
-    <string name="error_bot_wall_mobile_data_hint">Wi-Fi\'yi deneyin veya bir süre bekleyin. Bu genellikle kendiliğinden düzelir.</string>
+    <string name="error_bot_wall_mobile_data_hint">Wi-Fi veya bir VPN deneyin ya da bir süre bekleyin. Bu genellikle kendiliğinden düzelir.</string>
     <string name="profiles_action_settings_description">Profil: %1$s. Profil değiştir veya ayarları aç</string>
     <string name="export_playlists_title">Çalma listeleri</string>
     <string name="export_playlists_desc">Çalma listeleriniz, Daha sonra izle, beğeniler ve Kaydedilen Shorts, Flow\'un içe aktarabileceği tek bir dosyada</string>
@@ -5462,4 +5462,10 @@
     <string name="update_page_on_launch_summary">Yeni bir sürüm çıktığında</string>
     <string name="quality_stream_online">Çevrimiçi yayınla</string>
     <string name="quality_stream_online_summary">İndirme yerine YouTube\'dan, tüm kalite seçenekleriyle oynatır</string>
+    <string name="settings_pause_fade_title">Duraklatma ve oynatmada solma efekti</string>
+    <string name="settings_pause_fade_summary">Duraklattığınızda yavaşça kaybolur, oynattığınızda yavaşça belirir</string>
+    <string name="settings_pause_fade_duration_title">Duraklatma solma süresi</string>
+    <string name="settings_keywords_pause_fade">solma, duraklat, devam et, oynat, akıcı, ses düzeyi</string>
+    <string name="settings_quality_metered_wifi">Kotalı Wi-Fi, mobil veri kalitesini kullanır</string>
+    <string name="settings_quality_metered_wifi_summary">Android\'de kotalı olarak işaretlenmiş erişim noktaları ve ağlar</string>
 </resources>

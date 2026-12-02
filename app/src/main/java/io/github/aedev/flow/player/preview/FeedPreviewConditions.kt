@@ -17,17 +17,20 @@ import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.player.dlna.DlnaCastManager
-import io.github.aedev.flow.utils.isWifiOrEthernet
+import io.github.aedev.flow.utils.NetworkState
+import io.github.aedev.flow.utils.countsAsWifi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-/** The network as a preview sees it: whether it is Wi-Fi or wired, and whether it is too slow for a short dwell. */
+/** The network as a preview sees it: whether it gets the Wi-Fi settings, and whether it is too slow for a short dwell. */
 internal data class PreviewNetwork(
     val onWifi: Boolean,
     val slow: Boolean,
@@ -47,7 +50,11 @@ internal class FeedPreviewConditions
             context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
         }
 
-        fun network(): Flow<PreviewNetwork> =
+        /** Asked again when the metered Wi-Fi setting changes, since it changes what counts as Wi-Fi. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun network(): Flow<PreviewNetwork> = NetworkState.meteredWifiIsMobile.flatMapLatest { observedNetwork() }.distinctUntilChanged()
+
+        private fun observedNetwork(): Flow<PreviewNetwork> =
             callbackFlow {
                 val manager = context.getSystemService(ConnectivityManager::class.java)
                 if (manager == null) {
@@ -148,7 +155,7 @@ internal class FeedPreviewConditions
 
         private fun NetworkCapabilities?.toPreviewNetwork(): PreviewNetwork {
             val kbps = this?.linkDownstreamBandwidthKbps ?: 0
-            return PreviewNetwork(onWifi = isWifiOrEthernet(), slow = kbps in 1 until SLOW_LINK_KBPS)
+            return PreviewNetwork(onWifi = countsAsWifi(), slow = kbps in 1 until SLOW_LINK_KBPS)
         }
 
         private companion object {

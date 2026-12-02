@@ -30,6 +30,14 @@ internal object QualityIndex {
     val videoWifi = entry("video.wifi", R.string.settings_quality_wifi, SettingsTabs.QUALITY_VIDEO, R.string.settings_quality_tab_video)
     val videoMobile =
         entry("video.mobile", R.string.settings_quality_mobile, SettingsTabs.QUALITY_VIDEO, R.string.settings_quality_tab_video)
+    val meteredWifi =
+        entry(
+            "video.metered_wifi",
+            R.string.settings_quality_metered_wifi,
+            SettingsTabs.QUALITY_VIDEO,
+            R.string.settings_quality_tab_video,
+            summary = R.string.settings_quality_metered_wifi_summary,
+        )
     val rememberVideo =
         entry(
             "video.remember",
@@ -96,6 +104,7 @@ internal object QualityIndex {
         listOf(
             videoWifi,
             videoMobile,
+            meteredWifi,
             rememberVideo,
             lowerWhenSmall,
             limitFrameRate,
