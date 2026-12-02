@@ -5617,7 +5617,6 @@
     <string name="search_instead_for">Rechercher plutôt %1$s</string>
     <string name="search_did_you_mean">Essayez plutôt %1$s</string>
     <string name="search_age_check_music_results">YouTube demande de se connecter pour cette recherche. Affichage des résultats depuis YouTube Music.</string>
-    <string name="notifications_channel_open">Vidéos diffusées</string>
     <string name="notifications_channel_closed">Vidéos masquées</string>
     <string name="settings_haptics_ignore_system_title">Ignorer les paramètres système</string>
     <string name="settings_haptics_ignore_system_summary">Vibrer même lorsque le retour tactile est désactivé</string>
