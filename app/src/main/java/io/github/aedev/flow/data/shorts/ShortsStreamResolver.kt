@@ -92,7 +92,7 @@ class ShortsStreamResolver internal constructor(
         playerPreferences: PlayerPreferences,
     ) : this(
         playerPreferences = playerPreferences,
-        extract = { videoId -> InnerTubeVideoStreamExtractor.extract(videoId) },
+        extract = { videoId -> InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false) },
     ) {
         // Listening here rather than being trimmed from the application means a trim never creates a
         // resolver for a user who has not opened Shorts.

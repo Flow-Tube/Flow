@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.StreamClient
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.network.VpnStateMonitor
@@ -97,6 +98,10 @@ class NetworkSettingsViewModel
                 _draft.value = ProxyDraft.of(config)
             }
         }
+
+        val streamClient = preferences.streamClient.asState(StreamClient.AUTOMATIC)
+
+        fun setStreamClient(client: StreamClient) = write { preferences.setStreamClient(client) }
 
         fun edit(transform: (ProxyDraft) -> ProxyDraft) = _draft.update { it?.let(transform) }
 

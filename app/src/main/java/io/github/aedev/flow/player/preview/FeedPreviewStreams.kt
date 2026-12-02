@@ -124,7 +124,9 @@ internal class FeedPreviewStreams
                     // The watch page's budget, not a shorter one: kids and label videos only resolve
                     // at the ladder's TV step, after both web clients, and a tighter cap cancelled
                     // them there. Scrolling away still cancels the wait.
-                    withTimeoutOrNull(PlaybackLoadResolver.INNERTUBE_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extract(videoId) }
+                    withTimeoutOrNull(
+                        PlaybackLoadResolver.INNERTUBE_TIMEOUT_MS,
+                    ) { InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

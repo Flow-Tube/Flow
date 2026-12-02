@@ -18,6 +18,7 @@ class GoogleVideoRequestPolicyTest {
         assertThat(GoogleVideoRequestPolicy.userAgent("TVHTML5", "fallback")).isEqualTo(YouTubeClient.TV_TIZEN.userAgent)
         assertThat(GoogleVideoRequestPolicy.userAgent("TVHTML5_SIMPLY_EMBEDDED_PLAYER", "fallback"))
             .isEqualTo(YouTubeClient.TVHTML5_SIMPLY_EMBEDDED_PLAYER.userAgent)
+        assertThat(GoogleVideoRequestPolicy.userAgent("TVHTML5_SIMPLY", "fallback")).isEqualTo(YouTubeClient.TVHTML5_SIMPLY.userAgent)
     }
 
     @Test
