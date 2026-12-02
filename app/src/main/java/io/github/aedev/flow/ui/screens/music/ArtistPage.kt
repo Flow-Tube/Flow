@@ -80,6 +80,8 @@ internal fun ArtistPage(
     onStartRadio: (MusicTrack) -> Unit = {},
     aiNotice: ArtistAiNotice? = null,
     onShowAiArtist: () -> Unit = {},
+    topSongsProgress: Float? = null,
+    onDownloadTopSongs: (() -> Unit)? = null,
 ) {
     val scrollState = rememberLazyListState()
     val contentFocus = remember { FocusRequester() }
@@ -222,6 +224,14 @@ internal fun ArtistPage(
                                     MusicSectionAction.SeeAll { onSeeAllClick(browseId, artistDetails.topTracksParams) }
                                 } else {
                                     null
+                                },
+                            secondaryAction =
+                                onDownloadTopSongs?.let { download ->
+                                    MusicSectionAction.Download(
+                                        onClick = download,
+                                        progress = topSongsProgress,
+                                        isDownloaded = artistDetails.topTracks.all { it.videoId in downloadedTrackIds },
+                                    )
                                 },
                         )
                     }

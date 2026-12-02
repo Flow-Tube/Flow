@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -33,12 +36,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.theme.Dimensions
 
+private val DownloadProgressSize: Dp = 28.dp
+
 /**
- * Trailing affordance of a music section header. Each shelf offers at most one.
+ * Trailing affordance of a music section header. Each shelf offers at most one, plus an optional
+ * secondary one drawn before it.
  */
 sealed interface MusicSectionAction {
     val onClick: () -> Unit
@@ -58,6 +65,13 @@ sealed interface MusicSectionAction {
     data class Refresh(
         override val onClick: () -> Unit,
     ) : MusicSectionAction
+
+    /** Downloads the shelf's songs. [progress] is null while no download runs. */
+    data class Download(
+        override val onClick: () -> Unit,
+        val progress: Float? = null,
+        val isDownloaded: Boolean = false,
+    ) : MusicSectionAction
 }
 
 /**
@@ -72,6 +86,7 @@ fun MusicSectionHeader(
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
     action: MusicSectionAction? = null,
+    secondaryAction: MusicSectionAction? = null,
 ) {
     val navigate = action as? MusicSectionAction.Navigate
 
@@ -117,47 +132,75 @@ fun MusicSectionHeader(
                 )
             }
 
-            when (action) {
-                is MusicSectionAction.PlayAll -> {
-                    PlayAllButton(onClick = action.onClick)
+            if (secondaryAction == null) {
+                action?.let { SectionAction(it) }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionAction(secondaryAction)
+                    action?.let { SectionAction(it) }
                 }
+            }
+        }
+    }
+}
 
-                is MusicSectionAction.SeeAll -> {
-                    IconButton(
-                        onClick = action.onClick,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = stringResource(R.string.action_view_all),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SectionAction(action: MusicSectionAction) {
+    when (action) {
+        is MusicSectionAction.PlayAll -> {
+            PlayAllButton(onClick = action.onClick)
+        }
 
-                is MusicSectionAction.Refresh -> {
-                    IconButton(
-                        onClick = action.onClick,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.action_refresh),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+        is MusicSectionAction.SeeAll -> {
+            IconButton(
+                onClick = action.onClick,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = stringResource(R.string.action_view_all),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
-                is MusicSectionAction.Navigate -> {
+        is MusicSectionAction.Refresh -> {
+            IconButton(
+                onClick = action.onClick,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.action_refresh),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        is MusicSectionAction.Navigate -> {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = stringResource(R.string.ui_navigate),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        is MusicSectionAction.Download -> {
+            val progress = action.progress
+            IconButton(
+                onClick = action.onClick,
+                enabled = progress == null,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                if (progress != null) {
+                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(DownloadProgressSize))
+                } else {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = stringResource(R.string.ui_navigate),
+                        imageVector = if (action.isDownloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                        contentDescription = stringResource(if (action.isDownloaded) R.string.downloaded else R.string.download_all),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-
-                null -> {
-                    Unit
                 }
             }
         }
