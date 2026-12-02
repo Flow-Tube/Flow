@@ -10,8 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.data.contentfilter.aislist.AiVerdict
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 
 /** The artist page for [channelId] through its loading and error states, as every shell opens it. */
 @Composable
@@ -25,9 +29,16 @@ internal fun ArtistRoute(
     onPlayWatchPlaylist: suspend (playlistId: String, params: String?) -> Boolean,
     onStartRadio: (MusicTrack) -> Unit,
     musicViewModel: MusicViewModel = sharedMusicViewModel(),
+    downloads: ArtistDownloadsViewModel = hiltViewModel(),
 ) {
     val uiState by musicViewModel.uiState.collectAsState()
     val aiMatcher by musicViewModel.aiMatcher.collectAsState()
+    val downloadProgress by downloads.progress.collectAsStateWithLifecycle()
+    val quickActions = sharedQuickActionsViewModel()
+    val context = LocalContext.current
+    LaunchedEffect(downloads) {
+        downloads.messages.collect { quickActions.announce(it.resolve(context), it.undo) }
+    }
 
     LaunchedEffect(channelId) {
         musicViewModel.fetchArtistDetails(channelId)
@@ -69,6 +80,10 @@ internal fun ArtistRoute(
                 onSeeAllClick = onSeeAllClick,
                 onPlayWatchPlaylist = onPlayWatchPlaylist,
                 onStartRadio = onStartRadio,
+                topSongsProgress = downloadProgress[details.channelId],
+                onDownloadTopSongs = {
+                    downloads.downloadTopSongs(details.channelId, details.topTracks, uiState.downloadedTrackIds)
+                },
             )
         }
     }
