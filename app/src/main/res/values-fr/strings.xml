@@ -198,7 +198,7 @@
     <string name="player_appearance_artwork_control_colors_subtitle">Teinter les boutons et la barre de progression selon la pochette</string>
     <string name="player_appearance_video_artwork_colors_title">Couleurs issues de la miniature</string>
     <string name="player_appearance_video_artwork_colors_subtitle">Teinter la description et les commentaires</string>
-      <string name="player_appearance_follow_light_theme_title">Clair dans le thème clair</string>
+    <string name="player_appearance_follow_light_theme_title">Clair dans le thème clair</string>
     <string name="player_appearance_follow_light_theme_subtitle">Les arrière-plans des pochettes passent en clair</string>
     <string name="player_appearance_split_transport_title">Boutons accolés</string>
     <string name="player_appearance_split_transport_subtitle">Précédent et suivant sont alignés à plat contre lecture/pause</string>
@@ -492,7 +492,7 @@
     <string name="subscriptions_compact_header">Accédez rapidement aux dernières vidéos de vos chaînes abonnées.</string>
     <string name="subscriptions_compact_header_with_music">Les chaînes musicales sont marquées directement dans le flux pour qu\'il reste compact.</string>
     <string name="subscriptions_music_chip_label">Musique</string>
-      <string name="subscriptions_music_badge_cd">Abonnement musical</string>
+    <string name="subscriptions_music_badge_cd">Abonnement musical</string>
     <string name="no_subscriptions_found">Aucun abonnement trouvé</string>
     <!-- Live chat -->
     <string name="live_chat">Chat en direct</string>
@@ -997,7 +997,7 @@
     <string name="notif_background_restricted_subtitle">Android bloque les vérifications lorsque Flow est fermé. Appuyez pour autoriser l\'activité en arrière-plan.</string>
     <string name="notif_check_interval">Intervalle de vérification des nouvelles vidéos</string>
     <string name="notif_check_interval_subtitle_template">Vérifier toutes les %s</string>
-      <string name="notif_check_interval_disabled">Les vérifications de notifications en arrière-plan sont désactivées</string>
+    <string name="notif_check_interval_disabled">Les vérifications de notifications en arrière-plan sont désactivées</string>
     <string name="notif_check_interval_off_new_videos">Désactivé lorsque Nouvelles vidéos est désactivé</string>
     <string name="notif_check_interval_dialog_title">Intervalle de vérification</string>
     <string name="notif_check_interval_dialog_body">Fréquence à laquelle Flow vérifie vos abonnements pour détecter de nouvelles vidéos.</string>
@@ -1397,7 +1397,7 @@
     <string name="theme_name_strawberry_daiquiri">Daiquiri à la fraise</string>
     <string name="theme_name_tide">Marée</string>
     <string name="theme_name_sage">Sauge</string>
-      <string name="theme_name_caffeine">Caféine</string>
+    <string name="theme_name_caffeine">Caféine</string>
     <string name="theme_desc_catppuccin">Des couleurs pastel apaisantes inspirées de Latte et Mocha.</string>
     <string name="theme_desc_green_apple">Des accents verts frais sur des surfaces organiques douces.</string>
     <string name="theme_desc_tako">Un violet inspiré de Mihon aux tons chaleureux complémentaires.</string>
@@ -1597,7 +1597,7 @@
     <string name="settings_home_shorts_shelf_title">Étagère Shorts de l\'écran d\'accueil</string>
     <string name="settings_home_shorts_shelf_subtitle">Afficher l\'étagère horizontale de Shorts sur l\'écran d\'accueil.</string>
     <string name="settings_shorts_nav_tab_title">Onglet Shorts dans la navigation</string>
-      <string name="settings_shorts_nav_tab_subtitle">Afficher l\'onglet Shorts dans la barre de navigation inférieure.</string>
+    <string name="settings_shorts_nav_tab_subtitle">Afficher l\'onglet Shorts dans la barre de navigation inférieure.</string>
     <string name="settings_music_nav_tab_title">Onglet Musique dans la navigation</string>
     <string name="settings_music_nav_tab_subtitle">Afficher l\'onglet Musique dans la barre de navigation inférieure.</string>
     <string name="settings_search_nav_tab_title">Onglet Rechercher dans la navigation</string>
@@ -1797,7 +1797,7 @@
     <string name="sb_category_highlight">Moment fort</string>
     <string name="sb_action_skip_automatically">Ignorer automatiquement</string>
     <string name="sb_action_skip_once">Ignorer automatiquement une fois</string>
-      <string name="sb_action_skip_once_detail">Affiche un bouton Ignorer si vous y revenez</string>
+    <string name="sb_action_skip_once_detail">Affiche un bouton Ignorer si vous y revenez</string>
     <string name="sb_action_skip_button">Afficher un bouton Ignorer</string>
     <string name="sb_action_notify">Notifier</string>
     <string name="sb_action_mute">Couper le son</string>
@@ -1997,7 +1997,7 @@
     <string name="cd_liked">Aimé</string>
     <string name="cd_pause">Pause</string>
     <string name="cd_play">Lecture</string>
-      <string name="cd_more_options">Plus d\'options</string>
+    <string name="cd_more_options">Plus d\'options</string>
     <string name="cd_short_watched">Regardé</string>
     <string name="shorts_original_sound">Son original - %1$s</string>
     <string name="shorts_linked_video">Vidéo associée</string>
@@ -2197,7 +2197,7 @@
     <string name="import_from_youtube_desc">Importer les abonnements depuis YouTube Takeout (CSV).</string>
     <string name="import_label_newpipe_subscriptions">Abonnements NewPipe</string>
     <string name="import_label_youtube_subscriptions">Abonnements YouTube</string>
-      <string name="import_label_youtube_watch_history">Historique de lecture YouTube</string>
+    <string name="import_label_youtube_watch_history">Historique de lecture YouTube</string>
     <string name="import_label_youtube_likes">Mentions J\'aime YouTube</string>
     <string name="import_label_freetube_watch_history">Historique de lecture FreeTube</string>
     <string name="import_label_newpipe_watch_history">Historique de lecture NewPipe</string>
@@ -2397,7 +2397,7 @@
     <string name="remove_from_playlist_action">Retirer de la playlist</string>
     <string name="playlist_empty_title">Cette playlist est vide</string>
     <string name="playlist_empty_desc">Ajoutez des vidéos depuis le lecteur vidéo\npour créer votre playlist</string>
-      <string name="playlist_downloading_template">Téléchargement en cours : %1$s</string>
+    <string name="playlist_downloading_template">Téléchargement en cours : %1$s</string>
     <string name="playlist_downloads_queued">%1$d/%2$d téléchargements ajoutés à la file</string>
     <string name="playlist_download_queue_empty">Impossible d\'ajouter des téléchargements depuis cette playlist</string>
     <string name="delete_playlist_dialog_title">Supprimer la playlist ?</string>
@@ -2597,7 +2597,7 @@
     <string name="next_up_template">%1$s : %2$s</string>
     <string name="equalizer_frequency_label">F</string>
     <string name="equalizer_gain_label">G</string>
-      <string name="equalizer_q_label">Q</string>
+    <string name="equalizer_q_label">Q</string>
     <string name="status_downloaded">Téléchargé</string>
     <string name="title_create_playlist">Créer une playlist</string>
     <string name="label_playlist_name">Nom de la playlist</string>
@@ -2797,7 +2797,7 @@
     <string name="template_q">%1$.1f</string>
     <string name="equalizer">Égaliseur</string>
     <string name="action_save_preset">Enregistrer le préréglage</string>
-      <string name="label_preset_name">Nom du préréglage</string>
+    <string name="label_preset_name">Nom du préréglage</string>
     <string name="eq_preset_flat">Neutre</string>
     <string name="eq_preset_acoustic">Acoustique</string>
     <string name="eq_preset_bass_boost">Amplification des basses</string>
@@ -3145,7 +3145,7 @@
     <string name="import_master_backup_success">Sauvegarde principale restaurée avec succès</string>
     <string name="import_master_backup_failed">Échec de la restauration de la sauvegarde principale</string>
     <!-- Device Sync (FLOW-SYNC/1) -->
-        <string name="sync_devices_title">Synchroniser les appareils</string>
+    <string name="sync_devices_title">Synchroniser les appareils</string>
     <string name="play_on_title">Lire sur</string>
     <string name="play_on_button">Lire sur un autre appareil</string>
     <string name="play_on_playing_on">Lecture sur %1$s</string>
@@ -3297,7 +3297,7 @@
     <string name="linked_add_show_code">Afficher un code</string>
     <string name="linked_add_show_code_hint">Le nouvel appareil le scanne</string>
     <string name="linked_add_scan_code">Scanner son code</string>
-        <string name="linked_add_scan_code_hint">Pour un appareil affichant un code, comme un téléviseur</string>
+    <string name="linked_add_scan_code_hint">Pour un appareil affichant un code, comme un téléviseur</string>
     <string name="linked_join_request_hint">N\'acceptez que s\'il s\'agit bien de votre appareil.</string>
     <string name="linked_remove_from_group">Retirer du groupe</string>
     <string name="linked_auto_sync">Synchronisation automatique</string>
@@ -3555,7 +3555,7 @@
     <string name="export_app_data_title">Sauvegarde des données de l\'application</string>
     <string name="export_app_data_desc">Exporter vos abonnements, historique de lecture, playlists et paramètres</string>
     <!-- Video Player Errors -->
-        <string name="error_age_restricted">Contenu soumis à une limite d\'âge</string>
+    <string name="error_age_restricted">Contenu soumis à une limite d\'âge</string>
     <string name="error_age_restricted_hint">Cette vidéo est réservée aux utilisateurs connectés ayant vérifié leur âge.</string>
     <string name="error_private_video">Vidéo privée</string>
     <string name="error_private_video_hint">Le propriétaire de cette vidéo l\'a passée en mode privé.</string>
@@ -3697,7 +3697,7 @@
     <string name="diagnostics_profile_delete_body">Toutes les données conservées par ce profil sur cet appareil sont supprimées.</string>
     <string name="profile_default_name">Par défaut</string>
     <string name="profiles_title">Profils</string>
-        <string name="profiles_summary">Flux, historique et paramètres distincts pour chaque personne</string>
+    <string name="profiles_summary">Flux, historique et paramètres distincts pour chaque personne</string>
     <string name="profiles_keywords">profil, utilisateur, personne, famille, compte, changer d\'utilisateur</string>
     <string name="profiles_edit_title">Modifier le profil</string>
     <string name="profiles_new_title">Nouveau profil</string>
@@ -3898,7 +3898,7 @@
     <string name="reset_profile_dialog_message">Cela efface le profil de recommandation local et relance l\'apprentissage depuis zéro.</string>
     <string name="reset_profile_confirm">Réinitialiser</string>
     <!-- Taste Chart Labels -->
-        <string name="taste_chart_profile">Profil</string>
+    <string name="taste_chart_profile">Profil</string>
     <string name="taste_chart_now">Maintenant</string>
     <!-- Topic Evidence -->
     <string name="topic_score_prefix">Score</string>
@@ -4097,7 +4097,7 @@
     <string name="widget_identify_song">Identifier un morceau</string>
     <string name="widget_open_music">Ouvrir Musique</string>
     <string name="widget_config_shortcuts">Raccourcis</string>
-        <string name="widget_config_shortcuts_footer">Choisissez-en jusqu\'à quatre. La recherche est toujours présente.</string>
+    <string name="widget_config_shortcuts_footer">Choisissez-en jusqu\'à quatre. La recherche est toujours présente.</string>
     <string name="widget_playlist_label">Playlist</string>
     <string name="widget_playlist_description">À regarder plus tard ou n\'importe quelle playlist, d\'un appui pour lancer la lecture</string>
     <string name="widget_choose_playlist">Choisir une playlist</string>
