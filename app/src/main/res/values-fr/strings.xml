@@ -5284,4 +5284,25 @@
     <string name="player_side_panel_width_small">Petit</string>
     <string name="player_side_panel_width_default">Par défaut</string>
     <string name="player_side_panel_width_wide">Large</string>
+    <string name="player_appearance_bar_progress_edge">Edge</string>
+    <string name="player_appearance_mini_background_subtitle">Avec quoi le mini-lecteur est-il peint ?</string>
+    <string name="mini_background_tinted">Teinté</string>
+    <string name="mini_background_vivid">Vif</string>
+    <string name="mini_background_cover_colours">Couleurs de la pochette</string>
+    <string name="player_appearance_mini_cover_tap_title">Appuyez sur la pochette</string>
+    <string name="player_appearance_mini_long_press_options">Options</string>
+    <string name="player_appearance_cover_paused_title">En mode pause</string>
+    <string name="player_appearance_cover_paused_subtitle">La position dans laquelle repose la pochette</string>
+    <string name="settings_profile_menu_settings_title">Paramètres dans le menu du profil</string>
+    <string name="settings_profile_menu_settings_summary">Masquez l\'icône des paramètres et ouvrez les Paramètres depuis votre profil</string>
+    <string name="settings_top_bar_profile_keywords">profil, avatar, compte, barre supérieure, icône des paramètres, roue dentée</string>
+    <string name="settings_top_bar_hide_on_scroll_title">Masquer la barre supérieure lors du défilement</string>
+    <string name="settings_top_bar_hide_on_scroll_summary">À propos de la page d\'accueil, des abonnements et de la musique</string>
+    <string name="content_settings_search_shorts_title">Shorts dans la recherche</string>
+    <string name="content_settings_search_shorts_subtitle">Laissez la puce « Shorts » en mode recherche tant que les Shorts sont cachés</string>
+    <string name="content_settings_channel_videos_tab_title">Chaînes disponibles sur « Vidéos »</string>
+    <string name="content_settings_channel_videos_tab_subtitle">Commencer par la rubrique « Vidéos » plutôt que par la page d\'accueil</string>
+    <string name="content_settings_hide_watched_suggestions_title">Masquer les vidéos déjà visionnées dans les suggestions</string>
+    <string name="content_settings_hide_watched_suggestions_subtitle">Ne les affichez pas dans « À suivre » ni en lecture automatique</string>
+    <string name="content_settings_count_imported_watched_title">Considérer l\'historique importé comme « suivi »</string>
 </resources>
