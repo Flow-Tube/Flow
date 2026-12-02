@@ -93,6 +93,7 @@ import io.github.aedev.flow.player.isVideoListItem
 import io.github.aedev.flow.player.musicvideo.MusicMediaSourceFactory
 import io.github.aedev.flow.player.musicvideo.MusicVideoFormats
 import io.github.aedev.flow.player.musicvideo.MusicVideoSwitch
+import io.github.aedev.flow.player.refreshSessionArtwork
 import io.github.aedev.flow.player.reorderAround
 import io.github.aedev.flow.player.restoredMusicQueue
 import io.github.aedev.flow.player.sessionArtworkBitmapLoader
@@ -2023,6 +2024,7 @@ class Media3MusicService : MediaLibraryService() {
             // even when the app was never opened (#1221).
             if (session.isCar(controller)) {
                 MusicServiceState.carConnected()
+                player.refreshSessionArtwork()
                 sessionLyrics?.carChanged()
                 io.github.aedev.flow.player.EnhancedMusicPlayerManager
                     .initialize(applicationContext, musicDownloads::isDownloaded)
@@ -2061,6 +2063,7 @@ class Media3MusicService : MediaLibraryService() {
         ) {
             if (session.isCar(controller)) {
                 MusicServiceState.carDisconnected()
+                player.refreshSessionArtwork()
                 sessionLyrics?.carChanged()
             }
         }

@@ -39,21 +39,29 @@ class AutoArtworkUrlTest {
     }
 
     @Test
-    fun `android 11 sessions carry the web address, which its System UI skips`() {
+    fun `without a car every version carries the web address`() {
         val web = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
 
-        assertThat(AutoArtworkProvider.sessionArtworkUriString(web, sdkInt = 30)).isEqualTo(web)
+        listOf(26, 30, 31, 34, 36).forEach { sdk ->
+            assertThat(AutoArtworkProvider.sessionArtworkUriString(web, sdk, carConnected = false)).isEqualTo(web)
+        }
     }
 
     @Test
-    fun `other versions carry the car's content form, and anything unwrappable stays as it is`() {
+    fun `with a car the session carries the car's content form, except on android 11`() {
         val web = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
 
-        listOf(26, 29, 31, 36).forEach { sdk ->
-            assertThat(AutoArtworkProvider.sessionArtworkUriString(web, sdk)).startsWith(prefix)
+        listOf(26, 29, 31, 34, 36).forEach { sdk ->
+            assertThat(AutoArtworkProvider.sessionArtworkUriString(web, sdk, carConnected = true)).startsWith(prefix)
         }
-        assertThat(AutoArtworkProvider.sessionArtworkUriString("https://example.com/a.jpg", 31)).isEqualTo("https://example.com/a.jpg")
-        assertThat(AutoArtworkProvider.sessionArtworkUriString("content://media/external/audio/albumart/12", 30))
-            .isEqualTo("content://media/external/audio/albumart/12")
+        assertThat(AutoArtworkProvider.sessionArtworkUriString(web, sdkInt = 30, carConnected = true)).isEqualTo(web)
+    }
+
+    @Test
+    fun `anything the provider cannot wrap stays as it is`() {
+        listOf("https://example.com/a.jpg", "content://media/external/audio/albumart/12").forEach { url ->
+            assertThat(AutoArtworkProvider.sessionArtworkUriString(url, sdkInt = 31, carConnected = true)).isEqualTo(url)
+            assertThat(AutoArtworkProvider.sessionArtworkUriString(url, sdkInt = 31, carConnected = false)).isEqualTo(url)
+        }
     }
 }
