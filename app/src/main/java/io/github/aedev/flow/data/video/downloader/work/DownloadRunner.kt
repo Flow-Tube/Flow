@@ -224,7 +224,7 @@ class DownloadRunner
                     val failed = FetchOutcome.Failed(FetchFailure.DISK_FULL, remuxed.message, partBytes, partBytes)
                     holdOrNull(request, itemId, DownloadWaitReason.STORAGE, failed, trace)?.let { return "waiting:STORAGE:${it.attempt}" }
                 }
-                fail(request, staging, itemId, DownloadFailure.MERGE, keepParts = false)
+                fail(request, staging, itemId, DownloadFailure.MERGE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
                 return "failed:REMUX_${remuxed.reason}"
             }
             fetched.videoPart?.let { keepProjection(request.videoId, it, output) }
@@ -234,7 +234,7 @@ class DownloadRunner
                 Log.w(TAG, "${request.videoId}: tags not written", e)
             }
             if (!validator.isPlayable(output, expectVideo = !request.wantsAudioOnly, expectedDurationMs = fetched.durationMs)) {
-                fail(request, staging, itemId, DownloadFailure.UNREADABLE, keepParts = false)
+                fail(request, staging, itemId, DownloadFailure.UNREADABLE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
                 return "failed:UNREADABLE"
             }
             currentCoroutineContext().ensureActive()
@@ -463,6 +463,13 @@ internal fun failedUpdate(
     itemId: Int,
     failure: DownloadFailure,
 ): DownloadProgressUpdate = DownloadProgressUpdate(videoId, itemId, 0L, 0L, DownloadItemStatus.FAILED, failure = failure)
+
+/**
+ * Whether a failed merge or check keeps the fetched parts, so Retry starts at the merge. A run
+ * that fetched nothing already merged these same parts once before, so they are dropped and the
+ * next Retry fetches them fresh.
+ */
+internal fun keepPartsAfterMergeFailure(bytesFetchedThisRun: Long): Boolean = bytesFetchedThisRun > 0L
 
 /** The wait a failure earns instead of failing the download, or null when it is final. */
 internal fun waitFor(reason: FetchFailure): DownloadWaitReason? =
