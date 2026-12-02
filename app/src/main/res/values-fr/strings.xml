@@ -647,8 +647,6 @@
     <string name="import_newpipe_backup">Importer une sauvegarde NewPipe</string>
     <string name="importing_from_backup">Importation des abonnements depuis la sauvegarde NewPipe…</string>
     <string name="search_subscriptions">Rechercher dans les abonnements</string>
-      <string name="importing_from_backup">Importation des abonnements depuis la sauvegarde NewPipe…</string>
-    <string name="search_subscriptions">Rechercher dans les abonnements</string>
     <!-- Subscription Groups -->
     <string name="group_all">Tout</string>
     <string name="group_ungrouped">Non groupées</string>
