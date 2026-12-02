@@ -2328,7 +2328,6 @@
         <item quantity="one">%1$d thread</item>
         <item quantity="other">%1$d threads</item>
     </plurals>
-    </plurals>
     <!-- Donations Screen -->
     <string name="support_donations_title">Assistance et dons</string>
     <string name="support_flow_dev_title">Soutenir le développement de Flow</string>
