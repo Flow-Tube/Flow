@@ -2507,7 +2507,6 @@
     </plurals>
     <string name="cd_collapse_category">Réduire</string>
     <string name="cd_expand_category">Développer</string>
-    <string name="cd_expand_category">Développer</string>
     <!-- Categories -->
     <string name="category_gaming">Jeux vidéo</string>
     <string name="category_music">Musique</string>
