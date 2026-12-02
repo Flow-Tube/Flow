@@ -62,6 +62,7 @@ internal class MusicCrossfader(
     private var skipFade = false
     private var tailGain = 1f
     private var handingOff = false
+    private var unwatchSession: (() -> Unit)? = null
     private val aligner =
         TailAligner(
             session = session,
@@ -190,7 +191,10 @@ internal class MusicCrossfader(
 
     private val fadeStep = Runnable { fade() }
 
-    fun attach() = session.addListener(listener)
+    fun attach() {
+        session.addListener(listener)
+        unwatchSession = CrossfadeTrace.watchUnderruns(session, "session") { settings.fadeMs > 0L }
+    }
 
     fun setSettings(chosen: CrossfadePolicy.Settings) {
         val rescheduleNeeded = chosen.copy(curve = settings.curve) != settings
@@ -204,6 +208,7 @@ internal class MusicCrossfader(
 
     fun release() {
         session.removeListener(listener)
+        unwatchSession?.invoke()
         skip.forgetHeld()
         abort(null)
     }
@@ -234,8 +239,15 @@ internal class MusicCrossfader(
             inElapsedMs = (fadeProgress * inClockMs).toLong()
             inRunningSinceMs = now
         }
+        traceStart(if (late) "skip late" else "skip")
         handler.post(fadeStep)
     }
+
+    private fun traceStart(kind: String) =
+        CrossfadeTrace.log(
+            "fade start",
+            "kind=$kind id=$mediaId out=${outClockMs}ms in=${inClockMs}ms session=${session.audioSessionId} tail=${tail?.audioSessionId}",
+        )
 
     private fun runIncomingClock(playing: Boolean) {
         val now = SystemClock.elapsedRealtime()
@@ -359,6 +371,7 @@ internal class MusicCrossfader(
         inElapsedMs = 0L
         inRunningSinceMs = now.takeIf { session.isPlaying }
         Log.d(CROSSFADE_TAG, "handed off $mediaId to the tail ${deltaMs}ms apart, out over ${outClockMs}ms, in over ${inClockMs}ms")
+        traceStart("auto apart=${deltaMs}ms")
         handler.post(fadeStep)
     }
 
@@ -374,6 +387,7 @@ internal class MusicCrossfader(
         val plan =
             CrossfadePolicy.fadeThrough(session.currentPosition, session.duration, session.playbackParameters.speed, settings.fadeMs)
         Log.d(CROSSFADE_TAG, "fading $id through: $reason, out over ${plan.outMs}ms after ${plan.holdMs}ms")
+        CrossfadeTrace.log("fade through", "id=$id out=${plan.outMs}ms hold=${plan.holdMs}ms reason=$reason")
         stage = CrossfadeStage.THROUGH
         outClockMs = plan.outMs.coerceAtLeast(1L)
         outBeganAtMs = SystemClock.elapsedRealtime() + plan.holdMs
@@ -438,7 +452,7 @@ internal class MusicCrossfader(
         if (player != null) {
             player.volume = tailGain * CrossfadePolicy.fadeOutGain(outProgress, settings.curve)
             if (outProgress >= 1f || player.playbackState == Player.STATE_ENDED) {
-                player.release()
+                CrossfadeTrace.release(player, "id=$mediaId fadeIn=${CrossfadeTrace.level(incomingProgress(nowMs))}")
                 tail = null
             }
         }
@@ -449,6 +463,7 @@ internal class MusicCrossfader(
     }
 
     private fun finish() {
+        CrossfadeTrace.log("fade end", "id=$mediaId stage=$stage scale=${CrossfadeTrace.level(sessionScale)}")
         skipFade = false
         skip.forgetQueue()
         releaseTail()
@@ -459,6 +474,7 @@ internal class MusicCrossfader(
 
     private fun abort(reason: String?) {
         if (reason != null) Log.d(CROSSFADE_TAG, "crossfade dropped: $reason")
+        if (reason != null && stage != CrossfadeStage.IDLE) CrossfadeTrace.log("fade dropped", "id=$mediaId stage=$stage reason=$reason")
         val held = skip.dropTargets()
         skipFade = false
         cancelMessages()
@@ -511,6 +527,7 @@ internal class MusicCrossfader(
         buildTail(skipOverlapMs).apply {
             playbackParameters = session.playbackParameters
             addListener(tailListener)
+            CrossfadeTrace.watchUnderruns(this, "tail") { true }
         }
 
     private inner class SkipHost : CrossfadeSkip.Host {
@@ -578,22 +595,3 @@ internal class MusicCrossfader(
         override fun schedule() = this@MusicCrossfader.schedule()
     }
 }
-
-internal enum class CrossfadeStage {
-    IDLE,
-    PREPARED,
-    WAITING_FOR_TAIL,
-    ALIGNING,
-    SKIP_STARTING,
-    WAITING_FOR_NEXT_SONG,
-    FADING,
-
-    /** No tail: the session fades its own song out. */
-    THROUGH,
-
-    /** No tail: the next song comes in quickly. */
-    THROUGH_IN,
-}
-
-internal const val CROSSFADE_TAG = "MusicCrossfader"
-internal const val FADE_STEP_MS = 20L
