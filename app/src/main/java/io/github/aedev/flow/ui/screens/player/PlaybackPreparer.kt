@@ -161,9 +161,9 @@ internal class PlaybackPreparer(
                 resumeAllowed = resumeOverrideRequested || !playerManager.isReachedByQueueAdvance(videoId),
             )
         val directMaxHeight = videoStreams.maxOfOrNull { VideoCodecUtils.qualityHeightFromStream(it) } ?: 0
-        // An escalated reload must not force SABR: measured 2026-09-21, a session never receives an
-        // init segment, so ExoPlayer cannot sniff it and every attempt dies. Recovery is the
-        // re-minted attested direct ladder instead. Revisit when an init segment is observed.
+        // An escalated reload does not force SABR: measured 2026-12-02, an anonymous session stops
+        // receiving media after about a minute on attestation. Recovery is the re-minted attested
+        // direct ladder instead.
         val preferSabr =
             sabrInfo != null &&
                 SabrRoutingPolicy.shouldPreferSabr(false, sabrInfo.videoHeight, directMaxHeight)
