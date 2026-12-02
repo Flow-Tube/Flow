@@ -22,15 +22,14 @@ object SabrRequestBuilder {
         state.requestSequence++
 
         val playheadMs = state.playheadPositionMs
-        val selectionUnacknowledged = state.initializedFormats.isEmpty()
+        // selected_format_ids tells GVS which formats this client has already initialised. Naming
+        // one before its FORMAT_INITIALIZATION_METADATA arrives makes the server skip that format's
+        // init segment, and a stream without one cannot be read. The choice travels in the
+        // preferred ids instead.
         val selected =
             listOfNotNull(
-                state.selectedVideoFormatId.takeIf {
-                    state.selectedVideoItag > 0 && (selectionUnacknowledged || state.selectedVideoItag in state.initializedFormats)
-                },
-                state.selectedAudioFormatId.takeIf {
-                    state.selectedAudioItag > 0 && (selectionUnacknowledged || state.selectedAudioItag in state.initializedFormats)
-                },
+                state.selectedVideoFormatId.takeIf { state.selectedVideoItag > 0 && state.selectedVideoItag in state.initializedFormats },
+                state.selectedAudioFormatId.takeIf { state.selectedAudioItag > 0 && state.selectedAudioItag in state.initializedFormats },
             )
         val buffered = if (isInitial) emptyList() else (state.videoBufferedRanges + state.audioBufferedRanges)
         val timeSinceSeekMs =
