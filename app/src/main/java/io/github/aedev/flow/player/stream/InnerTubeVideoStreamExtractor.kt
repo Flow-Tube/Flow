@@ -49,7 +49,6 @@ object InnerTubeVideoStreamExtractor {
     // the pre-fix behavior: the URLs still start instantly, and if GVS cuts them ~60s in the
     // existing 403 -> reload path re-extracts with the (by then cached) token and recovers.
     private const val STREAM_POT_ATTACH_GRACE_MS = 2500L
-    private val N_PARAM_REGEX = Regex("""(?:^|[?&])n=([^&]+)""")
     private val POT_PARAM_REGEX = Regex("""[?&]pot=""")
 
     @Volatile
@@ -1139,13 +1138,13 @@ object InnerTubeVideoStreamExtractor {
         rawUrl: String,
         label: String,
     ): String? {
-        val rawN = extractNParameter(rawUrl) ?: return rawUrl
+        val rawN = NParameter.extract(rawUrl) ?: return rawUrl
         return try {
             val transformed =
-                localNTransformOrNull(rawUrl, rawN)
+                NParameter.localTransformOrNull(rawUrl, rawN)
                     ?: PipePipeNsigDecoder
                         .deobfuscateUrl(rawUrl)
-                        ?.takeIf { isNParameterTransformed(rawN, it) }
+                        ?.takeIf { NParameter.isTransformed(rawN, it) }
             if (transformed != null) {
                 Log.d(TAG, "Applied n-transform for $videoId $label")
             }
@@ -1157,15 +1156,6 @@ object InnerTubeVideoStreamExtractor {
             null
         }
     }
-
-    /** The player script's own n function. Null when it could not transform [rawN]. */
-    private suspend fun localNTransformOrNull(
-        rawUrl: String,
-        rawN: String,
-    ): String? =
-        CipherDeobfuscator
-            .transformNParamInUrl(rawUrl)
-            .takeIf { isNParameterTransformed(rawN, it) }
 
     /**
      * Batch-primes the remote n decoder, but only once the local decoder has failed on a
@@ -1186,9 +1176,9 @@ object InnerTubeVideoStreamExtractor {
         val urls = adaptiveFormats.mapNotNull { it.url }
         val sample =
             urls.firstNotNullOfOrNull { url ->
-                extractNParameter(url)?.let { url to it }
+                NParameter.extract(url)?.let { url to it }
             } ?: return
-        if (localNTransformOrNull(sample.first, sample.second) != null) return
+        if (NParameter.localTransformOrNull(sample.first, sample.second) != null) return
         Log.w(TAG, "Local n-decoder failed for $videoId; priming remote decoder for ${urls.size} formats")
         PlayerDiagnostics.logWarning(
             TAG,
@@ -1198,20 +1188,4 @@ object InnerTubeVideoStreamExtractor {
         )
         PipePipeNsigDecoder.prefetch(urls)
     }
-
-    private fun isNParameterTransformed(
-        rawN: String,
-        candidateUrl: String,
-    ): Boolean {
-        if (candidateUrl.isBlank()) return false
-        val candidateN = extractNParameter(candidateUrl) ?: return candidateUrl != rawN
-        return candidateN != rawN
-    }
-
-    private fun extractNParameter(url: String): String? =
-        try {
-            Uri.parse(url).getQueryParameter("n")
-        } catch (_: Exception) {
-            N_PARAM_REGEX.find(url)?.groupValues?.getOrNull(1)
-        }
 }
