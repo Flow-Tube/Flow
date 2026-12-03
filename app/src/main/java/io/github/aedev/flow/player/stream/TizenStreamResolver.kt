@@ -113,11 +113,12 @@ internal object TizenStreamResolver {
         val ciphers = formats.associateWith { SignatureCipher.parse(it.signatureCipher ?: it.cipher) }
         val signatures = ciphers.values.mapNotNull { it?.signature }.distinct()
         val solved =
-            if (signatures.isEmpty() || !plan.remoteSignatures) {
-                emptyMap()
-            } else {
-                PipePipeNsigDecoder.decodeSignatures(signatures, plan.remotePlayerId)
-            }
+            TizenSolvePolicy.solveInOrder(
+                challenges = signatures,
+                order = plan.order,
+                local = { CipherDeobfuscator.deobfuscateSignature(it) },
+                remote = { PipePipeNsigDecoder.decodeSignatures(it, plan.remotePlayerId) },
+            )
         if (solved.size < signatures.size) {
             PlayerDiagnostics.logWarning(
                 TAG,
@@ -144,26 +145,17 @@ internal object TizenStreamResolver {
         plan: TizenDecodePlan,
     ): Map<String, String> {
         val samples = urls.mapNotNull { url -> PipePipeNsigDecoder.rawN(url)?.let { it to url } }.toMap()
-        val solved = mutableMapOf<String, String>()
-        for (solver in plan.nOrder) {
-            val pending = samples.filterKeys { it !in solved }
-            if (pending.isEmpty()) break
-            when (solver) {
-                NSolver.LOCAL -> {
-                    for ((n, url) in pending) {
-                        solved[n] = NParameter.localTransformOrNull(url, n)?.let(PipePipeNsigDecoder::rawN) ?: break
-                    }
-                }
-
-                NSolver.REMOTE -> {
-                    solved += PipePipeNsigDecoder.decodeNParams(pending.keys, plan.remotePlayerId)
-                }
-            }
-        }
+        val solved =
+            TizenSolvePolicy.solveInOrder(
+                challenges = samples.keys,
+                order = plan.order,
+                local = { n -> NParameter.localTransformOrNull(samples.getValue(n), n)?.let(PipePipeNsigDecoder::rawN) },
+                remote = { PipePipeNsigDecoder.decodeNParams(it, plan.remotePlayerId) },
+            )
         if (solved.size < samples.size) {
             PlayerDiagnostics.logWarning(
                 TAG,
-                "TV_TIZEN n unsolved for $videoId: ${samples.size - solved.size}/${samples.size} (tried ${plan.nOrder.joinToString()})",
+                "TV_TIZEN n unsolved for $videoId: ${samples.size - solved.size}/${samples.size} (tried ${plan.order.joinToString()})",
             )
         }
         return solved
