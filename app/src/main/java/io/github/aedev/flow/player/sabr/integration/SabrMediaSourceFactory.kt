@@ -117,15 +117,8 @@ object SabrMediaSourceFactory {
                 .setMediaMetadata(mediaMetadata)
         containerMimeType(info.videoMimeType, isAudio = false)?.let { videoItemBuilder.setMimeType(it) }
 
-        val audioSource =
-            ProgressiveMediaSource
-                .Factory(audioDataSourceFactory)
-                .createMediaSource(audioItemBuilder.build())
-
-        val videoSource =
-            ProgressiveMediaSource
-                .Factory(videoDataSourceFactory)
-                .createMediaSource(videoItemBuilder.build())
+        val audioSource = progressiveSource(audioDataSourceFactory, audioItemBuilder.build())
+        val videoSource = progressiveSource(videoDataSourceFactory, videoItemBuilder.build())
 
         val mergedSource = MergingMediaSource(true, true, videoSource, audioSource)
 
@@ -141,6 +134,22 @@ object SabrMediaSourceFactory {
             orchestrator = orchestrator,
         )
     }
+
+    /**
+     * A progressive loader parks after every [ProgressiveMediaSource.Factory.setContinueLoadingCheckIntervalBytes]
+     * until the player resumes it, and the merged period resumes only the loader that is furthest behind.
+     * Here that is often the audio loader, blocked on bytes the SABR server holds back while the
+     * playhead is still, so the parked video loader was never woken and playback froze with segments
+     * already queued. The server paces delivery itself, so neither loader parks.
+     */
+    private fun progressiveSource(
+        dataSourceFactory: SabrExoPlayerDataSource.Factory,
+        mediaItem: MediaItem,
+    ): MediaSource =
+        ProgressiveMediaSource
+            .Factory(dataSourceFactory)
+            .setContinueLoadingCheckIntervalBytes(Int.MAX_VALUE)
+            .createMediaSource(mediaItem)
 
     /**
      * Map a YouTube format mimeType (e.g. `audio/webm; codecs="opus"`) to an ExoPlayer
