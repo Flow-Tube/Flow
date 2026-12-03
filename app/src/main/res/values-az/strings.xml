@@ -5491,4 +5491,6 @@
     <string name="quality_stream_online">Onlayn yayımla</string>
     <string name="quality_stream_online_summary">Yükləmə əvəzinə YouTube-dan hər keyfiyyətlə oynadılır</string>
     <string name="player_action_report_ai">Sİ Bildir</string>
+    <string name="player_zoom_original">Orijinal</string>
+    <string name="player_settings_zoom_to_fill">Doldurmaq üçün böyüt</string>
 </resources>
