@@ -1,6 +1,7 @@
 package io.github.aedev.flow.player.preload
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
@@ -373,6 +374,38 @@ class GaplessPreloadControllerTest {
 
             assertThat(harness.controller.preloaded).isNull()
             verify { player.removeMediaItem(1) }
+        }
+
+    @Test
+    fun `clearing turns the player's preload off`() =
+        runTest {
+            val player = playerWith()
+            every { player.preloadConfiguration } returns ExoPlayer.PreloadConfiguration(3_000_000L)
+            val harness = PreloadHarness(backgroundScope, player = player)
+
+            harness.controller.clear()
+
+            verify { player.preloadConfiguration = ExoPlayer.PreloadConfiguration.DEFAULT }
+        }
+
+    @Test
+    fun `an append under repeat one leaves preload off`() =
+        runTest {
+            val player = playerWith()
+            every { player.repeatMode } returns Player.REPEAT_MODE_ONE
+            val harness =
+                PreloadHarness(
+                    backgroundScope,
+                    player = player,
+                    target = PreloadTarget(video("next"), fromQueue = false),
+                    resolve = { resolved("next") },
+                )
+
+            harness.controller.schedule()
+            runCurrent()
+
+            verify { player.preloadConfiguration = ExoPlayer.PreloadConfiguration.DEFAULT }
+            verify(exactly = 0) { player.preloadConfiguration = harness.preloadConfiguration }
         }
 
     @Test

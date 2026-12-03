@@ -76,6 +76,7 @@ import io.github.aedev.flow.player.MusicResumeTracker
 import io.github.aedev.flow.player.MutePausePolicy
 import io.github.aedev.flow.player.PlaybackPriority
 import io.github.aedev.flow.player.PlaylistQueueOrder
+import io.github.aedev.flow.player.analytics.DedupingAnalyticsCollector
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
 import io.github.aedev.flow.player.audio.AudioSessionRegistry
 import io.github.aedev.flow.player.audio.LoudnessGain
@@ -592,6 +593,7 @@ class Media3MusicService : MediaLibraryService() {
                 // CPU sleep, which a service-held lock used to defeat.
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .setLoadControl(loadControl)
+                .setAnalyticsCollector(DedupingAnalyticsCollector.create())
                 .setPriorityTaskManager(PlaybackPriority.tasks)
                 .setSeekBackIncrementMs(5000)
                 .setSeekForwardIncrementMs(5000)

@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.util.EventLogger
 import io.github.aedev.flow.BuildConfig
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.PlaybackPriority
+import io.github.aedev.flow.player.analytics.DedupingAnalyticsCollector
 import io.github.aedev.flow.player.analytics.PlaybackSessionStats
 import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
 import io.github.aedev.flow.player.config.PlayerConfig
@@ -177,11 +178,11 @@ class PlayerFactory {
             .setLoadControl(loadControl)
             .setPriorityTaskManager(PlaybackPriority.tasks)
             .setMediaSourceFactory(DefaultMediaSourceFactory(factory))
+            .setAnalyticsCollector(DedupingAnalyticsCollector.create())
             .build()
             .also {
                 it.setSeekParameters(SeekParameters.CLOSEST_SYNC)
                 it.setWakeMode(C.WAKE_MODE_LOCAL)
-                it.preloadConfiguration = nextVideoPreloadConfiguration(context)
                 // Renderer, decoder, surface and stall events under one tag, so a stall can be
                 // timed from logcat instead of argued about (#1298).
                 if (BuildConfig.DEBUG) {

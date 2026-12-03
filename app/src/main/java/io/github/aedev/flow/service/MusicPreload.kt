@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.aedev.flow.data.local.BufferProfile
+import io.github.aedev.flow.player.preload.PreloadPolicy
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,15 @@ internal class MusicPreload(
                 mediaItem: MediaItem?,
                 reason: Int,
             ) = refresh()
+
+            override fun onRepeatModeChanged(repeatMode: Int) = refresh()
+
+            override fun onTimelineChanged(
+                timeline: Timeline,
+                reason: Int,
+            ) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) refresh()
+            }
         }
 
     fun attach(
@@ -54,7 +65,7 @@ internal class MusicPreload(
             if (savesData) {
                 ExoPlayer.PreloadConfiguration.DEFAULT
             } else {
-                ExoPlayer.PreloadConfiguration(NEXT_SONG_US)
+                PreloadPolicy.configuration(player.repeatMode, player.mediaItemCount, ExoPlayer.PreloadConfiguration(NEXT_SONG_US))
             }
         if (player.preloadConfiguration.targetPreloadDurationUs != wanted.targetPreloadDurationUs) {
             player.preloadConfiguration = wanted

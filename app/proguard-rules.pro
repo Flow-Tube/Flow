@@ -65,3 +65,6 @@
 -dontwarn javax.annotation.**
 -dontwarn org.slf4j.**
 -dontwarn java.beans.**
+
+## DedupingAnalyticsCollector proxies this interface, so it must stay a real interface (#2591)
+-keep interface androidx.media3.exoplayer.analytics.AnalyticsCollector
