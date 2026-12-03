@@ -20,6 +20,7 @@ internal object HeapPressure {
         usedBytes: Long,
         maxBytes: Long,
         gauges: Map<String, Int>,
+        gc: String? = null,
     ): String =
         buildString {
             append("heap ")
@@ -27,9 +28,13 @@ internal object HeapPressure {
                 .append('/')
                 .append(maxBytes / BYTES_PER_MB)
                 .append(" MB")
+            gc?.let { append(", ").append(it) }
             gauges.forEach { (name, value) -> append(", ").append(name).append(' ').append(value) }
         }
 
     /** The holdings alone, for the crash report's memory section. */
-    fun describeHoldings(gauges: Map<String, Int>): String = gauges.entries.joinToString(", ") { (name, value) -> "$name $value" }
+    fun describeHoldings(
+        gauges: Map<String, Int>,
+        gc: String? = null,
+    ): String = (listOfNotNull(gc) + gauges.entries.map { (name, value) -> "$name $value" }).joinToString(", ")
 }

@@ -115,4 +115,17 @@ class ChannelBrowseCacheTest {
         assertThat(maxAge("""{"responseContext":{"maxAgeSeconds":"soon"}}""")).isNull()
         assertThat(maxAge("""[]""")).isNull()
     }
+
+    @Test
+    fun `the kept body text is counted until it is cleared`() =
+        runTest {
+            read(key(), maxAgeSeconds = null)
+            assertThat(cache.heldChars).isEqualTo(0)
+
+            read(key())
+            assertThat(cache.heldChars).isEqualTo("""{"responseContext":{"maxAgeSeconds":300},"request":2}""".length.toLong())
+
+            cache.clear()
+            assertThat(cache.heldChars).isEqualTo(0)
+        }
 }

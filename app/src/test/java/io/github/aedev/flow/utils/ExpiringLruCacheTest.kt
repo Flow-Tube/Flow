@@ -76,4 +76,43 @@ class ExpiringLruCacheTest {
         cache.clear()
         assertThat(cache.size()).isEqualTo(0)
     }
+
+    @Test
+    fun `the held weight follows every put, replacement, eviction, removal and clear`() {
+        val weighed = ExpiringLruCache<String, String>(capacity = 2, weigh = { it.length.toLong() }) { nowMs }
+
+        weighed.put("a", "1234", ttlMs = 60_000L)
+        weighed.put("b", "12", ttlMs = 60_000L)
+        assertThat(weighed.heldWeight()).isEqualTo(6)
+
+        weighed.put("a", "1", ttlMs = 60_000L)
+        assertThat(weighed.heldWeight()).isEqualTo(3)
+
+        weighed.put("c", "123", ttlMs = 60_000L)
+        assertThat(weighed.heldWeight()).isEqualTo(4)
+
+        weighed.remove("a")
+        assertThat(weighed.heldWeight()).isEqualTo(3)
+
+        weighed.clear()
+        assertThat(weighed.heldWeight()).isEqualTo(0)
+    }
+
+    @Test
+    fun `an expired entry keeps its weight until it is dropped`() {
+        val weighed = ExpiringLruCache<String, String>(capacity = 2, weigh = { it.length.toLong() }) { nowMs }
+        weighed.put("a", "1234", ttlMs = 1_000L)
+        nowMs += 2_000L
+
+        assertThat(weighed.heldWeight()).isEqualTo(4)
+        assertThat(weighed.fresh("a")).isNull()
+        assertThat(weighed.heldWeight()).isEqualTo(0)
+    }
+
+    @Test
+    fun `an unweighed cache holds no weight`() {
+        cache.put("a", "1234", ttlMs = 60_000L)
+
+        assertThat(cache.heldWeight()).isEqualTo(0)
+    }
 }
