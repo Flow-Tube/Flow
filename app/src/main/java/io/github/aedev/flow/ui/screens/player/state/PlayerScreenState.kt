@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.player.state
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.*
+import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.CommentSortFilter
 import io.github.aedev.flow.ui.components.shared.CommentThreadState
 import io.github.aedev.flow.ui.components.videoplayer.overlay.ChapterSkipFeedback
@@ -94,6 +95,9 @@ class PlayerScreenState {
     /** False once the fullscreen button has picked Fill or Zoom. */
     val fitChosen: Boolean get() = resizeModeOverride.let { it == null || it == PlayerResizeMode.FIT }
 
+    /** The resize mode the stage last drew with, for the surfaces outside it that switch it. */
+    var resizeModeOnScreen by mutableIntStateOf(PlayerResizeMode.FIT)
+
     // Pinch-to-Zoom State
     var zoomScale by mutableFloatStateOf(1f)
     var zoomOffsetX by mutableFloatStateOf(0f)
@@ -104,6 +108,12 @@ class PlayerScreenState {
 
     /** True while a pinch rests on the exact scale at which the video fills the view. */
     var isZoomAtFill by mutableStateOf(false)
+
+    /** A resize switch the zoom read-out names in place of the scale, until the next pinch moves it. */
+    var zoomIndicatorLabel by mutableStateOf<Int?>(null)
+
+    /** True while the read-out names the fullscreen button's pick; the controls holding that button stay up. */
+    var zoomIndicatorFromButton by mutableStateOf(false)
 
     // How far a swipe up has pulled the more videos row in before it commits to opening.
     var moreVideosDragY by mutableFloatStateOf(0f)
@@ -149,6 +159,8 @@ class PlayerScreenState {
         zoomOffsetY = 0f
         showZoomIndicator = false
         zoomIndicatorSequence = 0
+        zoomIndicatorLabel = null
+        zoomIndicatorFromButton = false
         exitDragOffsetY = 0f
         moreVideosDragY = 0f
     }
@@ -189,7 +201,29 @@ class PlayerScreenState {
     }
 
     fun cycleResizeMode(current: Int) {
-        resizeModeOverride = PlayerResizeMode.next(current)
+        val next = PlayerResizeMode.next(current)
+        resizeModeOverride = next
+        announceZoom(resizeModeLabel(next), fromButton = true)
+    }
+
+    /** A pinch switched the picture to [mode], which draws it unzoomed. */
+    fun pinchToResizeMode(mode: Int) {
+        resizeModeOverride = mode
+        zoomScale = 1f
+        zoomOffsetX = 0f
+        zoomOffsetY = 0f
+        isZoomAtFill = false
+        announceZoom(if (mode == PlayerResizeMode.FIT) R.string.player_zoom_original else R.string.player_zoomed_to_fill)
+    }
+
+    private fun announceZoom(
+        label: Int,
+        fromButton: Boolean = false,
+    ) {
+        zoomIndicatorLabel = label
+        zoomIndicatorFromButton = fromButton
+        showZoomIndicator = true
+        zoomIndicatorSequence += 1
     }
 
     fun toggleFullscreen() {

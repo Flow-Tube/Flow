@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +64,8 @@ internal fun PlayerSettingsMainPage(
     onStableVolumeToggle: (Boolean) -> Unit = {},
     ambientGlowEnabled: Boolean? = null,
     onAmbientGlowToggle: (Boolean) -> Unit = {},
+    zoomToFillEnabled: Boolean? = null,
+    onZoomToFillToggle: (Boolean) -> Unit = {},
     sponsorBlockSegmentCount: Int = 0,
     sponsorBlockOffForVideo: Boolean = false,
     onSponsorBlockToggle: (off: Boolean) -> Unit = {},
@@ -240,7 +243,8 @@ internal fun PlayerSettingsMainPage(
 
     val glowRows = if (ambientGlowEnabled != null) 1 else 0
     val sphericalRows = listOfNotNull(sphericalViewEnabled, sphericalMotionEnabled, sphericalDragSpeed).size
-    val displayRows = DISPLAY_ROWS + glowRows + sphericalRows
+    val zoomRows = if (zoomToFillEnabled != null) 1 else 0
+    val displayRows = DISPLAY_ROWS + glowRows + sphericalRows + zoomRows
     FlowSectionHeader(stringResource(R.string.player_settings_display))
     FlowRowGroup {
         FlowSwitchRow(
@@ -288,6 +292,16 @@ internal fun PlayerSettingsMainPage(
                 trailingText = playbackSpeedLabel(sphericalDragSpeed),
                 shape = flowRowGroupShape(glowRows + sphericalRows, displayRows),
                 onClick = { onNavigateToPage(PlayerSettingsPage.SphericalDragSpeed) },
+            )
+        }
+        if (zoomToFillEnabled != null) {
+            FlowSwitchRow(
+                leadingIcon = Icons.Rounded.ZoomIn,
+                title = stringResource(R.string.player_settings_zoom_to_fill),
+                supportingText = stringResource(R.string.player_fullscreen_zoom_to_fill_subtitle),
+                checked = zoomToFillEnabled,
+                shape = flowRowGroupShape(displayRows - 2, displayRows),
+                onCheckedChange = onZoomToFillToggle,
             )
         }
         FlowNavRow(

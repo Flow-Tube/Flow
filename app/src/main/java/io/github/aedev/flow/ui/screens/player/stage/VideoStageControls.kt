@@ -141,7 +141,9 @@ internal fun VideoStageControls(
             lockModeEnabled = prefs.lockModeEnabled,
             lockOverlayRevealSignal = screenState.lockOverlayRevealSignal,
             isGestureReadoutActive =
-                screenState.isSpeedBoostActive || screenState.showZoomIndicator || screenState.isSeekDragging,
+                screenState.isSpeedBoostActive ||
+                    (screenState.showZoomIndicator && !screenState.zoomIndicatorFromButton) ||
+                    screenState.isSeekDragging,
             yieldsTapsToPlayer =
                 screenState.isTapWindowOpen || screenState.showSeekBackAnimation || screenState.showSeekForwardAnimation,
         )

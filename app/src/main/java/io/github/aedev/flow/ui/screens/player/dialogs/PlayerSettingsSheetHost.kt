@@ -27,6 +27,7 @@ import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.ui.components.videoplayer.settings.SettingsMenuDialog
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.saveChosenPlaybackSpeed
+import io.github.aedev.flow.ui.screens.player.state.PlayerResizeMode
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.SubtitleSelection
@@ -146,6 +147,9 @@ internal fun PlayerSettingsSheetHost(
         onAmbientModeToggle = { scope.launch { playerPreferences.setVideoAmbientModeEnabled(it) } },
         ambientGlowEnabled = ambientGlowEnabled,
         onAmbientGlowToggle = { scope.launch { playerPreferences.setVideoAmbientGlowEnabled(it) } },
+        zoomToFillEnabled =
+            (screenState.resizeModeOnScreen == PlayerResizeMode.ZOOM).takeIf { screenState.isFullscreen && !playerState.showsSpherical },
+        onZoomToFillToggle = { zoom -> screenState.resizeModeOverride = if (zoom) PlayerResizeMode.ZOOM else PlayerResizeMode.FIT },
         sphericalViewEnabled = playerState.showsSpherical,
         onSphericalViewToggle = playerManager::setSphericalView,
         sphericalMotionEnabled = sphericalMotion.takeIf { playerState.showsSpherical },
