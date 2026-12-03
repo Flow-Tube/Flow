@@ -29,7 +29,10 @@ internal class ChannelBrowseCache(
         val visitorData: String?,
     )
 
-    private val responses = ExpiringLruCache<Key, String>(capacity, now)
+    private val responses = ExpiringLruCache<Key, String>(capacity, weigh = { it.length.toLong() }, now = now)
+
+    /** Characters of body text kept, expired bodies included until they are dropped. */
+    val heldChars: Long get() = responses.heldWeight()
 
     /** The tree for [key], from a fresh kept body or else from [request]; [text] reads its body under a [gate] permit. */
     suspend fun <R> read(

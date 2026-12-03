@@ -1,28 +1,46 @@
 package io.github.aedev.flow.utils
 
 import androidx.collection.LruCache
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * An LRU whose entries each carry their own lifetime. [fresh] answers only while an entry is in date and
  * drops it once it is not, so a caller deciding whether to fetch again sees the same lifetime the data has.
+ * [heldWeight] sums [weigh] over every entry still held, kept as a running total so reading it costs nothing.
  */
 class ExpiringLruCache<K : Any, V : Any>(
     capacity: Int,
+    private val weigh: (V) -> Long = { 0L },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private class Entry<V>(
         val value: V,
         val expiresAtMs: Long,
+        val weight: Long,
     )
 
-    private val entries = LruCache<K, Entry<V>>(capacity)
+    private val held = AtomicLong()
+
+    private val entries =
+        object : LruCache<K, Entry<V>>(capacity) {
+            override fun entryRemoved(
+                evicted: Boolean,
+                key: K,
+                oldValue: Entry<V>,
+                newValue: Entry<V>?,
+            ) {
+                held.addAndGet(-oldValue.weight)
+            }
+        }
 
     fun put(
         key: K,
         value: V,
         ttlMs: Long,
     ) {
-        entries.put(key, Entry(value, now() + ttlMs))
+        val entry = Entry(value, now() + ttlMs, weigh(value))
+        held.addAndGet(entry.weight)
+        entries.put(key, entry)
     }
 
     /** [key]'s value while it is in date. */
@@ -43,4 +61,6 @@ class ExpiringLruCache<K : Any, V : Any>(
     fun clear() = entries.evictAll()
 
     fun size(): Int = entries.size()
+
+    fun heldWeight(): Long = held.get()
 }

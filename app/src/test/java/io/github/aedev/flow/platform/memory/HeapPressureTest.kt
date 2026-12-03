@@ -30,12 +30,33 @@ class HeapPressureTest {
     }
 
     @Test
-    fun `every holding fits in one breadcrumb`() {
-        val holdings = sortedMapOf("home" to 1_250, "watch" to 3, "bufferMb" to 128, "musicLists" to 1_999, "innertube" to 4)
+    fun `the collector's window follows the heap, before the holdings`() {
+        val text = HeapPressure.describe(225 * mb, 256 * mb, sortedMapOf("coilMb" to 25), gc = "gc 3 (blocking 1) in 5 s")
 
-        val text = HeapPressure.describe(125 * mb, 128 * mb, holdings)
+        assertThat(text).isEqualTo("heap 225/256 MB, gc 3 (blocking 1) in 5 s, coilMb 25")
+    }
 
-        assertThat(text).endsWith("innertube 4, musicLists 1999, watch 3")
+    @Test
+    fun `every holding and the collector's window fit in one breadcrumb`() {
+        val holdings =
+            sortedMapOf(
+                "home" to 1_250,
+                "watch" to 3,
+                "bufferMb" to 128,
+                "sabrKb" to 16_384,
+                "progressRows" to 145_340,
+                "musicLists" to 1_999,
+                "innertube" to 4,
+                "channelKb" to 12_345,
+                "coilMb" to 102,
+                "bufferTargetMb" to 128,
+            )
+        val gc = "gc 1234 (blocking 123), alloc 12345 MB, freed 12345 MB in 30 s"
+
+        val text = HeapPressure.describe(1_023 * mb, 1_024 * mb, holdings, gc)
+
+        assertThat(text).contains(gc)
+        assertThat(text).endsWith("progressRows 145340, sabrKb 16384, watch 3")
         assertThat(text.length).isAtMost(BREADCRUMB_DETAIL_LIMIT)
     }
 
@@ -53,5 +74,12 @@ class HeapPressureTest {
     @Test
     fun `the crash report's holdings list every gauge`() {
         assertThat(HeapPressure.describeHoldings(sortedMapOf("sabrKb" to 512, "watch" to 1))).isEqualTo("sabrKb 512, watch 1")
+    }
+
+    @Test
+    fun `the crash report's holdings lead with the collector's window`() {
+        val text = HeapPressure.describeHoldings(sortedMapOf("channelKb" to 96, "coilMb" to 25), gc = "gc 2 (blocking 2) in 1 s")
+
+        assertThat(text).isEqualTo("gc 2 (blocking 2) in 1 s, channelKb 96, coilMb 25")
     }
 }
