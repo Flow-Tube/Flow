@@ -249,7 +249,7 @@ internal class GaplessPreloadController(
                     log("schedulePreloadNext mediaSource failed next=${nextVideo.id}")
                     return
                 }
-            pl.preloadConfiguration = nextVideoPreload(ctx)
+            pl.preloadConfiguration = PreloadPolicy.configuration(pl.repeatMode, pl.mediaItemCount + 1, nextVideoPreload(ctx))
             pl.addMediaSource(source)
             preloaded = PreloadedNext(resolved, target.fromQueue)
             retryCount = 0
@@ -324,15 +324,18 @@ internal class GaplessPreloadController(
         attemptVideoId = null
         attemptNextVideoId = null
         retryCount = 0
+        val p = player()
         if (preloaded != null) {
             preloaded = null
-            val p = player()
             if (p != null && p.mediaItemCount > 1) {
                 val current = p.currentMediaItemIndex
                 for (i in p.mediaItemCount - 1 downTo current + 1) {
                     runCatching { p.removeMediaItem(i) }
                 }
             }
+        }
+        if (p != null && p.preloadConfiguration.targetPreloadDurationUs != ExoPlayer.PreloadConfiguration.DEFAULT.targetPreloadDurationUs) {
+            p.preloadConfiguration = ExoPlayer.PreloadConfiguration.DEFAULT
         }
     }
 
