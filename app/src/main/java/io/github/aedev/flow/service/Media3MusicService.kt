@@ -79,6 +79,7 @@ import io.github.aedev.flow.player.PlaylistQueueOrder
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
 import io.github.aedev.flow.player.audio.AudioSessionRegistry
 import io.github.aedev.flow.player.audio.LoudnessGain
+import io.github.aedev.flow.player.audio.MusicAudioProcessorChain
 import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
@@ -561,7 +562,7 @@ class Media3MusicService : MediaLibraryService() {
             ): androidx.media3.exoplayer.audio.AudioSink? =
                 androidx.media3.exoplayer.audio.DefaultAudioSink
                     .Builder(context)
-                    .setAudioProcessors(arrayOf(processor))
+                    .setAudioProcessorChain(MusicAudioProcessorChain(processor))
                     .build()
         }.setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
