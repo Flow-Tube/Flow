@@ -4154,7 +4154,7 @@
         <item quantity="other">%d 個 YouTube Music 播放清單</item>
     </plurals>
     <string name="playlist_unavailable_hidden">已隱藏無法播放的影片</string>
-    <string name="error_bot_wall_network_hint">請改用行動數據，或稍後再試。這種情況通常會自行排除。</string>
+    <string name="error_bot_wall_network_hint">請改用行動數據或 VPN，或稍後再試。這種情況通常會自行排除。</string>
     <string name="error_bot_wall_session">平台要求確認你不是機器人</string>
     <string name="error_bot_wall_session_hint">請重設平台工作階段後再試一次。</string>
     <string name="playlist_move_to_music">移到音樂</string>
@@ -5176,7 +5176,7 @@
     <string name="error_policy_removed_hint">這部影片違反平台規範，因此已遭移除。</string>
     <string name="error_recording_unavailable">無法觀看錄影內容</string>
     <string name="error_recording_unavailable_hint">這場直播結束後，平台上沒有留下錄影內容。</string>
-    <string name="error_bot_wall_mobile_data_hint">請改用 Wi-Fi，或稍後再試。這種情況通常會自行排除。</string>
+    <string name="error_bot_wall_mobile_data_hint">請改用 Wi-Fi 或 VPN，或稍後再試。這種情況通常會自行排除。</string>
     <string name="mini_player_action_open">開啟播放器</string>
     <string name="mini_player_action_larger">放大</string>
     <string name="mini_player_action_smaller">縮小</string>
@@ -5406,4 +5406,36 @@
     <string name="update_page_on_launch_summary">有新版本時</string>
     <string name="quality_stream_online">線上串流</string>
     <string name="quality_stream_online_summary">改從平台播放，而非已下載的檔案，並提供所有畫質</string>
+    <string name="settings_pause_fade_title">暫停和繼續播放時淡入淡出</string>
+    <string name="settings_pause_fade_summary">暫停時淡出，繼續播放時淡入</string>
+    <string name="settings_pause_fade_duration_title">暫停時的淡入淡出長度</string>
+    <string name="settings_keywords_pause_fade">淡入淡出、暫停、繼續播放、播放、平順、音量</string>
+    <string name="settings_quality_metered_wifi">計量付費 Wi-Fi 比照行動數據畫質</string>
+    <string name="settings_quality_metered_wifi_summary">行動熱點，以及在 Android 中標示為計量付費的網路</string>
+    <string name="settings_keywords_stream_client">串流用戶端、播放器用戶端、visionos、網頁、電視、android vr、緩衝、播放</string>
+    <string name="settings_section_stream_client">影片串流</string>
+    <string name="settings_stream_client">串流用戶端</string>
+    <string name="settings_stream_client_footer">如果這個用戶端失敗，Flow 會依原本的順序嘗試其他用戶端</string>
+    <string name="settings_stream_client_dialog_body">Flow 會優先向這個用戶端要求影片。Shorts、音樂和下載無法使用網頁類用戶端，因此仍依內建順序處理。</string>
+    <string name="stream_client_automatic">自動</string>
+    <string name="stream_client_automatic_desc">依 Flow 內建順序，適合大多數人</string>
+    <string name="stream_client_visionos">visionOS</string>
+    <string name="stream_client_visionos_desc">Flow 預設最先使用的用戶端</string>
+    <string name="stream_client_visionos_experimental">visionOS 實驗版</string>
+    <string name="stream_client_visionos_experimental_desc">較新的 visionOS 版本</string>
+    <string name="stream_client_mobile_web">行動版網頁</string>
+    <string name="stream_client_mobile_web_desc">包含所有音軌，開始播放較慢</string>
+    <string name="stream_client_web">網頁版</string>
+    <string name="stream_client_web_desc">電腦版網頁，開始播放較慢</string>
+    <string name="stream_client_tv">電視版</string>
+    <string name="stream_client_tv_desc">也能播放唱片公司影片和兒童影片</string>
+    <string name="stream_client_tv_simply">TV Simply</string>
+    <string name="stream_client_tv_simply_desc">遊戲主機使用的電視版用戶端</string>
+    <string name="stream_client_android_vr">Android VR</string>
+    <string name="stream_client_android_vr_desc">常在播放約一分鐘時中斷，之後 Flow 會切換用戶端</string>
+    <string name="settings_track_gap_title">歌曲間的停頓</string>
+    <string name="settings_track_gap_crossfade_on">淡入淡出開啟時停用</string>
+    <string name="settings_track_gap_albums_title">同一專輯內不停頓</string>
+    <string name="settings_track_gap_albums_summary">同一張專輯的歌曲會直接接著播放</string>
+    <string name="settings_keywords_track_gap">間隔、停頓、無聲、歌曲之間、延遲、空檔</string>
 </resources>
