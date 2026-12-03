@@ -2,6 +2,9 @@ package io.github.aedev.flow.utils.cipher
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class PipePipeNsigDecoderTest {
     private val streamUrl =
@@ -63,5 +66,45 @@ class PipePipeNsigDecoderTest {
         val replaced = PipePipeNsigDecoder.replaceNParam(streamUrl, "NEWVALUE")
 
         assertThat(PipePipeNsigDecoder.rawN(replaced)).isEqualTo("NEWVALUE")
+    }
+
+    @Test
+    fun `latest-player failures are named by status, timeout or exception`() {
+        assertThat(PipePipeNsigDecoder.describeFailure(PipePipeNsigDecoder.HttpStatusException(503))).isEqualTo("HTTP 503")
+        assertThat(PipePipeNsigDecoder.describeFailure(SocketTimeoutException("read timed out"))).isEqualTo("timeout")
+        assertThat(PipePipeNsigDecoder.describeFailure(UnknownHostException("api.pipepipe.dev"))).isEqualTo("UnknownHostException")
+        assertThat(PipePipeNsigDecoder.describeFailure(IOException("reset"))).isEqualTo("IOException")
+    }
+
+    @Test
+    fun `a fresh cached player is reused`() {
+        assertThat(usable(sts = 20787, requireTimestamp = true)).isTrue()
+    }
+
+    @Test
+    fun `a cached player without a timestamp is refetched for a caller that needs one`() {
+        assertThat(usable(sts = null, requireTimestamp = true)).isFalse()
+    }
+
+    @Test
+    fun `a cached player without a timestamp still serves n and signature decoding`() {
+        assertThat(usable(sts = null, requireTimestamp = false)).isTrue()
+    }
+
+    @Test
+    fun `an expired or missing player is refetched`() {
+        assertThat(usable(sts = 20787, requireTimestamp = false, expiryMs = NOW_MS)).isFalse()
+        assertThat(usable(sts = 20787, requireTimestamp = false, id = null)).isFalse()
+    }
+
+    private fun usable(
+        sts: Int?,
+        requireTimestamp: Boolean,
+        id: String? = "21c1f4b5",
+        expiryMs: Long = NOW_MS + 1,
+    ) = PipePipeNsigDecoder.cachedPlayerUsable(id, expiryMs, sts, NOW_MS, requireTimestamp)
+
+    private companion object {
+        const val NOW_MS = 1_800_000_000_000L
     }
 }

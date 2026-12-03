@@ -15,6 +15,7 @@ import okhttp3.Request
 import okhttp3.Response
 import org.json.JSONObject
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Collections
@@ -84,6 +85,11 @@ object PipePipeNsigDecoder {
 
     @Volatile private var restoredFromDisk = false
 
+    /** Why the last latest-player fetch failed, or null once one has succeeded. */
+    @Volatile
+    var playerFetchFailure: String? = null
+        private set
+
     private val http = ProxyAwareClient { connectTimeout(8, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS) }
 
     /** Stores the application context used to persist the player id. Does no I/O. */
@@ -123,7 +129,11 @@ object PipePipeNsigDecoder {
             )
         }
 
-    private suspend fun get(url: String): String? {
+    internal class HttpStatusException(
+        val code: Int,
+    ) : IOException("HTTP $code")
+
+    private suspend fun get(url: String): String {
         val request =
             Request
                 .Builder()
@@ -131,14 +141,29 @@ object PipePipeNsigDecoder {
                 .header("User-Agent", USER_AGENT)
                 .build()
         return http.get().newCall(request).await().use { response ->
-            if (!response.isSuccessful) {
-                Log.w(TAG, "HTTP ${response.code} for ${url.substringBefore('?')}")
-                null
-            } else {
-                response.body.string()
-            }
+            if (!response.isSuccessful) throw HttpStatusException(response.code)
+            response.body.string()
         }
     }
+
+    internal fun describeFailure(e: Throwable): String =
+        when (e) {
+            is HttpStatusException -> "HTTP ${e.code}"
+            is InterruptedIOException -> "timeout"
+            else -> e.javaClass.simpleName
+        }
+
+    /**
+     * A cached player is only reused by a caller that needs its timestamp when it has one: an
+     * answer without it would otherwise refuse the signed clients until the id expires.
+     */
+    internal fun cachedPlayerUsable(
+        id: String?,
+        expiryMs: Long,
+        signatureTimestamp: Int?,
+        nowMs: Long,
+        requireTimestamp: Boolean,
+    ): Boolean = id != null && nowMs < expiryMs && (!requireTimestamp || signatureTimestamp != null)
 
     private fun restorePersistedPlayerId() {
         if (restoredFromDisk) return
@@ -167,26 +192,38 @@ object PipePipeNsigDecoder {
             .apply()
     }
 
-    private suspend fun ensurePlayerId(): String? =
+    private fun cachedPlayerId(requireTimestamp: Boolean): String? =
+        playerId?.takeIf {
+            cachedPlayerUsable(it, playerIdExpiryMs, cachedSignatureTimestamp, System.currentTimeMillis(), requireTimestamp)
+        }
+
+    private suspend fun ensurePlayerId(requireTimestamp: Boolean = false): String? =
         withContext(Dispatchers.IO) {
             restorePersistedPlayerId()
-            playerId?.let { if (System.currentTimeMillis() < playerIdExpiryMs) return@withContext it }
+            cachedPlayerId(requireTimestamp)?.let { return@withContext it }
             playerIdMutex.withLock {
                 // A concurrent caller may have refreshed it while this one waited for the lock.
-                playerId?.let { if (System.currentTimeMillis() < playerIdExpiryMs) return@withLock it }
+                cachedPlayerId(requireTimestamp)?.let { return@withLock it }
                 try {
-                    val body = get(LATEST_PLAYER_URL) ?: return@withLock null
-                    val json = JSONObject(body)
-                    val id = json.optString("player").takeIf { it.isNotEmpty() } ?: return@withLock null
+                    val json = JSONObject(get(LATEST_PLAYER_URL))
+                    val id =
+                        json.optString("player").takeIf { it.isNotEmpty() } ?: run {
+                            playerFetchFailure = "no player id"
+                            return@withLock null
+                        }
                     val sts = json.optInt("signatureTimestamp").takeIf { it != 0 }
                     val expiry = System.currentTimeMillis() + PLAYER_TTL_MS
                     cachedSignatureTimestamp = sts
                     playerId = id
                     playerIdExpiryMs = expiry
+                    playerFetchFailure = if (sts == null) "no signature timestamp" else null
                     persistPlayerId(id, expiry, sts)
                     Log.w(TAG, "latest-player ok: id=$id sts=$sts")
                     id
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
+                    playerFetchFailure = describeFailure(e)
                     Log.w(TAG, "latest-player fetch failed: ${e.javaClass.simpleName}: ${e.message}")
                     null
                 }
@@ -215,26 +252,44 @@ object PipePipeNsigDecoder {
      * priming unconditionally puts a third-party round trip in front of every extraction.
      */
     suspend fun prefetch(urls: List<String>) {
-        val pid = ensurePlayerId() ?: return
-        val ns = urls.mapNotNull { rawN(it) }.distinct().filter { nCache["$pid:$it"] == null }
-        if (ns.isEmpty()) return
-        withContext(Dispatchers.IO) {
-            try {
-                val joined = ns.joinToString(",") { URLEncoder.encode(it, "UTF-8") }
-                val data = parseData(get("$DECODE_URL?player=$pid&n=$joined")) ?: return@withContext
-                var ok = 0
-                for (n in ns) {
-                    val decoded = data.optString(n)
-                    if (decoded.isNotEmpty()) {
-                        nCache["$pid:$n"] = decoded
-                        ok++
+        decodeNParams(urls.mapNotNull { rawN(it) })
+    }
+
+    /**
+     * Solves every distinct `n` in [ns] in one request; unsolved and unchanged ones are absent.
+     *
+     * @param playerId the player to solve against, as for [decodeSignatures].
+     */
+    suspend fun decodeNParams(
+        ns: Collection<String>,
+        playerId: String? = null,
+    ): Map<String, String> {
+        if (ns.isEmpty()) return emptyMap()
+        val pid = playerId ?: ensurePlayerId() ?: return emptyMap()
+        val wanted = ns.distinct()
+        val missing = wanted.filter { nCache["$pid:$it"] == null }
+        if (missing.isNotEmpty()) {
+            withContext(Dispatchers.IO) {
+                try {
+                    val joined = missing.joinToString(",") { URLEncoder.encode(it, "UTF-8") }
+                    val data = parseData(get("$DECODE_URL?player=$pid&n=$joined")) ?: return@withContext
+                    var ok = 0
+                    for (n in missing) {
+                        val decoded = data.optString(n)
+                        if (decoded.isNotEmpty()) {
+                            nCache["$pid:$n"] = decoded
+                            ok++
+                        }
                     }
+                    Log.w(TAG, "batch decoded $ok/${missing.size} n params")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "batch decode failed: ${e.javaClass.simpleName}: ${e.message}")
                 }
-                Log.w(TAG, "batch decoded $ok/${ns.size} n params")
-            } catch (e: Exception) {
-                Log.w(TAG, "batch decode failed: ${e.javaClass.simpleName}: ${e.message}")
             }
         }
+        return wanted.mapNotNull { n -> nCache["$pid:$n"]?.takeIf { it != n }?.let { n to it } }.toMap()
     }
 
     private suspend fun decodeN(n: String): String? {
@@ -254,8 +309,8 @@ object PipePipeNsigDecoder {
         }
     }
 
-    private fun parseData(body: String?): JSONObject? {
-        if (body.isNullOrEmpty()) return null
+    private fun parseData(body: String): JSONObject? {
+        if (body.isEmpty()) return null
         return try {
             JSONObject(body).getJSONArray("responses").getJSONObject(0).getJSONObject("data")
         } catch (e: Exception) {
@@ -269,9 +324,12 @@ object PipePipeNsigDecoder {
      * are signed must request /player with this one, or its signatures will not match.
      */
     suspend fun signatureTimestamp(): Int? {
-        ensurePlayerId() ?: return null
+        ensurePlayerId(requireTimestamp = true) ?: return null
         return cachedSignatureTimestamp
     }
+
+    /** The player [signatureTimestamp] belongs to, once it has been resolved. */
+    fun currentPlayerId(): String? = cachedPlayerId(requireTimestamp = false)
 
     /**
      * Solves every distinct signature in [signatures] in one request; unsolved ones are absent.
