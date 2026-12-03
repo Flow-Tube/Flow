@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.player.state
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.CommentSortFilter
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsPage
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
@@ -41,11 +42,14 @@ class PlayerScreenStateTest {
             "showSeekBackAnimation" to false,
             "subtitleStyle" to SubtitleStyle(),
             "resizeModeOverride" to null,
+            "resizeModeOnScreen" to PlayerResizeMode.FIT,
             "zoomScale" to 1f,
             "zoomOffsetX" to 0f,
             "zoomOffsetY" to 0f,
             "showZoomIndicator" to false,
             "zoomIndicatorSequence" to 0,
+            "zoomIndicatorLabel" to null,
+            "zoomIndicatorFromButton" to false,
             "exitDragOffsetY" to 0f,
             "isSpeedBoostActive" to false,
             "normalSpeed" to 1.0f,
@@ -80,6 +84,8 @@ class PlayerScreenStateTest {
             "zoomOffsetY",
             "showZoomIndicator",
             "zoomIndicatorSequence",
+            "zoomIndicatorLabel",
+            "zoomIndicatorFromButton",
             "exitDragOffsetY",
         )
 
@@ -95,6 +101,7 @@ class PlayerScreenStateTest {
             "seekAccumulation",
             "subtitleStyle",
             "resizeModeOverride",
+            "resizeModeOnScreen",
             "isSpeedBoostActive",
             "normalSpeed",
         )
@@ -142,11 +149,14 @@ class PlayerScreenStateTest {
             "showSeekBackAnimation" to showSeekBackAnimation,
             "subtitleStyle" to subtitleStyle,
             "resizeModeOverride" to resizeModeOverride,
+            "resizeModeOnScreen" to resizeModeOnScreen,
             "zoomScale" to zoomScale,
             "zoomOffsetX" to zoomOffsetX,
             "zoomOffsetY" to zoomOffsetY,
             "showZoomIndicator" to showZoomIndicator,
             "zoomIndicatorSequence" to zoomIndicatorSequence,
+            "zoomIndicatorLabel" to zoomIndicatorLabel,
+            "zoomIndicatorFromButton" to zoomIndicatorFromButton,
             "exitDragOffsetY" to exitDragOffsetY,
             "isSpeedBoostActive" to isSpeedBoostActive,
             "normalSpeed" to normalSpeed,
@@ -183,11 +193,14 @@ class PlayerScreenStateTest {
         showSeekBackAnimation = true
         subtitleStyle = SubtitleStyle(fontSize = 22f)
         resizeModeOverride = 2
+        resizeModeOnScreen = 2
         zoomScale = 2.5f
         zoomOffsetX = 40f
         zoomOffsetY = -40f
         showZoomIndicator = true
         zoomIndicatorSequence = 4
+        zoomIndicatorLabel = R.string.resize_zoom
+        zoomIndicatorFromButton = true
         exitDragOffsetY = 300f
         isSpeedBoostActive = true
         normalSpeed = 1.5f
@@ -345,6 +358,45 @@ class PlayerScreenStateTest {
         }
 
         assertThat(seen).containsExactly(1, 2, 0).inOrder()
+    }
+
+    @Test
+    fun `cycleResizeMode names the new mode in the zoom read-out and leaves the zoom alone`() {
+        val state = PlayerScreenState().apply { zoomScale = 2f }
+
+        state.cycleResizeMode(PlayerResizeMode.FIT)
+
+        assertThat(state.zoomIndicatorLabel).isEqualTo(R.string.resize_fill)
+        assertThat(state.showZoomIndicator).isTrue()
+        assertThat(state.zoomIndicatorFromButton).isTrue()
+        assertThat(state.zoomIndicatorSequence).isEqualTo(1)
+        assertThat(state.zoomScale).isEqualTo(2f)
+    }
+
+    @Test
+    fun `a pinch switch picks the mode, unzooms and names it`() {
+        val state =
+            PlayerScreenState().apply {
+                zoomScale = 1.3f
+                zoomOffsetX = 12f
+                zoomOffsetY = -4f
+                isZoomAtFill = true
+            }
+
+        state.pinchToResizeMode(PlayerResizeMode.ZOOM)
+
+        assertThat(state.resizeModeOverride).isEqualTo(PlayerResizeMode.ZOOM)
+        assertThat(listOf(state.zoomScale, state.zoomOffsetX, state.zoomOffsetY)).containsExactly(1f, 0f, 0f).inOrder()
+        assertThat(state.isZoomAtFill).isFalse()
+        assertThat(state.zoomIndicatorLabel).isEqualTo(R.string.player_zoomed_to_fill)
+        assertThat(state.showZoomIndicator).isTrue()
+        assertThat(state.zoomIndicatorFromButton).isFalse()
+
+        state.pinchToResizeMode(PlayerResizeMode.FIT)
+
+        assertThat(state.resizeModeOverride).isEqualTo(PlayerResizeMode.FIT)
+        assertThat(state.zoomIndicatorLabel).isEqualTo(R.string.player_zoom_original)
+        assertThat(state.zoomIndicatorSequence).isEqualTo(2)
     }
 
     @Test

@@ -34,7 +34,7 @@ internal fun PlayerZoomEffects(
         snapshotFlow { screenState.zoomIndicatorSequence }
             .collectLatest {
                 if (!screenState.showZoomIndicator) return@collectLatest
-                delay(if (screenState.zoomScale > 1.02f) 900 else 600)
+                delay(if (screenState.zoomScale > 1.02f || screenState.zoomIndicatorLabel != null) 900 else 600)
                 screenState.showZoomIndicator = false
             }
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +39,6 @@ import io.github.aedev.flow.ui.components.videoplayer.VideoPlayerSurface
 import io.github.aedev.flow.ui.components.videoplayer.fadedOutByCollapse
 import io.github.aedev.flow.ui.components.videoplayer.gesture.chapterSkipTarget
 import io.github.aedev.flow.ui.components.videoplayer.gesture.videoPlayerControls
-import io.github.aedev.flow.ui.components.videoplayer.gesture.videoPlayerZoom
 import io.github.aedev.flow.ui.components.videoplayer.motion.rememberPlayerGestureThresholds
 import io.github.aedev.flow.ui.components.videoplayer.overlay.ChapterSkipFeedback
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.Media3SubtitleOverlay
@@ -104,6 +104,13 @@ internal fun VideoStage(
                 ),
             croppedByPanel = croppedByPanel && !localIsInPipMode,
         )
+    SideEffect { screenState.resizeModeOnScreen = resizeMode }
+    // Only a fitted picture has bars to fill; a zoomed or stretched one already fills the box.
+    val fillAspectRatio by rememberUpdatedState(
+        if (spherical || !(screenState.isFullscreen || isLandscapeWindow) || resizeMode != PlayerResizeMode.FIT) 0f else videoAspectRatio,
+    )
+    // The page player has no resize mode of its own to switch, so its pinch only ever zooms.
+    val pinchResizes by rememberUpdatedState(session.isFullscreenShown && !spherical)
     val gesturesActive = !isMinimized && !localIsInPipMode && !screenState.isTouchLocked
     val haptics = LocalHapticFeedback.current
     val chapters = playerUiState.chapters
@@ -229,36 +236,15 @@ internal fun VideoStage(
                     onTapWindowChange = { screenState.isTapWindowOpen = it },
                     // A drag on a 360 video looks around instead.
                     dragGesturesEnabled = !spherical,
-                ).videoPlayerZoom(
+                ).videoStageZoom(
                     scope = scope,
-                    scale = { screenState.zoomScale },
-                    offsetX = { screenState.zoomOffsetX },
-                    offsetY = { screenState.zoomOffsetY },
-                    // A 360 video is moved by looking around, so a pinch only zooms it.
-                    panEnabled = !spherical,
-                    // Only a fitted picture has bars to fill; a zoomed or stretched one already fills the box.
-                    videoAspectRatio = {
-                        if (spherical || !(screenState.isFullscreen || isLandscapeWindow) ||
-                            resizeMode != PlayerResizeMode.FIT
-                        ) {
-                            0f
-                        } else {
-                            videoAspectRatio
-                        }
-                    },
-                    onFillDetent = { atFill ->
-                        screenState.isZoomAtFill = atFill
-                        if (atFill) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    },
+                    screenState = screenState,
+                    haptics = haptics,
+                    spherical = spherical,
+                    fillAspectRatio = { fillAspectRatio },
+                    pinchResizes = { pinchResizes },
                     onTwoFingerDoubleTap = if (canSkipChapters) { forward -> skipChapter(forward) } else null,
                     twoFingerSpeed = twoFingerSpeed.takeIf { prefs.twoFingerSpeedSwipe && session.isFullscreenShown && !spherical },
-                    onTransform = { newScale, newOffsetX, newOffsetY ->
-                        screenState.zoomScale = newScale
-                        screenState.zoomOffsetX = newOffsetX
-                        screenState.zoomOffsetY = newOffsetY
-                        screenState.showZoomIndicator = true
-                        screenState.zoomIndicatorSequence += 1
-                    },
                 ).graphicsLayer {
                     if (session.isFullscreenShown) translationY = screenState.exitDragOffsetY
                     scaleX = 1f - exitGive.value

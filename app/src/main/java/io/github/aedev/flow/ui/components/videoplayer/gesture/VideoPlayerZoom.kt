@@ -74,6 +74,11 @@ internal fun snapToFill(
  * video fills the view ([videoAspectRatio] against the view's own shape) it locks onto that scale,
  * and [onFillDetent] reports entering and leaving the lock; a release inside it lands exactly there.
  *
+ * [onPinchResize] can take a pinch over as a switch of resize mode: it hears the scale the pinch
+ * started at and its span against the starting one as the fingers move, and once more as they lift
+ * with whether the lift was inside the fill detent. Returning true means the caller has redrawn the
+ * picture itself, so the pinch stops transforming and nothing settles.
+ *
  * With [twoFingerSpeed] set, two fingers moving up or down together at 1x drive that speed swipe
  * instead, for the whole gesture, and the transform is left alone; see [isTwoFingerSpeedSwipe].
  *
@@ -90,6 +95,7 @@ fun Modifier.videoPlayerZoom(
     panEnabled: Boolean = true,
     videoAspectRatio: () -> Float = { 0f },
     onFillDetent: (atFill: Boolean) -> Unit = {},
+    onPinchResize: (startScale: Float, spanRatio: Float, releasedAtFill: Boolean) -> Boolean = { _, _, _ -> false },
     onTwoFingerDoubleTap: ((forward: Boolean) -> Unit)? = null,
     twoFingerSpeed: SpeedSwipeDrag? = null,
     onTransform: (scale: Float, offsetX: Float, offsetY: Float) -> Unit,
@@ -127,8 +133,10 @@ fun Modifier.videoPlayerZoom(
             var previousCentroid = startCentroid
             // Tracked unresisted so that pushing past a bound and easing off retraces the same path.
             var rawScale = scale()
+            val startScale = rawScale
             var transforming = false
             var speedSwipe = false
+            var resized = false
             var liftedAtMs = firstDown.uptimeMillis
             val fill = fillScaleFor(size.width, size.height, videoAspectRatio())
             var atFill = fill != null && scale() == fill
@@ -147,6 +155,7 @@ fun Modifier.videoPlayerZoom(
                 }
                 p1.consume()
                 p2.consume()
+                if (resized) continue
 
                 val span = (p1.position - p2.position).getDistance().coerceAtLeast(1f)
                 val centroid = (p1.position + p2.position) / 2f
@@ -169,6 +178,10 @@ fun Modifier.videoPlayerZoom(
                 if (speedSwipe) {
                     twoFingerSpeed?.drag(centroid.y - previousCentroid.y, SpeedSwipeStepTravel.toPx())
                     previousCentroid = centroid
+                    continue
+                }
+                if (onPinchResize(startScale, span / startSpan, false)) {
+                    resized = true
                     continue
                 }
                 val pan = if (panEnabled) centroid - previousCentroid else Offset.Zero
@@ -210,8 +223,10 @@ fun Modifier.videoPlayerZoom(
                 }
             }
 
-            // A speed swipe never touched the transform, so there is nothing to settle.
-            if (!speedSwipe) {
+            val releasedToMode =
+                transforming && !speedSwipe && !resized && onPinchResize(startScale, previousSpan / startSpan, atFill)
+            // A speed swipe never touched the transform, and a switch of resize mode redrew it, so there is nothing to settle.
+            if (!speedSwipe && !resized && !releasedToMode) {
                 settleJob =
                     scope.launch {
                         settleZoom(
