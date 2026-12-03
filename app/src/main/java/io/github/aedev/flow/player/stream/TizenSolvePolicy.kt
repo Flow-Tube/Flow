@@ -3,7 +3,7 @@ package io.github.aedev.flow.player.stream
 /** Which player supplied the signature timestamp a TV_TIZEN request carries. */
 internal enum class TimestampSource { REMOTE, LOCAL }
 
-internal enum class NSolver { LOCAL, REMOTE }
+internal enum class Solver { LOCAL, REMOTE }
 
 /** One source's signature timestamp, or why it has none. */
 internal sealed interface TimestampLookup {
@@ -30,13 +30,12 @@ internal sealed interface TimestampChoice {
 }
 
 /**
+ * @param order the solvers signatures and `n` go through, first to last.
  * @param remotePlayerId the player to hand the remote decoder; null means its latest.
- * @param remoteSignatures whether ciphered formats can be solved at all.
  */
 internal data class TizenDecodePlan(
-    val nOrder: List<NSolver>,
+    val order: List<Solver>,
     val remotePlayerId: String?,
-    val remoteSignatures: Boolean,
 )
 
 internal object TizenSolvePolicy {
@@ -73,19 +72,47 @@ internal object TizenSolvePolicy {
     ): TizenDecodePlan =
         when {
             source == TimestampSource.LOCAL && localPlayerHash != null -> {
-                TizenDecodePlan(listOf(NSolver.LOCAL, NSolver.REMOTE), localPlayerHash, remoteSignatures = true)
+                TizenDecodePlan(listOf(Solver.LOCAL, Solver.REMOTE), localPlayerHash)
             }
 
             source == TimestampSource.LOCAL -> {
-                TizenDecodePlan(listOf(NSolver.LOCAL), null, remoteSignatures = false)
+                TizenDecodePlan(listOf(Solver.LOCAL), null)
             }
 
             remotePlayerId != null && remotePlayerId == localPlayerHash -> {
-                TizenDecodePlan(listOf(NSolver.LOCAL, NSolver.REMOTE), null, remoteSignatures = true)
+                TizenDecodePlan(listOf(Solver.LOCAL, Solver.REMOTE), null)
             }
 
             else -> {
-                TizenDecodePlan(listOf(NSolver.REMOTE), null, remoteSignatures = true)
+                TizenDecodePlan(listOf(Solver.REMOTE), null)
             }
         }
+
+    /**
+     * Each of [challenges] solved by the first solver in [order] that can: the local script one at a
+     * time, stopping at its first failure since that is a property of the script, then the remote
+     * decoder in one batch for the rest. Unsolved challenges are absent.
+     */
+    suspend fun solveInOrder(
+        challenges: Collection<String>,
+        order: List<Solver>,
+        local: suspend (String) -> String?,
+        remote: suspend (Collection<String>) -> Map<String, String>,
+    ): Map<String, String> {
+        val solved = mutableMapOf<String, String>()
+        for (solver in order) {
+            val pending = challenges.filterNot { it in solved }
+            if (pending.isEmpty()) break
+            when (solver) {
+                Solver.LOCAL -> {
+                    for (challenge in pending) solved[challenge] = local(challenge) ?: break
+                }
+
+                Solver.REMOTE -> {
+                    solved += remote(pending).filterKeys { it in pending }
+                }
+            }
+        }
+        return solved
+    }
 }

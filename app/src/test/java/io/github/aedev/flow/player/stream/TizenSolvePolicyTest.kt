@@ -49,37 +49,96 @@ class TizenSolvePolicyTest {
         }
 
     @Test
-    fun `a local timestamp solves n locally first and points the remote decoder at the local player`() {
+    fun `a local timestamp solves locally first and points the remote decoder at the local player`() {
         val plan = TizenSolvePolicy.decodePlan(TimestampSource.LOCAL, remotePlayerId = null, localPlayerHash = "21c1f4b5")
 
-        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(NSolver.LOCAL, NSolver.REMOTE), "21c1f4b5", remoteSignatures = true))
+        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(Solver.LOCAL, Solver.REMOTE), "21c1f4b5"))
     }
 
     @Test
-    fun `a local timestamp from an unknown player never asks the remote decoder`() {
+    fun `a local timestamp from an unknown player is solved locally only`() {
         val plan = TizenSolvePolicy.decodePlan(TimestampSource.LOCAL, remotePlayerId = "21c1f4b5", localPlayerHash = null)
 
-        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(NSolver.LOCAL), null, remoteSignatures = false))
+        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(Solver.LOCAL), null))
     }
 
     @Test
-    fun `a remote timestamp from the same player as the local script solves n locally first`() {
+    fun `a remote timestamp from the same player as the local script solves locally first`() {
         val plan = TizenSolvePolicy.decodePlan(TimestampSource.REMOTE, remotePlayerId = "21c1f4b5", localPlayerHash = "21c1f4b5")
 
-        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(NSolver.LOCAL, NSolver.REMOTE), null, remoteSignatures = true))
+        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(Solver.LOCAL, Solver.REMOTE), null))
     }
 
     @Test
     fun `a remote timestamp from a different player stays on the remote decoder`() {
         val plan = TizenSolvePolicy.decodePlan(TimestampSource.REMOTE, remotePlayerId = "21c1f4b5", localPlayerHash = "5203c085")
 
-        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(NSolver.REMOTE), null, remoteSignatures = true))
+        assertThat(plan).isEqualTo(TizenDecodePlan(listOf(Solver.REMOTE), null))
     }
 
     @Test
     fun `an unknown local player keeps a remote timestamp on the remote decoder`() {
         val plan = TizenSolvePolicy.decodePlan(TimestampSource.REMOTE, remotePlayerId = "21c1f4b5", localPlayerHash = null)
 
-        assertThat(plan.nOrder).containsExactly(NSolver.REMOTE)
+        assertThat(plan.order).containsExactly(Solver.REMOTE)
     }
+
+    @Test
+    fun `local solving stops at its first failure and the remote decoder takes the rest in one batch`() =
+        runTest {
+            val localAsked = mutableListOf<String>()
+            val remoteBatches = mutableListOf<Collection<String>>()
+
+            val solved =
+                TizenSolvePolicy.solveInOrder(
+                    challenges = listOf("a", "b", "c"),
+                    order = listOf(Solver.LOCAL, Solver.REMOTE),
+                    local = { challenge ->
+                        localAsked += challenge
+                        if (challenge == "a") "A" else null
+                    },
+                    remote = { pending ->
+                        remoteBatches += pending
+                        pending.associateWith { it.uppercase() }
+                    },
+                )
+
+            assertThat(solved).containsExactly("a", "A", "b", "B", "c", "C")
+            assertThat(localAsked).containsExactly("a", "b").inOrder()
+            assertThat(remoteBatches).containsExactly(listOf("b", "c"))
+        }
+
+    @Test
+    fun `the remote decoder is not asked when the local script solves everything`() =
+        runTest {
+            var remoteAsked = false
+
+            val solved =
+                TizenSolvePolicy.solveInOrder(
+                    challenges = listOf("a", "b"),
+                    order = listOf(Solver.LOCAL, Solver.REMOTE),
+                    local = { it.uppercase() },
+                    remote = {
+                        remoteAsked = true
+                        emptyMap()
+                    },
+                )
+
+            assertThat(solved).containsExactly("a", "A", "b", "B")
+            assertThat(remoteAsked).isFalse()
+        }
+
+    @Test
+    fun `answers the remote decoder was not asked for are dropped and unsolved challenges stay absent`() =
+        runTest {
+            val solved =
+                TizenSolvePolicy.solveInOrder(
+                    challenges = listOf("a", "b"),
+                    order = listOf(Solver.REMOTE),
+                    local = { error("local is not in the order") },
+                    remote = { mapOf("a" to "A", "z" to "Z") },
+                )
+
+            assertThat(solved).containsExactly("a", "A")
+        }
 }
