@@ -54,6 +54,7 @@ internal class GaplessPreloadController(
     private val nextVideoPreload: (Context) -> ExoPlayer.PreloadConfiguration,
     private val log: (String) -> Unit,
     private val isGone: (String) -> Boolean = InnerTubeVideoStreamExtractor::isGone,
+    private val playsSabrSession: () -> Boolean = { false },
 ) {
     private companion object {
         const val TAG = "GaplessPreload"
@@ -227,6 +228,12 @@ internal class GaplessPreloadController(
                 log("schedulePreloadNext next=${nextVideo.id} is downloaded; advance plays the file")
                 return
             }
+            // The client that gave this video a SABR session gives the next one a session too, which
+            // only the advance can open: resolving it now would be a second /player call for nothing.
+            if (playsSabrSession()) {
+                log("schedulePreloadNext current plays a SABR session; skip next=${nextVideo.id}")
+                return
+            }
             val resolved =
                 resolveStreams(nextVideo, ctx) ?: run {
                     // Every client already said the video is removed; another ladder run says it again.
@@ -236,6 +243,11 @@ internal class GaplessPreloadController(
                 }
             if (resolved.streamType == StreamType.LIVE_STREAM) {
                 log("schedulePreloadNext resolved live next=${nextVideo.id}; skip")
+                return
+            }
+            // A SABR session is opened by the player for the window it plays, so the advance loads it.
+            if (resolved.extraction?.isSabrSessionOnly == true) {
+                log("schedulePreloadNext resolved a SABR session next=${nextVideo.id}; skip")
                 return
             }
             val pl = player() ?: return

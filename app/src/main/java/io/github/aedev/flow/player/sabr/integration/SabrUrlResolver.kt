@@ -35,6 +35,8 @@ data class SabrStreamInfo(
     val clientUserAgent: String = "",
     /** The playback gain for the selected audio, which a SABR download saves with its file. */
     val audioLoudnessGainDb: Float? = null,
+    /** The video formats a session with no direct formats can switch between, for its quality menu. */
+    val videoFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
 )
 
 object SabrUrlResolver {
@@ -322,6 +324,37 @@ object SabrUrlResolver {
             videoXtags = video.xtags.orEmpty(),
             videoMimeType = video.mimeType,
             videoHeight = video.height ?: 0,
+            audioItag = audio.itag,
+            audioLmt = audio.lastModified ?: 0L,
+            audioXtags = audio.xtags.orEmpty(),
+            audioMimeType = audio.mimeType,
+            audioLoudnessGainDb = audio.loudnessGainIn(playerResponse),
+        )
+    }
+
+    /**
+     * [info] with MP4 audio in place of WebM, for playback: with Opus the player's buffered position
+     * stayed near 1 s while segments kept arriving, and it never started (measured 2026-12-04, VP9 at
+     * four heights); VP9 with AAC played. The two tracks need not share a container. The same
+     * language track is kept.
+     */
+    fun withMp4Audio(
+        info: SabrStreamInfo,
+        playerResponse: PlayerResponse,
+    ): SabrStreamInfo {
+        if (!info.audioMimeType.contains("webm", ignoreCase = true)) return info
+        val mp4Audio =
+            playerResponse.streamingData
+                ?.adaptiveFormats
+                .orEmpty()
+                .filter { it.isAudio && it.mimeType.contains("mp4", ignoreCase = true) }
+                .selectAudioVariants(false)
+        val trackId = info.audioTrackId.ifEmpty { null }
+        val sameTrack = mp4Audio.filter { it.audioTrack?.id == trackId }
+        val audio =
+            sameTrack.ifEmpty { mp4Audio.filter(::isOriginalAudioTrack) }.maxByOrNull { it.bitrate }
+                ?: return info
+        return info.copy(
             audioItag = audio.itag,
             audioLmt = audio.lastModified ?: 0L,
             audioXtags = audio.xtags.orEmpty(),

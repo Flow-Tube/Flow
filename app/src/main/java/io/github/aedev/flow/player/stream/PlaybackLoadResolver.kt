@@ -1,6 +1,8 @@
 package io.github.aedev.flow.player.stream
 
+import android.content.Context
 import android.util.Log
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.local.ViewHistory
@@ -12,6 +14,7 @@ import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.di.IoDispatcher
 import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.player.quality.FrameRateLimit
+import io.github.aedev.flow.player.quality.SabrSessionQuality
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +58,7 @@ class PlaybackLoadResolver
         private val sponsorBlockRepository: SponsorBlockRepository,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        @ApplicationContext private val context: Context,
     ) {
         /**
          * @param scope the caller's load job, which owns the extraction so it ends with that job.
@@ -190,7 +194,14 @@ class PlaybackLoadResolver
             if (liveFromInnerTube && innerTubeResult != null) {
                 onStep(ResolvedPlayback.Live(innerTubeResult, relatedVideos))
             } else if (innerTubeResult != null && innerTubeHasPlayableVod(innerTubeResult)) {
-                val limited = FrameRateLimit.extraction(innerTubeResult, preferences.limitFrameRate30, preferences.codecKey)
+                val limited =
+                    SabrSessionQuality.extraction(
+                        context,
+                        FrameRateLimit.extraction(innerTubeResult, preferences.limitFrameRate30, preferences.codecKey),
+                        preferences.quality,
+                        preferences.limitFrameRate30,
+                        preferences.codecKey,
+                    )
                 onStep(
                     ResolvedPlayback.VodFromInnerTube(
                         result = limited,
@@ -298,13 +309,13 @@ class PlaybackLoadResolver
             const val SABR_LOAD_TIMEOUT_MS = 120_000L
 
             /**
-             * A SABR session used to count as playable on its own. It is not: the server never
-             * sends an init segment, so ExoPlayer cannot sniff the stream and the video fails
-             * however long the pipeline waits. Playability is the direct formats, and a result
-             * without them should let the ladder move on rather than end the load.
+             * Playability is the direct formats, or a session the extractor returned to play alone
+             * because GVS attests it. Any other SABR session with no direct formats is cut at a
+             * minute, so the ladder moves on rather than ending the load on it.
              */
             fun innerTubeHasPlayableVod(result: InnerTubeVideoStreamExtractor.VideoExtractionResult): Boolean {
                 if (result.isLive) return false
+                if (result.isSabrSessionOnly) return true
                 val hasVideo = result.videoFormats.any { !it.url.isNullOrEmpty() }
                 val hasAudio = result.audioFormats.any { !it.url.isNullOrEmpty() }
                 return hasVideo && hasAudio

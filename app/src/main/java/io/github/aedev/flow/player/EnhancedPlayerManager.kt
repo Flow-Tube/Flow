@@ -71,6 +71,8 @@ import io.github.aedev.flow.player.quality.LiveQualityPick
 import io.github.aedev.flow.player.quality.LiveQualitySelection
 import io.github.aedev.flow.player.quality.PlayerViewport
 import io.github.aedev.flow.player.quality.QualityManager
+import io.github.aedev.flow.player.quality.SabrSessionQuality
+import io.github.aedev.flow.player.quality.SabrStallWatcher
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
 import io.github.aedev.flow.player.queue.QueuePage
 import io.github.aedev.flow.player.queue.QueuePageLoader
@@ -275,6 +277,7 @@ class EnhancedPlayerManager private constructor() {
 
     // Coroutine scope
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val sabrStall = SabrStallWatcher(scope)
     private val buildScope = PlayerBuildScope(scope)
 
     private val queuePages = QueuePageLoader(scope, ::onQueuePage)
@@ -299,6 +302,7 @@ class EnhancedPlayerManager private constructor() {
             nextTarget = { nextPreloadTarget() },
             isLooping = { _playerState.value.isLooping },
             isLiveStream = { currentIsLiveStream },
+            playsSabrSession = ::isSabrSessionOnly,
             resolveStreams = { video, ctx -> resolveStreamsForVideo(video, ctx) },
             hasLocalCopy = { video -> localCopySource?.localCopyPath(video.id) != null },
             isForegroundVideo = { !audioOnlyMode.isActive },
@@ -1091,9 +1095,11 @@ class EnhancedPlayerManager private constructor() {
                         logBandwidthInfo()
                         liveSessionLog.onBuffering()
                         if (currentIsLiveStream && liveHasPlayed) liveRebuffering = true
+                        if (isSabrSessionOnly()) sabrStall.onBuffering(::isSabrSessionStalled, ::downshiftSabrSession)
                     }
 
                     if (playbackState == Player.STATE_READY) {
+                        sabrStall.onReady()
                         liveSessionLog.onReady()
                         liveHasPlayed = true
                         if (liveRebuffering) {
@@ -1157,6 +1163,7 @@ class EnhancedPlayerManager private constructor() {
                     if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                         _seekEvent.tryEmit(Unit)
                         preload.onSeek()
+                        sabrStall.onSeek()
                     }
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emitCompletionOnAdvance(oldPosition)
                 }
@@ -1181,7 +1188,12 @@ class EnhancedPlayerManager private constructor() {
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     _playerState.value = _playerState.value.copy(isPlaying = isPlaying)
-                    if (isPlaying) abandonedSkips.onPlaybackStarted() else bandwidthSeedRecorder?.save()
+                    if (isPlaying) {
+                        abandonedSkips.onPlaybackStarted()
+                    } else {
+                        mediaLoader?.getActiveSabrOrchestrator()?.measuredThroughputBps?.let { bandwidthSeedRecorder?.offer(it) }
+                        bandwidthSeedRecorder?.save()
+                    }
                     autoNextLog("onIsPlayingChanged isPlaying=$isPlaying")
                 }
 
@@ -1341,6 +1353,7 @@ class EnhancedPlayerManager private constructor() {
         currentLocalFilePath = localFilePath
         if (localFilePath != null) configureTrackSelectorForLocalFile()
         currentSabrInfo = StableVolumeVariants.sabr(sabrInfo, itAudioFormats, stableVolume)
+        sabrStall.onStreamsLoaded()
         sabrPreferred = preferSabr
         innerTubeVideoFormats = itVideoFormats
         innerTubeAudioFormats = itAudioFormats
@@ -2406,7 +2419,15 @@ class EnhancedPlayerManager private constructor() {
         val preferredAudioLanguage = prefs.preferredAudioLanguage.first()
         val preferredSubtitleLanguage = prefs.preferredSubtitleLanguage.first()
         val preferredCodecKey = prefs.videoCodecPriority.first()
-        val extraction = FrameRateLimit.extraction(extracted, prefs.limitFrameRate30.first(), preferredCodecKey)
+        val limitFrameRate = prefs.limitFrameRate30.first()
+        val extraction =
+            SabrSessionQuality.extraction(
+                context,
+                FrameRateLimit.extraction(extracted, limitFrameRate, preferredCodecKey),
+                preferredQuality,
+                limitFrameRate,
+                preferredCodecKey,
+            )
         val mergedVideoStreams =
             io.github.aedev.flow.player.stream.InnerTubeStreamBridge
                 .convertVideoFormats(extraction.videoFormats)
@@ -2538,9 +2559,6 @@ class EnhancedPlayerManager private constructor() {
                     }
                 }
             val prefs = PlayerPreferences(context)
-            val extraction =
-                FrameRateLimit.extraction(extractionDeferred.await() ?: return@coroutineScope null, prefs.limitFrameRate30.first())
-            val enrichedVideo = InnerTubeVideoMapper.videoFromResult(video.id, extraction, fallback = video)
             val preferredQuality =
                 if (NetworkState.isOnWifi(
                         context,
@@ -2553,6 +2571,16 @@ class EnhancedPlayerManager private constructor() {
             val preferredAudioLanguage = prefs.preferredAudioLanguage.first()
             val preferredSubtitleLanguage = prefs.preferredSubtitleLanguage.first()
             val preferredCodecKey = prefs.videoCodecPriority.first()
+            val limitFrameRate = prefs.limitFrameRate30.first()
+            val extraction =
+                SabrSessionQuality.extraction(
+                    context,
+                    FrameRateLimit.extraction(extractionDeferred.await() ?: return@coroutineScope null, limitFrameRate),
+                    preferredQuality,
+                    limitFrameRate,
+                    preferredCodecKey,
+                )
+            val enrichedVideo = InnerTubeVideoMapper.videoFromResult(video.id, extraction, fallback = video)
             val mergedVideoStreams =
                 io.github.aedev.flow.player.stream.InnerTubeStreamBridge
                     .convertVideoFormats(extraction.videoFormats)
@@ -2804,10 +2832,6 @@ class EnhancedPlayerManager private constructor() {
         if (!isLive && !scrubPreviewing && skipSegmentAt(position)) return
         val target = resolveSeekTarget(p, position)
         val isEndBoundary = !isLive && isEndBoundarySeek(position, p.duration)
-        if (!isLive && !isEndBoundary && mediaLoader?.getActiveSabrOrchestrator() != null) {
-            sabrSeekTo(target)
-            return
-        }
         val exactVod = !isLive && (isEndBoundary || exact)
         if (isLive || exactVod) {
             p.setSeekParameters(SeekParameters.EXACT)
@@ -2832,10 +2856,6 @@ class EnhancedPlayerManager private constructor() {
     fun skipToSegmentEnd(endPositionMs: Long) {
         val p = player ?: return
         val isLive = currentIsLiveStream || p.isCurrentMediaItemLive
-        if (!isLive && mediaLoader?.getActiveSabrOrchestrator() != null) {
-            sabrSeekTo(resolveSeekTarget(p, endPositionMs))
-            return
-        }
         val target = resolveSeekTarget(p, endPositionMs)
         p.setSeekParameters(SeekParameters.EXACT)
         if (isLive) {
@@ -2846,21 +2866,6 @@ class EnhancedPlayerManager private constructor() {
             updateLiveEdgeState(p)
         } else {
             p.setSeekParameters(SeekParameters.CLOSEST_SYNC)
-        }
-    }
-
-    private fun sabrSeekTo(positionMs: Long) {
-        val shouldPlay = player?.playWhenReady ?: true
-        Log.d(TAG, "SABR seek: rebuilding session at ${positionMs}ms")
-        _playerState.value = _playerState.value.copy(isBuffering = true)
-        scope.launch {
-            mediaLoader?.releaseSabr()
-            player?.stop()
-            player?.clearMediaItems()
-            val loaded = loadMediaInternal(currentVideoStream, currentAudioStream, positionMs)
-            if (loaded) {
-                player?.playWhenReady = shouldPlay
-            }
         }
     }
 
@@ -3081,7 +3086,7 @@ class EnhancedPlayerManager private constructor() {
 
         val sabrOptions =
             if (currentSabrInfo != null) {
-                innerTubeVideoFormats
+                sabrVideoFormats()
                     .filter { !it.isAudio && it.itag > 0 }
                     .filter { VideoDecoderSupport.offers(VideoCodecUtils.codecKeyFromMimeType(it.mimeType)) }
                     .groupBy {
@@ -3120,35 +3125,65 @@ class EnhancedPlayerManager private constructor() {
         return auto + sortedOptions
     }
 
+    private fun sabrVideoFormats(): List<PlayerResponse.StreamingData.Format> =
+        innerTubeVideoFormats.ifEmpty { currentSabrInfo?.videoFormats.orEmpty() }
+
+    private fun isSabrSessionOnly(): Boolean =
+        !currentIsLiveStream && innerTubeVideoFormats.isEmpty() && currentSabrInfo?.videoFormats?.isNotEmpty() == true
+
+    private fun isSabrSessionStalled(): Boolean =
+        isSabrSessionOnly() && player?.let { it.playbackState == Player.STATE_BUFFERING && it.playWhenReady } == true
+
+    private fun downshiftSabrSession(): Boolean {
+        val info = currentSabrInfo ?: return false
+        val throughput = mediaLoader?.getActiveSabrOrchestrator()?.measuredThroughputBps ?: 0L
+        val target =
+            SabrSessionQuality.downshift(info.videoFormats, info.videoItag, throughput, SabrSessionQuality::decodableForAuto)
+                ?: return false
+        val height = qualityHeightFromFormat(target)
+        Log.w(TAG, "SABR stalled on itag=${info.videoItag} at ${throughput / 1000} kbps; dropping to ${height}p (itag=${target.itag})")
+        return switchSabrVideo(target, height, "$SABR_QUALITY_KEY_PREFIX${target.itag}")
+    }
+
     private fun switchSabrQuality(option: QualityOption): Boolean {
         val streamKey = option.streamKey ?: return false
         val itag = streamKey.removePrefix(SABR_QUALITY_KEY_PREFIX).toIntOrNull() ?: return false
-        val baseSabr = currentSabrInfo ?: return false
-        val format = innerTubeVideoFormats.firstOrNull { it.itag == itag && !it.isAudio }
+        val format = sabrVideoFormats().firstOrNull { it.itag == itag && !it.isAudio }
         if (format == null) {
             Log.w(TAG, "No SABR video format found for itag=$itag")
             return false
         }
+        sabrStall.pinned = true
+        Log.d(TAG, "Switching SABR quality to ${option.label} (itag=$itag)")
+        return switchSabrVideo(format, option.height, streamKey)
+    }
 
+    private fun switchSabrVideo(
+        format: PlayerResponse.StreamingData.Format,
+        height: Int,
+        streamKey: String,
+    ): Boolean {
+        val baseSabr = currentSabrInfo ?: return false
         val position = player?.currentPosition ?: 0L
         val shouldPlay = player?.playWhenReady ?: true
         currentSabrInfo =
             baseSabr.copy(
                 videoItag = format.itag,
                 videoLmt = format.lastModified ?: 0L,
+                videoXtags = format.xtags.orEmpty(),
+                videoHeight = format.height ?: 0,
                 videoMimeType = format.mimeType,
                 durationMs = format.approxDurationMs?.toLongOrNull() ?: baseSabr.durationMs,
             )
 
         _playerState.value =
             _playerState.value.copy(
-                currentQuality = option.height,
-                effectiveQuality = option.height,
+                currentQuality = height,
+                effectiveQuality = height,
                 currentQualityKey = streamKey,
                 isBuffering = true,
             )
 
-        Log.d(TAG, "Switching SABR quality to ${option.label} (itag=$itag)")
         scope.launch {
             mediaLoader?.releaseSabr()
             player?.stop()
@@ -3504,12 +3539,6 @@ class EnhancedPlayerManager private constructor() {
      */
     private fun resyncAfterSurfaceReattach(p: ExoPlayer) {
         val position = p.currentPosition
-        if (mediaLoader?.getActiveSabrOrchestrator() != null) {
-            // A SABR seek tears the session down and rebuilds it, which is far more than a surface
-            // swap should cost.
-            Log.w("FlowVideoLifecycle", "surfaceReattachResync skipped sabr video=$currentVideoId pos=$position")
-            return
-        }
         val target = VideoSurfacePolicy.resyncSeekTargetMs(position)
         Log.w(
             "FlowVideoLifecycle",
@@ -3830,6 +3859,7 @@ class EnhancedPlayerManager private constructor() {
         audioSessionAnnouncer = null
         diskReadAhead?.release()
         diskReadAhead = null
+        sabrStall.stop()
         bandwidthSeedRecorder?.release()
         bandwidthSeedRecorder = null
         viewportJob?.cancel()

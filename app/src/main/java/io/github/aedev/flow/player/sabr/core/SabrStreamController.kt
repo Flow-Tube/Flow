@@ -3,7 +3,6 @@ package io.github.aedev.flow.player.sabr.core
 import android.util.Log
 import io.github.aedev.flow.player.sabr.network.SabrDataSource
 import io.github.aedev.flow.player.sabr.proto.FormatBufferedRange
-import io.github.aedev.flow.player.sabr.proto.FormatId
 import io.github.aedev.flow.player.sabr.proto.FormatInitializationMetadata
 import io.github.aedev.flow.player.sabr.proto.MediaHeader
 import io.github.aedev.flow.player.sabr.proto.NextRequestPolicy
@@ -28,6 +27,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.util.concurrent.atomic.AtomicIntegerArray
+import java.util.concurrent.atomic.AtomicLongArray
 import kotlin.coroutines.coroutineContext
 
 data class SabrSegment(
@@ -42,8 +43,10 @@ data class SabrSegment(
 )
 
 sealed class SabrEvent {
+    /** [epoch] is the segment's track epoch when it started arriving; a later seek makes it stale. */
     data class SegmentReady(
         val segment: SabrSegment,
+        val epoch: Int = 0,
     ) : SabrEvent()
 
     data class FormatInitialized(
@@ -88,6 +91,8 @@ class SabrStreamController(
     companion object {
         private const val TAG = "SabrStreamCtrl"
         private const val READ_BUFFER_SIZE = 16384
+        private const val NO_SEEK = -1L
+        private const val THROUGHPUT_CHUNK_BYTES = 512 * 1024
         private const val MAX_MEDIALESS_RESPONSES = 3
         private const val NEAR_END_TOLERANCE_MS = 2_000L
 
@@ -152,6 +157,16 @@ class SabrStreamController(
 
     private val activeHeaders = mutableMapOf<Int, MediaHeader>()
     private val segmentAccumulators = mutableMapOf<Int, ByteArrayOutputStream>()
+    private val headerEpochs = mutableMapOf<Int, Int>()
+    private val epochs = AtomicIntegerArray(2)
+    private val pendingSeeksMs = AtomicLongArray(longArrayOf(NO_SEEK, NO_SEEK))
+
+    @Volatile
+    private var interruptedForSeek = false
+
+    // GVS does not always send END_OF_TRACK once the last segments are out, and the player waits
+    // on a stream that never ends; the session ends it itself, once per seek.
+    private var endSignalled = false
 
     @Volatile
     private var aborted = false
@@ -189,6 +204,7 @@ class SabrStreamController(
 
     suspend fun requestNextSegments() {
         if (aborted) return
+        applyPendingSeeks()
 
         val now = System.currentTimeMillis()
         if (sessionState.backoffDeadlineMs > now) {
@@ -213,6 +229,37 @@ class SabrStreamController(
         reloadPending = false
         sawMediaInResponse = false
         attestationRetried = false
+    }
+
+    /** Bumped by every seek of a track, so media that was already on its way can be told apart. */
+    fun epoch(isAudio: Boolean): Int = epochs[trackIndex(isAudio)]
+
+    /**
+     * Restarts one track at [positionMs]: what is in flight is dropped, and the next request reports
+     * none of that track's old ranges, so GVS sends it again from there. The other track keeps what
+     * it has, which the player may still be reading. Applied on the session's own thread.
+     */
+    fun requestSeek(
+        isAudio: Boolean,
+        positionMs: Long,
+    ) {
+        val index = trackIndex(isAudio)
+        epochs.incrementAndGet(index)
+        pendingSeeksMs.set(index, positionMs)
+        interruptedForSeek = true
+        dataSource.cancel()
+    }
+
+    /** Folds requested seeks into the session state; called only between responses. */
+    fun applyPendingSeeks() {
+        for (isAudio in booleanArrayOf(true, false)) {
+            val positionMs = pendingSeeksMs.getAndSet(trackIndex(isAudio), NO_SEEK)
+            if (positionMs != NO_SEEK) {
+                Log.d(TAG, "Seek ${if (isAudio) "audio" else "video"} to ${positionMs}ms")
+                sessionState.seekTrack(isAudio, positionMs)
+                endSignalled = false
+            }
+        }
     }
 
     fun updatePlayheadPosition(positionMs: Long) {
@@ -241,6 +288,7 @@ class SabrStreamController(
         frameDecoder.reset()
         activeHeaders.clear()
         segmentAccumulators.clear()
+        headerEpochs.clear()
         dataSource.release()
     }
 
@@ -249,6 +297,7 @@ class SabrStreamController(
             try {
                 discardIncompleteMedia("new response")
                 frameDecoder.reset()
+                interruptedForSeek = false
                 malformedPartsInResponse = 0
                 val url =
                     buildRequestUrl(
@@ -262,11 +311,14 @@ class SabrStreamController(
                 val stream = dataSource.open(url, requestBody)
                 readAndProcessStream(stream)
                 discardIncompleteMedia("response ended")
-                trackMedialessResponses()
+                if (!interruptedForSeek) {
+                    trackMedialessResponses()
+                    if (!endSignalled && isBufferedToEnd()) handleEndOfTrack()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (!aborted) {
+                if (!aborted && !interruptedForSeek) {
                     Log.e(TAG, "SABR fetch error", e)
                     _events.emit(
                         SabrEvent.Error(
@@ -320,9 +372,18 @@ class SabrStreamController(
 
     private suspend fun readAndProcessStream(stream: InputStream) {
         val buffer = ByteArray(READ_BUFFER_SIZE)
+        var chunkStartNs = System.nanoTime()
+        var chunkBytes = 0L
         while (coroutineContext.isActive && !aborted) {
             val bytesRead = stream.read(buffer)
             if (bytesRead == -1) break
+            chunkBytes += bytesRead
+            if (chunkBytes >= THROUGHPUT_CHUNK_BYTES) {
+                val now = System.nanoTime()
+                recordThroughput(chunkBytes, now - chunkStartNs)
+                chunkStartNs = now
+                chunkBytes = 0
+            }
 
             frameDecoder.feed(buffer, 0, bytesRead)
 
@@ -342,11 +403,22 @@ class SabrStreamController(
         }
     }
 
+    private fun recordThroughput(
+        bytes: Long,
+        elapsedNs: Long,
+    ) {
+        if (elapsedNs <= 0) return
+        val sample = bytes * 8 * 1_000_000_000L / elapsedNs
+        val previous = sessionState.measuredThroughputBps
+        sessionState.measuredThroughputBps = if (previous == 0L) sample else (previous * 3 + sample * 2) / 5
+    }
+
     private fun discardIncompleteMedia(reason: String) {
         if (activeHeaders.isEmpty() && segmentAccumulators.isEmpty()) return
         Log.w(TAG, "Discarding ${activeHeaders.size} incomplete media segment(s): $reason")
         activeHeaders.clear()
         segmentAccumulators.clear()
+        headerEpochs.clear()
     }
 
     private suspend fun dispatchFrame(frame: UmpFrame) {
@@ -418,6 +490,7 @@ class SabrStreamController(
         if (activeHeaders.put(header.headerId, header) != null) {
             Log.w(TAG, "Replacing incomplete media header id=${header.headerId}")
         }
+        headerEpochs[header.headerId] = epoch(isAudioItag(header.itag))
         segmentAccumulators[header.headerId] =
             ByteArrayOutputStream(
                 if (header.contentLength > 0) {
@@ -450,6 +523,11 @@ class SabrStreamController(
 
         val header = activeHeaders.remove(headerId) ?: return
         val accumulator = segmentAccumulators.remove(headerId) ?: return
+        val headerEpoch = headerEpochs.remove(headerId) ?: epoch(isAudioItag(header.itag))
+        if (headerEpoch != epoch(isAudioItag(header.itag))) {
+            Log.v(TAG, "Dropping segment from before a seek: itag=${header.itag}, seq=${header.sequenceNumber}")
+            return
+        }
         val encodedData = accumulator.toByteArray()
 
         if (header.contentLength > 0 && encodedData.size.toLong() != header.contentLength) {
@@ -490,8 +568,7 @@ class SabrStreamController(
         // Only a new segment counts: a session that re-sends what it already sent is as wedged as an empty one.
         sawMediaInResponse = true
 
-        val formatMeta = sessionState.formatMetadata[header.itag]
-        val isAudio = formatMeta?.isAudio ?: (header.itag in KNOWN_AUDIO_ITAGS)
+        val isAudio = isAudioItag(header.itag)
 
         val segment =
             SabrSegment(
@@ -505,12 +582,13 @@ class SabrStreamController(
                 data = data,
             )
 
-        // Init segments are not part of the media timeline — never report them as buffered
+        // Init segments are not part of the media timeline — never report them as buffered. The range
+        // names the format with its xtags: without them GVS cannot match it and, after a seek, sends
+        // the same segments again until the session gives up.
         if (!header.isInitSegment) {
-            val formatId = FormatId(header.itag, header.lmt)
             val range =
                 FormatBufferedRange(
-                    formatId = formatId,
+                    formatId = if (isAudio) sessionState.selectedAudioFormatId else sessionState.selectedVideoFormatId,
                     startTimeMs = header.timeRangeStartMs,
                     durationMs = header.durationMs,
                     startSequence = header.sequenceNumber,
@@ -526,8 +604,12 @@ class SabrStreamController(
                 "size=${data.size}, time=${header.timeRangeStartMs}ms",
         )
 
-        _events.emit(SabrEvent.SegmentReady(segment))
+        _events.emit(SabrEvent.SegmentReady(segment, headerEpoch))
     }
+
+    private fun isAudioItag(itag: Int): Boolean = sessionState.formatMetadata[itag]?.isAudio ?: (itag in KNOWN_AUDIO_ITAGS)
+
+    private fun trackIndex(isAudio: Boolean): Int = if (isAudio) 0 else 1
 
     private suspend fun handleFormatInit(frame: UmpFrame) {
         val metadata = FormatInitializationMetadata.decode(frame.payload)
@@ -641,6 +723,7 @@ class SabrStreamController(
     }
 
     private suspend fun handleEndOfTrack() {
+        endSignalled = true
         Log.d(TAG, "End of track reached")
         _events.emit(SabrEvent.EndOfTrack)
     }

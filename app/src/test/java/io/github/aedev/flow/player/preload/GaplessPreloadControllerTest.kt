@@ -47,6 +47,27 @@ class GaplessPreloadControllerTest {
         }
 
     @Test
+    fun `while a SABR session plays the next video is not resolved`() =
+        runTest {
+            val player = playerWith()
+            val harness =
+                PreloadHarness(
+                    backgroundScope,
+                    player = player,
+                    target = PreloadTarget(video("next"), fromQueue = true),
+                    resolve = { resolved("next") },
+                    sabrSession = true,
+                )
+
+            harness.controller.schedule()
+            runCurrent()
+
+            verify(exactly = 0) { player.addMediaSource(any<MediaSource>()) }
+            assertThat(harness.resolveCalls).isEqualTo(0)
+            assertThat(harness.logs.any { "plays a SABR session" in it }).isTrue()
+        }
+
+    @Test
     fun `preloading appends the resolved next video as a second window`() =
         runTest {
             val player = playerWith()

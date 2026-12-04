@@ -218,6 +218,7 @@ internal class VideoPlayerViewModelHarness(
                     sponsorBlockRepository = sponsorBlockRepository,
                     networkDispatcher = testDispatcher,
                     ioDispatcher = testDispatcher,
+                    context = mockk(relaxed = true),
                 ),
             notesRepository = mockk(relaxed = true),
             videoStats = videoStats,
