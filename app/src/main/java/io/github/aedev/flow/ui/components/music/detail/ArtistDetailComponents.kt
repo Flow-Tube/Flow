@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -53,10 +53,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -73,9 +79,13 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.ArtistDetails
 import io.github.aedev.flow.data.music.model.MusicTextLink
 import io.github.aedev.flow.ui.components.shared.flowWindowWidth
+import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import io.github.aedev.flow.utils.formatViewCount
 
-private val HeroMaxHeight = 400.dp
+private val HeroMaxHeight = 480.dp
+private const val HERO_MAX_REQUEST_PX = 1440
+private const val HERO_SOLID_FROM = 0.7f
+private const val HERO_WASH_SHARE = 0.08f
 private val StartingStrokeWidth = 2.dp
 private const val COLLAPSED_BIO_LINES = 3
 
@@ -83,10 +93,10 @@ private const val COLLAPSED_BIO_LINES = 3
 enum class ArtistQueue { SHUFFLE, RADIO }
 
 /**
- * The artist page header: a full-bleed portrait ending in the extra-extra-large bottom corners,
- * the name below it so no text ever sits on the photo, then one row of actions, each one tap:
- * Subscribe, Radio, Shuffle and a round Play. The audience figures follow the actions. Everything
- * reads the page scheme the portrait seeded. A null [onRadioClick] leaves Radio out.
+ * The artist page header: the whole square portrait, fading into the page colour at its foot with
+ * the name and audience figures settling on that fade, then one row of actions, each one tap:
+ * Subscribe, Radio, Shuffle and a round Play. Everything reads the page scheme the portrait seeded.
+ * A null [onRadioClick] leaves Radio out.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -100,47 +110,93 @@ fun ArtistHero(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val imageUrl = artist.thumbnailUrl.ifEmpty { artist.bannerUrl }
     val heroHeight = artistHeroPhotoHeight()
-    val heroShape =
-        MaterialTheme.shapes.extraExtraLarge.copy(
-            topStart = CornerSize(0.dp),
-            topEnd = CornerSize(0.dp),
-        )
+    val density = LocalDensity.current
+    val windowPx = with(density) { flowWindowWidth().roundToPx() }.coerceAtLeast(1)
+    val requestWidth = windowPx.coerceAtMost(HERO_MAX_REQUEST_PX)
+    val requestHeight = (requestWidth.toLong() * with(density) { heroHeight.roundToPx() } / windowPx).toInt()
+    val imageUrl =
+        remember(artist.thumbnailUrl, artist.bannerUrl, requestWidth, requestHeight) {
+            // The header image arrives as a 2.4:1 strip cut from a square photo. Asking for the hero's own shape
+            // returns the whole photo on a phone and a face-centred crop from the server on a wide window.
+            ThumbnailUrlResolver.resizeImageThumbnail(artist.thumbnailUrl.ifEmpty { artist.bannerUrl }, requestWidth, requestHeight)
+        }
+    val pageColor = MaterialTheme.colorScheme.background
 
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(heroHeight)
-                    .clip(heroShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    .height(heroHeight),
         ) {
-            AsyncImage(
-                model =
-                    ImageRequest
-                        .Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithCache {
+                            val fade = Brush.verticalGradient(HERO_SOLID_FROM to Color.Black, 1f to Color.Transparent)
+                            onDrawWithContent {
+                                drawContent()
+                                drawRect(brush = fade, blendMode = BlendMode.DstIn)
+                            }
+                        }.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            ) {
+                AsyncImage(
+                    model =
+                        ImageRequest
+                            .Builder(context)
+                            .data(imageUrl)
+                            .crossfade(true)
+                            .build(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .fillMaxHeight(HERO_WASH_SHARE)
+                        .drawWithCache {
+                            val wash = Brush.verticalGradient(listOf(pageColor.copy(alpha = 0f), pageColor))
+                            onDrawBehind { drawRect(wash) }
+                        },
+            )
+            Text(
+                text = artist.name,
+                style = MaterialTheme.typography.displaySmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 24.dp),
             )
         }
 
-        Text(
-            text = artist.name,
-            style = MaterialTheme.typography.displaySmallEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 20.dp),
-        )
+        val figures =
+            listOfNotNull(
+                artist.subscriberCount
+                    .takeIf { it > 0 }
+                    ?.let { stringResource(R.string.subscribers_count_template, formatViewCount(it)) },
+                artist.monthlyListenersText,
+            )
+        if (figures.isNotEmpty()) {
+            Text(
+                text = figures.joinToString(" ${stringResource(R.string.metadata_separator)} "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .padding(horizontal = 24.dp)
+                        .padding(top = 4.dp),
+            )
+        }
 
         Row(
             modifier =
@@ -206,25 +262,6 @@ fun ArtistHero(
                     )
                 }
             }
-        }
-
-        val figures =
-            listOfNotNull(
-                artist.subscriberCount
-                    .takeIf { it > 0 }
-                    ?.let { stringResource(R.string.subscribers_count_template, formatViewCount(it)) },
-                artist.monthlyListenersText,
-            )
-        if (figures.isNotEmpty()) {
-            Text(
-                text = figures.joinToString(" ${stringResource(R.string.metadata_separator)} "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 8.dp),
-            )
         }
     }
 }
