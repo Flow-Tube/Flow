@@ -14,6 +14,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -89,9 +90,16 @@ fun ShortsScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val undoLabel = stringResource(R.string.undo)
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let { message ->
-            snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = message.text,
+                    actionLabel = message.undo?.let { undoLabel },
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) message.undo?.invoke()
             viewModel.clearSnackbar()
         }
     }
@@ -177,6 +185,7 @@ fun ShortsScreen(
                 ShortsPipActionEffect(pagerState = pagerState, isInPip = isInPip)
 
                 LaunchedEffect(pagerState.currentPage) { viewModel.updateCurrentIndex(pagerState.currentPage) }
+                LaunchedEffect(pagerState) { viewModel.restoredPage.collect { pagerState.scrollToPage(it) } }
                 LaunchedEffect(pagerState.settledPage) {
                     if (settingsSheet.isOpen && settingsSheet.targetIndex != pagerState.settledPage) settingsSheet.close()
                 }

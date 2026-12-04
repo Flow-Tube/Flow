@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -284,12 +285,7 @@ class HomeViewModel
                             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                                 persistentHomeFeedCache.deleteVideo(event.videoId)
                             }
-                            _uiState.update { state ->
-                                state.copy(
-                                    videos = state.videos.filter { it.id != event.videoId },
-                                    shorts = state.shorts.filter { it.id != event.videoId },
-                                )
-                            }
+                            hideFromFeed(event.videoId)
                             // Full clear — topic signals changed, discovery queries will differ
                             shortsRepository.clearCaches()
                         }
@@ -299,10 +295,14 @@ class HomeViewModel
                             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                                 persistentHomeFeedCache.deleteVideo(event.videoId)
                             }
+                            hideFromFeed(event.videoId)
+                        }
+
+                        is FeedInvalidationBus.Event.Restored -> {
                             _uiState.update { state ->
                                 state.copy(
-                                    videos = state.videos.filter { it.id != event.videoId },
-                                    shorts = state.shorts.filter { it.id != event.videoId },
+                                    videos = hiddenVideos.restore(state.videos, event.video),
+                                    shorts = hiddenShorts.restore(state.shorts, event.video),
                                 )
                             }
                         }
@@ -357,6 +357,18 @@ class HomeViewModel
         fun removeContinueWatchingEntry(videoId: String) {
             viewModelScope.launch {
                 viewHistory.clearVideoHistory(videoId)
+            }
+        }
+
+        private val hiddenVideos = HiddenPositions()
+        private val hiddenShorts = HiddenPositions()
+
+        private fun hideFromFeed(videoId: String) {
+            _uiState.update { state ->
+                state.copy(
+                    videos = hiddenVideos.hide(state.videos, videoId),
+                    shorts = hiddenShorts.hide(state.shorts, videoId),
+                )
             }
         }
 

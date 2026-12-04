@@ -144,7 +144,7 @@ internal class VideoPlayerViewModelHarness(
         every { PlayerDiagnostics.logWarning(any(), any()) } just Runs
 
         mockkObject(FlowNeuroEngine.Companion)
-        coEvery { FlowNeuroEngine.onVideoInteraction(any<Context>(), any(), any(), any()) } just Runs
+        coEvery { FlowNeuroEngine.onVideoInteraction(any<Context>(), any(), any(), any()) } returns null
         every { FlowNeuroEngine.onVideoInteractionAsync(any(), any(), any(), any()) } just Runs
 
         every { context.applicationContext } returns context

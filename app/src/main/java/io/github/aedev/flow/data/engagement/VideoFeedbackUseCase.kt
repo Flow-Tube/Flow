@@ -81,19 +81,22 @@ class VideoFeedbackUseCase
             blockedNames.forget(channelId)
         }
 
-        suspend fun markNotInterested(video: Video) {
-            FlowNeuroEngine.markNotInterested(context, video)
+        suspend fun markNotInterested(video: Video): FeedbackUndo {
+            val brain = FlowNeuroEngine.markNotInterested(context, video)
             videoStats.onAction(LedgerAction.NOT_INTERESTED)
             FeedInvalidationBus.emit(FeedInvalidationBus.Event.NotInterested(video.id, video.channelId))
+            return FeedbackUndo(video, brain = brain, ledger = LedgerAction.NOT_INTERESTED, returnsToFeeds = true)
         }
 
-        suspend fun markInterested(video: Video) {
-            FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.LIKED, percentWatched = 0f)
+        suspend fun markInterested(video: Video): FeedbackUndo {
+            val brain = FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.LIKED, percentWatched = 0f)
+            return FeedbackUndo(video, brain = brain)
         }
 
         /** Records [video] as watched to the end, so every card shows it full and the engine learns from it. */
-        suspend fun markWatched(video: Video) {
-            FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.WATCHED, percentWatched = 1.0f)
+        suspend fun markWatched(video: Video): FeedbackUndo {
+            val history = HistoryBefore(viewHistory.getEntries(listOf(video.id)).firstOrNull())
+            val brain = FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.WATCHED, percentWatched = 1.0f)
             val durationMs = if (video.duration > 0) video.duration * 1000L else 1000L
             viewHistory.savePlaybackPosition(
                 videoId = video.id,
@@ -107,14 +110,29 @@ class VideoFeedbackUseCase
                 isShort = video.isShort,
             )
             FeedInvalidationBus.emit(FeedInvalidationBus.Event.MarkedWatched(video.id))
-            watchLaterCleanup.onFinished(video.id)
+            val watchLater = watchLaterCleanup.onFinished(video.id)
+            return FeedbackUndo(video, brain = brain, history = history, watchLater = watchLater, returnsToFeeds = true)
         }
 
         /**
          * Clears the progress that makes [video] read as watched. The history row stays, and the
          * recommendation signal from the earlier watched interaction is left as it was.
          */
-        suspend fun markUnwatched(video: Video) {
+        suspend fun markUnwatched(video: Video): FeedbackUndo {
+            val history = HistoryBefore(viewHistory.getEntries(listOf(video.id)).firstOrNull())
             viewHistory.clearProgress(video.id)
+            return FeedbackUndo(video, history = history)
+        }
+
+        /** Puts back everything [undo] recorded, newest change first. */
+        suspend fun undo(undo: FeedbackUndo) {
+            if (undo.watchLater.isNotEmpty()) playlistRepository.restorePlaylistVideos(undo.watchLater)
+            undo.history?.let { before ->
+                val entry = before.entry
+                if (entry == null) viewHistory.clearVideoHistory(undo.video.id) else viewHistory.restoreEntry(entry)
+            }
+            undo.ledger?.let(videoStats::onActionUndone)
+            undo.brain?.let { FlowNeuroEngine.revert(context, it) }
+            if (undo.returnsToFeeds) FeedInvalidationBus.emit(FeedInvalidationBus.Event.Restored(undo.video))
         }
     }

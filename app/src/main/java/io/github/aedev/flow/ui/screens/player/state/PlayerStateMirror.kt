@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.player.state
 
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.model.LiveChatMessage
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 
@@ -46,11 +47,21 @@ internal fun VideoPlayerUiState.applyLiveChat(
         isLiveChatAvailable = isAvailable,
     )
 
-/** A video or a channel the user removed elsewhere leaves the related lane on this screen too. */
-internal fun VideoPlayerUiState.applyFeedInvalidation(event: FeedInvalidationBus.Event): VideoPlayerUiState =
+/**
+ * A video or a channel the user removed elsewhere leaves the related lane on this screen too, and a
+ * video an Undo brought back returns to the place [hidden] remembers.
+ */
+internal fun VideoPlayerUiState.applyFeedInvalidation(
+    event: FeedInvalidationBus.Event,
+    hidden: HiddenPositions,
+): VideoPlayerUiState =
     when (event) {
         is FeedInvalidationBus.Event.NotInterested -> {
-            copy(relatedVideos = relatedVideos.filter { it.id != event.videoId })
+            copy(relatedVideos = hidden.hide(relatedVideos, event.videoId))
+        }
+
+        is FeedInvalidationBus.Event.Restored -> {
+            copy(relatedVideos = hidden.restore(relatedVideos, event.video))
         }
 
         is FeedInvalidationBus.Event.ChannelBlocked -> {

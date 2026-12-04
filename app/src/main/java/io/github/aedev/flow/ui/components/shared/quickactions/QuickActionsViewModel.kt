@@ -195,8 +195,7 @@ class QuickActionsViewModel
         fun markNotInterested(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    feedback.markNotInterested(video)
-                    emit(R.string.not_interested_toast)
+                    emit(R.string.not_interested_toast, undo = QuickActionUndo.Feedback(feedback.markNotInterested(video)))
                 }
             }
         }
@@ -204,8 +203,7 @@ class QuickActionsViewModel
         fun markAsWatched(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    feedback.markWatched(video)
-                    emit(R.string.mark_as_watched_toast)
+                    emit(R.string.mark_as_watched_toast, undo = QuickActionUndo.Feedback(feedback.markWatched(video)))
                 }
             }
         }
@@ -213,8 +211,7 @@ class QuickActionsViewModel
         fun markAsUnwatched(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    feedback.markUnwatched(video)
-                    emit(R.string.mark_as_unwatched_toast)
+                    emit(R.string.mark_as_unwatched_toast, undo = QuickActionUndo.Feedback(feedback.markUnwatched(video)))
                 }
             }
         }
@@ -222,8 +219,7 @@ class QuickActionsViewModel
         fun markAsInteresting(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    feedback.markInterested(video)
-                    emit(R.string.i_like_this_toast)
+                    emit(R.string.i_like_this_toast, undo = QuickActionUndo.Feedback(feedback.markInterested(video)))
                 }
             }
         }
@@ -343,6 +339,10 @@ class QuickActionsViewModel
 
                         is QuickActionUndo.AutoDownload -> {
                             autoDownload.undo(undo.videoId)
+                        }
+
+                        is QuickActionUndo.Feedback -> {
+                            feedback.undo(undo.undo)
                         }
                     }
                 }

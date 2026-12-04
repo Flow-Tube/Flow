@@ -94,6 +94,18 @@ object VideoStatsLedgerOps {
         monthAt(ledger, nowMs, zone).actions.add(action, 1)
     }
 
+    /** Takes back one [action] the viewer undid; a count never goes below zero. */
+    fun unrecordAction(
+        ledger: VideoStatsLedger,
+        nowMs: Long,
+        action: LedgerAction,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ) {
+        val actions = ledger.months[LedgerTime.at(nowMs, zone).monthKey]?.actions ?: return
+        val left = (actions[action] ?: return) - 1
+        if (left > 0) actions[action] = left else actions.remove(action)
+    }
+
     /** A submitted search. [query] is kept only when the caller says search history is on. */
     fun recordSearch(
         ledger: VideoStatsLedger,

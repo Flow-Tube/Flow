@@ -30,7 +30,9 @@ class VideoEngagementSignals
         suspend fun videoInteraction(
             video: Video,
             interactionType: InteractionType,
-        ) = FlowNeuroEngine.onVideoInteraction(context, video, interactionType)
+        ) {
+            FlowNeuroEngine.onVideoInteraction(context, video, interactionType)
+        }
 
         /** Learns a newly subscribed channel's declared keyword tags. */
         suspend fun channelTagsLearned(channelId: String) = repository.learnChannelTags(context, channelId)

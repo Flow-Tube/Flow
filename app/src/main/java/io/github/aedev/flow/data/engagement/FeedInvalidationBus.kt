@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.engagement
 
+import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -27,6 +28,11 @@ object FeedInvalidationBus {
 
         data class ChannelUnsubscribed(
             val channelId: String,
+        ) : Event()
+
+        /** An Undo took back Not interested or Mark watched; lists that dropped [video] may show it again. */
+        data class Restored(
+            val video: Video,
         ) : Event()
     }
 

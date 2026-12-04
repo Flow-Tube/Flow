@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.shared.quickactions
 
 import androidx.annotation.StringRes
+import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
@@ -58,6 +59,11 @@ sealed interface QuickActionUndo {
     /** A song swiped out of the music queue. */
     data class MusicQueueRemoval(
         val removed: EnhancedMusicPlayerManager.RemovedQueueTrack,
+    ) : QuickActionUndo
+
+    /** Not interested, I like this, or a watched mark, with everything it changed. */
+    data class Feedback(
+        val undo: FeedbackUndo,
     ) : QuickActionUndo
 
     /** A download queued because the viewer opened the video. */

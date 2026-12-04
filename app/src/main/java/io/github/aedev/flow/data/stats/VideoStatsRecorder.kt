@@ -79,6 +79,11 @@ class VideoStatsRecorder
                 locked { VideoStatsLedgerOps.recordAction(it, System.currentTimeMillis(), action) }
             }
 
+        fun onActionUndone(action: LedgerAction) =
+            record(RecapEntry.FORGET) {
+                locked { VideoStatsLedgerOps.unrecordAction(it, System.currentTimeMillis(), action) }
+            }
+
         /** A submitted search; [query] is null when search history is off, so only the count is kept. */
         fun onSearch(query: String?) =
             record(RecapEntry.ACTIVITY) { locked { VideoStatsLedgerOps.recordSearch(it, System.currentTimeMillis(), query) } }

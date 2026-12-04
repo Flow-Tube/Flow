@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.player.state
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.mockk.mockk
@@ -84,9 +85,28 @@ class PlayerStateMirrorTest {
     fun `a not-interested event drops only that video from the related lane`() {
         val state = VideoPlayerUiState(relatedVideos = listOf(video("rel_1"), video("rel_2")))
 
-        val next = state.applyFeedInvalidation(FeedInvalidationBus.Event.NotInterested(videoId = "rel_1", channelId = "channel_rel_1"))
+        val next =
+            state.applyFeedInvalidation(
+                FeedInvalidationBus.Event.NotInterested(videoId = "rel_1", channelId = "channel_rel_1"),
+                HiddenPositions(),
+            )
 
         assertThat(next.relatedVideos.map { it.id }).containsExactly("rel_2")
+    }
+
+    @Test
+    fun `an undone not-interested puts the video back in its place`() {
+        val hidden = HiddenPositions()
+        val state = VideoPlayerUiState(relatedVideos = listOf(video("rel_1"), video("rel_2"), video("rel_3")))
+
+        val dropped =
+            state.applyFeedInvalidation(
+                FeedInvalidationBus.Event.NotInterested(videoId = "rel_2", channelId = "channel_rel_2"),
+                hidden,
+            )
+        val restored = dropped.applyFeedInvalidation(FeedInvalidationBus.Event.Restored(video("rel_2")), hidden)
+
+        assertThat(restored.relatedVideos.map { it.id }).containsExactly("rel_1", "rel_2", "rel_3").inOrder()
     }
 
     @Test
@@ -101,7 +121,11 @@ class PlayerStateMirrorTest {
                     ),
             )
 
-        val next = state.applyFeedInvalidation(FeedInvalidationBus.Event.ChannelBlocked(channelId = "ch_blocked", videoId = "rel_1"))
+        val next =
+            state.applyFeedInvalidation(
+                FeedInvalidationBus.Event.ChannelBlocked(channelId = "ch_blocked", videoId = "rel_1"),
+                HiddenPositions(),
+            )
 
         assertThat(next.relatedVideos.map { it.id }).containsExactly("rel_3")
     }

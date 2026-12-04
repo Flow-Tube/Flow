@@ -10,7 +10,9 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.comments.CommentsPager
 import io.github.aedev.flow.data.comments.VideoCommentsSource
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
+import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -44,8 +46,11 @@ import io.github.aedev.flow.utils.LoadErrorKind
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -67,6 +72,7 @@ class ShortsViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoStats: VideoStatsRecorder,
         private val blockedNames: BlockedChannelNames,
+        private val feedback: VideoFeedbackUseCase,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ShortsUiState())
         val uiState: StateFlow<ShortsUiState> = _uiState.asStateFlow()
@@ -114,8 +120,13 @@ class ShortsViewModel
 
         private val engagementState = ShortsEngagementState(viewModelScope, engagement, playlistRepository)
 
-        private val _snackbarMessage = MutableStateFlow<String?>(null)
-        val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+        private val _restoredPage = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+
+        /** The page a short an Undo put back sits on; the pager keeps the short it shows, so it has to be moved there. */
+        val restoredPage: SharedFlow<Int> = _restoredPage.asSharedFlow()
+
+        private val _snackbarMessage = MutableStateFlow<ShortsMessage?>(null)
+        val snackbarMessage: StateFlow<ShortsMessage?> = _snackbarMessage.asStateFlow()
 
         fun clearSnackbar() {
             _snackbarMessage.value = null
@@ -358,7 +369,7 @@ class ShortsViewModel
                     FlowNeuroEngine.onVideoInteraction(short.toVideo(), InteractionType.LIKED)
                     val page = feed.chainFrom(short)
                     if (queue?.mergeDiscovery(page) != ShortsQueueChange.None) publishQueue()
-                    _snackbarMessage.value = context.getString(R.string.shorts_showing_more_like_this)
+                    _snackbarMessage.value = ShortsMessage(context.getString(R.string.shorts_showing_more_like_this))
                 } catch (e: Exception) {
                     Log.e(TAG, "Error signaling want more", e)
                 }
@@ -390,10 +401,10 @@ class ShortsViewModel
                     videoStats.onAction(LedgerAction.BLOCK_CHANNEL)
                     dropChannel(channelId)
                     FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelBlocked(channelId, short.id))
-                    _snackbarMessage.value = context.getString(R.string.channel_blocked_toast, channelName)
+                    _snackbarMessage.value = ShortsMessage(context.getString(R.string.channel_blocked_toast, channelName))
                 } catch (e: Exception) {
                     Log.e(TAG, "Error blocking channel", e)
-                    _snackbarMessage.value = context.getString(R.string.quick_actions_error_template, e.message)
+                    _snackbarMessage.value = ShortsMessage(context.getString(R.string.quick_actions_error_template, e.message))
                 }
             }
         }
@@ -406,17 +417,33 @@ class ShortsViewModel
         fun notInterested(short: ShortVideo) {
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 try {
-                    val video = short.toVideo()
-                    FlowNeuroEngine.markNotInterested(video)
-                    videoStats.onAction(LedgerAction.NOT_INTERESTED)
-                    FeedInvalidationBus.emit(FeedInvalidationBus.Event.NotInterested(video.id, video.channelId))
+                    val index = queue?.items?.value?.indexOfFirst { it.id == short.id } ?: -1
+                    val undo = feedback.markNotInterested(short.toVideo())
 
                     queue?.remove(short.id)
                     publishQueue()
 
-                    _snackbarMessage.value = context.getString(R.string.shorts_showing_less_like_this)
+                    _snackbarMessage.value =
+                        ShortsMessage(context.getString(R.string.shorts_showing_less_like_this)) { undoNotInterested(short, index, undo) }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error marking not interested", e)
+                }
+            }
+        }
+
+        private fun undoNotInterested(
+            short: ShortVideo,
+            index: Int,
+            undo: FeedbackUndo,
+        ) {
+            viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                try {
+                    feedback.undo(undo)
+                    val change = if (index >= 0) queue?.restore(short, index) else null
+                    if (change != null && change != ShortsQueueChange.None) publishQueue()
+                    if (change == ShortsQueueChange.CurrentItemChanged) _restoredPage.tryEmit(index)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error undoing not interested", e)
                 }
             }
         }
@@ -431,3 +458,9 @@ class ShortsViewModel
             private const val COMMENTS_FETCH_TIMEOUT_MS = 10_000L
         }
     }
+
+/** A confirmation for the Shorts snackbar, with an Undo when the action can be taken back. */
+class ShortsMessage(
+    val text: String,
+    val undo: (() -> Unit)? = null,
+)

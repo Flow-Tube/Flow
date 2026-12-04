@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.local.*
 import io.github.aedev.flow.data.localmedia.LocalMediaDetails
@@ -250,8 +251,9 @@ class VideoPlayerViewModel
 
             presence.restoreLastWatchedSession()
 
+            val hiddenRelated = HiddenPositions()
             FeedInvalidationBus.events
-                .onEach { event -> _uiState.update { it.applyFeedInvalidation(event) } }
+                .onEach { event -> _uiState.update { it.applyFeedInvalidation(event, hiddenRelated) } }
                 .launchIn(viewModelScope)
 
             settings.collectAutoplayPreference()
