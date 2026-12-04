@@ -414,8 +414,10 @@ class MusicPlayerViewModel
         suspend fun playWatchPlaylist(
             playlistId: String,
             params: String?,
+            shuffle: Boolean = false,
         ): Boolean {
-            val tracks = withTimeoutOrNull(10_000L) { InnertubeMusicService.fetchWatchPlaylist(playlistId, params) }.orEmpty()
+            val fetched = withTimeoutOrNull(10_000L) { InnertubeMusicService.fetchWatchPlaylist(playlistId, params) }.orEmpty()
+            val tracks = if (shuffle) fetched.shuffled() else fetched
             loadAndPlayTrack(tracks.firstOrNull() ?: return false, tracks)
             return true
         }

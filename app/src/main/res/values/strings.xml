@@ -2912,6 +2912,8 @@
     <string name="music_search_section_episodes">Episodes</string>
     <string name="subtitle_song_prefix">Song • %1$s</string>
     <string name="subtitle_artist">Artist</string>
+    <string name="subtitle_video_prefix">Video • %1$s</string>
+    <string name="subtitle_with_detail_template">%1$s • %2$s</string>
     <string name="subtitle_profile">Profile</string>
     <string name="subtitle_album_template">Album • %1$s</string>
     <string name="subtitle_playlist_template">Playlist • %1$s</string>

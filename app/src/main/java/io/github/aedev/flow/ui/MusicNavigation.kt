@@ -120,6 +120,15 @@ internal fun NavGraphBuilder.musicRoutes(
                 navController.navigate("youtube_browse/${item.endpoint.browseId}?params=$encodedParams")
             },
             onMoodsSeeAll = { navController.navigate("moodsAndGenres") },
+            onStartRadio = { track ->
+                musicPlayerViewModel.startRadio(track)
+                onMusicStarted()
+            },
+            onPlayWatchPlaylist = { playlistId, params, shuffle ->
+                musicPlayerViewModel.playWatchPlaylist(playlistId, params, shuffle).also { played ->
+                    if (played) onMusicStarted()
+                }
+            },
         )
     }
 

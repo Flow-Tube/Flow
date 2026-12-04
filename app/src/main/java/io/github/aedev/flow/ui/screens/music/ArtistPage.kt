@@ -48,7 +48,7 @@ import io.github.aedev.flow.ui.components.music.detail.MusicHeroTopBar
 import io.github.aedev.flow.ui.components.music.detail.artistHeroPhotoHeight
 import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 import io.github.aedev.flow.ui.components.music.header.MusicSectionHeader
-import io.github.aedev.flow.ui.components.music.item.MusicCollectionCard
+import io.github.aedev.flow.ui.components.music.item.MusicVideoCard
 import io.github.aedev.flow.ui.components.music.section.MusicArtistShelf
 import io.github.aedev.flow.ui.components.music.section.MusicCollectionShelf
 import io.github.aedev.flow.ui.components.music.section.MusicShelf
@@ -59,8 +59,6 @@ import io.github.aedev.flow.ui.utils.reachUnderStatusBar
 import kotlinx.coroutines.launch
 
 private const val TOP_TRACKS_SHOWN = 5
-private val VideoCardHeight = 124.dp
-private const val VIDEO_ASPECT_RATIO = 16f / 9f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -298,12 +296,10 @@ internal fun ArtistPage(
                             key = { "videos:${it.videoId}" },
                             action = MusicSectionAction.PlayAll { onTrackClick(artistDetails.videos.first(), artistDetails.videos) },
                         ) { video ->
-                            MusicCollectionCard(
+                            MusicVideoCard(
                                 title = video.title,
                                 subtitle = video.videoSubtitle(),
                                 thumbnailUrl = video.thumbnailUrl,
-                                thumbnailHeight = VideoCardHeight,
-                                aspectRatio = VIDEO_ASPECT_RATIO,
                                 mediaId = video.videoId,
                                 onClick = { onTrackClick(video, listOf(video)) },
                             )

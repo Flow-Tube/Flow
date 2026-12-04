@@ -144,11 +144,14 @@ fun MediaIconBadge(
  * Marks a track as explicit. The only explicit badge in the app.
  */
 @Composable
-fun ExplicitBadge(modifier: Modifier = Modifier) {
+fun ExplicitBadge(
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Icon(
         painter = painterResource(R.drawable.ic_explicit),
         contentDescription = stringResource(R.string.label_explicit),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = tint,
         modifier = modifier.size(18.dp),
     )
 }
