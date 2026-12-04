@@ -5496,4 +5496,11 @@
     <string name="stream_client_android_vr_desc">Genellikle bir dakika sonra durur, ardından Flow istemciyi değiştirir</string>
     <string name="player_zoom_original">Orjinal</string>
     <string name="player_settings_zoom_to_fill">Dolduracak şekilde yakınlaştır</string>
+    <string name="subtitle_fullscreen_position_top">Tam ekranda konum: Üst</string>
+    <string name="share_start_at">%1$s konumunda başla</string>
+    <string name="share_more_apps">Daha fazla uygulama</string>
+    <string name="settings_combine_share_title">Tek Paylaş butonu</string>
+    <string name="settings_combine_share_summary">Paylaş ayrıca bağlantıyı kopyalar</string>
+    <string name="settings_icon_only_actions_title">Yalnızca simgeli butonlar</string>
+    <string name="settings_icon_only_actions_summary">Etiketler, basılı tuttuğunuzda görünür</string>
 </resources>
