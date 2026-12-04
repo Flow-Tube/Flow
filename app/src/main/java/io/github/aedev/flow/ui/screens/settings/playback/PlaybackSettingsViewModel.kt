@@ -24,6 +24,7 @@ import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
@@ -113,14 +114,16 @@ class PlaybackSettingsViewModel
         val relatedCollections = preferences.showRelatedCollections.asState(true)
         val relatedCardStyle = preferences.playerRelatedCardStyle.asState(PlayerRelatedCardStyle.FULL_WIDTH)
         val titleLines = preferences.videoTitleMaxLines.asState(1)
+        val combineShare = preferences.combineShareActions.asState(false)
         internal val watchActions =
             combine(
                 preferences.watchActionOrder,
                 preferences.hiddenWatchActions,
                 preferences.aiListReportEnabled,
-            ) { order, hidden, aiReport ->
+                preferences.combineShareActions,
+            ) { order, hidden, aiReport, combineShare ->
                 WatchActionOrder
-                    .available(WatchActionOrder.ordered(order), aiReportEnabled = aiReport)
+                    .withShare(WatchActionOrder.available(WatchActionOrder.ordered(order), aiReportEnabled = aiReport), combineShare)
                     .map { WatchActionState(it, it.name !in hidden) }
             }.asState(WatchActionOrder.DEFAULT.map { WatchActionState(it, true) })
         val comments = preferences.commentsEnabled.asState(true)
@@ -384,8 +387,13 @@ class PlaybackSettingsViewModel
 
         fun setLyricsProviderOrder(names: List<String>) = write { preferences.setLyricsProviderOrder(LyricsProviderOrder.serialize(names)) }
 
-        internal fun setWatchActionOrder(actions: List<WatchAction>) =
-            write { preferences.setWatchActionOrder(WatchActionOrder.serialize(actions)) }
+        internal fun setWatchActionOrder(shown: List<WatchAction>) =
+            write {
+                val all = WatchActionOrder.ordered(preferences.watchActionOrder.first())
+                preferences.setWatchActionOrder(WatchActionOrder.serialize(WatchActionOrder.reorderShown(all, shown)))
+            }
+
+        fun setCombineShare(combine: Boolean) = write { preferences.setCombineShareActions(combine) }
 
         internal fun setWatchActionVisible(
             action: WatchAction,

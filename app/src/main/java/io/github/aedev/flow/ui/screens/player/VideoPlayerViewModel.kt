@@ -213,9 +213,17 @@ class VideoPlayerViewModel
         val videoTitleMaxLines: StateFlow<Int> =
             playerPreferences.videoTitleMaxLines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
 
+        val combineShareActions: StateFlow<Boolean> =
+            playerPreferences.combineShareActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
         internal val watchActions: StateFlow<List<WatchAction>> =
-            combine(playerPreferences.watchActionOrder, playerPreferences.hiddenWatchActions, WatchActionOrder::resolve)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WatchActionOrder.DEFAULT)
+            combine(
+                playerPreferences.watchActionOrder,
+                playerPreferences.hiddenWatchActions,
+                playerPreferences.combineShareActions,
+            ) { order, hidden, combineShare ->
+                WatchActionOrder.withShare(WatchActionOrder.resolve(order, hidden), combineShare)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WatchActionOrder.DEFAULT)
 
         fun isVideoSavedToAnyPlaylist(videoId: String): Flow<Boolean> = playlistRepository.isVideoSavedToAnyPlaylistFlow(videoId)
 

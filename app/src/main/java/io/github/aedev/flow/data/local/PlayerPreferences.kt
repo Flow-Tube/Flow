@@ -93,6 +93,7 @@ private val BackupExcludedKeys =
         "app_lock_delay_minutes",
         "app_lock_hide_in_recents",
         WatchActionDefaultsMigration.UPGRADED.name,
+        "recent_share_targets",
     )
 
 private val ReminderJson = Json { ignoreUnknownKeys = true }
@@ -416,6 +417,7 @@ class PlayerPreferences(
         val VIDEO_TITLE_MAX_LINES = intPreferencesKey("video_title_max_lines")
         val WATCH_ACTION_ORDER = stringPreferencesKey("watch_action_order")
         val HIDDEN_WATCH_ACTIONS = stringSetPreferencesKey("hidden_watch_actions")
+        val COMBINE_SHARE_ACTIONS = booleanPreferencesKey("combine_share_actions")
 
         // Screen-level view mode toggles
         val SEARCH_IS_GRID_MODE = booleanPreferencesKey("search_is_grid_mode")
@@ -487,6 +489,7 @@ class PlayerPreferences(
         private fun <T> device(key: Preferences.Key<T>): Preferences.Key<T> = key.also { names += it.name }
 
         val DEFAULT_QUALITY_WIFI = device(stringPreferencesKey("default_quality_wifi"))
+        val RECENT_SHARE_TARGETS = device(stringPreferencesKey("recent_share_targets"))
         val LINKED_AUTO_SYNC = device(booleanPreferencesKey("linked_auto_sync"))
         val LINKED_LEFT_OUT = device(stringSetPreferencesKey("linked_left_out"))
         val LINKED_TAKEN_BACK = device(stringSetPreferencesKey("linked_taken_back"))
@@ -4817,6 +4820,39 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             val current = preferences[Keys.HIDDEN_WATCH_ACTIONS].orEmpty()
             preferences[Keys.HIDDEN_WATCH_ACTIONS] = if (hidden) current + name else current - name
+        }
+    }
+
+    /**
+     * Share also covers both copy buttons, which leave the row. On by default only for a profile made
+     * after sharing moved up, so nobody's row changes under them.
+     */
+    val combineShareActions: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.COMBINE_SHARE_ACTIONS] ?: (preferences[WatchActionDefaultsMigration.UPGRADED] != true) }
+
+    suspend fun setCombineShareActions(combine: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.COMBINE_SHARE_ACTIONS] = combine
+        }
+    }
+
+    /** Apps a link was shared to from this device, newest first, as flattened component names. */
+    val recentShareTargets: Flow<List<String>> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> RecentShareTargets.decode(preferences[DeviceKeys.RECENT_SHARE_TARGETS]) }
+
+    suspend fun recordShareTarget(component: String) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            val current = RecentShareTargets.decode(preferences[DeviceKeys.RECENT_SHARE_TARGETS])
+            preferences[DeviceKeys.RECENT_SHARE_TARGETS] = RecentShareTargets.encode(RecentShareTargets.after(current, component))
+        }
+    }
+
+    suspend fun forgetShareTargets(components: Collection<String>) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            val current = RecentShareTargets.decode(preferences[DeviceKeys.RECENT_SHARE_TARGETS])
+            preferences[DeviceKeys.RECENT_SHARE_TARGETS] = RecentShareTargets.encode(current - components.toSet())
         }
     }
 

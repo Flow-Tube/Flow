@@ -67,6 +67,11 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- Apps a link can be shared to, so the share sheet can show the ones picked before (#2589). -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
         <!-- Translator apps, for Translate on comments and descriptions and in the text selection menu (#892). -->
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
@@ -316,6 +321,10 @@
         </receiver>
 
         <!-- Time Management Reminder Receiver -->
+        <receiver
+            android:name=".platform.ShareTargetChosenReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".notification.ReminderReceiver"
             android:enabled="true"
