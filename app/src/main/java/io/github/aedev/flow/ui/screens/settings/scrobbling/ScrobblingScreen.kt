@@ -40,6 +40,8 @@ internal fun ScrobblingScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val lastFmReady by viewModel.lastFmReady.collectAsStateWithLifecycle()
+    val lastFmDataUnavailable by viewModel.lastFmDataUnavailable.collectAsStateWithLifecycle()
+    val proNeeded = stringResource(R.string.scrobbling_lastfm_pro_needed)
     val signIn by viewModel.signIn.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -86,7 +88,12 @@ internal fun ScrobblingScreen(
                     )
                 }
                 if (service == ScrobbleService.LASTFM) {
-                    switch(ScrobblingIndex.ownKey, settings.ownKeyEnabled, { viewModel.setOwnKeys(it, settings.ownKeys) })
+                    switch(
+                        ScrobblingIndex.ownKey,
+                        settings.ownKeyEnabled,
+                        { viewModel.setOwnKeys(it, settings.ownKeys) },
+                        summary = proNeeded.takeIf { lastFmDataUnavailable },
+                    )
                     if (settings.ownKeyEnabled) {
                         nav(
                             ScrobblingIndex.ownKeyValues,
@@ -122,6 +129,7 @@ internal fun ScrobblingScreen(
             switch(ScrobblingIndex.nowPlaying, settings.nowPlaying, viewModel::setNowPlaying)
             switch(ScrobblingIndex.sendLikes, settings.sendLikes, viewModel::setSendLikes)
             switch(ScrobblingIndex.local, settings.scrobbleLocal, viewModel::setScrobbleLocal)
+            switch(ScrobblingIndex.openData, settings.openMusicData, viewModel::setOpenMusicData)
             if (waiting > 0) {
                 nav(
                     ScrobblingIndex.sendNow,

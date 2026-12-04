@@ -65,4 +65,7 @@ sealed interface SendOutcome {
 
     /** The service no longer accepts the account; the viewer has to sign in again. */
     data object SignedOut : SendOutcome
+
+    /** The key is not allowed to make this call; neither a retry nor signing in again helps. */
+    data object Unavailable : SendOutcome
 }

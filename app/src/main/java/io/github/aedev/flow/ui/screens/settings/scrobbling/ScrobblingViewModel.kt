@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.scrobble.ScrobbleWebhook
 import io.github.aedev.flow.data.scrobble.ScrobbleWorker
 import io.github.aedev.flow.data.scrobble.Scrobbler
 import io.github.aedev.flow.data.scrobble.TasteImport
+import io.github.aedev.flow.data.scrobble.lastFmRecentlyUnavailable
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +51,12 @@ internal class ScrobblingViewModel
 
         /** Last.fm sign-in needs a key: the build's, or the viewer's own once they turn it on. */
         val lastFmReady = store.settings.map { scrobbler.lastFmKeys(it) != null }.asState(false)
+
+        /** Last.fm refused the key's reads with error 33 in the past day. */
+        val lastFmDataUnavailable =
+            store.settings
+                .map { lastFmRecentlyUnavailable(it.lastFmUnavailableAtMs, System.currentTimeMillis()) }
+                .asState(false)
 
         private val _signIn = MutableStateFlow<SignInState>(SignInState.Idle)
         val signIn: StateFlow<SignInState> = _signIn.asStateFlow()
@@ -117,6 +124,8 @@ internal class ScrobblingViewModel
         fun setScrobbleLocal(enabled: Boolean) = write { store.setScrobbleLocal(enabled) }
 
         fun setSendLikes(enabled: Boolean) = write { store.setSendLikes(enabled) }
+
+        fun setOpenMusicData(enabled: Boolean) = write { store.setOpenMusicData(enabled) }
 
         fun sendNow() = ScrobbleWorker.enqueue(context)
 
