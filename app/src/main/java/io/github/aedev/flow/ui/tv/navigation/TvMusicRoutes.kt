@@ -80,9 +80,8 @@ internal fun NavGraphBuilder.tvMusicRoutes(
                 browseId = browseId,
                 params = entry.arguments?.getString(TvRoutes.ARTIST_ITEMS_PARAMS_ARG),
                 onBackClick = { navController.popBackStack() },
-                onTrackClick = { song ->
-                    val track = convertSongToMusicTrack(song)
-                    musicPlayerViewModel.loadAndPlayTrack(track, listOf(track))
+                onPlayTracks = { tracks, index ->
+                    tracks.getOrNull(index)?.let { musicPlayerViewModel.loadAndPlayTrack(it, tracks) }
                 },
                 onAlbumClick = { navController.navigate(TvRoutes.musicCollection(it)) },
                 onArtistClick = { navController.navigate(TvRoutes.musicArtist(it)) },
