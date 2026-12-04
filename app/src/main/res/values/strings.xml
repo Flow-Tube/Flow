@@ -2583,6 +2583,11 @@
     <string name="artist_latest_release">Out now</string>
     <string name="artist_release_album_template">Album · %1$s</string>
     <string name="artist_total_views">Total views</string>
+    <string name="artist_origin">From</string>
+    <string name="artist_born_template">Born %1$s</string>
+    <string name="artist_formed_template">Formed %1$s</string>
+    <string name="artist_lastfm_listeners">Last.fm listeners</string>
+    <string name="artist_lastfm_scrobbles">Last.fm plays</string>
     <string name="section_fans_also_like">Fans also like</string>
     <string name="artist_views_template">%1$s • %2$s views</string>
     <string name="action_view_all">View all</string>

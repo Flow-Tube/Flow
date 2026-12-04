@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.ArtistDetails
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.similarity.ArtistFacts
 import io.github.aedev.flow.data.recommendation.music.MusicArtistInsights
 import io.github.aedev.flow.ui.LocalStatusBarHero
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
@@ -80,6 +82,9 @@ internal fun ArtistPage(
     onShowAiArtist: () -> Unit = {},
     topSongsProgress: Float? = null,
     onDownloadTopSongs: (() -> Unit)? = null,
+    aboutFacts: ArtistFacts? = null,
+    onAboutShown: () -> Unit = {},
+    onGenreClick: ((String) -> Unit)? = null,
 ) {
     val scrollState = rememberLazyListState()
     val contentFocus = remember { FocusRequester() }
@@ -342,11 +347,14 @@ internal fun ArtistPage(
                 }
 
                 item(key = "about") {
+                    LaunchedEffect(artistDetails.channelId) { onAboutShown() }
                     ArtistAbout(
                         artist = artistDetails,
                         bioExpanded = descriptionExpanded,
                         onToggleBio = { descriptionExpanded = !descriptionExpanded },
                         modifier = Modifier.padding(top = 8.dp),
+                        facts = aboutFacts,
+                        onGenreClick = onGenreClick,
                     )
                 }
             }

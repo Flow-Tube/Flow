@@ -28,9 +28,12 @@ internal fun ArtistRoute(
     onSeeAllClick: (browseId: String, params: String?) -> Unit,
     onPlayWatchPlaylist: suspend (playlistId: String, params: String?) -> Boolean,
     onStartRadio: (MusicTrack) -> Unit,
+    onGenreClick: ((String) -> Unit)? = null,
     musicViewModel: MusicViewModel = sharedMusicViewModel(),
     downloads: ArtistDownloadsViewModel = hiltViewModel(),
+    about: ArtistAboutViewModel = hiltViewModel(),
 ) {
+    val aboutFacts by about.facts.collectAsStateWithLifecycle()
     val uiState by musicViewModel.uiState.collectAsState()
     val aiMatcher by musicViewModel.aiMatcher.collectAsState()
     val downloadProgress by downloads.progress.collectAsStateWithLifecycle()
@@ -84,6 +87,9 @@ internal fun ArtistRoute(
                 onDownloadTopSongs = {
                     downloads.downloadTopSongs(details.channelId, details.topTracks, uiState.downloadedTrackIds)
                 },
+                aboutFacts = aboutFacts,
+                onAboutShown = { about.load(details.name) },
+                onGenreClick = onGenreClick,
             )
         }
     }
