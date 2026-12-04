@@ -5494,4 +5494,6 @@
     <string name="stream_client_tv_simply_desc">Oyun konsolu TV istemcisi</string>
     <string name="stream_client_android_vr">Android VR</string>
     <string name="stream_client_android_vr_desc">Genellikle bir dakika sonra durur, ardından Flow istemciyi değiştirir</string>
+    <string name="player_zoom_original">Orjinal</string>
+    <string name="player_settings_zoom_to_fill">Dolduracak şekilde yakınlaştır</string>
 </resources>
