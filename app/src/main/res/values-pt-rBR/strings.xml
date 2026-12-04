@@ -5388,4 +5388,10 @@
     <string name="content_settings_subs_search_global_title">Pesquisar todo o YouTube</string>
     <string name="settings_nav_hide_top_search_title">Ocultar botão de pesquisa nas barras superiores</string>
     <string name="settings_nav_hide_top_search_summary">É substituído pela aba de pesquisa</string>
+    <string name="lyrics_repeat_count">(×%1$d)</string>
+    <string name="lyrics_animation_summary">O quão sincronizado os versos se movem</string>
+    <string name="lyrics_animation_cadence_detail">Letras sobem quando são cantadas</string>
+    <string name="lyrics_animation_classic_detail">Palavras levantam quando são completas</string>
+    <string name="lyrics_glow">Brilho em nota prolongada</string>
+    <string name="lyrics_glow_summary">O quão brilhante as notas longas ficam enquanto estão sendo cantadas</string>
 </resources>
