@@ -2579,6 +2579,10 @@
     <string name="share_link_cd">Share Link</string>
     <string name="section_singles">Singles</string>
     <string name="section_featured_on">Featured on</string>
+    <string name="section_artist_playlists">Playlists by %1$s</string>
+    <string name="artist_latest_release">Out now</string>
+    <string name="artist_release_album_template">Album · %1$s</string>
+    <string name="artist_total_views">Total views</string>
     <string name="section_fans_also_like">Fans also like</string>
     <string name="artist_views_template">%1$s • %2$s views</string>
     <string name="action_view_all">View all</string>

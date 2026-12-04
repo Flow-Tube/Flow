@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.newmusic
 
 import io.github.aedev.flow.data.music.model.ArtistDetails
+import io.github.aedev.flow.data.music.model.ArtistRelease
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicCharts
 import io.github.aedev.flow.data.music.model.MusicPlaylist
@@ -27,6 +28,7 @@ import io.github.aedev.flow.innertube.pages.RelatedShelfType
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Year
 
 /**
  * Hybrid Music Service using Innertube for metadata and discovery.
@@ -319,6 +321,8 @@ object InnertubeMusicService {
                     .filterIsInstance<SongItem>()
                     .mapNotNull { convertToMusicTrack(it) }
 
+            fun albumItems(kind: ArtistSectionKind) = section(kind)?.items.orEmpty().filterIsInstance<AlbumItem>()
+
             val topSongs = section(ArtistSectionKind.TOP_SONGS)
             val albums = section(ArtistSectionKind.ALBUMS)
             val singles = section(ArtistSectionKind.SINGLES)
@@ -340,6 +344,24 @@ object InnertubeMusicService {
                         .orEmpty()
                         .filterIsInstance<ArtistItem>()
                         .map { convertArtistItemToDetails(it) },
+                livePerformances = tracks(ArtistSectionKind.LIVE_PERFORMANCES),
+                artistPlaylists =
+                    section(ArtistSectionKind.ARTIST_PLAYLISTS)
+                        ?.items
+                        .orEmpty()
+                        .filterIsInstance<PlaylistItem>()
+                        .map { convertPlaylistToMusicPlaylist(it) },
+                latestRelease =
+                    latestRelease(albumItems(ArtistSectionKind.ALBUMS), albumItems(ArtistSectionKind.SINGLES), Year.now().value)
+                        ?.let { (album, isSingle) ->
+                            ArtistRelease(
+                                release = convertAlbumToPlaylist(album, artistItem.id, artistItem.title),
+                                playlistId = album.playlistId,
+                                year = album.year ?: 0,
+                                isSingle = isSingle,
+                            )
+                        },
+                totalViewsText = page.totalViewsText,
                 featuredOn =
                     section(ArtistSectionKind.FEATURED_ON)
                         ?.items

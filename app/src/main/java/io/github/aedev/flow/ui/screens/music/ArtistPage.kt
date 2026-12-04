@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,17 +42,16 @@ import io.github.aedev.flow.data.recommendation.music.MusicArtistInsights
 import io.github.aedev.flow.ui.LocalStatusBarHero
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.music.common.rememberMusicCollectionColorScheme
-import io.github.aedev.flow.ui.components.music.detail.ArtistBio
+import io.github.aedev.flow.ui.components.music.detail.ArtistAbout
 import io.github.aedev.flow.ui.components.music.detail.ArtistHero
+import io.github.aedev.flow.ui.components.music.detail.ArtistLatestRelease
 import io.github.aedev.flow.ui.components.music.detail.ArtistQueue
 import io.github.aedev.flow.ui.components.music.detail.MusicHeroTopBar
 import io.github.aedev.flow.ui.components.music.detail.artistHeroPhotoHeight
 import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 import io.github.aedev.flow.ui.components.music.header.MusicSectionHeader
-import io.github.aedev.flow.ui.components.music.item.MusicVideoCard
 import io.github.aedev.flow.ui.components.music.section.MusicArtistShelf
 import io.github.aedev.flow.ui.components.music.section.MusicCollectionShelf
-import io.github.aedev.flow.ui.components.music.section.MusicShelf
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
 import io.github.aedev.flow.ui.components.shared.dpadDownTo
@@ -201,13 +201,15 @@ internal fun ArtistPage(
 
                 artistAiNotice(aiNotice, onShowAiArtist)
 
-                if (artistDetails.description.isNotEmpty()) {
-                    item(key = "bio") {
-                        ArtistBio(
-                            description = artistDetails.description,
-                            links = artistDetails.descriptionLinks,
-                            isExpanded = descriptionExpanded,
-                            onToggleExpanded = { descriptionExpanded = !descriptionExpanded },
+                artistDetails.latestRelease?.let { latest ->
+                    item(key = "latest_release") {
+                        ArtistLatestRelease(
+                            release = latest,
+                            onOpen = { onAlbumClick(latest.release) },
+                            onPlay = {
+                                scope.launch { if (!onPlayWatchPlaylist(latest.playlistId, null)) onAlbumClick(latest.release) }
+                            },
+                            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
                         )
                     }
                 }
@@ -288,22 +290,24 @@ internal fun ArtistPage(
                     }
                 }
 
-                if (artistDetails.videos.isNotEmpty()) {
-                    item(key = "videos") {
-                        MusicShelf(
-                            title = stringResource(R.string.tab_videos),
-                            items = artistDetails.videos,
-                            key = { "videos:${it.videoId}" },
-                            action = MusicSectionAction.PlayAll { onTrackClick(artistDetails.videos.first(), artistDetails.videos) },
-                        ) { video ->
-                            MusicVideoCard(
-                                title = video.title,
-                                subtitle = video.videoSubtitle(),
-                                thumbnailUrl = video.thumbnailUrl,
-                                mediaId = video.videoId,
-                                onClick = { onTrackClick(video, listOf(video)) },
-                            )
-                        }
+                artistVideoShelf(key = "videos", titleRes = R.string.tab_videos, videos = artistDetails.videos, onTrackClick = onTrackClick)
+                artistVideoShelf(
+                    key = "live_performances",
+                    titleRes = R.string.section_live_performances,
+                    videos = artistDetails.livePerformances,
+                    onTrackClick = onTrackClick,
+                )
+
+                if (artistDetails.artistPlaylists.isNotEmpty()) {
+                    item(key = "artist_playlists") {
+                        MusicCollectionShelf(
+                            title = stringResource(R.string.section_artist_playlists, artistDetails.name),
+                            collections = artistDetails.artistPlaylists,
+                            keyNamespace = "artist_playlists",
+                            onCollectionClick = onAlbumClick,
+                            onCollectionMenu = { musicMenus.openCollection(it.toCollectionActionItem(isAlbum = false)) },
+                            collectionSubtitle = { it.playlistSubtitle() },
+                        )
                     }
                 }
 
@@ -335,6 +339,15 @@ internal fun ArtistPage(
                             onArtistClick = { onArtistClick(it.channelId) },
                         )
                     }
+                }
+
+                item(key = "about") {
+                    ArtistAbout(
+                        artist = artistDetails,
+                        bioExpanded = descriptionExpanded,
+                        onToggleBio = { descriptionExpanded = !descriptionExpanded },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 }
             }
         }

@@ -25,7 +25,9 @@ enum class ArtistSectionKind {
     ALBUMS,
     SINGLES,
     VIDEOS,
+    LIVE_PERFORMANCES,
     FEATURED_ON,
+    ARTIST_PLAYLISTS,
     RELATED_ARTISTS,
     OTHER,
 }
@@ -56,6 +58,8 @@ data class ArtistPage(
     val descriptionLinks: List<DescriptionLink> = emptyList(),
     val subscriberCountText: String? = null,
     val monthlyListenersText: String? = null,
+    /** The About shelf's all-time view count, such as "3,713,275,191 views". */
+    val totalViewsText: String? = null,
 ) {
     companion object {
         private const val ARTIST_RELEASES_BROWSE_PREFIX = "MPAD"
@@ -167,6 +171,14 @@ data class ArtistPage(
                         ?.runs
                         ?.firstOrNull()
                         ?.text,
+                totalViewsText =
+                    sectionContents.firstNotNullOfOrNull {
+                        it.musicDescriptionShelfRenderer
+                            ?.subheader
+                            ?.runs
+                            ?.firstOrNull()
+                            ?.text
+                    },
             )
         }
 
@@ -185,7 +197,8 @@ data class ArtistPage(
 
         /**
          * Types each section without reading its title, which is localized. [artistChannelIds] tells
-         * the artist's own playlists apart from the ones they are featured on.
+         * the artist's own playlists apart from the ones they are featured on, and live performances
+         * from videos: the live shelf's link opens the artist's own page, the videos shelf's a playlist.
          */
         fun classify(
             sections: List<ArtistSection>,
@@ -205,12 +218,21 @@ data class ArtistPage(
                             releaseKinds.getValue(index)
                         }
 
+                        items.all { it is SongItem } && section.moreEndpoint?.browseId in artistChannelIds -> {
+                            ArtistSectionKind.LIVE_PERFORMANCES
+                        }
+
                         items.all { it is SongItem } -> {
                             if (songCarousels++ == 0) ArtistSectionKind.VIDEOS else ArtistSectionKind.OTHER
                         }
 
                         items.all { it is ArtistItem } -> {
                             ArtistSectionKind.RELATED_ARTISTS
+                        }
+
+                        items.all { it is PlaylistItem } &&
+                            items.any { (it as PlaylistItem).author?.id?.let(artistChannelIds::contains) == true } -> {
+                            ArtistSectionKind.ARTIST_PLAYLISTS
                         }
 
                         items.all { it is PlaylistItem } &&
