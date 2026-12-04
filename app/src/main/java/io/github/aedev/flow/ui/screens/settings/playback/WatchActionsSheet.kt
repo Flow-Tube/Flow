@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LabelOff
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Flag
@@ -77,6 +78,7 @@ internal fun WatchActionsSheet(
 ) {
     val persisted by viewModel.watchActions.collectAsStateWithLifecycle()
     val combineShare by viewModel.combineShare.collectAsStateWithLifecycle()
+    val iconOnly by viewModel.iconOnlyActions.collectAsStateWithLifecycle()
     var actions by remember(persisted) { mutableStateOf(persisted) }
     val haptic = LocalHapticFeedback.current
     val moveUp = stringResource(R.string.move_up)
@@ -116,6 +118,13 @@ internal fun WatchActionsSheet(
             checked = combineShare,
             onCheckedChange = viewModel::setCombineShare,
             leadingIcon = Icons.Outlined.Share,
+        )
+        FlowSwitchRow(
+            title = stringResource(R.string.settings_icon_only_actions_title),
+            supportingText = stringResource(R.string.settings_icon_only_actions_summary),
+            checked = iconOnly,
+            onCheckedChange = viewModel::setIconOnlyActions,
+            leadingIcon = Icons.AutoMirrored.Outlined.LabelOff,
         )
         ReorderableColumn(
             list = actions,

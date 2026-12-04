@@ -216,6 +216,9 @@ class VideoPlayerViewModel
         val combineShareActions: StateFlow<Boolean> =
             playerPreferences.combineShareActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+        val iconOnlyActions: StateFlow<Boolean> =
+            playerPreferences.iconOnlyWatchActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
         internal val watchActions: StateFlow<List<WatchAction>> =
             combine(
                 playerPreferences.watchActionOrder,

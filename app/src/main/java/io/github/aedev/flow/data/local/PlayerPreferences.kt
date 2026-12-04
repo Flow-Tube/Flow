@@ -418,6 +418,7 @@ class PlayerPreferences(
         val WATCH_ACTION_ORDER = stringPreferencesKey("watch_action_order")
         val HIDDEN_WATCH_ACTIONS = stringSetPreferencesKey("hidden_watch_actions")
         val COMBINE_SHARE_ACTIONS = booleanPreferencesKey("combine_share_actions")
+        val WATCH_ACTIONS_ICON_ONLY = booleanPreferencesKey("watch_actions_icon_only")
 
         // Screen-level view mode toggles
         val SEARCH_IS_GRID_MODE = booleanPreferencesKey("search_is_grid_mode")
@@ -4834,6 +4835,17 @@ class PlayerPreferences(
     suspend fun setCombineShareActions(combine: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.COMBINE_SHARE_ACTIONS] = combine
+        }
+    }
+
+    /** The action row shows icons alone, its labels in tooltips, so more buttons fit on screen. */
+    val iconOnlyWatchActions: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.WATCH_ACTIONS_ICON_ONLY] ?: false }
+
+    suspend fun setIconOnlyWatchActions(iconOnly: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.WATCH_ACTIONS_ICON_ONLY] = iconOnly
         }
     }
 

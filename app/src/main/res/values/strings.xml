@@ -3669,6 +3669,8 @@
     <string name="share_more_apps">More apps</string>
     <string name="settings_combine_share_title">One Share button</string>
     <string name="settings_combine_share_summary">Share also copies the link</string>
+    <string name="settings_icon_only_actions_title">Icon-only buttons</string>
+    <string name="settings_icon_only_actions_summary">Labels show when you press and hold</string>
     <string name="player_live_label">LIVE</string>
     <string name="player_live_time_behind">-%1$s</string>
     <string name="player_action_dislike">Dislike</string>

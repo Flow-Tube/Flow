@@ -78,6 +78,7 @@ internal fun VideoActionRow(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     onReportAiClick: (() -> Unit)? = null,
+    iconOnly: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Keyed items keep the first visible button anchored, so a reordered row would open scrolled past its new first button.
@@ -102,6 +103,7 @@ internal fun VideoActionRow(
 
                 WatchAction.SAVE -> {
                     ActionToggle(
+                        iconOnly = iconOnly,
                         icon = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                         label = if (isSaved) stringResource(R.string.saved) else stringResource(R.string.save),
                         checked = isSaved,
@@ -111,6 +113,7 @@ internal fun VideoActionRow(
 
                 WatchAction.DOWNLOAD -> {
                     ActionToggle(
+                        iconOnly = iconOnly,
                         icon = if (isDownloaded) Icons.Outlined.CheckCircle else Icons.Outlined.Download,
                         label = if (isDownloaded) stringResource(R.string.downloaded) else stringResource(R.string.download),
                         checked = isDownloaded,
@@ -121,6 +124,7 @@ internal fun VideoActionRow(
                 WatchAction.NOTE -> {
                     onNoteClick?.let {
                         ActionToggle(
+                            iconOnly = iconOnly,
                             icon = if (hasNote) Icons.Filled.StickyNote2 else Icons.Outlined.StickyNote2,
                             label = stringResource(if (hasNote) R.string.note_title else R.string.note_add),
                             checked = hasNote,
@@ -131,6 +135,7 @@ internal fun VideoActionRow(
 
                 WatchAction.BACKGROUND -> {
                     ActionButton(
+                        iconOnly = iconOnly,
                         icon = Icons.Outlined.Headphones,
                         label = stringResource(R.string.player_action_background),
                         onClick = onBackgroundPlayClick,
@@ -139,6 +144,7 @@ internal fun VideoActionRow(
 
                 WatchAction.SHARE -> {
                     ActionButton(
+                        iconOnly = iconOnly,
                         icon = Icons.Outlined.Share,
                         label = stringResource(R.string.share),
                         onClick = onShareClick,
@@ -147,6 +153,7 @@ internal fun VideoActionRow(
 
                 WatchAction.COPY_LINK -> {
                     ActionButton(
+                        iconOnly = iconOnly,
                         icon = Icons.Outlined.Link,
                         label = stringResource(R.string.player_action_copy_link),
                         haptic = HapticFeedbackType.ContextClick,
@@ -156,6 +163,7 @@ internal fun VideoActionRow(
 
                 WatchAction.COPY_AT_TIME -> {
                     ActionButton(
+                        iconOnly = iconOnly,
                         icon = Icons.Outlined.Timer,
                         label = stringResource(R.string.player_action_copy_link_at_time),
                         haptic = HapticFeedbackType.ContextClick,
@@ -166,6 +174,7 @@ internal fun VideoActionRow(
                 WatchAction.REPORT_AI -> {
                     onReportAiClick?.let {
                         ActionButton(
+                            iconOnly = iconOnly,
                             icon = Icons.Outlined.Flag,
                             label = stringResource(R.string.player_action_report_ai),
                             onClick = it,
@@ -245,11 +254,13 @@ internal fun SegmentedLikeDislikeButton(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ActionToggle(
+    iconOnly: Boolean,
     icon: ImageVector,
     label: String,
     checked: Boolean,
     onCheckedChange: () -> Unit,
 ) {
+    if (iconOnly) return ActionIconToggle(icon, label, checked, onCheckedChange)
     val haptics = LocalHapticFeedback.current
     ToggleButton(
         checked = checked,
@@ -270,11 +281,13 @@ private fun ActionToggle(
 /** An action that happens once and holds no state, resting on the same colour as an unchecked toggle. */
 @Composable
 private fun ActionButton(
+    iconOnly: Boolean,
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     haptic: HapticFeedbackType = HapticFeedbackType.Confirm,
 ) {
+    if (iconOnly) return ActionIconButton(icon, label, onClick, haptic)
     val haptics = LocalHapticFeedback.current
     androidx.compose.material3.FilledTonalButton(
         onClick = {
