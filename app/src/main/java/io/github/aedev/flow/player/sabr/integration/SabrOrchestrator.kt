@@ -4,8 +4,8 @@ import android.util.Log
 import io.github.aedev.flow.player.sabr.core.SabrEvent
 import io.github.aedev.flow.player.sabr.core.SabrStreamController
 import io.github.aedev.flow.player.sabr.proto.FormatInitializationMetadata
+import io.github.aedev.flow.utils.potoken.PagePoToken
 import io.github.aedev.flow.utils.potoken.PoTokenResult
-import io.github.aedev.flow.utils.potoken.WebPagePoToken
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -241,12 +241,8 @@ class SabrOrchestrator(
                         val visitorData = controller.sessionState.visitorId
                         // A page token is attested whichever visitor the session opened with; a jnn
                         // one for the same visitor draws the same pending verdict again.
-                        val pageToken =
-                            if (controller.sessionState.clientNameId == SabrClientIdentity.WEB_CLIENT_NAME_ID) {
-                                WebPagePoToken.mint(videoId, fresh = urgent)
-                            } else {
-                                null
-                            }
+                        val client = SabrClientIdentity.sabrClientFor(controller.sessionState.clientNameId)
+                        val pageToken = PagePoToken.forClient(client.clientName)?.mint(videoId, fresh = urgent)
                         if (pageToken != null) {
                             PoTokenResult(pageToken.token, pageToken.token)
                         } else if (visitorData.isBlank()) {

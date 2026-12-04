@@ -62,6 +62,23 @@ class PageBootstrapTest {
     }
 
     @Test
+    fun `the mobile page is read with its own client and watch config`() {
+        val boot =
+            PageBootstrap.parse(
+                page(
+                    clientName = "MWEB",
+                    watchConfig = "WEB_PLAYER_CONTEXT_CONFIG_ID_MWEB_WATCH",
+                    flags = "html5_generate_session_po_token=true",
+                ),
+                clientName = "MWEB",
+                watchConfigId = "WEB_PLAYER_CONTEXT_CONFIG_ID_MWEB_WATCH",
+            )
+
+        assertThat(boot.binding).isEqualTo(PageBootstrap.Binding.SESSION)
+        assertThat(boot.program).isEqualTo("prog")
+    }
+
+    @Test
     fun `a page served for another client is refused`() {
         assertThrows(IllegalArgumentException::class.java) { PageBootstrap.parse(page(clientName = "MWEB")) }
     }
@@ -69,6 +86,7 @@ class PageBootstrapTest {
     private fun page(
         flags: String = "html5_generate_content_po_token=true",
         clientName: String = "WEB",
+        watchConfig: String = "WEB_PLAYER_CONTEXT_CONFIG_ID_KEVLAR_WATCH",
         challenge: String =
             """{\x22bgChallenge\x22:{\x22program\x22:\x22prog\x22,\x22globalName\x22:\x22gn\x22,""" +
                 """\x22interpreterUrl\x22:{\x22privateDoNotAccessOrElseTrustedResourceUrlWrappedValue\x22:\x22//www.google.com/js/bg/abc.js\x22}}}""",
@@ -77,7 +95,7 @@ class PageBootstrapTest {
         <html><script>ytcfg.set({"EVENT_ID":"evt-1"});</script>
         <script>ytcfg.set({"EVENT_ID":"evt-2","VISITOR_DATA":"CgtWaXNpdG9y%3D",
           "INNERTUBE_CONTEXT":{"client":{"clientName":"$clientName","clientVersion":"2.20261201.00.00"}},
-          "WEB_PLAYER_CONTEXT_CONFIGS":{"WEB_PLAYER_CONTEXT_CONFIG_ID_KEVLAR_WATCH":{"serializedExperimentFlags":"$flags"}}});</script>
+          "WEB_PLAYER_CONTEXT_CONFIGS":{"$watchConfig":{"serializedExperimentFlags":"$flags"}}});</script>
         <script>window.ytAtN({'R': '$challenge', 'S': 1});</script></html>
         """.trimIndent()
 }
