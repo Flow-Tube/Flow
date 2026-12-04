@@ -238,6 +238,7 @@ internal fun NavGraphBuilder.musicRoutes(
                 musicPlayerViewModel.startRadio(track)
                 onMusicStarted()
             },
+            onGenreClick = { genre -> navController.navigate("musicSearch?query=${android.net.Uri.encode(genre)}") },
         )
     }
 
