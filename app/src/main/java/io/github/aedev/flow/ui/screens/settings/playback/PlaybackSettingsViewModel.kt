@@ -115,6 +115,7 @@ class PlaybackSettingsViewModel
         val relatedCardStyle = preferences.playerRelatedCardStyle.asState(PlayerRelatedCardStyle.FULL_WIDTH)
         val titleLines = preferences.videoTitleMaxLines.asState(1)
         val combineShare = preferences.combineShareActions.asState(false)
+        val iconOnlyActions = preferences.iconOnlyWatchActions.asState(false)
         internal val watchActions =
             combine(
                 preferences.watchActionOrder,
@@ -394,6 +395,8 @@ class PlaybackSettingsViewModel
             }
 
         fun setCombineShare(combine: Boolean) = write { preferences.setCombineShareActions(combine) }
+
+        fun setIconOnlyActions(iconOnly: Boolean) = write { preferences.setIconOnlyWatchActions(iconOnly) }
 
         internal fun setWatchActionVisible(
             action: WatchAction,

@@ -87,6 +87,7 @@ internal fun VideoInfoSection(
     onReportAiClick: (() -> Unit)? = null,
     isDeviceFile: Boolean = false,
     actions: List<WatchAction> = WatchActionOrder.DEFAULT,
+    iconOnlyActions: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var showCollaborators by remember { mutableStateOf(false) }
@@ -317,6 +318,7 @@ internal fun VideoInfoSection(
                 onNoteClick = onNoteClick,
                 hasNote = hasNote,
                 onReportAiClick = onReportAiClick,
+                iconOnly = iconOnlyActions,
                 contentPadding = PaddingValues(horizontal = InfoPadding),
             )
         }

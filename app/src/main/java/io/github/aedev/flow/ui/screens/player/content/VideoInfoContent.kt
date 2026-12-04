@@ -83,6 +83,7 @@ internal fun VideoInfoContent(
     val titleMaxLines by viewModel.videoTitleMaxLines.collectAsStateWithLifecycle()
     val watchActions by viewModel.watchActions.collectAsStateWithLifecycle()
     val combineShare by viewModel.combineShareActions.collectAsStateWithLifecycle()
+    val iconOnlyActions by viewModel.iconOnlyActions.collectAsStateWithLifecycle()
     var shareSubject by remember(video.id) { mutableStateOf<ShareSubject?>(null) }
     val playbackSeconds = { EnhancedPlayerManager.getInstance().getCurrentPosition() / 1000L }
     var showNoteEditor by rememberSaveable(video.id) { mutableStateOf(false) }
@@ -206,6 +207,7 @@ internal fun VideoInfoContent(
         },
         isDeviceFile = LocalMediaIds.isLocal(video.id),
         actions = watchActions,
+        iconOnlyActions = iconOnlyActions,
         onDownloadClick = { screenState.open(PlayerSheet.Download) },
         isSaved = isVideoSaved,
         isDownloaded = isVideoDownloaded,
