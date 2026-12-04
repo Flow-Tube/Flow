@@ -6,6 +6,7 @@ import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
@@ -19,6 +20,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -38,7 +40,11 @@ import kotlin.coroutines.resumeWithException
 
 class PoTokenWebView private constructor(
     context: Context,
+    private val bootstrap: PageBootstrap? = null,
 ) {
+    // A page challenge is checked against the engine that runs it, so it claims the WebView's own.
+    private val userAgent = if (bootstrap != null) webViewUserAgent(context) else USER_AGENT
+
     private val webView = WebView(context)
     private val scope = MainScope()
     private val poTokenContinuations =
@@ -69,7 +75,7 @@ class PoTokenWebView private constructor(
     init {
         val webViewSettings = webView.settings
         webViewSettings.javaScriptEnabled = true
-        webViewSettings.userAgentString = USER_AGENT
+        webViewSettings.userAgentString = userAgent
         webViewSettings.blockNetworkLoads = true
 
         webView.addJavascriptInterface(this, JS_INTERFACE)
@@ -177,27 +183,70 @@ class PoTokenWebView private constructor(
     @JavascriptInterface
     fun downloadAndRunBotguard() {
         Log.d(TAG, "downloadAndRunBotguard() called")
+        if (bootstrap != null) {
+            runPageChallenge(bootstrap)
+            return
+        }
 
         makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/Create",
             "[ \"$REQUEST_KEY\" ]",
         ) { responseBody ->
-            val parsedChallengeData = parseChallengeData(responseBody)
-            webView.evaluateJavascript(
-                """try {
-                    data = $parsedChallengeData
-                    runBotGuard(data).then(function (result) {
-                        this.webPoSignalOutput = result.webPoSignalOutput
-                        $JS_INTERFACE.onRunBotguardResult(result.botguardResponse)
-                    }, function (error) {
-                        $JS_INTERFACE.onJsInitializationError(error + "\n" + error.stack)
-                    })
-                } catch (error) {
-                    $JS_INTERFACE.onJsInitializationError(error + "\n" + error.stack)
-                }""",
-                null,
+            runBotGuard(parseChallengeData(responseBody))
+        }
+    }
+
+    /**
+     * The page's own challenge, run as the page runs it: with its EVENT_ID in `yt.config_`, which
+     * BotGuard reads, and its interpreter fetched from where the page points when it is not inline.
+     */
+    private fun runPageChallenge(boot: PageBootstrap) {
+        val generation = attestationGeneration.get()
+        scope.launch(exceptionHandler) {
+            val interpreter =
+                boot.interpreterJavascript ?: withContext(Dispatchers.IO) { downloadInterpreter(requireNotNull(boot.interpreterUrl)) }
+            if (generation != attestationGeneration.get()) return@launch
+            runBotGuard(
+                boot.challengeJson(interpreter),
+                prelude =
+                    "window.yt = window.yt || {}; window.yt.config_ = window.yt.config_ || {}; " +
+                        "window.yt.config_.EVENT_ID = ${JsonPrimitive(boot.eventId)};",
             )
         }
+    }
+
+    private fun downloadInterpreter(url: String): String {
+        val request =
+            okhttp3.Request
+                .Builder()
+                .url(url)
+                .header("User-Agent", userAgent)
+                .build()
+        return httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw PoTokenException("BotGuard interpreter answered ${response.code}")
+            response.body.string()
+        }
+    }
+
+    private fun runBotGuard(
+        challengeJson: String,
+        prelude: String = "",
+    ) {
+        webView.evaluateJavascript(
+            """try {
+                $prelude
+                data = $challengeJson
+                runBotGuard(data).then(function (result) {
+                    this.webPoSignalOutput = result.webPoSignalOutput
+                    $JS_INTERFACE.onRunBotguardResult(result.botguardResponse)
+                }, function (error) {
+                    $JS_INTERFACE.onJsInitializationError(error + "\n" + error.stack)
+                })
+            } catch (error) {
+                $JS_INTERFACE.onJsInitializationError(error + "\n" + error.stack)
+            }""",
+            null,
+        )
     }
 
     /**
@@ -220,7 +269,7 @@ class PoTokenWebView private constructor(
     fun onRunBotguardResult(botguardResponse: String) {
         Log.d(TAG, "botguardResponse: $botguardResponse")
         makeBotguardServiceRequest(
-            "https://www.youtube.com/api/jnn/v1/GenerateIT",
+            if (bootstrap != null) WAA_GENERATE_IT else "https://www.youtube.com/api/jnn/v1/GenerateIT",
             "[ \"$REQUEST_KEY\", \"$botguardResponse\" ]",
         ) { responseBody ->
             Log.d(TAG, "GenerateIT response: $responseBody")
@@ -369,7 +418,7 @@ class PoTokenWebView private constructor(
                     .post(data.toRequestBody())
                     .headers(
                         mapOf(
-                            "User-Agent" to USER_AGENT,
+                            "User-Agent" to userAgent,
                             "Accept" to "application/json",
                             "Content-Type" to "application/json+protobuf",
                             "x-goog-api-key" to GOOGLE_API_KEY,
@@ -435,6 +484,10 @@ class PoTokenWebView private constructor(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
                 "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
         private const val JS_INTERFACE = "PoTokenWebView"
+        private const val WAA_GENERATE_IT = "https://jnn-pa.googleapis.com/\$rpc/google.internal.waa.v1.Waa/GenerateIT"
+
+        /** The WebView engine's own user agent without the `wv` marker. */
+        fun webViewUserAgent(context: Context): String = WebSettings.getDefaultUserAgent(context.applicationContext).replace("; wv", "")
 
         private val http = ProxyAwareClient()
         private val httpClient: OkHttpClient
@@ -444,8 +497,11 @@ class PoTokenWebView private constructor(
          * Builds a WebView and runs its first attestation. Callers should hold on to the result
          * and [attest] it again rather than building another one — see [attest].
          */
-        suspend fun create(context: Context): PoTokenWebView {
-            val instance = withContext(Dispatchers.Main) { PoTokenWebView(context) }
+        suspend fun create(
+            context: Context,
+            bootstrap: PageBootstrap? = null,
+        ): PoTokenWebView {
+            val instance = withContext(Dispatchers.Main) { PoTokenWebView(context, bootstrap) }
             try {
                 instance.attest()
             } catch (t: Throwable) {

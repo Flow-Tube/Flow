@@ -84,7 +84,6 @@ class MediaLoader(
     }
 
     private var activeSabrOrchestrator: SabrOrchestrator? = null
-    private var lastSourceWasSabr = false
 
     /** Whether the media last loaded is a quality ladder that Media3 adapts over by itself. */
     var lastSourceWasAdaptiveLadder = false
@@ -169,7 +168,6 @@ class MediaLoader(
 
                 Log.d(TAG, "Resolving media with VideoPlaybackResolver for duration ${finalDuration}s")
 
-                lastSourceWasSabr = false
                 lastSourceWasAdaptiveLadder = false
                 val mediaSource =
                     createMediaSource(
@@ -204,9 +202,7 @@ class MediaLoader(
                     VideoStartupTrace.onPrepared(mediaId.ifBlank { null })
                     stateFlow.value = stateFlow.value.copy(isPrepared = true)
 
-                    // SABR sessions already start fetching at the position; seeking the
-                    // unseekable progressive pipe would restart extraction.
-                    if (preservePosition != null && preservePosition > 0 && !lastSourceWasSabr) {
+                    if (preservePosition != null && preservePosition > 0) {
                         exoPlayer.seekTo(preservePosition)
                         Log.d(TAG, "Seeking to preserved position: ${preservePosition}ms")
                     }
@@ -461,7 +457,6 @@ class MediaLoader(
                 }
             }
             result.orchestrator.start()
-            lastSourceWasSabr = true
             Log.d(TAG, "Using SABR MediaSource for $videoId (startPos=${startPositionMs}ms)")
             result.mediaSource
         } catch (e: Exception) {

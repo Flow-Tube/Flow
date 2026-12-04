@@ -41,6 +41,13 @@ internal class BandwidthSeedRecorder(
         sampledNetworkType = NetworkTypeObserver.getInstance(appContext).networkType
     }
 
+    /** A speed measured outside the meter, such as a SABR session's delivery, for [save] to keep. */
+    fun offer(bitsPerSecond: Long) {
+        if (bitsPerSecond <= 0) return
+        sampledBits = bitsPerSecond
+        sampledNetworkType = NetworkTypeObserver.getInstance(appContext).networkType
+    }
+
     fun save() {
         val bits = sampledBits ?: return
         val networkType = sampledNetworkType

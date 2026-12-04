@@ -79,6 +79,10 @@ class SabrSessionState {
     var screenDensity: Float = 2.0f
     var estimatedBandwidthBps: Long = 100_000_000
 
+    /** What GVS is actually delivering, in bits per second; 0 until a chunk has been timed. */
+    @Volatile
+    var measuredThroughputBps: Long = 0
+
     fun poTokenBytes(): ByteArray {
         if (poToken.isEmpty()) return ByteArray(0)
         return SabrBase64.decode(poToken) ?: ByteArray(0)
@@ -120,6 +124,18 @@ class SabrSessionState {
         lastSeekAtMs = System.currentTimeMillis()
         clearBufferedRanges()
         consumedSegments.clear()
+    }
+
+    /** [seekTo] for one track: the other keeps its ranges, since the player still holds that media. */
+    fun seekTrack(
+        isAudio: Boolean,
+        positionMs: Long,
+    ) {
+        playheadPositionMs = positionMs
+        lastSeekAtMs = System.currentTimeMillis()
+        (if (isAudio) audioBufferedRanges else videoBufferedRanges).clear()
+        val itag = if (isAudio) selectedAudioItag else selectedVideoItag
+        consumedSegments.removeAll { (it ushr 32).toInt() == itag }
     }
 
     val selectedAudioFormatId: FormatId get() = FormatId(selectedAudioItag, selectedAudioLmt, selectedAudioXtags)

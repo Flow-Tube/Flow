@@ -10,9 +10,8 @@ import org.junit.Test
 /**
  * What counts as a result the player can actually start on.
  *
- * A SABR session used to satisfy this on its own, which let a result with no usable direct format
- * end the load as a success and then fail in the player. Measured 2026-09-22: the SABR server never
- * sends an init segment, so a session alone plays nothing.
+ * A SABR session with no direct formats plays only when the extractor returned it to play alone, which
+ * it does for a page-attested WEB session. Any other is cut at a minute (measured 2026-12-03).
  */
 class PlaybackReadinessRulesTest {
     @Test
@@ -25,6 +24,25 @@ class PlaybackReadinessRulesTest {
     @Test
     fun `a SABR session with no direct formats is not playable`() {
         val result = result(video = null, audio = null, sabr = sabrInfo())
+
+        assertThat(PlaybackLoadResolver.innerTubeHasPlayableVod(result)).isFalse()
+    }
+
+    @Test
+    fun `an attested session returned to play alone is playable`() {
+        val result = result(video = null, audio = null, sabr = sabrInfo().copy(videoFormats = listOf(format(url = null))))
+
+        assertThat(PlaybackLoadResolver.innerTubeHasPlayableVod(result)).isTrue()
+    }
+
+    @Test
+    fun `a session-only result is not playable once it is live`() {
+        val result =
+            result(
+                video = null,
+                audio = null,
+                sabr = sabrInfo().copy(videoFormats = listOf(format(url = null))),
+            ).copy(isLive = true)
 
         assertThat(PlaybackLoadResolver.innerTubeHasPlayableVod(result)).isFalse()
     }

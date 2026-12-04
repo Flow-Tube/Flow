@@ -64,6 +64,7 @@ internal class PreloadHarness(
     val gone: Set<String> = emptySet(),
     var foreground: Boolean = false,
     var dataSaver: Boolean = false,
+    var sabrSession: Boolean = false,
 ) {
     val preloadConfiguration = ExoPlayer.PreloadConfiguration(3_000_000L)
     val logs = mutableListOf<String>()
@@ -89,5 +90,6 @@ internal class PreloadHarness(
             nextVideoPreload = { preloadConfiguration },
             log = { logs += it },
             isGone = { it in gone },
+            playsSabrSession = { sabrSession },
         )
 }

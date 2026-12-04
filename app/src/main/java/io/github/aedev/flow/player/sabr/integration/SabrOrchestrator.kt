@@ -4,6 +4,8 @@ import android.util.Log
 import io.github.aedev.flow.player.sabr.core.SabrEvent
 import io.github.aedev.flow.player.sabr.core.SabrStreamController
 import io.github.aedev.flow.player.sabr.proto.FormatInitializationMetadata
+import io.github.aedev.flow.utils.potoken.PoTokenResult
+import io.github.aedev.flow.utils.potoken.WebPagePoToken
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -36,6 +38,7 @@ class SabrOrchestrator(
     private var scope: CoroutineScope? = null
     private var eventCollectorJob: Job? = null
     private var segmentFetchJob: Job? = null
+    private val seekLock = Any()
 
     @Volatile
     private var poTokenRefreshJob: Deferred<PoTokenRefreshResult>? = null
@@ -109,6 +112,25 @@ class SabrOrchestrator(
         videoBuffer.close()
     }
 
+    /** What GVS is delivering to this session, in bits per second; 0 until measured. */
+    val measuredThroughputBps: Long
+        get() = controller.sessionState.measuredThroughputBps
+
+    /**
+     * The player has seeked [isAudio]'s stream to [positionMs], past what it holds: that buffer is
+     * emptied and the session asked for the track from there. Called on the loader's thread as it
+     * opens the stream at the seek point, before it reads.
+     */
+    fun seek(
+        isAudio: Boolean,
+        positionMs: Long,
+    ) {
+        synchronized(seekLock) {
+            controller.requestSeek(isAudio, positionMs)
+            (if (isAudio) audioBuffer else videoBuffer).reset()
+        }
+    }
+
     fun updatePlayhead(positionMs: Long) {
         controller.updatePlayheadPosition(positionMs)
     }
@@ -143,10 +165,13 @@ class SabrOrchestrator(
             is SabrEvent.SegmentReady -> {
                 val segment = event.segment
                 consecutiveErrors = 0
-                if (segment.isAudio) {
-                    audioBuffer.appendSegment(segment.data)
-                } else {
-                    videoBuffer.appendSegment(segment.data)
+                synchronized(seekLock) {
+                    if (event.epoch != controller.epoch(segment.isAudio)) return
+                    if (segment.isAudio) {
+                        audioBuffer.appendSegment(segment.data)
+                    } else {
+                        videoBuffer.appendSegment(segment.data)
+                    }
                 }
             }
 
@@ -214,7 +239,17 @@ class SabrOrchestrator(
                 val fresh =
                     try {
                         val visitorData = controller.sessionState.visitorId
-                        if (visitorData.isBlank()) {
+                        // A page token is attested whichever visitor the session opened with; a jnn
+                        // one for the same visitor draws the same pending verdict again.
+                        val pageToken =
+                            if (controller.sessionState.clientNameId == SabrClientIdentity.WEB_CLIENT_NAME_ID) {
+                                WebPagePoToken.mint(videoId, fresh = urgent)
+                            } else {
+                                null
+                            }
+                        if (pageToken != null) {
+                            PoTokenResult(pageToken.token, pageToken.token)
+                        } else if (visitorData.isBlank()) {
                             null
                         } else if (urgent) {
                             WebPoTokenSession.refreshForVisitorData(videoId, visitorData)
@@ -340,6 +375,8 @@ class SabrOrchestrator(
                 }
                 continue
             }
+
+            controller.applyPendingSeeks()
 
             // Pace requests by the server's readahead targets instead of hammering:
             // request only when the buffered lead over the playhead drops below target,
