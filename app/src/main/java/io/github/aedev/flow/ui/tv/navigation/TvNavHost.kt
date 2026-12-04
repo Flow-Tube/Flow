@@ -100,6 +100,8 @@ fun TvNavHost(
                 onOpenMusicPlaylist = { navController.navigate(TvRoutes.musicCollection(it)) },
                 onOpenMood = { navController.navigate(TvRoutes.musicBrowse(it)) },
                 onOpenMoods = { navController.navigate(TvRoutes.MOODS) },
+                onStartRadio = musicPlayerViewModel::startRadio,
+                onPlayWatchPlaylist = musicPlayerViewModel::playWatchPlaylist,
                 modifier = Modifier.fillMaxSize(),
             )
         }

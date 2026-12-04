@@ -49,6 +49,8 @@ fun MusicSearchScreen(
     onPlaylistClick: (String) -> Unit,
     onMoodClick: (MoodAndGenres.Item) -> Unit,
     onMoodsSeeAll: () -> Unit,
+    onStartRadio: (MusicTrack) -> Unit,
+    onPlayWatchPlaylist: suspend (playlistId: String, params: String?, shuffle: Boolean) -> Boolean,
     initialQuery: String? = null,
     viewModel: MusicSearchViewModel = hiltViewModel(),
 ) {
@@ -131,6 +133,8 @@ fun MusicSearchScreen(
                 onPlaylistClick = onPlaylistClick,
                 onMoodClick = onMoodClick,
                 onMoodsSeeAll = onMoodsSeeAll,
+                onStartRadio = onStartRadio,
+                onPlayWatchPlaylist = onPlayWatchPlaylist,
                 dismissSearchInput = ::dismissSearchInput,
                 onSuggestionPicked = { keyboardController?.hide() },
             )

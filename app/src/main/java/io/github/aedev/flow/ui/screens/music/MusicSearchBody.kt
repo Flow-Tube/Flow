@@ -7,11 +7,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,21 +19,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.YouTube.SearchFilter
 import io.github.aedev.flow.innertube.models.AlbumItem
 import io.github.aedev.flow.innertube.models.ArtistItem
 import io.github.aedev.flow.innertube.models.PlaylistItem
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
-import io.github.aedev.flow.innertube.pages.SearchSummaryKind
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
-import io.github.aedev.flow.ui.components.music.card.TopResultCard
-import io.github.aedev.flow.ui.components.music.header.MusicSectionHeader
 import io.github.aedev.flow.ui.components.music.item.MusicCollectionRow
 import io.github.aedev.flow.ui.components.music.search.SearchFilterChips
 import io.github.aedev.flow.ui.components.music.search.SearchSuggestionRow
 import io.github.aedev.flow.ui.components.music.search.musicSearchFilters
-import io.github.aedev.flow.ui.components.music.search.searchSummaryTitle
 import io.github.aedev.flow.ui.components.music.section.MusicMoodsShelf
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
@@ -42,8 +39,8 @@ import io.github.aedev.flow.ui.components.search.shownHistory
 import io.github.aedev.flow.ui.components.search.withoutShownHistory
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
-import io.github.aedev.flow.ui.components.shared.FlowFeedProgress
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
+import kotlinx.coroutines.launch
 
 private const val RECOMMENDED_SOURCE = "Recommended"
 
@@ -62,6 +59,8 @@ internal fun MusicSearchBody(
     onPlaylistClick: (String) -> Unit,
     onMoodClick: (MoodAndGenres.Item) -> Unit,
     onMoodsSeeAll: () -> Unit,
+    onStartRadio: (MusicTrack) -> Unit,
+    onPlayWatchPlaylist: suspend (playlistId: String, params: String?, shuffle: Boolean) -> Boolean,
     dismissSearchInput: () -> Unit,
     onSuggestionPicked: () -> Unit,
 ) {
@@ -71,6 +70,7 @@ internal fun MusicSearchBody(
     var showAllHistory by rememberSaveable { mutableStateOf(false) }
     val moods by viewModel.moods.collectAsStateWithLifecycle()
     val musicMenus = LocalMusicMenus.current
+    val scope = rememberCoroutineScope()
 
     fun menuActionFor(item: YTItem): (() -> Unit)? =
         when (item) {
@@ -119,6 +119,51 @@ internal fun MusicSearchBody(
                 val queue = if (shuffle) musicTracks.shuffled() else musicTracks
                 dismissSearchInput()
                 onTrackClick(queue.first(), queue, source)
+            }
+        }
+    }
+
+    fun playCollection(
+        playlistId: String,
+        params: String?,
+        shuffle: Boolean,
+    ) {
+        dismissSearchInput()
+        scope.launch { onPlayWatchPlaylist(playlistId, params, shuffle) }
+    }
+
+    fun runTopResultAction(
+        item: YTItem,
+        primary: Boolean,
+        source: String,
+        artistSource: String,
+    ) {
+        when (item) {
+            is SongItem -> {
+                if (primary) {
+                    openItem(item, source)
+                } else {
+                    dismissSearchInput()
+                    onStartRadio(convertSongToMusicTrack(item))
+                }
+            }
+
+            is ArtistItem -> {
+                playArtistTracks(item, shuffle = primary, artistSource)
+            }
+
+            is AlbumItem -> {
+                playCollection(item.playlistId, params = null, shuffle = !primary)
+            }
+
+            is PlaylistItem -> {
+                val endpoint = if (primary) item.playEndpoint else item.shuffleEndpoint
+                val playlistId = endpoint?.playlistId
+                if (playlistId != null) {
+                    playCollection(playlistId, endpoint.params, shuffle = false)
+                } else {
+                    playCollection(item.id, params = null, shuffle = !primary)
+                }
             }
         }
     }
@@ -210,75 +255,29 @@ internal fun MusicSearchBody(
                 icon = Icons.Rounded.SearchOff,
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = flowBottomContentPadding()),
-            ) {
-                if (uiState.activeFilter == null && summaries != null) {
-                    summaries.forEachIndexed { index, summary ->
-                        item(key = "summary_header_$index") {
-                            MusicSectionHeader(title = searchSummaryTitle(summary))
-                        }
-
-                        val isTopResult = summary.kind == SearchSummaryKind.TOP_RESULT
-                        if (isTopResult) {
-                            val topItem = summary.items.first()
-                            item(key = "top_result") {
-                                TopResultCard(
-                                    item = topItem,
-                                    onClick = { openItem(topItem, searchSource) },
-                                    onShuffleClick = {
-                                        if (topItem is ArtistItem) {
-                                            playArtistTracks(topItem, shuffle = true, artistSourceTemplate.format(topItem.title))
-                                        }
-                                    },
-                                    onRadioClick = {
-                                        if (topItem is ArtistItem) {
-                                            playArtistTracks(topItem, shuffle = false, artistSourceTemplate.format(topItem.title))
-                                        }
-                                    },
-                                    onLongClick = menuActionFor(topItem),
-                                    onMenuClick = menuActionFor(topItem),
-                                )
-                            }
-                        }
-
-                        items(
-                            items = if (isTopResult) summary.items.drop(1) else summary.items,
-                            key = { it.stableLazyKey("summary_${summary.kind}_${summary.title}") },
-                        ) { item ->
-                            MusicCollectionRow(
-                                showPlayCount = true,
-                                item = item,
-                                onClick = { openItem(item, searchSource) },
-                                onMenuClick = menuActionFor(item),
-                                onLongClick = menuActionFor(item),
-                                isDownloaded = isDownloaded(item),
-                            )
-                        }
-                    }
-                } else {
-                    items(uiState.filteredResults, key = { it.stableLazyKey("filtered") }) { item ->
-                        MusicCollectionRow(
-                            showPlayCount = true,
-                            item = item,
-                            onClick = { openItem(item, searchSource) },
-                            onMenuClick = menuActionFor(item),
-                            onLongClick = menuActionFor(item),
-                            isDownloaded = isDownloaded(item),
-                        )
-                    }
+            val actions =
+                MusicSearchResultActions(
+                    open = { openItem(it, searchSource) },
+                    menuFor = ::menuActionFor,
+                    isDownloaded = ::isDownloaded,
+                    onTopResultAction = { item, primary ->
+                        runTopResultAction(item, primary, searchSource, artistSourceTemplate.format(item.title))
+                    },
+                    onShowAllVideos = { viewModel.applyFilter(SearchFilter.FILTER_VIDEO) },
+                    onLoadMore = viewModel::loadMore,
+                )
+            val hasContinuation = uiState.continuation != null
+            when {
+                uiState.activeFilter == null && summaries != null -> {
+                    MusicSearchSummaryList(summaries, hasContinuation, uiState.isMoreLoading, actions)
                 }
 
-                if (uiState.continuation != null) {
-                    item(key = "continuation") {
-                        LaunchedEffect(Unit) {
-                            viewModel.loadMore()
-                        }
-                        if (uiState.isMoreLoading) {
-                            FlowFeedProgress()
-                        }
-                    }
+                uiState.activeFilter == SearchFilter.FILTER_VIDEO -> {
+                    MusicSearchVideoGrid(uiState.filteredResults, hasContinuation, uiState.isMoreLoading, actions)
+                }
+
+                else -> {
+                    MusicSearchFilteredList(uiState.filteredResults, hasContinuation, uiState.isMoreLoading, actions)
                 }
             }
         }

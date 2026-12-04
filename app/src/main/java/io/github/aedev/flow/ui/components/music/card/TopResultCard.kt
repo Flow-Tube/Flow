@@ -6,9 +6,11 @@
 
 package io.github.aedev.flow.ui.components.music.card
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,11 +23,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupScope
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,41 +56,44 @@ import io.github.aedev.flow.innertube.models.PlaylistItem
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.ui.components.music.common.rememberMusicArtworkColors
+import io.github.aedev.flow.ui.components.shared.ExplicitBadge
 import io.github.aedev.flow.ui.components.shared.flowArtistShape
 import io.github.aedev.flow.ui.components.shared.onMenuKey
+import io.github.aedev.flow.utils.formatDuration
 
 private val TopResultArtworkSize = 104.dp
 private const val SUBTITLE_ALPHA = 0.8f
 
 /**
- * The first search hit, given a card of its own in the colours of its artwork. Artists also get
- * shuffle and radio actions as a button group whose pressed member widens.
+ * The first search hit, given a card of its own in the colours of its artwork, with two actions as
+ * a button group whose pressed member widens: Play and Radio for a song or video, Shuffle and
+ * Radio for an artist, Play and Shuffle for an album or playlist.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TopResultCard(
     item: YTItem,
     onClick: () -> Unit,
-    onShuffleClick: () -> Unit,
-    onRadioClick: () -> Unit,
+    onPrimaryActionClick: () -> Unit,
+    onSecondaryActionClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     onMenuClick: (() -> Unit)? = null,
 ) {
     val colors = rememberMusicArtworkColors(item.thumbnail)
-    val buttonHeight = ButtonDefaults.MediumContainerHeight
+    val (primaryAction, secondaryAction) = item.topResultActions()
 
     Card(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
                 .then(if (onLongClick != null) Modifier.onMenuKey(onLongClick) else Modifier)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 ),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.largeIncreased,
         colors =
             CardDefaults.cardColors(
                 containerColor = colors.container,
@@ -95,7 +104,7 @@ fun TopResultCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
@@ -116,13 +125,22 @@ fun TopResultCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = item.topResultSubtitle(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.onContainer.copy(alpha = SUBTITLE_ALPHA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val subtitleColor = colors.onContainer.copy(alpha = SUBTITLE_ALPHA)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (item is SongItem && item.explicit) {
+                            ExplicitBadge(tint = subtitleColor)
+                        }
+                        Text(
+                            text = item.topResultSubtitle(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = subtitleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 if (onMenuClick != null) {
                     IconButton(onClick = onMenuClick) {
@@ -141,83 +159,103 @@ fun TopResultCard(
                 }
             }
 
-            if (item is ArtistItem) {
-                Spacer(modifier = Modifier.height(20.dp))
-                ButtonGroup(
-                    overflowIndicator = {},
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    customItem({
-                        val interaction = remember { MutableInteractionSource() }
-                        Button(
-                            onClick = onShuffleClick,
-                            shapes = ButtonDefaults.shapesFor(buttonHeight),
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = colors.accent,
-                                    contentColor = colors.onAccent,
-                                ),
-                            interactionSource = interaction,
-                            contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight, hasStartIcon = true),
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .heightIn(min = buttonHeight)
-                                    .animateWidth(interaction),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shuffle,
-                                contentDescription = null,
-                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
-                            )
-                            Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(buttonHeight)))
-                            Text(
-                                text = stringResource(R.string.shuffle),
-                                style = ButtonDefaults.textStyleFor(buttonHeight),
-                            )
-                        }
-                    }) {}
-                    customItem({
-                        val interaction = remember { MutableInteractionSource() }
-                        Button(
-                            onClick = onRadioClick,
-                            shapes = ButtonDefaults.shapesFor(buttonHeight),
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = colors.tonalContainer,
-                                    contentColor = colors.onContainer,
-                                ),
-                            interactionSource = interaction,
-                            contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight, hasStartIcon = true),
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .heightIn(min = buttonHeight)
-                                    .animateWidth(interaction),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Radio,
-                                contentDescription = null,
-                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
-                            )
-                            Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(buttonHeight)))
-                            Text(
-                                text = stringResource(R.string.radio),
-                                style = ButtonDefaults.textStyleFor(buttonHeight),
-                            )
-                        }
-                    }) {}
-                }
+            Spacer(modifier = Modifier.height(16.dp))
+            ButtonGroup(
+                overflowIndicator = {},
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                customItem({
+                    TopResultButton(
+                        action = primaryAction,
+                        onClick = onPrimaryActionClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                    )
+                }) {}
+                customItem({
+                    TopResultButton(
+                        action = secondaryAction,
+                        onClick = onSecondaryActionClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.tonalContainer, contentColor = colors.onContainer),
+                    )
+                }) {}
             }
         }
+    }
+}
+
+private enum class TopResultAction(
+    val icon: ImageVector,
+    @param:StringRes val label: Int,
+) {
+    Play(Icons.Rounded.PlayArrow, R.string.play),
+    Shuffle(Icons.Rounded.Shuffle, R.string.shuffle),
+    Radio(Icons.Rounded.Radio, R.string.radio),
+}
+
+private fun YTItem.topResultActions(): Pair<TopResultAction, TopResultAction> =
+    when (this) {
+        is SongItem -> TopResultAction.Play to TopResultAction.Radio
+        is ArtistItem -> TopResultAction.Shuffle to TopResultAction.Radio
+        is AlbumItem, is PlaylistItem -> TopResultAction.Play to TopResultAction.Shuffle
+    }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ButtonGroupScope.TopResultButton(
+    action: TopResultAction,
+    onClick: () -> Unit,
+    colors: ButtonColors,
+) {
+    val buttonHeight = ButtonDefaults.MinHeight
+    val interaction = remember { MutableInteractionSource() }
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(buttonHeight),
+        colors = colors,
+        interactionSource = interaction,
+        contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight, hasStartIcon = true),
+        modifier =
+            Modifier
+                .weight(1f)
+                .heightIn(min = buttonHeight)
+                .animateWidth(interaction),
+    ) {
+        Icon(
+            imageVector = action.icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
+        )
+        Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(buttonHeight)))
+        Text(
+            text = stringResource(action.label),
+            style = ButtonDefaults.textStyleFor(buttonHeight),
+        )
     }
 }
 
 @Composable
 private fun YTItem.topResultSubtitle(): String =
     when (this) {
-        is ArtistItem -> stringResource(R.string.subtitle_artist)
-        is SongItem -> stringResource(R.string.subtitle_song_prefix, artists.joinToString { it.name })
-        is AlbumItem -> stringResource(R.string.subtitle_album_template, artists?.joinToString { it.name } ?: "")
-        is PlaylistItem -> stringResource(R.string.subtitle_playlist_template, author?.name ?: "")
+        is ArtistItem -> {
+            stringResource(R.string.subtitle_artist)
+        }
+
+        is SongItem -> {
+            val names = artists.joinToString { it.name }
+            val kind =
+                if (isVideoSong) {
+                    stringResource(R.string.subtitle_video_prefix, names)
+                } else {
+                    stringResource(R.string.subtitle_song_prefix, names)
+                }
+            duration?.takeIf { it > 0 }?.let { stringResource(R.string.subtitle_with_detail_template, kind, formatDuration(it)) } ?: kind
+        }
+
+        is AlbumItem -> {
+            stringResource(R.string.subtitle_album_template, artists?.joinToString { it.name } ?: "")
+        }
+
+        is PlaylistItem -> {
+            stringResource(R.string.subtitle_playlist_template, author?.name ?: "")
+        }
     }

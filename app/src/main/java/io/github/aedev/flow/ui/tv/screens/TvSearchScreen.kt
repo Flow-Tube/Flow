@@ -82,6 +82,8 @@ fun TvSearchScreen(
     onOpenMusicPlaylist: (String) -> Unit,
     onOpenMood: (MoodAndGenres.Item) -> Unit,
     onOpenMoods: () -> Unit,
+    onStartRadio: (MusicTrack) -> Unit,
+    onPlayWatchPlaylist: suspend (playlistId: String, params: String?, shuffle: Boolean) -> Boolean,
     modifier: Modifier = Modifier,
     musicViewModel: MusicSearchViewModel = hiltViewModel(),
 ) {
@@ -165,6 +167,8 @@ fun TvSearchScreen(
                     onPlaylistClick = onOpenMusicPlaylist,
                     onMoodClick = onOpenMood,
                     onMoodsSeeAll = onOpenMoods,
+                    onStartRadio = onStartRadio,
+                    onPlayWatchPlaylist = onPlayWatchPlaylist,
                     dismissSearchInput = {},
                     onSuggestionPicked = {},
                 )
