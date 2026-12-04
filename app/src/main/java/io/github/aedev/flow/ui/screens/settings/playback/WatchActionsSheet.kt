@@ -52,6 +52,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.FlowReorderButtons
 import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
 import io.github.aedev.flow.ui.components.shared.FlowSwitch
+import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.ReorderHandle
 import io.github.aedev.flow.ui.components.shared.rememberFlowSheetState
@@ -75,6 +76,7 @@ internal fun WatchActionsSheet(
     onDismiss: () -> Unit,
 ) {
     val persisted by viewModel.watchActions.collectAsStateWithLifecycle()
+    val combineShare by viewModel.combineShare.collectAsStateWithLifecycle()
     var actions by remember(persisted) { mutableStateOf(persisted) }
     val haptic = LocalHapticFeedback.current
     val moveUp = stringResource(R.string.move_up)
@@ -107,6 +109,13 @@ internal fun WatchActionsSheet(
                     Text(stringResource(R.string.reset))
                 }
             },
+        )
+        FlowSwitchRow(
+            title = stringResource(R.string.settings_combine_share_title),
+            supportingText = stringResource(R.string.settings_combine_share_summary),
+            checked = combineShare,
+            onCheckedChange = viewModel::setCombineShare,
+            leadingIcon = Icons.Outlined.Share,
         )
         ReorderableColumn(
             list = actions,

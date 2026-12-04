@@ -1,9 +1,6 @@
 package io.github.aedev.flow.ui.screens.player.content
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -26,12 +23,15 @@ import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
 import io.github.aedev.flow.ui.components.shared.shareMediaFiles
 import io.github.aedev.flow.ui.components.shared.subscribedCollaboratorIds
 import io.github.aedev.flow.ui.components.videoplayer.info.CommentsPreview
+import io.github.aedev.flow.ui.components.videoplayer.info.ShareSubject
 import io.github.aedev.flow.ui.components.videoplayer.info.VideoInfoSection
+import io.github.aedev.flow.ui.components.videoplayer.info.VideoShareSheet
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.PlayerCommentsUiState
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import io.github.aedev.flow.utils.copyLinkToClipboard
 import io.github.aedev.flow.utils.youtubeWatchUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -82,6 +82,9 @@ internal fun VideoInfoContent(
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsStateWithLifecycle()
     val titleMaxLines by viewModel.videoTitleMaxLines.collectAsStateWithLifecycle()
     val watchActions by viewModel.watchActions.collectAsStateWithLifecycle()
+    val combineShare by viewModel.combineShareActions.collectAsStateWithLifecycle()
+    var shareSubject by remember(video.id) { mutableStateOf<ShareSubject?>(null) }
+    val playbackSeconds = { EnhancedPlayerManager.getInstance().getCurrentPosition() / 1000L }
     var showNoteEditor by rememberSaveable(video.id) { mutableStateOf(false) }
     val aiReportEnabled by viewModel.aiReportEnabled.collectAsStateWithLifecycle()
     var showAiReport by rememberSaveable(video.id) { mutableStateOf(false) }
@@ -185,10 +188,20 @@ internal fun VideoInfoContent(
         onSaveClick = { showAddToPlaylistDialog = true },
         onShareClick = {
             val fileUri = LocalMediaIds.videoUri(video.id)
-            if (fileUri != null) {
-                context.shareMediaFiles(listOf(fileUri), mimeType = "video/*")
-            } else {
-                shareVideoAction(video.id, resolvedVideoTitle, video.isShort)
+            when {
+                fileUri != null -> {
+                    context.shareMediaFiles(listOf(fileUri), mimeType = "video/*")
+                }
+
+                combineShare -> {
+                    val timed = !video.isShort && !video.isLive && !uiState.isLive
+                    val start = playbackSeconds().takeIf { timed && it >= 1 }
+                    shareSubject = ShareSubject(video.id, resolvedVideoTitle, video.isShort, start)
+                }
+
+                else -> {
+                    shareVideoAction(video.id, resolvedVideoTitle, video.isShort)
+                }
             }
         },
         isDeviceFile = LocalMediaIds.isLocal(video.id),
@@ -200,18 +213,9 @@ internal fun VideoInfoContent(
         hasNote = !videoNote.isNullOrBlank(),
         onReportAiClick = { showAiReport = true }.takeIf { aiReportEnabled && video.channelId.isNotBlank() },
         onBackgroundPlayClick = { viewModel.startBackgroundPlayback() },
-        onCopyLinkClick = {
-            val url = youtubeWatchUrl(video.id)
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("video_link", url))
-            Toast.makeText(context, context.getString(R.string.link_copied), Toast.LENGTH_SHORT).show()
-        },
+        onCopyLinkClick = { copyLinkToClipboard(context, youtubeWatchUrl(video.id), R.string.link_copied) },
         onCopyLinkAtTimeClick = {
-            val positionMs = EnhancedPlayerManager.getInstance().getCurrentPosition()
-            val url = youtubeWatchUrl(video.id, positionMs / 1000L)
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("video_link_at_time", url))
-            Toast.makeText(context, context.getString(R.string.link_with_timestamp_copied), Toast.LENGTH_SHORT).show()
+            copyLinkToClipboard(context, youtubeWatchUrl(video.id, playbackSeconds()), R.string.link_with_timestamp_copied)
         },
         onDescriptionClick = { screenState.open(PlayerSheet.Description) },
     )
@@ -232,6 +236,10 @@ internal fun VideoInfoContent(
             isDisabled = commentsUiState.isDisabled,
             onClick = { screenState.open(PlayerSheet.Comments()) },
         )
+    }
+
+    shareSubject?.let { subject ->
+        VideoShareSheet(subject = subject, onDismiss = { shareSubject = null })
     }
 
     if (showAiReport && aiReportEnabled) {
