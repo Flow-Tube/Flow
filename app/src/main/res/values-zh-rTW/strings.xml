@@ -5438,4 +5438,6 @@
     <string name="settings_track_gap_albums_title">同一專輯內不停頓</string>
     <string name="settings_track_gap_albums_summary">同一張專輯的歌曲會直接接著播放</string>
     <string name="settings_keywords_track_gap">間隔、停頓、無聲、歌曲之間、延遲、空檔</string>
+    <string name="player_zoom_original">原始大小</string>
+    <string name="player_settings_zoom_to_fill">放大填滿</string>
 </resources>
