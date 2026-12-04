@@ -5493,4 +5493,11 @@
     <string name="player_action_report_ai">Sİ Bildir</string>
     <string name="player_zoom_original">Orijinal</string>
     <string name="player_settings_zoom_to_fill">Doldurmaq üçün böyüt</string>
+    <string name="subtitle_fullscreen_position_top">Tam ekranda mövqe: Yuxarı</string>
+    <string name="share_start_at">%1$s \'dən başla</string>
+    <string name="share_more_apps">Daha çox tətbiq</string>
+    <string name="settings_combine_share_title">Bir Paylaşım Düyməsi</string>
+    <string name="settings_combine_share_summary">Paylaş həmçinin linki kopyalayır</string>
+    <string name="settings_icon_only_actions_title">Yalnız işarəli düymələr</string>
+    <string name="settings_icon_only_actions_summary">Etiketlər basıb saxladığınızda göstərilir</string>
 </resources>
