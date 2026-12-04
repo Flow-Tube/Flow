@@ -128,6 +128,11 @@ class Scrobbler
                             store.setAccount(service, null)
                             break
                         }
+
+                        SendOutcome.Unavailable -> {
+                            if (service == ScrobbleService.LASTFM) markLastFmUnavailable()
+                            store.drop(target, batch)
+                        }
                     }
                 }
             }
@@ -160,9 +165,22 @@ class Scrobbler
             val target = ScrobbleTarget.Service(service)
             for (love in store.pendingLoves(target)) {
                 when (keys?.let { client.setLoved(love, account, it) } ?: SendOutcome.SignedOut) {
-                    SendOutcome.Sent -> store.dropLove(target, love)
-                    SendOutcome.Retry -> return false
-                    SendOutcome.SignedOut -> return true
+                    SendOutcome.Sent -> {
+                        store.dropLove(target, love)
+                    }
+
+                    SendOutcome.Retry -> {
+                        return false
+                    }
+
+                    SendOutcome.SignedOut -> {
+                        return true
+                    }
+
+                    SendOutcome.Unavailable -> {
+                        if (service == ScrobbleService.LASTFM) markLastFmUnavailable()
+                        store.dropLove(target, love)
+                    }
                 }
             }
             return true
@@ -194,17 +212,35 @@ class Scrobbler
 
         suspend fun signOut(service: ScrobbleService) = store.setAccount(service, null)
 
-        /** Last.fm only: Libre.fm and ListenBrainz have no similar-track data to read. */
+        /** False while Last.fm refused the key with error 33 in the past day, or when there is no key. */
+        suspend fun lastFmDataUsable(): Boolean = lastFmReadKeys() != null
+
+        /** Reads need no sign-in, only a key; a key Last.fm refused in the past day is not tried again. */
+        private suspend fun lastFmReadKeys(): AudioscrobblerKeys? {
+            val settings = store.current()
+            if (lastFmRecentlyUnavailable(settings.lastFmUnavailableAtMs, System.currentTimeMillis())) return null
+            return lastFmKeys(settings)
+        }
+
+        private suspend fun markLastFmUnavailable() = store.setLastFmUnavailableAt(System.currentTimeMillis())
+
+        private suspend fun <T> lastFmRead(read: suspend (AudioscrobblerKeys) -> Result<T>): Result<T> {
+            val keys = lastFmReadKeys() ?: return Result.failure(IllegalStateException("Last.fm data unavailable"))
+            return read(keys).onFailure { if (it is LastFmProRequiredException) markLastFmUnavailable() }
+        }
+
         suspend fun similarTracks(
             artist: String,
             title: String,
             limit: Int,
-        ): Result<List<Pair<String, String>>> {
-            val settings = store.current()
-            if (ScrobbleService.LASTFM !in settings.accounts) return Result.failure(IllegalStateException("Not signed in"))
-            val keys = lastFmKeys(settings) ?: return Result.failure(IllegalStateException("No API key"))
-            return lastFm.similarTracks(artist, title, keys, limit)
-        }
+        ): Result<List<Pair<String, String>>> = lastFmRead { lastFm.similarTracks(artist, title, it, limit) }
+
+        suspend fun similarArtists(
+            artist: String,
+            limit: Int,
+        ): Result<List<String>> = lastFmRead { lastFm.similarArtists(artist, it, limit) }
+
+        suspend fun artistInfo(artist: String): Result<LastFmArtistInfo> = lastFmRead { lastFm.artistInfo(artist, it) }
 
         suspend fun topArtists(
             service: ScrobbleService,
@@ -215,7 +251,9 @@ class Scrobbler
             return when (service) {
                 ScrobbleService.LASTFM -> {
                     val keys = lastFmKeys(settings) ?: return Result.failure(IllegalStateException("No API key"))
-                    lastFm.topArtists(account.userName, keys, limit)
+                    lastFm.topArtists(account.userName, keys, limit).onFailure {
+                        if (it is LastFmProRequiredException) markLastFmUnavailable()
+                    }
                 }
 
                 ScrobbleService.LIBREFM -> {
@@ -250,3 +288,11 @@ class Scrobbler
             val BundledLastFmKeys = AudioscrobblerKeys(BuildConfig.LASTFM_API_KEY, BuildConfig.LASTFM_API_SECRET)
         }
     }
+
+/** Error 33 is remembered for a day, so a key without Last.fm Pro is not asked again on every lookup. */
+internal fun lastFmRecentlyUnavailable(
+    unavailableAtMs: Long,
+    nowMs: Long,
+): Boolean = unavailableAtMs > 0L && nowMs - unavailableAtMs in 0 until LASTFM_UNAVAILABLE_FOR_MS
+
+private const val LASTFM_UNAVAILABLE_FOR_MS = 24 * 60 * 60 * 1000L

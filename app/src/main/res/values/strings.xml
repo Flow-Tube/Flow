@@ -5458,6 +5458,9 @@
     <string name="scrobbling_needs_key">Add your own API key below to sign in</string>
     <string name="scrobbling_own_key">Use your own API key</string>
     <string name="scrobbling_own_key_summary">Changing it signs you out of Last.fm</string>
+    <string name="scrobbling_lastfm_pro_needed">Recommendations need a Last.fm Pro key.</string>
+    <string name="scrobbling_open_data">Use open music data</string>
+    <string name="scrobbling_open_data_summary">Similar artists and songs from ListenBrainz and MusicBrainz</string>
     <string name="scrobbling_own_key_values">API key and secret</string>
     <string name="scrobbling_own_key_missing">Not set</string>
     <string name="scrobbling_options">Options</string>

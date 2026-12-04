@@ -123,39 +123,13 @@ class AudioscrobblerClient(
         keys: AudioscrobblerKeys,
         limit: Int,
     ): Result<List<String>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val url =
-                    baseUrl
-                        .toHttpUrl()
-                        .newBuilder()
-                        .addQueryParameter("method", "user.getTopArtists")
-                        .addQueryParameter("user", userName)
-                        .addQueryParameter("period", "12month")
-                        .addQueryParameter("limit", limit.toString())
-                        .addQueryParameter("api_key", keys.apiKey)
-                        .addQueryParameter("format", "json")
-                        .build()
-                val body =
-                    read(
-                        Request
-                            .Builder()
-                            .url(url)
-                            .get()
-                            .build(),
-                    )
-                body.errorCode()?.let { throw IOException(body.errorMessage() ?: "Error $it") }
-                body["topartists"]
-                    ?.jsonObject
-                    ?.get("artist")
-                    ?.jsonArray
-                    ?.mapNotNull {
-                        it.jsonObject["name"]
-                            ?.jsonPrimitive
-                            ?.content
-                            ?.takeIf(String::isNotBlank)
-                    }.orEmpty()
-            }
+        readMethod("user.getTopArtists", mapOf("user" to userName, "period" to "12month", "limit" to limit.toString()), keys) { body ->
+            body["topartists"]
+                ?.jsonObject
+                ?.get("artist")
+                ?.jsonArray
+                ?.mapNotNull { it.jsonObject.name() }
+                .orEmpty()
         }
 
     /** Songs Last.fm listeners play alongside [artist]'s [title], closest first. */
@@ -165,44 +139,87 @@ class AudioscrobblerClient(
         keys: AudioscrobblerKeys,
         limit: Int,
     ): Result<List<Pair<String, String>>> =
+        readMethod(
+            "track.getSimilar",
+            mapOf("artist" to artist, "track" to title, "autocorrect" to "1", "limit" to limit.toString()),
+            keys,
+        ) { body ->
+            body["similartracks"]
+                ?.jsonObject
+                ?.get("track")
+                ?.jsonArray
+                ?.mapNotNull { element ->
+                    val track = element.jsonObject
+                    val name = track.name()
+                    val by = (track["artist"] as? JsonObject)?.name()
+                    if (name == null || by == null) null else by to name
+                }.orEmpty()
+        }
+
+    /** Artists Last.fm listeners pair with [artist], closest first. */
+    suspend fun similarArtists(
+        artist: String,
+        keys: AudioscrobblerKeys,
+        limit: Int,
+    ): Result<List<String>> =
+        readMethod("artist.getSimilar", mapOf("artist" to artist, "autocorrect" to "1", "limit" to limit.toString()), keys) { body ->
+            body["similarartists"]
+                ?.jsonObject
+                ?.get("artist")
+                ?.jsonArray
+                ?.mapNotNull { it.jsonObject.name() }
+                .orEmpty()
+        }
+
+    /** [artist]'s listener and play counts. */
+    suspend fun artistInfo(
+        artist: String,
+        keys: AudioscrobblerKeys,
+    ): Result<LastFmArtistInfo> =
+        readMethod("artist.getInfo", mapOf("artist" to artist, "autocorrect" to "1"), keys) { body ->
+            val info = body["artist"]?.jsonObject ?: throw IOException("No artist")
+            val stats = info["stats"] as? JsonObject
+            LastFmArtistInfo(
+                listeners =
+                    stats
+                        ?.get("listeners")
+                        ?.jsonPrimitive
+                        ?.content
+                        ?.toLongOrNull(),
+                playCount =
+                    stats
+                        ?.get("playcount")
+                        ?.jsonPrimitive
+                        ?.content
+                        ?.toLongOrNull(),
+            )
+        }
+
+    /** An unsigned read: only the API key is needed. Error 33 means the key's owner lacks Last.fm Pro. */
+    private suspend fun <T> readMethod(
+        method: String,
+        params: Map<String, String>,
+        keys: AudioscrobblerKeys,
+        parse: (JsonObject) -> T,
+    ): Result<T> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url =
-                    baseUrl
-                        .toHttpUrl()
-                        .newBuilder()
-                        .addQueryParameter("method", "track.getSimilar")
-                        .addQueryParameter("artist", artist)
-                        .addQueryParameter("track", title)
-                        .addQueryParameter("autocorrect", "1")
-                        .addQueryParameter("limit", limit.toString())
-                        .addQueryParameter("api_key", keys.apiKey)
-                        .addQueryParameter("format", "json")
-                        .build()
+                val url = baseUrl.toHttpUrl().newBuilder().addQueryParameter("method", method)
+                params.forEach { (name, value) -> url.addQueryParameter(name, value) }
+                url.addQueryParameter("api_key", keys.apiKey).addQueryParameter("format", "json")
                 val body =
                     read(
                         Request
                             .Builder()
-                            .url(url)
+                            .url(url.build())
                             .get()
                             .build(),
                     )
-                body.errorCode()?.let { throw IOException(body.errorMessage() ?: "Error $it") }
-                body["similartracks"]
-                    ?.jsonObject
-                    ?.get("track")
-                    ?.jsonArray
-                    ?.mapNotNull { element ->
-                        val track = element.jsonObject
-                        val name = track["name"]?.jsonPrimitive?.content
-                        val by =
-                            track["artist"]
-                                ?.jsonObject
-                                ?.get("name")
-                                ?.jsonPrimitive
-                                ?.content
-                        if (name.isNullOrBlank() || by.isNullOrBlank()) null else by to name
-                    }.orEmpty()
+                when (val code = body.errorCode()) {
+                    null -> parse(body)
+                    PRO_REQUIRED -> throw LastFmProRequiredException(body.errorMessage())
+                    else -> throw IOException(body.errorMessage() ?: "Error $code")
+                }
             }
         }
 
@@ -248,10 +265,13 @@ class AudioscrobblerClient(
 
     private fun JsonObject.errorMessage(): String? = this["message"]?.jsonPrimitive?.content
 
+    private fun JsonObject.name(): String? = this["name"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank)
+
     companion object {
         const val MAX_BATCH = 50
         const val LASTFM_URL = "https://ws.audioscrobbler.com/2.0/"
         const val LIBREFM_URL = "https://libre.fm/2.0/"
+        const val PRO_REQUIRED = 33
         private const val TAG = "Audioscrobbler"
 
         /** Libre.fm registers no apps and takes any key; these only have to be 32 characters. */
@@ -285,11 +305,26 @@ private fun md5Hex(text: String): String =
         .digest(text.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
 
-/** Session and key errors sign the account out; outages and rate limits retry; anything else drops the batch. */
+/**
+ * Session and key errors sign the account out; outages and rate limits retry; a key without Last.fm
+ * Pro is unavailable; anything else drops the batch.
+ */
 internal fun outcomeOf(errorCode: Int?): SendOutcome =
     when (errorCode) {
         null -> SendOutcome.Sent
         4, 9, 10, 26 -> SendOutcome.SignedOut
         8, 11, 16, 29 -> SendOutcome.Retry
+        AudioscrobblerClient.PRO_REQUIRED -> SendOutcome.Unavailable
         else -> SendOutcome.Sent
     }
+
+/** Last.fm answered error 33: since December 2026 reads need a key whose owner has Last.fm Pro. */
+class LastFmProRequiredException(
+    message: String?,
+) : IOException(message ?: "Pro Required")
+
+/** What artist.getInfo says about an artist; counts are null when Last.fm leaves them out. */
+data class LastFmArtistInfo(
+    val listeners: Long?,
+    val playCount: Long?,
+)

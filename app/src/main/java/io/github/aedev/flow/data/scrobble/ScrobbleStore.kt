@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.KeystoreSecretBox
@@ -30,6 +31,8 @@ data class ScrobbleSettings(
     val sendLikes: Boolean = false,
     val webhooks: List<ScrobbleWebhook> = emptyList(),
     val pending: Map<ScrobbleTarget, Int> = emptyMap(),
+    val openMusicData: Boolean = true,
+    val lastFmUnavailableAtMs: Long = 0L,
 ) {
     val targets: List<ScrobbleTarget>
         get() = accounts.keys.map(ScrobbleTarget::Service) + webhooks.map { ScrobbleTarget.Webhook(it.id) }
@@ -54,6 +57,8 @@ class ScrobbleStore
         private val scrobbleLocalKey = booleanPreferencesKey("scrobble_local")
         private val sendLikesKey = booleanPreferencesKey("send_likes")
         private val webhooksKey = stringPreferencesKey("webhooks")
+        private val openMusicDataKey = booleanPreferencesKey("open_music_data")
+        private val lastFmUnavailableAtKey = longPreferencesKey("lastfm_unavailable_at")
 
         private fun nameKey(service: ScrobbleService) = stringPreferencesKey("${service.name}_user")
 
@@ -92,6 +97,8 @@ class ScrobbleStore
                         sendLikes = preferences[sendLikesKey] ?: false,
                         webhooks = webhooks,
                         pending = targets.associateWith { preferences.queue(it).size + preferences.loves(it).size },
+                        openMusicData = preferences[openMusicDataKey] ?: true,
+                        lastFmUnavailableAtMs = preferences[lastFmUnavailableAtKey] ?: 0L,
                     )
                 }.flowOn(Dispatchers.IO)
 
@@ -124,7 +131,20 @@ class ScrobbleStore
                 preferences[ownKeyEnabledKey] = enabled
                 preferences[ownApiKeyKey] = keys.apiKey.trim()
                 preferences[ownSecretKey] = sealed
+                preferences.remove(lastFmUnavailableAtKey)
             }
+        }
+
+        /** Read on its own, so a lookup does not open every sealed secret just to check one switch. */
+        suspend fun openMusicDataEnabled(): Boolean = context.scrobbleDataStore.data.first()[openMusicDataKey] ?: true
+
+        suspend fun setOpenMusicData(enabled: Boolean) {
+            context.scrobbleDataStore.edit { it[openMusicDataKey] = enabled }
+        }
+
+        /** When Last.fm last refused the key with error 33; a changed key clears it. */
+        suspend fun setLastFmUnavailableAt(atMs: Long) {
+            context.scrobbleDataStore.edit { it[lastFmUnavailableAtKey] = atMs }
         }
 
         suspend fun setNowPlaying(enabled: Boolean) {

@@ -154,4 +154,39 @@ class AudioscrobblerClientTest {
             assertThat(sent.single()["method"]).isEqualTo("track.getSimilar")
             assertThat(sent.single()["autocorrect"]).isEqualTo("1")
         }
+
+    @Test
+    fun `error 33 is unavailable, neither a sign out nor a retry`() {
+        assertThat(outcomeOf(33)).isEqualTo(SendOutcome.Unavailable)
+    }
+
+    @Test
+    fun `a read refused for want of Pro fails with its own exception`() =
+        runBlocking {
+            val result = client("""{"error":33,"message":"Pro Required"}""").similarArtists("Artist", keys, limit = 10)
+
+            assertThat(result.exceptionOrNull()).isInstanceOf(LastFmProRequiredException::class.java)
+            assertThat(sent.single()["method"]).isEqualTo("artist.getSimilar")
+        }
+
+    @Test
+    fun `artist info reads the listener and play counts`() =
+        runBlocking {
+            val reply = """{"artist":{"name":"A","stats":{"listeners":"1200","playcount":"98000"}}}"""
+
+            val info = client(reply).artistInfo("A", keys).getOrThrow()
+
+            assertThat(info).isEqualTo(LastFmArtistInfo(listeners = 1200, playCount = 98000))
+        }
+
+    @Test
+    fun `error 33 is remembered for a day and then tried again`() {
+        val at = 1_000_000L
+        val day = 24 * 60 * 60 * 1000L
+
+        assertThat(lastFmRecentlyUnavailable(0L, at)).isFalse()
+        assertThat(lastFmRecentlyUnavailable(at, at + day - 1)).isTrue()
+        assertThat(lastFmRecentlyUnavailable(at, at + day)).isFalse()
+        assertThat(lastFmRecentlyUnavailable(at + 5_000, at)).isFalse()
+    }
 }
