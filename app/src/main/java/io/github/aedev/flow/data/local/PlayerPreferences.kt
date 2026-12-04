@@ -54,6 +54,7 @@ internal fun resolveMigratedHideWatchedPreference(
 internal val Context.playerPreferencesDataStore: DataStore<Preferences> by safePreferencesDataStore(
     name = "player_preferences",
     scope = StoreScope.PROFILE_SETTINGS,
+    produceMigrations = { listOf(PlayerPreferences.watchActionDefaultsMigration()) },
 )
 
 const val DEEP_FLOW_NEVER_EXPIRES_HOURS = 0
@@ -91,6 +92,7 @@ private val BackupExcludedKeys =
         "app_lock_enabled",
         "app_lock_delay_minutes",
         "app_lock_hide_in_recents",
+        WatchActionDefaultsMigration.UPGRADED.name,
     )
 
 private val ReminderJson = Json { ignoreUnknownKeys = true }
@@ -689,6 +691,8 @@ class PlayerPreferences(
     companion object {
         /** Names of the keys that moved to the device store, for the one-time copy. */
         internal val DEVICE_KEY_NAMES: Set<String> get() = DeviceKeys.NAMES
+
+        internal fun watchActionDefaultsMigration() = WatchActionDefaultsMigration(Keys.ONBOARDING_DONE, Keys.WATCH_ACTION_ORDER)
     }
 
     // Grid item size preference
