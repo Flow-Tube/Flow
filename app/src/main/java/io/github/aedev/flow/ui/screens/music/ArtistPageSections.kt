@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.music
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -13,6 +14,8 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.recommendation.music.MusicArtistInsights
 import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 import io.github.aedev.flow.ui.components.music.item.MusicTrackItem
+import io.github.aedev.flow.ui.components.music.item.MusicVideoCard
+import io.github.aedev.flow.ui.components.music.section.MusicShelf
 import io.github.aedev.flow.ui.components.shared.FlowSegmentedGap
 import io.github.aedev.flow.ui.components.shared.flowSegmentShape
 import io.github.aedev.flow.ui.theme.Dimensions
@@ -44,6 +47,32 @@ internal fun LazyListScope.segmentedTracks(
     }
 }
 
+/** A row of 16:9 video cards with Play all; a card plays just that video. Nothing when [videos] is empty. */
+internal fun LazyListScope.artistVideoShelf(
+    key: String,
+    @StringRes titleRes: Int,
+    videos: List<MusicTrack>,
+    onTrackClick: (MusicTrack, List<MusicTrack>) -> Unit,
+) {
+    if (videos.isEmpty()) return
+    item(key = key) {
+        MusicShelf(
+            title = stringResource(titleRes),
+            items = videos,
+            key = { "$key:${it.videoId}" },
+            action = MusicSectionAction.PlayAll { onTrackClick(videos.first(), videos) },
+        ) { video ->
+            MusicVideoCard(
+                title = video.title,
+                subtitle = video.videoSubtitle(),
+                thumbnailUrl = video.thumbnailUrl,
+                mediaId = video.videoId,
+                onClick = { onTrackClick(video, listOf(video)) },
+            )
+        }
+    }
+}
+
 internal fun seeAllAction(
     browseId: String?,
     params: String?,
@@ -67,6 +96,10 @@ internal fun MusicPlaylist.collectionSubtitle(showAuthor: Boolean): String =
         trackCount > 0 -> stringResource(R.string.tracks_count_template, trackCount)
         else -> stringResource(R.string.album_label)
     }
+
+@Composable
+internal fun MusicPlaylist.playlistSubtitle(): String =
+    if (trackCount > 0) stringResource(R.string.tracks_count_template, trackCount) else stringResource(R.string.playlist)
 
 @Composable
 internal fun MusicTrack.videoSubtitle(): String {

@@ -87,7 +87,7 @@ private const val HERO_MAX_REQUEST_PX = 1440
 private const val HERO_SOLID_FROM = 0.7f
 private const val HERO_WASH_SHARE = 0.08f
 private val StartingStrokeWidth = 2.dp
-private const val COLLAPSED_BIO_LINES = 3
+private const val COLLAPSED_BIO_LINES = 4
 
 /** The queues the artist page fetches before playing, so the tapped button can show it is working. */
 enum class ArtistQueue { SHUFFLE, RADIO }

@@ -217,7 +217,7 @@ class ArtistPageTest {
     }
 
     @Test
-    fun `the artist's own playlists are never featured on`() {
+    fun `the artist's own playlists are a shelf of their own`() {
         val cero =
             ceroPage(
                 carousel(
@@ -241,8 +241,32 @@ class ArtistPageTest {
             )
 
         val playlists = cero.sections.single()
-        assertEquals(ArtistSectionKind.OTHER, playlists.kind)
+        assertEquals(ArtistSectionKind.ARTIST_PLAYLISTS, playlists.kind)
         assertEquals("Cero*", (playlists.items.single() as PlaylistItem).author?.name)
+    }
+
+    @Test
+    fun `a song shelf linking to the artist's own page is live performances, not videos`() {
+        val cero =
+            ceroPage(
+                carousel(
+                    "Live performances",
+                    listOf(videoTwoRow("l1", "Live at Budokan", "Cero*")),
+                    moreBrowseId = ceroId,
+                    morePageType = ARTIST,
+                ),
+                carousel(
+                    "Videos",
+                    listOf(videoTwoRow("v1", "Contemporary Tokyo Cruise", "Cero*")),
+                    moreBrowseId = "VLOLAK9",
+                    morePageType = PLAYLIST,
+                ),
+            )
+
+        assertEquals(
+            listOf(ArtistSectionKind.LIVE_PERFORMANCES, ArtistSectionKind.VIDEOS),
+            cero.sections.map { it.kind },
+        )
     }
 
     @Test
