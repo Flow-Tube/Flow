@@ -3954,12 +3954,17 @@
     <string name="recognize_music">Recognize music</string>
     <string name="recognition_history">Recognition history</string>
     <string name="tap_to_recognize">Tap to recognize</string>
+    <string name="recognition_hold_near">Hold your phone near the music</string>
+    <string name="recognition_keep_playing">Keep the music playing</string>
     <string name="listening">Listening…</string>
     <string name="processing">Processing…</string>
     <string name="no_match_found">No match found</string>
     <string name="recognition_error">Recognition failed</string>
     <string name="try_again">Try again</string>
     <string name="search_in_flow">Search in Flow</string>
+    <string name="recognition_finding">Finding it…</string>
+    <string name="recognition_no_match_hint">No match. Try closer to the speaker.</string>
+    <string name="recognition_open_in_shazam">Open in Shazam</string>
     <string name="recognition_search_history">Search recognized songs</string>
     <string name="recognition_history_empty">Recognized songs will appear here</string>
     <string name="recognition_clear_history">Clear history?</string>

@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.entity.RecognitionHistoryEntity
+import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.music.common.MusicThumbnail
@@ -49,7 +50,8 @@ private val HistoryArtworkSize = 56.dp
 @Composable
 fun RecognitionHistoryScreen(
     onBackClick: () -> Unit,
-    onItemClick: (RecognitionHistoryEntity) -> Unit,
+    onPlay: (MusicTrack) -> Unit,
+    onSearch: (String) -> Unit,
     viewModel: RecognitionViewModel = hiltViewModel(),
 ) {
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -127,7 +129,15 @@ fun RecognitionHistoryScreen(
                     items(history, key = { it.id }) { item ->
                         HistoryRow(
                             item = item,
-                            onClick = { onItemClick(item) },
+                            onClick = {
+                                viewModel.resolveHistoryItem(item) { track ->
+                                    if (track != null) {
+                                        onPlay(track)
+                                    } else {
+                                        onSearch(RecognitionViewModel.searchQueryFor(item.title, item.artist))
+                                    }
+                                }
+                            },
                             onDelete = { viewModel.delete(item.id) },
                         )
                     }
