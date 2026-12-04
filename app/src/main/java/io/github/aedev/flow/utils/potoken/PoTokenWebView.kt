@@ -172,7 +172,8 @@ class PoTokenWebView private constructor(
 
             // calls downloadAndRunBotguard() when the page has finished loading
             val data = html.replaceFirst("</script>", "\n$JS_INTERFACE.downloadAndRunBotguard()</script>")
-            webView.loadDataWithBaseURL("https://www.youtube.com", data, "text/html", "utf-8", null)
+            // BotGuard runs the page's challenge against the origin it was served from.
+            webView.loadDataWithBaseURL(bootstrap?.origin ?: "https://www.youtube.com", data, "text/html", "utf-8", null)
         }
     }
 

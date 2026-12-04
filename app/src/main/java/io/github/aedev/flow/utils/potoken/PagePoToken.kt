@@ -11,18 +11,40 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * WEB PO tokens minted from the youtube.com home page's own attestation challenge ([PageBootstrap]),
- * with the visitor and client version that page was served for. GVS attests a WEB SABR session
- * carrying one; a token from [PoTokenGenerator]'s jnn challenge stays pending and is cut at a minute.
+ * PO tokens minted from a YouTube home page's own attestation challenge ([PageBootstrap]), with the
+ * visitor and client version that page was served for: youtube.com for WEB, m.youtube.com for MWEB.
+ * GVS attests a SABR session of that client carrying one; a token from [PoTokenGenerator]'s jnn
+ * challenge stays pending and is cut at a minute.
  *
- * It keeps its own WebView rather than sharing [PoTokenGenerator]'s: the token is bound to the
+ * Each keeps its own WebView rather than sharing [PoTokenGenerator]'s: the token is bound to the
  * page's visitor, not the session visitor that one mints for. The WebView and its page serve every
  * video until the integrity token expires or a mint is asked to be [fresh].
  */
-object WebPagePoToken {
-    private const val TAG = "WebPagePoToken"
-    private const val HOME_URL = "https://www.youtube.com/?app=desktop&persist_app=1"
-    private const val HOME_COOKIE = "PREF=hl=en&gl=US&app=desktop"
+class PagePoToken private constructor(
+    private val surface: Surface,
+) {
+    enum class Surface(
+        val clientName: String,
+        val homeUrl: String,
+        val cookie: String,
+        val watchConfigId: String,
+        val origin: String,
+    ) {
+        WEB(
+            "WEB",
+            "https://www.youtube.com/?app=desktop&persist_app=1",
+            "PREF=hl=en&gl=US&app=desktop",
+            "WEB_PLAYER_CONTEXT_CONFIG_ID_KEVLAR_WATCH",
+            "https://www.youtube.com",
+        ),
+        MWEB(
+            "MWEB",
+            "https://m.youtube.com/?app=m&persist_app=1",
+            "PREF=hl=en&gl=US&app=m",
+            "WEB_PLAYER_CONTEXT_CONFIG_ID_MWEB_WATCH",
+            "https://m.youtube.com",
+        ),
+    }
 
     data class Minted(
         val token: String,
@@ -31,7 +53,6 @@ object WebPagePoToken {
     )
 
     private val mutex = Mutex()
-    private val http = ProxyAwareClient()
     private var webView: PoTokenWebView? = null
     private var page: PageBootstrap? = null
 
@@ -61,7 +82,7 @@ object WebPagePoToken {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "page token unavailable: ${e.javaClass.simpleName}: ${e.message}")
+                Log.w(TAG, "${surface.clientName} page token unavailable: ${e.javaClass.simpleName}: ${e.message}")
                 null
             }
         }
@@ -83,7 +104,7 @@ object WebPagePoToken {
         val context = CipherDeobfuscator.appContext
         val userAgent = withContext(Dispatchers.Main) { PoTokenWebView.webViewUserAgent(context) }
         val fetched = withContext(Dispatchers.IO) { fetchHomePage(userAgent) }
-        Log.i(TAG, "home page challenge: binding=${fetched.binding} client=${fetched.clientVersion}")
+        Log.i(TAG, "${surface.clientName} home page challenge: binding=${fetched.binding} client=${fetched.clientVersion}")
         val created = PoTokenWebView.create(context, fetched)
         webView = created
         page = fetched
@@ -94,16 +115,28 @@ object WebPagePoToken {
         val request =
             okhttp3.Request
                 .Builder()
-                .url(HOME_URL)
+                .url(surface.homeUrl)
                 .header("User-Agent", userAgent)
                 .header("Accept-Language", "en-US")
-                .header("Cookie", HOME_COOKIE)
+                .header("Cookie", surface.cookie)
                 .build()
         val html =
             http.get().newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw PoTokenException("home page answered ${response.code}")
                 response.body.string()
             }
-        return PageBootstrap.parse(html)
+        return PageBootstrap.parse(html, surface.clientName, surface.watchConfigId).copy(origin = surface.origin)
+    }
+
+    companion object {
+        private const val TAG = "PagePoToken"
+        private val http = ProxyAwareClient()
+        private val minters = Surface.entries.associateWith { PagePoToken(it) }
+
+        /** The page minter for [clientName], or null for a client no home page is served as. */
+        fun forClient(clientName: String): PagePoToken? = minters.entries.firstOrNull { it.key.clientName == clientName }?.value
+
+        /** Every next mint starts from a new page, for a visitor YouTube has walled at /player. */
+        fun discardAll() = minters.values.forEach { it.discard() }
     }
 }

@@ -18,9 +18,9 @@ import io.github.aedev.flow.player.sabr.integration.SabrStreamInfo
 import io.github.aedev.flow.player.sabr.integration.SabrUrlResolver
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
+import io.github.aedev.flow.utils.potoken.PagePoToken
 import io.github.aedev.flow.utils.potoken.PlayerWallReroll
 import io.github.aedev.flow.utils.potoken.PoTokenResult
-import io.github.aedev.flow.utils.potoken.WebPagePoToken
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -187,7 +187,7 @@ object InnerTubeVideoStreamExtractor {
             // refusals trigger, and a retry would ask again with the same walled visitor (#1354).
             val walled = PlayabilityVerdict.wallExplains(failureReasons)
             val reroll = if (walled) WebPoTokenSession.rerollAfterPlayerWall(walledGeneration) else null
-            if (walled) WebPagePoToken.discard()
+            if (walled) PagePoToken.discardAll()
             if (reroll == PlayerWallReroll.REROLLED) {
                 PlayerDiagnostics.logWarning(TAG, "bot wall on $videoId, retrying once with a fresh visitor")
                 dropGatesOnIdentityChange()
@@ -784,7 +784,7 @@ object InnerTubeVideoStreamExtractor {
      * A web-like [client] + a WebView BotGuard PoToken + forced en-US locale. Produces a SABR
      * session (the response is SABR-only). Returns null when no visitorData / PoToken is available.
      *
-     * WEB is minted from the home page's own challenge ([WebPagePoToken]) and asks /player as that
+     * WEB and MWEB are minted from their home page's own challenge ([PagePoToken]) and ask /player as that
      * page's visitor and version, the identity GVS attests for the whole session; the jnn token is
      * its fallback.
      *
@@ -804,7 +804,7 @@ object InnerTubeVideoStreamExtractor {
     ): VideoExtractionResult? {
         val label = client.clientName
         try {
-            val pageToken = if (client.clientName == YouTubeClient.WEB.clientName) WebPagePoToken.mint(videoId) else null
+            val pageToken = PagePoToken.forClient(client.clientName)?.mint(videoId)
             val visitorData = pageToken?.visitorData ?: WebPoTokenSession.sessionVisitorData()
             if (visitorData.isNullOrEmpty()) {
                 failureReasons.add("$label: no visitorData")

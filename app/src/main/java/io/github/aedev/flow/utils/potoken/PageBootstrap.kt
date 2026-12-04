@@ -24,6 +24,7 @@ data class PageBootstrap(
     val globalName: String,
     val interpreterJavascript: String?,
     val interpreterUrl: String?,
+    val origin: String = "https://www.youtube.com",
 ) {
     enum class Binding { CONTENT, SESSION, NONE }
 
@@ -43,7 +44,11 @@ data class PageBootstrap(
         private const val AT_N = "window.ytAtN"
         private val R_PROPERTY = Regex("""['"]R['"]\s*:\s*(['"])""")
 
-        fun parse(html: String): PageBootstrap {
+        fun parse(
+            html: String,
+            clientName: String = "WEB",
+            watchConfigId: String = "WEB_PLAYER_CONTEXT_CONFIG_ID_KEVLAR_WATCH",
+        ): PageBootstrap {
             val challengeCall =
                 objectCalls(html, AT_N).firstNotNullOfOrNull { (start, arg) -> challenge(arg)?.let { start to it } }
                     ?: error("home page has no ytAtN challenge")
@@ -60,12 +65,12 @@ data class PageBootstrap(
             val client =
                 clientConfig["INNERTUBE_CONTEXT"]?.jsonObject?.get("client")?.jsonObject
                     ?: error("home page has no client context")
-            require(client.string("clientName") == "WEB") { "home page client is ${client.string("clientName")}" }
+            require(client.string("clientName") == clientName) { "home page client is ${client.string("clientName")}" }
             val clientVersion = client.string("clientVersion") ?: error("home page has no client version")
             val watch =
                 clientConfig["WEB_PLAYER_CONTEXT_CONFIGS"]
                     ?.jsonObject
-                    ?.get("WEB_PLAYER_CONTEXT_CONFIG_ID_KEVLAR_WATCH")
+                    ?.get(watchConfigId)
                     ?.jsonObject
             val flags =
                 watch?.string("serializedExperimentFlags").orEmpty().split('&').associate {
