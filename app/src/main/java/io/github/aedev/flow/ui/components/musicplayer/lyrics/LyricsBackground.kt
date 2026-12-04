@@ -33,6 +33,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -112,7 +113,7 @@ internal fun LyricsCoverLayer(
 ) {
     val elapsedSeconds = remember { mutableFloatStateOf(0f) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val animate = moving && running && rememberLyricsMotionEnabled()
+    val animate = moving && running && rememberSystemAnimationsEnabled()
     LaunchedEffect(animate, lifecycleOwner) {
         if (!animate) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
