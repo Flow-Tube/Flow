@@ -196,6 +196,28 @@ class VideoStatsLedgerTest {
     }
 
     @Test
+    fun `an undone action takes its count back and never below zero`() {
+        val ledger = VideoStatsLedger()
+        VideoStatsLedgerOps.recordAction(ledger, now, LedgerAction.NOT_INTERESTED, zone)
+        VideoStatsLedgerOps.recordAction(ledger, now, LedgerAction.NOT_INTERESTED, zone)
+
+        VideoStatsLedgerOps.unrecordAction(ledger, now, LedgerAction.NOT_INTERESTED, zone)
+        assertThat(
+            ledger.months.values
+                .single()
+                .actions[LedgerAction.NOT_INTERESTED],
+        ).isEqualTo(1)
+
+        VideoStatsLedgerOps.unrecordAction(ledger, now, LedgerAction.NOT_INTERESTED, zone)
+        VideoStatsLedgerOps.unrecordAction(ledger, now, LedgerAction.NOT_INTERESTED, zone)
+        assertThat(
+            ledger.months.values
+                .single()
+                .actions,
+        ).doesNotContainKey(LedgerAction.NOT_INTERESTED)
+    }
+
+    @Test
     fun `the snapshot round trips every field`() {
         val ledger = VideoStatsLedger()
         ledger.record(view())

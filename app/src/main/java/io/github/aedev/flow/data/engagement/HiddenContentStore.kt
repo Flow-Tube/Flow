@@ -43,6 +43,10 @@ data class HiddenContent(
                 )
             }
 
+            is FeedInvalidationBus.Event.Restored -> {
+                copy(videoIds = videoIds - event.video.id)
+            }
+
             is FeedInvalidationBus.Event.MarkedWatched, is FeedInvalidationBus.Event.ChannelUnsubscribed -> {
                 this
             }

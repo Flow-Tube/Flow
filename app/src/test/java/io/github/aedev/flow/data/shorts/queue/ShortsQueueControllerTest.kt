@@ -324,6 +324,37 @@ class ShortsQueueControllerTest {
         }
 
     @Test
+    fun `an undone removal puts the short back on screen`() =
+        runTest {
+            val controller = ShortsQueueController(FakeLoader(listOf(shorts("a", "b", "c"))))
+            controller.loadInitial(null)
+            controller.setCurrentIndex(1)
+            val removed = controller.currentItem!!
+
+            controller.remove("b")
+            val change = controller.restore(removed, 1)
+
+            assertEquals(ShortsQueueChange.CurrentItemChanged, change)
+            assertEquals(listOf("a", "b", "c"), ids(controller))
+            assertEquals("b", controller.currentItem?.id)
+        }
+
+    @Test
+    fun `restoring a short above the cursor keeps the one on screen`() =
+        runTest {
+            val controller = ShortsQueueController(FakeLoader(listOf(shorts("a", "b", "c"))))
+            controller.loadInitial(null)
+            controller.setCurrentIndex(2)
+            val removed = controller.items.value.first()
+
+            controller.remove("a")
+            val change = controller.restore(removed, 0)
+
+            assertEquals(ShortsQueueChange.ListOnly, change)
+            assertEquals("c", controller.currentItem?.id)
+        }
+
+    @Test
     fun `a removed short does not come back on the next append`() =
         runTest {
             val primary = FakeLoader(listOf(shorts("a", "b"), shorts("b", "c")))

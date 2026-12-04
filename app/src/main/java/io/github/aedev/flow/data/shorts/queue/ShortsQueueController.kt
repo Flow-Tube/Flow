@@ -191,6 +191,35 @@ class ShortsQueueController(
     fun remove(id: String): ShortsQueueChange = removeAll { it.id == id }
 
     /**
+     * Puts back a short [remove] dropped, at [index]. One that was on screen there is on screen
+     * again; one above the cursor moves the cursor with it, so the short on screen stays put.
+     */
+    fun restore(
+        short: ShortVideo,
+        index: Int,
+    ): ShortsQueueChange {
+        val current = _items.value
+        if (current.any { it.id == short.id }) return ShortsQueueChange.None
+        val at = index.coerceIn(0, current.size)
+        _items.value = current.toMutableList().apply { add(at, short) }
+        val position = _currentIndex.value
+        return when {
+            at == position -> {
+                ShortsQueueChange.CurrentItemChanged
+            }
+
+            at < position -> {
+                _currentIndex.value = position + 1
+                ShortsQueueChange.ListOnly
+            }
+
+            else -> {
+                ShortsQueueChange.ListOnly
+            }
+        }
+    }
+
+    /**
      * Drops a reel an automatic filter rejected once it resolved, except the one the queue opened
      * on: the user picked that one, and removing it would slide a different short under the tap.
      */

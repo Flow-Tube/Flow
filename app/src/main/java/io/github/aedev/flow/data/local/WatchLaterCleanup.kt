@@ -29,10 +29,10 @@ class WatchLaterCleanup
             if (playlists.isInWatchLater(videoId)) playlists.removeFromWatchLater(videoId)
         }
 
-        /** The viewer marked [videoId] as watched, or it played to its end. */
-        suspend fun onFinished(videoId: String) {
-            if (!preferences.removeWatchedFromWatchLater.first()) return
-            if (playlists.isInWatchLater(videoId)) playlists.removeFromWatchLater(videoId)
+        /** The viewer marked [videoId] as watched, or it played to its end; returns what Undo needs to put it back. */
+        suspend fun onFinished(videoId: String): List<PlaylistVideoCrossRef> {
+            if (!preferences.removeWatchedFromWatchLater.first()) return emptyList()
+            return playlists.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, listOf(videoId))
         }
 
         /** Removes the watched ones among [videos] and returns what Undo needs to put them back. */

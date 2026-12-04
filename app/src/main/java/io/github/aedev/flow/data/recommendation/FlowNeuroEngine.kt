@@ -229,6 +229,11 @@ class FlowNeuroEngine internal constructor(
             video: Video,
         ) = getInstance(context).markNotInterested(video)
 
+        suspend fun revert(
+            context: Context,
+            revision: BrainRevision,
+        ) = getInstance(context).revert(revision)
+
         suspend fun onVideoInteraction(
             video: Video,
             interactionType: InteractionType,
@@ -1554,10 +1559,11 @@ class FlowNeuroEngine internal constructor(
         NeuroScoring.capIdfVocabulary(idfWordFrequency)
     }
 
-    suspend fun markNotInterested(video: Video) {
+    suspend fun markNotInterested(video: Video): BrainRevision {
         val videoVector = getOrExtractFeatures(video, takeIdfSnapshotSafe())
 
-        withBrainLock {
+        return withBrainLock {
+            val before = currentUserBrain
             val now = System.currentTimeMillis()
 
             // 1. Hard-suppress this specific video
@@ -1620,6 +1626,15 @@ class FlowNeuroEngine internal constructor(
                     rejectionPatterns = updatedPatterns,
                     topicEvidence = bumpNegativeEvidence(currentUserBrain.topicEvidence, videoVector),
                 )
+            storage.save(deepFlowBookkeeping.persistable(currentUserBrain))
+            BrainRevision(before, currentUserBrain)
+        }
+    }
+
+    /** Takes back what [revision] taught the engine, keeping everything it learned since. */
+    suspend fun revert(revision: BrainRevision) {
+        withBrainLock {
+            currentUserBrain = undo(revision, currentUserBrain)
             storage.save(deepFlowBookkeeping.persistable(currentUserBrain))
         }
     }
@@ -2387,9 +2402,9 @@ class FlowNeuroEngine internal constructor(
         video: Video,
         interactionType: InteractionType,
         percentWatched: Float = 0f,
-    ) {
+    ): BrainRevision? {
         // Deep Flow mode: freeze vector learning while active and not yet expired
-        if (isLearningPaused()) return
+        if (isLearningPaused()) return null
 
         val idfSnapshot = withBrainLock { takeIdfSnapshot() }
         val videoVector = getOrExtractFeatures(video, idfSnapshot)
@@ -2440,7 +2455,8 @@ class FlowNeuroEngine internal constructor(
         }
         var strength = learningRate / NeuroVectorMath.DECAY_REFERENCE_RATE
 
-        withBrainLock {
+        return withBrainLock {
+            val before = currentUserBrain
             // Maturity damping slows duration, pacing and complexity; topic evidence needs no brake (see NeuroVectorMath.Horizon).
             if (learningRate > 0) {
                 val maturityDamping =
@@ -2919,6 +2935,7 @@ class FlowNeuroEngine internal constructor(
                 )
 
             scheduleDebouncedSave()
+            BrainRevision(before, currentUserBrain)
         }
     }
 
