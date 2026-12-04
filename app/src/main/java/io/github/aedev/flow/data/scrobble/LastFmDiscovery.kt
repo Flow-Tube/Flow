@@ -1,10 +1,8 @@
 package io.github.aedev.flow.data.scrobble
 
+import io.github.aedev.flow.data.music.YtMusicMatcher
 import io.github.aedev.flow.data.music.model.MusicTrack
-import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
-import io.github.aedev.flow.innertube.YouTube
-import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -26,6 +24,7 @@ class LastFmDiscovery
     constructor(
         private val scrobbler: Scrobbler,
         private val musicBrain: MusicBrainEngine,
+        private val matcher: YtMusicMatcher,
     ) {
         private class Cached(
             val seeds: List<String>,
@@ -66,24 +65,13 @@ class LastFmDiscovery
                 .chunked(PARALLEL_SEARCHES)
                 .flatMap { chunk ->
                     coroutineScope {
-                        chunk.map { (artist, title) -> async { runCatching { findSong(artist, title) }.getOrNull() } }.awaitAll()
+                        chunk
+                            .map { (artist, title) ->
+                                async { runCatching { matcher.find(artist, title, requireTitle = false) }.getOrNull() }
+                            }.awaitAll()
                     }
                 }.filterNotNull()
                 .distinctBy { it.videoId }
-
-        private suspend fun findSong(
-            artist: String,
-            title: String,
-        ): MusicTrack? {
-            val wanted = artist.matchKey()
-            return YouTube
-                .search("$artist $title", YouTube.SearchFilter.FILTER_SONG)
-                .getOrNull()
-                ?.items
-                ?.filterIsInstance<SongItem>()
-                ?.firstOrNull { song -> song.artists.any { it.name.matchKey() == wanted } }
-                ?.let(InnertubeMusicService::convertToMusicTrack)
-        }
 
         private companion object {
             const val SEEDS = 3
