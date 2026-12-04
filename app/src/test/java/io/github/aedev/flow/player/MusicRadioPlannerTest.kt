@@ -267,4 +267,25 @@ class MusicRadioPlannerTest {
 
         assertThat(MusicRadioPlanner.radioAnchors("seed", page)).hasSize(MusicRadioPlanner.MAX_RADIO_ANCHORS)
     }
+
+    @Test
+    fun `similar songs take about one slot in four and skip what is known`() {
+        val ranked = (1..7).map { track("r$it") }
+        val similar = listOf(track("s1"), track("queued"), track("r2"), track("s1"), track("s2"))
+
+        val blended = MusicRadioPlanner.blendSimilar(ranked, similar, knownIds = setOf("queued"))
+
+        assertThat(blended.map { it.videoId })
+            .containsExactly("r1", "r2", "r3", "s1", "r4", "r5", "r6", "s2", "r7")
+            .inOrder()
+    }
+
+    @Test
+    fun `similar songs left over, or with nothing ranked, go at the end`() {
+        assertThat(MusicRadioPlanner.blendSimilar(emptyList(), listOf(track("s1"), track("s2")), emptySet()).map { it.videoId })
+            .containsExactly("s1", "s2")
+            .inOrder()
+        assertThat(MusicRadioPlanner.blendSimilar(listOf(track("r1")), emptyList(), emptySet()).map { it.videoId })
+            .containsExactly("r1")
+    }
 }

@@ -55,6 +55,7 @@ import io.github.aedev.flow.data.localmedia.LocalLyricsReader
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.similarity.SimilarRadioSongs
 import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.ProfileSwitchGate
@@ -113,6 +114,7 @@ import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -120,6 +122,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -150,6 +153,7 @@ class Media3MusicService : MediaLibraryService() {
         private const val RADIO_MIN_UPCOMING = 3
         private const val RADIO_APPEND_BATCH = 10
         private const val RADIO_POOL_LOW_WATER = 15
+        private const val RADIO_SIMILAR_TIMEOUT_MS = 10_000L
         private const val MUSIC_URI_SCHEME = "music"
 
         private val CommandToggleShuffle = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
@@ -237,6 +241,7 @@ class Media3MusicService : MediaLibraryService() {
     @Volatile private var usedRadioAnchors: Set<String> = emptySet()
     private var radioTopUpJob: Job? = null
     private var radioAutoplayEnabled = true
+    private var radioSimilarMixEnabled = true
     private var pauseWhenMuted = false
     private lateinit var pauseLog: MusicPauseLog
     private var pausedForMute = false
@@ -286,6 +291,9 @@ class Media3MusicService : MediaLibraryService() {
 
     @Inject
     lateinit var scrobbler: io.github.aedev.flow.data.scrobble.Scrobbler
+
+    @Inject
+    lateinit var similarRadioSongs: SimilarRadioSongs
 
     @Inject
     lateinit var videoSwitch: MusicVideoSwitch
@@ -366,6 +374,7 @@ class Media3MusicService : MediaLibraryService() {
                 if (enabled && !wasEnabled && ::player.isInitialized) maybeExtendRadio()
             }
         }
+        lifecycleScope.launch { prefs.musicRadioSimilarMix.collect { radioSimilarMixEnabled = it } }
         lifecycleScope.launch { prefs.pauseMusicWhenMuted.collect { pauseWhenMuted = it } }
         lifecycleScope.launch {
             prefs.musicLoudnessNormalizationEnabled.collect {
@@ -1730,10 +1739,14 @@ class Media3MusicService : MediaLibraryService() {
                         radioContinuation = null
                         radioEndpoint = null
                         mapped =
-                            YouTubeMusicService
-                                .getRelatedMusic(seedId, 20, audioOnly = true)
+                            similarSongsForRadio()
                                 .filterNot { it.videoId == seedId }
-                                .distinctBy { it.videoId }
+                                .ifEmpty {
+                                    YouTubeMusicService
+                                        .getRelatedMusic(seedId, 20, audioOnly = true)
+                                        .filterNot { it.videoId == seedId }
+                                        .distinctBy { it.videoId }
+                                }
                     } else {
                         radioContinuation = page?.continuation
                         radioEndpoint = page?.endpoint
@@ -1824,6 +1837,7 @@ class Media3MusicService : MediaLibraryService() {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val manager = io.github.aedev.flow.player.EnhancedMusicPlayerManager
+                    val similar = async { similarSongsForRadio() }
                     val endpoint = radioEndpoint
                     val continuation = radioContinuation
                     val page =
@@ -1837,10 +1851,16 @@ class Media3MusicService : MediaLibraryService() {
                                     ?: (manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull())
                                         ?.videoId
                                         ?.takeUnless(LocalMediaIds::isLocal)
-                                    ?: return@launch
+                                    ?: run {
+                                        similar.cancel()
+                                        return@launch
+                                    }
                             YouTube.next(WatchEndpoint(playlistId = "RDAMVM$anchorId")).getOrNull()
                         }
-                    if (page == null) return@launch
+                    if (page == null) {
+                        similar.cancel()
+                        return@launch
+                    }
                     radioContinuation = page.continuation
                     radioEndpoint = page.endpoint
 
@@ -1849,11 +1869,16 @@ class Media3MusicService : MediaLibraryService() {
                             .mapNotNull { InnertubeMusicService.convertToMusicTrack(it) }
                             .distinctBy { it.videoId }
                     val tail = manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull()
+                    val knownIds = (manager.queue.value + manager.automixItems.value).mapTo(HashSet()) { it.videoId }
                     val ranked =
-                        musicBrain.sequenceRadioBatch(
-                            musicBrain.rankTracks(mapped, "radio"),
-                            tail,
-                            MusicRadioPlanner.MAX_POOL_SIZE,
+                        MusicRadioPlanner.blendSimilar(
+                            musicBrain.sequenceRadioBatch(
+                                musicBrain.rankTracks(mapped, "radio"),
+                                tail,
+                                MusicRadioPlanner.MAX_POOL_SIZE,
+                            ),
+                            similar.await(),
+                            knownIds,
                         )
                     Log.d(TAG, "Radio pool topped up with ${ranked.size} tracks, continuation=${radioContinuation != null}")
                     if (ranked.isNotEmpty()) {
@@ -1871,6 +1896,27 @@ class Media3MusicService : MediaLibraryService() {
                         .setRadioLoading(false)
                 }
             }
+    }
+
+    /**
+     * A few songs similar to the playing one, from one similarity lookup; empty when the mix is off
+     * or the lookup fails or is slow, so the station carries on with YouTube's own picks.
+     */
+    private suspend fun similarSongsForRadio(): List<MusicTrack> {
+        if (!radioSimilarMixEnabled) return emptyList()
+        val manager = io.github.aedev.flow.player.EnhancedMusicPlayerManager
+        val seed = manager.currentTrack.value?.takeUnless { LocalMediaIds.isLocal(it.videoId) } ?: return emptyList()
+        val known = manager.queue.value + manager.automixItems.value
+        return try {
+            withTimeoutOrNull(RADIO_SIMILAR_TIMEOUT_MS) {
+                similarRadioSongs.forTrack(seed, known, musicBrain.hiddenArtists.value)
+            }.orEmpty()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Similar songs for radio failed: ${e.message}")
+            emptyList()
+        }
     }
 
     private fun updateNotification() {

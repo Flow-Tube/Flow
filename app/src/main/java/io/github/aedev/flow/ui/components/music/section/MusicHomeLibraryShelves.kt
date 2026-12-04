@@ -22,7 +22,6 @@ class MusicHomeLibrary(
     val onPlaylistClick: (String) -> Unit = {},
     val onAllPlaylistsClick: () -> Unit = {},
     val onAllSubscriptionsClick: () -> Unit = {},
-    val discoveryAvailable: Boolean = false,
     val discovery: List<MusicTrack> = emptyList(),
     val onDiscoveryShown: () -> Unit = {},
 )
@@ -86,21 +85,20 @@ internal fun likedMusicCard(liked: List<LikedVideoInfo>): MusicPlaylist? =
     }
 
 /** Asks for its songs only once it is scrolled to, and draws nothing until they arrive. */
-internal fun LazyListScope.lastFmDiscovery(
+internal fun LazyListScope.similarDiscovery(
     library: MusicHomeLibrary,
     downloaded: Set<String>,
     onSongClick: (MusicTrack, List<MusicTrack>, String?) -> Unit,
     onTrackMenu: (MusicTrack) -> Unit,
 ) {
-    if (!library.discoveryAvailable || MusicHomeShelf.LASTFM_DISCOVER in library.hidden) return
+    if (MusicHomeShelf.LASTFM_DISCOVER in library.hidden) return
     item(key = "lastfm_discover", contentType = MusicShelfContentType.Discovery) {
         LaunchedEffect(Unit) { library.onDiscoveryShown() }
         val tracks = library.discovery
         if (tracks.isNotEmpty()) {
-            val title = stringResource(R.string.music_home_lastfm_discover)
+            val title = stringResource(R.string.music_home_similar_discover)
             MusicTrackCardShelf(
                 title = title,
-                subtitle = stringResource(R.string.music_home_lastfm_discover_subtitle),
                 tracks = tracks,
                 keyNamespace = "lastfm_discover",
                 downloadedTrackIds = downloaded,

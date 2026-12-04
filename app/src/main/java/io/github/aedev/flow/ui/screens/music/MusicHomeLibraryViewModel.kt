@@ -10,10 +10,8 @@ import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.model.ArtistDetails
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.similarity.SimilarDiscovery
 import io.github.aedev.flow.data.playlist.sortedFor
-import io.github.aedev.flow.data.scrobble.LastFmDiscovery
-import io.github.aedev.flow.data.scrobble.ScrobbleService
-import io.github.aedev.flow.data.scrobble.ScrobbleStore
 import io.github.aedev.flow.ui.components.music.section.MusicHomeShelf
 import io.github.aedev.flow.ui.components.music.section.likedMusicCard
 import kotlinx.coroutines.Job
@@ -32,8 +30,8 @@ private const val SHELF_LIMIT = 20
 
 /**
  * The viewer's own corner of the music home: their liked songs and music playlists in the playlists page's order,
- * the music channels they subscribe to, newest first, the sections they chose to hide, and, for
- * Last.fm accounts, the discovery shelf. Only that shelf touches the network, and only once shown.
+ * the music channels they subscribe to, newest first, the sections they chose to hide, and the
+ * discovery shelf of songs similar to what they play. Only that shelf touches the network, and only once shown.
  */
 @HiltViewModel
 class MusicHomeLibraryViewModel
@@ -43,8 +41,7 @@ class MusicHomeLibraryViewModel
         likedVideosRepository: LikedVideosRepository,
         subscriptionRepository: SubscriptionRepository,
         preferences: PlayerPreferences,
-        scrobbleStore: ScrobbleStore,
-        private val lastFmDiscovery: LastFmDiscovery,
+        private val similarDiscovery: SimilarDiscovery,
     ) : ViewModel() {
         private val sharing = SharingStarted.WhileSubscribed(5_000)
 
@@ -84,12 +81,6 @@ class MusicHomeLibraryViewModel
                         }
                 }.stateIn(viewModelScope, sharing, emptyList())
 
-        val lastFmSignedIn: StateFlow<Boolean> =
-            scrobbleStore.settings
-                .map { ScrobbleService.LASTFM in it.accounts }
-                .distinctUntilChanged()
-                .stateIn(viewModelScope, sharing, false)
-
         private val _discovery = MutableStateFlow<List<MusicTrack>>(emptyList())
         val discovery: StateFlow<List<MusicTrack>> = _discovery.asStateFlow()
         private var discoveryJob: Job? = null
@@ -98,7 +89,7 @@ class MusicHomeLibraryViewModel
         fun loadDiscovery() {
             if (discoveryJob?.isActive == true) return
             discoveryJob =
-                viewModelScope.launch { _discovery.value = runCatching { lastFmDiscovery.tracks() }.getOrDefault(_discovery.value) }
+                viewModelScope.launch { _discovery.value = runCatching { similarDiscovery.tracks() }.getOrDefault(_discovery.value) }
         }
 
         val hiddenShelves: StateFlow<Set<MusicHomeShelf>> =

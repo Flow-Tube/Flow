@@ -2645,6 +2645,8 @@
     <string name="music_prefs_section_title">Music recommendations</string>
     <string name="music_endless_radio_title">Endless radio</string>
     <string name="music_endless_radio_desc">Add similar songs when the queue ends</string>
+    <string name="music_radio_similar_mix_title">Mix in similar songs</string>
+    <string name="music_radio_similar_mix_desc">Endless radio adds songs other listeners pair with this one</string>
     <string name="settings_music_video_switch_title">Song and video switch</string>
     <string name="settings_music_video_switch_summary">Switch between a song and its music video in the player</string>
     <string name="settings_lock_screen_player_title">Lock screen player</string>
@@ -5517,8 +5519,7 @@
     <string name="scrobbling_webhook_name">Name</string>
     <string name="scrobbling_webhook_url">URL</string>
     <string name="scrobbling_webhook_url_note">An http:// or https:// address</string>
-    <string name="music_home_lastfm_discover">Discover with Last.fm</string>
-    <string name="music_home_lastfm_discover_subtitle">Picked by Last.fm listeners from your on repeat</string>
+    <string name="music_home_similar_discover">Similar to what you play</string>
     <string name="keyboard_shortcuts_player">Player</string>
     <string name="keyboard_shortcut_play_pause">Play or pause</string>
     <string name="keyboard_shortcut_seek_back">Back</string>
