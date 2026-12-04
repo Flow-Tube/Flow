@@ -296,17 +296,11 @@ internal fun NavGraphBuilder.musicRoutes(
             params = params,
             onBackClick = { navController.popBackStack() },
             viewModel = musicViewModel,
-            onTrackClick = { songItem ->
-                val track =
-                    MusicTrack(
-                        videoId = songItem.id,
-                        title = songItem.title,
-                        artist = songItem.artists.joinToString(", ") { it.name },
-                        thumbnailUrl = songItem.thumbnail,
-                        duration = songItem.duration ?: 0,
-                    )
-                musicPlayerViewModel.loadAndPlayTrack(track, listOf(track))
-                onMusicStarted()
+            onPlayTracks = { tracks, index ->
+                tracks.getOrNull(index)?.let { track ->
+                    musicPlayerViewModel.loadAndPlayTrack(track, tracks)
+                    onMusicStarted()
+                }
             },
             onAlbumClick = { albumId ->
                 mediaNavigator.openAlbum(albumId)

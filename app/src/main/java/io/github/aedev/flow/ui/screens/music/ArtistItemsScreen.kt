@@ -1,32 +1,55 @@
 package io.github.aedev.flow.ui.screens.music
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.innertube.models.AlbumItem
 import io.github.aedev.flow.innertube.models.ArtistItem
 import io.github.aedev.flow.innertube.models.PlaylistItem
@@ -52,7 +75,7 @@ fun ArtistItemsScreen(
     browseId: String,
     params: String?,
     onBackClick: () -> Unit,
-    onTrackClick: (SongItem) -> Unit,
+    onPlayTracks: (tracks: List<MusicTrack>, index: Int) -> Unit,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
@@ -113,22 +136,28 @@ fun ArtistItemsScreen(
             if (isLoading) {
                 FlowLoadingIndicator()
             } else if (artistItemsPage != null) {
+                val tracks =
+                    remember(artistItemsPage.items) { artistItemsPage.items.filterIsInstance<SongItem>().map(::convertSongToMusicTrack) }
                 if (artistItemsPage.items.firstOrNull() is SongItem) {
                     LazyColumn(
                         state = lazyListState,
                         contentPadding = PaddingValues(bottom = flowBottomContentPadding()),
                     ) {
-                        items(artistItemsPage.items, key = { it.id }) { item ->
-                            if (item is SongItem) {
-                                val track = convertSongToMusicTrack(item)
-                                MusicTrackItem(
-                                    track = track,
-                                    isDownloaded = uiState.downloadedTrackIds.contains(track.videoId),
-                                    onClick = { onTrackClick(item) },
-                                    onLongClick = { musicMenus.openSong(track) },
-                                    onMenuClick = { musicMenus.openSong(track) },
-                                )
-                            }
+                        item(key = "songs_actions") {
+                            ArtistSongsActions(
+                                count = tracks.size,
+                                onPlay = { onPlayTracks(tracks, 0) },
+                                onShuffle = { onPlayTracks(tracks.shuffled(), 0) },
+                            )
+                        }
+                        itemsIndexed(tracks, key = { _, track -> track.videoId }) { index, track ->
+                            MusicTrackItem(
+                                track = track,
+                                isDownloaded = uiState.downloadedTrackIds.contains(track.videoId),
+                                onClick = { onPlayTracks(tracks, index) },
+                                onLongClick = { musicMenus.openSong(track) },
+                                onMenuClick = { musicMenus.openSong(track) },
+                            )
                         }
                         if (isMoreLoading) {
                             item(key = "more_loading") { FlowFeedProgress() }
@@ -163,7 +192,7 @@ fun ArtistItemsScreen(
                                         is AlbumItem -> onAlbumClick(item.id)
                                         is ArtistItem -> onArtistClick(item.id)
                                         is PlaylistItem -> onPlaylistClick(item.id)
-                                        is SongItem -> onTrackClick(item)
+                                        is SongItem -> onPlayTracks(tracks, tracks.indexOfFirst { it.videoId == item.id }.coerceAtLeast(0))
                                     }
                                 },
                             )
@@ -176,6 +205,58 @@ fun ArtistItemsScreen(
             }
         }
     }
+}
+
+/** Play and Shuffle over a list of songs, with how many there are. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ArtistSongsActions(
+    count: Int,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+) {
+    val height = ButtonDefaults.MinHeight
+    Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp)) {
+        Text(
+            text = pluralStringResource(R.plurals.songs_count_template, count, count),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+        )
+        ButtonGroup(overflowIndicator = {}, modifier = Modifier.fillMaxWidth()) {
+            customItem({
+                val interaction = remember { MutableInteractionSource() }
+                Button(
+                    onClick = onPlay,
+                    shapes = ButtonDefaults.shapesFor(height),
+                    interactionSource = interaction,
+                    contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
+                    modifier = Modifier.weight(1f).heightIn(min = height).animateWidth(interaction),
+                ) { ActionLabel(Icons.Rounded.PlayArrow, stringResource(R.string.play), height) }
+            }) {}
+            customItem({
+                val interaction = remember { MutableInteractionSource() }
+                FilledTonalButton(
+                    onClick = onShuffle,
+                    shapes = ButtonDefaults.shapesFor(height),
+                    interactionSource = interaction,
+                    contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
+                    modifier = Modifier.weight(1f).heightIn(min = height).animateWidth(interaction),
+                ) { ActionLabel(Icons.Rounded.Shuffle, stringResource(R.string.shuffle), height) }
+            }) {}
+        }
+    }
+}
+
+@Composable
+private fun ActionLabel(
+    icon: ImageVector,
+    label: String,
+    height: Dp,
+) {
+    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)))
+    Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+    Text(text = label, style = ButtonDefaults.textStyleFor(height))
 }
 
 @Composable
