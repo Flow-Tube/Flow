@@ -46,15 +46,27 @@ class SabrStallWatcherTest {
         }
 
     @Test
-    fun `buffering before the first frame is never a stall`() =
+    fun `a start waits out the server backoff and a slow first segment`() =
         runTest {
             val watcher = watcher()
             watcher.onStreamsLoaded()
 
             watcher.buffering()
-            advanceTimeBy(30_000)
+            advanceTimeBy(19_000)
 
             assertThat(downshifts).isEqualTo(0)
+        }
+
+    @Test
+    fun `a start the line cannot carry drops the quality`() =
+        runTest {
+            val watcher = watcher()
+            watcher.onStreamsLoaded()
+
+            watcher.buffering()
+            advanceTimeBy(20_600)
+
+            assertThat(downshifts).isEqualTo(1)
         }
 
     @Test
