@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.text.Cue
@@ -39,6 +41,8 @@ import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.theme.SubtitleBackgroundSwatches
 import io.github.aedev.flow.ui.theme.SubtitleEdgeSwatches
 import io.github.aedev.flow.ui.theme.SubtitleTextSwatches
+import kotlin.math.max
+import kotlin.math.min
 
 private enum class ColorTarget { TEXT, BACKGROUND, WINDOW, EDGE }
 
@@ -53,6 +57,14 @@ fun SubtitleCustomizer(
     var editingVertical by rememberSaveable { mutableStateOf(false) }
     val previewText = stringResource(R.string.subtitle_preview_text)
     val previewCues = remember(previewText) { listOf(Cue.Builder().setText(previewText).build()) }
+    val screen = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    val fullscreenMax =
+        remember(screen, density, editingVertical) {
+            val sideDp =
+                with(density) { (if (editingVertical) max(screen.width, screen.height) else min(screen.width, screen.height)).toDp() }
+            SubtitlePosition.fullscreenMax(sideDp.value)
+        }
 
     Column(
         modifier = modifier.fillMaxWidth().padding(16.dp),
@@ -91,8 +103,8 @@ fun SubtitleCustomizer(
             label = stringResource(R.string.subtitle_position_template, currentStyle.bottomPadding.toInt()),
             value = currentStyle.bottomPadding,
             onValueChange = { onStyleChange(currentStyle.copy(bottomPadding = it)) },
-            valueRange = POSITION_RANGE,
-            steps = POSITION_STEPS,
+            valueRange = 0f..SubtitlePosition.PLAYER_MAX,
+            steps = (SubtitlePosition.PLAYER_MAX / SubtitlePosition.STEP).toInt() - 1,
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val fullscreenPosition =
@@ -107,9 +119,15 @@ fun SubtitleCustomizer(
                 onSelected = { editingVertical = it },
             )
             LabeledSlider(
-                label = stringResource(R.string.subtitle_fullscreen_position_template, fullscreenPosition.toInt()),
-                value = fullscreenPosition,
-                onValueChange = { position ->
+                label =
+                    if (SubtitlePosition.isTop(fullscreenPosition)) {
+                        stringResource(R.string.subtitle_fullscreen_position_top)
+                    } else {
+                        stringResource(R.string.subtitle_fullscreen_position_template, fullscreenPosition.toInt())
+                    },
+                value = SubtitlePosition.toSlider(fullscreenPosition, fullscreenMax),
+                onValueChange = { value ->
+                    val position = SubtitlePosition.fromSlider(value, fullscreenMax)
                     onStyleChange(
                         if (editingVertical) {
                             currentStyle.copy(verticalFullscreenBottomPadding = position)
@@ -118,8 +136,8 @@ fun SubtitleCustomizer(
                         },
                     )
                 },
-                valueRange = POSITION_RANGE,
-                steps = POSITION_STEPS,
+                valueRange = SubtitlePosition.sliderRange(fullscreenMax),
+                steps = SubtitlePosition.sliderSteps(fullscreenMax),
             )
         }
 
@@ -273,8 +291,6 @@ private val SubtitleEdgeType.labelRes: Int
         }
 
 private val PreviewHeight = 150.dp
-private val POSITION_RANGE = 0f..300f
-private const val POSITION_STEPS = 29
 private const val PREVIEW_PADDING_SCALE = 0.35f
 private const val DEFAULT_LAYER_ALPHA = 0.6f
 private const val ARGB_MASK = 0xFFFFFFFFL
