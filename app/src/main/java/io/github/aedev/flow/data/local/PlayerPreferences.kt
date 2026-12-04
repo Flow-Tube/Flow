@@ -114,6 +114,7 @@ class PlayerPreferences(
         val START_VIDEOS_PAUSED = booleanPreferencesKey("start_videos_paused")
         val OPEN_VIDEOS_FULLSCREEN = booleanPreferencesKey("open_videos_fullscreen")
         val MUSIC_ENDLESS_RADIO_ENABLED = booleanPreferencesKey("music_endless_radio_enabled")
+        val MUSIC_RADIO_SIMILAR_MIX = booleanPreferencesKey("music_radio_similar_mix")
         val AUTOPLAY_COUNTDOWN_SECONDS = intPreferencesKey("autoplay_countdown_seconds")
         val VIDEO_LOOP_ENABLED = booleanPreferencesKey("video_loop_enabled")
         val VIDEO_AMBIENT_MODE_ENABLED = booleanPreferencesKey("video_ambient_mode_enabled")
@@ -2585,6 +2586,16 @@ class PlayerPreferences(
     suspend fun setMusicEndlessRadioEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MUSIC_ENDLESS_RADIO_ENABLED] = enabled
+        }
+    }
+
+    val musicRadioSimilarMix: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_RADIO_SIMILAR_MIX] ?: true }
+
+    suspend fun setMusicRadioSimilarMix(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_RADIO_SIMILAR_MIX] = enabled
         }
     }
 

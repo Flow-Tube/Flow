@@ -421,6 +421,14 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
         )
+    val similarMix =
+        SettingEntry(
+            key = "playback.radio_similar_mix",
+            title = R.string.music_radio_similar_mix_title,
+            summary = R.string.music_radio_similar_mix_desc,
+            section = R.string.settings_section_music,
+            destination = page,
+        )
     val pauseMusicWhenMuted =
         SettingEntry(
             key = "playback.pause_music_when_muted",
@@ -548,6 +556,7 @@ internal object PlaybackIndex {
             PlaybackShortsIndex.all +
             listOf(
                 endlessRadio,
+                similarMix,
                 pauseMusicWhenMuted,
                 musicNormalizeVolume,
             ) +

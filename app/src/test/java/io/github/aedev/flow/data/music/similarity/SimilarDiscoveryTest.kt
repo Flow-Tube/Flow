@@ -1,9 +1,9 @@
-package io.github.aedev.flow.data.scrobble
+package io.github.aedev.flow.data.music.similarity
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-class LastFmDiscoveryTest {
+class SimilarDiscoveryTest {
     @Test
     fun `picks alternate between seeds and skip the seeds themselves and hidden artists`() {
         val picks =

@@ -1,8 +1,9 @@
-package io.github.aedev.flow.data.scrobble
+package io.github.aedev.flow.data.music.similarity
 
 import io.github.aedev.flow.data.music.YtMusicMatcher
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
+import io.github.aedev.flow.data.scrobble.matchKey
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -14,15 +15,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Songs Last.fm's listeners pair with what the viewer has on repeat: a second opinion beside
- * YouTube's own suggestions. Only for viewers signed in to Last.fm, fetched when the shelf is first
- * shown and kept for [TTL_MS] while the seeds stay the same.
+ * Songs other listeners pair with what the viewer has on repeat: a second opinion beside YouTube's
+ * own suggestions, for everyone with listening history. Fetched when the shelf is first shown and
+ * kept for [TTL_MS] while the seeds stay the same.
  */
 @Singleton
-class LastFmDiscovery
+class SimilarDiscovery
     @Inject
     constructor(
-        private val scrobbler: Scrobbler,
+        private val similarity: MusicSimilarity,
         private val musicBrain: MusicBrainEngine,
         private val matcher: YtMusicMatcher,
     ) {
@@ -43,15 +44,15 @@ class LastFmDiscovery
                     val now = System.currentTimeMillis()
                     cached?.takeIf { it.seeds == seedIds && now - it.atMs < TTL_MS }?.let { return@withContext it.tracks }
                     if (seeds.isEmpty()) return@withContext emptyList()
+                    val seedPairs = seeds.map { (it.artists.firstOrNull()?.name ?: it.artist) to it.title }
                     val similar =
-                        seeds.map { seed ->
-                            val artist = seed.artists.firstOrNull()?.name ?: seed.artist
-                            scrobbler.similarTracks(artist, seed.title, PER_SEED).getOrDefault(emptyList())
+                        coroutineScope {
+                            seedPairs.map { (artist, title) -> async { similarity.similarTracks(artist, title, PER_SEED) } }.awaitAll()
                         }
                     val picks =
                         discoveryPicks(
                             similar = similar,
-                            seeds = seeds.map { (it.artists.firstOrNull()?.name ?: it.artist) to it.title },
+                            seeds = seedPairs,
                             hiddenArtists = musicBrain.hiddenArtists.value,
                             limit = SHOWN,
                         )

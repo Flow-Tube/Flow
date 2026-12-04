@@ -146,4 +146,30 @@ internal object MusicRadioPlanner {
         queueIds: Set<String>,
         limit: Int,
     ): List<MusicTrack> = pool.filterNot { it.videoId in queueIds }.take(limit)
+
+    /** One similar song after every [SIMILAR_EVERY] - 1 ranked ones: about one in [SIMILAR_EVERY]. */
+    const val SIMILAR_EVERY = 4
+
+    /**
+     * Mixes [similar] songs into a [ranked] refill, leaving out any already queued, pooled
+     * ([knownIds]) or in the refill itself. Songs left over go at the end, so a short refill still
+     * carries them.
+     */
+    fun blendSimilar(
+        ranked: List<MusicTrack>,
+        similar: List<MusicTrack>,
+        knownIds: Set<String>,
+    ): List<MusicTrack> {
+        val rankedIds = ranked.mapTo(HashSet()) { it.videoId }
+        val extra = similar.distinctBy { it.videoId }.filterNot { it.videoId in knownIds || it.videoId in rankedIds }
+        if (extra.isEmpty()) return ranked
+        val blended = ArrayList<MusicTrack>(ranked.size + extra.size)
+        var next = 0
+        ranked.forEachIndexed { index, track ->
+            blended += track
+            if ((index + 1) % (SIMILAR_EVERY - 1) == 0 && next < extra.size) blended += extra[next++]
+        }
+        blended += extra.drop(next)
+        return blended
+    }
 }
