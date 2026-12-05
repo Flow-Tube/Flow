@@ -105,16 +105,17 @@ class ChannelUploadsClient internal constructor(
         }
 
     /**
-     * The newest uploads for Home: the first page of the Videos tab. No landing browse, since the
+     * The newest uploads: the first page of the Videos tab, or of [kind]. No landing browse, since the
      * subscription already names the channel. Reels are left to RSS, which dates them.
      */
     suspend fun latest(
         owner: FeedItemOwner,
         videos: Int,
+        kind: ChannelTabKind = ChannelTabKind.Videos,
     ): Result<List<Video>> =
         runCatching {
-            val params = ChannelTabKind.Videos.defaultParams ?: error("No params for the Videos tab")
-            tab(owner.id, params, owner, ChannelTabKind.Videos)
+            val params = kind.defaultParams ?: error("No params for the $kind tab")
+            tab(owner.id, params, owner, kind)
                 .getOrThrow()
                 .items
                 .uploads()
