@@ -63,6 +63,7 @@ class SubscriptionFeedRepository
         private val collabIndex: ChannelCollabIndex,
         private val subscriptionGroupDao: SubscriptionGroupDao,
         private val inbox: SubscriptionInbox,
+        private val lengthTopUp: SubscriptionLengthTopUp,
     ) {
         /**
          * Guards against overlapping refreshes; the screen, the startup pass and the worker can all
@@ -160,7 +161,8 @@ class SubscriptionFeedRepository
                         pendingLookups.clear()
                         refreshLock.unlock()
                     }
-                if (refreshCollaborations()) {
+                val toppedUp = topUpLengths(done.videos)
+                if (refreshCollaborations() || toppedUp) {
                     emit(done.copy(videos = withContext(PerformanceDispatcher.diskIO) { loadCachedFeed(plan.scope) }))
                 }
             }
@@ -426,6 +428,14 @@ class SubscriptionFeedRepository
                 inbox.record(inserts, stored.filter { it.channelId in insertedChannels }, now)
             }
             updateEnrichedMetadata(updates)
+        }
+
+        /** Fills lengths RSS left out from the channels' own tabs (#2573). True when any row changed. */
+        private suspend fun topUpLengths(rows: List<Video>): Boolean {
+            val uploads = lengthTopUp.read(rows)
+            if (uploads.isEmpty()) return false
+            mergeChannelTabUploads(uploads)
+            return true
         }
 
         private suspend fun loadCachedFeed(scope: Set<String>? = null): List<Video> = observeFeed(scope).first()
