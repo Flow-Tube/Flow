@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
-import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -36,7 +35,6 @@ import io.github.aedev.flow.ui.components.library.PlaylistSortOrder
 import io.github.aedev.flow.ui.components.library.sortedForPlaylist
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.utils.NetworkState
-import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -53,12 +51,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import javax.inject.Inject
 
-private const val ENRICHMENT_STUB_LIMIT = 50
-private const val ENRICHMENT_CHUNK_SIZE = 5
-private const val ENRICHMENT_CHUNK_DELAY_MS = 300L
 private const val SHARING_TIMEOUT_MS = 5_000L
 
 @HiltViewModel
@@ -83,8 +77,6 @@ class PlaylistDetailViewModel
     ) : ViewModel() {
         val playlistId: String = checkNotNull(savedStateHandle["playlistId"])
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS)
-        private val attemptedEnrichment = HashSet<String>()
-        private val enrichSemaphore = Semaphore(1)
 
         private val _uiState = MutableStateFlow(PlaylistDetailUiState())
         val uiState: StateFlow<PlaylistDetailUiState> = _uiState.asStateFlow()
@@ -126,6 +118,8 @@ class PlaylistDetailViewModel
             PlaylistDownloads(viewModelScope, playlistId, downloadQueuer, playlistRepository, collections) { _messages.send(it) }
 
         private val savedRefresh = SavedPlaylistRefresh(playlistId, repository, playlistRepository, savedPlaylistChecks)
+
+        private val stubEnrichment = PlaylistStubEnrichment(viewModelScope, youTubeRepository, repository, likedVideos)
 
         /** This playlist as a downloaded collection, or null when it was never downloaded as one. */
         val downloadedCollection: StateFlow<DownloadCollectionSummary?> get() = downloads.downloaded
@@ -377,7 +371,7 @@ class PlaylistDetailViewModel
                     viewModelScope.launch { watchLaterMetadataMigrator.migrate(videos) }
                     viewModelScope.launch { sweepWatched(videos) }
                 }
-                enrichStubs(videos)
+                stubEnrichment.enrichStubs(videos)
             }
         }
 
@@ -397,30 +391,7 @@ class PlaylistDetailViewModel
             likedVideos.getLikedVideosFlow().collect { likes ->
                 val videos = likes.map { it.toPlaylistVideo() }
                 _uiState.update { it.copy(videos = videos, thumbnailUrl = videos.firstOrNull()?.thumbnailUrl.orEmpty()) }
-                completeLikeDetails(likes)
-            }
-        }
-
-        /**
-         * Likes saved before they carried a channel and length get them once, so rows show a
-         * duration and the channel opens; a like already filled in is never fetched again.
-         */
-        private fun completeLikeDetails(likes: List<LikedVideoInfo>) {
-            val sparse = likes.filter { it.channelId.isNullOrBlank() && it.videoId !in attemptedEnrichment }.take(ENRICHMENT_STUB_LIMIT)
-            if (sparse.isEmpty() || !enrichSemaphore.tryAcquire()) return
-            attemptedEnrichment.addAll(sparse.map { it.videoId })
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                try {
-                    sparse.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
-                        chunk.forEach { like ->
-                            val video = runCatching { youTubeRepository.getVideo(like.videoId) }.getOrNull() ?: return@forEach
-                            likedVideos.updateDetails(like.withDetailsOf(video))
-                        }
-                        kotlinx.coroutines.delay(ENRICHMENT_CHUNK_DELAY_MS)
-                    }
-                } finally {
-                    enrichSemaphore.release()
-                }
+                stubEnrichment.completeLikeDetails(likes)
             }
         }
 
@@ -459,7 +430,7 @@ class PlaylistDetailViewModel
             }
             repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
                 _uiState.update { it.copy(videos = videos) }
-                enrichStubs(videos)
+                stubEnrichment.enrichStubs(videos)
             }
         }
 
@@ -544,34 +515,6 @@ class PlaylistDetailViewModel
                         thumbnailUrl = header.thumbnailUrl.ifBlank { state.thumbnailUrl },
                         hidesUnavailable = header.hidesUnavailable,
                     )
-                }
-            }
-        }
-
-        private fun enrichStubs(videos: List<Video>) {
-            val stubs =
-                videos
-                    .asSequence()
-                    .filter { it.title.isEmpty() && it.id !in attemptedEnrichment }
-                    .take(ENRICHMENT_STUB_LIMIT)
-                    .toList()
-            if (stubs.isEmpty()) return
-            if (!enrichSemaphore.tryAcquire()) return
-            attemptedEnrichment.addAll(stubs.map { it.id })
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                try {
-                    stubs.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
-                        chunk.forEach { video ->
-                            try {
-                                val refreshed = youTubeRepository.getVideo(video.id) ?: return@forEach
-                                repository.updateVideoMetadata(refreshed)
-                            } catch (_: Exception) {
-                            }
-                        }
-                        kotlinx.coroutines.delay(ENRICHMENT_CHUNK_DELAY_MS)
-                    }
-                } finally {
-                    enrichSemaphore.release()
                 }
             }
         }
