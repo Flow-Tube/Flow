@@ -5502,4 +5502,24 @@
     <string name="settings_icon_only_actions_summary">Etiketlər basıb saxladığınızda göstərilir</string>
     <string name="subtitle_video_prefix">Video • %1$s</string>
     <string name="subtitle_with_detail_template">%1$s • %2$s</string>
+    <string name="section_artist_playlists">%1$s tərəfindən pleylistlər</string>
+    <string name="artist_latest_release">İndi çıxıb</string>
+    <string name="artist_release_album_template">Albom · %1$s</string>
+    <string name="artist_total_views">Ümumi baxışlar</string>
+    <string name="artist_origin">Haradan</string>
+    <string name="artist_born_template">%1$s dünyaya gəlib</string>
+    <string name="artist_formed_template">Yaranma tarixi: %1$s</string>
+    <string name="artist_lastfm_listeners">Last.fm dinləyiciləri</string>
+    <string name="artist_lastfm_scrobbles">Last.fm səsləndirmələri</string>
+    <string name="music_radio_similar_mix_title">Oxşar mahnıları qarışdır</string>
+    <string name="music_radio_similar_mix_desc">Sonsuz radio digər dinləyicilərin bu mahnı ilə qoşalaşdırdığı mahnıları əlavə edir</string>
+    <string name="recognition_hold_near">Telefonunuzu musiqinin yanına tutun</string>
+    <string name="recognition_keep_playing">Musiqini səsləndirməyə davam et</string>
+    <string name="recognition_finding">Tapılır…</string>
+    <string name="recognition_no_match_hint">Uyğunluq yoxdur. Dinamikə daha da yaxınlaşmağa çalış.</string>
+    <string name="recognition_open_in_shazam">Shazam-da Aç</string>
+    <string name="scrobbling_lastfm_pro_needed">Tövsiyələr Last.fm Pro açarı tələb edir.</string>
+    <string name="scrobbling_open_data">Açıq musiqi məlumatlarını istifadə et</string>
+    <string name="scrobbling_open_data_summary">ListenBrainz və MusicBrainz-dən oxşar sənətçilər və mahnılar</string>
+    <string name="music_home_similar_discover">Oynatdığınıza bənzəyir</string>
 </resources>
