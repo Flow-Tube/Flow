@@ -42,6 +42,20 @@ internal object SongMatching {
         Regex("""(?i)\s*[-|]\s*(?:official\s*)?(?:music\s*)?(?:video|audio|visuali[sz]er|lyrics?\s*video|lyrics?)\s*$""")
     private val BRACKETED = Regex("""[(\[](.*?)[)\]]""")
     private val DASH_SUFFIX = Regex("""\s+[-–—]\s+([^-–—(\[]+)$""")
+
+    /**
+     * Spotify's way of naming a reissue or a soundtrack cut: "Song - Remastered 2011", "Song - Radio
+     * Edit", 'Song - From "Film"'. The recording is the same, so the comparison drops it; a "From"
+     * part may hold its own dashes ("Spider-Man"), which the plain dash suffix can't take.
+     */
+    private val PACKAGING_DASH_SUFFIX =
+        Regex(
+            """(?i)\s+[-–—]\s+(?:""" +
+                """(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?""" +
+                """|radio\s+edit|single\s+version|album\s+version|mono(?:\s+version)?|stereo(?:\s+version)?""" +
+                """|from\s+["“].*)$""",
+        )
+
     private val ARTIST_SPLIT = Regex("""(?i)\s*(?:,|、|&|/|\bx\b|\band\b|\bvs\.?|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*""")
     private val PRIMARY_ARTIST_SPLIT = Regex("""(?i)\s+(feat\.?|ft\.?|featuring|&|,|vs\.?)\s+""")
     private val TOPIC_SUFFIX = Regex("""(?i)\s*-\s*Topic""")
@@ -130,6 +144,15 @@ internal object SongMatching {
         preferred: (T) -> Boolean = { false },
     ): T? = ranked(candidates, request, describe, preferred).firstOrNull()
 
+    /** The same title once credits, packaging, brackets and a trailing "- …" part are set aside. */
+    fun sameTitle(
+        a: String,
+        b: String,
+    ): Boolean {
+        val left = normalize(baseTitle(a))
+        return left.isNotEmpty() && left == normalize(baseTitle(b))
+    }
+
     /** Every candidate [best] would accept, best first. */
     fun <T> ranked(
         candidates: List<T>,
@@ -186,7 +209,11 @@ internal object SongMatching {
         (listOf(artist) + artist.split(ARTIST_SPLIT)).map(::normalize).filter { it.isNotEmpty() }
 
     /** The title without its brackets and trailing "- …" part, once versions are known to agree. */
-    private fun baseTitle(title: String): String = cleanTitle(title).replace(BRACKETED, " ").replace(DASH_SUFFIX, "")
+    private fun baseTitle(title: String): String =
+        cleanTitle(title)
+            .replace(PACKAGING_DASH_SUFFIX, "")
+            .replace(BRACKETED, " ")
+            .replace(DASH_SUFFIX, "")
 
     private fun normalize(text: String): String =
         text
