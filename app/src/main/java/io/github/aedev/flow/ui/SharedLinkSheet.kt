@@ -59,6 +59,7 @@ internal fun HandleIncomingVideo(
         shortsExitRoute = shortsExitRoute,
         asksFirst = { isShared && sharedLinkAsks(preferences.sharedLinkAction.first(), mediaLoaded()) },
         onAsk = { sharedVideoId = it },
+        disableShortsPlayer = { preferences.effectiveDisableShortsPlayer.first() },
     )
     sharedVideoId?.let { id ->
         SharedLinkSheet(
