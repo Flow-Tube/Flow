@@ -46,6 +46,7 @@ class PlaylistDownloadFollower
         private val collectionDao: Lazy<DownloadCollectionDao>,
         private val playlistDao: Lazy<PlaylistDao>,
         private val queuer: Lazy<BackgroundDownloadQueuer>,
+        private val collections: Lazy<DownloadedCollections>,
     ) {
         private val started = mutableSetOf<String>()
 
@@ -122,7 +123,13 @@ class PlaylistDownloadFollower
                 queuer.get().queueCollectionSongs(spec, videos.map { it.toMusicTrack() }, complete = false)
             } else {
                 val excluded = members.filter { it.state == CollectionItemState.EXCLUDED }.mapTo(HashSet()) { it.videoId }
-                queuer.get().queueCollection(spec, videos, complete = false, picked = videos.mapTo(HashSet()) { it.id } - excluded)
+                queuer.get().queueCollection(
+                    spec,
+                    videos,
+                    complete = false,
+                    picked = videos.mapTo(HashSet()) { it.id } - excluded,
+                    quality = collections.get().additionQualityOf(followed.storedId),
+                )
             }
             started += followed.playlistId
         }

@@ -27,6 +27,7 @@ import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.DownloadBatch
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollections
 import io.github.aedev.flow.data.video.downloader.collection.OfflineCollection
 import io.github.aedev.flow.innertube.pages.YouTubeAlertException
@@ -115,7 +116,15 @@ class PlaylistDetailViewModel
         private val remote = RemotePlaylistSession(viewModelScope, playlistId, playlistRepository, _uiState)
 
         private val downloads =
-            PlaylistDownloads(viewModelScope, playlistId, downloadQueuer, playlistRepository, collections) { _messages.send(it) }
+            PlaylistDownloads(
+                viewModelScope,
+                playlistId,
+                downloadQueuer,
+                playlistRepository,
+                collections,
+                playerPreferences,
+                _messages::send,
+            )
 
         private val savedRefresh = SavedPlaylistRefresh(playlistId, repository, playlistRepository, savedPlaylistChecks)
 
@@ -126,6 +135,13 @@ class PlaylistDetailViewModel
 
         /** The running or just-finished "Download all" for this playlist. */
         val downloadBatch: StateFlow<DownloadBatch?> get() = downloads.batch
+
+        /** The download waiting for its quality; see [PlaylistDownloads.start]. */
+        internal val downloadChoice: StateFlow<PlaylistDownloadChoice?> get() = downloads.choice
+
+        fun confirmDownload(quality: DownloadBatchQuality) = viewModelScope.launch { downloads.confirm(quality) }
+
+        fun dismissDownloadChoice() = downloads.dismissChoice()
 
         /** Videos added to this downloaded playlist since it was last downloaded. */
         val newSinceDownload: StateFlow<Int> =
@@ -303,13 +319,13 @@ class PlaylistDetailViewModel
         fun downloadAllExcept(leftOut: Set<String>) {
             viewModelScope.launch {
                 val state = loadedState()
-                downloads.download(state, state.videos.mapTo(HashSet()) { it.id } - leftOut)
+                downloads.start(state, state.videos.mapTo(HashSet()) { it.id } - leftOut)
             }
         }
 
-        /** Downloads the [picked] videos as the playlist; see [PlaylistDownloads.download]. */
+        /** Downloads the [picked] videos as the playlist; see [PlaylistDownloads.start]. */
         fun downloadVideos(picked: Set<String>) {
-            viewModelScope.launch { downloads.download(loadedState(), picked) }
+            viewModelScope.launch { downloads.start(loadedState(), picked) }
         }
 
         /**

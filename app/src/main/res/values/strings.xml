@@ -3089,6 +3089,15 @@
         <item quantity="other">Loading all %1$d videos</item>
     </plurals>
     <string name="playlist_loading_all_unknown">Loading all videos</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">Download %1$d video</item>
+        <item quantity="other">Download %1$d videos</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d already downloaded, skipped</item>
+        <item quantity="other">%1$d already downloaded, skipped</item>
+    </plurals>
+    <string name="download_batch_your_quality">Your quality</string>
     <plurals name="playlist_download_new">
         <item quantity="one">Download %1$d new video</item>
         <item quantity="other">Download %1$d new videos</item>

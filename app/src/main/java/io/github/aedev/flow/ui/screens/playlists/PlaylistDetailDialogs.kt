@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
@@ -47,6 +48,9 @@ internal fun PlaylistDetailDialogs(
     onDeleted: () -> Unit,
     onRemovedSelected: () -> Unit,
 ) {
+    val downloadChoice by viewModel.downloadChoice.collectAsStateWithLifecycle()
+    downloadChoice?.let { PlaylistDownloadSheet(it, onDownload = viewModel::confirmDownload, onDismiss = viewModel::dismissDownloadChoice) }
+
     when (dialog) {
         null -> {
             Unit

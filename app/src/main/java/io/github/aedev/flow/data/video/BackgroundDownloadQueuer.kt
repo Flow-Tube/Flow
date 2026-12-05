@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.video.downloader.collection.CollectionSpec
 import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollections
+import io.github.aedev.flow.data.video.downloader.collection.collectionDownloadRequest
 import io.github.aedev.flow.data.video.downloader.request.toDownloadRequest
 import io.github.aedev.flow.data.video.downloader.work.DownloadController
 import io.github.aedev.flow.data.video.downloader.work.EnqueueOutcome
@@ -46,9 +47,9 @@ enum class QueueOutcome {
 }
 
 /**
- * Queues downloads with no dialog, at the default download quality and codec: "Download all" on a
- * playlist or album. Queueing only writes the request; streams are resolved when each download's
- * turn comes, so a long batch never runs on URLs that expired while it waited.
+ * Queues downloads with no dialog, at the default download quality and codec unless a batch names
+ * its own: "Download all" on a playlist or album. Queueing only writes the request; streams are
+ * resolved when each download's turn comes, so a long batch never runs on URLs that expired while it waited.
  */
 @Singleton
 class BackgroundDownloadQueuer
@@ -78,23 +79,19 @@ class BackgroundDownloadQueuer
         /**
          * Downloads a playlist as one item saved in its own folder. [complete] says [videos] is the
          * whole list, so anything no longer in it can be marked as removed from the playlist. Only
-         * the [picked] videos are downloaded; the rest stay out of the collection until picked.
+         * the [picked] videos are downloaded, at [quality]; the rest stay out of the collection until picked.
          */
         fun queueCollection(
             spec: CollectionSpec,
             videos: List<Video>,
             complete: Boolean,
             picked: Set<String>,
+            quality: DownloadBatchQuality = DownloadBatchQuality.SAME_AS_DOWNLOADS,
         ) {
             val byId = videos.associateBy { it.id }
             val collectionId = collections.storedId(spec)
             runCollection(spec, videos.map { it.id }, complete, picked) { id, _ ->
-                val video = byId.getValue(id)
-                if (video.isMusic) {
-                    controller.enqueue(video.toMusicTrack().toDownloadRequest(collectionId = collectionId)).toQueueOutcome()
-                } else {
-                    controller.enqueue(video.toDownloadRequest(collectionId = collectionId)).toQueueOutcome()
-                }
+                controller.enqueue(byId.getValue(id).collectionDownloadRequest(collectionId, quality)).toQueueOutcome()
             }
         }
 

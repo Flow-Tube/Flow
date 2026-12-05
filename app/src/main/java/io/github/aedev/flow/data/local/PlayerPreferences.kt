@@ -553,6 +553,7 @@ class PlayerPreferences(
         val LAST_DOWNLOAD_CODEC = device(stringPreferencesKey("last_download_codec"))
         val LAST_DOWNLOAD_AUDIO_LABEL = device(stringPreferencesKey("last_download_audio_label"))
         val LAST_DOWNLOAD_SUBTITLE_LANGUAGE = device(stringPreferencesKey("last_download_subtitle_language"))
+        val LAST_BATCH_DOWNLOAD_QUALITY = device(stringPreferencesKey("last_batch_download_quality"))
         val DOWNLOAD_SUBTITLE_FILE = device(booleanPreferencesKey("download_subtitle_file"))
         val AUTO_DOWNLOAD_OPENED_VIDEOS = device(stringPreferencesKey("auto_download_opened_videos"))
         val PROXY_ENABLED = device(booleanPreferencesKey("proxy_enabled"))
@@ -4579,6 +4580,16 @@ class PlayerPreferences(
 
     suspend fun setChannelAutoDownloadQuality(quality: DownloadBatchQuality) {
         context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_QUALITY] = quality.name }
+    }
+
+    /** The quality a playlist download sheet last downloaded at, which it opens on next time. */
+    val lastBatchDownloadQuality: Flow<DownloadBatchQuality> =
+        context.devicePreferencesDataStore.data.map {
+            DownloadBatchQuality.fromStorage(it[DeviceKeys.LAST_BATCH_DOWNLOAD_QUALITY])
+        }
+
+    suspend fun setLastBatchDownloadQuality(quality: DownloadBatchQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.LAST_BATCH_DOWNLOAD_QUALITY] = quality.name }
     }
 
     val channelAutoDownloadShorts: Flow<Boolean> =
