@@ -169,6 +169,7 @@ class PlayerPreferences(
         val MINI_BAR_BACKGROUND = stringPreferencesKey("mini_bar_background")
         val MINI_COVER_RING = booleanPreferencesKey("mini_cover_ring")
         val MINI_BAR_BUTTONS = stringPreferencesKey("mini_bar_buttons")
+        val MUSIC_PLAYER_BUTTONS = stringPreferencesKey("music_player_buttons")
         val MINI_COVER_TAP = stringPreferencesKey("mini_cover_tap")
         val MINI_LONG_PRESS = stringPreferencesKey("mini_long_press")
         val MUSIC_SPLIT_TRANSPORT = booleanPreferencesKey("music_split_transport")
@@ -1193,14 +1194,19 @@ class PlayerPreferences(
         }
     }
 
-    /** Whether the music player's action row shows a sleep timer button. */
-    val musicSleepTimerButton: Flow<Boolean> =
+    /**
+     * The music player's action row, in its order; empty when every button is off. Until the user picks
+     * their own, the old sleep timer switch still decides whether the default row ends with it.
+     */
+    val musicPlayerButtons: Flow<List<PlayerRowButton>> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.MUSIC_SLEEP_TIMER_BUTTON] ?: false }
+            .map { preferences ->
+                parsePlayerRowButtons(preferences[Keys.MUSIC_PLAYER_BUTTONS], preferences[Keys.MUSIC_SLEEP_TIMER_BUTTON] ?: false)
+            }
 
-    suspend fun setMusicSleepTimerButton(enabled: Boolean) {
+    suspend fun setMusicPlayerButtons(buttons: List<PlayerRowButton>) {
         context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.MUSIC_SLEEP_TIMER_BUTTON] = enabled
+            preferences[Keys.MUSIC_PLAYER_BUTTONS] = buttons.joinToString(",") { it.name }
         }
     }
 
@@ -6328,6 +6334,43 @@ internal fun parseMiniBarButtons(stored: String?): List<MiniBarButton> =
         ?.distinct()
         ?.take(MAX_MINI_BAR_BUTTONS)
         ?: DefaultMiniBarButtons
+
+/** A button the full music player's action row can show. Stored by name, in the user's order. */
+enum class PlayerRowButton {
+    LYRICS,
+    SHUFFLE,
+    REPEAT,
+    QUEUE,
+    SLEEP_TIMER,
+    ADD_TO_PLAYLIST,
+    AUDIO_EFFECTS,
+    CAST,
+}
+
+/** How many buttons the music player's action row shows at most, beside More. */
+const val MAX_PLAYER_ROW_BUTTONS = 5
+
+/** The row before buttons could be picked: the old sleep timer switch added its button at the end. */
+fun defaultPlayerRowButtons(sleepTimerButton: Boolean): List<PlayerRowButton> =
+    listOfNotNull(
+        PlayerRowButton.LYRICS,
+        PlayerRowButton.SHUFFLE,
+        PlayerRowButton.REPEAT,
+        PlayerRowButton.QUEUE,
+        PlayerRowButton.SLEEP_TIMER.takeIf { sleepTimerButton },
+    )
+
+/** Stored button names back as buttons: unknown names skipped, at most [MAX_PLAYER_ROW_BUTTONS]; nothing stored means the defaults. */
+internal fun parsePlayerRowButtons(
+    stored: String?,
+    sleepTimerButton: Boolean,
+): List<PlayerRowButton> =
+    stored
+        ?.split(',')
+        ?.mapNotNull { name -> runCatching { PlayerRowButton.valueOf(name) }.getOrNull() }
+        ?.distinct()
+        ?.take(MAX_PLAYER_ROW_BUTTONS)
+        ?: defaultPlayerRowButtons(sleepTimerButton)
 
 /** What a tap on the mini player's cover does: open the player as the rest of the bar does, or play and pause. */
 enum class MiniCoverTap {

@@ -27,11 +27,13 @@ import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.ScrubPreviewStyle
 import io.github.aedev.flow.data.local.SeekbarPaddingMode
 import io.github.aedev.flow.data.local.ShortsPlayerUiMode
 import io.github.aedev.flow.data.local.SliderStyle
+import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
@@ -66,7 +68,7 @@ class PlayerAppearanceViewModel
         val animatedArtworkQuality = preferences.animatedArtworkQuality.asState(ArtworkLoopQuality.AUTO)
         val animatedArtworkSource = preferences.animatedArtworkSource.asState(ArtworkSource.APPLE_MUSIC)
         val plainControlColors = preferences.musicPlainControlColors.asState(MusicPlainControlColors.MONOCHROME)
-        val sleepTimerButton = preferences.musicSleepTimerButton.asState(false)
+        val playerButtons = preferences.musicPlayerButtons.asState(defaultPlayerRowButtons(sleepTimerButton = false))
         val miniCoverShape = preferences.miniCoverShape.asState(MiniCoverShape.MORPHING)
         val miniCoverMotion = preferences.miniCoverMotion.asState(MiniCoverMotion.ON_PLAY)
         val miniCoverShapes = preferences.miniCoverShapes.asState(DefaultCoverShapes)
@@ -148,7 +150,7 @@ class PlayerAppearanceViewModel
 
         fun setPlainControlColors(value: MusicPlainControlColors) = write { preferences.setMusicPlainControlColors(value) }
 
-        fun setSleepTimerButton(value: Boolean) = write { preferences.setMusicSleepTimerButton(value) }
+        fun setPlayerButtons(value: List<PlayerRowButton>) = write { preferences.setMusicPlayerButtons(value) }
 
         fun setMiniCoverShape(value: MiniCoverShape) = write { preferences.setMiniCoverShape(value) }
 

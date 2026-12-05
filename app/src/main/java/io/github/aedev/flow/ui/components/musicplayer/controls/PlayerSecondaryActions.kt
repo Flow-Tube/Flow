@@ -12,9 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.OfflinePin
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,17 +26,18 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.player.RepeatMode
 import io.github.aedev.flow.ui.components.musicplayer.common.readableAccentOn
 
-private val SegmentFullRadius = 21.dp
+internal val PlayerSegmentFullRadius = 21.dp
 private val SegmentEdgeRadius = 8.dp
 
 /** The first, inner and last segments of a player button group: round at the group's ends only. */
 internal val PlayerSegmentLeadingShape =
     RoundedCornerShape(
-        topStart = SegmentFullRadius,
-        bottomStart = SegmentFullRadius,
+        topStart = PlayerSegmentFullRadius,
+        bottomStart = PlayerSegmentFullRadius,
         topEnd = SegmentEdgeRadius,
         bottomEnd = SegmentEdgeRadius,
     )
@@ -48,24 +46,27 @@ internal val PlayerSegmentTrailingShape =
     RoundedCornerShape(
         topStart = SegmentEdgeRadius,
         bottomStart = SegmentEdgeRadius,
-        topEnd = SegmentFullRadius,
-        bottomEnd = SegmentFullRadius,
+        topEnd = PlayerSegmentFullRadius,
+        bottomEnd = PlayerSegmentFullRadius,
     )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** What the action row's buttons show as checked. */
+@Immutable
+internal class PlayerRowState(
+    val lyricsActive: Boolean,
+    val shuffleEnabled: Boolean,
+    val repeatMode: RepeatMode,
+    val queueActive: Boolean,
+    val sleepTimerActive: Boolean,
+)
+
+/** The user's [buttons] as one connected group, in their order; nothing at all when every one is off. */
 @Composable
-fun PlayerSecondaryActions(
-    lyricsActive: Boolean,
-    shuffleEnabled: Boolean,
-    repeatMode: RepeatMode,
-    onLyricsClick: () -> Unit,
-    onShuffleClick: () -> Unit,
-    onRepeatClick: () -> Unit,
-    onQueueClick: () -> Unit,
+internal fun PlayerSecondaryActions(
+    buttons: List<PlayerRowButton>,
+    state: PlayerRowState,
+    onClick: (PlayerRowButton) -> Unit,
     modifier: Modifier = Modifier,
-    queueActive: Boolean = false,
-    sleepTimerActive: Boolean = false,
-    onSleepTimerClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -75,59 +76,36 @@ fun PlayerSecondaryActions(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerToggleButton(
-            checked = lyricsActive,
-            checkedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            icon = Icons.Outlined.Lyrics,
-            contentDescription = stringResource(R.string.lyrics),
-            uncheckedShape = PlayerSegmentLeadingShape,
-            onClick = onLyricsClick,
-        )
-        PlayerToggleButton(
-            checked = shuffleEnabled,
-            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            icon = Icons.Rounded.Shuffle,
-            contentDescription = stringResource(R.string.shuffle),
-            uncheckedShape = PlayerSegmentInnerShape,
-            onClick = onShuffleClick,
-        )
-        PlayerToggleButton(
-            checked = repeatMode != RepeatMode.OFF,
-            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            icon =
-                when (repeatMode) {
-                    RepeatMode.ONE -> Icons.Rounded.RepeatOne
-                    else -> Icons.Rounded.Repeat
-                },
-            contentDescription = stringResource(R.string.repeat),
-            uncheckedShape = PlayerSegmentInnerShape,
-            onClick = onRepeatClick,
-        )
-        PlayerToggleButton(
-            checked = queueActive,
-            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            icon = Icons.Outlined.QueueMusic,
-            contentDescription = stringResource(R.string.playlist_queue),
-            uncheckedShape = if (onSleepTimerClick == null) PlayerSegmentTrailingShape else PlayerSegmentInnerShape,
-            onClick = onQueueClick,
-        )
-        if (onSleepTimerClick != null) {
+        buttons.forEachIndexed { index, button ->
+            val scheme = MaterialTheme.colorScheme
+            val (container, content) =
+                when (button) {
+                    PlayerRowButton.LYRICS, PlayerRowButton.SLEEP_TIMER -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+                    PlayerRowButton.REPEAT -> scheme.secondaryContainer to scheme.onSecondaryContainer
+                    else -> scheme.primaryContainer to scheme.onPrimaryContainer
+                }
             PlayerToggleButton(
-                checked = sleepTimerActive,
-                checkedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                icon = if (sleepTimerActive) Icons.Filled.Bedtime else Icons.Outlined.Bedtime,
-                contentDescription = stringResource(R.string.sleep_timer),
-                uncheckedShape = PlayerSegmentTrailingShape,
-                onClick = onSleepTimerClick,
+                checked = state.isChecked(button),
+                checkedContainerColor = container,
+                checkedContentColor = content,
+                icon = button.icon(state.repeatMode, state.sleepTimerActive),
+                contentDescription = stringResource(button.labelRes()),
+                uncheckedShape = segmentPosition(index, buttons.size).shape(),
+                onClick = { onClick(button) },
             )
         }
     }
 }
+
+private fun PlayerRowState.isChecked(button: PlayerRowButton): Boolean =
+    when (button) {
+        PlayerRowButton.LYRICS -> lyricsActive
+        PlayerRowButton.SHUFFLE -> shuffleEnabled
+        PlayerRowButton.REPEAT -> repeatMode != RepeatMode.OFF
+        PlayerRowButton.QUEUE -> queueActive
+        PlayerRowButton.SLEEP_TIMER -> sleepTimerActive
+        PlayerRowButton.ADD_TO_PLAYLIST, PlayerRowButton.AUDIO_EFFECTS, PlayerRowButton.CAST -> false
+    }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -158,7 +136,7 @@ internal fun RowScope.PlayerToggleButton(
             ToggleButtonShapes(
                 shape = uncheckedShape,
                 pressedShape = RoundedCornerShape(12.dp),
-                checkedShape = RoundedCornerShape(SegmentFullRadius),
+                checkedShape = RoundedCornerShape(PlayerSegmentFullRadius),
             ),
         contentPadding = PaddingValues(0.dp),
     ) {

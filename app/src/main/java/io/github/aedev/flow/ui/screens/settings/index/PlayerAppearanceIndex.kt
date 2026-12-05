@@ -164,11 +164,11 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_split_transport_subtitle,
             R.string.settings_section_music_player,
         )
-    val sleepTimerButton =
+    val playerButtons =
         entry(
-            "music_sleep_timer_button",
-            R.string.player_appearance_sleep_timer_button_title,
-            R.string.player_appearance_sleep_timer_button_subtitle,
+            "music_player_buttons",
+            R.string.player_appearance_player_buttons_title,
+            R.string.player_appearance_player_buttons_subtitle,
             R.string.settings_section_music_player,
         )
     val miniCoverShape =
@@ -421,7 +421,7 @@ internal object PlayerAppearanceIndex {
             artworkControlColors,
             plainControlColors,
             splitTransport,
-            sleepTimerButton,
+            playerButtons,
             miniCoverShape,
             miniCoverMotion,
             miniCoverShapes,
