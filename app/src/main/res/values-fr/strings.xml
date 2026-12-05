@@ -516,8 +516,9 @@
     <string name="filter_newest">Plus récents</string>
     <string name="filter_oldest">Plus anciens</string>
     <plurals name="comments_oldest_capped">
-        <item quantity="one">Plus ancien du dernier commentaire (%1$d)</item>
-        <item quantity="other">Plus anciens des %1$d derniers commentaires</item>
+        <item quantity="one">Le plus ancien des %1$d derniers commentaires</item>
+        <item quantity="many">Le plus ancien des %1$d derniers commentaires</item>
+        <item quantity="other">Le plus ancien des %1$d derniers commentaires</item>
     </plurals>
     <string name="filter_timed">Synchronisés</string>
     <string name="no_timed_comments">Aucun commentaire horodaté pour le moment</string>
@@ -547,12 +548,14 @@
     <string name="hide_replies">Masquer les réponses</string>
     <plurals name="view_replies_template">
         <item quantity="one">Afficher %1$d réponse</item>
-        <item quantity="other">Afficher les %1$d réponses</item>
+        <item quantity="many">Afficher %1$d réponses</item>
+        <item quantity="other">Afficher %1$d réponses</item>
     </plurals>
     <string name="load_more_replies">Charger plus de réponses</string>
     <!-- Folded replies to a reply, opened in place, e.g. "3 replies" -->
     <plurals name="comment_folded_replies">
         <item quantity="one">%1$d réponse</item>
+        <item quantity="many">%1$d réponses</item>
         <item quantity="other">%1$d réponses</item>
     </plurals>
     <!-- Spoken for the creator's avatar on a thread's replies button, e.g. "MKBHD replied" -->
@@ -650,6 +653,7 @@
     <string name="personalized_feed">Votre flux personnalisé</string>
     <plurals name="videos_curated_template">
         <item quantity="one">%1$d vidéo sélectionnée rien que pour vous</item>
+        <item quantity="many">%1$d vidéos sélectionnées rien que pour vous</item>
         <item quantity="other">%1$d vidéos sélectionnées rien que pour vous</item>
     </plurals>
     <string name="import_newpipe_backup">Importer une sauvegarde NewPipe</string>
@@ -675,27 +679,33 @@
     <string name="show_channel_shorts">Afficher les Shorts de cette chaîne</string>
     <plurals name="course_lessons_count">
         <item quantity="one">Cours · %d leçon</item>
+        <item quantity="many">Cours · %d leçons</item>
         <item quantity="other">Cours · %d leçons</item>
     </plurals>
     <plurals name="videos_count_template">
         <item quantity="one">%1$d vidéo</item>
+        <item quantity="many">%1$d vidéos</item>
         <item quantity="other">%1$d vidéos</item>
     </plurals>
     <plurals name="songs_count_template">
-        <item quantity="one">%1$d morceau</item>
-        <item quantity="other">%1$d morceaux</item>
+        <item quantity="one">%1$d titre</item>
+        <item quantity="many">%1$d titres</item>
+        <item quantity="other">%1$d titres</item>
     </plurals>
     <plurals name="playlists_count_template">
         <item quantity="one">%1$d playlist</item>
+        <item quantity="many">%1$d playlists</item>
         <item quantity="other">%1$d playlists</item>
     </plurals>
     <plurals name="shorts_count_template">
         <item quantity="one">%1$d Short</item>
+        <item quantity="many">%1$d Shorts</item>
         <item quantity="other">%1$d Shorts</item>
     </plurals>
     <!-- Library section counts that mix videos and music, e.g. history and likes -->
     <plurals name="library_items_count">
         <item quantity="one">%1$d élément</item>
+        <item quantity="many">%1$d éléments</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
     <string name="metadata_separator">·</string>
@@ -713,6 +723,7 @@
     <string name="downloads_folder_lost_choose">Choisir un dossier</string>
     <plurals name="downloads_recovered_count">
         <item quantity="one">%d téléchargement retrouvé depuis une installation précédente</item>
+        <item quantity="many">%d téléchargements retrouvés depuis une installation précédente</item>
         <item quantity="other">%d téléchargements retrouvés depuis une installation précédente</item>
     </plurals>
     <string name="downloads_recovered_none">Aucun téléchargement provenant d\'une installation précédente n\'a été trouvé</string>
@@ -817,6 +828,7 @@
     <string name="notes_library_subtitle">Vos notes sur les vidéos et les chaînes</string>
     <plurals name="notes_count">
         <item quantity="one">%d note</item>
+        <item quantity="many">%d notes</item>
         <item quantity="other">%d notes</item>
     </plurals>
     <string name="notes_search_placeholder">Rechercher dans les notes</string>
@@ -833,6 +845,7 @@
     <string name="notes_reorder_title">Réorganiser les notes</string>
     <plurals name="notes_deleted">
         <item quantity="one">%d note supprimée</item>
+        <item quantity="many">%d notes supprimées</item>
         <item quantity="other">%d notes supprimées</item>
     </plurals>
     <string name="notes_empty_title">Aucune note pour le moment</string>
@@ -907,10 +920,12 @@
     <string name="notifications_removed">Notification supprimée</string>
     <plurals name="notifications_removed_count">
         <item quantity="one">%d notification supprimée</item>
+        <item quantity="many">%d notifications supprimées</item>
         <item quantity="other">%d notifications supprimées</item>
     </plurals>
     <plurals name="notifications_channel_uploads">
         <item quantity="one">%d vidéo mise en ligne</item>
+        <item quantity="many">%d vidéos mises en ligne</item>
         <item quantity="other">%d vidéos mises en ligne</item>
     </plurals>
     <string name="notifications_channel_open">Vidéos affichées</string>
@@ -921,6 +936,7 @@
     <string name="notifications_clear_title">Effacer toutes les notifications ?</string>
     <plurals name="notifications_clear_body">
         <item quantity="one">Cela supprime %d notification. Cette action est irréversible.</item>
+        <item quantity="many">Cela supprime %d notifications. Cette action est irréversible.</item>
         <item quantity="other">Cela supprime %d notifications. Cette action est irréversible.</item>
     </plurals>
     <string name="notifications_clear_confirm">Tout effacer</string>
@@ -970,6 +986,7 @@
     <string name="deep_flow_duration_24h">24 heures</string>
     <plurals name="deep_flow_duration_hours">
         <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
         <item quantity="other">%1$d heures</item>
     </plurals>
     <string name="settings_header_appearance">Apparence</string>
@@ -1065,6 +1082,7 @@
     <string name="appearance_category_special">Spécial</string>
     <plurals name="appearance_themes_count_all">
         <item quantity="one">%1$d thème</item>
+        <item quantity="many">%1$d thèmes</item>
         <item quantity="other">%1$d thèmes</item>
     </plurals>
     <string name="appearance_applied_toast">Appliqué : %1$s</string>
@@ -1296,6 +1314,7 @@
     <string name="lyrics_provider_subtitle">Choisissez votre source préférée pour les paroles de chansons</string>
     <plurals name="lyrics_providers_enabled">
         <item quantity="one">%1$d / %2$d fournisseur activé</item>
+        <item quantity="many">%1$d / %2$d fournisseurs activés</item>
         <item quantity="other">%1$d / %2$d fournisseurs activés</item>
     </plurals>
     <string name="lyrics_provider_lrclib">LrcLib</string>
@@ -1684,12 +1703,14 @@
     <string name="player_settings_shorts_playback_mode_auto_interval">Défilement automatique après une durée personnalisée</string>
     <plurals name="player_settings_shorts_playback_mode_auto_interval_summary">
         <item quantity="one">Défilement automatique toutes les %1$d seconde</item>
+        <item quantity="many">Défilement automatique toutes les %1$d secondes</item>
         <item quantity="other">Défilement automatique toutes les %1$d secondes</item>
     </plurals>
     <string name="player_settings_shorts_playback_mode_dialog_title">Mode de lecture des Shorts</string>
     <string name="player_settings_shorts_playback_mode_dialog_body">Action à la fin d\'un Short :</string>
     <plurals name="player_settings_shorts_auto_scroll_seconds_template">
         <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
         <item quantity="other">%1$d secondes</item>
     </plurals>
     <string name="player_settings_start_paused">Démarrer les vidéos en pause</string>
@@ -1706,6 +1727,7 @@
     <string name="player_settings_autoplay_countdown_none">Aucun (passage immédiat)</string>
     <plurals name="player_settings_autoplay_countdown_seconds_template">
         <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
         <item quantity="other">%1$d secondes</item>
     </plurals>
     <string name="player_settings_autoplay_countdown_dialog_body">Décompte avant le lancement de la vidéo suivante. Vous pouvez relire, annuler ou passer immédiatement pendant le décompte.</string>
@@ -1719,7 +1741,7 @@
     <string name="player_settings_skip_silence_subtitle">Passer les passages sans son</string>
     <string name="player_settings_remember_speed">Mémoriser la vitesse de lecture</string>
     <string name="player_settings_remember_speed_subtitle">Appliquer la dernière vitesse de lecture utilisée aux vidéos</string>
-    <string name="player_settings_rytd_title">Return YouTube Dislike</string>
+    <string name="player_settings_rytd_title">Réintroduire le bouton « Je n\'aime pas » sur YouTube</string>
     <string name="player_settings_rytd_subtitle">Afficher le nombre de mentions Je n\'aime pas via Return YouTube Dislike</string>
     <string name="player_settings_custom_speeds_title">Vitesses de lecture personnalisées</string>
     <string name="player_settings_custom_speeds_subtitle">Définir vos propres préréglages de vitesse pour le lecteur</string>
@@ -1878,8 +1900,9 @@
     <string name="player_settings_header_gestures">Gestes</string>
     <string name="player_settings_double_tap_seek">Durée du double appui pour avancer/reculer</string>
     <plurals name="player_settings_double_tap_seek_subtitle">
-        <item quantity="one">%1$d seconde par double appui de chaque côté</item>
-        <item quantity="other">%1$d secondes par double appui de chaque côté</item>
+        <item quantity="one">%1$d seconde par côté en appuyant deux fois</item>
+        <item quantity="many">%1$d secondes par côté en appuyant deux fois</item>
+        <item quantity="other">%1$d secondes par côté en appuyant deux fois</item>
     </plurals>
     <string name="player_settings_double_tap_seek_dialog_title">Durée du double appui pour avancer/reculer</string>
     <string name="player_settings_double_tap_seek_dialog_body">Distance de saut lors d\'un double appui de chaque côté.</string>
@@ -1949,6 +1972,7 @@
     <string name="disk_read_ahead_footer">Maintient la lecture d\'une vidéo en cas de coupure réseau. Non utilisé pour les diffusions en direct.</string>
     <plurals name="disk_read_ahead_minutes">
         <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
     <string name="disk_read_ahead_whole_video">Vidéo complète</string>
@@ -2027,6 +2051,7 @@
     <string name="blocked_tab">Bloqués</string>
     <plurals name="topics_count_template">
         <item quantity="one">%1$d sujet</item>
+        <item quantity="many">%1$d sujets</item>
         <item quantity="other">%1$d sujets</item>
     </plurals>
     <string name="your_interests_title">Vos centres d\'intérêt</string>
@@ -2046,12 +2071,14 @@
     <string name="currently_blocked">Bloqués actuellement</string>
     <plurals name="topics_blocked_count_plural">
         <item quantity="one">%1$d sujet</item>
+        <item quantity="many">%1$d sujets</item>
         <item quantity="other">%1$d sujets</item>
     </plurals>
     <string name="desc_remove_topic">Retirer %1$s</string>
     <string name="desc_unblock_topic">Débloquer %1$s</string>
     <plurals name="selected_count_template">
         <item quantity="one">%1$d sélectionné</item>
+        <item quantity="many">%1$d sélectionnés</item>
         <item quantity="other">%1$d sélectionnés</item>
     </plurals>
     <string name="select_videos">Sélectionner</string>
@@ -2072,6 +2099,7 @@
     <string name="reminder_frequency">Fréquence des rappels</string>
     <plurals name="every_min_template">
         <item quantity="one">Toutes les %1$d min</item>
+        <item quantity="many">Toutes les %1$d min</item>
         <item quantity="other">Toutes les %1$d min</item>
     </plurals>
     <string name="stats_today">Aujourd\'hui</string>
@@ -2079,6 +2107,7 @@
     <string name="frequency_dialog_title">Fréquence</string>
     <plurals name="every_minutes_template">
         <item quantity="one">Toutes les %1$d minute</item>
+        <item quantity="many">Toutes les %1$d minutes</item>
         <item quantity="other">Toutes les %1$d minutes</item>
     </plurals>
     <string name="this_week">Cette semaine</string>
@@ -2118,6 +2147,7 @@
     <string name="sleep_timer_duration">Durée</string>
     <plurals name="sleep_timer_minutes">
         <item quantity="one">%1$d min</item>
+        <item quantity="many">%1$d min</item>
         <item quantity="other">%1$d min</item>
     </plurals>
     <string name="sleep_timer_min_label">5 min</string>
@@ -2143,18 +2173,21 @@
     <string name="show_suggestions_subtitle">Afficher des suggestions pendant la saisie</string>
     <string name="max_history_size_title">Taille maximale de l\'historique</string>
     <plurals name="currently_searches_template">
-        <item quantity="one">Actuellement : %1$d recherche</item>
-        <item quantity="other">Actuellement : %1$d recherches</item>
+        <item quantity="one">Actuellement : %1$d recherche</item>
+        <item quantity="many">Actuellement : %1$d recherches</item>
+        <item quantity="other">Actuellement : %1$d recherches</item>
     </plurals>
     <string name="auto_delete_history_title">Suppression automatique de l\'historique</string>
     <plurals name="delete_after_days_template">
         <item quantity="one">Supprimer après %1$d jour</item>
+        <item quantity="many">Supprimer après %1$d jours</item>
         <item quantity="other">Supprimer après %1$d jours</item>
     </plurals>
     <string name="never_delete_automatically">Ne jamais supprimer automatiquement</string>
     <string name="retention_period_title">Durée de conservation</string>
     <plurals name="delete_older_than_template">
         <item quantity="one">Supprimer les recherches de plus de %1$d jour</item>
+        <item quantity="many">Supprimer les recherches de plus de %1$d jours</item>
         <item quantity="other">Supprimer les recherches de plus de %1$d jours</item>
     </plurals>
     <string name="clear_history_item_title">Effacer l\'historique de recherche</string>
@@ -2164,6 +2197,7 @@
     <string name="choose_history_size">Choisissez le nombre de recherches à conserver :</string>
     <plurals name="searches_count_template">
         <item quantity="one">%1$d recherche</item>
+        <item quantity="many">%1$d recherches</item>
         <item quantity="other">%1$d recherches</item>
     </plurals>
     <string name="delete_searches_older_than">Supprimer les recherches de plus de :</string>
@@ -2174,6 +2208,7 @@
     <string name="period_one_year">1 an</string>
     <plurals name="days_count_template">
         <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
     <!-- Import Data Screen -->
@@ -2233,31 +2268,38 @@
     <string name="import_takeout_step_activity">Mentions J\'aime et recherches</string>
     <plurals name="import_takeout_part_subscriptions">
         <item quantity="one">%d abonnement</item>
+        <item quantity="many">%d abonnements</item>
         <item quantity="other">%d abonnements</item>
     </plurals>
     <plurals name="import_takeout_part_history">
         <item quantity="one">%d entrée d\'historique</item>
+        <item quantity="many">%d entrées d\'historique</item>
         <item quantity="other">%d entrées d\'historique</item>
     </plurals>
     <plurals name="import_takeout_part_playlists">
-        <item quantity="one">%1$d playlist (%2$d vidéo)</item>
+        <item quantity="one">%1$d playlist (%2$d vidéos)</item>
+        <item quantity="many">%1$d playlists (%2$d vidéos)</item>
         <item quantity="other">%1$d playlists (%2$d vidéos)</item>
     </plurals>
     <plurals name="import_takeout_part_music_playlists">
         <item quantity="one">%d playlist dans Musique</item>
+        <item quantity="many">%d playlists dans Musique</item>
         <item quantity="other">%d playlists dans Musique</item>
     </plurals>
     <plurals name="import_takeout_part_music_library">
         <item quantity="one">%d morceau de la bibliothèque YouTube Music</item>
+        <item quantity="many">%d morceaux de la bibliothèque YouTube Music</item>
         <item quantity="other">%d morceaux de la bibliothèque YouTube Music</item>
     </plurals>
     <string name="import_takeout_music_library_name">Bibliothèque YouTube Music</string>
     <plurals name="import_takeout_part_searches">
         <item quantity="one">%d recherche</item>
+        <item quantity="many">%d recherches</item>
         <item quantity="other">%d recherches</item>
     </plurals>
     <plurals name="import_takeout_part_ads_removed">
         <item quantity="one">%d annonce retirée de l\'historique</item>
+        <item quantity="many">%d annonces retirées de l\'historique</item>
         <item quantity="other">%d annonces retirées de l\'historique</item>
     </plurals>
     <string name="import_yt_playlist">Importer une playlist YouTube</string>
@@ -2269,6 +2311,7 @@
     <string name="import_yt_history_failed_template">Échec de l\'importation de l\'historique de lecture : %1$s</string>
     <plurals name="import_yt_playlist_success_template">
         <item quantity="one">Playlist « %1$s » importée avec %2$d vidéo</item>
+        <item quantity="many">Playlist « %1$s » importée avec %2$d vidéos</item>
         <item quantity="other">Playlist « %1$s » importée avec %2$d vidéos</item>
     </plurals>
     <string name="import_yt_playlist_failed_template">Échec de l\'importation de la playlist : %1$s</string>
@@ -2308,6 +2351,7 @@
     <string name="concurrent_downloads_summary">Nombre de fichiers téléchargés en même temps</string>
     <plurals name="threads_per_download_template">
         <item quantity="one">%1$d thread par téléchargement</item>
+        <item quantity="many">%1$d threads par téléchargement</item>
         <item quantity="other">%1$d threads par téléchargement</item>
     </plurals>
     <string name="performance_optimization_note">Un nombre plus élevé de téléchargements simultanés peut accélérer le transfert mais consomme davantage de batterie et produit plus de chaleur.</string>
@@ -2332,6 +2376,7 @@
     <string name="select_threads_count_desc">Sélectionnez le nombre de threads (1-8) :</string>
     <plurals name="threads_count_label">
         <item quantity="one">%1$d thread</item>
+        <item quantity="many">%1$d threads</item>
         <item quantity="other">%1$d threads</item>
     </plurals>
     <!-- Donations Screen -->
@@ -2418,8 +2463,9 @@
     <string name="playlist_sort_date_published_newest">Date de publication (plus récentes)</string>
     <string name="playlist_sort_date_published_oldest">Date de publication (plus anciennes)</string>
     <plurals name="remove_selected_videos_title">
-        <item quantity="one">Retirer %1$d vidéo ?</item>
-        <item quantity="other">Retirer %1$d vidéos ?</item>
+        <item quantity="one">Retirer %1$d vidéo ?</item>
+        <item quantity="many">Retirer %1$d vidéos ?</item>
+        <item quantity="other">Retirer %1$d vidéos ?</item>
     </plurals>
     <string name="remove_selected_playlist_text">Elles seront retirées de cette playlist.</string>
     <string name="remove_selected_watch_later_text">Elles seront retirées de À regarder plus tard.</string>
@@ -2437,6 +2483,7 @@
     <string name="onboarding_channels_no_results">Aucune chaîne trouvée pour \"%1$s\"</string>
     <plurals name="onboarding_channels_added_count">
         <item quantity="one">%1$d chaîne ajoutée</item>
+        <item quantity="many">%1$d chaînes ajoutées</item>
         <item quantity="other">%1$d chaînes ajoutées</item>
     </plurals>
     <string name="onboarding_channels_subscribers">%1$s abonnés</string>
@@ -2453,6 +2500,7 @@
     <string name="master_restore_old_into">Cette sauvegarde date d\'avant la gestion des profils et ne contient qu\'un seul profil. Elle sera restaurée dans %1$s.</string>
     <plurals name="master_restore_waiting">
         <item quantity="one">Sauvegarde principale restaurée. %1$s sera restauré à la prochaine ouverture.</item>
+        <item quantity="many">Sauvegarde principale restaurée. %1$s seront restaurés à la prochaine ouverture.</item>
         <item quantity="other">Sauvegarde principale restaurée. %1$s seront restaurés à la prochaine ouverture.</item>
     </plurals>
     <string name="master_restore_too_many">Cette sauvegarde créerait plus de %1$d profils. Supprimez un profil, puis réessayez.</string>
@@ -2469,6 +2517,7 @@
     <string name="onboarding_import_done">Importé</string>
     <plurals name="onboarding_import_count">
         <item quantity="one">%d importation</item>
+        <item quantity="many">%d importations</item>
         <item quantity="other">%d importations</item>
     </plurals>
     <string name="onboarding_imported_count">%1$d %2$s importé(s)</string>
@@ -2485,6 +2534,7 @@
     <string name="onboarding_start_watching">Commencer à regarder</string>
     <plurals name="onboarding_pick_more">
         <item quantity="one">Choisissez-en encore %d</item>
+        <item quantity="many">Choisissez-en encore %d</item>
         <item quantity="other">Choisissez-en encore %d</item>
     </plurals>
     <string name="onboarding_welcome_title">Personnalisez Flow</string>
@@ -2503,14 +2553,17 @@
     <string name="onboarding_ready_subtitle">Votre flux est prêt. Il s\'affine à mesure que vous regardez des vidéos.</string>
     <plurals name="onboarding_ready_interests">
         <item quantity="one">%d centre d\'intérêt</item>
+        <item quantity="many">%d centres d\'intérêt</item>
         <item quantity="other">%d centres d\'intérêt</item>
     </plurals>
     <plurals name="onboarding_ready_channels">
         <item quantity="one">%d chaîne</item>
+        <item quantity="many">%d chaînes</item>
         <item quantity="other">%d chaînes</item>
     </plurals>
     <plurals name="onboarding_ready_imports">
         <item quantity="one">%d importation</item>
+        <item quantity="many">%d importations</item>
         <item quantity="other">%d importations</item>
     </plurals>
     <string name="cd_collapse_category">Réduire</string>
@@ -2811,7 +2864,7 @@
     <string name="eq_preset_bass_boost">Amplification des basses</string>
     <string name="eq_preset_classical">Classique</string>
     <string name="eq_preset_electronic">Électronique</string>
-    <string name="eq_preset_heavy_metal">Heavy metal</string>
+    <string name="eq_preset_heavy_metal">Heavy métal</string>
     <string name="eq_preset_hip_hop">Hip-hop</string>
     <string name="eq_preset_jazz">Jazz</string>
     <string name="eq_preset_metal">Metal</string>
@@ -2894,6 +2947,7 @@
     <string name="eq_imported_badge">Importé</string>
     <plurals name="eq_band_total">
         <item quantity="one">%d bande</item>
+        <item quantity="many">%d bandes</item>
         <item quantity="other">%d bandes</item>
     </plurals>
     <string name="eq_settings_section">Son</string>
@@ -2939,6 +2993,7 @@
     <string name="empty_favorites_subtitle">Appuyez sur l\'icône en forme de cœur sur un morceau pour l\'ajouter à vos favoris</string>
     <plurals name="favorites_count_template">
         <item quantity="one">%1$d morceau favori</item>
+        <item quantity="many">%1$d morceaux favoris</item>
         <item quantity="other">%1$d morceaux favoris</item>
     </plurals>
     <string name="empty_history_title">Aucun historique pour le moment</string>
@@ -3047,11 +3102,13 @@
     <string name="playlist_unavailable_hidden">Les vidéos indisponibles sont masquées</string>
     <plurals name="playlist_loading_all">
         <item quantity="one">Chargement de %1$d vidéo</item>
+        <item quantity="many">Chargement des %1$d vidéos</item>
         <item quantity="other">Chargement des %1$d vidéos</item>
     </plurals>
     <string name="playlist_loading_all_unknown">Chargement de toutes les vidéos</string>
     <plurals name="playlist_download_new">
         <item quantity="one">Télécharger %1$d nouvelle vidéo</item>
+        <item quantity="many">Télécharger %1$d nouvelles vidéos</item>
         <item quantity="other">Télécharger %1$d nouvelles vidéos</item>
     </plurals>
     <string name="library_settings_subtitle">Lecture, téléchargements, apparence et données</string>
@@ -3060,8 +3117,9 @@
     <string name="content_settings_library_previews_subtitle">Afficher une ligne d\'éléments sous chaque section de la bibliothèque</string>
     <string name="remove_incomplete_downloads">Supprimer les téléchargements incomplets</string>
     <plurals name="remove_incomplete_downloads_message">
-        <item quantity="one">Supprimer %1$d téléchargement en pause, échoué ou partiel ? Les téléchargements terminés ne seront pas affectés.</item>
-        <item quantity="other">Supprimer %1$d téléchargements en pause, échoués ou partiels ? Les téléchargements terminés ne seront pas affectés.</item>
+        <item quantity="one">Supprimer %1$d téléchargement en pause, échoué ou partiel ? Les téléchargements terminés ne seront pas affectés.</item>
+        <item quantity="many">Supprimer %1$d téléchargements en pause, échoués ou partiels ? Les téléchargements terminés ne seront pas affectés.</item>
+        <item quantity="other">Supprimer %1$d téléchargements en pause, échoués ou partiels ? Les téléchargements terminés ne seront pas affectés.</item>
     </plurals>
     <string name="audio_track">Piste audio</string>
     <string name="audio_track_number_template">%1$s %2$d</string>
@@ -3251,6 +3309,7 @@
     <string name="linked_syncing_notification">Synchronisation avec vos appareils associés…</string>
     <plurals name="linked_received">
         <item quantity="one">%1$d modification reçue de %2$s</item>
+        <item quantity="many">%1$d modifications reçues de %2$s</item>
         <item quantity="other">%1$d modifications reçues de %2$s</item>
     </plurals>
     <string name="linked_devices">Appareils</string>
@@ -3507,6 +3566,7 @@
     <string name="sync_select_none">Effacer</string>
     <plurals name="sync_selected_count">
         <item quantity="one">%1$d sur %2$d sélectionné</item>
+        <item quantity="many">%1$d sur %2$d sélectionnés</item>
         <item quantity="other">%1$d sur %2$d sélectionnés</item>
     </plurals>
     <string name="sync_collection_playlists_body">Vos playlists, albums et À regarder plus tard.</string>
@@ -3557,6 +3617,7 @@
     <string name="export_newpipe_subs_failed">Échec de l\'exportation des abonnements NewPipe</string>
     <plurals name="export_newpipe_subs_skipped">
         <item quantity="one">Exporté, mais %1$d chaîne sans identifiant de chaîne a été ignorée</item>
+        <item quantity="many">Exporté, mais %1$d chaînes sans identifiant de chaîne ont été ignorées</item>
         <item quantity="other">Exporté, mais %1$d chaînes sans identifiant de chaîne ont été ignorées</item>
     </plurals>
     <string name="backup_busy">Une autre importation ou exportation est déjà en cours</string>
@@ -3795,6 +3856,7 @@
     <string name="merge_playlist_dialog_title">Ajouter tous les morceaux à…</string>
     <plurals name="merge_playlist_success">
         <item quantity="one">%1$d morceau ajouté à « %2$s »</item>
+        <item quantity="many">%1$d morceaux ajoutés à « %2$s »</item>
         <item quantity="other">%1$d morceaux ajoutés à « %2$s »</item>
     </plurals>
     <string name="merge_playlist_no_playlists">Aucune playlist pour le moment. Créez-en une d\'abord !</string>
@@ -3838,6 +3900,7 @@
     <string name="taste_topic_breadth">Diversité des sujets</string>
     <plurals name="taste_topic_breadth_detail">
         <item quantity="one">%1$d sujet dans le vecteur global</item>
+        <item quantity="many">%1$d sujets dans le vecteur global</item>
         <item quantity="other">%1$d sujets dans le vecteur global</item>
     </plurals>
     <!-- Interest Weights Section -->
@@ -4094,10 +4157,12 @@
     <string name="widget_short_badge">Short</string>
     <plurals name="widget_minutes_left">
         <item quantity="one">%d min restante</item>
+        <item quantity="many">%d min restantes</item>
         <item quantity="other">%d min restantes</item>
     </plurals>
     <plurals name="widget_downloads_in_progress">
         <item quantity="one">%d téléchargement en cours</item>
+        <item quantity="many">%d téléchargements en cours</item>
         <item quantity="other">%d téléchargements en cours</item>
     </plurals>
     <string name="widget_browse_downloads">Parcourir les téléchargements</string>
@@ -4113,11 +4178,13 @@
     <string name="widget_playlist_empty">Rien ici pour le moment</string>
     <string name="widget_refresh">Actualiser</string>
     <plurals name="widget_playlist_songs">
-        <item quantity="one">%d morceau</item>
-        <item quantity="other">%d morceaux</item>
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
     </plurals>
     <plurals name="widget_playlist_videos">
         <item quantity="one">%d vidéo</item>
+        <item quantity="many">%d vidéos</item>
         <item quantity="other">%d vidéos</item>
     </plurals>
     <string name="widget_week_label">Votre semaine</string>
@@ -4191,6 +4258,7 @@
     <string name="ui_playlist_empty">La playlist est vide</string>
     <plurals name="ui_downloading_videos">
         <item quantity="one">Téléchargement de %1$d vidéo…</item>
+        <item quantity="many">Téléchargement de %1$d vidéos…</item>
         <item quantity="other">Téléchargement de %1$d vidéos…</item>
     </plurals>
     <string name="ui_playlist_saved_to_library">Playlist enregistrée dans la bibliothèque</string>
@@ -4207,6 +4275,7 @@
     <string name="sb_on_for_video">SponsorBlock activé pour cette vidéo</string>
     <plurals name="sb_video_segments">
         <item quantity="one">%d segment dans cette vidéo</item>
+        <item quantity="many">%d segments dans cette vidéo</item>
         <item quantity="other">%d segments dans cette vidéo</item>
     </plurals>
     <string name="ui_started_download">Téléchargement démarré : %1$s</string>
@@ -4228,14 +4297,16 @@
     <string name="toast_playlist_renamed">Playlist renommée</string>
     <string name="toast_starting_playlist_download">Démarrage du téléchargement de %1$s…</string>
     <plurals name="toast_downloaded_tracks_from_playlist">
-        <item quantity="one">%1$d morceau téléchargé depuis %2$s</item>
-        <item quantity="other">%1$d morceaux téléchargés depuis %2$s</item>
+        <item quantity="one">%1$d titre téléchargé depuis %2$s</item>
+        <item quantity="many">%1$d titres téléchargés depuis %2$s</item>
+        <item quantity="other">%1$d titres téléchargés depuis %2$s</item>
     </plurals>
     <string name="toast_failed_to_download_playlist">Échec du téléchargement de la playlist</string>
     <string name="toast_error_downloading_playlist">Erreur lors du téléchargement de la playlist</string>
     <plurals name="toast_downloaded_tracks">
-        <item quantity="one">%1$d morceau téléchargé</item>
-        <item quantity="other">%1$d morceaux téléchargés</item>
+        <item quantity="one">%1$d titre téléchargé</item>
+        <item quantity="many">%1$d titres téléchargés</item>
+        <item quantity="other">%1$d titres téléchargés</item>
     </plurals>
     <string name="toast_added_to_playlist">Ajouté à la playlist</string>
     <string name="toast_failed_to_add_track">Échec de l\'ajout du morceau</string>
@@ -4265,10 +4336,12 @@
     <string name="notification_download_yielding">%1$s · En attente pendant une lecture</string>
     <plurals name="notification_downloads_active">
         <item quantity="one">Téléchargement de %1$d élément</item>
+        <item quantity="many">Téléchargement de %1$d éléments</item>
         <item quantity="other">Téléchargement de %1$d éléments</item>
     </plurals>
     <plurals name="notification_downloads_paused">
         <item quantity="one">%1$d téléchargement en pause</item>
+        <item quantity="many">%1$d téléchargements en pause</item>
         <item quantity="other">%1$d téléchargements en pause</item>
     </plurals>
     <string name="notification_more">+%1$d de plus</string>
@@ -4278,6 +4351,7 @@
     <string name="notification_new_video_premiere">Avant-première à %1$s : %2$s</string>
     <plurals name="notification_new_videos_from_subscriptions">
         <item quantity="one">%1$d nouvelle vidéo de vos abonnements</item>
+        <item quantity="many">%1$d nouvelles vidéos de vos abonnements</item>
         <item quantity="other">%1$d nouvelles vidéos de vos abonnements</item>
     </plurals>
     <string name="notification_update_available">Mise à jour disponible : %1$s</string>
@@ -4380,6 +4454,7 @@
     <string name="local_list_view">Afficher en liste</string>
     <plurals name="local_hidden_count">
         <item quantity="one">%1$d fichier masqué</item>
+        <item quantity="many">%1$d fichiers masqués</item>
         <item quantity="other">%1$d fichiers masqués</item>
     </plurals>
     <string name="local_manage">Gérer</string>
@@ -4390,21 +4465,25 @@
     <string name="local_load_failed">Impossible de lire les fichiers présents sur cet appareil</string>
     <plurals name="local_videos_count">
         <item quantity="one">%1$d vidéo</item>
+        <item quantity="many">%1$d vidéos</item>
         <item quantity="other">%1$d vidéos</item>
     </plurals>
     <plurals name="local_songs_count">
-        <item quantity="one">%1$d morceau</item>
-        <item quantity="other">%1$d morceaux</item>
+        <item quantity="one">%1$d titre</item>
+        <item quantity="many">%1$d titres</item>
+        <item quantity="other">%1$d titres</item>
     </plurals>
     <string name="local_menu_hide_folder">Masquer ce dossier</string>
     <string name="local_menu_delete_trash">Le déplace dans la corbeille pendant 30 jours</string>
     <string name="local_menu_delete_permanent">Le supprime de cet appareil</string>
     <plurals name="local_files_trashed">
         <item quantity="one">%1$d fichier déplacé dans la corbeille</item>
+        <item quantity="many">%1$d fichiers déplacés dans la corbeille</item>
         <item quantity="other">%1$d fichiers déplacés dans la corbeille</item>
     </plurals>
     <plurals name="local_files_deleted">
         <item quantity="one">%1$d fichier supprimé</item>
+        <item quantity="many">%1$d fichiers supprimés</item>
         <item quantity="other">%1$d fichiers supprimés</item>
     </plurals>
     <string name="local_delete_failed">Impossible de supprimer ce fichier</string>
@@ -4424,6 +4503,7 @@
     <string name="local_setting_min_audio_off">Afficher toutes les durées</string>
     <plurals name="local_setting_seconds">
         <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
         <item quantity="other">%1$d secondes</item>
     </plurals>
     <string name="local_setting_hidden_folders">Dossiers masqués</string>
@@ -4432,11 +4512,13 @@
     <string name="local_section_library">Bibliothèque</string>
     <string name="downloads_search_hint">Rechercher dans les téléchargements</string>
     <plurals name="delete_downloads_dialog_text">
-        <item quantity="one">Supprimer %1$d téléchargement de cet appareil ?</item>
-        <item quantity="other">Supprimer %1$d téléchargements de cet appareil ?</item>
+        <item quantity="one">Supprimer %1$d téléchargement de cet appareil ?</item>
+        <item quantity="many">Supprimer %1$d téléchargements de cet appareil ?</item>
+        <item quantity="other">Supprimer %1$d téléchargements de cet appareil ?</item>
     </plurals>
     <plurals name="downloads_deleted">
         <item quantity="one">%1$d téléchargement supprimé</item>
+        <item quantity="many">%1$d téléchargements supprimés</item>
         <item quantity="other">%1$d téléchargements supprimés</item>
     </plurals>
     <string name="downloads_sort_newest">Plus récents</string>
@@ -4457,6 +4539,7 @@
     <string name="playlist_type_saved">Enregistrée depuis YouTube</string>
     <plurals name="playlist_videos_removed">
         <item quantity="one">%1$d vidéo supprimée</item>
+        <item quantity="many">%1$d vidéos supprimées</item>
         <item quantity="other">%1$d vidéos supprimées</item>
     </plurals>
     <string name="error_insecure_stream_blocked">Flux non sécurisé bloqué par la stratégie de l\'appareil.</string>
@@ -4528,6 +4611,7 @@
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
     <plurals name="duration_minutes">
         <item quantity="one">%1$d min</item>
+        <item quantity="many">%1$d min</item>
         <item quantity="other">%1$d min</item>
     </plurals>
     <string name="duration_hours_short">%1$dh</string>
@@ -4550,13 +4634,15 @@
     <string name="remove_from_queue">Retirer de la file d\'attente</string>
     <string name="removed_from_queue">Retiré de la file d\'attente</string>
     <plurals name="songs_removed_from_queue">
-        <item quantity="one">%d morceau retiré de la file d\'attente</item>
-        <item quantity="other">%d morceaux retirés de la file d\'attente</item>
+        <item quantity="one">%d titre retiré de la file d\'attente</item>
+        <item quantity="many">%d titres retirés de la file d\'attente</item>
+        <item quantity="other">%d titres retirés de la file d\'attente</item>
     </plurals>
     <string name="queue_row_selected">Sélectionné</string>
     <plurals name="add_songs_to_playlist_title">
-        <item quantity="one">Ajouter %d morceau à une playlist</item>
-        <item quantity="other">Ajouter %d morceaux à une playlist</item>
+        <item quantity="one">Ajouter %d titre à une playlist</item>
+        <item quantity="many">Ajouter %d titres à une playlist</item>
+        <item quantity="other">Ajouter %d titres à une playlist</item>
     </plurals>
     <string name="queue_after_this_template">%1$s après celui-ci</string>
     <string name="reorder_queue_item">Réorganiser l\'élément de la file d\'attente</string>
@@ -4565,6 +4651,7 @@
     <string name="music_search_no_results">Aucun résultat pour « %1$s »</string>
     <plurals name="chapters_count_template">
         <item quantity="one">%1$d chapitre</item>
+        <item quantity="many">%1$d chapitres</item>
         <item quantity="other">%1$d chapitres</item>
     </plurals>
     <!-- Settings (M3E revamp) -->
@@ -4638,6 +4725,7 @@
     <string name="settings_highlight_new_days_title">Conserver le point pendant</string>
     <plurals name="settings_highlight_new_days">
         <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
     <string name="new_badge_label">Nouveau</string>
@@ -5034,6 +5122,7 @@
     <string name="settings_keywords_custom_themes">thème personnalisé, palette, couleurs, importer, exporter, partager, bureau</string>
     <plurals name="settings_custom_theme_imported">
         <item quantity="one">%1$d thème importé</item>
+        <item quantity="many">%1$d thèmes importés</item>
         <item quantity="other">%1$d thèmes importés</item>
     </plurals>
     <string name="settings_custom_theme_in_use">Utilisé</string>
@@ -5068,6 +5157,7 @@
     <string name="taste_hidden_summary">Sujets, chaînes et artistes bloqués</string>
     <plurals name="taste_hidden_count">
         <item quantity="one">%d élément masqué</item>
+        <item quantity="many">%d éléments masqués</item>
         <item quantity="other">%d éléments masqués</item>
     </plurals>
     <string name="taste_hidden_none">Rien de masqué</string>
@@ -5115,6 +5205,7 @@
     <string name="recap_streak">Plus longue série</string>
     <plurals name="recap_days">
         <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
     <string name="recap_play_story">Lire votre rétrospective</string>
@@ -5132,14 +5223,17 @@
     <string name="recap_top_genres">Genres</string>
     <plurals name="recap_views_count">
         <item quantity="one">%d vue</item>
+        <item quantity="many">%d vues</item>
         <item quantity="other">%d vues</item>
     </plurals>
     <plurals name="recap_plays_count">
         <item quantity="one">%d lecture</item>
+        <item quantity="many">%d lectures</item>
         <item quantity="other">%d lectures</item>
     </plurals>
     <plurals name="recap_times_count">
         <item quantity="one">%d fois</item>
+        <item quantity="many">%d fois</item>
         <item quantity="other">%d fois</item>
     </plurals>
     <string name="recap_topics_title">Sujets explorés</string>
@@ -5153,10 +5247,12 @@
     <string name="recap_discoveries_title">Nouveautés pour vous</string>
     <plurals name="recap_new_channels">
         <item quantity="one">%d nouvelle chaîne</item>
+        <item quantity="many">%d nouvelles chaînes</item>
         <item quantity="other">%d nouvelles chaînes</item>
     </plurals>
     <plurals name="recap_new_artists">
         <item quantity="one">%d nouvel artiste</item>
+        <item quantity="many">%d nouveaux artistes</item>
         <item quantity="other">%d nouveaux artistes</item>
     </plurals>
     <string name="recap_passed_title">Ce que vous avez passé</string>
@@ -5180,6 +5276,7 @@
     <string name="recap_history_subtitle">Approximation : vidéos par chaîne dans votre historique avant le début du comptage de la rétrospective</string>
     <plurals name="recap_videos_count">
         <item quantity="one">%d vidéo</item>
+        <item quantity="many">%d vidéos</item>
         <item quantity="other">%d vidéos</item>
     </plurals>
     <string name="recap_empty_title">Votre rétrospective démarre maintenant</string>
@@ -5208,6 +5305,7 @@
     <string name="recap_story_intro">Votre %1$s dans Flow</string>
     <plurals name="recap_story_intro_body">
         <item quantity="one">Réparti sur %d jour</item>
+        <item quantity="many">Réparti sur %d jours</item>
         <item quantity="other">Réparti sur %d jours</item>
     </plurals>
     <string name="recap_story_top_channel">Votre chaîne principale</string>
@@ -5251,10 +5349,12 @@
     <string name="playlists_export_failed">Impossible d\'enregistrer les playlists</string>
     <plurals name="playlists_exported">
         <item quantity="one">%d playlist enregistrée</item>
+        <item quantity="many">%d playlists enregistrées</item>
         <item quantity="other">%d playlists enregistrées</item>
     </plurals>
     <plurals name="playlists_imported">
         <item quantity="one">%d playlist importée</item>
+        <item quantity="many">%d playlists importées</item>
         <item quantity="other">%d playlists importées</item>
     </plurals>
     <string name="playlist_share_failed">Impossible de partager la playlist</string>
@@ -5264,6 +5364,7 @@
     <string name="playlist_import_unreadable">Impossible de lire ce fichier</string>
     <plurals name="playlist_imported">
         <item quantity="one">%1$s importée, %2$d vidéo</item>
+        <item quantity="many">%1$s importée, %2$d vidéos</item>
         <item quantity="other">%1$s importée, %2$d vidéos</item>
     </plurals>
     <!-- Watch later: remove watched videos (#1060) -->
@@ -5271,6 +5372,7 @@
     <string name="content_settings_remove_watched_watch_later_subtitle">Retirer les vidéos de À regarder plus tard une fois terminées</string>
     <plurals name="watch_later_watched_removed">
         <item quantity="one">%d vidéo regardée supprimée</item>
+        <item quantity="many">%d vidéos regardées supprimées</item>
         <item quantity="other">%d vidéos regardées supprimées</item>
     </plurals>
     <!-- Liked videos and Liked music built-in playlists -->
@@ -5284,8 +5386,9 @@
     <string name="liked_music_empty_title">Aucun morceau aimé pour le moment</string>
     <string name="liked_music_empty_body">Les morceaux que vous aimez dans le lecteur musical apparaîtront ici</string>
     <plurals name="liked_videos_removed">
-        <item quantity="one">%d vidéo retirée des mentions J\'aime</item>
-        <item quantity="other">%d vidéos retirées des mentions J\'aime</item>
+        <item quantity="one">%d vidéo n\'a pas reçu de « J\'aime »</item>
+        <item quantity="many">%d vidéos n\'ont pas reçu de « J\'aime »</item>
+        <item quantity="other">%d vidéos n\'ont pas reçu de « J\'aime »</item>
     </plurals>
     <!-- Music album and playlist pages -->
     <string name="music_kind_album">Album</string>
@@ -5293,8 +5396,9 @@
     <string name="music_playlist_empty_title">Cette playlist est vide</string>
     <string name="music_playlist_empty_body">Ajoutez des morceaux depuis le menu en haut</string>
     <plurals name="songs_removed_from_playlist">
-        <item quantity="one">%d morceau retiré de la playlist</item>
-        <item quantity="other">%d morceaux retirés de la playlist</item>
+        <item quantity="one">%d titre retiré de la playlist</item>
+        <item quantity="many">%d titres retirés de la playlist</item>
+        <item quantity="other">%d titres retirés de la playlist</item>
     </plurals>
     <plurals name="songs_unliked">
         <item quantity="one">%d morceau retiré des mentions J\'aime</item>
@@ -5661,4 +5765,7 @@
     <string name="scrobbling_open_data">Utiliser des données musicales ouvertes</string>
     <string name="scrobbling_open_data_summary">Artistes et titres similaires issus de ListenBrainz et MusicBrainz</string>
     <string name="music_home_similar_discover">Un peu comme ce à quoi vous jouez</string>
+    <string name="player_appearance_immersive_look_title">Une expérience immersive</string>
+    <string name="player_appearance_immersive_look_subtitle">Afficher en plein écran ou afficher la pochette dans son intégralité</string>
+    <string name="player_appearance_immersive_look_fill">Remplir</string>
 </resources>
