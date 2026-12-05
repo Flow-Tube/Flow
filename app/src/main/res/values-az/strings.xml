@@ -5558,4 +5558,7 @@
     </plurals>
     <string name="import_report_song_source">%1$s · %2$s</string>
     <string name="import_report_search">%1$s üçün axtar</string>
+    <string name="settings_section_everywhere">Hər yerdə</string>
+    <string name="content_settings_hide_members_only_title">Yalnız üzvlər üçün videoları gizlət</string>
+    <string name="content_settings_hide_members_only_subtitle">Axtarışda, kanallarda, Əsas səhifədə və təkliflərdə</string>
 </resources>
