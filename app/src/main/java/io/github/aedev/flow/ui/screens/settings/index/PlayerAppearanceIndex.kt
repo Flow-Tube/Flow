@@ -165,12 +165,20 @@ internal object PlayerAppearanceIndex {
             section = R.string.settings_section_music_player,
             revealVia = artworkControlColors.key,
         )
+    val musicButtonStyle =
+        entry(
+            "music_button_style",
+            R.string.player_appearance_button_style_title,
+            R.string.player_appearance_button_style_subtitle,
+            R.string.settings_section_music_player,
+        )
     val splitTransport =
         entry(
             "music_split_transport",
             R.string.player_appearance_split_transport_title,
             R.string.player_appearance_split_transport_subtitle,
             R.string.settings_section_music_player,
+            revealVia = musicButtonStyle.key,
         )
     val playerButtons =
         entry(
@@ -429,6 +437,7 @@ internal object PlayerAppearanceIndex {
             animatedArtworkQuality,
             artworkControlColors,
             plainControlColors,
+            musicButtonStyle,
             splitTransport,
             playerButtons,
             miniCoverShape,

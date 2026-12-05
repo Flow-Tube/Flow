@@ -216,6 +216,11 @@
     <string name="player_appearance_video_artwork_colors_subtitle">Tint description and comments</string>
     <string name="player_appearance_follow_light_theme_title">Light in light theme</string>
     <string name="player_appearance_follow_light_theme_subtitle">Artwork backgrounds turn light</string>
+    <string name="player_appearance_button_style_title">Button style</string>
+    <string name="player_appearance_button_style_subtitle">Changes the player\'s buttons only</string>
+    <string name="player_appearance_button_style_modern">Modern</string>
+    <string name="player_appearance_button_style_classic">Classic</string>
+    <string name="player_appearance_button_style_vintage">Vintage</string>
     <string name="player_appearance_split_transport_title">Split buttons</string>
     <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
     <string name="player_appearance_player_buttons_title">Player buttons</string>

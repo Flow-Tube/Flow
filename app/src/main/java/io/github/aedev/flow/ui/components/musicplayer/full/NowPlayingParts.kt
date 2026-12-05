@@ -36,10 +36,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerMainActionButtons
+import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerPlainActions
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerSecondaryActions
+import io.github.aedev.flow.ui.components.musicplayer.controls.classicRowButtons
 import io.github.aedev.flow.ui.components.shared.LocalMarqueeEnabled
 
 internal val PlayerHorizontalPadding = 28.dp
@@ -175,27 +178,28 @@ internal fun PlayerActionRow(
     onQueueClick: () -> Unit,
     sheets: FullPlayerSheetState,
     modifier: Modifier = Modifier,
+    style: MusicButtonStyle = MusicButtonStyle.MODERN,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val onClick = { button: PlayerRowButton ->
+        when (button) {
+            PlayerRowButton.LYRICS -> onLyricsClick()
+            PlayerRowButton.SHUFFLE -> onShuffleClick()
+            PlayerRowButton.REPEAT -> onRepeatClick()
+            PlayerRowButton.QUEUE -> onQueueClick()
+            else -> sheets.open(button)
+        }
+    }
+    if (style == MusicButtonStyle.CLASSIC) {
+        PlayerPlainActions(classicRowButtons(buttons), state, onClick, onMoreClick = { sheets.moreOptions = true }, modifier)
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerSecondaryActions(
-            buttons = buttons,
-            state = state,
-            onClick = { button ->
-                when (button) {
-                    PlayerRowButton.LYRICS -> onLyricsClick()
-                    PlayerRowButton.SHUFFLE -> onShuffleClick()
-                    PlayerRowButton.REPEAT -> onRepeatClick()
-                    PlayerRowButton.QUEUE -> onQueueClick()
-                    else -> sheets.open(button)
-                }
-            },
-            modifier = Modifier.weight(1f),
-        )
+        PlayerSecondaryActions(buttons = buttons, state = state, onClick = onClick, modifier = Modifier.weight(1f))
         FilledTonalIconButton(
             onClick = { sheets.moreOptions = true },
             modifier = Modifier.size(42.dp),

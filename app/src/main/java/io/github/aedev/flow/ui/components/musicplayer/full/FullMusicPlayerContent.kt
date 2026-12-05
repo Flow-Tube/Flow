@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.PlayerRowButton
@@ -49,7 +50,6 @@ import io.github.aedev.flow.ui.components.musicplayer.queue.rememberQueuePullUpS
 import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanel
 import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanelRequestEffect
 import io.github.aedev.flow.ui.components.shared.MediaPalette
-import io.github.aedev.flow.ui.components.shared.MediaPlaybackControls
 import io.github.aedev.flow.ui.components.shared.SkipDirection
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.music.MusicVideoSwitchViewModel
@@ -68,6 +68,7 @@ internal fun FullMusicPlayerContent(
     hideArtwork: Boolean,
     rowButtons: List<PlayerRowButton>,
     splitTransport: Boolean = false,
+    buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
     lyricsOnCover: Boolean = false,
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
@@ -318,15 +319,14 @@ internal fun FullMusicPlayerContent(
                 },
                 controls = { modifier ->
                     MaterialTheme(colorScheme = controlScheme) {
-                        MediaPlaybackControls(
-                            isPlaying = uiState.isPlaying,
-                            isBuffering = uiState.isBuffering && isPlayerSheetExpanded,
-                            onPreviousClick = { viewModel.skipToPrevious() },
-                            onPlayPauseToggle = { viewModel.togglePlayPause() },
-                            onNextClick = { viewModel.skipToNext() },
-                            modifier = modifier,
-                            onPreviewDirectionChange = { previewDirection = it },
+                        NowPlayingTransport(
+                            style = buttonStyle,
                             split = splitTransport,
+                            uiState = uiState,
+                            isBuffering = uiState.isBuffering && isPlayerSheetExpanded,
+                            viewModel = viewModel,
+                            onPreviewDirectionChange = { previewDirection = it },
+                            modifier = modifier,
                         )
                     }
                 },
@@ -350,6 +350,7 @@ internal fun FullMusicPlayerContent(
                             onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
                             sheets = sheets,
                             modifier = modifier,
+                            style = buttonStyle,
                         )
                     }
                 },

@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
+import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -62,6 +63,7 @@ internal fun PlayerAppearanceScreen(
     val scrubPreview by viewModel.scrubPreview.collectAsStateWithLifecycle()
     val frameStep by viewModel.frameStepButtons.collectAsStateWithLifecycle()
     val musicBackground by viewModel.musicBackground.collectAsStateWithLifecycle()
+    val buttonStyle by viewModel.musicButtonStyle.collectAsStateWithLifecycle()
     val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
     val hideMusicArtwork by viewModel.hideMusicArtwork.collectAsStateWithLifecycle()
     val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
@@ -122,6 +124,12 @@ internal fun PlayerAppearanceScreen(
             FlowToggleOption(MusicCoverTap.FULLSCREEN, stringResource(R.string.player_appearance_cover_tap_fullscreen)),
             FlowToggleOption(MusicCoverTap.IMMERSIVE, stringResource(R.string.player_appearance_cover_tap_immersive)),
             FlowToggleOption(MusicCoverTap.NOTHING, stringResource(R.string.player_appearance_cover_tap_nothing)),
+        )
+    val buttonStyleOptions =
+        listOf(
+            FlowToggleOption(MusicButtonStyle.MODERN, stringResource(R.string.player_appearance_button_style_modern)),
+            FlowToggleOption(MusicButtonStyle.CLASSIC, stringResource(R.string.player_appearance_button_style_classic)),
+            FlowToggleOption(MusicButtonStyle.VINTAGE, stringResource(R.string.player_appearance_button_style_vintage)),
         )
     val shortsOptions = ShortsPlayerUiMode.entries.map { FlowToggleOption(it, stringResource(shortsUiModeLabel(it))) }
     val plainControlOptions =
@@ -224,7 +232,15 @@ internal fun PlayerAppearanceScreen(
                     viewModel::setPlainControlColors,
                 )
             }
-            switch(PlayerAppearanceIndex.splitTransport, viewModel.splitTransport, viewModel::setSplitTransport)
+            toggleGroup(
+                PlayerAppearanceIndex.musicButtonStyle,
+                buttonStyleOptions,
+                viewModel.musicButtonStyle,
+                viewModel::setMusicButtonStyle,
+            )
+            if (buttonStyle == MusicButtonStyle.MODERN) {
+                switch(PlayerAppearanceIndex.splitTransport, viewModel.splitTransport, viewModel::setSplitTransport)
+            }
             nav(PlayerAppearanceIndex.playerButtons, value = playerButtonsLabel, onClick = { sheet = PreviewSheet.PLAYER_BUTTONS })
             nav(PlayerAppearanceIndex.queueSwipeLeft, value = queueSwipeLeftLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_LEFT })
             nav(PlayerAppearanceIndex.queueSwipeRight, value = queueSwipeRightLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_RIGHT })
