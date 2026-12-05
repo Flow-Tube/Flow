@@ -86,7 +86,6 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_lyrics_on_cover_title,
             R.string.player_appearance_lyrics_on_cover_subtitle,
             R.string.settings_section_music_player,
-            revealVia = musicBackground.key,
         )
     val immersiveLook =
         entry(

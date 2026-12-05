@@ -147,7 +147,6 @@ internal fun FullMusicPlayerContent(
 
     val immersiveBackground = backgroundStyle == MusicPlayerBackgroundStyle.IMMERSIVE
     var lyricsInPlace by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(immersiveBackground) { if (!immersiveBackground) lyricsInPlace = false }
     val displayTitle = previewTrack?.title ?: uiState.currentTrack?.title ?: track.title
     val displayArtist = previewTrack?.artist ?: uiState.currentTrack?.artist ?: track.artist
 
@@ -158,7 +157,7 @@ internal fun FullMusicPlayerContent(
             if (it == MusicPlayerLayout.WIDE && !panes.showsSidePane) MusicPlayerLayout.SPLIT else it
         }
     val isWide = layout == MusicPlayerLayout.WIDE
-    val inPlaceAvailable = lyricsShowInPlace(lyricsOnCover, backgroundStyle, layout)
+    val inPlaceAvailable = lyricsShowInPlace(lyricsOnCover, layout)
     val lyricsInPlaceShown = lyricsInPlace && inPlaceAvailable
     var sidePaneTab by rememberSaveable { mutableStateOf(PlayerSidePaneTab.UP_NEXT) }
     val selectSidePaneTab: (PlayerSidePaneTab) -> Unit = { tab ->
@@ -222,7 +221,7 @@ internal fun FullMusicPlayerContent(
                 track = uiState.currentTrack,
                 // Immersive mode plays it as the background, so hiding the artwork box does not hide it there.
                 allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
-                running = isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork,
+                running = isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork && !lyricsInPlaceShown,
                 tallSpace = immersiveBackground && !artworkAtStart,
                 shown = artworkDragPreview == null && previewDirection == null,
                 moveSignal = cover.open,
@@ -358,7 +357,7 @@ internal fun FullMusicPlayerContent(
 
         val lyricsDim =
             animateFloatAsState(
-                targetValue = if (lyricsInPlaceShown) IN_PLACE_LYRICS_DIM else 0f,
+                targetValue = if (lyricsInPlaceShown) 1f else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "inPlaceLyricsDim",
             )
@@ -477,7 +476,7 @@ internal fun FullMusicPlayerContent(
             onCoverDismiss = { coverFullscreen = false },
             onOpenLyrics = {
                 coverFullscreen = false
-                openLyricsSheet()
+                onLyricsButton()
             },
         )
     }

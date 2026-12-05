@@ -217,8 +217,8 @@ internal fun PlayerAppearanceScreen(
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
                 switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
-                switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             }
+            switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
             toggleGroup(PlayerAppearanceIndex.musicCoverTap, coverTapOptions, viewModel.musicCoverTap, viewModel::setMusicCoverTap)
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)

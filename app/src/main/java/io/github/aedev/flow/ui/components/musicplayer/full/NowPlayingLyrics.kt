@@ -143,7 +143,7 @@ private fun MusicPlayerViewModel.applyLyricsDisplay(
 }
 
 /**
- * The lyrics in place of the immersive cover on the phone layout, with a button up to the
+ * The lyrics in place of the cover on the phone layout, with a button up to the
  * full-screen sheet. [active] is false whenever nobody can see them, so the panel stops.
  */
 @Composable

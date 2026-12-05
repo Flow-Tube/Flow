@@ -50,7 +50,7 @@ fun PlayerBackground(
     trackId: String = "",
     // Moving colours only: whether the field may drift, false while the player is hidden or the song paused.
     motionRunning: Boolean = false,
-    // Immersive only: the scrim's alpha over the cover, read while drawing so a fade never recomposes.
+    // Immersive only: how far the art fades into the ground, read while drawing so a fade never recomposes.
     dim: () -> Float = { 0f },
     // Immersive only: whether a still cover fills the top of the screen or shows whole, and whether the art shows in full.
     immersiveArt: ImmersiveArt = ImmersiveArt(),
@@ -191,12 +191,12 @@ private fun PlayerBackgroundLayers(
                 }
             }
             if (layers.shade) ImmersiveShade()
-            val scrim = MaterialTheme.colorScheme.scrim
+            // Lyrics in place hide the art behind them, which would otherwise make them hard to read.
             Box(
                 modifier =
                     Modifier.fillMaxSize().drawBehind {
                         val alpha = dim()
-                        if (alpha > 0f) drawRect(scrim, alpha = alpha)
+                        if (alpha > 0f) drawRect(ground, alpha = alpha)
                     },
             )
         }
