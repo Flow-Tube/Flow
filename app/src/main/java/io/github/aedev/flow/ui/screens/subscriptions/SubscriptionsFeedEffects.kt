@@ -40,9 +40,9 @@ internal fun rememberSubscriptionChannels(uiState: SubscriptionsUiState): Subscr
 }
 
 /**
- * What keeps the feed current while it shows: the first start, the stale check while resumed, the
- * tab reselect that scrolls up and refreshes, and the visible-video report the enrichment uses.
- * Shared by the phone and TV Subscriptions.
+ * What keeps the feed current while it shows: the first start, the stale check while resumed (only
+ * with [refreshWhenOpened], #2574), the tab reselect that scrolls up and refreshes, and the
+ * visible-video report the enrichment uses. Shared by the phone and TV Subscriptions.
  */
 @Composable
 internal fun SubscriptionsFeedEffects(
@@ -50,11 +50,13 @@ internal fun SubscriptionsFeedEffects(
     feedGridState: LazyGridState,
     videos: List<Video>,
     isManagingSubs: Boolean,
+    refreshWhenOpened: Boolean,
 ) {
     LaunchedEffect(viewModel) { viewModel.ensureStarted() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(viewModel, lifecycleOwner) {
+    LaunchedEffect(viewModel, lifecycleOwner, refreshWhenOpened) {
+        if (!refreshWhenOpened) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.refreshIfStaleOrMissedUploads()
             while (true) {

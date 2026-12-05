@@ -63,6 +63,23 @@ class SubscriptionFeedPresenterTest {
             ).isEqualTo("new")
         }
 
+    @Test
+    fun `a held upload shows only when asked for`() =
+        runTest {
+            val feed = SubscriptionFeedPresenter(scope, uiState) { FeedExclusions.NONE }
+            feed.show(listOf(video("a")))
+            await { it.recentVideos.size == 1 }
+
+            feed.show(listOf(video("new"), video("a", duration = 754)), holdNew = true)
+
+            val holding = await { it.hasHeldVideos }
+            assertThat(holding.recentVideos.map { it.id to it.duration }).containsExactly("a" to 754)
+            assertThat(feed.showHeld()).isTrue()
+            val shown = await { !it.hasHeldVideos && it.recentVideos.size == 2 }
+            assertThat(shown.recentVideos.map { it.id }).containsExactly("new", "a")
+            assertThat(feed.showHeld()).isFalse()
+        }
+
     private suspend fun await(predicate: (SubscriptionsUiState) -> Boolean): SubscriptionsUiState =
         withContext(Dispatchers.Default) { withTimeout(TIMEOUT_MS) { uiState.first(predicate) } }
 

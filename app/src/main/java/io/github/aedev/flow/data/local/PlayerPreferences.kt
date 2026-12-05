@@ -346,6 +346,7 @@ class PlayerPreferences(
         val SUBS_CHANNEL_SEEN_AT = stringPreferencesKey("subs_channel_seen_at")
         val SUBS_NEW_VIDEOS_SINCE = longPreferencesKey("subs_new_videos_since")
         val SUBS_REFRESH_ON_STARTUP = booleanPreferencesKey("subs_refresh_on_startup")
+        val SUBS_REFRESH_WHEN_OPENED = booleanPreferencesKey("subs_refresh_when_opened")
         val SUBS_LAST_REFRESH_TIME = longPreferencesKey("subs_last_refresh_time")
         val INBOX_FEED_SINCE = longPreferencesKey("inbox_feed_since")
         val INBOX_SOURCE = stringPreferencesKey("inbox_source")
@@ -4085,6 +4086,17 @@ class PlayerPreferences(
     suspend fun setSubscriptionRefreshOnStartup(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.SUBS_REFRESH_ON_STARTUP] = enabled
+        }
+    }
+
+    /** Off: Subscriptions refreshes only on a pull, a tab tap or Retry, and new uploads wait behind New videos (#2574). */
+    val subscriptionRefreshWhenOpened: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SUBS_REFRESH_WHEN_OPENED] ?: true }
+
+    suspend fun setSubscriptionRefreshWhenOpened(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SUBS_REFRESH_WHEN_OPENED] = enabled
         }
     }
 

@@ -44,6 +44,8 @@ internal class SubscriptionFeedPresenter(
 
     @Volatile private var channels: List<Channel>? = null
 
+    @Volatile private var held: List<Video>? = null
+
     private val lookedUp = LookedUpRows()
     private val requests = RenderRequests<Unit>(CONFLATED)
 
@@ -53,10 +55,32 @@ internal class SubscriptionFeedPresenter(
         }
     }
 
+    /** With [holdNew], uploads the screen does not have yet wait for [showHeld] (#2574). */
     @Synchronized
-    fun show(videos: List<Video>) {
-        latestFeedVideos = lookedUp.fillMissing(videos)
+    fun show(
+        videos: List<Video>,
+        holdNew: Boolean = false,
+    ) {
+        val filled = lookedUp.fillMissing(videos)
+        if (holdNew) {
+            val arrivals = holdNewArrivals(latestFeedVideos, filled)
+            latestFeedVideos = arrivals.shown
+            held = arrivals.held
+        } else {
+            latestFeedVideos = filled
+            held = null
+        }
         requests.trySend(Unit)
+    }
+
+    /** Shows the held uploads; false when nothing was held. */
+    @Synchronized
+    fun showHeld(): Boolean {
+        val videos = held ?: return false
+        held = null
+        latestFeedVideos = videos
+        requests.trySend(Unit)
+        return true
     }
 
     fun showChannels(channels: List<Channel>) {
@@ -72,6 +96,7 @@ internal class SubscriptionFeedPresenter(
     fun applyLookups(enrichedById: Map<String, Video>) {
         lookedUp.remember(enrichedById.values)
         latestFeedVideos = latestFeedVideos.map { video -> enrichedById[video.id]?.let(video::withPlayerMetadata) ?: video }
+        held = held?.map { video -> enrichedById[video.id]?.let(video::withPlayerMetadata) ?: video }
         requests.trySend(Unit)
     }
 
@@ -98,6 +123,15 @@ internal class SubscriptionFeedPresenter(
                 now = System.currentTimeMillis(),
             )
         val newUploads = channelsWithNewUploads(videos.filter(filters::admits), channelSeenAt, newVideosSince, startedVideoIds)
-        uiState.update { it.copy(recentVideos = sections.recentVideos, shorts = sections.shorts, newUploadChannelIds = newUploads) }
+        val shownIds = videos.mapTo(HashSet(videos.size)) { it.id }
+        val hasHeld = held?.any { it.id !in shownIds && filters.admits(it) } == true
+        uiState.update {
+            it.copy(
+                recentVideos = sections.recentVideos,
+                shorts = sections.shorts,
+                newUploadChannelIds = newUploads,
+                hasHeldVideos = hasHeld,
+            )
+        }
     }
 }

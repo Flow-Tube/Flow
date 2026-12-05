@@ -368,6 +368,8 @@ class SubscriptionFeedRepository
         }
 
         /** The feed's stored copy of [videoId], or null when the feed has never seen it. */
+        suspend fun hasCachedFeed(): Boolean = withContext(PerformanceDispatcher.diskIO) { cacheDao.getSubscriptionFeedCount() > 0 }
+
         suspend fun cachedVideo(videoId: String): Video? =
             withContext(PerformanceDispatcher.diskIO) { cacheDao.getSubscriptionFeedRow(videoId)?.toVideo() }
 
