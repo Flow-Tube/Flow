@@ -9,6 +9,7 @@ import io.github.aedev.flow.data.local.DefaultMiniBarButtons
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LYRICS_ALIGN_CENTER
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
@@ -55,6 +56,7 @@ class PlayerAppearanceViewModel
         val hideMusicArtwork = preferences.hideMusicPlayerArtwork.asState(false)
         val followLightTheme = preferences.musicPlayerFollowLightTheme.asState(false)
         val lyricsOnCover = preferences.immersiveLyricsOnCover.asState(false)
+        val immersiveLook = preferences.immersiveArtworkLook.asState(ImmersiveArtworkLook.FILL)
         val artworkControlColors = preferences.musicArtworkControlColors.asState(true)
         val animatedArtwork = preferences.animatedArtwork.asState(false)
         val animatedArtworkWifiOnly = preferences.animatedArtworkWifiOnly.asState(true)
@@ -124,6 +126,8 @@ class PlayerAppearanceViewModel
         fun setFollowLightTheme(value: Boolean) = write { preferences.setMusicPlayerFollowLightTheme(value) }
 
         fun setLyricsOnCover(value: Boolean) = write { preferences.setImmersiveLyricsOnCover(value) }
+
+        fun setImmersiveLook(value: ImmersiveArtworkLook) = write { preferences.setImmersiveArtworkLook(value) }
 
         fun setArtworkControlColors(value: Boolean) = write { preferences.setMusicArtworkControlColors(value) }
 

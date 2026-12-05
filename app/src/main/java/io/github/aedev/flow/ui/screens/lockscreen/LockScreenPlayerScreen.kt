@@ -101,6 +101,7 @@ internal fun LockScreenPlayerScreen(
                 backdrop = appearance.backdrop,
                 trackId = song.videoId,
                 motionRunning = state.isPlaying && lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
+                immersiveLook = appearance.immersiveLook,
             )
             Column(
                 modifier =

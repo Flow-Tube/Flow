@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -27,6 +28,7 @@ internal class MusicPlayerAppearance(
     val sleepTimerButton: Boolean,
     val splitTransport: Boolean,
     val lyricsOnCover: Boolean,
+    val immersiveLook: ImmersiveArtworkLook,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
 )
@@ -50,6 +52,7 @@ internal fun rememberMusicPlayerAppearance(
     val sleepTimerButton by playerPreferences.musicSleepTimerButton.collectAsState(initial = false)
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
+    val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val palette = rememberMediaPalette(thumbnailUrl)
     val lightPlayer = musicPlayerTurnsLight(backgroundStyle, followLightTheme, MaterialTheme.colorScheme.surface)
@@ -67,6 +70,7 @@ internal fun rememberMusicPlayerAppearance(
         sleepTimerButton = sleepTimerButton,
         splitTransport = splitTransport,
         lyricsOnCover = lyricsOnCover,
+        immersiveLook = immersiveLook,
         playerScheme = playerScheme,
         controlScheme = controlScheme,
     )

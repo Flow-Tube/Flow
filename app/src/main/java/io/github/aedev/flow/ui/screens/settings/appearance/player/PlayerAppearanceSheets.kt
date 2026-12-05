@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.GestureOverlayStyle
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.QueueSwipeAction
@@ -18,6 +19,7 @@ import io.github.aedev.flow.ui.components.shared.labelRes
 internal enum class PreviewSheet {
     SLIDER,
     BACKGROUND,
+    IMMERSIVE_LOOK,
     GESTURE,
     SWIPE_LEFT,
     SWIPE_RIGHT,
@@ -58,6 +60,20 @@ internal fun PlayerAppearanceSheets(
                 onSelect = viewModel::setMusicBackground,
                 onDismiss = onDismiss,
                 preview = { MusicBackgroundPreview(it, followLightTheme) },
+            )
+        }
+
+        PreviewSheet.IMMERSIVE_LOOK -> {
+            val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
+            val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
+            SettingsPreviewSheet(
+                title = stringResource(R.string.player_appearance_immersive_look_title),
+                options = ImmersiveArtworkLook.entries,
+                selected = immersiveLook,
+                label = { stringResource(immersiveLookLabel(it)) },
+                onSelect = viewModel::setImmersiveLook,
+                onDismiss = onDismiss,
+                preview = { MusicBackgroundPreview(MusicPlayerBackgroundStyle.IMMERSIVE, followLightTheme, it) },
             )
         }
 
