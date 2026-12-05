@@ -46,6 +46,7 @@ class ContentSettingsViewModel
         val subsCollaborations = preferences.subscriptionCollaborationsEnabled.asState(true)
         val hideWatchedSubs = preferences.hideWatchedVideosFromSubscriptions.asState(false)
         val hideUnplayableSubs = preferences.hideUnplayableVideosFromSubscriptions.asState(false)
+        val hideMembersOnly = preferences.hideMembersOnly.asState(false)
         val subsRefreshOnStartup = preferences.subscriptionRefreshOnStartup.asState(false)
         val subsCheckedCount = preferences.subscriptionShowCheckedVideoCount.asState(true)
         val subsSearchGlobal = preferences.subsSearchOpensGlobal.asState(false)
@@ -107,6 +108,8 @@ class ContentSettingsViewModel
         fun setHideWatchedSubs(value: Boolean) = write { preferences.setHideWatchedVideosFromSubscriptions(value) }
 
         fun setHideUnplayableSubs(value: Boolean) = write { preferences.setHideUnplayableVideosFromSubscriptions(value) }
+
+        fun setHideMembersOnly(value: Boolean) = write { preferences.setHideMembersOnly(value) }
 
         fun setSubsRefreshOnStartup(value: Boolean) = write { preferences.setSubscriptionRefreshOnStartup(value) }
 

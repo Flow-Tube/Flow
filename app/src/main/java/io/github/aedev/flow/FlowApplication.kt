@@ -10,6 +10,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.aedev.flow.applock.AppLock
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -127,6 +128,9 @@ class FlowApplication :
     lateinit var aiList: AiListRepository
 
     @Inject
+    lateinit var membersOnlyFilter: MembersOnlyFilter
+
+    @Inject
     lateinit var playlistDownloadFollower: PlaylistDownloadFollower
 
     @Inject
@@ -211,7 +215,10 @@ class FlowApplication :
             if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            FlowNeuroEngine.getInstance(this@FlowApplication).aiListMatcher = aiList::currentMatcher
+            FlowNeuroEngine.getInstance(this@FlowApplication).apply {
+                aiListMatcher = aiList::currentMatcher
+                hidesMembersOnly = membersOnlyFilter::current
+            }
             launch { profileWorkReconciler.reconcile() }
             launch { AutoBackupWorker.keepScheduled(this@FlowApplication) }
             launch { postSwitchWork.runIfSwitched() }

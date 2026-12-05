@@ -8,6 +8,14 @@ import io.github.aedev.flow.ui.components.settings.SettingsDestination
 internal object ContentIndex {
     private val page = SettingsDestination.CONTENT
 
+    val hideMembersOnly =
+        SettingEntry(
+            key = "content.everywhere.hide_members_only",
+            title = R.string.content_settings_hide_members_only_title,
+            summary = R.string.content_settings_hide_members_only_subtitle,
+            section = R.string.settings_section_everywhere,
+            destination = page,
+        )
     val homeFeed =
         SettingEntry(
             key = "content.home.feed",
@@ -341,6 +349,7 @@ internal object ContentIndex {
 
     val all =
         listOf(
+            hideMembersOnly,
             homeFeed,
             refreshOnReselect,
             feedAutoplay,

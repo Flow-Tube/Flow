@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.search
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.ContentType
 import io.github.aedev.flow.data.local.Duration
@@ -67,6 +68,7 @@ class SearchViewModelTest {
             privacyGate,
             savedState,
             HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
+            MembersOnlyFilter(flowOf(false), CoroutineScope(Dispatchers.Unconfined)),
         )
 
     @Before
