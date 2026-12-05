@@ -24,8 +24,9 @@ import kotlin.coroutines.CoroutineContext
  *
  * Every filter and sort is a `params` token the server applies, so a page arrives already narrowed
  * and already ordered; the avatars, badges and verification the old path fetched per video are read
- * out of the same response. The watched filter is the exception: it is applied here, so a page it
- * thins out reads on, up to [MAX_REQUESTS_PER_LOAD] requests, rather than reaching the grid nearly empty.
+ * out of the same response. The watched filter and hiding members-only videos are the exceptions: they
+ * are applied here, so a page they thin out reads on, up to [MAX_REQUESTS_PER_LOAD] requests, rather
+ * than reaching the grid nearly empty.
  * Paging asks again while the list is short, so after [MAX_EMPTY_LOADS] loads in a row that kept
  * nothing, whether the watched filter, blocking or de-duplication emptied them, the search ends there
  * instead of walking every page YouTube has. A page that hands back the token it was loaded with ends
@@ -80,7 +81,7 @@ class SearchPagingSource(
                 results +=
                     loadedItemKeys.filter(items.watchFiltered()) { it.identityKey() }
                 continuation = page.continuation.takeUnless { musicFallback || it == requested }
-            } while (watchState != WatchState.ANY &&
+            } while ((watchState != WatchState.ANY || hidden.hideMembersOnly) &&
                 results.size < MIN_FILTERED_PAGE &&
                 continuation != null &&
                 requests < MAX_REQUESTS_PER_LOAD

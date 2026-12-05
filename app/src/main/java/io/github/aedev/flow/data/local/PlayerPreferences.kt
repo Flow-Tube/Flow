@@ -461,6 +461,7 @@ class PlayerPreferences(
 
         // Newest-first, newline-delimited so the list can be trimmed to a bounded size.
         val HIDE_UNPLAYABLE_SUBSCRIPTIONS = booleanPreferencesKey("hide_unplayable_subscriptions")
+        val HIDE_MEMBERS_ONLY = booleanPreferencesKey("hide_members_only")
 
         // Deep Flow (Incognito / No-Engine) mode
         val DEEP_FLOW_ACTIVE = booleanPreferencesKey("deep_flow_active")
@@ -4676,6 +4677,16 @@ class PlayerPreferences(
     suspend fun setHideUnplayableVideosFromSubscriptions(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.HIDE_UNPLAYABLE_SUBSCRIPTIONS] = enabled
+        }
+    }
+
+    val hideMembersOnly: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HIDE_MEMBERS_ONLY] ?: false }
+
+    suspend fun setHideMembersOnly(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.HIDE_MEMBERS_ONLY] = enabled
         }
     }
 

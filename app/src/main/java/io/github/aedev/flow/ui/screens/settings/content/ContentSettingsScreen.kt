@@ -60,6 +60,9 @@ internal fun ContentSettingsScreen(
         onBack = onBack,
         highlight = highlight,
     ) {
+        group(key = "content.everywhere", header = R.string.settings_section_everywhere) {
+            switch(ContentIndex.hideMembersOnly, viewModel.hideMembersOnly, viewModel::setHideMembersOnly)
+        }
         group(key = "content.home", header = R.string.settings_section_home) {
             switch(ContentIndex.homeFeed, viewModel.homeFeed, viewModel::setHomeFeed)
             switch(ContentIndex.refreshOnReselect, viewModel.refreshOnReselect, viewModel::setRefreshOnReselect)

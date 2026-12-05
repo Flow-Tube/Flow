@@ -133,4 +133,37 @@ class ChannelSearchTest {
         assertThat(result.playlists).hasSize(1)
         assertThat(shouldSearchChannelInEnglish(result.videos.size + result.playlists.size, "es")).isFalse()
     }
+
+    @Test
+    fun `a members-only video in a channel search carries its label (2575)`() {
+        val raw =
+            """
+            { "contents": { "twoColumnBrowseResultsRenderer": { "tabs": [ {
+              "expandableTabRenderer": {
+                "selected": true,
+                "content": { "sectionListRenderer": { "contents": [
+                  { "itemSectionRenderer": { "contents": [
+                    { "videoRenderer": {
+                      "videoId": "members0001",
+                      "title": { "runs": [ { "text": "Kiln build, part 4" } ] },
+                      "badges": [ { "metadataBadgeRenderer": {
+                        "style": "BADGE_STYLE_TYPE_MEMBERS_ONLY",
+                        "label": "Members only"
+                      } } ]
+                    } },
+                    { "videoRenderer": {
+                      "videoId": "public00001",
+                      "title": { "runs": [ { "text": "Kiln build, part 3" } ] }
+                    } }
+                  ] } }
+                ] } }
+              }
+            } ] } } }
+            """.trimIndent()
+
+        val videos = parse(raw).videos.associateBy { it.id }
+
+        assertThat(videos.getValue("members0001").membersOnlyText).isEqualTo("Members only")
+        assertThat(videos.getValue("public00001").membersOnlyText).isNull()
+    }
 }
