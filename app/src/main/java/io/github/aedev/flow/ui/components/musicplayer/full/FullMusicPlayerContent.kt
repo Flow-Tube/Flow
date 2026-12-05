@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
@@ -66,6 +67,7 @@ internal fun FullMusicPlayerContent(
     sleepTimerButton: Boolean,
     splitTransport: Boolean = false,
     lyricsOnCover: Boolean = false,
+    immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
     onLyricsShownChange: (Boolean) -> Unit = {},
@@ -348,6 +350,7 @@ internal fun FullMusicPlayerContent(
             trackId = track.videoId,
             motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !queueCoversArtwork,
             dim = { lyricsDim.value },
+            immersiveLook = immersiveLook,
         )
 
         val sideSwipes =

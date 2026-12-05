@@ -60,6 +60,7 @@ internal fun PlayerAppearanceScreen(
     val scrubPreview by viewModel.scrubPreview.collectAsStateWithLifecycle()
     val frameStep by viewModel.frameStepButtons.collectAsStateWithLifecycle()
     val musicBackground by viewModel.musicBackground.collectAsStateWithLifecycle()
+    val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
     val hideMusicArtwork by viewModel.hideMusicArtwork.collectAsStateWithLifecycle()
     val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
     val artworkControlColors by viewModel.artworkControlColors.collectAsStateWithLifecycle()
@@ -134,6 +135,7 @@ internal fun PlayerAppearanceScreen(
     val fullscreenSummary = stringResource(R.string.player_fullscreen_seekbar_width_subtitle, fullscreenPadding)
     val sliderLabel = stringResource(sliderStyleLabel(sliderStyle))
     val backgroundLabel = stringResource(musicBackgroundLabel(musicBackground))
+    val lookLabel = stringResource(immersiveLookLabel(immersiveLook))
     val gestureLabel = stringResource(gestureOverlayLabel(gestureOverlay))
     val swipeLeftLabel = stringResource(miniBarSwipeLeft.labelRes)
     val swipeRightLabel = stringResource(miniBarSwipeRight.labelRes)
@@ -191,6 +193,11 @@ internal fun PlayerAppearanceScreen(
                 switch(PlayerAppearanceIndex.followLightTheme, followLightTheme, viewModel::setFollowLightTheme)
             }
             if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE) {
+                nav(
+                    PlayerAppearanceIndex.immersiveLook,
+                    value = lookLabel,
+                    onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
+                )
                 switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             }
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)
