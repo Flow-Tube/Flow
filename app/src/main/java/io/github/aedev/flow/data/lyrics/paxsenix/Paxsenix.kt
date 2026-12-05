@@ -7,13 +7,13 @@ package io.github.aedev.flow.data.lyrics.paxsenix
 import android.util.Log
 import com.google.gson.Gson
 import io.github.aedev.flow.BuildConfig
-import io.github.aedev.flow.data.lyrics.LyricsMatching
 import io.github.aedev.flow.data.lyrics.LyricsNotFoundException
 import io.github.aedev.flow.data.lyrics.LyricsSourceBusyException
 import io.github.aedev.flow.data.lyrics.TTMLParser
 import io.github.aedev.flow.data.lyrics.paxsenix.models.AppleMusicSearchResponse
 import io.github.aedev.flow.data.lyrics.paxsenix.models.LyricsResponse
 import io.github.aedev.flow.data.lyrics.paxsenix.models.SearchResult
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -289,7 +289,7 @@ class Paxsenix(
         val targetIsRemix = title.contains("remix", ignoreCase = true)
 
         return results
-            .filter { LyricsMatching.sameVersion(title, it.displayName) }
+            .filter { SongMatching.sameVersion(title, it.displayName) }
             .map { result ->
                 var score = 0.0
                 val resultTitle = result.displayName

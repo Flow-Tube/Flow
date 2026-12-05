@@ -1,7 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.common.truth.Truth.assertThat
-import io.github.aedev.flow.data.lyrics.LyricsMatching.Song
+import io.github.aedev.flow.data.music.match.SongMatching.Song
 import org.junit.Test
 
 class LrcRedLyricsProviderTest {

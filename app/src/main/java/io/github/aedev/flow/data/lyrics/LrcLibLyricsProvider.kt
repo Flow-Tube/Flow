@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.gson.Gson
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -45,7 +46,7 @@ class LrcLibLyricsProvider(
     ): Result<List<LyricsEntry>> =
         withContext(Dispatchers.IO) {
             try {
-                val result = tryFetch(LyricsMatching.cleanArtist(artist), title, duration) ?: trySearch(artist, title, duration)
+                val result = tryFetch(SongMatching.cleanArtist(artist), title, duration) ?: trySearch(artist, title, duration)
 
                 if (result != null) {
                     val syncedLrc = result.syncedLyrics
@@ -98,11 +99,11 @@ class LrcLibLyricsProvider(
         title: String,
         duration: Int,
     ): SearchResult? {
-        val searchArtist = LyricsMatching.cleanArtist(artist)
+        val searchArtist = SongMatching.cleanArtist(artist)
         val q = if (searchArtist.isNotEmpty()) "$searchArtist $title" else title
         val body = get("https://lrclib.net/api/search?q=${URLEncoder.encode(q, "UTF-8")}") ?: return null
         val results = gson.fromJson(body, Array<SearchResult>::class.java)
-        return pick(results.asList(), LyricsMatching.Song(title, artist, duration))
+        return pick(results.asList(), SongMatching.Song(title, artist, duration))
     }
 
     private fun get(url: String): String? =
@@ -120,20 +121,20 @@ class LrcLibLyricsProvider(
         /** A search returns whatever shares a word with the query, so only the same song may pass. */
         fun pick(
             results: List<SearchResult>,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): SearchResult? {
             val matches =
-                LyricsMatching.ranked(
+                SongMatching.ranked(
                     results.filter { closeInLength(it, request) },
                     request,
-                    describe = { LyricsMatching.Song(it.trackName.orEmpty(), it.artistName.orEmpty(), it.duration?.toInt() ?: 0) },
+                    describe = { SongMatching.Song(it.trackName.orEmpty(), it.artistName.orEmpty(), it.duration?.toInt() ?: 0) },
                 )
             return matches.firstOrNull { it.syncedLyrics != null } ?: matches.firstOrNull()
         }
 
         private fun closeInLength(
             result: SearchResult,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): Boolean {
             val length = result.duration ?: return true
             return request.durationSeconds <= 0 || abs(length - request.durationSeconds) <= MAX_DURATION_GAP_SECONDS

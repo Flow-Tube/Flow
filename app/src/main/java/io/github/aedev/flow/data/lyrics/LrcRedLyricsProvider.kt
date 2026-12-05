@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import io.github.aedev.flow.BuildConfig
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -15,7 +16,7 @@ import java.io.IOException
 
 /**
  * lrc.red: Apple Music word-synced TTML archived by ISRC. Its search names the recording behind
- * each hit, and the hit is checked against the request with [LyricsMatching] before its document
+ * each hit, and the hit is checked against the request with [SongMatching] before its document
  * is fetched. `lyrics-api.binimum.org`, which LyricsPlus used to call first, now redirects here.
  */
 class LrcRedLyricsProvider(
@@ -46,8 +47,8 @@ class LrcRedLyricsProvider(
     ): Result<List<LyricsEntry>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val request = LyricsMatching.Song(title, artist, duration)
-                val searchArtist = LyricsMatching.cleanArtist(artist)
+                val request = SongMatching.Song(title, artist, duration)
+                val searchArtist = SongMatching.cleanArtist(artist)
                 val shaped =
                     buildList {
                         add("track" to title)
@@ -100,12 +101,12 @@ class LrcRedLyricsProvider(
         /** The same recording, word-timed files first; documents are only fetched over https. */
         fun pick(
             hits: List<Hit>,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): Hit? =
-            LyricsMatching.best(
+            SongMatching.best(
                 hits.filter { it.lyricsUrl?.toHttpUrlOrNull()?.isHttps == true },
                 request,
-                describe = { LyricsMatching.Song(it.trackName.orEmpty(), it.artistName.orEmpty(), it.duration ?: 0) },
+                describe = { SongMatching.Song(it.trackName.orEmpty(), it.artistName.orEmpty(), it.duration ?: 0) },
                 preferred = { it.timingType.equals("word", ignoreCase = true) },
             )
     }
