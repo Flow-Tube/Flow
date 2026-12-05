@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MiniBarBackground
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.SeekbarPaddingMode
@@ -23,6 +24,13 @@ internal fun sliderStyleLabel(style: SliderStyle): Int =
         SliderStyle.SQUIGGLY -> R.string.style_wavy
         SliderStyle.EXPRESSIVE_WAVY -> R.string.style_squiggly
         SliderStyle.SLIM -> R.string.style_slim
+    }
+
+@StringRes
+internal fun immersiveLookLabel(look: ImmersiveArtworkLook): Int =
+    when (look) {
+        ImmersiveArtworkLook.FILL -> R.string.player_appearance_immersive_look_fill
+        ImmersiveArtworkLook.WHOLE_COVER -> R.string.player_appearance_immersive_look_whole_cover
     }
 
 @StringRes
