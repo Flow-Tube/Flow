@@ -190,10 +190,13 @@
     <string name="player_appearance_lyric_line_title">Lyric line</string>
     <string name="player_appearance_lyric_line_subtitle">Shows the line being sung under the title</string>
     <string name="player_appearance_cover_tap_title">Tap the cover</string>
+    <string name="player_appearance_cover_tap_immersive">Immersive</string>
     <string name="player_appearance_cover_tap_fullscreen">Full screen</string>
     <string name="player_appearance_cover_tap_nothing">Nothing</string>
     <string name="music_cover_fullscreen_open">Show the cover full screen</string>
     <string name="music_cover_fullscreen_close">Close full screen</string>
+    <string name="music_cover_immersive_open">Show Immersive Artwork</string>
+    <string name="music_cover_immersive_close">Show the cover</string>
     <string name="lyrics_in_mini_player_summary">Show the line being sung in place of the artist</string>
     <string name="lyrics_sponsorblock_timing">Fit lyrics to music videos</string>
     <string name="lyrics_sponsorblock_timing_summary">Uses SponsorBlock to skip parts with no music</string>

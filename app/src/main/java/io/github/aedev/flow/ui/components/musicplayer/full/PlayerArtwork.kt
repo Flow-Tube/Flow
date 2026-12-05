@@ -29,7 +29,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -78,6 +77,7 @@ fun PlayerArtwork(
     modifier: Modifier = Modifier,
     onDragPreviewChange: (SkipDirection?) -> Unit = {},
     onTap: (() -> Unit)? = null,
+    onTapLabel: String? = null,
     underlay: (@Composable () -> Unit)? = null,
     overlay: (@Composable () -> Unit)? = null,
 ) {
@@ -198,7 +198,7 @@ fun PlayerArtwork(
                             Modifier.clickable(
                                 interactionSource = null,
                                 indication = null,
-                                onClickLabel = stringResource(R.string.music_cover_fullscreen_open),
+                                onClickLabel = onTapLabel,
                                 onClick = onTap,
                             )
                         } else {
