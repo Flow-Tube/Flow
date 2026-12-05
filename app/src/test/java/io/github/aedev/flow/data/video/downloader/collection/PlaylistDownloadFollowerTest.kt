@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.RunningProfile
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.DownloadBatch
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -60,6 +61,8 @@ class PlaylistDownloadFollowerTest {
             }
         }
     private val queuer: BackgroundDownloadQueuer = mockk(relaxed = true) { every { batches } returns batchState }
+    private var additionQuality = DownloadBatchQuality.SAME_AS_DOWNLOADS
+    private val downloadedCollections: DownloadedCollections = mockk { coEvery { additionQualityOf(any()) } answers { additionQuality } }
 
     @Before
     fun setUp() {
@@ -80,6 +83,7 @@ class PlaylistDownloadFollowerTest {
             collectionDao = { collectionDao },
             playlistDao = { playlistDao },
             queuer = { queuer },
+            collections = { downloadedCollections },
         ).install()
         settle()
     }
@@ -123,7 +127,7 @@ class PlaylistDownloadFollowerTest {
     }
 
     private fun neverQueued() {
-        verify(exactly = 0) { queuer.queueCollection(any(), any(), any(), any()) }
+        verify(exactly = 0) { queuer.queueCollection(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { queuer.queueCollectionSongs(any(), any(), any()) }
     }
 
@@ -161,11 +165,27 @@ class PlaylistDownloadFollowerTest {
             val spec = slot<CollectionSpec>()
             val videos = slot<List<Video>>()
             val picked = slot<Set<String>>()
-            verify(exactly = 1) { queuer.queueCollection(capture(spec), capture(videos), false, capture(picked)) }
+            verify(exactly = 1) {
+                queuer.queueCollection(capture(spec), capture(videos), false, capture(picked), DownloadBatchQuality.SAME_AS_DOWNLOADS)
+            }
             assertThat(spec.captured.id).isEqualTo("pl1")
             assertThat(spec.captured.ownPlaylist).isTrue()
             assertThat(videos.captured.map { it.id }).containsExactly("a", "left_out", "b", "c").inOrder()
             assertThat(picked.captured).containsExactly("a", "b", "c")
+        }
+
+    @Test
+    fun `videos added to a playlist downloaded as audio are queued as audio`() =
+        runTest {
+            downloaded("pl1", DownloadCollectionKind.LOCAL_PLAYLIST, "a" to CollectionItemState.WANTED)
+            additionQuality = DownloadBatchQuality.AUDIO_ONLY
+            list("pl1", "a")
+            start()
+
+            list("pl1", "a", "b")
+            settle()
+
+            verify(exactly = 1) { queuer.queueCollection(any(), any(), false, any(), DownloadBatchQuality.AUDIO_ONLY) }
         }
 
     @Test
@@ -202,7 +222,7 @@ class PlaylistDownloadFollowerTest {
             settle()
 
             val picked = slot<Set<String>>()
-            verify(exactly = 1) { queuer.queueCollection(any(), any(), false, capture(picked)) }
+            verify(exactly = 1) { queuer.queueCollection(any(), any(), false, capture(picked), any()) }
             assertThat(picked.captured).containsExactly("a", "b")
         }
 

@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.DownloadManager
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.profile.ActiveProfile
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.downloader.collection.CollectionOwners.asPage
 import io.github.aedev.flow.data.video.storage.DownloadFiles
@@ -116,6 +117,17 @@ class DownloadedCollections
             val stored = find(id) ?: return emptySet()
             return collectionDao.itemsOf(stored.id).mapTo(HashSet()) { it.videoId }
         }
+
+        /** What videos new to the collection of playlist [id] download as; see [CollectionDownloadQuality.forAdditions]. */
+        suspend fun additionQuality(id: String): DownloadBatchQuality =
+            find(id)?.let { additionQualityOf(it.id) } ?: DownloadBatchQuality.SAME_AS_DOWNLOADS
+
+        /** [additionQuality] for a collection by the id it is stored under. */
+        suspend fun additionQualityOf(storedId: String): DownloadBatchQuality =
+            CollectionDownloadQuality.forAdditions(wantedIds(storedId).mapNotNull { downloadDao.getDownloadWithItems(it) })
+
+        /** How many of [ids] are downloaded or waiting to, which a new download of them skips. */
+        suspend fun presentCount(ids: Collection<String>): Int = ids.count { isDownloadedOrQueued(it) }
 
         /** The videos left out of the collection of playlist [id] the last time it was downloaded. */
         suspend fun excludedIds(id: String): Set<String> {
