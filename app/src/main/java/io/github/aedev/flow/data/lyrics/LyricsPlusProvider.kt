@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.gson.Gson
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -54,7 +55,7 @@ class LyricsPlusProvider(
     ): Result<List<LyricsEntry>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                fetchLyricsPlus(title, LyricsMatching.cleanArtist(artist), duration, album)
+                fetchLyricsPlus(title, SongMatching.cleanArtist(artist), duration, album)
                     ?: throw LyricsNotFoundException("LyricsPlus lyrics unavailable")
             }
         }

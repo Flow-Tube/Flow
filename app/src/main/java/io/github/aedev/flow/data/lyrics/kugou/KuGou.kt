@@ -5,12 +5,12 @@
 package io.github.aedev.flow.data.lyrics.kugou
 
 import com.google.gson.Gson
-import io.github.aedev.flow.data.lyrics.LyricsMatching
 import io.github.aedev.flow.data.lyrics.LyricsNotFoundException
 import io.github.aedev.flow.data.lyrics.kugou.models.DownloadLyricsResponse
 import io.github.aedev.flow.data.lyrics.kugou.models.Keyword
 import io.github.aedev.flow.data.lyrics.kugou.models.SearchLyricsResponse
 import io.github.aedev.flow.data.lyrics.kugou.models.SearchSongResponse
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import okhttp3.OkHttpClient
@@ -32,9 +32,9 @@ class KuGou(
         album: String? = null,
     ): Result<String> =
         runCatching {
-            val keyword = generateKeyword(title, LyricsMatching.cleanArtist(artist), album)
+            val keyword = generateKeyword(title, SongMatching.cleanArtist(artist), album)
             val candidate =
-                getLyricsCandidate(keyword, LyricsMatching.Song(title, artist, duration))
+                getLyricsCandidate(keyword, SongMatching.Song(title, artist, duration))
                     ?: throw LyricsNotFoundException("No lyrics candidate")
             val downloaded = downloadLyrics(candidate.id, candidate.accesskey)
             val decoded =
@@ -46,7 +46,7 @@ class KuGou(
 
     private suspend fun getLyricsCandidate(
         keyword: Keyword,
-        request: LyricsMatching.Song,
+        request: SongMatching.Song,
     ): SearchLyricsResponse.Candidate? {
         for (song in matchingRows(searchSongs(keyword).data.info, request)) {
             currentCoroutineContext().ensureActive()
@@ -194,23 +194,23 @@ class KuGou(
         /** The rows naming the requested song, best first. A close length alone proves nothing. */
         fun matchingRows(
             rows: List<SearchSongResponse.Data.Info>,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): List<SearchSongResponse.Data.Info> =
-            LyricsMatching.ranked(
+            SongMatching.ranked(
                 rows.filter { closeInLength(it.duration, request) },
                 request,
-                describe = { LyricsMatching.Song(it.songname, it.singername, it.duration) },
+                describe = { SongMatching.Song(it.songname, it.singername, it.duration) },
             )
 
         /** A hash can list another song's lyric first, so each candidate is checked on its own names. */
         fun bestLyric(
             candidates: List<SearchLyricsResponse.Candidate>,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): SearchLyricsResponse.Candidate? =
-            LyricsMatching.best(
+            SongMatching.best(
                 candidates.filter { closeInLength(it.seconds, request) },
                 request,
-                describe = { LyricsMatching.Song(it.song, it.singer, it.seconds) },
+                describe = { SongMatching.Song(it.song, it.singer, it.seconds) },
             )
 
         private val SearchLyricsResponse.Candidate.seconds: Int
@@ -218,7 +218,7 @@ class KuGou(
 
         private fun closeInLength(
             seconds: Int,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): Boolean = request.durationSeconds <= 0 || seconds <= 0 || abs(seconds - request.durationSeconds) <= DURATION_TOLERANCE
     }
 }
