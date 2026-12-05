@@ -1,4 +1,4 @@
-package io.github.aedev.flow.ui.screens.home
+package io.github.aedev.flow.ui.components.shared
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -35,19 +35,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 
-private val NewVideosTopPadding = 8.dp
+private val NewItemsTopPadding = 8.dp
 
 /**
- * Shown while a newer feed waits behind the cached cards of a launch (#1447). A sideways swipe puts
- * it away for that feed (#1913); the held feed still lands at the end of the cached cards or on a pull.
+ * The small button over a feed that says newer items are waiting (#1447). A sideways swipe puts it away
+ * until [visible] turns on again (#1913); what it holds still lands the way the feed otherwise shows it.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun HomeNewVideosButton(
+fun FlowNewItemsButton(
     visible: Boolean,
+    label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = stringResource(R.string.home_new_videos),
     icon: ImageVector = Icons.Rounded.ArrowUpward,
 ) {
     var dismissed by remember(visible) { mutableStateOf(false) }
@@ -58,7 +58,7 @@ internal fun HomeNewVideosButton(
         visible = visible && !dismissed,
         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-        modifier = modifier.padding(top = NewVideosTopPadding),
+        modifier = modifier.padding(top = NewItemsTopPadding),
     ) {
         SwipeToDismissBox(
             state = swipeState,

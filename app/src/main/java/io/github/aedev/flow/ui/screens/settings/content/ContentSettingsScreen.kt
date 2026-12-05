@@ -111,6 +111,7 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.hideWatchedSubs, viewModel.hideWatchedSubs, viewModel::setHideWatchedSubs)
             switch(ContentIndex.hideUnplayableSubs, viewModel.hideUnplayableSubs, viewModel::setHideUnplayableSubs)
             switch(ContentIndex.subsRefreshOnStartup, viewModel.subsRefreshOnStartup, viewModel::setSubsRefreshOnStartup)
+            switch(ContentIndex.subsRefreshWhenOpened, viewModel.subsRefreshWhenOpened, viewModel::setSubsRefreshWhenOpened)
             switch(ContentIndex.subsCheckedCount, viewModel.subsCheckedCount, viewModel::setSubsCheckedCount)
             switch(ContentIndex.subsSearchGlobal, viewModel.subsSearchGlobal, viewModel::setSubsSearchGlobal)
         }

@@ -1579,6 +1579,8 @@
     <string name="content_settings_live_chat_enabled_subtitle">Show chat on live streams and their replays</string>
     <string name="content_settings_subs_startup_refresh_title">Refresh subscriptions at startup</string>
     <string name="content_settings_subs_startup_refresh_subtitle">Check your subscription feed when the app opens</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Refresh when opened</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">Off: only a pull or a tab tap refreshes</string>
     <string name="content_settings_subs_show_checked_count_title">Checked video count</string>
     <string name="content_settings_subs_show_checked_count_subtitle">Show how many videos were checked on refresh</string>
     <string name="content_settings_subs_search_global_title">Search all of YouTube</string>

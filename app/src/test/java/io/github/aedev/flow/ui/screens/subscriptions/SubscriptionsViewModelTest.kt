@@ -87,6 +87,7 @@ class SubscriptionsViewModelTest {
         coEvery { playerPreferences.subscriptionGroupsOutOfAll } returns flowOf(emptySet())
         coEvery { playerPreferences.subscriptionAllChip } returns flowOf(true)
         coEvery { neuroEngine.feedExclusions(any()) } returns FeedExclusions.NONE
+        coEvery { playerPreferences.subscriptionRefreshWhenOpened } returns flowOf(true)
 
         viewModel =
             SubscriptionsViewModel(
@@ -392,6 +393,46 @@ class SubscriptionsViewModelTest {
             coVerify(exactly = 0) { subscriptionFeedRepository.planRefresh(true, any()) }
         }
 
+    @Test
+    fun `with refresh when opened off, opening and resuming fetch nothing while rows are stored (2574)`() =
+        runTest {
+            coEvery { playerPreferences.subscriptionRefreshWhenOpened } returns flowOf(false)
+            coEvery { subscriptionRepository.getAllSubscriptions() } returns
+                flowOf(listOf(ChannelSubscription(channelId = "a", channelName = "A", channelThumbnail = "")))
+            coEvery { subscriptionFeedRepository.hasCachedFeed() } returns true
+            viewModel.ensureStarted()
+            awaitState { !it.refreshWhenOpened }
+
+            viewModel.refreshIfStaleOrMissedUploads()
+            viewModel.selectGroup("Gym")
+
+            withContext(Dispatchers.Default) { delay(QUIET_MS) }
+            coVerify(exactly = 0) { subscriptionFeedRepository.planAllRefresh(any()) }
+            coVerify(exactly = 0) { subscriptionFeedRepository.planRefresh(any(), any()) }
+        }
+
+    @Test
+    fun `with refresh when opened off, an empty cache still loads and a pull still refreshes (2574)`() =
+        runTest {
+            coEvery { playerPreferences.subscriptionRefreshWhenOpened } returns flowOf(false)
+            coEvery { subscriptionRepository.getAllSubscriptions() } returns
+                flowOf(listOf(ChannelSubscription(channelId = "a", channelName = "A", channelThumbnail = "")))
+            coEvery { subscriptionFeedRepository.hasCachedFeed() } returns false
+            viewModel.ensureStarted()
+            awaitVerified { coVerify { subscriptionFeedRepository.planAllRefresh(false) } }
+
+            viewModel.pullToRefresh()
+
+            awaitVerified { coVerify { subscriptionFeedRepository.planAllRefresh(true) } }
+        }
+
+    private suspend fun awaitVerified(check: () -> Unit) =
+        withContext(Dispatchers.Default) {
+            withTimeout(VERIFY_TIMEOUT_MS) {
+                while (runCatching(check).isFailure) delay(20)
+            }
+        }
+
     private fun stallRefresh(subscriptions: MutableStateFlow<List<ChannelSubscription>>): CompletableDeferred<Unit> {
         val started = CompletableDeferred<Unit>()
         val plan = SubscriptionRefreshPlan(subscriptions.value.map { it.channelId }, isFullRefresh = true)
@@ -418,5 +459,6 @@ class SubscriptionsViewModelTest {
          * with a timeout instead of racing them, long enough for a busy CI runner.
          */
         const val VERIFY_TIMEOUT_MS = 10_000L
+        const val QUIET_MS = 500L
     }
 }

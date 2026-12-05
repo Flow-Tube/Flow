@@ -54,6 +54,7 @@ fun TvSubscriptionsScreen(
         feedGridState = feedGridState,
         videos = uiState.recentVideos,
         isManagingSubs = isManagingSubs,
+        refreshWhenOpened = uiState.refreshWhenOpened,
     )
     BackHandler(enabled = isManagingSubs) { isManagingSubs = false }
 

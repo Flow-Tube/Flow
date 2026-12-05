@@ -16,9 +16,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.model.Channel
 import io.github.aedev.flow.data.model.Video
@@ -27,11 +31,13 @@ import io.github.aedev.flow.ui.components.FEED_MAX_AUTO_COLUMNS
 import io.github.aedev.flow.ui.components.FeedCardMinWidth
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.rememberFeedGridLayout
+import io.github.aedev.flow.ui.components.shared.FlowNewItemsButton
 import io.github.aedev.flow.ui.components.shared.FlowPullToRefreshBox
 import io.github.aedev.flow.ui.components.shared.MediaShortsShelf
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
+import kotlinx.coroutines.launch
 
 private val ShelfSpacing = 8.dp
 private val ErrorCardPadding = 4.dp
@@ -63,8 +69,10 @@ internal fun SubscriptionsFeedContent(
     pinnedCount: Int = 0,
     onTogglePin: ((Channel) -> Unit)? = null,
     topPadding: Dp = 0.dp,
+    onShowNewVideos: (() -> Unit)? = null,
 ) {
     val pullRefreshState = rememberPullToRefreshState()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) {
@@ -166,6 +174,17 @@ internal fun SubscriptionsFeedContent(
                         onClick = { onVideoClick(video) },
                     )
                 }
+            }
+            if (onShowNewVideos != null) {
+                FlowNewItemsButton(
+                    visible = state.hasHeldVideos,
+                    label = stringResource(R.string.home_new_videos),
+                    onClick = {
+                        onShowNewVideos()
+                        scope.launch { gridState.scrollToItem(0) }
+                    },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = topPadding),
+                )
             }
         }
     }
