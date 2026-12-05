@@ -36,8 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.player.RepeatMode
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerMainActionButtons
+import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerSecondaryActions
 import io.github.aedev.flow.ui.components.shared.LocalMarqueeEnabled
 
@@ -166,18 +167,14 @@ private fun Modifier.trackTextMarquee(enabled: Boolean): Modifier =
 
 @Composable
 internal fun PlayerActionRow(
-    lyricsActive: Boolean,
-    shuffleEnabled: Boolean,
-    repeatMode: RepeatMode,
+    buttons: List<PlayerRowButton>,
+    state: PlayerRowState,
     onLyricsClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
     onQueueClick: () -> Unit,
-    onMoreClick: () -> Unit,
+    sheets: FullPlayerSheetState,
     modifier: Modifier = Modifier,
-    queueActive: Boolean = false,
-    sleepTimerActive: Boolean = false,
-    onSleepTimerClick: (() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -186,20 +183,21 @@ internal fun PlayerActionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayerSecondaryActions(
-            lyricsActive = lyricsActive,
-            shuffleEnabled = shuffleEnabled,
-            repeatMode = repeatMode,
-            onLyricsClick = onLyricsClick,
-            onShuffleClick = onShuffleClick,
-            onRepeatClick = onRepeatClick,
-            onQueueClick = onQueueClick,
+            buttons = buttons,
+            state = state,
+            onClick = { button ->
+                when (button) {
+                    PlayerRowButton.LYRICS -> onLyricsClick()
+                    PlayerRowButton.SHUFFLE -> onShuffleClick()
+                    PlayerRowButton.REPEAT -> onRepeatClick()
+                    PlayerRowButton.QUEUE -> onQueueClick()
+                    else -> sheets.open(button)
+                }
+            },
             modifier = Modifier.weight(1f),
-            queueActive = queueActive,
-            sleepTimerActive = sleepTimerActive,
-            onSleepTimerClick = onSleepTimerClick,
         )
         FilledTonalIconButton(
-            onClick = onMoreClick,
+            onClick = { sheets.moreOptions = true },
             modifier = Modifier.size(42.dp),
             shape = CircleShape,
             colors =

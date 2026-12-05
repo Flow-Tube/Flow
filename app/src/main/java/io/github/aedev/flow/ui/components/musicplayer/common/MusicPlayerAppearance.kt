@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PlayerRowButton
+import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.ui.components.shared.MediaPalette
 import io.github.aedev.flow.ui.components.shared.rememberMediaPalette
 
@@ -24,7 +26,7 @@ internal class MusicPlayerAppearance(
     val backdrop: PlayerBackdropColors,
     val backgroundStyle: MusicPlayerBackgroundStyle,
     val hideArtwork: Boolean,
-    val sleepTimerButton: Boolean,
+    val rowButtons: List<PlayerRowButton>,
     val splitTransport: Boolean,
     val lyricsOnCover: Boolean,
     val playerScheme: ColorScheme,
@@ -47,7 +49,7 @@ internal fun rememberMusicPlayerAppearance(
     )
     val backgroundStyle = style ?: chosenStyle
     val hideArtwork by playerPreferences.hideMusicPlayerArtwork.collectAsState(initial = false)
-    val sleepTimerButton by playerPreferences.musicSleepTimerButton.collectAsState(initial = false)
+    val rowButtons by playerPreferences.musicPlayerButtons.collectAsState(initial = defaultPlayerRowButtons(sleepTimerButton = false))
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
@@ -64,7 +66,7 @@ internal fun rememberMusicPlayerAppearance(
         backdrop = backdrop,
         backgroundStyle = backgroundStyle,
         hideArtwork = hideArtwork,
-        sleepTimerButton = sleepTimerButton,
+        rowButtons = rowButtons,
         splitTransport = splitTransport,
         lyricsOnCover = lyricsOnCover,
         playerScheme = playerScheme,

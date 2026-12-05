@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.music.sheet.CrossfadePauseRow
@@ -28,6 +29,18 @@ internal class FullPlayerSheetState {
     var audioSettings by mutableStateOf(false)
     var sleepTimer by mutableStateOf(false)
     var artists by mutableStateOf(emptyList<MusicArtist>())
+    var castPicker by mutableStateOf(false)
+
+    /** Opens what an action row button that isn't a toggle stands for. */
+    fun open(button: PlayerRowButton) {
+        when (button) {
+            PlayerRowButton.SLEEP_TIMER -> sleepTimer = true
+            PlayerRowButton.ADD_TO_PLAYLIST -> save = true
+            PlayerRowButton.AUDIO_EFFECTS -> audioSettings = true
+            PlayerRowButton.CAST -> castPicker = true
+            PlayerRowButton.LYRICS, PlayerRowButton.SHUFFLE, PlayerRowButton.REPEAT, PlayerRowButton.QUEUE -> Unit
+        }
+    }
 }
 
 @Composable
@@ -63,6 +76,14 @@ internal fun FullPlayerSheets(
             crossfadePause = if (crossfadeOn) CrossfadePauseRow(crossfadePaused, crossfade::toggle) else null,
             onCastClick = cast::openPicker,
         )
+    }
+
+    if (state.castPicker) {
+        val cast: MusicCastViewModel = hiltViewModel()
+        LaunchedEffect(Unit) {
+            cast.openPicker()
+            state.castPicker = false
+        }
     }
 
     currentTrack?.let { MusicCastHost(title = it.title) }

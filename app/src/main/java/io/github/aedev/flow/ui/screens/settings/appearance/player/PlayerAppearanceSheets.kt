@@ -23,6 +23,7 @@ internal enum class PreviewSheet {
     SWIPE_RIGHT,
     QUEUE_SWIPE_LEFT,
     QUEUE_SWIPE_RIGHT,
+    PLAYER_BUTTONS,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -105,6 +106,11 @@ internal fun PlayerAppearanceSheets(
                 onDismiss = onDismiss,
                 preview = { QueueSwipePreview(it, towardsLeft = left) },
             )
+        }
+
+        PreviewSheet.PLAYER_BUTTONS -> {
+            val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
+            FullPlayerButtonsSheet(chosen = playerButtons, onChange = viewModel::setPlayerButtons, onDismiss = onDismiss)
         }
 
         null -> {
