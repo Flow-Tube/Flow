@@ -142,4 +142,31 @@ class SongMatchingTest {
     fun `nothing is picked when no candidate clears the floor`() {
         assertThat(SongMatching.best(listOf(Song("Other", "Band", 200)), Song("Song", "Band", 200), { it })).isNull()
     }
+
+    @Test
+    fun `Spotify packaging suffixes don't change the title`() {
+        assertThat(SongMatching.sameTitle("Song - Remastered 2011", "Song")).isTrue()
+        assertThat(SongMatching.sameTitle("Song - 2011 Remaster", "Song (Remastered)")).isTrue()
+        assertThat(SongMatching.sameTitle("Song - Radio Edit", "Song")).isTrue()
+        assertThat(SongMatching.sameTitle("Song - Mono", "Song")).isTrue()
+        assertThat(SongMatching.sameTitle("Song - Single Version", "Song")).isTrue()
+        assertThat(SongMatching.sameTitle("Song - From \"Spider-Man: Into the Spider-Verse\"", "Song")).isTrue()
+        assertThat(SongMatching.sameTitle("Song", "Other Song")).isFalse()
+    }
+
+    @Test
+    fun `version tags still have to agree with Spotify titles`() {
+        assertThat(SongMatching.sameVersion("Song - Live", "Song")).isFalse()
+        assertThat(SongMatching.sameVersion("Song - Live", "Song (Live)")).isTrue()
+        assertThat(SongMatching.sameVersion("Song - Remastered 2011", "Song")).isTrue()
+    }
+
+    @Test
+    fun `titles without packaging score as before`() {
+        val request = Song("Teri Mitti", "Arko", 314)
+
+        assertThat(SongMatching.score(request, Song("Teri Mitti", "Arko", 314))).isEqualTo(8)
+        assertThat(SongMatching.score(request, Song("Teri Mitti - Female", "Arko", 314))).isEqualTo(8)
+        assertThat(SongMatching.score(request, Song("Mitti", "Arko", 200))).isLessThan(SongMatching.MIN_SCORE)
+    }
 }
