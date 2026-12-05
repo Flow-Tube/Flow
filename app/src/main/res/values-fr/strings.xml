@@ -25,19 +25,23 @@
     <string name="music_refresh_failed">Impossible d\'actualiser la musique</string>
     <plurals name="subscriptions_refresh_progress_template">
         <item quantity="one">Actualisation de %1$d chaîne sur %2$d</item>
+        <item quantity="many">Actualisation de %1$d chaînes sur %2$d</item>
         <item quantity="other">Actualisation de %1$d chaînes sur %2$d</item>
     </plurals>
     <plurals name="subscriptions_refresh_checks_template">
-        <item quantity="one">Vérification des Shorts et directs sur %1$d chaîne sur %2$d</item>
-        <item quantity="other">Vérification des Shorts et directs sur %1$d chaînes sur %2$d</item>
+        <item quantity="one">Recherche de « Shorts » et de programmes en direct sur %1$d chaîne sur %2$d</item>
+        <item quantity="many">Recherche de « Shorts » et de programmes en direct sur %1$d chaînes sur %2$d</item>
+        <item quantity="other">Recherche de « Shorts » et de programmes en direct sur %1$d chaînes sur %2$d</item>
     </plurals>
     <plurals name="subscriptions_last_refreshed_template">
-        <item quantity="one">Dernière actualisation %1$s - %2$d vidéo vérifiée</item>
-        <item quantity="other">Dernière actualisation %1$s - %2$d vidéos vérifiées</item>
+        <item quantity="one">Dernière mise à jour : %1$s - %2$d vidéo vérifiée</item>
+        <item quantity="many">Dernière mise à jour : %1$s - %2$d vidéos vérifiées</item>
+        <item quantity="other">Dernière mise à jour : %1$s - %2$d vidéos vérifiées</item>
     </plurals>
     <string name="subscriptions_last_refreshed_time_only_template">Dernière actualisation %1$s</string>
     <plurals name="subscriptions_failed_channels_title">
         <item quantity="one">%d chaîne n\'a pas pu être chargée</item>
+        <item quantity="many">%d chaînes n\'ont pas pu être chargées</item>
         <item quantity="other">%d chaînes n\'ont pas pu être chargées</item>
     </plurals>
     <string name="subscriptions_failed_channels_copy_logs">Copier les journaux</string>
@@ -123,8 +127,9 @@
     <string name="download">Télécharger</string>
     <string name="download_all">Tout télécharger</string>
     <plurals name="download_all_confirmation">
-        <item quantity="one">Télécharger %1$d vidéo ? Cela peut utiliser beaucoup d\'espace de stockage.</item>
-        <item quantity="other">Télécharger les %1$d vidéos ? Cela peut utiliser beaucoup d\'espace de stockage.</item>
+        <item quantity="one">Télécharger %1$d vidéo ? Cela peut utiliser beaucoup d\'espace de stockage.</item>
+        <item quantity="many">Télécharger toutes les %1$d vidéos ? Cela risque de prendre beaucoup d\'espace de stockage.</item>
+        <item quantity="other">Télécharger toutes les %1$d vidéos ? Cela risque de prendre beaucoup d\'espace de stockage.</item>
     </plurals>
     <string name="save">Enregistrer</string>
     <string name="saved">Enregistré</string>
@@ -252,6 +257,7 @@
     <string name="player_appearance_cover_shapes_subtitle">Chaque morceau adopte l\'une de ces formes pendant sa lecture</string>
     <plurals name="player_appearance_cover_shapes_count">
         <item quantity="one">%d forme</item>
+        <item quantity="many">%d formes</item>
         <item quantity="other">%d formes</item>
     </plurals>
     <string name="player_appearance_bar_progress_title">Progression de la barre</string>
@@ -324,8 +330,9 @@
     <string name="refresh_lyrics">Actualiser les paroles</string>
     <string name="lyrics_save_file">Enregistrer au format .lrc</string>
     <plurals name="queue_track_count">
-        <item quantity="one">%1$d morceau</item>
-        <item quantity="other">%1$d morceaux</item>
+        <item quantity="one">%1$d titre</item>
+        <item quantity="many">%1$d titres</item>
+        <item quantity="other">%1$d titres</item>
     </plurals>
     <string name="lyrics_saved">Paroles enregistrées</string>
     <string name="lyrics_save_failed">Impossible d\'enregistrer les paroles</string>
@@ -415,6 +422,7 @@
     <string name="music_service_disabled">Impossible de lire la musique. Le service musical de Flow est désactivé sur cet appareil.</string>
     <plurals name="channels_count">
         <item quantity="one">%d chaîne</item>
+        <item quantity="many">%d chaînes</item>
         <item quantity="other">%d chaînes</item>
     </plurals>
     <string name="tab_videos">Vidéos</string>
@@ -715,7 +723,7 @@
     <string name="explicit">E</string>
     <string name="no_videos_saved">Aucune vidéo enregistrée</string>
     <string name="no_videos_saved_body">Les vidéos que vous enregistrez dans À regarder plus tard apparaîtront ici</string>
-      <!-- Search Screen -->
+    <!-- Search Screen -->
     <string name="search_hint">Rechercher</string>
     <string name="search_videos_channels_placeholder">Rechercher des vidéos, chaînes…</string>
     <string name="search_voice_prompt">Parlez pour rechercher…</string>
@@ -3097,7 +3105,7 @@
     <string name="cast_to_tv_desc">Lire la file d\'attente sur un téléviseur ou une enceinte</string>
     <string name="cast_song_unavailable">Impossible de diffuser %1$s, morceau ignoré</string>
     <string name="cast_connection_lost">Connexion perdue avec %1$s</string>
-      <!-- Subtitle customization -->
+    <!-- Subtitle customization -->
     <string name="subtitle_customization_title">Personnalisation des sous-titres</string>
     <string name="subtitle_preview_text">Aperçu du texte des sous-titres</string>
     <string name="subtitle_font_size_template">Taille de police : %1$d</string>
@@ -5622,12 +5630,35 @@
     <string name="search_instead_for">Rechercher plutôt %1$s</string>
     <string name="search_did_you_mean">Vouliez-vous dire %1$s</string>
     <string name="search_age_check_music_results">YouTube demande de se connecter pour cette recherche. Affichage des résultats depuis YouTube Music.</string>
+    <string name="section_artist_playlists">Playlists de %1$s</string>
+    <string name="artist_latest_release">Disponible dès maintenant</string>
+    <string name="artist_release_album_template">Album · %1$s</string>
+    <string name="artist_total_views">Nombre total de vues</string>
+    <string name="artist_origin">De</string>
+    <string name="artist_born_template">Né le %1$s</string>
+    <string name="artist_formed_template">Formé à %1$s</string>
+    <string name="artist_lastfm_listeners">Auditeurs de Last.fm</string>
+    <string name="artist_lastfm_scrobbles">Écoutes sur Last.fm</string>
+    <string name="music_radio_similar_mix_title">Ajouter des morceaux similaires</string>
+    <string name="music_radio_similar_mix_desc">Endless Radio propose d\'autres titres que d\'autres auditeurs associent à celui-ci</string>
+    <string name="subtitle_video_prefix">Vidéo • %1$s</string>
+    <string name="subtitle_with_detail_template">%1$s • %2$s</string>
+    <string name="player_zoom_original">Original</string>
+    <string name="player_settings_zoom_to_fill">Agrandir pour remplir l\'image</string>
+    <string name="subtitle_fullscreen_position_top">Position en plein écran : en haut</string>
+    <string name="share_start_at">Commencer à %1$s</string>
+    <string name="share_more_apps">Plus d\'applications</string>
+    <string name="settings_combine_share_title">Un bouton « Partager »</string>
+    <string name="settings_combine_share_summary">La fonction « Partager » copie également le lien</string>
+    <string name="settings_icon_only_actions_title">Boutons comportant uniquement une icône</string>
+    <string name="settings_icon_only_actions_summary">Les étiquettes s\'affichent lorsque vous appuyez longuement dessus</string>
+    <string name="recognition_hold_near">Approchez votre téléphone de la musique</string>
+    <string name="recognition_keep_playing">Conserve la lecture de la musique</string>
+    <string name="recognition_finding">La trouver…</string>
+    <string name="recognition_no_match_hint">Aucun résultat. Rapprochez-vous du haut-parleur.</string>
+    <string name="recognition_open_in_shazam">Ouvrir dans Shazam</string>
+    <string name="scrobbling_lastfm_pro_needed">Les recommandations nécessitent une clé Last.fm Pro.</string>
+    <string name="scrobbling_open_data">Utiliser des données musicales ouvertes</string>
+    <string name="scrobbling_open_data_summary">Artistes et titres similaires issus de ListenBrainz et MusicBrainz</string>
+    <string name="music_home_similar_discover">Un peu comme ce à quoi vous jouez</string>
 </resources>
-
-    
-    
-    
-
-
-
-    
