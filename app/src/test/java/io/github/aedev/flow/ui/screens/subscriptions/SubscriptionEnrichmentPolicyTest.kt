@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.subscriptions
 
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.subscriptions.SubscriptionPlayerLookup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,40 +64,44 @@ class SubscriptionEnrichmentPolicyTest {
         val result =
             missingDurationCandidates(
                 videos = videos,
-                attemptedAtMillis = mapOf("video-0" to 99_500L),
+                nextLookupAtMillis = mapOf("video-0" to 100_500L),
                 nowMillis = now,
-                retryAfterMillis = 1_000L,
             )
 
         assertEquals(listOf("video-2", "video-4"), result.map { it.id })
     }
 
     @Test
-    fun liveRowsAreLookedAtAgainOnTheirOwnInterval() {
-        val live = video(0).copy(isLive = true)
-        val plain = video(1)
-        val attempts = mapOf("video-0" to 10_000L, "video-1" to 10_000L)
+    fun aRowIsLookedAtAgainOnceItsNextLookupIsDue() {
+        val due = mapOf("video-0" to 11_000L)
 
-        fun at(now: Long) =
-            missingDurationCandidates(listOf(live, plain), attempts, nowMillis = now, retryAfterMillis = 5_000L, liveRecheckMillis = 1_000L)
-        val early = at(11_500L)
-        val late = at(15_001L)
-
-        assertEquals(listOf("video-0"), early.map { it.id })
-        assertEquals(listOf("video-0", "video-1"), late.map { it.id })
+        assertEquals(emptyList<String>(), missingDurationCandidates(listOf(video(0)), due, nowMillis = 10_999L).map { it.id })
+        assertEquals(listOf("video-0"), missingDurationCandidates(listOf(video(0)), due, nowMillis = 11_000L).map { it.id })
     }
 
     @Test
-    fun failedDurationCanRetryAfterCooldown() {
-        val result =
-            missingDurationCandidates(
-                videos = listOf(video(0)),
-                attemptedAtMillis = mapOf("video-0" to 10_000L),
-                nowMillis = 11_001L,
-                retryAfterMillis = 1_000L,
-            )
+    fun aTimedOutLookupIsRetriedSoon() {
+        assertEquals(FAILED_LOOKUP_RETRY_MS, nextLookupDelayMillis(video(0), lookup = null))
+    }
 
-        assertEquals(listOf("video-0"), result.map { it.id })
+    @Test
+    fun aRowWithItsLengthWaitsTheLongInterval() {
+        val answered = SubscriptionPlayerLookup("video-0", enriched = video(0).copy(duration = 300), refusedToViewer = false)
+        val nothingNew = SubscriptionPlayerLookup("video-0", enriched = null, refusedToViewer = false)
+
+        assertEquals(ANSWERED_LOOKUP_RETRY_MS, nextLookupDelayMillis(video(0), answered))
+        assertEquals(ANSWERED_LOOKUP_RETRY_MS, nextLookupDelayMillis(video(0), nothingNew))
+    }
+
+    @Test
+    fun liveAndEndedStreamsWithoutALengthAreLookedAtAgainSooner() {
+        val live = SubscriptionPlayerLookup("video-0", enriched = video(0).copy(isLive = true), refusedToViewer = false)
+        val ended = SubscriptionPlayerLookup("video-0", enriched = video(0), refusedToViewer = false, isStream = true)
+        val stillLive = SubscriptionPlayerLookup("video-0", enriched = null, refusedToViewer = false)
+
+        assertEquals(STREAM_RECHECK_MS, nextLookupDelayMillis(video(0), live))
+        assertEquals(STREAM_RECHECK_MS, nextLookupDelayMillis(video(0), ended))
+        assertEquals(STREAM_RECHECK_MS, nextLookupDelayMillis(video(0).copy(isLive = true), stillLive))
     }
 
     private fun video(index: Int) =

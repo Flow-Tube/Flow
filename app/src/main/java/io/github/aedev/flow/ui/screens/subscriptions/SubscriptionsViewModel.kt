@@ -12,17 +12,12 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
-import io.github.aedev.flow.data.model.Channel
-import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.toUiModel
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
 import io.github.aedev.flow.data.subscriptions.SubscriptionRefreshPlan
 import io.github.aedev.flow.data.subscriptions.SubscriptionWatchedVideos
-import io.github.aedev.flow.data.subscriptions.channelsWithNewUploads
 import io.github.aedev.flow.data.subscriptions.parseChannelSeenAt
-import io.github.aedev.flow.data.subscriptions.withHighQualityThumbnails
-import io.github.aedev.flow.data.subscriptions.withPlayerMetadata
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import io.github.aedev.flow.utils.formatYouTubeRelativeTime
@@ -71,14 +66,7 @@ class SubscriptionsViewModel
         private val _uiState = MutableStateFlow(SubscriptionsUiState())
         val uiState: StateFlow<SubscriptionsUiState> = _uiState.asStateFlow()
 
-        private var latestFeedVideos: List<Video> = emptyList()
-        private var watchedVideoIds: Set<String> = emptySet()
-        private var watchedShortIds: Set<String> = emptySet()
-        private var unplayableVideoIds: Set<String> = emptySet()
-        private var excludedShortsChannelIds: Set<String> = emptySet()
-        private var startedVideoIds: Set<String> = emptySet()
-        private var channelSeenAt: Map<String, Long> = emptyMap()
-        private var newVideosSince = 0L
+        private val feed = SubscriptionFeedPresenter(viewModelScope, _uiState) { neuroEngine.feedExclusions() }
         private var hasStarted = false
 
         /**
@@ -139,7 +127,7 @@ class SubscriptionsViewModel
                 playerPreferences.subscriptionShortsExcludedChannels
                     .distinctUntilChanged()
                     .collect { ids ->
-                        excludedShortsChannelIds = ids
+                        feed.excludedShortsChannelIds = ids
                         _uiState.update { it.copy(excludedShortsChannelIds = ids) }
                         refreshVisibleFeed()
                     }
@@ -228,8 +216,8 @@ class SubscriptionsViewModel
 
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 combine(subscriptionWatchedVideos.ids, subscriptionWatchedVideos.shortIds, ::Pair).collect { (videoIds, shortIds) ->
-                    watchedVideoIds = videoIds
-                    watchedShortIds = shortIds
+                    feed.watchedVideoIds = videoIds
+                    feed.watchedShortIds = shortIds
                     refreshVisibleFeed()
                 }
             }
@@ -243,9 +231,9 @@ class SubscriptionsViewModel
                     ::Triple,
                 ).distinctUntilChanged()
                     .collect { (started, seenAt, since) ->
-                        startedVideoIds = started
-                        channelSeenAt = seenAt
-                        newVideosSince = since
+                        feed.startedVideoIds = started
+                        feed.channelSeenAt = seenAt
+                        feed.newVideosSince = since
                         refreshVisibleFeed()
                     }
             }
@@ -258,7 +246,7 @@ class SubscriptionsViewModel
                     if (hideUnplayable) ids else emptySet()
                 }.distinctUntilChanged()
                     .collect { ids ->
-                        unplayableVideoIds = ids
+                        feed.unplayableVideoIds = ids
                         refreshVisibleFeed()
                     }
             }
@@ -288,12 +276,10 @@ class SubscriptionsViewModel
                         .map { it.selectedGroupScope() }
                         .distinctUntilChanged()
                         .flatMapLatest { scope -> subscriptionFeedRepository.observeFeed(scope) }
-                        .onEach { latestFeedVideos = it },
+                        .onEach(feed::show),
                     subscriptions.map { it.toSubscribedChannels() }.distinctUntilChanged(),
                     ::Pair,
-                ).collect { (_, channels) ->
-                    updateVideos(latestFeedVideos, channels)
-                }
+                ).collect { (_, channels) -> feed.showChannels(channels) }
             }
 
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
@@ -361,7 +347,6 @@ class SubscriptionsViewModel
             }
             try {
                 subscriptionFeedRepository.refresh(plan).collect { progress ->
-                    latestFeedVideos = progress.videos
                     _uiState.update {
                         it.copy(
                             // The spinner covers the RSS stage only; the checks keep their own counter.
@@ -373,7 +358,7 @@ class SubscriptionsViewModel
                             refreshTotalChannels = progress.totalChannels,
                         )
                     }
-                    updateVideos(progress.videos)
+                    feed.show(progress.videos)
                 }
             } finally {
                 _uiState.update {
@@ -386,39 +371,7 @@ class SubscriptionsViewModel
             }
         }
 
-        private suspend fun refreshVisibleFeed() {
-            if (latestFeedVideos.isNotEmpty()) {
-                updateVideos(latestFeedVideos)
-            }
-        }
-
-        private suspend fun updateVideos(
-            videos: List<Video>,
-            channels: List<Channel> = _uiState.value.subscribedChannels,
-        ) {
-            val state = _uiState.value
-            val filters =
-                SubscriptionFeedFilters(
-                    showVideos = state.showSubscriptionVideos,
-                    showShorts = state.showSubscriptionShorts,
-                    showLive = state.showSubscriptionLive,
-                    showUpcoming = state.showSubscriptionUpcoming,
-                    watchedVideoIds = watchedVideoIds,
-                    watchedShortIds = watchedShortIds,
-                    unplayableVideoIds = unplayableVideoIds,
-                    allowedChannelIds = state.selectedGroupScope(),
-                    excludedShortsChannelIds = excludedShortsChannelIds,
-                    exclusions = neuroEngine.feedExclusions(),
-                )
-            val sections =
-                subscriptionFeedSections(
-                    videos = videos.withHighQualityThumbnails().withSubscriptionAvatars(channels),
-                    filters = filters,
-                    now = System.currentTimeMillis(),
-                )
-            val newUploads = channelsWithNewUploads(videos.filter(filters::admits), channelSeenAt, newVideosSince, startedVideoIds)
-            _uiState.update { it.copy(recentVideos = sections.recentVideos, shorts = sections.shorts, newUploadChannelIds = newUploads) }
-        }
+        private fun refreshVisibleFeed() = feed.refresh()
 
         private val durationEnricher =
             SubscriptionDurationEnricher(
@@ -426,14 +379,7 @@ class SubscriptionsViewModel
                 playerPreferences = playerPreferences,
                 recentVideos = { _uiState.value.recentVideos },
             ) { enrichedById ->
-                val mergedVideos =
-                    latestFeedVideos
-                        .map { video -> enrichedById[video.id]?.let(video::withPlayerMetadata) ?: video }
-                        .withHighQualityThumbnails()
-                        .withSubscriptionAvatars(_uiState.value.subscribedChannels)
-
-                latestFeedVideos = mergedVideos
-                updateVideos(mergedVideos)
+                feed.applyLookups(enrichedById)
                 subscriptionFeedRepository.updateEnrichedMetadata(enrichedById.values)
                 Log.d(TAG, "Duration enrichment applied to ${enrichedById.size} subscription videos")
             }

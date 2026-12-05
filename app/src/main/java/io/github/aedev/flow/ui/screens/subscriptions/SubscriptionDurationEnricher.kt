@@ -16,12 +16,11 @@ import kotlinx.coroutines.withContext
 
 private const val DURATION_ENRICHMENT_BATCH_SIZE = 3
 private const val DURATION_METADATA_TIMEOUT_MS = 4_000L
-private const val DURATION_RETRY_AFTER_MS = 30 * 60 * 1_000L
-private const val LIVE_RECHECK_AFTER_MS = 15 * 60 * 1_000L
 
 /**
  * Fills in durations for the feed rows on screen, which RSS leaves out, a few lookups at a time. One run at a time;
- * a scroll during a run is picked up when it ends. Called on the main thread.
+ * a scroll during a run is picked up when it ends. Each batch's results are handed over as soon as it ends, so a run
+ * cut short by a scroll or by leaving the screen keeps what it already found (#2573). Called on the main thread.
  */
 internal class SubscriptionDurationEnricher(
     private val scope: CoroutineScope,
@@ -29,7 +28,7 @@ internal class SubscriptionDurationEnricher(
     private val recentVideos: () -> List<Video>,
     private val onEnriched: suspend (Map<String, Video>) -> Unit,
 ) {
-    private val attemptedAt = mutableMapOf<String, Long>()
+    private val nextLookupAt = mutableMapOf<String, Long>()
     private var job: Job? = null
     private var visibleVideoIds: Set<String> = emptySet()
     private var hasPendingVisible = false
@@ -51,7 +50,6 @@ internal class SubscriptionDurationEnricher(
             return
         }
 
-        val nowMillis = System.currentTimeMillis()
         val visibleWindow =
             visibleSubscriptionEnrichmentWindow(
                 videos = recentVideos(),
@@ -60,10 +58,8 @@ internal class SubscriptionDurationEnricher(
         val candidates =
             missingDurationCandidates(
                 videos = visibleWindow,
-                attemptedAtMillis = attemptedAt,
-                nowMillis = nowMillis,
-                retryAfterMillis = DURATION_RETRY_AFTER_MS,
-                liveRecheckMillis = LIVE_RECHECK_AFTER_MS,
+                nextLookupAtMillis = nextLookupAt,
+                nowMillis = System.currentTimeMillis(),
             )
         if (candidates.isEmpty()) return
 
@@ -72,28 +68,25 @@ internal class SubscriptionDurationEnricher(
             scope.launch(PerformanceDispatcher.networkIO) {
                 val runningJob = coroutineContext[Job]
                 try {
-                    val enrichedById = mutableMapOf<String, Video>()
                     candidates.chunked(DURATION_ENRICHMENT_BATCH_SIZE).forEach { batch ->
                         val lookups =
                             supervisorScope {
                                 batch
                                     .map { video ->
                                         async(PerformanceDispatcher.networkIO) {
-                                            fetchSubscriptionPlayerMetadata(video, DURATION_METADATA_TIMEOUT_MS)
+                                            video to fetchSubscriptionPlayerMetadata(video, DURATION_METADATA_TIMEOUT_MS)
                                         }
                                     }.awaitAll()
-                            }.filterNotNull()
-                        withContext(Dispatchers.Main.immediate) {
-                            val attempted = System.currentTimeMillis()
-                            batch.forEach { video ->
-                                attemptedAt[video.id] = attempted
                             }
+                        withContext(Dispatchers.Main.immediate) {
+                            val now = System.currentTimeMillis()
+                            lookups.forEach { (video, lookup) -> nextLookupAt[video.id] = now + nextLookupDelayMillis(video, lookup) }
                         }
-                        lookups.filter { it.refusedToViewer }.forEach { playerPreferences.markVideoUnplayable(it.videoId) }
-                        lookups.mapNotNull { it.enriched }.associateByTo(enrichedById) { it.id }
+                        val answers = lookups.mapNotNull { it.second }
+                        answers.filter { it.refusedToViewer }.forEach { playerPreferences.markVideoUnplayable(it.videoId) }
+                        val enriched = answers.mapNotNull { it.enriched }.associateBy { it.id }
+                        if (enriched.isNotEmpty()) withContext(NonCancellable) { onEnriched(enriched) }
                     }
-
-                    if (enrichedById.isNotEmpty()) onEnriched(enrichedById)
                 } finally {
                     withContext(NonCancellable + Dispatchers.Main.immediate) {
                         if (job === runningJob) {
