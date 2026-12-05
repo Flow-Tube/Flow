@@ -96,6 +96,14 @@ internal class FlowMediaNavigator(
         navController.navigate(searchRoute(query, SearchFilter.DEFAULT, depth = 1))
     }
 
+    override val opensMusicSearch = true
+
+    override fun openMusicSearch(query: String) {
+        if (query.isBlank()) return
+        beforeNavigate()
+        navController.navigate("musicSearch?query=${Uri.encode(query.trim())}")
+    }
+
     override fun openEqualizer() {
         beforeNavigate()
         if (navController.currentBackStackEntry?.destination?.route == EQUALIZER_ROUTE) return
