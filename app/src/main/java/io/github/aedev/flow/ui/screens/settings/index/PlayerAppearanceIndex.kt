@@ -95,6 +95,8 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_lyric_line_subtitle,
             R.string.settings_section_music_player,
         )
+    val musicCoverTap =
+        entry("music_cover_tap", R.string.player_appearance_cover_tap_title, section = R.string.settings_section_music_player)
     val hideMusicArtwork =
         entry(
             "hide_music_artwork",
@@ -401,6 +403,7 @@ internal object PlayerAppearanceIndex {
             followLightTheme,
             lyricsOnCover,
             lyricLine,
+            musicCoverTap,
             hideMusicArtwork,
             animatedArtwork,
             animatedArtworkSource,

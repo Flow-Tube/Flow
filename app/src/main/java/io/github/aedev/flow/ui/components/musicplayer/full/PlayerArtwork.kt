@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -75,6 +77,7 @@ fun PlayerArtwork(
     onSkipNext: () -> Unit,
     modifier: Modifier = Modifier,
     onDragPreviewChange: (SkipDirection?) -> Unit = {},
+    onTap: (() -> Unit)? = null,
     underlay: (@Composable () -> Unit)? = null,
     overlay: (@Composable () -> Unit)? = null,
 ) {
@@ -190,7 +193,18 @@ fun PlayerArtwork(
                                 scope.launch { dragOffsetX.snapTo(newOffset) }
                             },
                         )
-                    },
+                    }.then(
+                        if (onTap != null) {
+                            Modifier.clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClickLabel = stringResource(R.string.music_cover_fullscreen_open),
+                                onClick = onTap,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             // Drawn first so the cover hides it until it has a picture of its own to show.
             underlay?.invoke()

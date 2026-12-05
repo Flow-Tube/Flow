@@ -40,6 +40,7 @@ internal fun NowPlayingArtwork(
     viewModel: MusicPlayerViewModel,
     onDragPreviewChange: (SkipDirection?) -> Unit,
     onVideoShowingChange: (Boolean) -> Unit,
+    onTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     PlayerArtworkFrame(
@@ -60,6 +61,7 @@ internal fun NowPlayingArtwork(
             onSkipNext = { viewModel.skipToNext() },
             modifier = Modifier.fillMaxSize(),
             onDragPreviewChange = onDragPreviewChange,
+            onTap = onTap,
             underlay =
                 videoPlayer?.let { player ->
                     {
