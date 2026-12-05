@@ -28,6 +28,7 @@ internal fun CompactPlayerLayout(
     modifier: Modifier = Modifier,
     // Lyrics shown in place take the cover's whole space, so the cover and its skip swipes leave.
     lyrics: (@Composable (Modifier) -> Unit)? = null,
+    lyricLine: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val sidePadding = Modifier.padding(horizontal = PlayerHorizontalPadding)
     Column(
@@ -63,6 +64,7 @@ internal fun CompactPlayerLayout(
         }
         Spacer(modifier = Modifier.height(16.dp))
         slots.header(sidePadding)
+        lyricLine?.invoke(sidePadding)
         Spacer(modifier = Modifier.height(24.dp))
         slots.progress(sidePadding)
         Spacer(modifier = Modifier.height(26.dp))

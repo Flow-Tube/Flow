@@ -27,6 +27,7 @@ internal class MusicPlayerAppearance(
     val sleepTimerButton: Boolean,
     val splitTransport: Boolean,
     val lyricsOnCover: Boolean,
+    val lyricLine: Boolean,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
 )
@@ -50,6 +51,7 @@ internal fun rememberMusicPlayerAppearance(
     val sleepTimerButton by playerPreferences.musicSleepTimerButton.collectAsState(initial = false)
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
+    val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val palette = rememberMediaPalette(thumbnailUrl)
     val lightPlayer = musicPlayerTurnsLight(backgroundStyle, followLightTheme, MaterialTheme.colorScheme.surface)
@@ -67,6 +69,7 @@ internal fun rememberMusicPlayerAppearance(
         sleepTimerButton = sleepTimerButton,
         splitTransport = splitTransport,
         lyricsOnCover = lyricsOnCover,
+        lyricLine = lyricLine,
         playerScheme = playerScheme,
         controlScheme = controlScheme,
     )
