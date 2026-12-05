@@ -48,6 +48,7 @@ class BackupCoordinatorTest {
             linkedReset,
             slices,
             mockk(relaxed = true),
+            mockk(relaxed = true),
         )
 
     @Before
