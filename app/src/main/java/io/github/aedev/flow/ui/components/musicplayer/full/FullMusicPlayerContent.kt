@@ -28,13 +28,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
@@ -67,7 +67,7 @@ internal fun FullMusicPlayerContent(
     rowButtons: List<PlayerRowButton>,
     splitTransport: Boolean = false,
     lyricsOnCover: Boolean = false,
-    immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
+    immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
     // The transport, seek bar, like and download and the action row draw with this scheme.
@@ -385,7 +385,7 @@ internal fun FullMusicPlayerContent(
             trackId = track.videoId,
             motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !playerCovered,
             dim = { lyricsDim.value },
-            immersiveLook = immersiveLook,
+            immersiveArt = immersiveArt,
         )
 
         val sideSwipes =

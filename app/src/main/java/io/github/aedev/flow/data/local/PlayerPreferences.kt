@@ -229,6 +229,7 @@ class PlayerPreferences(
         val LYRICS_IN_MINI_PLAYER = booleanPreferencesKey("lyrics_in_mini_player")
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
         val IMMERSIVE_ARTWORK_LOOK = stringPreferencesKey("immersive_artwork_look")
+        val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
@@ -5599,6 +5600,14 @@ class PlayerPreferences(
 
     suspend fun setImmersiveArtworkLook(look: ImmersiveArtworkLook) {
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_ARTWORK_LOOK] = look.name }
+    }
+
+    /** Whether Immersive Artwork drops its blurred copy, shade and fade, so the artwork shows in full behind the controls. */
+    val immersiveFullArtwork: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false }
+
+    suspend fun setImmersiveFullArtwork(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
     }
 
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */

@@ -30,23 +30,34 @@ internal fun ImmersiveArtworkLayer(
     animatedArtwork: (@Composable () -> Unit)?,
     // Off when the whole cover is drawn on its own beneath, so this box holds only the loop.
     still: Boolean = true,
+    // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
+    fade: Boolean = true,
+    // Full artwork with Fill: the art covers the whole screen in portrait, cropped from the centre.
+    fillScreen: Boolean = false,
 ) {
     // The fade-out mask is drawn over the still art and the loop together, so both melt into the
     // blurred continuation the same way.
-    val box = if (atStart) Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION) else Modifier.immersiveArtBox()
-    Box(modifier = box.immersiveFade(atStart)) {
-        if (still) ImmersiveStill(thumbnailUrl, if (atStart) Alignment.Center else Alignment.TopCenter)
+    val box =
+        when {
+            atStart -> Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
+            fillScreen -> Modifier.fillMaxSize()
+            else -> Modifier.immersiveArtBox()
+        }
+    Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
+        if (still) ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
         animatedArtwork?.invoke()
     }
 }
 
-/** The still cover uncropped, in a square that fades out the way the filled art does. */
+/** The still cover uncropped, in a square that fades out the way the filled art does, unless [fade] is off. */
 @Composable
 internal fun WholeCoverLayer(
     thumbnailUrl: String?,
     atStart: Boolean,
+    fade: Boolean = true,
 ) {
-    Box(modifier = Modifier.wholeCoverBox(atStart).immersiveFade(atStart)) {
+    val box = Modifier.wholeCoverBox(atStart)
+    Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
         ImmersiveStill(thumbnailUrl, Alignment.Center)
     }
 }

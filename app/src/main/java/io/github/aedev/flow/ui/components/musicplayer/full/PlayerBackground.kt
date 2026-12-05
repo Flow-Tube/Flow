@@ -30,6 +30,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
+import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.theme.MusicPlayerTrueBlack
 
@@ -51,8 +52,8 @@ fun PlayerBackground(
     motionRunning: Boolean = false,
     // Immersive only: the scrim's alpha over the cover, read while drawing so a fade never recomposes.
     dim: () -> Float = { 0f },
-    // Immersive only: whether a still cover fills the top of the screen or shows whole.
-    immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
+    // Immersive only: whether a still cover fills the top of the screen or shows whole, and whether the art shows in full.
+    immersiveArt: ImmersiveArt = ImmersiveArt(),
 ) {
     val context = LocalContext.current
     LaunchedEffect(preloadCovers) { preloadCovers.forEach { context.imageLoader.execute(ImageRequest.Builder(context).data(it).build()) } }
@@ -86,7 +87,7 @@ fun PlayerBackground(
                 trackId,
                 motionRunning,
                 dim,
-                immersiveLook,
+                immersiveArt,
             )
         }
     }
@@ -102,7 +103,7 @@ private fun PlayerBackgroundLayers(
     trackId: String,
     motionRunning: Boolean,
     dim: () -> Float,
-    immersiveLook: ImmersiveArtworkLook,
+    immersiveArt: ImmersiveArt,
 ) {
     val baseColor = backdrop.base.copy(alpha = 0.78f)
     val accentColor = backdrop.accent.copy(alpha = 0.72f)
@@ -160,41 +161,36 @@ private fun PlayerBackgroundLayers(
 
         MusicPlayerBackgroundStyle.IMMERSIVE -> {
             // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
-            // its own blurred continuation and a scrim so the controls stay readable.
+            // its own blurred continuation and a scrim so the controls stay readable. Full
+            // artwork (#2439) drops all three and shows the art itself behind the controls.
             val cover = rememberLoadedCover(thumbnailUrl)
-            BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
-            when (immersiveLook) {
+            val layers = immersiveLayers(immersiveArt, artworkAtStart)
+            if (layers.blur) BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+            when (immersiveArt.look) {
                 ImmersiveArtworkLook.FILL -> {
-                    ImmersiveArtworkLayer(thumbnailUrl = cover, atStart = artworkAtStart, animatedArtwork = animatedArtwork)
+                    ImmersiveArtworkLayer(
+                        thumbnailUrl = cover,
+                        atStart = artworkAtStart,
+                        animatedArtwork = animatedArtwork,
+                        fade = layers.fade,
+                        fillScreen = layers.fillScreen,
+                    )
                 }
 
                 ImmersiveArtworkLook.WHOLE_COVER -> {
-                    WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart)
+                    WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
                     if (animatedArtwork != null) {
                         ImmersiveArtworkLayer(
                             thumbnailUrl = null,
                             atStart = artworkAtStart,
                             animatedArtwork = animatedArtwork,
                             still = false,
+                            fade = layers.fade,
                         )
                     }
                 }
             }
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops =
-                                    arrayOf(
-                                        0.00f to Color.Transparent,
-                                        0.52f to Color.Black.copy(alpha = 0.28f),
-                                        1.00f to Color.Black.copy(alpha = 0.86f),
-                                    ),
-                            ),
-                        ),
-            )
+            if (layers.shade) ImmersiveShade()
             val scrim = MaterialTheme.colorScheme.scrim
             Box(
                 modifier =
@@ -226,6 +222,26 @@ private fun PlayerBackgroundLayers(
             )
         }
     }
+}
+
+/** Immersive's shade over the art, darkest at the bottom where the controls sit. */
+@Composable
+private fun ImmersiveShade() {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops =
+                            arrayOf(
+                                0.00f to Color.Transparent,
+                                0.52f to Color.Black.copy(alpha = 0.28f),
+                                1.00f to Color.Black.copy(alpha = 0.86f),
+                            ),
+                    ),
+                ),
+    )
 }
 
 /**
