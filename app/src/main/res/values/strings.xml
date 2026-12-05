@@ -2204,6 +2204,27 @@
     <string name="import_music_apps_section_subtitle">Import your music library from other players</string>
     <string name="import_from_metrolist">Import from Metrolist</string>
     <string name="import_from_metrolist_desc">Import music playlists from a Metrolist backup file (.zip). Playlists appear in your Music Library.</string>
+    <string name="settings_backup_source_spotify">Spotify</string>
+    <string name="import_spotify_playlists">Import Spotify playlists</string>
+    <string name="import_spotify_playlists_desc">CSV or ZIP from Exportify, matched on YouTube Music</string>
+    <string name="spotify_playlist_description">Imported from Spotify</string>
+    <plurals name="spotify_import_result">
+        <item quantity="one">Imported %1$d playlist, %2$d of %3$d songs</item>
+        <item quantity="other">Imported %1$d playlists, %2$d of %3$d songs</item>
+    </plurals>
+    <string name="spotify_import_none_found">None of the %1$d songs were found on YouTube Music</string>
+    <string name="spotify_import_stopped">YouTube Music stopped answering, so the rest was not searched</string>
+    <string name="spotify_import_unreachable">Couldn\'t reach YouTube Music. Nothing was imported</string>
+    <string name="spotify_import_over_limit">Only the first %1$,d songs of a playlist and %2$,d of an import are taken</string>
+    <string name="spotify_import_no_songs">No Spotify songs found in these files</string>
+    <string name="import_report_show">Show</string>
+    <string name="import_report_title">Not found on YouTube Music</string>
+    <plurals name="import_report_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="import_report_song_source">%1$s · %2$s</string>
+    <string name="import_report_search">Search for %1$s</string>
     <string name="import_from_youtube">Import from YouTube</string>
     <string name="import_from_youtube_desc">Import subscriptions from YouTube Takeout (CSV).</string>
     <string name="import_label_newpipe_subscriptions">NewPipe subscriptions</string>
