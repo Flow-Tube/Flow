@@ -5503,4 +5503,26 @@
     <string name="settings_combine_share_summary">Paylaş ayrıca bağlantıyı kopyalar</string>
     <string name="settings_icon_only_actions_title">Yalnızca simgeli butonlar</string>
     <string name="settings_icon_only_actions_summary">Etiketler, basılı tuttuğunuzda görünür</string>
+    <string name="section_artist_playlists">%1$s tarafından oluşturulan çalma listeleri</string>
+    <string name="artist_latest_release">Şimdi yayında</string>
+    <string name="artist_release_album_template">Albüm · %1$s</string>
+    <string name="artist_total_views">Toplam görüntülenme</string>
+    <string name="artist_origin">Memleket</string>
+    <string name="artist_born_template">%1$s doğumlu</string>
+    <string name="artist_formed_template">Kuruluş: %1$s</string>
+    <string name="artist_lastfm_listeners">Last.fm dinleyicileri</string>
+    <string name="artist_lastfm_scrobbles">Last.fm çalmaları</string>
+    <string name="music_radio_similar_mix_title">Benzer şarkıları araya karıştır</string>
+    <string name="music_radio_similar_mix_desc">Sonsuz radyo, diğer dinleyicilerin bu şarkıyla eşleştirdiği şarkıları ekler</string>
+    <string name="subtitle_video_prefix">Video • %1$s</string>
+    <string name="subtitle_with_detail_template">%1$s • %2$s</string>
+    <string name="recognition_hold_near">Telefonunuzu müziğin yanına tutun</string>
+    <string name="recognition_keep_playing">Müziğin çalmaya devam etmesini sağla</string>
+    <string name="recognition_finding">Bulunuyor…</string>
+    <string name="recognition_no_match_hint">Eşleşme yok. Hoparlöre daha yakın deneyin.</string>
+    <string name="recognition_open_in_shazam">Shazam\'da aç</string>
+    <string name="scrobbling_lastfm_pro_needed">Öneriler için bir Last.fm Pro anahtarı gerekiyor.</string>
+    <string name="scrobbling_open_data">Açık müzik verilerini kullan</string>
+    <string name="scrobbling_open_data_summary">ListenBrainz ve MusicBrainz\'den benzer sanatçılar ve şarkılar</string>
+    <string name="music_home_similar_discover">Çaldıklarınıza benzer</string>
 </resources>
