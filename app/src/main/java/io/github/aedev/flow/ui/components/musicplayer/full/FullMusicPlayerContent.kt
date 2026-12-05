@@ -38,8 +38,6 @@ import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
-import io.github.aedev.flow.ui.components.musicplayer.lyrics.DEFAULT_LYRICS_TEXT_SIZE
-import io.github.aedev.flow.ui.components.musicplayer.lyrics.LARGE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSideSwipeHud
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSideSwipes
@@ -50,7 +48,6 @@ import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanel
 import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanelRequestEffect
 import io.github.aedev.flow.ui.components.shared.MediaPalette
 import io.github.aedev.flow.ui.components.shared.MediaPlaybackControls
-import io.github.aedev.flow.ui.components.shared.MediaSleepTimerSheet
 import io.github.aedev.flow.ui.components.shared.SkipDirection
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.music.MusicVideoSwitchViewModel
@@ -454,41 +451,25 @@ internal fun FullMusicPlayerContent(
             }
         NowPlayingQueueSheet(queueState, uiState, queueSwipes, queueActions, queueSheetModifier)
 
-        val largeLyrics = layout == MusicPlayerLayout.WIDE || layout == MusicPlayerLayout.PORTRAIT_LARGE
-        NowPlayingLyricsSheet(
+        NowPlayingOverlays(
+            track = track,
             uiState = uiState,
             viewModel = viewModel,
-            visible = showLyricsSheet,
-            retainContent = isPlayerSheetExpanded,
-            backdropBaseColor = palette.base,
-            accentColor = colorScheme.primary,
-            fallbackTitle = track.title,
-            fallbackArtist = track.artist,
-            artworkUrl = thumbnailUrl,
+            thumbnailUrl = thumbnailUrl,
+            palette = palette,
+            backdrop = backdrop,
+            controlScheme = controlScheme,
+            splitTransport = splitTransport,
             positionState = positionState,
-            baseTextSize = if (largeLyrics) LARGE_LYRICS_TEXT_SIZE else DEFAULT_LYRICS_TEXT_SIZE,
-            onDismiss = { showLyricsSheet = false },
+            layout = layout,
+            expanded = isPlayerSheetExpanded,
+            videoShowing = videoShowing,
+            sheets = sheets,
+            lyricsSheetShown = showLyricsSheet,
+            onLyricsSheetDismiss = { showLyricsSheet = false },
+            coverFullscreen = coverFullscreen,
+            onCoverDismiss = { coverFullscreen = false },
         )
-
-        if (coverFullscreen) {
-            FullscreenCover(
-                thumbnailUrl = thumbnailUrl,
-                backdrop = backdrop,
-                controlScheme = controlScheme,
-                splitTransport = splitTransport,
-                uiState = uiState,
-                viewModel = viewModel,
-                positionState = positionState,
-                expanded = isPlayerSheetExpanded,
-                videoShowing = videoShowing,
-                onDismiss = { coverFullscreen = false },
-            )
-        }
-
-        // Hosted here rather than at app level so it picks up the palette-derived scheme.
-        if (sheets.sleepTimer) {
-            MediaSleepTimerSheet(onDismiss = { sheets.sleepTimer = false })
-        }
     }
 }
 
