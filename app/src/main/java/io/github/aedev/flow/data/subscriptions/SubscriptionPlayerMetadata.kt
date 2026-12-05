@@ -17,6 +17,8 @@ internal data class SubscriptionPlayerLookup(
     val enriched: Video?,
     /** YouTube refuses the video to this viewer for their country or a membership (#1443). */
     val refusedToViewer: Boolean,
+    /** A live stream, on air, ended or still to start. */
+    val isStream: Boolean = false,
 )
 
 /**
@@ -34,12 +36,12 @@ internal suspend fun fetchSubscriptionPlayerMetadata(
     withTimeoutOrNull(timeoutMs) {
         val response =
             YouTube.player(video.id, client = YouTubeClient.ANDROID, localeOverride = YouTubeLocale.EXTRACTION).getOrNull()
-                ?: YouTube.player(video.id, client = YouTubeClient.MOBILE, localeOverride = YouTubeLocale.EXTRACTION).getOrNull()
                 ?: return@withTimeoutOrNull null
         SubscriptionPlayerLookup(
             videoId = video.id,
             enriched = enrichedRow(video, response),
             refusedToViewer = PlayabilityVerdict.refusesViewer(response.playabilityStatus, response.videoDetails != null),
+            isStream = response.videoDetails?.isLiveContent == true,
         )
     }
 
@@ -59,14 +61,13 @@ private fun enrichedRow(
             ?.toLongOrNull()
             ?.times(1000L)
             ?.takeIf { it > System.currentTimeMillis() }
-    val isUpcoming =
-        scheduledStartMs != null ||
-            response.playabilityStatus.status.equals("LIVE_STREAM_OFFLINE", ignoreCase = true)
+    // An ended stream can also answer LIVE_STREAM_OFFLINE; only a stream still to start says isUpcoming.
+    val isUpcoming = scheduledStartMs != null || details.isUpcoming == true
     // isLiveContent stays true once a stream has ended; only isLive says it is on air now.
     val isLive = !isUpcoming && details.isLive == true
     val streamed = !isUpcoming && !isLive && details.isLiveContent == true
     val duration = details.lengthSeconds.toIntOrNull()?.takeIf { it > 0 } ?: 0
-    if (!isUpcoming && !isLive && duration <= 0 && !video.isLive) return null
+    if (!isUpcoming && !isLive && !streamed && duration <= 0 && !video.isLive) return null
 
     val bestThumbnail =
         details.thumbnail
