@@ -114,13 +114,13 @@
     <string name="liked">Aimés</string>
     <string name="liked_music">Musique aimée</string>
     <string name="liked_videos">Vidéos « J\'aime »</string>
-    <string name="share_song">Partager le morceau</string>
+    <string name="share_song">Partager le titre</string>
     <string name="empty_liked">Aucun contenu aimé</string>
     <string name="empty_liked_body">Vos contenus aimés apparaîtront ici</string>
     <string name="empty_liked_videos">Aucune vidéo aimée</string>
     <string name="empty_liked_music">Aucune musique aimée</string>
-    <string name="empty_liked_music_body">Les morceaux que vous aimez apparaîtront ici</string>
-    <string name="song">Morceau</string>
+    <string name="empty_liked_music_body">Les titres que vous aimez apparaîtront ici</string>
+    <string name="song">Titre</string>
     <string name="video">Vidéo</string>
     <string name="share">Partager</string>
     <string name="downloaded">Téléchargé</string>
@@ -5401,8 +5401,9 @@
         <item quantity="other">%d titres retirés de la playlist</item>
     </plurals>
     <plurals name="songs_unliked">
-        <item quantity="one">%d morceau retiré des mentions J\'aime</item>
-        <item quantity="other">%d morceaux retirés des mentions J\'aime</item>
+        <item quantity="one">%d titre retiré de la liste des favoris</item>
+        <item quantity="many">%d titres retirés de la liste des favoris</item>
+        <item quantity="other">%d titres retirés de la liste des favoris</item>
     </plurals>
     <string name="music_sort_collection">Ordre de la playlist</string>
     <string name="music_sort_album_order">Ordre de l\'album</string>
@@ -5415,15 +5416,18 @@
     <string name="music_collection_no_matches">Aucun morceau ne correspond à « %1$s »</string>
     <string name="select_songs">Sélectionner des morceaux</string>
     <plurals name="music_playlist_imported">
-        <item quantity="one">%1$s importée, %2$d morceau</item>
-        <item quantity="other">%1$s importée, %2$d morceaux</item>
+        <item quantity="one">%1$s importée, %2$d titre</item>
+        <item quantity="many">%1$s importée, %2$d titres</item>
+        <item quantity="other">%1$s importée, %2$d titres</item>
     </plurals>
     <plurals name="songs_downloading">
-        <item quantity="one">Téléchargement de %d morceau</item>
-        <item quantity="other">Téléchargement de %d morceaux</item>
+        <item quantity="one">Téléchargement de %d titre</item>
+        <item quantity="many">Téléchargement de %d titres</item>
+        <item quantity="other">Téléchargement de %d titres</item>
     </plurals>
     <plurals name="songs_download_queued">
         <item quantity="one">%d morceau mis en attente de téléchargement</item>
+        <item quantity="many">%d morceaux mis en attente de téléchargement</item>
         <item quantity="other">%d morceaux mis en attente de téléchargement</item>
     </plurals>
     <string name="songs_download_nothing_new">Tout le contenu ici est déjà téléchargé ou indisponible</string>
@@ -5524,6 +5528,7 @@
     <string name="channel_auto_download_no_channels">Abonnez-vous à une chaîne pour la choisir ici</string>
     <plurals name="channel_auto_download_channel_count">
         <item quantity="one">%d chaîne</item>
+        <item quantity="many">%d chaînes</item>
         <item quantity="other">%d chaînes</item>
     </plurals>
     <string name="subscribe_menu_download_new_uploads">Télécharger les nouvelles mises en ligne</string>
@@ -5544,11 +5549,12 @@
     <string name="onboarding_artists_search_placeholder">Rechercher des artistes</string>
     <plurals name="onboarding_ready_artists">
         <item quantity="one">%d artiste</item>
+        <item quantity="many">%d artistes</item>
         <item quantity="other">%d artistes</item>
     </plurals>
     <string name="scrobbling_title">Scrobbling</string>
     <string name="scrobbling_summary">Envoyer vos écoutes vers Last.fm, Libre.fm ou ListenBrainz</string>
-    <string name="settings_keywords_scrobbling">scrobble scrobbling last.fm lastfm libre.fm librefm listenbrainz webhook web scrobbler</string>
+    <string name="settings_keywords_scrobbling">scrobble, scrobbling, last.fm, lastfm, libre.fm, librefm, listenbrainz, webhook, scrobbler web</string>
     <string name="scrobbling_lastfm">Last.fm</string>
     <string name="scrobbling_librefm">Libre.fm</string>
     <string name="scrobbling_listenbrainz">ListenBrainz</string>
@@ -5569,6 +5575,7 @@
     <string name="scrobbling_send_now">Envoyer les écoutes en attente</string>
     <plurals name="scrobbling_waiting">
         <item quantity="one">%d en attente</item>
+        <item quantity="many">%d en attente</item>
         <item quantity="other">%d en attente</item>
     </plurals>
     <string name="scrobbling_sign_in_title">Connexion à %1$s</string>
@@ -5598,6 +5605,7 @@
     <string name="scrobbling_import_later">Plus tard</string>
     <plurals name="scrobbling_import_done">
         <item quantity="one">%d artiste ajouté à vos favoris</item>
+        <item quantity="many">%d artistes ajoutés à vos favoris</item>
         <item quantity="other">%d artistes ajoutés à vos favoris</item>
     </plurals>
     <string name="scrobbling_import_none">Aucun nouvel artiste à ajouter</string>
@@ -5636,6 +5644,7 @@
     <string name="app_lock_after_immediately">Immédiatement</string>
     <plurals name="app_lock_after_minutes">
         <item quantity="one">Après %1$d minute</item>
+        <item quantity="many">Après %1$d minutes</item>
         <item quantity="other">Après %1$d minutes</item>
     </plurals>
     <string name="app_lock_hide_in_recents_title">Masquer dans les applications récentes</string>
@@ -5691,10 +5700,12 @@
     <string name="ai_hidden_none">Rien de masqué pour le moment</string>
     <plurals name="ai_hidden_channels">
         <item quantity="one">%1$s chaîne</item>
+        <item quantity="many">%1$s chaînes</item>
         <item quantity="other">%1$s chaînes</item>
     </plurals>
     <plurals name="ai_hidden_artists">
         <item quantity="one">%1$s artiste</item>
+        <item quantity="many">%1$s artistes</item>
         <item quantity="other">%1$s artistes</item>
     </plurals>
     <string name="ai_hidden_counts_since">%1$s depuis %2$s</string>
@@ -5768,4 +5779,37 @@
     <string name="player_appearance_immersive_look_title">Une expérience immersive</string>
     <string name="player_appearance_immersive_look_subtitle">Afficher en plein écran ou afficher la pochette dans son intégralité</string>
     <string name="player_appearance_immersive_look_fill">Remplir</string>
+    <string name="player_appearance_immersive_look_whole_cover">Couverture intégrale</string>
+    <string name="player_appearance_lyric_line_title">Ligne lyrique</string>
+    <string name="player_appearance_lyric_line_subtitle">Affiche la phrase chantée sous le titre</string>
+    <string name="player_appearance_cover_tap_title">Appuyer sur la pochette</string>
+    <string name="player_appearance_cover_tap_fullscreen">Plein écran</string>
+    <string name="player_appearance_cover_tap_nothing">Rien</string>
+    <string name="music_cover_fullscreen_open">Afficher la pochette en plein écran</string>
+    <string name="music_cover_fullscreen_close">Fermer le mode plein écran</string>
+    <string name="player_appearance_player_buttons_title">Boutons du lecteur</string>
+    <string name="player_appearance_player_buttons_subtitle">Jusqu\'à cinq sous les commandes, dans l\'ordre que vous avez défini</string>
+    <string name="settings_backup_source_spotify">Spotify</string>
+    <string name="import_spotify_playlists">Importer des playlists Spotify</string>
+    <string name="import_spotify_playlists_desc">Fichier CSV ou ZIP généré par Exportify, synchronisé avec YouTube Music</string>
+    <string name="spotify_playlist_description">Importée depuis Spotify</string>
+    <plurals name="spotify_import_result">
+        <item quantity="one">%1$d playlist importée, %2$d titres sur %3$d</item>
+        <item quantity="many">%1$d playlists importées, %2$d titres sur %3$d</item>
+        <item quantity="other">%1$d playlists importées, %2$d titres sur %3$d</item>
+    </plurals>
+    <string name="spotify_import_none_found">Aucun des %1$d titres n\'a été trouvé sur YouTube Music</string>
+    <string name="spotify_import_stopped">YouTube Music n\'a plus répondu, donc le reste n\'a pas été recherché</string>
+    <string name="spotify_import_unreachable">Impossible d\'accéder à YouTube Music. Aucun fichier n\'a été importé.</string>
+    <string name="spotify_import_over_limit">Seuls les %1$,d premiers titres d\'une playlist et %2$,d d\'une importation sont prises en compte</string>
+    <string name="spotify_import_no_songs">Aucun morceau Spotify n\'a été trouvé dans ces fichiers</string>
+    <string name="import_report_show">Afficher</string>
+    <string name="import_report_title">Indisponible sur YouTube Music</string>
+    <plurals name="import_report_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <string name="import_report_song_source">%1$s · %2$s</string>
+    <string name="import_report_search">Rechercher %1$s</string>
 </resources>
