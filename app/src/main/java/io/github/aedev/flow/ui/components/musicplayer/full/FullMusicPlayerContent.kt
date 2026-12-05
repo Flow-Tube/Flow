@@ -68,6 +68,7 @@ internal fun FullMusicPlayerContent(
     splitTransport: Boolean = false,
     lyricsOnCover: Boolean = false,
     immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
+    lyricLine: Boolean = false,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
     onLyricsShownChange: (Boolean) -> Unit = {},
@@ -188,7 +189,9 @@ internal fun FullMusicPlayerContent(
         val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val navBarPx = with(density) { navBarPadding.toPx() }
 
-        val reservedHeight = statusBarPadding + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + navBarPadding
+        val lyricLineRoom = lyricLineHasRoom(lyricLine, layout)
+        val lyricLineHeight = if (lyricLineRoom) PlayerLyricLineSpace else 0.dp
+        val reservedHeight = statusBarPadding + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + lyricLineHeight + navBarPadding
         val availableForArtwork = maxHeight - reservedHeight
         val columnWidth = if (layout == MusicPlayerLayout.PORTRAIT_LARGE) min(maxWidth, PortraitLargeMaxWidth) else maxWidth
         val artworkMaxWidth = columnWidth - (PlayerHorizontalPadding * 2)
@@ -226,6 +229,31 @@ internal fun FullMusicPlayerContent(
                 shown = artworkDragPreview == null && previewDirection == null,
             )
 
+        val onLyricsButton = {
+            when {
+                isWide -> selectSidePaneTab(PlayerSidePaneTab.LYRICS)
+                lyricsInPlaceShown -> lyricsInPlace = false
+                inPlaceAvailable -> showLyricsInPlace()
+                else -> openLyricsSheet()
+            }
+        }
+        val lineActive = lyricLineActive(isPlayerSheetExpanded, showLyricsSheet || lyricsInPlaceShown, queueCoversArtwork, videoShowing)
+        val lyricLineSlot: (@Composable (Modifier) -> Unit)? =
+            if (lyricLineRoom) {
+                { modifier ->
+                    NowPlayingLyricLine(
+                        viewModel = viewModel,
+                        isPlaying = uiState.isPlaying,
+                        positionState = positionState,
+                        active = lineActive,
+                        showLine = !lyricsInPlaceShown,
+                        onClick = onLyricsButton,
+                        modifier = modifier,
+                    )
+                }
+            } else {
+                null
+            }
         val slots =
             NowPlayingSlots(
                 topBar = { modifier ->
@@ -310,14 +338,7 @@ internal fun FullMusicPlayerContent(
                             lyricsActive = if (isWide) sidePaneTab == PlayerSidePaneTab.LYRICS else showLyricsSheet || lyricsInPlaceShown,
                             shuffleEnabled = uiState.shuffleEnabled,
                             repeatMode = uiState.repeatMode,
-                            onLyricsClick = {
-                                when {
-                                    isWide -> selectSidePaneTab(PlayerSidePaneTab.LYRICS)
-                                    lyricsInPlaceShown -> lyricsInPlace = false
-                                    inPlaceAvailable -> showLyricsInPlace()
-                                    else -> openLyricsSheet()
-                                }
-                            },
+                            onLyricsClick = onLyricsButton,
                             onShuffleClick = { viewModel.toggleShuffle() },
                             onRepeatClick = { viewModel.toggleRepeat() },
                             onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
@@ -381,6 +402,7 @@ internal fun FullMusicPlayerContent(
                     bottomInset = navBarPadding,
                     modifier = pullUpQueue,
                     lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
+                    lyricLine = lyricLineSlot,
                 )
             }
 
@@ -391,6 +413,7 @@ internal fun FullMusicPlayerContent(
                     queueFraction = queueState::fraction,
                     bottomInset = navBarPadding,
                     modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PortraitLargeMaxWidth).then(pullUpQueue),
+                    lyricLine = lyricLineSlot,
                 )
             }
 
