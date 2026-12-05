@@ -55,6 +55,7 @@ class PlayerAppearanceViewModel
         val hideMusicArtwork = preferences.hideMusicPlayerArtwork.asState(false)
         val followLightTheme = preferences.musicPlayerFollowLightTheme.asState(false)
         val lyricsOnCover = preferences.immersiveLyricsOnCover.asState(false)
+        val lyricLine = preferences.musicPlayerLyricLine.asState(false)
         val artworkControlColors = preferences.musicArtworkControlColors.asState(true)
         val animatedArtwork = preferences.animatedArtwork.asState(false)
         val animatedArtworkWifiOnly = preferences.animatedArtworkWifiOnly.asState(true)
@@ -124,6 +125,8 @@ class PlayerAppearanceViewModel
         fun setFollowLightTheme(value: Boolean) = write { preferences.setMusicPlayerFollowLightTheme(value) }
 
         fun setLyricsOnCover(value: Boolean) = write { preferences.setImmersiveLyricsOnCover(value) }
+
+        fun setLyricLine(value: Boolean) = write { preferences.setMusicPlayerLyricLine(value) }
 
         fun setArtworkControlColors(value: Boolean) = write { preferences.setMusicArtworkControlColors(value) }
 

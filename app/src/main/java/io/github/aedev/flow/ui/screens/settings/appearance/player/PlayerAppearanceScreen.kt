@@ -193,6 +193,7 @@ internal fun PlayerAppearanceScreen(
             if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE) {
                 switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             }
+            switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)
             animatedArtworkRows(viewModel, animatedArtwork, artworkSource, artworkOptions)
             switch(PlayerAppearanceIndex.artworkControlColors, artworkControlColors, viewModel::setArtworkControlColors)
