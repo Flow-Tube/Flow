@@ -29,6 +29,7 @@ internal class MusicPlayerAppearance(
     val splitTransport: Boolean,
     val lyricsOnCover: Boolean,
     val immersiveLook: ImmersiveArtworkLook,
+    val lyricLine: Boolean,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
 )
@@ -53,6 +54,7 @@ internal fun rememberMusicPlayerAppearance(
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
+    val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val palette = rememberMediaPalette(thumbnailUrl)
     val lightPlayer = musicPlayerTurnsLight(backgroundStyle, followLightTheme, MaterialTheme.colorScheme.surface)
@@ -71,6 +73,7 @@ internal fun rememberMusicPlayerAppearance(
         splitTransport = splitTransport,
         lyricsOnCover = lyricsOnCover,
         immersiveLook = immersiveLook,
+        lyricLine = lyricLine,
         playerScheme = playerScheme,
         controlScheme = controlScheme,
     )
