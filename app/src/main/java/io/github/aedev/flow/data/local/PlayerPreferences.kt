@@ -16,7 +16,7 @@ import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
 import io.github.aedev.flow.data.translation.TranslationSettings
-import io.github.aedev.flow.data.video.ChannelAutoDownloadQuality
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.github.aedev.flow.data.video.PendingChannelDownload
 import io.github.aedev.flow.data.video.PendingChannelDownloads
 import io.github.aedev.flow.data.video.downloader.work.RetagResult
@@ -4572,12 +4572,12 @@ class PlayerPreferences(
         context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_ENABLED] = enabled }
     }
 
-    val channelAutoDownloadQuality: Flow<ChannelAutoDownloadQuality> =
+    val channelAutoDownloadQuality: Flow<DownloadBatchQuality> =
         context.devicePreferencesDataStore.data.map {
-            ChannelAutoDownloadQuality.fromStorage(it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_QUALITY])
+            DownloadBatchQuality.fromStorage(it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_QUALITY])
         }
 
-    suspend fun setChannelAutoDownloadQuality(quality: ChannelAutoDownloadQuality) {
+    suspend fun setChannelAutoDownloadQuality(quality: DownloadBatchQuality) {
         context.devicePreferencesDataStore.edit { it[DeviceKeys.CHANNEL_AUTO_DOWNLOAD_QUALITY] = quality.name }
     }
 

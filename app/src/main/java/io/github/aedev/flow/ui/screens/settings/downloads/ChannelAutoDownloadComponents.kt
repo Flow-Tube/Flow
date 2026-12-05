@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.ChannelSubscription
-import io.github.aedev.flow.data.video.ChannelAutoDownloadQuality
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
@@ -22,27 +22,27 @@ import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 private val AvatarSize = 40.dp
 
 @StringRes
-internal fun channelAutoDownloadQualityLabel(quality: ChannelAutoDownloadQuality): Int =
+internal fun downloadBatchQualityLabel(quality: DownloadBatchQuality): Int =
     when (quality) {
-        ChannelAutoDownloadQuality.SAME_AS_DOWNLOADS -> R.string.channel_auto_download_quality_same
-        ChannelAutoDownloadQuality.BEST -> R.string.download_quality_best
-        ChannelAutoDownloadQuality.Q_2160P -> R.string.quality_2160p_4k
-        ChannelAutoDownloadQuality.Q_1440P -> R.string.quality_1440p_qhd
-        ChannelAutoDownloadQuality.Q_1080P -> R.string.quality_1080p_full_hd
-        ChannelAutoDownloadQuality.Q_720P -> R.string.quality_720p_hd
-        ChannelAutoDownloadQuality.Q_480P -> R.string.quality_480p
-        ChannelAutoDownloadQuality.AUDIO_ONLY -> R.string.ui_audio_only
+        DownloadBatchQuality.SAME_AS_DOWNLOADS -> R.string.channel_auto_download_quality_same
+        DownloadBatchQuality.BEST -> R.string.download_quality_best
+        DownloadBatchQuality.Q_2160P -> R.string.quality_2160p_4k
+        DownloadBatchQuality.Q_1440P -> R.string.quality_1440p_qhd
+        DownloadBatchQuality.Q_1080P -> R.string.quality_1080p_full_hd
+        DownloadBatchQuality.Q_720P -> R.string.quality_720p_hd
+        DownloadBatchQuality.Q_480P -> R.string.quality_480p
+        DownloadBatchQuality.AUDIO_ONLY -> R.string.ui_audio_only
     }
 
 @Composable
 internal fun ChannelAutoDownloadQualityDialog(
-    selected: ChannelAutoDownloadQuality,
-    onSelect: (ChannelAutoDownloadQuality) -> Unit,
+    selected: DownloadBatchQuality,
+    onSelect: (DownloadBatchQuality) -> Unit,
     onDismiss: () -> Unit,
 ) {
     FlowChoiceDialog(
         title = stringResource(R.string.channel_auto_download_quality),
-        options = ChannelAutoDownloadQuality.entries.map { FlowChoice(it, stringResource(channelAutoDownloadQualityLabel(it))) },
+        options = DownloadBatchQuality.entries.map { FlowChoice(it, stringResource(downloadBatchQualityLabel(it))) },
         selected = selected,
         onSelect = onSelect,
         onDismiss = onDismiss,
