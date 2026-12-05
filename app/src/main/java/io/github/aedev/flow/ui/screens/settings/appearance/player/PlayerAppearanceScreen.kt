@@ -13,18 +13,15 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DEFAULT_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
-import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
-import io.github.aedev.flow.data.local.MiniBarSwipeAction
+import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
-import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.ScrubPreviewStyle
 import io.github.aedev.flow.data.local.SeekbarPaddingMode
 import io.github.aedev.flow.data.local.ShortsPlayerUiMode
-import io.github.aedev.flow.data.local.SliderStyle
 import io.github.aedev.flow.data.local.resolveSeekbarHorizontalPaddingDp
 import io.github.aedev.flow.ui.components.musicplayer.common.canTurnLight
 import io.github.aedev.flow.ui.components.musicplayer.queue.labelRes
@@ -32,7 +29,6 @@ import io.github.aedev.flow.ui.components.musicplayer.queue.rowSwipe
 import io.github.aedev.flow.ui.components.settings.SettingEntry
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
 import io.github.aedev.flow.ui.components.settings.SettingsPage
-import io.github.aedev.flow.ui.components.settings.SettingsPreviewSheet
 import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.slider
 import io.github.aedev.flow.ui.components.settings.switch
@@ -45,16 +41,6 @@ import kotlin.math.roundToInt
 private const val SEEKBAR_STEP_DP = 4
 private val PortraitSeekbarModes = listOf(SeekbarPaddingMode.SPACED, SeekbarPaddingMode.FULL_WIDTH, SeekbarPaddingMode.CUSTOM)
 private val FullscreenSeekbarModes = listOf(SeekbarPaddingMode.FULL_WIDTH, SeekbarPaddingMode.DEFAULT, SeekbarPaddingMode.CUSTOM)
-
-private enum class PreviewSheet {
-    SLIDER,
-    BACKGROUND,
-    GESTURE,
-    SWIPE_LEFT,
-    SWIPE_RIGHT,
-    QUEUE_SWIPE_LEFT,
-    QUEUE_SWIPE_RIGHT,
-}
 
 /**
  * How the players look: seek bar, music background, video player surfaces, Shorts overlay and the
@@ -128,6 +114,11 @@ internal fun PlayerAppearanceScreen(
         listOf(
             FlowToggleOption(ScrubPreviewStyle.STRIP, stringResource(R.string.player_appearance_scrub_preview_strip)),
             FlowToggleOption(ScrubPreviewStyle.FRAME, stringResource(R.string.player_appearance_scrub_preview_frame)),
+        )
+    val coverTapOptions =
+        listOf(
+            FlowToggleOption(MusicCoverTap.FULLSCREEN, stringResource(R.string.player_appearance_cover_tap_fullscreen)),
+            FlowToggleOption(MusicCoverTap.NOTHING, stringResource(R.string.player_appearance_cover_tap_nothing)),
         )
     val shortsOptions = ShortsPlayerUiMode.entries.map { FlowToggleOption(it, stringResource(shortsUiModeLabel(it))) }
     val plainControlOptions =
@@ -208,6 +199,8 @@ internal fun PlayerAppearanceScreen(
             if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE) {
                 switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             }
+            switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
+            toggleGroup(PlayerAppearanceIndex.musicCoverTap, coverTapOptions, viewModel.musicCoverTap, viewModel::setMusicCoverTap)
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)
             animatedArtworkRows(viewModel, animatedArtwork, artworkSource, artworkOptions)
             switch(PlayerAppearanceIndex.artworkControlColors, artworkControlColors, viewModel::setArtworkControlColors)
@@ -289,77 +282,7 @@ internal fun PlayerAppearanceScreen(
     }
 
     MusicMiniSheets(musicMini, viewModel)
-    when (sheet) {
-        PreviewSheet.SLIDER -> {
-            SettingsPreviewSheet(
-                title = stringResource(R.string.player_appearance_style_title),
-                subtitle = stringResource(R.string.player_appearance_style_subtitle),
-                options = SliderStyle.entries,
-                selected = sliderStyle,
-                label = { stringResource(sliderStyleLabel(it)) },
-                onSelect = viewModel::setSliderStyle,
-                onDismiss = { sheet = null },
-                preview = { SliderStylePreview(it) },
-            )
-        }
-
-        PreviewSheet.BACKGROUND -> {
-            SettingsPreviewSheet(
-                title = stringResource(R.string.player_background_style_title),
-                options = MusicPlayerBackgroundStyle.entries,
-                selected = musicBackground,
-                label = { stringResource(musicBackgroundLabel(it)) },
-                onSelect = viewModel::setMusicBackground,
-                onDismiss = { sheet = null },
-                preview = { MusicBackgroundPreview(it, followLightTheme) },
-            )
-        }
-
-        PreviewSheet.GESTURE -> {
-            SettingsPreviewSheet(
-                title = stringResource(R.string.player_appearance_gesture_overlay_title),
-                subtitle = stringResource(R.string.player_appearance_gesture_overlay_subtitle),
-                options = GestureOverlayStyle.entries,
-                selected = gestureOverlay,
-                label = { stringResource(gestureOverlayLabel(it)) },
-                onSelect = viewModel::setGestureOverlay,
-                onDismiss = { sheet = null },
-                preview = { GestureOverlayPreview(it) },
-            )
-        }
-
-        PreviewSheet.SWIPE_LEFT, PreviewSheet.SWIPE_RIGHT -> {
-            val left = sheet == PreviewSheet.SWIPE_LEFT
-            SettingsPreviewSheet(
-                title = stringResource(if (left) R.string.mini_bar_swipe_left else R.string.mini_bar_swipe_right),
-                subtitle = stringResource(R.string.mini_bar_swipe_subtitle),
-                options = MiniBarSwipeAction.entries,
-                selected = if (left) miniBarSwipeLeft else miniBarSwipeRight,
-                label = { stringResource(it.labelRes) },
-                onSelect = { action -> if (left) viewModel.setMiniBarSwipeLeft(action) else viewModel.setMiniBarSwipeRight(action) },
-                onDismiss = { sheet = null },
-                preview = { MiniBarSwipePreview(it, towardsLeft = left) },
-            )
-        }
-
-        PreviewSheet.QUEUE_SWIPE_LEFT, PreviewSheet.QUEUE_SWIPE_RIGHT -> {
-            val left = sheet == PreviewSheet.QUEUE_SWIPE_LEFT
-            SettingsPreviewSheet(
-                title = stringResource(if (left) R.string.queue_swipe_left else R.string.queue_swipe_right),
-                subtitle = stringResource(R.string.queue_swipe_subtitle),
-                options = QueueSwipeAction.entries,
-                selected = if (left) queueSwipeLeft else queueSwipeRight,
-                label = { stringResource(it.rowSwipe.labelRes) },
-                onSelect = { action -> if (left) viewModel.setQueueSwipeLeft(action) else viewModel.setQueueSwipeRight(action) },
-                onDismiss = { sheet = null },
-                preview = { QueueSwipePreview(it, towardsLeft = left) },
-            )
-        }
-
-        null -> {
-            Unit
-        }
-    }
+    PlayerAppearanceSheets(sheet, viewModel, onDismiss = { sheet = null })
 }
 
 private fun SettingsGroupScope.seekbarSlider(

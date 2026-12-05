@@ -477,6 +477,8 @@ internal fun UnifiedMusicPlayerSheet(
                             sleepTimerButton = appearance.sleepTimerButton,
                             splitTransport = appearance.splitTransport,
                             lyricsOnCover = appearance.lyricsOnCover,
+                            lyricLine = appearance.lyricLine,
+                            coverTap = appearance.coverTap,
                             controlScheme = controlScheme,
                             onLyricsShownChange = { state.isLyricsShown = it },
                             panelRequest = state.panelRequest,

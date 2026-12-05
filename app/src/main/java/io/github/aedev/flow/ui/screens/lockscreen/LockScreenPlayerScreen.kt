@@ -63,6 +63,8 @@ import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerToggleButto
 import io.github.aedev.flow.ui.components.musicplayer.full.PlayerArtworkCornerRadius
 import io.github.aedev.flow.ui.components.musicplayer.full.PlayerArtworkFrame
 import io.github.aedev.flow.ui.components.musicplayer.full.PlayerBackground
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.PlayerLyricLine
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.SyncedLines
 import io.github.aedev.flow.ui.components.shared.MediaPlaybackControls
 
 private val UnlockDistance = 96.dp
@@ -126,8 +128,8 @@ internal fun LockScreenPlayerScreen(
                 }
                 TrackText(song)
                 lyrics?.takeIf { it.videoId == song.videoId && it.lines.isNotEmpty() }?.let { shown ->
-                    LockScreenLyricLine(
-                        lyrics = shown,
+                    PlayerLyricLine(
+                        lyrics = remember(shown) { SyncedLines(shown.lines, shown.offsetMs) },
                         isPlaying = state.isPlaying,
                         positionKey = state.position / POSITION_KEY_MS,
                         modifier = Modifier.padding(top = 12.dp),

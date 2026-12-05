@@ -227,6 +227,8 @@ class PlayerPreferences(
         val LYRICS_ON_LOCK_SCREEN = booleanPreferencesKey("lyrics_on_lock_screen")
         val LYRICS_IN_MINI_PLAYER = booleanPreferencesKey("lyrics_in_mini_player")
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
+        val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
+        val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
         val LYRICS_ON_LOCK_SCREEN_DELAY_MS = intPreferencesKey("lyrics_on_lock_screen_delay_ms")
         val LYRICS_SPONSORBLOCK_TIMING = booleanPreferencesKey("lyrics_sponsorblock_timing")
@@ -5550,6 +5552,28 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_LYRICS_ON_COVER] = enabled }
     }
 
+    /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
+    val musicPlayerLyricLine: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_LYRIC_LINE] ?: false }
+
+    suspend fun setMusicPlayerLyricLine(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_LYRIC_LINE] = enabled }
+    }
+
+    /** What a tap on the full music player's cover does. */
+    val musicCoverTap: Flow<MusicCoverTap> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                runCatching { MusicCoverTap.valueOf(preferences[Keys.MUSIC_COVER_TAP] ?: MusicCoverTap.FULLSCREEN.name) }
+                    .getOrDefault(MusicCoverTap.FULLSCREEN)
+            }
+
+    suspend fun setMusicCoverTap(tap: MusicCoverTap) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_COVER_TAP] = tap.name
+        }
+    }
+
     /** Whether lyrics are looked up only when the player or its lyrics open, or for lock screen lyrics. */
     val lyricsOnDemand: Flow<Boolean> =
         context.playerPreferencesDataStore.data.map { it[Keys.LYRICS_ON_DEMAND] ?: false }
@@ -6300,6 +6324,12 @@ internal fun parseMiniBarButtons(stored: String?): List<MiniBarButton> =
 enum class MiniCoverTap {
     OPEN,
     PLAY_PAUSE,
+}
+
+/** What a tap on the full music player's cover does: show it full screen with the lyric line, or nothing. Stored by name. */
+enum class MusicCoverTap {
+    FULLSCREEN,
+    NOTHING,
 }
 
 /** What holding the mini player does. Stored by name. */
