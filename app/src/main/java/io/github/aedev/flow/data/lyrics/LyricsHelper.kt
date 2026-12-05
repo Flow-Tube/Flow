@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.lyrics.LyricsChecks.hasReasonableTimestamps
 import io.github.aedev.flow.data.lyrics.LyricsChecks.hasWordSync
 import io.github.aedev.flow.data.lyrics.LyricsChecks.normalizeEntries
 import io.github.aedev.flow.data.lyrics.LyricsChecks.stripWordTimings
+import io.github.aedev.flow.data.music.match.SongMatching
 import io.github.aedev.flow.di.MetadataClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -215,7 +216,7 @@ class LyricsHelper
                 return null
             }
 
-            val cleanedTitle = LyricsMatching.cleanTitle(title)
+            val cleanedTitle = SongMatching.cleanTitle(title)
             Log.d(TAG, "Querying providers: cleanedTitle=\"$cleanedTitle\", artist=\"$artist\"")
 
             val orderString = playerPreferences.lyricsProviderOrder.first()
@@ -377,7 +378,7 @@ class LyricsHelper
             album: String? = null,
             onCandidate: suspend (LyricsCandidate) -> Unit,
         ) {
-            val cleanedTitle = LyricsMatching.cleanTitle(title)
+            val cleanedTitle = SongMatching.cleanTitle(title)
             val orderString = playerPreferences.lyricsProviderOrder.first()
             val enabledStates = playerPreferences.allLyricsProviderEnabledStates().first()
             val orderedProviders =

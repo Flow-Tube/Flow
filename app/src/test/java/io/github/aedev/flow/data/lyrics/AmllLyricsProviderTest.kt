@@ -1,10 +1,11 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.music.match.SongMatching
 import org.junit.Test
 
 class AmllLyricsProviderTest {
-    private val request = LyricsMatching.Song("Espresso", "Sabrina Carpenter", 175)
+    private val request = SongMatching.Song("Espresso", "Sabrina Carpenter", 175)
 
     @Test
     fun `an entry matches under any of its song names`() {

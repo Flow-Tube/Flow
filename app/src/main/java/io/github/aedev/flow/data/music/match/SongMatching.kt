@@ -1,16 +1,17 @@
-package io.github.aedev.flow.data.lyrics
+package io.github.aedev.flow.data.music.match
 
 import kotlin.math.abs
 
 /**
- * How a lyrics search names a song, and how a provider's candidates are checked against it.
- * Credits and packaging ("feat. X", "Official Video") are dropped from the search. Version tags
+ * How a search names a song, and how a catalogue's candidates are checked against it: lyrics
+ * providers and YouTube Music matches both go through here. Credits and packaging ("feat. X",
+ * "Official Video") are dropped from the search. Version tags
  * ("Live", "Remix", "Sped Up") name a different recording, so they stay, and a candidate has to
  * carry the same ones: otherwise a live cut gets the studio version's timing.
  *
  * The version and scoring rules follow LastWave-Native (GPL-3.0).
  */
-internal object LyricsMatching {
+internal object SongMatching {
     data class Song(
         val title: String,
         val artist: String,

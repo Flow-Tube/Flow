@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.lyrics
 
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -62,11 +63,11 @@ class NetEaseLyricsProvider(
     ): Result<List<LyricsEntry>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val request = LyricsMatching.Song(title, artist, duration)
-                val songs = search("$title ${LyricsMatching.cleanArtist(artist)}".trim())
+                val request = SongMatching.Song(title, artist, duration)
+                val songs = search("$title ${SongMatching.cleanArtist(artist)}".trim())
                 val candidates =
-                    LyricsMatching.ranked(songs, request, describe = { song ->
-                        LyricsMatching.Song(song.name, song.ar.joinToString(", ") { it.name }, (song.dt / MILLIS_PER_SECOND).toInt())
+                    SongMatching.ranked(songs, request, describe = { song ->
+                        SongMatching.Song(song.name, song.ar.joinToString(", ") { it.name }, (song.dt / MILLIS_PER_SECOND).toInt())
                     })
                 candidates
                     .take(MAX_LOOKUPS)
