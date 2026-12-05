@@ -5525,4 +5525,40 @@
     <string name="scrobbling_open_data">Açık müzik verilerini kullan</string>
     <string name="scrobbling_open_data_summary">ListenBrainz ve MusicBrainz\'den benzer sanatçılar ve şarkılar</string>
     <string name="music_home_similar_discover">Çaldıklarınıza benzer</string>
+    <string name="player_appearance_immersive_look_title">Sürükleyici görünüm</string>
+    <string name="player_appearance_immersive_look_subtitle">Ekranı doldur veya kapağın tamamını göster</string>
+    <string name="player_appearance_immersive_look_fill">Dolgu</string>
+    <string name="player_appearance_immersive_look_whole_cover">Kapağın tamamı</string>
+    <string name="player_appearance_lyric_line_title">Şarkı sözü satırı</string>
+    <string name="player_appearance_lyric_line_subtitle">Söylenen satırı başlığın altında gösterir</string>
+    <string name="player_appearance_cover_tap_title">Kapağa dokunun</string>
+    <string name="player_appearance_cover_tap_fullscreen">Tam ekran</string>
+    <string name="player_appearance_cover_tap_nothing">Hiçbir şey</string>
+    <string name="music_cover_fullscreen_open">Kapağı tam ekran göster</string>
+    <string name="music_cover_fullscreen_close">Tam ekranı kapat</string>
+    <string name="player_appearance_player_buttons_title">Oynatıcı butonları</string>
+    <string name="player_appearance_player_buttons_subtitle">Kontrollerin altında, belirlediğiniz sırayla en fazla beş tane</string>
+    <string name="settings_backup_source_spotify">Spotify</string>
+    <string name="import_spotify_playlists">Spotify çalma listelerini içe aktar</string>
+    <string name="import_spotify_playlists_desc">Exportify\'den CSV veya ZIP, YouTube Music\'te eşleştirildi</string>
+    <string name="spotify_playlist_description">Spotify\'dan içe aktarıldı</string>
+    <plurals name="spotify_import_result">
+        <item quantity="one">%1$d çalma listesi içe aktarıldı, %3$d şarkıdan %2$d tanesi</item>
+        <item quantity="many">%1$d playlists importées, %2$d titres sur %3$d</item>
+        <item quantity="other">%1$d çalma listesi içe aktarıldı, %3$d şarkıdan %2$d tanesi</item>
+    </plurals>
+    <string name="spotify_import_none_found">%1$d şarkının hiçbiri YouTube Music\'te bulunamadı</string>
+    <string name="spotify_import_stopped">YouTube Music yanıt vermeyi durdurdu, bu yüzden geri kalanı aranmadı</string>
+    <string name="spotify_import_unreachable">YouTube Music\'e ulaşılamadı. Hiçbir şey içe aktarılmadı</string>
+    <string name="spotify_import_over_limit">Bir çalma listesinin yalnızca ilk %1$,d şarkısı ve bir içe aktarımın %2$,d tanesi alınır</string>
+    <string name="spotify_import_no_songs">Bu dosyalarda Spotify şarkısı bulunamadı</string>
+    <string name="import_report_show">Göster</string>
+    <string name="import_report_title">YouTube Music\'te bulunamadı</string>
+    <plurals name="import_report_count">
+        <item quantity="one">%d şarkı</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d şarkı</item>
+    </plurals>
+    <string name="import_report_song_source">%1$s · %2$s</string>
+    <string name="import_report_search">%1$s için ara</string>
 </resources>
