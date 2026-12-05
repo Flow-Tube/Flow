@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.local.SeekbarPaddingMode
 import io.github.aedev.flow.data.local.ShortsPlayerUiMode
 import io.github.aedev.flow.data.local.resolveSeekbarHorizontalPaddingDp
 import io.github.aedev.flow.ui.components.musicplayer.common.canTurnLight
+import io.github.aedev.flow.ui.components.musicplayer.controls.labelRes
 import io.github.aedev.flow.ui.components.musicplayer.queue.labelRes
 import io.github.aedev.flow.ui.components.musicplayer.queue.rowSwipe
 import io.github.aedev.flow.ui.components.settings.SettingEntry
@@ -68,7 +69,7 @@ internal fun PlayerAppearanceScreen(
     val animatedArtwork by viewModel.animatedArtwork.collectAsStateWithLifecycle()
     val artworkSource by viewModel.animatedArtworkSource.collectAsStateWithLifecycle()
     val plainControlColors by viewModel.plainControlColors.collectAsStateWithLifecycle()
-    val sleepTimerButton by viewModel.sleepTimerButton.collectAsStateWithLifecycle()
+    val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
     val musicMini = rememberMusicMiniSettings(viewModel)
     val adaptiveSize by viewModel.adaptivePlayerSize.collectAsStateWithLifecycle()
     val scrollAway by viewModel.playerScrollAway.collectAsStateWithLifecycle()
@@ -147,6 +148,8 @@ internal fun PlayerAppearanceScreen(
     val swipeRightLabel = stringResource(miniBarSwipeRight.labelRes)
     val queueSwipeLeftLabel = stringResource(queueSwipeLeft.rowSwipe.labelRes)
     val queueSwipeRightLabel = stringResource(queueSwipeRight.rowSwipe.labelRes)
+    val playerButtonNames = playerButtons.map { stringResource(it.labelRes()) }
+    val playerButtonsLabel = playerButtonNames.joinToString(", ").ifEmpty { stringResource(R.string.player_appearance_mini_buttons_none) }
     val lyricsOptions = rememberLyricsLookOptions()
     val artworkOptions = rememberArtworkOptions()
 
@@ -220,7 +223,7 @@ internal fun PlayerAppearanceScreen(
                 )
             }
             switch(PlayerAppearanceIndex.splitTransport, viewModel.splitTransport, viewModel::setSplitTransport)
-            switch(PlayerAppearanceIndex.sleepTimerButton, sleepTimerButton, viewModel::setSleepTimerButton)
+            nav(PlayerAppearanceIndex.playerButtons, value = playerButtonsLabel, onClick = { sheet = PreviewSheet.PLAYER_BUTTONS })
             nav(PlayerAppearanceIndex.queueSwipeLeft, value = queueSwipeLeftLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_LEFT })
             nav(PlayerAppearanceIndex.queueSwipeRight, value = queueSwipeRightLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_RIGHT })
         }

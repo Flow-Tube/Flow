@@ -213,8 +213,8 @@
     <string name="player_appearance_follow_light_theme_subtitle">Artwork backgrounds turn light</string>
     <string name="player_appearance_split_transport_title">Split buttons</string>
     <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
-    <string name="player_appearance_sleep_timer_button_title">Sleep timer button</string>
-    <string name="player_appearance_sleep_timer_button_subtitle">Show it next to the queue button</string>
+    <string name="player_appearance_player_buttons_title">Player buttons</string>
+    <string name="player_appearance_player_buttons_subtitle">Up to five under the controls, in the order you set</string>
     <string name="settings_section_music_mini_player">Music mini player</string>
     <string name="player_appearance_mini_cover_title">Mini player cover</string>
     <string name="player_appearance_mini_cover_subtitle">Shape of the cover in the mini player</string>

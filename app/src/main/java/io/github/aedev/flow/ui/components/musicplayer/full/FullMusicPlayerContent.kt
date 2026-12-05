@@ -31,11 +31,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
+import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.DEFAULT_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LARGE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
@@ -65,7 +67,7 @@ internal fun FullMusicPlayerContent(
     backdrop: PlayerBackdropColors,
     backgroundStyle: MusicPlayerBackgroundStyle,
     hideArtwork: Boolean,
-    sleepTimerButton: Boolean,
+    rowButtons: List<PlayerRowButton>,
     splitTransport: Boolean = false,
     lyricsOnCover: Boolean = false,
     immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
@@ -332,19 +334,23 @@ internal fun FullMusicPlayerContent(
                 actions = { modifier ->
                     MaterialTheme(colorScheme = controlScheme) {
                         // Wide windows show lyrics and the queue in the side pane, so the buttons pick its tab.
+                        val lyricsShown = if (isWide) sidePaneTab == PlayerSidePaneTab.LYRICS else showLyricsSheet || lyricsInPlaceShown
                         PlayerActionRow(
-                            lyricsActive = if (isWide) sidePaneTab == PlayerSidePaneTab.LYRICS else showLyricsSheet || lyricsInPlaceShown,
-                            shuffleEnabled = uiState.shuffleEnabled,
-                            repeatMode = uiState.repeatMode,
+                            buttons = rowButtons,
+                            state =
+                                PlayerRowState(
+                                    lyricsActive = lyricsShown,
+                                    shuffleEnabled = uiState.shuffleEnabled,
+                                    repeatMode = uiState.repeatMode,
+                                    queueActive = isWide && sidePaneTab == PlayerSidePaneTab.UP_NEXT,
+                                    sleepTimerActive = SleepTimerManager.isActive,
+                                ),
                             onLyricsClick = onLyricsButton,
                             onShuffleClick = { viewModel.toggleShuffle() },
                             onRepeatClick = { viewModel.toggleRepeat() },
                             onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
-                            onMoreClick = { sheets.moreOptions = true },
+                            sheets = sheets,
                             modifier = modifier,
-                            queueActive = isWide && sidePaneTab == PlayerSidePaneTab.UP_NEXT,
-                            sleepTimerActive = SleepTimerManager.isActive,
-                            onSleepTimerClick = if (sleepTimerButton) ({ sheets.sleepTimer = true }) else null,
                         )
                     }
                 },
