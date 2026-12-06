@@ -5561,4 +5561,20 @@
     </plurals>
     <string name="import_report_song_source">%1$s · %2$s</string>
     <string name="import_report_search">%1$s için ara</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Açıldığında yenile</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">Kapalı: yalnızca aşağı çekme veya bir sekmeye dokunma yeniler</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">%1$d videoyu indir</item>
+        <item quantity="many">Descarga más de %1$d vídeos</item>
+        <item quantity="other">%1$d videoyu indir</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d zaten indirildi, atlandı</item>
+        <item quantity="many">Más de %1$d ya descargados, se omiten</item>
+        <item quantity="other">%1$d zaten indirildi, atlandı</item>
+    </plurals>
+    <string name="download_batch_your_quality">Kalite tercihiniz</string>
+    <string name="settings_section_everywhere">Her yerde</string>
+    <string name="content_settings_hide_members_only_title">Yalnızca üyelere özel videoları gizle</string>
+    <string name="content_settings_hide_members_only_subtitle">Aramada, kanallarda, Ana Sayfa\'da ve önerilerde</string>
 </resources>
