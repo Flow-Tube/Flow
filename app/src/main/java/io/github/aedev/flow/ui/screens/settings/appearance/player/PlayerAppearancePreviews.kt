@@ -42,6 +42,7 @@ import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.SliderStyle
+import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.musicPlayerTurnsLight
 import io.github.aedev.flow.ui.components.musicplayer.common.playerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerAppearance
@@ -189,7 +190,7 @@ internal fun MusicBackgroundPreview(
                 .fillMaxWidth()
                 .height(BackgroundPreviewHeight)
                 .clip(MaterialTheme.shapes.medium),
-        immersiveLook = immersiveLook,
+        immersiveArt = ImmersiveArt(immersiveLook),
     )
 }
 

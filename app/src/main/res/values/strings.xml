@@ -187,6 +187,8 @@
     <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
     <string name="player_appearance_immersive_look_whole_cover">Whole cover</string>
+    <string name="player_appearance_full_artwork_title">Full artwork</string>
+    <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
     <string name="player_appearance_lyric_line_title">Lyric line</string>
     <string name="player_appearance_lyric_line_subtitle">Shows the line being sung under the title</string>
     <string name="player_appearance_cover_tap_title">Tap the cover</string>

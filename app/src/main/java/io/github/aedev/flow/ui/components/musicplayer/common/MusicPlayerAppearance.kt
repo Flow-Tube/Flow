@@ -18,6 +18,13 @@ import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.ui.components.shared.MediaPalette
 import io.github.aedev.flow.ui.components.shared.rememberMediaPalette
 
+/** How Immersive Artwork draws: its [look], and whether it shows the art [full], with no blur, shade or fade. */
+@Immutable
+data class ImmersiveArt(
+    val look: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
+    val full: Boolean = false,
+)
+
 /**
  * How the full music player looks for the track on show: the cover's palette, the background style
  * and its colours, the player's own scheme and the scheme its controls draw with.
@@ -31,7 +38,7 @@ internal class MusicPlayerAppearance(
     val rowButtons: List<PlayerRowButton>,
     val splitTransport: Boolean,
     val lyricsOnCover: Boolean,
-    val immersiveLook: ImmersiveArtworkLook,
+    val immersiveArt: ImmersiveArt,
     val lyricLine: Boolean,
     val coverTap: MusicCoverTap,
     val playerScheme: ColorScheme,
@@ -58,6 +65,7 @@ internal fun rememberMusicPlayerAppearance(
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
+    val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
     val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
     val coverTap by playerPreferences.musicCoverTap.collectAsState(initial = MusicCoverTap.FULLSCREEN)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
@@ -77,7 +85,7 @@ internal fun rememberMusicPlayerAppearance(
         rowButtons = rowButtons,
         splitTransport = splitTransport,
         lyricsOnCover = lyricsOnCover,
-        immersiveLook = immersiveLook,
+        immersiveArt = ImmersiveArt(immersiveLook, fullArtwork),
         lyricLine = lyricLine,
         coverTap = coverTap,
         playerScheme = playerScheme,

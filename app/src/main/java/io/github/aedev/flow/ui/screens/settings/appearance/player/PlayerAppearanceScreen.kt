@@ -208,6 +208,7 @@ internal fun PlayerAppearanceScreen(
                     value = lookLabel,
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
+                switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
                 switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             }
             switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
