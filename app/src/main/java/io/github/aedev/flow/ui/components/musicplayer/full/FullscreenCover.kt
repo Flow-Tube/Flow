@@ -132,12 +132,15 @@ internal fun FullscreenCover(
     videoShowing: Boolean,
     onDismiss: () -> Unit,
     onOpenLyrics: () -> Unit,
+    // The lyrics sheet is open over the cover: it takes Back and touches, shows the bars, and nothing here animates.
+    underSheet: Boolean = false,
 ) {
     val inPip = rememberIsInPipMode()
     val stays = fullscreenCoverStays(expanded, videoShowing, inPip)
     LaunchedEffect(stays) { if (!stays) onDismiss() }
-    BackHandler(enabled = cover.open, onBack = onDismiss)
-    if (cover.settled) HiddenSystemBarsEffect()
+    val interactive = cover.open && !underSheet
+    BackHandler(enabled = interactive, onBack = onDismiss)
+    if (cover.settled && !underSheet) HiddenSystemBarsEffect()
 
     val lines by rememberLyricLineLines(viewModel)
     val positionKey by rememberLyricLinePositionKey(positionState)
@@ -157,7 +160,7 @@ internal fun FullscreenCover(
                 .fillMaxSize()
                 .graphicsLayer { translationY = dragY }
                 .clickable(
-                    enabled = cover.open,
+                    enabled = interactive,
                     interactionSource = null,
                     indication = null,
                     onClickLabel = stringResource(R.string.music_cover_fullscreen_close),
@@ -165,7 +168,7 @@ internal fun FullscreenCover(
                 ).draggable(
                     state = rememberDraggableState { delta -> dragY = (dragY + delta).coerceAtLeast(0f) },
                     orientation = Orientation.Vertical,
-                    enabled = cover.open,
+                    enabled = interactive,
                     onDragStopped = {
                         if (dragY > dismissDistance) {
                             onDismiss()
@@ -176,7 +179,7 @@ internal fun FullscreenCover(
                 ).draggable(
                     state = rememberDraggableState { delta -> dragX += delta },
                     orientation = Orientation.Horizontal,
-                    enabled = cover.open,
+                    enabled = interactive,
                     onDragStopped = {
                         when {
                             abs(dragX) < skipDistance -> Unit
@@ -217,6 +220,7 @@ internal fun FullscreenCover(
                     lyrics = shown,
                     isPlaying = uiState.isPlaying,
                     positionKey = positionKey,
+                    active = !underSheet,
                     modifier =
                         Modifier.padding(horizontal = PlayerHorizontalPadding).clickable(
                             interactionSource = null,
@@ -247,7 +251,7 @@ internal fun FullscreenCover(
                     positionProvider = { positionState.value },
                     duration = uiState.duration,
                     onSeekTo = { viewModel.seekTo(it) },
-                    isPlaying = uiState.isPlaying,
+                    isPlaying = uiState.isPlaying && !underSheet,
                     modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
                 )
             }

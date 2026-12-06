@@ -424,10 +424,7 @@ internal fun FullMusicPlayerContent(
             cover = cover,
             coverOverPlayerArt = coverOverPlayerArt,
             onCoverDismiss = { coverFullscreen = false },
-            onOpenLyrics = {
-                coverFullscreen = false
-                onLyricsButton()
-            },
+            onOpenLyrics = openLyricsSheet,
         )
     }
 }
