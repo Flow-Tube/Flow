@@ -5469,4 +5469,56 @@
     <string name="scrobbling_lastfm_pro_needed">推薦功能需要 Last.fm Pro 金鑰。</string>
     <string name="scrobbling_open_data">使用開放音樂資料</string>
     <string name="scrobbling_open_data_summary">使用 ListenBrainz 和 MusicBrainz 提供的相似藝人與歌曲</string>
+    <string name="player_appearance_immersive_look_title">沉浸式外觀</string>
+    <string name="player_appearance_immersive_look_subtitle">填滿畫面或顯示完整封面</string>
+    <string name="player_appearance_immersive_look_fill">填滿</string>
+    <string name="player_appearance_immersive_look_whole_cover">完整封面</string>
+    <string name="player_appearance_lyric_line_title">單行歌詞</string>
+    <string name="player_appearance_lyric_line_subtitle">在標題下方顯示正在演唱的歌詞</string>
+    <string name="player_appearance_cover_tap_title">點選封面</string>
+    <string name="player_appearance_cover_tap_fullscreen">全螢幕</string>
+    <string name="player_appearance_cover_tap_nothing">無動作</string>
+    <string name="music_cover_fullscreen_open">全螢幕顯示封面</string>
+    <string name="music_cover_fullscreen_close">結束全螢幕</string>
+    <string name="player_appearance_player_buttons_title">播放器按鈕</string>
+    <string name="player_appearance_player_buttons_subtitle">控制項下方最多五個，依你設定的順序排列</string>
+    <string name="settings_backup_source_spotify">Spotify</string>
+    <string name="import_spotify_playlists">匯入 Spotify 播放清單</string>
+    <string name="import_spotify_playlists_desc">匯入 Exportify 的 CSV 或 ZIP 檔，並在 YouTube Music 上比對歌曲</string>
+    <string name="spotify_playlist_description">從 Spotify 匯入</string>
+    <plurals name="spotify_import_result">
+        <item quantity="one">%1$d listado de reproducción importado, %2$d de %3$d canciones</item>
+        <item quantity="many">Más de %1$d listado de reproducción importado, %2$d de %3$d canciones</item>
+        <item quantity="other">已匯入 %1$d 個播放清單，%3$d 首歌曲中的 %2$d 首</item>
+    </plurals>
+    <string name="spotify_import_none_found">在 YouTube Music 上找不到這 %1$d 首歌曲中的任何一首</string>
+    <string name="spotify_import_stopped">YouTube Music 停止回應，因此未搜尋其餘歌曲</string>
+    <string name="spotify_import_unreachable">無法連上 YouTube Music，未匯入任何內容</string>
+    <string name="spotify_import_over_limit">每個播放清單只取前 %1$,d 首歌曲，每次匯入最多 %2$,d 首</string>
+    <string name="spotify_import_no_songs">這些檔案中找不到 Spotify 歌曲</string>
+    <string name="import_report_show">查看</string>
+    <string name="import_report_title">在 YouTube Music 上找不到的歌曲</string>
+    <plurals name="import_report_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">más de %d canciones</item>
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
+    <string name="import_report_song_source">%1$s · %2$s</string>
+    <string name="import_report_search">搜尋「%1$s」</string>
+    <string name="settings_section_everywhere">所有頁面</string>
+    <string name="content_settings_hide_members_only_title">隱藏會員專屬影片</string>
+    <string name="content_settings_hide_members_only_subtitle">套用於搜尋、頻道、首頁和推薦影片</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">%1$d videoyu indir</item>
+        <item quantity="many">Descarga más de %1$d vídeos</item>
+        <item quantity="other">下載 %1$d 部影片</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d zaten indirildi, atlandı</item>
+        <item quantity="many">Más de %1$d ya descargados, se omiten</item>
+        <item quantity="other">%1$d 部已下載過，將略過</item>
+    </plurals>
+    <string name="download_batch_your_quality">你設定的畫質</string>
+    <string name="content_settings_subs_refresh_when_opened_title">開啟時重新整理</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">關閉時，只有下拉或點選分頁按鈕才會重新整理</string>
 </resources>
