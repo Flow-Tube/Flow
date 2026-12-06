@@ -77,6 +77,7 @@ internal class QueueActions(
     val onRadioTrackClick: (MusicTrack) -> Unit,
     val onPlayNextRadio: (MusicTrack) -> Unit,
     val onAddRadioToQueue: (MusicTrack) -> Unit,
+    val onRemoveRadioTracks: (List<MusicTrack>) -> Unit,
     val onToggleEndlessRadio: (Boolean) -> Unit,
     val onShuffleQueue: () -> Unit,
     val onCycleRepeat: () -> Unit,
@@ -117,15 +118,17 @@ internal fun QueueList(
         localQueue.addAll(queue)
         localKeys.clear()
         localKeys.addAll(queueKeys(queue))
-        selection.retain(localKeys)
     }
+    // Suggestions are only listed, and so only pickable, while endless radio is on.
+    val pickableRadio = if (endlessRadioEnabled) radioTracks else emptyList()
+    LaunchedEffect(queue, pickableRadio) { selection.retain(localKeys + pickableRadio.map(::radioKey)) }
     val selecting = selection.active
     BackHandler(enabled = selecting) { selection.end() }
     val picked = selection.keys.orEmpty()
 
-    fun pickedIndices(): List<Int> = localKeys.indices.filter { localKeys[it] in picked }
+    fun picks(): QueuePicks = splitPicks(picked, localKeys, pickableRadio)
 
-    fun pickedTracks(): List<MusicTrack> = pickedIndices().mapNotNull { localQueue.getOrNull(it) }
+    fun pickedTracks(): List<MusicTrack> = picks().let { it.queueIndices.mapNotNull(localQueue::getOrNull) + it.radio }
 
     var dragInfo by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val reorderableState =
@@ -198,7 +201,7 @@ internal fun QueueList(
             }
 
             QueueRowMenuAction.SELECT -> {
-                selection.start(localKeys.getOrNull(index))
+                selection.start(if (target.isRadioItem) radioKey(target.track) else localKeys.getOrNull(index))
             }
         }
     }
@@ -210,10 +213,11 @@ internal fun QueueList(
     Box(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (selecting) {
+                val pickable = localKeys + pickableRadio.map(::radioKey)
                 QueueSelectionBar(
                     count = picked.size,
-                    allPicked = localKeys.isNotEmpty() && picked.containsAll(localKeys),
-                    onToggleAll = { selection.toggleAll(localKeys.toList()) },
+                    allPicked = pickable.isNotEmpty() && picked.containsAll(pickable),
+                    onToggleAll = { selection.toggleAll(pickable) },
                     onClose = selection::end,
                     modifier = Modifier.padding(horizontal = 14.dp),
                 )
@@ -291,73 +295,17 @@ internal fun QueueList(
                     }
                 }
 
-                if (!selecting) {
-                    item(key = "endless_radio_toggle") {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .animateItem()
-                                    .padding(top = 10.dp, bottom = 4.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable { actions.onToggleEndlessRadio(!endlessRadioEnabled) }
-                                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Sensors,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.music_endless_radio_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            FlowSwitch(
-                                checked = endlessRadioEnabled,
-                                onCheckedChange = actions.onToggleEndlessRadio,
-                            )
-                        }
-                    }
-
-                    if (endlessRadioEnabled) {
-                        itemsIndexed(radioTracks, key = { _, track -> "radio:${track.videoId}" }) { _, track ->
-                            Box(modifier = Modifier.animateItem()) {
-                                QueueTrackRow(
-                                    track = track,
-                                    isCurrent = false,
-                                    isPlaying = isPlaying,
-                                    isRadioItem = true,
-                                    isDragging = false,
-                                    swipeEnabled = true,
-                                    isDownloaded = downloadedTrackIds.contains(track.videoId),
-                                    leftSwipe = QueueRowSwipe.PLAY_NEXT,
-                                    rightSwipe = QueueRowSwipe.ADD_TO_QUEUE,
-                                    rowKey = "radio:${track.videoId}",
-                                    onClick = { actions.onRadioTrackClick(track) },
-                                    onSwipe = { swipe ->
-                                        if (swipe == QueueRowSwipe.PLAY_NEXT) {
-                                            actions.onPlayNextRadio(track)
-                                        } else {
-                                            actions.onAddRadioToQueue(track)
-                                        }
-                                    },
-                                    onMenu = { menuTarget = QueueMenuTarget(track, index = -1, isRadioItem = true) },
-                                )
-                            }
-                        }
-                        if (isRadioLoading && radioTracks.isEmpty()) {
-                            item(key = "radio_loading") {
-                                RadioLoadingRow()
-                            }
-                        }
-                    }
-                }
+                queueRadioSection(
+                    radioTracks = radioTracks,
+                    isPlaying = isPlaying,
+                    isRadioLoading = isRadioLoading,
+                    endlessRadioEnabled = endlessRadioEnabled,
+                    downloadedTrackIds = downloadedTrackIds,
+                    actions = actions,
+                    picked = selection.keys,
+                    onToggle = selection::toggle,
+                    onMenu = { track -> menuTarget = QueueMenuTarget(track, index = -1, isRadioItem = true) },
+                )
 
                 item(key = "bottom_spacer") {
                     Spacer(
@@ -377,8 +325,10 @@ internal fun QueueList(
                 actions =
                     queueSelectionActions(
                         onPlayNext = {
-                            val moves = playNextMoves(pickedIndices(), currentIndex, localQueue.size)
-                            moves.forEach { (from, to) -> actions.onMoveTrack(from, to) }
+                            val picks = picks()
+                            picks.radio.asReversed().forEach(actions.onPlayNextRadio)
+                            playNextMovesAfterRadio(picks.queueIndices, currentIndex, localQueue.size, picks.radio.size)
+                                .forEach { (from, to) -> actions.onMoveTrack(from, to) }
                             selection.end()
                         },
                         onAddToPlaylist = {
@@ -390,7 +340,9 @@ internal fun QueueList(
                             selection.end()
                         },
                         onRemove = {
-                            actions.onRemoveTracks(removalOrder(pickedIndices(), currentIndex))
+                            val picks = picks()
+                            actions.onRemoveTracks(removalOrder(picks.queueIndices, currentIndex))
+                            if (picks.radio.isNotEmpty()) actions.onRemoveRadioTracks(picks.radio)
                             selection.end()
                         },
                     ),
