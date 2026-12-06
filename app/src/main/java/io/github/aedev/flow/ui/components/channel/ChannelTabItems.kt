@@ -47,6 +47,7 @@ import io.github.aedev.flow.ui.components.shared.RetryWhenBackOnline
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
+import io.github.aedev.flow.ui.utils.peekOrNull
 import io.github.aedev.flow.utils.filterBySearch
 
 /**
@@ -127,7 +128,7 @@ internal fun ChannelTabItems(
         val feedLayout = rememberFeedGridLayout(maxWidth, columnPreference)
         val isShorts = kind == ChannelTabKind.Shorts
         val itemCount = filtered?.size ?: pagingItems.itemCount
-        val peekAt: (Int) -> FeedItem? = if (filtered != null) filtered::get else pagingItems::peek
+        val peekAt: (Int) -> FeedItem? = if (filtered != null) filtered::get else pagingItems::peekOrNull
         val itemAt: (Int) -> FeedItem? = if (filtered != null) filtered::get else { index -> pagingItems[index] }
         val plan =
             rememberFeedGridPlan(
