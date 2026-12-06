@@ -13,30 +13,38 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -47,6 +55,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -72,6 +81,17 @@ private const val MOVE_HOLD_MS = 1_500L
 
 /** The held frame is only seen mid-fade, so a smaller copy is enough. */
 private const val HELD_FRAME_MAX_PX = 720f
+
+/** Where the loop shows whole at its own shape, keeping to the top or the [atStart] edge, over the still's square of [ground]. */
+@Immutable
+internal class WholeLoop(
+    val atStart: Boolean,
+    val ground: Color,
+    val fade: Boolean,
+)
+
+/** Set by the art layer that shows the loop whole; elsewhere the loop fills its box. Read where the loop is placed, so it follows a move. */
+internal val LocalWholeLoop = compositionLocalOf<WholeLoop?> { null }
 
 /**
  * The [loop] and, for the place it is about to reach or has just left, its [heldFrame]: the frame from the
@@ -195,6 +215,8 @@ internal fun PlayerAnimatedArtwork(
     val context = LocalContext.current
     val reportFailure by rememberUpdatedState(onFailed)
     var hasFrame by remember(video) { mutableStateOf(false) }
+    var aspect by remember(video) { mutableFloatStateOf(0f) }
+    val whole = LocalWholeLoop.current
     val player =
         remember(dataSourceFactory) {
             ExoPlayer
@@ -219,6 +241,12 @@ internal fun PlayerAnimatedArtwork(
             object : Player.Listener {
                 override fun onRenderedFirstFrame() {
                     hasFrame = true
+                }
+
+                override fun onVideoSizeChanged(videoSize: VideoSize) {
+                    if (videoSize.width > 0 && videoSize.height > 0) {
+                        aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    }
                 }
 
                 override fun onPlayerError(error: PlaybackException) = reportFailure()
@@ -266,7 +294,13 @@ internal fun PlayerAnimatedArtwork(
                     }.setMaxVideoSize(if (video.isCanvas) Int.MAX_VALUE else quality.maxWidth, Int.MAX_VALUE)
                     .build()
         }
-        if (hold != null) HeldFrame(hold, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha })
+        val loopRect = whole?.let { ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, aspect, it.atStart) }
+        if (whole != null) {
+            val still = ImmersiveArtGeometry.wholeStillRect(widthPx, heightPx, whole.atStart)
+            Box(Modifier.placedIn(still, whole).graphicsLayer { this.alpha = alpha }.background(whole.ground))
+        }
+        val loopBox = if (whole != null && loopRect != null) Modifier.placedIn(loopRect, whole) else Modifier.fillMaxSize()
+        if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = alpha })
         AndroidView(
             factory = { viewContext ->
                 // A TextureView, unlike a SurfaceView, fades and clips with the artwork around it.
@@ -287,13 +321,20 @@ internal fun PlayerAnimatedArtwork(
                 it.player = null
                 hold?.view = null
             },
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { this.alpha = alpha },
+            modifier = loopBox.graphicsLayer { this.alpha = alpha },
         )
     }
 }
+
+/** Sized and placed at [rect] of the parent, fading out at its own edge the way the still does. */
+private fun Modifier.placedIn(
+    rect: IntRect,
+    whole: WholeLoop,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
+    }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart) else Modifier)
 
 /** A copy of the loop's frame, taken before it moves: a TextureView draws nothing from detach until its new surface gets a frame. */
 @Stable

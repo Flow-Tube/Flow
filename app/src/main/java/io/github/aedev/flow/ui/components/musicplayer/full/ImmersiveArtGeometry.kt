@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 
 /** Where Immersive Artwork draws in a window of [width] x [height] pixels. */
 internal object ImmersiveArtGeometry {
@@ -45,5 +47,35 @@ internal object ImmersiveArtGeometry {
     ): IntOffset {
         val side = wholeCoverSide(width, height, atStart)
         return if (atStart) IntOffset(0, (height - side) / 2) else IntOffset((width - side) / 2, 0)
+    }
+
+    /** The still's square in an art box of [width] x [height]: as large as fits, at the top of a tall box or the start of a wide one. */
+    fun wholeStillRect(
+        width: Int,
+        height: Int,
+        atStart: Boolean,
+    ): IntRect = placed(width, height, minOf(width, height), minOf(width, height), atStart)
+
+    /** A loop of [aspect] (width over height) shown whole in the same box; an unknown aspect takes the still's square. */
+    fun wholeLoopRect(
+        width: Int,
+        height: Int,
+        aspect: Float,
+        atStart: Boolean,
+    ): IntRect {
+        if (aspect <= 0f) return wholeStillRect(width, height, atStart)
+        val loopWidth = minOf(width.toFloat(), height * aspect)
+        return placed(width, height, loopWidth.toInt(), (loopWidth / aspect).toInt(), atStart)
+    }
+
+    private fun placed(
+        width: Int,
+        height: Int,
+        itemWidth: Int,
+        itemHeight: Int,
+        atStart: Boolean,
+    ): IntRect {
+        val offset = if (atStart) IntOffset(0, (height - itemHeight) / 2) else IntOffset((width - itemWidth) / 2, 0)
+        return IntRect(offset, IntSize(itemWidth, itemHeight))
     }
 }

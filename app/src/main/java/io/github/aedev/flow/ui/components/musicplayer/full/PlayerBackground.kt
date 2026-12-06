@@ -184,13 +184,7 @@ private fun PlayerBackgroundLayers(
                 ImmersiveArtworkLook.WHOLE_COVER -> {
                     WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
                     if (animatedArtwork != null) {
-                        ImmersiveArtworkLayer(
-                            thumbnailUrl = null,
-                            atStart = artworkAtStart,
-                            animatedArtwork = animatedArtwork,
-                            still = false,
-                            fade = layers.fade,
-                        )
+                        WholeLoopLayer(animatedArtwork = animatedArtwork, atStart = artworkAtStart, ground = ground, fade = layers.fade)
                     }
                 }
             }
