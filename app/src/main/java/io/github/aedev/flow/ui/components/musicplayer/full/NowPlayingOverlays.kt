@@ -42,21 +42,6 @@ internal fun NowPlayingOverlays(
     onOpenLyrics: () -> Unit,
 ) {
     val largeLyrics = layout == MusicPlayerLayout.WIDE || layout == MusicPlayerLayout.PORTRAIT_LARGE
-    NowPlayingLyricsSheet(
-        uiState = uiState,
-        viewModel = viewModel,
-        visible = lyricsSheetShown,
-        retainContent = expanded,
-        backdropBaseColor = palette.base,
-        accentColor = MaterialTheme.colorScheme.primary,
-        fallbackTitle = track.title,
-        fallbackArtist = track.artist,
-        artworkUrl = thumbnailUrl,
-        positionState = positionState,
-        baseTextSize = if (largeLyrics) LARGE_LYRICS_TEXT_SIZE else DEFAULT_LYRICS_TEXT_SIZE,
-        onDismiss = onLyricsSheetDismiss,
-    )
-
     if (cover.composed) {
         // The full-screen cover always draws on the dark Immersive ground, so a light player lends it the
         // cover's dark colours; otherwise its line, song and times would be dark on dark.
@@ -79,9 +64,26 @@ internal fun NowPlayingOverlays(
                 videoShowing = videoShowing,
                 onDismiss = onCoverDismiss,
                 onOpenLyrics = onOpenLyrics,
+                underSheet = lyricsSheetShown,
             )
         }
     }
+
+    // After the full-screen cover, so a lyric line tap there opens the sheet on top of it.
+    NowPlayingLyricsSheet(
+        uiState = uiState,
+        viewModel = viewModel,
+        visible = lyricsSheetShown,
+        retainContent = expanded,
+        backdropBaseColor = palette.base,
+        accentColor = MaterialTheme.colorScheme.primary,
+        fallbackTitle = track.title,
+        fallbackArtist = track.artist,
+        artworkUrl = thumbnailUrl,
+        positionState = positionState,
+        baseTextSize = if (largeLyrics) LARGE_LYRICS_TEXT_SIZE else DEFAULT_LYRICS_TEXT_SIZE,
+        onDismiss = onLyricsSheetDismiss,
+    )
 
     // Hosted here rather than at app level so it picks up the palette-derived scheme.
     if (sheets.sleepTimer) {

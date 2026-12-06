@@ -57,6 +57,9 @@ class AnimatedArtworkViewModel
                 ArtworkSource.APPLE_MUSIC,
             )
 
+        val canvasFirst: StateFlow<Boolean> =
+            preferences.animatedArtworkCanvasFirst.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+
         val quality: StateFlow<ArtworkLoopQuality> =
             preferences.animatedArtworkQuality.stateIn(
                 viewModelScope,
@@ -78,15 +81,18 @@ class AnimatedArtworkViewModel
 
         private var loadedTrack: MusicTrack? = null
         private var loadedSource: ArtworkSource? = null
+        private var loadedCanvasFirst = false
         private var lookup: Job? = null
 
         fun load(
             track: MusicTrack,
             source: ArtworkSource,
+            canvasFirst: Boolean = false,
         ) {
-            if (track == loadedTrack && source == loadedSource) return
+            if (track == loadedTrack && source == loadedSource && canvasFirst == loadedCanvasFirst) return
             loadedTrack = track
             loadedSource = source
+            loadedCanvasFirst = canvasFirst
             lookup?.cancel()
             loaded.value = null
             lookup =
@@ -95,7 +101,7 @@ class AnimatedArtworkViewModel
                         delay(waitMs)
                         if (!mayLookUp()) break
                         try {
-                            loaded.value = repository.loopFor(track, source)?.let { LoadedLoop(track.videoId, it) }
+                            loaded.value = repository.loopFor(track, source, canvasFirst)?.let { LoadedLoop(track.videoId, it) }
                             return@launch
                         } catch (e: CancellationException) {
                             throw e

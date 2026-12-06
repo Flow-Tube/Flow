@@ -183,6 +183,9 @@
     <string name="lyrics_in_mini_player">Lyrics in mini player</string>
     <string name="player_appearance_lyrics_on_cover_title">Lyrics on the cover</string>
     <string name="player_appearance_lyrics_on_cover_subtitle">The lyrics button shows lyrics in the player instead of a sheet</string>
+    <string name="player_appearance_lyrics_backdrop_title">Behind the lyrics</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Hide the art</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Dim the art</string>
     <string name="player_appearance_immersive_look_title">Immersive look</string>
     <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
@@ -2734,7 +2737,8 @@
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="player_appearance_animated_artwork_source_title">Animated artwork source</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Both tries Apple Music first, then Spotify Canvas</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Both tries one, then the other</string>
+    <string name="player_appearance_animated_artwork_first_title">Try first</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Both</string>

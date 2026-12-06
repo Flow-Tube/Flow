@@ -229,6 +229,7 @@ class PlayerPreferences(
         val LYRICS_IN_MINI_PLAYER = booleanPreferencesKey("lyrics_in_mini_player")
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
         val IMMERSIVE_ARTWORK_LOOK = stringPreferencesKey("immersive_artwork_look")
+        val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
@@ -366,6 +367,7 @@ class PlayerPreferences(
         val MUSIC_VIDEO_SWITCH = booleanPreferencesKey("music_video_switch")
         val ANIMATED_ARTWORK = booleanPreferencesKey("animated_artwork")
         val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
+        val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -3770,6 +3772,18 @@ class PlayerPreferences(
         }
     }
 
+    /** With [ArtworkSource.BOTH], whether the song's Canvas is tried before the album's loop. */
+    val animatedArtworkCanvasFirst: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setAnimatedArtworkCanvasFirst(canvasFirst: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] = canvasFirst
+        }
+    }
+
     val animatedArtworkWifiOnly: Flow<Boolean> =
         context.devicePreferencesDataStore.data
             .map { preferences -> preferences[DeviceKeys.ANIMATED_ARTWORK_WIFI_ONLY] ?: true }
@@ -5595,6 +5609,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_LYRICS_ON_COVER] = enabled }
     }
 
+    /** What lyrics on the cover do to Immersive Artwork behind them. */
+    val musicLyricsBackdrop: Flow<LyricsBackdrop> =
+        context.playerPreferencesDataStore.data.map { LyricsBackdrop.fromStored(it[Keys.MUSIC_LYRICS_BACKDROP]) }
+
+    suspend fun setMusicLyricsBackdrop(backdrop: LyricsBackdrop) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_BACKDROP] = backdrop.name }
+    }
+
     /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
         context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
@@ -6505,6 +6527,16 @@ enum class LyricsBackgroundStyle {
 }
 
 /** How Immersive Artwork draws a still cover. Stored by name. */
+enum class LyricsBackdrop {
+    HIDE_ART,
+    DIM_ART,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): LyricsBackdrop = entries.firstOrNull { it.name == stored } ?: HIDE_ART
+    }
+}
+
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,
