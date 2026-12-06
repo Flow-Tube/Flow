@@ -5318,7 +5318,7 @@
     <string name="youtube_page_unavailable">YouTube bu səhifənin əlçatan olmadığını bildirir</string>
     <string name="backup_no_file_picker">Bu TV-nin fayl seçicisi yoxdur, ona görə də nüsxələr burada saxlanıla və ya bərpa edilə bilməz.</string>
     <string name="player_appearance_animated_artwork_source_title">Animasiyalı üzlük mənbəyi</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Hər ikisini, əvvəlcə Apple Music-i sınayır, sonra Spotify Canvas</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Hər ikisi birinci, sonra digərini sınayır</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Hər ikisi</string>
@@ -5584,4 +5584,8 @@
     <string name="player_appearance_button_style_modern">Müasir</string>
     <string name="player_appearance_button_style_classic">Klassik</string>
     <string name="player_appearance_button_style_vintage">Vintaj</string>
+    <string name="player_appearance_lyrics_backdrop_title">Sözlərin arxasında</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Cildi gizlət</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Örtüyü tutqunlaşdır</string>
+    <string name="player_appearance_animated_artwork_first_title">Birinci sına</string>
 </resources>
