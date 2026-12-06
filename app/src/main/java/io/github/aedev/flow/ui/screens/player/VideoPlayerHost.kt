@@ -31,6 +31,7 @@ import io.github.aedev.flow.ui.screens.player.state.supportingPaneReserve
 import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.rememberIsInPipMode
+import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.launch
 
@@ -119,6 +120,7 @@ fun VideoPlayerHost(
     val windowLayoutMode = playerWindowLayoutModeFor(windowSizeClass, isLandscapeWindow)
     val isLargeWindow = windowLayoutMode != PlayerLayoutMode.COMPACT
     val isTwoPaneWindow = windowLayoutMode == PlayerLayoutMode.WIDE
+    val windowShared = rememberIsInSplitOrFreeformWindow()
     val paneScaffoldDirective = calculatePaneScaffoldDirective(flowWindowAdaptiveInfo())
     val detailPaneWidth = if (isTwoPaneWindow) paneScaffoldDirective.supportingPaneReserve() else 0.dp
     val playerLayoutMode =
@@ -179,6 +181,7 @@ fun VideoPlayerHost(
         isLandscape = isLandscape,
         isLargeWindow = isLargeWindow,
         isInPipMode = localIsInPipMode,
+        windowShared = windowShared,
         playerSheetState = playerSheetState,
         screenState = screenState,
     )
@@ -280,7 +283,7 @@ fun VideoPlayerHost(
             isFullscreenPortrait = screenState.isFullscreenPortrait,
             videoAspectRatio = effectiveVideoAspectRatio,
             windowIsLandscape = isLandscape,
-            rotationHonoured = !isInPipWindow && !isLargeWindow && !context.orientationRequestIgnored(config),
+            rotationHonoured = !isInPipWindow && !windowShared && !isLargeWindow && !context.orientationRequestIgnored(config),
         )
     VideoPlayerSessionEffects(
         video = video,
@@ -294,6 +297,7 @@ fun VideoPlayerHost(
         prefs = prefs,
         isLandscape = isLandscape,
         isLargeWindow = isLargeWindow,
+        windowShared = windowShared,
         fullscreenShown = fullscreenShown,
         effectiveVideoAspectRatio = effectiveVideoAspectRatio,
         localIsInPipMode = localIsInPipMode,

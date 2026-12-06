@@ -34,6 +34,7 @@ internal fun VideoPlayerSessionEffects(
     prefs: VideoPlayerPreferencesState,
     isLandscape: Boolean,
     isLargeWindow: Boolean,
+    windowShared: Boolean,
     fullscreenShown: Boolean,
     effectiveVideoAspectRatio: Float,
     localIsInPipMode: Boolean,
@@ -60,14 +61,17 @@ internal fun VideoPlayerSessionEffects(
         suppressFullscreenRequest = pipForcedFullscreen.value,
         isPortrait = screenState.isFullscreenPortrait,
         isLargeWindow = isLargeWindow,
+        windowShared = windowShared,
         isSheetCollapsed = playerSheetState.currentValue == PlayerSheetValue.Collapsed,
+        // The bars belong to the whole screen and every app on it, not to a shared window.
         hideSystemBars =
-            isImmersivePlayer(
-                isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
-                isFullscreen = fullscreenShown,
-                isLandscape = isLandscape,
-                isLargeWindow = isLargeWindow,
-            ),
+            !windowShared &&
+                isImmersivePlayer(
+                    isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+                    isFullscreen = fullscreenShown,
+                    isLandscape = isLandscape,
+                    isLargeWindow = isLargeWindow,
+                ),
     )
 
     OrientationResetEffect(activity)
@@ -127,7 +131,8 @@ internal fun VideoPlayerSessionEffects(
 
     OrientationListenerEffect(
         context = context,
-        isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+        // The device's tilt says nothing about a window that shares the screen (#2652).
+        isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded && !windowShared,
         isFullscreen = screenState.isFullscreen,
         videoAspectRatio = effectiveVideoAspectRatio,
         isPortraitFullscreen = screenState.isFullscreenPortrait,
