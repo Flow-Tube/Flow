@@ -154,15 +154,29 @@ internal fun PhoneLandscapeFullscreenEffect(
     isLandscape: Boolean,
     isLargeWindow: Boolean,
     isInPipMode: Boolean,
+    windowShared: Boolean,
     playerSheetState: PlayerDraggableState,
     screenState: PlayerScreenState,
 ) {
-    LaunchedEffect(isLandscape, isLargeWindow, isInPipMode) {
-        if (isLandscape && !isLargeWindow && !isInPipMode && playerSheetState.currentValue == PlayerSheetValue.Expanded) {
+    LaunchedEffect(isLandscape, isLargeWindow, isInPipMode, windowShared) {
+        val expanded = playerSheetState.currentValue == PlayerSheetValue.Expanded
+        if (landscapeOpensFullscreen(isLandscape, isLargeWindow, isInPipMode, windowShared, expanded)) {
             screenState.isFullscreen = true
         }
     }
 }
+
+/**
+ * Whether a compact landscape window turns fullscreen on by itself. A split-screen or freeform
+ * window is one the person sized, not a phone held sideways, so it keeps the player as it is (#2652).
+ */
+internal fun landscapeOpensFullscreen(
+    isLandscape: Boolean,
+    isLargeWindow: Boolean,
+    isInPipMode: Boolean,
+    windowShared: Boolean,
+    isExpanded: Boolean,
+): Boolean = isLandscape && !isLargeWindow && !isInPipMode && !windowShared && isExpanded
 
 /**
  * Takes a video the viewer opened to fullscreen through the same switch as the fullscreen button,
