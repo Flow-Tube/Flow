@@ -32,6 +32,8 @@ import io.github.aedev.flow.ui.screens.playon.PlayOnButton
 fun PlayerTopBar(
     playingFrom: String,
     modifier: Modifier = Modifier,
+    // Off drops "Now playing" and the playing-from line; where the sound plays still shows (#2649).
+    showTitle: Boolean = true,
     contentColor: Color = Color.White,
     modeSwitch: (@Composable () -> Unit)? = null,
     cast: MusicCastViewModel = hiltViewModel(),
@@ -47,24 +49,27 @@ fun PlayerTopBar(
             .collectAsStateWithLifecycle()
             .value
             ?.friendlyName
+    val playingOn = (elsewhere ?: castTo)?.let { stringResource(R.string.play_on_playing_on, it) }
     CenterAlignedTopAppBar(
         title = {
             if (modeSwitch != null) {
                 modeSwitch()
-            } else {
+            } else if (showTitle || playingOn != null) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    if (showTitle) {
+                        Text(
+                            text = stringResource(R.string.now_playing),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = contentColor.copy(alpha = 0.9f),
+                        )
+                    }
                     Text(
-                        text = stringResource(R.string.now_playing),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = contentColor.copy(alpha = 0.9f),
-                    )
-                    Text(
-                        text = (elsewhere ?: castTo)?.let { stringResource(R.string.play_on_playing_on, it) } ?: playingFrom,
+                        text = playingOn ?: playingFrom,
                         style = MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = 0.7f),
                         maxLines = 1,

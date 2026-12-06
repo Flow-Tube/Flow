@@ -225,6 +225,7 @@ internal fun PlayerAppearanceScreen(
                 )
                 switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
             }
+            switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
             switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE && lyricsOnCover) {
                 toggleGroup(

@@ -110,6 +110,13 @@ internal object PlayerAppearanceIndex {
             R.string.settings_section_music_player,
             revealVia = musicBackground.key,
         )
+    val hideTitle =
+        entry(
+            "music_player_hide_title",
+            R.string.player_appearance_hide_title_title,
+            R.string.player_appearance_hide_title_subtitle,
+            R.string.settings_section_music_player,
+        )
     val lyricLine =
         entry(
             "music_lyric_line",
@@ -442,6 +449,7 @@ internal object PlayerAppearanceIndex {
             lyricsBackdrop,
             immersiveLook,
             immersiveFullArtwork,
+            hideTitle,
             lyricLine,
             musicCoverTap,
             hideMusicArtwork,
