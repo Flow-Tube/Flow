@@ -1,28 +1,22 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
-import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ImmersiveLyricsPolicyTest {
+class InPlaceLyricsPolicyTest {
     @Test
-    fun `with the switch on, only the immersive background in the phone column shows lyrics in place`() {
-        MusicPlayerBackgroundStyle.entries.forEach { style ->
-            MusicPlayerLayout.entries.forEach { layout ->
-                val expected = style == MusicPlayerBackgroundStyle.IMMERSIVE && layout == MusicPlayerLayout.COMPACT
-                assertEquals("$style $layout", expected, lyricsShowInPlace(true, style, layout))
-            }
+    fun `with the switch on, the phone column shows lyrics in place on any background`() {
+        MusicPlayerLayout.entries.forEach { layout ->
+            assertEquals("$layout", layout == MusicPlayerLayout.COMPACT, lyricsShowInPlace(true, layout))
         }
     }
 
     @Test
     fun `with the switch off, the lyrics button always opens the sheet`() {
-        MusicPlayerBackgroundStyle.entries.forEach { style ->
-            MusicPlayerLayout.entries.forEach { layout ->
-                assertFalse("$style $layout", lyricsShowInPlace(false, style, layout))
-            }
+        MusicPlayerLayout.entries.forEach { layout ->
+            assertFalse("$layout", lyricsShowInPlace(false, layout))
         }
     }
 
