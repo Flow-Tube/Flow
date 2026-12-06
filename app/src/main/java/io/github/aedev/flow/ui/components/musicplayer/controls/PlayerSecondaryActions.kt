@@ -97,7 +97,7 @@ internal fun PlayerSecondaryActions(
     }
 }
 
-private fun PlayerRowState.isChecked(button: PlayerRowButton): Boolean =
+internal fun PlayerRowState.isChecked(button: PlayerRowButton): Boolean =
     when (button) {
         PlayerRowButton.LYRICS -> lyricsActive
         PlayerRowButton.SHUFFLE -> shuffleEnabled

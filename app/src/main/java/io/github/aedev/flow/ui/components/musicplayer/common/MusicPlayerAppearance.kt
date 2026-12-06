@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -37,6 +38,7 @@ internal class MusicPlayerAppearance(
     val hideArtwork: Boolean,
     val rowButtons: List<PlayerRowButton>,
     val splitTransport: Boolean,
+    val buttonStyle: MusicButtonStyle,
     val lyricsOnCover: Boolean,
     val immersiveArt: ImmersiveArt,
     val lyricLine: Boolean,
@@ -63,6 +65,7 @@ internal fun rememberMusicPlayerAppearance(
     val hideArtwork by playerPreferences.hideMusicPlayerArtwork.collectAsState(initial = false)
     val rowButtons by playerPreferences.musicPlayerButtons.collectAsState(initial = defaultPlayerRowButtons(sleepTimerButton = false))
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
+    val buttonStyle by playerPreferences.musicButtonStyle.collectAsState(initial = MusicButtonStyle.MODERN)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
     val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
@@ -84,6 +87,7 @@ internal fun rememberMusicPlayerAppearance(
         hideArtwork = hideArtwork,
         rowButtons = rowButtons,
         splitTransport = splitTransport,
+        buttonStyle = buttonStyle,
         lyricsOnCover = lyricsOnCover,
         immersiveArt = ImmersiveArt(immersiveLook, fullArtwork),
         lyricLine = lyricLine,

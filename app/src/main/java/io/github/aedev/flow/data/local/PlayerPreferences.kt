@@ -232,6 +232,7 @@ class PlayerPreferences(
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
+        val MUSIC_BUTTON_STYLE = stringPreferencesKey("music_button_style")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
         val LYRICS_ON_LOCK_SCREEN_DELAY_MS = intPreferencesKey("lyrics_on_lock_screen_delay_ms")
         val LYRICS_SPONSORBLOCK_TIMING = booleanPreferencesKey("lyrics_sponsorblock_timing")
@@ -5632,6 +5633,20 @@ class PlayerPreferences(
         }
     }
 
+    /** How the full music player draws its transport and action buttons. */
+    val musicButtonStyle: Flow<MusicButtonStyle> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                runCatching { MusicButtonStyle.valueOf(preferences[Keys.MUSIC_BUTTON_STYLE] ?: MusicButtonStyle.MODERN.name) }
+                    .getOrDefault(MusicButtonStyle.MODERN)
+            }
+
+    suspend fun setMusicButtonStyle(style: MusicButtonStyle) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_BUTTON_STYLE] = style.name
+        }
+    }
+
     /** Whether lyrics are looked up only when the player or its lyrics open, or for lock screen lyrics. */
     val lyricsOnDemand: Flow<Boolean> =
         context.playerPreferencesDataStore.data.map { it[Keys.LYRICS_ON_DEMAND] ?: false }
@@ -6429,6 +6444,18 @@ enum class MusicCoverTap {
     FULLSCREEN,
     IMMERSIVE,
     NOTHING,
+}
+
+/**
+ * How the full music player draws its buttons; the rest of the player looks the same in each. Modern is the
+ * split or pill transport over the button row. Classic puts shuffle and repeat beside plain previous and next
+ * around a round play button, over the other buttons as plain icons. Vintage shows large plain
+ * previous, play and next. Stored by name.
+ */
+enum class MusicButtonStyle {
+    MODERN,
+    CLASSIC,
+    VINTAGE,
 }
 
 /** What holding the mini player does. Stored by name. */

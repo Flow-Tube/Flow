@@ -76,3 +76,7 @@ internal fun PlayerRowButton.labelRes(): Int =
         PlayerRowButton.AUDIO_EFFECTS -> R.string.audio_effects
         PlayerRowButton.CAST -> R.string.cast_to_tv
     }
+
+/** The Classic button style keeps shuffle and repeat in its transport, so its button row leaves them out. */
+internal fun classicRowButtons(buttons: List<PlayerRowButton>): List<PlayerRowButton> =
+    buttons.filterNot { it == PlayerRowButton.SHUFFLE || it == PlayerRowButton.REPEAT }
