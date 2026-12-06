@@ -5812,4 +5812,20 @@
     </plurals>
     <string name="import_report_song_source">%1$s · %2$s</string>
     <string name="import_report_search">Rechercher %1$s</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Actualiser à l\'ouverture</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">Désactivé : seule une action de glissement ou un tapotement sur l\'onglet actualise la page</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">Télécharger %1$d vidéo</item>
+        <item quantity="many">Télécharger %1$d vidéos</item>
+        <item quantity="other">Télécharger %1$d vidéos</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d déjà téléchargé, ignoré</item>
+        <item quantity="many">%1$d déjà téléchargés, ignorés</item>
+        <item quantity="other">%1$d déjà téléchargés, ignorés</item>
+    </plurals>
+    <string name="download_batch_your_quality">Votre qualité</string>
+    <string name="settings_section_everywhere">Partout</string>
+    <string name="content_settings_hide_members_only_title">Masquer les vidéos réservées aux membres</string>
+    <string name="content_settings_hide_members_only_subtitle">Dans la recherche, les chaînes, la page d\'accueil et les suggestions</string>
 </resources>
