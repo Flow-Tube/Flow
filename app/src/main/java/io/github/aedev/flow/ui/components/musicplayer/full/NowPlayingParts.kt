@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,20 +45,6 @@ import io.github.aedev.flow.ui.components.musicplayer.controls.classicRowButtons
 import io.github.aedev.flow.ui.components.shared.LocalMarqueeEnabled
 
 internal val PlayerHorizontalPadding = 28.dp
-
-/**
- * The pieces of the now-playing surface. Each layout decides where they go; the pieces never know
- * which layout they are in. Every slot takes the modifier the layout sizes and places it with.
- */
-@Immutable
-internal class NowPlayingSlots(
-    val topBar: @Composable (Modifier) -> Unit,
-    val artwork: @Composable (Modifier) -> Unit,
-    val header: @Composable (Modifier) -> Unit,
-    val progress: @Composable (Modifier) -> Unit,
-    val controls: @Composable (Modifier) -> Unit,
-    val actions: @Composable (Modifier) -> Unit,
-)
 
 /** The cover with its elevation; under the immersive background the full-bleed art is the cover. */
 @Composable
