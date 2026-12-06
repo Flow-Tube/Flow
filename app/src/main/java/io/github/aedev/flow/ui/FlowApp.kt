@@ -261,9 +261,15 @@ fun FlowApp(
                 }
             }
         val currentShortsExitRoute by rememberUpdatedState(exitTab(navigationTabs, FlowTab.Shorts).route)
+        val currentDisableShortsPlayer by rememberUpdatedState(disableShortsPlayer)
         val mediaNavigator =
             remember(navController, collapseExpandedPlayers) {
-                FlowMediaNavigator(navController, collapseExpandedPlayers) { currentShortsExitRoute }
+                FlowMediaNavigator(
+                    navController = navController,
+                    beforeNavigate = collapseExpandedPlayers,
+                    shortsExitRoute = { currentShortsExitRoute },
+                    disableShortsPlayer = { currentDisableShortsPlayer },
+                )
             }
         // A page opened from another app would otherwise land under an expanded player.
         HandlePendingRoute(
