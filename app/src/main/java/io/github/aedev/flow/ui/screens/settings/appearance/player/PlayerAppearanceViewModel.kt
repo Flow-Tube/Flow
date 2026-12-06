@@ -65,6 +65,7 @@ class PlayerAppearanceViewModel
         val immersiveLook = preferences.immersiveArtworkLook.asState(ImmersiveArtworkLook.FILL)
         val immersiveFullArtwork = preferences.immersiveFullArtwork.asState(false)
         val lyricLine = preferences.musicPlayerLyricLine.asState(false)
+        val hideTitle = preferences.musicPlayerHideTitle.asState(false)
         val musicCoverTap = preferences.musicCoverTap.asState(MusicCoverTap.FULLSCREEN)
         val musicButtonStyle = preferences.musicButtonStyle.asState(MusicButtonStyle.MODERN)
         val artworkControlColors = preferences.musicArtworkControlColors.asState(true)
@@ -145,6 +146,8 @@ class PlayerAppearanceViewModel
         fun setImmersiveFullArtwork(value: Boolean) = write { preferences.setImmersiveFullArtwork(value) }
 
         fun setLyricLine(value: Boolean) = write { preferences.setMusicPlayerLyricLine(value) }
+
+        fun setHideTitle(value: Boolean) = write { preferences.setMusicPlayerHideTitle(value) }
 
         fun setMusicCoverTap(value: MusicCoverTap) = write { preferences.setMusicCoverTap(value) }
 

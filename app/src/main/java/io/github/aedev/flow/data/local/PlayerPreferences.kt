@@ -232,6 +232,7 @@ class PlayerPreferences(
         val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
+        val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
         val MUSIC_BUTTON_STYLE = stringPreferencesKey("music_button_style")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
@@ -5639,6 +5640,14 @@ class PlayerPreferences(
 
     suspend fun setMusicPlayerLyricLine(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_LYRIC_LINE] = enabled }
+    }
+
+    /** Whether the music player's top bar drops "Now playing" and the playing-from line (#2649). */
+    val musicPlayerHideTitle: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_HIDE_TITLE] ?: false }
+
+    suspend fun setMusicPlayerHideTitle(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_HIDE_TITLE] = enabled }
     }
 
     /** What a tap on the full music player's cover does. */

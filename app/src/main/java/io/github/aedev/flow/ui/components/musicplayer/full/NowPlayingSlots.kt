@@ -66,6 +66,7 @@ internal fun nowPlayingSlots(
     videoSwitch: MusicVideoSwitchViewModel,
     videoSwitchEnabled: Boolean,
     videoMode: Boolean,
+    hideTitle: Boolean,
     expanded: Boolean,
     contentColorScheme: ColorScheme,
     controlScheme: ColorScheme,
@@ -87,6 +88,7 @@ internal fun nowPlayingSlots(
         topBar = { modifier ->
             PlayerTopBar(
                 playingFrom = uiState.playingFrom,
+                showTitle = !hideTitle,
                 modifier = modifier,
                 contentColor = contentColorScheme.onSurface,
                 modeSwitch =

@@ -73,6 +73,7 @@ internal fun FullMusicPlayerContent(
     lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
+    hideTitle: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
@@ -256,6 +257,7 @@ internal fun FullMusicPlayerContent(
                 videoSwitch = videoSwitch,
                 videoSwitchEnabled = videoSwitchEnabled,
                 videoMode = videoMode,
+                hideTitle = hideTitle,
                 expanded = isPlayerSheetExpanded,
                 contentColorScheme = colorScheme,
                 controlScheme = controlScheme,
