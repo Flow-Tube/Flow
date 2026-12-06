@@ -4,8 +4,11 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.luminance
+import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
+import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerColorScheme
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.DEFAULT_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LARGE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.shared.MediaPalette
@@ -33,6 +36,7 @@ internal fun NowPlayingOverlays(
     onLyricsSheetDismiss: () -> Unit,
     coverFullscreen: Boolean,
     onCoverDismiss: () -> Unit,
+    onOpenLyrics: () -> Unit,
 ) {
     val largeLyrics = layout == MusicPlayerLayout.WIDE || layout == MusicPlayerLayout.PORTRAIT_LARGE
     NowPlayingLyricsSheet(
@@ -51,18 +55,25 @@ internal fun NowPlayingOverlays(
     )
 
     if (coverFullscreen) {
-        FullscreenCover(
-            thumbnailUrl = thumbnailUrl,
-            backdrop = backdrop,
-            controlScheme = controlScheme,
-            splitTransport = splitTransport,
-            uiState = uiState,
-            viewModel = viewModel,
-            positionState = positionState,
-            expanded = expanded,
-            videoShowing = videoShowing,
-            onDismiss = onCoverDismiss,
-        )
+        // The full-screen cover always draws on the dark blurred ground, so a light player lends it the
+        // cover's dark scheme; otherwise its line, arrow and times would be dark on dark.
+        val darkScheme = rememberMusicPlayerColorScheme(palette, MusicPlayerBackgroundStyle.BLUR)
+        val lightPlayer = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+        MaterialTheme(colorScheme = if (lightPlayer) darkScheme else MaterialTheme.colorScheme) {
+            FullscreenCover(
+                thumbnailUrl = thumbnailUrl,
+                backdrop = backdrop,
+                controlScheme = if (lightPlayer) darkScheme else controlScheme,
+                splitTransport = splitTransport,
+                uiState = uiState,
+                viewModel = viewModel,
+                positionState = positionState,
+                expanded = expanded,
+                videoShowing = videoShowing,
+                onDismiss = onCoverDismiss,
+                onOpenLyrics = onOpenLyrics,
+            )
+        }
     }
 
     // Hosted here rather than at app level so it picks up the palette-derived scheme.
