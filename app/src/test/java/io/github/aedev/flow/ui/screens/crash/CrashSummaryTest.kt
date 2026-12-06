@@ -305,6 +305,13 @@ class CrashSummaryTest {
             ),
         )
 
+    @Test
+    fun `every out-of-memory crash files under one title, whatever frame it stopped in (2645)`() {
+        val url = parseCrashSummary(memoryCrash("  Used heap: 255 MB", emptyList())).issueUrl()
+
+        assertThat(url).contains("&title=%5BBug%5D%3A%20OutOfMemoryError%20%283.0.5%29&")
+    }
+
     private fun context(report: String): String =
         URLDecoder.decode(parseCrashSummary(report).issueUrl().substringAfter("&context=").substringBefore("&"), Charsets.UTF_8.name())
 
