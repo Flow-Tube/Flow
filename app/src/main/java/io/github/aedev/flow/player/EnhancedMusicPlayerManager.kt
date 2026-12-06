@@ -32,6 +32,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -199,6 +200,10 @@ object EnhancedMusicPlayerManager {
 
     /** Emitted after every seek, however it was asked for, so other devices hear the new position at once. */
     private val _seekEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    // The user took a song out of the queue: the radio may now be short of songs with no song change to notice it.
+    private val _queueTrimmed = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val queueTrimmed: SharedFlow<Unit> = _queueTrimmed.asSharedFlow()
     val seekEvent: SharedFlow<Unit> = _seekEvent.asSharedFlow()
 
     // Queue
@@ -1516,6 +1521,7 @@ object EnhancedMusicPlayerManager {
         }
         player?.let { p -> if (index < p.mediaItemCount) p.removeMediaItem(index) }
         queueEdited()
+        _queueTrimmed.tryEmit(Unit)
         return RemovedQueueTrack(removal.removedItem, index, removal.queue.items.map { it.videoId })
     }
 

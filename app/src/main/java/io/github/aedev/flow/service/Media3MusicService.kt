@@ -112,9 +112,11 @@ import io.github.aedev.flow.utils.MusicPlayerUtils
 import io.github.aedev.flow.utils.NetworkConnectivityObserver
 import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -154,6 +156,7 @@ class Media3MusicService : MediaLibraryService() {
         private const val RADIO_APPEND_BATCH = 10
         private const val RADIO_POOL_LOW_WATER = 15
         private const val RADIO_SIMILAR_TIMEOUT_MS = 10_000L
+        private const val RADIO_FETCH_TIMEOUT_MS = 15_000L
         private const val MUSIC_URI_SCHEME = "music"
 
         private val CommandToggleShuffle = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
@@ -240,6 +243,8 @@ class Media3MusicService : MediaLibraryService() {
 
     @Volatile private var usedRadioAnchors: Set<String> = emptySet()
     private var radioTopUpJob: Job? = null
+    private var radioRetryJob: Job? = null
+    private var radioStallRetries = 0
     private var radioAutoplayEnabled = true
     private var radioSimilarMixEnabled = true
     private var pauseWhenMuted = false
@@ -375,6 +380,11 @@ class Media3MusicService : MediaLibraryService() {
             }
         }
         lifecycleScope.launch { prefs.musicRadioSimilarMix.collect { radioSimilarMixEnabled = it } }
+        lifecycleScope.launch {
+            io.github.aedev.flow.player.EnhancedMusicPlayerManager.queueTrimmed.collect {
+                if (::player.isInitialized) maybeExtendRadio()
+            }
+        }
         lifecycleScope.launch { prefs.pauseMusicWhenMuted.collect { pauseWhenMuted = it } }
         lifecycleScope.launch {
             prefs.musicLoudnessNormalizationEnabled.collect {
@@ -1704,6 +1714,7 @@ class Media3MusicService : MediaLibraryService() {
         radioAnchors = emptyList()
         usedRadioAnchors = emptySet()
         radioResumeWhenAppended = false
+        radioStallRetries = 0
         manager.setRadioStationActive(context.explicit)
         startRadio(currentId)
     }
@@ -1711,6 +1722,7 @@ class Media3MusicService : MediaLibraryService() {
     private fun startRadio(seedId: String) {
         automixJob?.cancel()
         radioTopUpJob?.cancel()
+        radioRetryJob?.cancel()
         io.github.aedev.flow.player.EnhancedMusicPlayerManager
             .setRadioLoading(true)
         automixJob =
@@ -1819,13 +1831,15 @@ class Media3MusicService : MediaLibraryService() {
             manager.removeAutomixItem(track.videoId)
         }
         if (batch.isNotEmpty()) {
+            radioStallRetries = 0
             // Our own growth must not read as a new queue on the next skip.
             lastQueueIds = manager.queue.value.map { videoSwitch.listenId(it.videoId) }
             Log.d(TAG, "Radio appended ${batch.size} tracks to the queue")
         }
         // A dead-ended queue with nothing appendable needs a fetch regardless of
         // pool size — the pool may be all duplicates of what already played.
-        if (manager.automixItems.value.size < RADIO_POOL_LOW_WATER || (ended && batch.isEmpty())) extendRadioPool()
+        val appendable = MusicRadioPlanner.appendableCount(manager.automixItems.value, queueIds)
+        if (appendable < RADIO_POOL_LOW_WATER || (ended && batch.isEmpty())) extendRadioPool()
     }
 
     /** Fetch the next radio page and APPEND it to the pool — never replaces. */
@@ -1836,65 +1850,91 @@ class Media3MusicService : MediaLibraryService() {
         radioTopUpJob =
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
-                    val manager = io.github.aedev.flow.player.EnhancedMusicPlayerManager
-                    val similar = async { similarSongsForRadio() }
-                    val endpoint = radioEndpoint
-                    val continuation = radioContinuation
-                    val page =
-                        if (endpoint != null && continuation != null) {
-                            YouTube.next(endpoint, continuation).getOrNull()
-                        } else {
-                            val anchorId =
-                                MusicRadioPlanner
-                                    .nextAnchor(radioAnchors, usedRadioAnchors)
-                                    ?.also { usedRadioAnchors = usedRadioAnchors + it }
-                                    ?: (manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull())
-                                        ?.videoId
-                                        ?.takeUnless(LocalMediaIds::isLocal)
-                                    ?: run {
-                                        similar.cancel()
-                                        return@launch
-                                    }
-                            YouTube.next(WatchEndpoint(playlistId = "RDAMVM$anchorId")).getOrNull()
-                        }
-                    if (page == null) {
-                        similar.cancel()
-                        return@launch
-                    }
-                    radioContinuation = page.continuation
-                    radioEndpoint = page.endpoint
-
-                    val mapped =
-                        page.items
-                            .mapNotNull { InnertubeMusicService.convertToMusicTrack(it) }
-                            .distinctBy { it.videoId }
-                    val tail = manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull()
-                    val knownIds = (manager.queue.value + manager.automixItems.value).mapTo(HashSet()) { it.videoId }
-                    val ranked =
-                        MusicRadioPlanner.blendSimilar(
-                            musicBrain.sequenceRadioBatch(
-                                musicBrain.rankTracks(mapped, "radio"),
-                                tail,
-                                MusicRadioPlanner.MAX_POOL_SIZE,
-                            ),
-                            similar.await(),
-                            knownIds,
-                        )
-                    Log.d(TAG, "Radio pool topped up with ${ranked.size} tracks, continuation=${radioContinuation != null}")
-                    if (ranked.isNotEmpty()) {
-                        manager.appendAutomixItems(ranked)
-                        // If the queue ended while this fetch was in flight, feed it
-                        // now — no further transition will ever call maybeExtendRadio.
-                        // Re-entry is safe: this job is still active, so a nested
-                        // extendRadioPool() is a no-op.
-                        withContext(Dispatchers.Main) { maybeExtendRadio() }
-                    }
+                    topUpRadioPool()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Radio top-up failed: ${e.message}")
                 } finally {
                     io.github.aedev.flow.player.EnhancedMusicPlayerManager
                         .setRadioLoading(false)
                 }
+                withContext(Dispatchers.Main) { retryRadioIfStuck() }
+            }
+    }
+
+    private suspend fun topUpRadioPool(): Unit =
+        coroutineScope {
+            val manager = io.github.aedev.flow.player.EnhancedMusicPlayerManager
+            val similar = async { similarSongsForRadio() }
+            val endpoint = radioEndpoint
+            val continuation = radioContinuation
+            val page =
+                if (endpoint != null && continuation != null) {
+                    // A continuation that fails once is dropped, so the next refill moves on to an anchor.
+                    withTimeoutOrNull(RADIO_FETCH_TIMEOUT_MS) { YouTube.next(endpoint, continuation).getOrNull() }
+                        .also { if (it == null) radioContinuation = null }
+                } else {
+                    val anchorId =
+                        MusicRadioPlanner
+                            .nextAnchor(radioAnchors, usedRadioAnchors)
+                            ?.also { usedRadioAnchors = usedRadioAnchors + it }
+                            ?: (manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull())
+                                ?.videoId
+                                ?.takeUnless(LocalMediaIds::isLocal)
+                    if (anchorId == null) {
+                        similar.cancel()
+                        return@coroutineScope
+                    }
+                    withTimeoutOrNull(RADIO_FETCH_TIMEOUT_MS) { YouTube.next(WatchEndpoint(playlistId = "RDAMVM$anchorId")).getOrNull() }
+                }
+            if (page == null) {
+                similar.cancel()
+                return@coroutineScope
+            }
+            radioContinuation = page.continuation
+            radioEndpoint = page.endpoint
+
+            val mapped =
+                page.items
+                    .mapNotNull { InnertubeMusicService.convertToMusicTrack(it) }
+                    .distinctBy { it.videoId }
+            val tail = manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull()
+            val knownIds = (manager.queue.value + manager.automixItems.value).mapTo(HashSet()) { it.videoId }
+            val ranked =
+                MusicRadioPlanner.blendSimilar(
+                    musicBrain.sequenceRadioBatch(
+                        musicBrain.rankTracks(mapped, "radio"),
+                        tail,
+                        MusicRadioPlanner.MAX_POOL_SIZE,
+                    ),
+                    similar.await(),
+                    knownIds,
+                )
+            Log.d(TAG, "Radio pool topped up with ${ranked.size} tracks, continuation=${radioContinuation != null}")
+            if (ranked.isNotEmpty()) {
+                manager.appendAutomixItems(ranked)
+                // If the queue ended while this fetch was in flight, feed it
+                // now — no further transition will ever call maybeExtendRadio.
+                // Re-entry is safe: this job is still active, so a nested
+                // extendRadioPool() is a no-op.
+                withContext(Dispatchers.Main) { maybeExtendRadio() }
+            }
+        }
+
+    /**
+     * The queue has run out and the refill gave it nothing to play: no song change will ask again, so
+     * try a few more times, further apart each time. Appending anything, or a new station, resets it.
+     */
+    private fun retryRadioIfStuck() {
+        if (!::player.isInitialized || player.playbackState != Player.STATE_ENDED || radioResumeWhenAppended) return
+        val wait = MusicRadioPlanner.stallRetryDelayMs(radioStallRetries) ?: return
+        radioStallRetries++
+        radioRetryJob?.cancel()
+        radioRetryJob =
+            lifecycleScope.launch {
+                delay(wait)
+                maybeExtendRadio()
             }
     }
 
