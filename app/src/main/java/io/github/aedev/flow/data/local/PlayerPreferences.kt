@@ -6412,9 +6412,13 @@ enum class MiniCoverTap {
     PLAY_PAUSE,
 }
 
-/** What a tap on the full music player's cover does: show it full screen with the lyric line, or nothing. Stored by name. */
+/**
+ * What a tap on the full music player's cover does: show the cover full screen with the lyric line, switch
+ * the player to Immersive Artwork until the next tap, or nothing. Stored by name.
+ */
 enum class MusicCoverTap {
     FULLSCREEN,
+    IMMERSIVE,
     NOTHING,
 }
 

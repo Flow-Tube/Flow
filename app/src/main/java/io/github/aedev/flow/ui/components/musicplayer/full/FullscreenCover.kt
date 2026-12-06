@@ -55,7 +55,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
-import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
@@ -76,12 +75,6 @@ internal fun coverControlsHideDelay(
     isPlaying: Boolean,
     touching: Boolean,
 ): Long? = COVER_CONTROLS_HIDE_MS.takeIf { controlsShown && isPlaying && !touching }
-
-/** A tap on the cover opens it full screen only when that is the chosen action and no music video plays there. */
-internal fun coverTapOpensFullscreen(
-    tap: MusicCoverTap,
-    videoShowing: Boolean,
-): Boolean = tap == MusicCoverTap.FULLSCREEN && !videoShowing
 
 /** The full-screen cover closes when the player collapses, a music video starts or the app goes to picture-in-picture. */
 internal fun fullscreenCoverStays(

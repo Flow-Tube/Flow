@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,140 +56,174 @@ fun PlayerBackground(
 ) {
     val context = LocalContext.current
     LaunchedEffect(preloadCovers) { preloadCovers.forEach { context.imageLoader.execute(ImageRequest.Builder(context).data(it).build()) } }
+    val ground = backdrop.ground
+
+    val base =
+        animateColorAsState(
+            targetValue =
+                when (style) {
+                    MusicPlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
+                    MusicPlayerBackgroundStyle.BLACK -> MusicPlayerTrueBlack
+                    else -> ground
+                },
+            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+            label = "playerBackgroundBase",
+        )
+    // A cover tap can switch the style while the player is open, so one style fades into the next.
+    Crossfade(
+        targetState = style,
+        modifier = modifier.fillMaxSize().drawBehind { drawRect(base.value) },
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+        label = "playerBackgroundStyle",
+    ) { shown ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            PlayerBackgroundLayers(
+                shown,
+                thumbnailUrl,
+                backdrop,
+                artworkAtStart,
+                animatedArtwork,
+                trackId,
+                motionRunning,
+                dim,
+                immersiveLook,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerBackgroundLayers(
+    style: MusicPlayerBackgroundStyle,
+    thumbnailUrl: String?,
+    backdrop: PlayerBackdropColors,
+    artworkAtStart: Boolean,
+    animatedArtwork: (@Composable () -> Unit)?,
+    trackId: String,
+    motionRunning: Boolean,
+    dim: () -> Float,
+    immersiveLook: ImmersiveArtworkLook,
+) {
     val baseColor = backdrop.base.copy(alpha = 0.78f)
     val accentColor = backdrop.accent.copy(alpha = 0.72f)
     val ground = backdrop.ground
+    when (style) {
+        MusicPlayerBackgroundStyle.DEFAULT, MusicPlayerBackgroundStyle.BLACK -> {
+            Unit
+        }
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(
-                    when (style) {
-                        MusicPlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
-                        MusicPlayerBackgroundStyle.BLACK -> MusicPlayerTrueBlack
-                        else -> ground
-                    },
-                ),
-    ) {
-        when (style) {
-            MusicPlayerBackgroundStyle.DEFAULT, MusicPlayerBackgroundStyle.BLACK -> {
-                Unit
-            }
+        MusicPlayerBackgroundStyle.COLOR -> {
+            Box(modifier = Modifier.fillMaxSize().background(baseColor))
+        }
 
-            MusicPlayerBackgroundStyle.COLOR -> {
-                Box(modifier = Modifier.fillMaxSize().background(baseColor))
-            }
+        MusicPlayerBackgroundStyle.COVER_COLOURS, MusicPlayerBackgroundStyle.MOVING_COLOURS -> {
+            CoverColoursLayer(
+                thumbnailUrl = thumbnailUrl,
+                ground = ground,
+                moving = style == MusicPlayerBackgroundStyle.MOVING_COLOURS,
+                running = motionRunning,
+            )
+        }
 
-            MusicPlayerBackgroundStyle.COVER_COLOURS, MusicPlayerBackgroundStyle.MOVING_COLOURS -> {
-                CoverColoursLayer(
-                    thumbnailUrl = thumbnailUrl,
-                    ground = ground,
-                    moving = style == MusicPlayerBackgroundStyle.MOVING_COLOURS,
-                    running = motionRunning,
-                )
-            }
+        MusicPlayerBackgroundStyle.SHAPES -> {
+            CoverShapesLayer(trackId = trackId, own = backdrop.accent, partner = backdrop.base)
+        }
 
-            MusicPlayerBackgroundStyle.SHAPES -> {
-                CoverShapesLayer(trackId = trackId, own = backdrop.accent, partner = backdrop.base)
-            }
+        MusicPlayerBackgroundStyle.BLUR -> {
+            BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.62f)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(ground.copy(alpha = 0.58f)),
+            )
+        }
 
-            MusicPlayerBackgroundStyle.BLUR -> {
-                BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.62f)
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(ground.copy(alpha = 0.58f)),
-                )
-            }
-
-            MusicPlayerBackgroundStyle.GRADIENT -> {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colorStops =
-                                        arrayOf(
-                                            0.00f to accentColor,
-                                            0.38f to baseColor,
-                                            0.72f to ground.copy(alpha = 0.88f),
-                                            1.00f to ground,
-                                        ),
-                                ),
+        MusicPlayerBackgroundStyle.GRADIENT -> {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0.00f to accentColor,
+                                        0.38f to baseColor,
+                                        0.72f to ground.copy(alpha = 0.88f),
+                                        1.00f to ground,
+                                    ),
                             ),
-                )
-            }
+                        ),
+            )
+        }
 
-            MusicPlayerBackgroundStyle.IMMERSIVE -> {
-                // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
-                // its own blurred continuation and a scrim so the controls stay readable.
-                val cover = rememberLoadedCover(thumbnailUrl)
-                BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
-                when (immersiveLook) {
-                    ImmersiveArtworkLook.FILL -> {
-                        ImmersiveArtworkLayer(thumbnailUrl = cover, atStart = artworkAtStart, animatedArtwork = animatedArtwork)
-                    }
+        MusicPlayerBackgroundStyle.IMMERSIVE -> {
+            // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
+            // its own blurred continuation and a scrim so the controls stay readable.
+            val cover = rememberLoadedCover(thumbnailUrl)
+            BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+            when (immersiveLook) {
+                ImmersiveArtworkLook.FILL -> {
+                    ImmersiveArtworkLayer(thumbnailUrl = cover, atStart = artworkAtStart, animatedArtwork = animatedArtwork)
+                }
 
-                    ImmersiveArtworkLook.WHOLE_COVER -> {
-                        WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart)
-                        if (animatedArtwork != null) {
-                            ImmersiveArtworkLayer(
-                                thumbnailUrl = null,
-                                atStart = artworkAtStart,
-                                animatedArtwork = animatedArtwork,
-                                still = false,
-                            )
-                        }
+                ImmersiveArtworkLook.WHOLE_COVER -> {
+                    WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart)
+                    if (animatedArtwork != null) {
+                        ImmersiveArtworkLayer(
+                            thumbnailUrl = null,
+                            atStart = artworkAtStart,
+                            animatedArtwork = animatedArtwork,
+                            still = false,
+                        )
                     }
                 }
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colorStops =
-                                        arrayOf(
-                                            0.00f to Color.Transparent,
-                                            0.52f to Color.Black.copy(alpha = 0.28f),
-                                            1.00f to Color.Black.copy(alpha = 0.86f),
-                                        ),
-                                ),
-                            ),
-                )
-                val scrim = MaterialTheme.colorScheme.scrim
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize().drawBehind {
-                            val alpha = dim()
-                            if (alpha > 0f) drawRect(scrim, alpha = alpha)
-                        },
-                )
             }
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0.00f to Color.Transparent,
+                                        0.52f to Color.Black.copy(alpha = 0.28f),
+                                        1.00f to Color.Black.copy(alpha = 0.86f),
+                                    ),
+                            ),
+                        ),
+            )
+            val scrim = MaterialTheme.colorScheme.scrim
+            Box(
+                modifier =
+                    Modifier.fillMaxSize().drawBehind {
+                        val alpha = dim()
+                        if (alpha > 0f) drawRect(scrim, alpha = alpha)
+                    },
+            )
+        }
 
-            MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {
-                BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.55f)
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colorStops =
-                                        arrayOf(
-                                            0.00f to ground.copy(alpha = 0.40f),
-                                            0.30f to accentColor.copy(alpha = 0.22f),
-                                            0.55f to baseColor.copy(alpha = 0.34f),
-                                            0.80f to ground.copy(alpha = 0.80f),
-                                            1.00f to ground.copy(alpha = 0.95f),
-                                        ),
-                                ),
+        MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {
+            BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.55f)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0.00f to ground.copy(alpha = 0.40f),
+                                        0.30f to accentColor.copy(alpha = 0.22f),
+                                        0.55f to baseColor.copy(alpha = 0.34f),
+                                        0.80f to ground.copy(alpha = 0.80f),
+                                        1.00f to ground.copy(alpha = 0.95f),
+                                    ),
                             ),
-                )
-            }
+                        ),
+            )
         }
     }
 }
