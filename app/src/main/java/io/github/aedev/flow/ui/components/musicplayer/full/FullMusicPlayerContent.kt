@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -68,6 +69,7 @@ internal fun FullMusicPlayerContent(
     splitTransport: Boolean = false,
     buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
     lyricsOnCover: Boolean = false,
+    lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
@@ -219,7 +221,9 @@ internal fun FullMusicPlayerContent(
                 track = uiState.currentTrack,
                 // Immersive mode plays it as the background, so hiding the artwork box does not hide it there.
                 allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
-                running = isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork && !lyricsInPlaceShown,
+                running =
+                    isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork &&
+                        (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
                 tallSpace = immersiveBackground && !artworkAtStart,
                 shown = artworkDragPreview == null && previewDirection == null,
                 moveSignal = cover.open,
@@ -300,7 +304,7 @@ internal fun FullMusicPlayerContent(
 
         val lyricsDim =
             animateFloatAsState(
-                targetValue = if (lyricsInPlaceShown) 1f else 0f,
+                targetValue = if (lyricsInPlaceShown) inPlaceLyricsDim(lyricsBackdrop) else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "inPlaceLyricsDim",
             )
@@ -317,6 +321,7 @@ internal fun FullMusicPlayerContent(
             trackId = track.videoId,
             motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !playerCovered,
             dim = { lyricsDim.value },
+            dimWithScrim = lyricsBackdrop == LyricsBackdrop.DIM_ART,
             immersiveArt = immersiveArt,
         )
 

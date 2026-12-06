@@ -183,6 +183,9 @@
     <string name="lyrics_in_mini_player">Lyrics in mini player</string>
     <string name="player_appearance_lyrics_on_cover_title">Lyrics on the cover</string>
     <string name="player_appearance_lyrics_on_cover_subtitle">The lyrics button shows lyrics in the player instead of a sheet</string>
+    <string name="player_appearance_lyrics_backdrop_title">Behind the lyrics</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Hide the art</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Dim the art</string>
     <string name="player_appearance_immersive_look_title">Immersive look</string>
     <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>

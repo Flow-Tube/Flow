@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LYRICS_ALIGN_CENTER
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
+import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
 import io.github.aedev.flow.data.local.LyricsGlow
 import io.github.aedev.flow.data.local.MiniBarBackground
@@ -60,6 +61,7 @@ class PlayerAppearanceViewModel
         val hideMusicArtwork = preferences.hideMusicPlayerArtwork.asState(false)
         val followLightTheme = preferences.musicPlayerFollowLightTheme.asState(false)
         val lyricsOnCover = preferences.immersiveLyricsOnCover.asState(false)
+        val lyricsBackdrop = preferences.musicLyricsBackdrop.asState(LyricsBackdrop.HIDE_ART)
         val immersiveLook = preferences.immersiveArtworkLook.asState(ImmersiveArtworkLook.FILL)
         val immersiveFullArtwork = preferences.immersiveFullArtwork.asState(false)
         val lyricLine = preferences.musicPlayerLyricLine.asState(false)
@@ -134,6 +136,8 @@ class PlayerAppearanceViewModel
         fun setFollowLightTheme(value: Boolean) = write { preferences.setMusicPlayerFollowLightTheme(value) }
 
         fun setLyricsOnCover(value: Boolean) = write { preferences.setImmersiveLyricsOnCover(value) }
+
+        fun setLyricsBackdrop(value: LyricsBackdrop) = write { preferences.setMusicLyricsBackdrop(value) }
 
         fun setImmersiveLook(value: ImmersiveArtworkLook) = write { preferences.setImmersiveArtworkLook(value) }
 

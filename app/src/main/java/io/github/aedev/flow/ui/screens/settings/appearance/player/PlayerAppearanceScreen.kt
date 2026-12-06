@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.DEFAULT_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MusicButtonStyle
@@ -55,6 +56,7 @@ internal fun PlayerAppearanceScreen(
     viewModel: PlayerAppearanceViewModel = hiltViewModel(),
 ) {
     val sliderStyle by viewModel.sliderStyle.collectAsStateWithLifecycle()
+    val lyricsOnCover by viewModel.lyricsOnCover.collectAsStateWithLifecycle()
     val portraitMode by viewModel.portraitSeekbarMode.collectAsStateWithLifecycle()
     val portraitCustom by viewModel.portraitSeekbarCustom.collectAsStateWithLifecycle()
     val fullscreenMode by viewModel.fullscreenSeekbarMode.collectAsStateWithLifecycle()
@@ -124,6 +126,11 @@ internal fun PlayerAppearanceScreen(
             FlowToggleOption(MusicCoverTap.FULLSCREEN, stringResource(R.string.player_appearance_cover_tap_fullscreen)),
             FlowToggleOption(MusicCoverTap.IMMERSIVE, stringResource(R.string.player_appearance_cover_tap_immersive)),
             FlowToggleOption(MusicCoverTap.NOTHING, stringResource(R.string.player_appearance_cover_tap_nothing)),
+        )
+    val lyricsBackdropOptions =
+        listOf(
+            FlowToggleOption(LyricsBackdrop.HIDE_ART, stringResource(R.string.player_appearance_lyrics_backdrop_hide)),
+            FlowToggleOption(LyricsBackdrop.DIM_ART, stringResource(R.string.player_appearance_lyrics_backdrop_dim)),
         )
     val buttonStyleOptions =
         listOf(
@@ -219,6 +226,14 @@ internal fun PlayerAppearanceScreen(
                 switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
             }
             switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
+            if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE && lyricsOnCover) {
+                toggleGroup(
+                    PlayerAppearanceIndex.lyricsBackdrop,
+                    lyricsBackdropOptions,
+                    viewModel.lyricsBackdrop,
+                    viewModel::setLyricsBackdrop,
+                )
+            }
             switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
             toggleGroup(PlayerAppearanceIndex.musicCoverTap, coverTapOptions, viewModel.musicCoverTap, viewModel::setMusicCoverTap)
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)

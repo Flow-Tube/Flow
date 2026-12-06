@@ -52,6 +52,8 @@ fun PlayerBackground(
     motionRunning: Boolean = false,
     // Immersive only: how far the art fades into the ground, read while drawing so a fade never recomposes.
     dim: () -> Float = { 0f },
+    // Immersive only: the art fades under a scrim it shows through, instead of into the ground.
+    dimWithScrim: Boolean = false,
     // Immersive only: whether a still cover fills the top of the screen or shows whole, and whether the art shows in full.
     immersiveArt: ImmersiveArt = ImmersiveArt(),
 ) {
@@ -87,6 +89,7 @@ fun PlayerBackground(
                 trackId,
                 motionRunning,
                 dim,
+                dimWithScrim,
                 immersiveArt,
             )
         }
@@ -103,6 +106,7 @@ private fun PlayerBackgroundLayers(
     trackId: String,
     motionRunning: Boolean,
     dim: () -> Float,
+    dimWithScrim: Boolean,
     immersiveArt: ImmersiveArt,
 ) {
     val baseColor = backdrop.base.copy(alpha = 0.78f)
@@ -191,12 +195,13 @@ private fun PlayerBackgroundLayers(
                 }
             }
             if (layers.shade) ImmersiveShade()
-            // Lyrics in place hide the art behind them, which would otherwise make them hard to read.
+            // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
+            val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
             Box(
                 modifier =
                     Modifier.fillMaxSize().drawBehind {
                         val alpha = dim()
-                        if (alpha > 0f) drawRect(ground, alpha = alpha)
+                        if (alpha > 0f) drawRect(dimColor, alpha = alpha)
                     },
             )
         }
