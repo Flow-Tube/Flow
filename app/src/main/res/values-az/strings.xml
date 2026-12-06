@@ -5574,4 +5574,14 @@
         <item quantity="other">%1$d artıq yüklənildi, ötürüldü</item>
     </plurals>
     <string name="download_batch_your_quality">Keyfiyyətiniz</string>
+    <string name="player_appearance_full_artwork_title">Tam örtük</string>
+    <string name="player_appearance_full_artwork_subtitle">İdarəetmələrin arxasında bulanıqlıq və ya kölgə yoxdur</string>
+    <string name="player_appearance_cover_tap_immersive">Əhatəli</string>
+    <string name="music_cover_immersive_open">Əhatəli Örtüyü Göstər</string>
+    <string name="music_cover_immersive_close">Örtüyü göstər</string>
+    <string name="player_appearance_button_style_title">Düymə üslubu</string>
+    <string name="player_appearance_button_style_subtitle">Yalnız oynadıcının düymələrini dəyişir</string>
+    <string name="player_appearance_button_style_modern">Müasir</string>
+    <string name="player_appearance_button_style_classic">Klassik</string>
+    <string name="player_appearance_button_style_vintage">Vintaj</string>
 </resources>
