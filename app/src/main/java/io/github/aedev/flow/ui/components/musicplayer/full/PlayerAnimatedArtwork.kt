@@ -128,10 +128,13 @@ internal fun rememberAnimatedArtwork(
     val loop by viewModel.loop.collectAsState()
     val quality by viewModel.quality.collectAsState()
     val source by viewModel.source.collectAsState()
+    val canvasFirst by viewModel.canvasFirst.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val mounted = enabled && allowed && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val active = mounted && running
-    LaunchedEffect(track, active, source) { if (active && track != null) viewModel.load(track, source) else viewModel.stopLookup() }
+    LaunchedEffect(track, active, source, canvasFirst) {
+        if (active && track != null) viewModel.load(track, source, canvasFirst) else viewModel.stopLookup()
+    }
     if (!mounted) return null
     val video = loop?.videoFor(track?.videoId, tallSpace)
     val hold = remember(viewModel) { LoopFrameHold() }

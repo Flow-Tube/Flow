@@ -578,4 +578,20 @@ class AnimatedArtworkRepositoryTest {
             assertThat(canvasRequests).hasSize(1)
             assertThat(searches).isEmpty()
         }
+
+    @Test
+    fun `both with the canvas first never asks for the album loop when there is a canvas`() =
+        runTest {
+            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.isCanvas).isTrue()
+            assertThat(requests).isEmpty()
+        }
+
+    @Test
+    fun `both with the canvas first falls back to the album loop when the song has no canvas`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer(error = "No matching track") }
+
+            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.urlFor(tallSpace = false)).isEqualTo(loop)
+            assertThat(canvasRequests).hasSize(1)
+        }
 }

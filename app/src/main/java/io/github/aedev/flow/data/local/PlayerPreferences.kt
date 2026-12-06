@@ -367,6 +367,7 @@ class PlayerPreferences(
         val MUSIC_VIDEO_SWITCH = booleanPreferencesKey("music_video_switch")
         val ANIMATED_ARTWORK = booleanPreferencesKey("animated_artwork")
         val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
+        val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -3768,6 +3769,18 @@ class PlayerPreferences(
     suspend fun setAnimatedArtworkSource(source: ArtworkSource) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.ANIMATED_ARTWORK_SOURCE] = source.name
+        }
+    }
+
+    /** With [ArtworkSource.BOTH], whether the song's Canvas is tried before the album's loop. */
+    val animatedArtworkCanvasFirst: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setAnimatedArtworkCanvasFirst(canvasFirst: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] = canvasFirst
         }
     }
 

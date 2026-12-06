@@ -66,23 +66,24 @@ class AnimatedArtworkRepository internal constructor(
 
     /**
      * The loop [source] has for [row]: its album's HLS loops, its Canvas, or with both the album's
-     * loop first. Null when there is none. Throws when the service could not answer.
+     * loop first, or the Canvas first when [canvasFirst]. Null when there is none. Throws when the
+     * service could not answer.
      */
     internal suspend fun loopFor(
         row: MusicTrack,
         source: ArtworkSource = ArtworkSource.APPLE_MUSIC,
+        canvasFirst: Boolean = false,
     ): AnimatedLoop? =
         lock.withLock {
             val track = AnimatedArtworkLookup.withKnownAlbum(row)
-            val album =
-                if (source.asksAppleMusic) {
-                    remembered(AnimatedArtworkLookup.key(track)) { lookUp(track, mutableSetOf()) }
-                } else {
-                    null
-                }
-            when {
-                album != null || source == ArtworkSource.APPLE_MUSIC -> album
-                else -> remembered(AnimatedArtworkLookup.canvasKey(track)) { canvas(track) }
+
+            suspend fun album() = remembered(AnimatedArtworkLookup.key(track)) { lookUp(track, mutableSetOf()) }
+
+            suspend fun canvas() = remembered(AnimatedArtworkLookup.canvasKey(track)) { canvas(track) }
+            when (source) {
+                ArtworkSource.APPLE_MUSIC -> album()
+                ArtworkSource.SPOTIFY_CANVAS -> canvas()
+                ArtworkSource.BOTH -> if (canvasFirst) canvas() ?: album() else album() ?: canvas()
             }
         }
 

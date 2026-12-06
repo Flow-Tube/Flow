@@ -2,6 +2,7 @@
 
 - Lyrics on the cover can dim the Immersive artwork instead of hiding it (#2439)
 - Radio songs in the queue can be selected along with the rest (#2439)
+- With both animated artwork sources on, choose whether Apple Music or Spotify is tried first (#2439)
 
 ## Improved
 

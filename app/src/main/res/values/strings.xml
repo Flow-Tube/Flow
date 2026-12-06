@@ -2737,7 +2737,8 @@
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="player_appearance_animated_artwork_source_title">Animated artwork source</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Both tries Apple Music first, then Spotify Canvas</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Both tries one, then the other</string>
+    <string name="player_appearance_animated_artwork_first_title">Try first</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Both</string>

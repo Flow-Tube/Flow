@@ -141,6 +141,13 @@ internal object PlayerAppearanceIndex {
             R.string.settings_section_music_player,
             revealVia = animatedArtwork.key,
         )
+    val animatedArtworkFirst =
+        entry(
+            "animated_artwork_first",
+            R.string.player_appearance_animated_artwork_first_title,
+            section = R.string.settings_section_music_player,
+            revealVia = animatedArtworkSource.key,
+        )
     val animatedArtworkWifiOnly =
         entry(
             "animated_artwork_wifi_only",
@@ -440,6 +447,7 @@ internal object PlayerAppearanceIndex {
             hideMusicArtwork,
             animatedArtwork,
             animatedArtworkSource,
+            animatedArtworkFirst,
             animatedArtworkWifiOnly,
             animatedArtworkQuality,
             artworkControlColors,
