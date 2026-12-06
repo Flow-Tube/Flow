@@ -5561,4 +5561,17 @@
     <string name="settings_section_everywhere">Hər yerdə</string>
     <string name="content_settings_hide_members_only_title">Yalnız üzvlər üçün videoları gizlət</string>
     <string name="content_settings_hide_members_only_subtitle">Axtarışda, kanallarda, Əsas səhifədə və təkliflərdə</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Açıldıqda yenilə</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">Qapalı: yalnız bir çəkmə və ya səhifə toxunması yeniləyir</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">%1$d videonu yüklə</item>
+        <item quantity="many">Descarga más de %1$d vídeos</item>
+        <item quantity="other">%1$d videonu yüklə</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d artıq yüklənildi, ötürüldü</item>
+        <item quantity="many">Más de %1$d ya descargados, se omiten</item>
+        <item quantity="other">%1$d artıq yüklənildi, ötürüldü</item>
+    </plurals>
+    <string name="download_batch_your_quality">Keyfiyyətiniz</string>
 </resources>
