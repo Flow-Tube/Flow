@@ -502,7 +502,7 @@
     <string name="channel_name_clip_label">チャンネル名</string>
     <string name="tags">タグ</string>
     <string name="sb_manual_skip">スキップ</string>
-    <string name="sb_skip_segment">%1$s をスキップします</string>
+    <string name="sb_skip_segment">%1$sをスキップ</string>
     <string name="since">以来</string>
     <string name="add_to_playlist">再生リストに追加</string>
     <string name="start_radio">ラジオを開始する</string>
@@ -525,7 +525,7 @@
     <string name="view_album">アルバムを見る</string>
     <string name="album_art">アルバムアート</string>
     <string name="close_player">プレーヤーを閉じる</string>
-    <string name="chapters">章</string>
+    <string name="chapters">チャプター</string>
     <string name="transcript_unavailable">この動画には文字起こしがありません</string>
     <string name="transcript_search_hint">トランスクリプトの検索</string>
     <string name="transcript_no_matches">検索に一致する行はありません</string>
@@ -3531,7 +3531,7 @@
     <string name="reorder_queue_item">キューアイテムを並べ替える</string>
     <string name="music_search_no_results">\"%1$s\" の結果はありません</string>
     <plurals name="chapters_count_template">
-        <item quantity="other">%1$d 章</item>
+        <item quantity="other">%1$d 個のチャプター</item>
     </plurals>
     <string name="settings_navigation_bar_title">ナビゲーションバー</string>
     <string name="settings_language_region_title">言語と地域</string>
@@ -4363,5 +4363,7 @@
     <string name="content_settings_subs_refresh_when_opened_title">メニューを開いたときに再読み込み</string>
     <string name="content_settings_hide_watched_suggestions_title">視聴した動画をおすすめに表示しない</string>
     <string name="content_settings_count_imported_watched_title">インポートされた履歴を視聴済みとする</string>
-    <string name="sb_action_jump_button">ジャンプボタンを表示</string>
+    <string name="sb_action_jump_button">ジャンプ(スキップ)ボタンを表示</string>
+    <string name="sb_jump_to_highlight">ハイライトまでスキップ</string>
+    <string name="sb_action_jump_button_detail">動画の開始から10秒間表示します</string>
 </resources>
