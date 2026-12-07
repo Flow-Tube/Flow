@@ -860,7 +860,7 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicVolumeSwipe",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.navTabOrder",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.newSettingsHighlight",
-    "Lio/github/aedev/flow/data/local/PlayerPreferences;.newSettingsHighlightDays",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.newSettingsHighlightHours",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.notesEnabled",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.notesSort",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.notifDownloadsEnabled",
