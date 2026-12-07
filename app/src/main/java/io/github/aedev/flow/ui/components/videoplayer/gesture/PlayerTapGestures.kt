@@ -300,7 +300,10 @@ private suspend fun PointerInputScope.detectPlayerTaps(
                 awaitStillUp(down)
             } else {
                 try {
-                    withTimeout(viewConfiguration.longPressTimeoutMillis) { awaitStillUp(down) }
+                    // While it waits for the hold, the press may drift as far as a seek needs (#2644);
+                    // it only counts as a tap if it lifts within touch slop.
+                    withTimeout(viewConfiguration.longPressTimeoutMillis) { awaitStillUp(down, SeekClaimTravel.toPx()) }
+                        ?.takeIf { PlayerDragClaim.withinSlop(it.position - down.position, viewConfiguration.touchSlop) }
                 } catch (_: PointerEventTimeoutCancellationException) {
                     if (onLongPress(down.position)) {
                         val holdStart = currentEvent.changes.firstOrNull { it.id == down.id }?.position ?: down.position
@@ -349,12 +352,15 @@ private suspend fun AwaitPointerEventScope.holdUntilAllUp(
     } while (event.changes.any { it.pressed })
 }
 
-/** The up of [down], or null once it moves past touch slop, leaves the bounds or is consumed. */
-private suspend fun AwaitPointerEventScope.awaitStillUp(down: PointerInputChange): PointerInputChange? {
+/** The up of [down], or null once it moves past [slopPx], leaves the bounds or is consumed. */
+private suspend fun AwaitPointerEventScope.awaitStillUp(
+    down: PointerInputChange,
+    slopPx: Float = viewConfiguration.touchSlop,
+): PointerInputChange? {
     while (true) {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return null
         if (change.changedToUp()) return change
         if (change.isConsumed || change.isOutOfBounds(size, extendedTouchPadding)) return null
-        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) return null
+        if (!PlayerDragClaim.withinSlop(change.position - down.position, slopPx)) return null
     }
 }
