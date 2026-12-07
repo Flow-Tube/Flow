@@ -70,7 +70,7 @@ internal fun DownloadSubtitleRow(
 ) {
     val offLabel = stringResource(R.string.off)
     DownloadDropdownRow(
-        label = stringResource(R.string.filter_subtitles),
+        label = stringResource(R.string.download_embed_subtitles),
         value = downloadSubtitleLabel(selected),
         options = listOf(offLabel to { onSelect(null) }) + options.map { option -> downloadSubtitleLabel(option) to { onSelect(option) } },
     )
