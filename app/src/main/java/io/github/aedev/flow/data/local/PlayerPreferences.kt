@@ -690,6 +690,7 @@ class PlayerPreferences(
         val SETTINGS_FIRST_SEEN = device(stringPreferencesKey("settings_first_seen"))
         val NEW_SETTINGS_HIGHLIGHT = device(booleanPreferencesKey("new_settings_highlight"))
         val NEW_SETTINGS_HIGHLIGHT_DAYS = device(intPreferencesKey("new_settings_highlight_days"))
+        val NEW_SETTINGS_HIGHLIGHT_HOURS = device(intPreferencesKey("new_settings_highlight_hours"))
 
         // AI channel list source: device-wide, like the list file it decides
         val AI_LIST_SOURCE_URL = device(stringPreferencesKey("ai_list_source_url"))
@@ -738,7 +739,10 @@ class PlayerPreferences(
         }
     }
 
-    /** Settings key to the epoch day it was first seen on this device; null before Settings first opened. */
+    /**
+     * Settings key to when it was first seen on this device, in epoch milliseconds (an epoch day from
+     * builds before #2664); null before Settings first opened.
+     */
     val settingsFirstSeen: Flow<Map<String, Long>?> =
         context.devicePreferencesDataStore.data
             .map { preferences -> preferences[DeviceKeys.SETTINGS_FIRST_SEEN]?.let(::decodeFirstSeen) }
@@ -765,15 +769,19 @@ class PlayerPreferences(
         }
     }
 
-    /** How many days a new setting keeps its dot while [newSettingsHighlight] is on. */
-    val newSettingsHighlightDays: Flow<Int> =
+    /** How many hours a new setting keeps its dot while [newSettingsHighlight] is on; older builds stored days. */
+    val newSettingsHighlightHours: Flow<Int> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS] ?: DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS }
-            .distinctUntilChanged()
+            .map { preferences ->
+                preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_HOURS]
+                    ?: preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS]?.let { it * HOURS_PER_DAY }
+                    ?: DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS
+            }.distinctUntilChanged()
 
-    suspend fun setNewSettingsHighlightDays(days: Int) {
+    suspend fun setNewSettingsHighlightHours(hours: Int) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS] = days
+            preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_HOURS] = hours
+            preferences.remove(DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS)
         }
     }
 
@@ -6124,7 +6132,8 @@ internal fun exportedPreferences(
 ): Map<Preferences.Key<*>, Any> = profile.filterKeys { it.name !in deviceNames } + device
 
 const val DEFAULT_NEW_SETTINGS_HIGHLIGHT = false
-const val DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS = 7
+const val DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS = 168
+private const val HOURS_PER_DAY = 24
 
 private val FirstSeenSerializer = MapSerializer(String.serializer(), Long.serializer())
 
