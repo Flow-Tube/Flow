@@ -5394,4 +5394,9 @@
     <string name="lyrics_animation_classic_detail">Palavras levantam quando são completas</string>
     <string name="lyrics_glow">Brilho em nota prolongada</string>
     <string name="lyrics_glow_summary">O quão brilhante as notas longas ficam enquanto estão sendo cantadas</string>
+    <string name="player_appearance_immersive_look_subtitle">Preencher a tela ou mostrar a capa inteira</string>
+    <string name="player_appearance_immersive_look_fill">Preencher</string>
+    <string name="player_appearance_immersive_look_whole_cover">Capa inteira</string>
+    <string name="player_appearance_full_artwork_subtitle">Sem blur ou sombra atrás dos controles</string>
+    <string name="player_appearance_hide_title_title">Esconder o título Tocando agora</string>
 </resources>
