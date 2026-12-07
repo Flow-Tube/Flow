@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
@@ -118,6 +119,8 @@ internal fun NowPlayingHeader(
     sheets: FullPlayerSheetState,
     artistScope: CoroutineScope,
     modifier: Modifier = Modifier,
+    rowButtons: List<PlayerRowButton> = emptyList(),
+    plainActions: Boolean = false,
 ) {
     val navigator = LocalMediaNavigator.current
     MaterialTheme(colorScheme = controlScheme) {
@@ -143,6 +146,9 @@ internal fun NowPlayingHeader(
             onDownloadClick = { viewModel.downloadTrack() },
             onAddToPlaylist = { sheets.save = true },
             modifier = modifier,
+            showLike = PlayerRowButton.LIKE !in rowButtons,
+            showDownload = PlayerRowButton.DOWNLOAD !in rowButtons,
+            plainActions = plainActions,
         )
     }
 }

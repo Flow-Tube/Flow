@@ -56,7 +56,7 @@ internal fun WholeCoverLayer(
     fade: Boolean = true,
 ) {
     val box = Modifier.wholeCoverBox(atStart)
-    Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
+    Box(modifier = if (fade) box.immersiveFade(atStart, whole = true) else box) {
         ImmersiveStill(thumbnailUrl, Alignment.Center)
     }
 }
@@ -104,7 +104,10 @@ private fun ImmersiveStill(
     }
 }
 
-internal fun Modifier.immersiveFade(atStart: Boolean): Modifier =
+internal fun Modifier.immersiveFade(
+    atStart: Boolean,
+    whole: Boolean = false,
+): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -112,7 +115,8 @@ internal fun Modifier.immersiveFade(atStart: Boolean): Modifier =
                 brush =
                     if (atStart) {
                         Brush.horizontalGradient(
-                            ImmersiveArtGeometry.START_FADE_START to Color.Black,
+                            (if (whole) ImmersiveArtGeometry.WHOLE_START_FADE_START else ImmersiveArtGeometry.START_FADE_START) to
+                                Color.Black,
                             1.00f to Color.Transparent,
                         )
                     } else {

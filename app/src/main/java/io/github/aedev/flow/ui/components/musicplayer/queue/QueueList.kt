@@ -320,6 +320,9 @@ internal fun QueueList(
         // The toolbar floats over the queue's own bottom edge, not above the app's bars under the player.
         CompositionLocalProvider(LocalFlowBottomInsets provides FlowBottomInsets.None) {
             FlowSelectionToolbar(
+                // The player's own accent, like its play button; its inverse pair is plain white.
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 visible = selecting && picked.isNotEmpty(),
                 summary = pluralStringResource(R.plurals.selected_count_template, picked.size, picked.size),
                 actions =

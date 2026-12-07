@@ -37,11 +37,11 @@ internal val PlayerLyricLineSpace = LyricLineTopGap + PlayerLyricLineMinHeight
 /** The height the line takes from the cover when the layout has room for it. */
 internal fun lyricLineSpace(hasRoom: Boolean): Dp = if (hasRoom) PlayerLyricLineSpace else 0.dp
 
-/** Only the phone column has room for the line under the title; wide windows show the lyrics pane. */
+/** The phone column and a phone turned sideways have room for the line under the title; wide windows show the lyrics pane. */
 internal fun lyricLineHasRoom(
     enabled: Boolean,
     layout: MusicPlayerLayout,
-): Boolean = enabled && (layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.PORTRAIT_LARGE)
+): Boolean = enabled && layout != MusicPlayerLayout.WIDE
 
 /** The line follows the song only while someone can see it: not collapsed, not under the lyrics, the queue or a video. */
 internal fun lyricLineActive(

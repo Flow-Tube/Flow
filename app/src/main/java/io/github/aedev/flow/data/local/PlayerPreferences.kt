@@ -6434,6 +6434,8 @@ enum class PlayerRowButton {
     ADD_TO_PLAYLIST,
     AUDIO_EFFECTS,
     CAST,
+    LIKE,
+    DOWNLOAD,
 }
 
 /** How many buttons the music player's action row shows at most, beside More. */

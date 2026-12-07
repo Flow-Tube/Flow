@@ -133,8 +133,7 @@ internal fun paletteColorScheme(
         onError = appError.withTone(15.0),
         errorContainer = appError.withTone(30.0),
         onErrorContainer = appError.withTone(90.0),
-        // M3's neutral tone 90 in the cover's hue: pure white made a snackbar or a floating toolbar a blank pill.
-        inverseSurface = palette.base.withTone(90.0, maxChroma = 12.0),
+        inverseSurface = ink,
         inverseOnSurface = surface,
         inversePrimary = onAccent,
     )
@@ -182,7 +181,7 @@ internal fun paletteLightColorScheme(
         onError = Color.White,
         errorContainer = appError.withTone(90.0),
         onErrorContainer = appError.withTone(10.0),
-        inverseSurface = palette.base.withTone(20.0, maxChroma = 12.0),
+        inverseSurface = ink,
         inverseOnSurface = surface,
         inversePrimary = accentSeed.withTone(80.0),
     )

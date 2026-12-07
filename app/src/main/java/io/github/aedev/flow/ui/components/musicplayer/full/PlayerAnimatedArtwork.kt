@@ -337,7 +337,7 @@ private fun Modifier.placedIn(
     layout { measurable, constraints ->
         val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
-    }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart) else Modifier)
+    }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart, whole = true) else Modifier)
 
 /** A copy of the loop's frame, taken before it moves: a TextureView draws nothing from detach until its new surface gets a frame. */
 @Stable

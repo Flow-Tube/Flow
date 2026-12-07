@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -94,13 +97,34 @@ fun PlayerTopBar(
     )
 }
 
-/** The Song/Video switch that takes the title's place when it is turned on in Settings. */
+/**
+ * The Song/Video switch that takes the title's place when it is turned on in Settings. [plain] draws it as
+ * outlined segments, to sit with the Classic and Vintage button styles' bare icons.
+ */
 @Composable
 internal fun PlayerModeSwitch(
     showsVideo: Boolean,
     onSelect: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    plain: Boolean = false,
 ) {
+    if (plain) {
+        val labels = listOf(stringResource(R.string.music_player_mode_song), stringResource(R.string.music_player_mode_video))
+        SingleChoiceSegmentedButtonRow(modifier = modifier.width(ModeSwitchWidth)) {
+            labels.forEachIndexed { index, label ->
+                val video = index == 1
+                SegmentedButton(
+                    selected = showsVideo == video,
+                    onClick = { onSelect(video) },
+                    shape = SegmentedButtonDefaults.itemShape(index, labels.size),
+                    icon = {},
+                ) {
+                    Text(label)
+                }
+            }
+        }
+        return
+    }
     FlowConnectedToggleGroup(
         options =
             listOf(

@@ -85,6 +85,9 @@ internal fun PlayerTrackHeader(
     onDownloadClick: () -> Unit,
     onAddToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
+    showLike: Boolean = true,
+    showDownload: Boolean = true,
+    plainActions: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -126,7 +129,7 @@ internal fun PlayerTrackHeader(
             }
         }
 
-        if (showLibraryActions) {
+        if (showLibraryActions && (showLike || showDownload)) {
             Spacer(modifier = Modifier.width(12.dp))
             PlayerMainActionButtons(
                 isLiked = isLiked,
@@ -134,6 +137,9 @@ internal fun PlayerTrackHeader(
                 onLikeClick = onLikeClick,
                 onDownloadClick = onDownloadClick,
                 onAddToPlaylist = onAddToPlaylist,
+                showLike = showLike,
+                showDownload = showDownload,
+                plain = plainActions,
             )
         }
     }
@@ -164,10 +170,14 @@ internal fun PlayerActionRow(
     sheets: FullPlayerSheetState,
     modifier: Modifier = Modifier,
     style: MusicButtonStyle = MusicButtonStyle.MODERN,
+    onLikeClick: () -> Unit = {},
+    onDownloadClick: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val onClick = { button: PlayerRowButton ->
         when (button) {
+            PlayerRowButton.LIKE -> onLikeClick()
+            PlayerRowButton.DOWNLOAD -> onDownloadClick()
             PlayerRowButton.LYRICS -> onLyricsClick()
             PlayerRowButton.SHUFFLE -> onShuffleClick()
             PlayerRowButton.REPEAT -> onRepeatClick()

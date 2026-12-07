@@ -18,6 +18,9 @@ internal object ImmersiveArtGeometry {
     /** Where the art starts fading across its box in a landscape window. */
     const val START_FADE_START = 0.50f
 
+    /** A whole cover in a landscape window ends before the details start, so only its far edge fades. */
+    const val WHOLE_START_FADE_START = 0.85f
+
     /** Full width at the 3:4 of the album's tall loop, unless the window is too short for it. */
     fun fillHeight(
         width: Int,

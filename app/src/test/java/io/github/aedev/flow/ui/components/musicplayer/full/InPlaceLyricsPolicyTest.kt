@@ -8,9 +8,10 @@ import org.junit.Test
 
 class InPlaceLyricsPolicyTest {
     @Test
-    fun `with the switch on, the phone column shows lyrics in place on any background`() {
+    fun `with the switch on, a phone upright or sideways shows lyrics in place on any background`() {
         MusicPlayerLayout.entries.forEach { layout ->
-            assertEquals("$layout", layout == MusicPlayerLayout.COMPACT, lyricsShowInPlace(true, layout))
+            val phone = layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.SPLIT
+            assertEquals("$layout", phone, lyricsShowInPlace(true, layout))
         }
     }
 

@@ -8,6 +8,7 @@ import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.network.ProxyAwareClient
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,7 +68,7 @@ class AnimatedArtworkRepository internal constructor(
     /**
      * The loop [source] has for [row]: its album's HLS loops, its Canvas, or with both the album's
      * loop first, or the Canvas first when [canvasFirst]. Null when there is none. Throws when the
-     * service could not answer.
+     * service could not answer; with both, only when neither found a loop and one could not answer.
      */
     internal suspend fun loopFor(
         row: MusicTrack,
@@ -83,9 +84,24 @@ class AnimatedArtworkRepository internal constructor(
             when (source) {
                 ArtworkSource.APPLE_MUSIC -> album()
                 ArtworkSource.SPOTIFY_CANVAS -> canvas()
-                ArtworkSource.BOTH -> if (canvasFirst) canvas() ?: album() else album() ?: canvas()
+                ArtworkSource.BOTH -> if (canvasFirst) firstFound({ canvas() }, { album() }) else firstFound({ album() }, { canvas() })
             }
         }
+
+    private suspend fun firstFound(
+        first: suspend () -> AnimatedLoop?,
+        second: suspend () -> AnimatedLoop?,
+    ): AnimatedLoop? {
+        val found =
+            try {
+                first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return second() ?: throw e
+            }
+        return found ?: second()
+    }
 
     /** Drops [row]'s answers, for a loop that no longer plays. */
     suspend fun forget(row: MusicTrack) {
