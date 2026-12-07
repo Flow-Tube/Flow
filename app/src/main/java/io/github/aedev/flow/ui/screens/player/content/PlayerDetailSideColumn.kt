@@ -14,14 +14,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
-import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.RelatedCollection
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerState
@@ -49,10 +46,11 @@ private val QueueCardHorizontalPadding = 12.dp
 private val QueueCardVerticalPadding = 8.dp
 
 /**
- * Supporting pane of the wide player layout. Comments, the description, the chapters, the queue, the
- * settings sheet with every page it owns and the sleep timer take the pane over when opened, so the video
- * stays visible instead of being covered by a bottom sheet (#918); otherwise it shows live chat,
- * falling back to the related-videos list.
+ * Supporting pane of the wide player layout. Comments, live chat, the description, the transcript,
+ * the chapters, the queue, the download sheet, the settings sheet with every page it owns and the
+ * sleep timer take the pane over when opened, so the video stays visible instead of being covered by
+ * a bottom sheet (#918); otherwise it shows the resting live chat panel, falling back to the
+ * related-videos list.
  */
 @Composable
 internal fun PlayerDetailSideColumn(
@@ -77,6 +75,10 @@ internal fun PlayerDetailSideColumn(
     val scope = rememberCoroutineScope()
     val playerPreferences = prefs.preferences
     val closeSheet = { screenState.closeSheet() }
+    val closeLiveChat = {
+        screenState.showLiveChatPanel = false
+        screenState.closeSheet()
+    }
 
     BoxWithConstraints(modifier) {
         val paneHeight = maxHeight
@@ -94,6 +96,19 @@ internal fun PlayerDetailSideColumn(
                         onNavigateToChannel = onChannelClick,
                         onClose = closeSheet,
                         modifier = paneModifier,
+                    )
+                }
+            }
+
+            screenState.activeSheet == PlayerSheet.LiveChat() && uiState.isLiveChatAvailable -> {
+                BackHandler(onBack = closeLiveChat)
+                PaneContentColor {
+                    PlayerLiveChatColumn(
+                        messages = uiState.liveChatMessages,
+                        isLoading = uiState.isLiveChatLoading,
+                        onClose = closeLiveChat,
+                        modifier = paneModifier,
+                        isReplay = !uiState.isLive,
                     )
                 }
             }
