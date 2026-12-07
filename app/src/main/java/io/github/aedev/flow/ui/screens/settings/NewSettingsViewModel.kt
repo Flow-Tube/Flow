@@ -14,7 +14,8 @@ import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
 import io.github.aedev.flow.ui.screens.settings.index.NewSettingsPolicy
 import io.github.aedev.flow.ui.screens.settings.index.SettingsIndex
 import kotlinx.coroutines.flow.combine
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
 
 /** Records the settings this build has, and reads which of them are new (#1676). */
@@ -26,15 +27,15 @@ class NewSettingsViewModel
     ) : SettingsViewModel() {
         val firstSeen = preferences.settingsFirstSeen.asState(null)
 
-        /** The days a new setting keeps its dot; 0 while highlighting is off, which marks nothing. */
-        val days =
-            combine(preferences.newSettingsHighlight, preferences.newSettingsHighlightDays) { on, days -> if (on) days else 0 }
+        /** The hours a new setting keeps its dot; 0 while highlighting is off, which marks nothing. */
+        val hours =
+            combine(preferences.newSettingsHighlight, preferences.newSettingsHighlightHours) { on, hours -> if (on) hours else 0 }
                 .asState(0)
 
         init {
             write {
                 val keys = SettingsIndex.all.map { it.key }
-                preferences.updateSettingsFirstSeen { NewSettingsPolicy.record(it, keys, LocalDate.now().toEpochDay()) }
+                preferences.updateSettingsFirstSeen { NewSettingsPolicy.record(it, keys, Instant.now(), ZoneId.systemDefault()) }
             }
         }
     }
@@ -43,9 +44,9 @@ class NewSettingsViewModel
 @Composable
 internal fun rememberNewSettings(viewModel: NewSettingsViewModel = hiltViewModel()): Set<String> {
     val firstSeen by viewModel.firstSeen.collectAsStateWithLifecycle()
-    val days by viewModel.days.collectAsStateWithLifecycle()
+    val hours by viewModel.hours.collectAsStateWithLifecycle()
     val onTv = LocalDpadNavigation.current
-    return remember(firstSeen, days, onTv) {
+    return remember(firstSeen, hours, onTv) {
         val shown =
             SettingsIndex.all
                 .filter {
@@ -55,6 +56,6 @@ internal fun rememberNewSettings(viewModel: NewSettingsViewModel = hiltViewModel
                         tv = onTv,
                     )
                 }.filter { DestinationIndex.isReachable(it, onTv) }
-        NewSettingsPolicy.newKeys(firstSeen, shown, LocalDate.now().toEpochDay(), days)
+        NewSettingsPolicy.newKeys(firstSeen, shown, Instant.now(), ZoneId.systemDefault(), hours)
     }
 }

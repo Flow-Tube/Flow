@@ -201,8 +201,8 @@ internal fun AppearanceScreen(
             )
             if (highlightNewSettings) {
                 choice(AppearanceIndex.highlightNewSettingsDays, onClick = { showNewSettingsDialog = true }, icon = Icons.Outlined.Timer) {
-                    val days by viewModel.newSettingsDays.collectAsStateWithLifecycle()
-                    newSettingsDaysLabel(days)
+                    val hours by viewModel.newSettingsHours.collectAsStateWithLifecycle()
+                    newSettingsWindowLabel(hours)
                 }
             }
         }
@@ -254,12 +254,12 @@ internal fun AppearanceScreen(
     }
 
     if (showNewSettingsDialog) {
-        val days by viewModel.newSettingsDays.collectAsStateWithLifecycle()
+        val hours by viewModel.newSettingsHours.collectAsStateWithLifecycle()
         FlowChoiceDialog(
             title = stringResource(R.string.settings_highlight_new_days_title),
-            options = NewSettingsPolicy.DAY_OPTIONS.map { FlowChoice(it, newSettingsDaysLabel(it)) },
-            selected = days,
-            onSelect = viewModel::setNewSettingsDays,
+            options = NewSettingsPolicy.HOUR_OPTIONS.map { FlowChoice(it, newSettingsWindowLabel(it)) },
+            selected = hours,
+            onSelect = viewModel::setNewSettingsHours,
             onDismiss = { showNewSettingsDialog = false },
         )
     }
@@ -290,7 +290,15 @@ internal fun AppearanceScreen(
 }
 
 @Composable
-private fun newSettingsDaysLabel(days: Int): String = pluralStringResource(R.plurals.settings_highlight_new_days, days, days)
+private fun newSettingsWindowLabel(hours: Int): String =
+    if (hours % HOURS_PER_DAY == 0) {
+        val days = hours / HOURS_PER_DAY
+        pluralStringResource(R.plurals.settings_highlight_new_days, days, days)
+    } else {
+        pluralStringResource(R.plurals.settings_highlight_new_hours, hours, hours)
+    }
+
+private const val HOURS_PER_DAY = 24
 
 private fun loadingAnimationLabel(animation: LoadingAnimation): Int =
     when (animation) {

@@ -4718,6 +4718,10 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <plurals name="settings_highlight_new_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
     <string name="new_badge_label">New</string>
     <string name="settings_section_layout">Layout</string>
     <string name="settings_section_video_cards">Video cards</string>
