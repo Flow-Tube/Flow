@@ -2740,7 +2740,7 @@
     <string name="player_appearance_animated_artwork_wifi_title">Pochettes animées en Wi-Fi uniquement</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Garder les pochettes fixes sur les données mobiles</string>
     <string name="player_appearance_animated_artwork_source_title">Source des pochettes animées</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">L\'option Les deux essaie d\'abord Apple Music, puis Spotify Canvas</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Essayez d\'abord l\'un, puis l\'autre</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Les deux</string>
@@ -5828,4 +5828,20 @@
     <string name="settings_section_everywhere">Partout</string>
     <string name="content_settings_hide_members_only_title">Masquer les vidéos réservées aux membres</string>
     <string name="content_settings_hide_members_only_subtitle">Dans la recherche, les chaînes, la page d\'accueil et les suggestions</string>
+    <string name="player_appearance_lyrics_backdrop_title">Derrière les paroles</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Masquer l\'illustration</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Atténuer la lumière de l\'illustration</string>
+    <string name="player_appearance_full_artwork_title">Illustration complète</string>
+    <string name="player_appearance_full_artwork_subtitle">Pas de flou ni d\'ombre derrière les commandes</string>
+    <string name="player_appearance_hide_title_title">Masquer le titre de la piste en cours de lecture</string>
+    <string name="player_appearance_hide_title_subtitle">Afficher uniquement la pochette en haut du lecteur</string>
+    <string name="player_appearance_cover_tap_immersive">Immersive</string>
+    <string name="music_cover_immersive_open">Afficher une illustration immersive</string>
+    <string name="music_cover_immersive_close">Afficher la couverture</string>
+    <string name="player_appearance_button_style_title">Style des boutons</string>
+    <string name="player_appearance_button_style_subtitle">Modifie uniquement les boutons du lecteur</string>
+    <string name="player_appearance_button_style_modern">Moderne</string>
+    <string name="player_appearance_button_style_classic">Classique</string>
+    <string name="player_appearance_button_style_vintage">Vintage</string>
+    <string name="player_appearance_animated_artwork_first_title">Essayez d\'abord</string>
 </resources>
