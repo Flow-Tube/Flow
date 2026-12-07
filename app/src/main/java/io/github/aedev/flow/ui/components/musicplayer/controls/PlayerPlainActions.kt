@@ -43,7 +43,7 @@ internal fun PlayerPlainActions(
                 colors = IconButtonDefaults.iconButtonColors(contentColor = if (checked) scheme.primary else scheme.onSurface),
                 modifier = Modifier.semantics { selected = checked },
             ) {
-                Icon(button.icon(state.repeatMode, state.sleepTimerActive), contentDescription = stringResource(button.labelRes()))
+                Icon(state.iconFor(button), contentDescription = stringResource(button.labelRes()))
             }
         }
         IconButton(

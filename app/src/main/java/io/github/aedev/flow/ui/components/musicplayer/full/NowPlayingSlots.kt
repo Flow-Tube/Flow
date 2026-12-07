@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.Player
 import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.PlayerRowButton
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
@@ -93,7 +94,14 @@ internal fun nowPlayingSlots(
                 contentColor = contentColorScheme.onSurface,
                 modeSwitch =
                     if (videoSwitchEnabled) {
-                        { PlayerModeSwitch(showsVideo = videoMode, onSelect = videoSwitch::select) }
+                        {
+                            PlayerModeSwitch(
+                                showsVideo = videoMode,
+                                onSelect = videoSwitch::select,
+                                plain =
+                                    actions.style != MusicButtonStyle.MODERN,
+                            )
+                        }
                     } else {
                         null
                     },
@@ -132,6 +140,8 @@ internal fun nowPlayingSlots(
                 sheets = sheets,
                 artistScope = artistScope,
                 modifier = modifier,
+                rowButtons = actions.buttons,
+                plainActions = actions.style != MusicButtonStyle.MODERN,
             )
         },
         progress = { modifier ->
@@ -164,7 +174,13 @@ internal fun nowPlayingSlots(
         actions = { modifier ->
             MaterialTheme(colorScheme = controlScheme) {
                 PlayerActionRow(
-                    buttons = actions.buttons,
+                    // A local file can't be liked or downloaded, so its row leaves those out as the title does.
+                    buttons =
+                        if (LocalMediaIds.isLocal(uiState.currentTrack?.videoId)) {
+                            actions.buttons - setOf(PlayerRowButton.LIKE, PlayerRowButton.DOWNLOAD)
+                        } else {
+                            actions.buttons
+                        },
                     state =
                         PlayerRowState(
                             lyricsActive = actions.lyricsActive,
@@ -172,6 +188,8 @@ internal fun nowPlayingSlots(
                             repeatMode = uiState.repeatMode,
                             queueActive = actions.queueActive,
                             sleepTimerActive = SleepTimerManager.isActive,
+                            liked = uiState.isLiked,
+                            downloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
                         ),
                     onLyricsClick = actions.onLyricsClick,
                     onShuffleClick = { viewModel.toggleShuffle() },
@@ -180,6 +198,8 @@ internal fun nowPlayingSlots(
                     sheets = sheets,
                     modifier = modifier,
                     style = actions.style,
+                    onLikeClick = { viewModel.toggleLike() },
+                    onDownloadClick = { viewModel.downloadTrack() },
                 )
             }
         },

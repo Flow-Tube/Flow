@@ -35,10 +35,20 @@ internal class FullPlayerSheetState {
     fun open(button: PlayerRowButton) {
         when (button) {
             PlayerRowButton.SLEEP_TIMER -> sleepTimer = true
+
             PlayerRowButton.ADD_TO_PLAYLIST -> save = true
+
             PlayerRowButton.AUDIO_EFFECTS -> audioSettings = true
+
             PlayerRowButton.CAST -> castPicker = true
-            PlayerRowButton.LYRICS, PlayerRowButton.SHUFFLE, PlayerRowButton.REPEAT, PlayerRowButton.QUEUE -> Unit
+
+            PlayerRowButton.LYRICS,
+            PlayerRowButton.SHUFFLE,
+            PlayerRowButton.REPEAT,
+            PlayerRowButton.QUEUE,
+            PlayerRowButton.LIKE,
+            PlayerRowButton.DOWNLOAD,
+            -> Unit
         }
     }
 }
