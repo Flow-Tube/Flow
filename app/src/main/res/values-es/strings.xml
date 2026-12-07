@@ -5568,7 +5568,7 @@
     <string name="player_settings_two_finger_speed_swipe_summary">Desliza arriba o abajo con dos dedos en pantalla completa</string>
     <string name="backup_no_file_picker">Este televisor no tiene selector de archivos, por lo que los respaldos no se pueden guardar ni restaurar aquí.</string>
     <string name="player_appearance_animated_artwork_source_title">Fuente de la carátula animada</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Ambas intentan primero con Apple Music y luego con Spotify Canvas</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Ambas prueban una y luego la otra</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Ambas</string>
@@ -5796,4 +5796,20 @@
         <item quantity="many">Más de %1$d listado de reproducción importado, %2$d de %3$d canciones</item>
         <item quantity="other">%1$d listados de reproducción importado, %2$d de %3$d canciones</item>
     </plurals>
+    <string name="player_appearance_lyrics_backdrop_title">Detrás de las letras</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Ocultar la carátula</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Atenuar la carátula</string>
+    <string name="player_appearance_full_artwork_title">Carátula completa</string>
+    <string name="player_appearance_full_artwork_subtitle">Sin desenfoque ni sombra detrás de los controles</string>
+    <string name="player_appearance_hide_title_title">Ocultar el título de «Reproduciendo ahora»</string>
+    <string name="player_appearance_hide_title_subtitle">Mostrar solo la carátula en la parte superior del reproductor</string>
+    <string name="player_appearance_cover_tap_immersive">Inmersivo</string>
+    <string name="music_cover_immersive_open">Mostrar carátula inmersiva</string>
+    <string name="music_cover_immersive_close">Mostrar la carátula</string>
+    <string name="player_appearance_button_style_title">Estilo del botón</string>
+    <string name="player_appearance_button_style_subtitle">Solo cambia los botones del reproductor</string>
+    <string name="player_appearance_button_style_modern">Moderno</string>
+    <string name="player_appearance_button_style_classic">Clásico</string>
+    <string name="player_appearance_button_style_vintage">Vintage</string>
+    <string name="player_appearance_animated_artwork_first_title">Probar primero</string>
 </resources>
