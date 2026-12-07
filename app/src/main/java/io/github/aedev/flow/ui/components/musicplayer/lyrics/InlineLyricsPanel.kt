@@ -375,8 +375,10 @@ internal fun InlineLyricsPanel(
                                         velocityTracker.addPosition(change.uptimeMillis, change.position)
                                         if (next != state.userManualOffset) {
                                             state.onUserScroll(next, System.currentTimeMillis())
-                                            change.consume()
                                         }
+                                        // Consumed at the first and last line too, or the player card's own drag
+                                        // takes the move and slides the whole player under the lyrics (#2668).
+                                        change.consume()
                                     }
                                 }
 
