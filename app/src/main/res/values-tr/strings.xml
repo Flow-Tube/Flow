@@ -5591,4 +5591,6 @@
     <string name="player_appearance_button_style_classic">Klasik</string>
     <string name="player_appearance_button_style_vintage">Vintage</string>
     <string name="player_appearance_animated_artwork_first_title">Önce dene</string>
+    <string name="player_appearance_hide_title_title">Şimdi çalıyor başlığını gizle</string>
+    <string name="player_appearance_hide_title_subtitle">Oynatıcının üst kısmında yalnızca kapak görselini göster</string>
 </resources>
