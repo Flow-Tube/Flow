@@ -131,13 +131,16 @@ internal fun VideoPlayerSessionEffects(
 
     OrientationListenerEffect(
         context = context,
-        // The device's tilt says nothing about a window that shares the screen (#2652).
-        isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded && !windowShared,
+        isExpanded =
+            tiltFollowsWindow(
+                isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+                windowShared = windowShared,
+                isLargeWindow = isLargeWindow,
+            ),
         isFullscreen = screenState.isFullscreen,
         videoAspectRatio = effectiveVideoAspectRatio,
         isPortraitFullscreen = screenState.isFullscreenPortrait,
-        ignoreRotationLock =
-            prefs.tiltFullscreenRotationLocked && !isLargeWindow && !context.orientationRequestIgnored(config),
+        ignoreRotationLock = prefs.tiltFullscreenRotationLocked && !context.orientationRequestIgnored(config),
         onEnterFullscreen = { screenState.isFullscreen = true },
         onExitFullscreen = {
             screenState.isFullscreen = false

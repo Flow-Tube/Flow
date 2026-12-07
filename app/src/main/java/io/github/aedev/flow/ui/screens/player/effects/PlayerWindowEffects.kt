@@ -353,3 +353,15 @@ internal fun followsTilt(
     ignoreRotationLock: Boolean,
     autoRotateOn: () -> Boolean,
 ): Boolean = ignoreRotationLock || autoRotateOn()
+
+/**
+ * Whether the tilt sensor may move the expanded player in or out of fullscreen. A tablet or an
+ * unfolded foldable keeps the video beside its details in landscape, and its sensor reads "on its
+ * side" whenever it is held the other way from its natural orientation (#2660). A window that
+ * shares the screen is sized by the person, not by how the device is held (#2652).
+ */
+internal fun tiltFollowsWindow(
+    isExpanded: Boolean,
+    windowShared: Boolean,
+    isLargeWindow: Boolean,
+): Boolean = isExpanded && !windowShared && !isLargeWindow
