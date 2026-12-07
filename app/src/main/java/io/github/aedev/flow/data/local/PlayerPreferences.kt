@@ -426,6 +426,7 @@ class PlayerPreferences(
 
         // Video title display — max lines in the player info section (0 = no limit)
         val VIDEO_TITLE_MAX_LINES = intPreferencesKey("video_title_max_lines")
+        val VIDEO_HASHTAGS_ABOVE_TITLE = booleanPreferencesKey("video_hashtags_above_title")
         val WATCH_ACTION_ORDER = stringPreferencesKey("watch_action_order")
         val HIDDEN_WATCH_ACTIONS = stringSetPreferencesKey("hidden_watch_actions")
         val COMBINE_SHARE_ACTIONS = booleanPreferencesKey("combine_share_actions")
@@ -4875,6 +4876,17 @@ class PlayerPreferences(
     suspend fun setVideoTitleMaxLines(lines: Int) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.VIDEO_TITLE_MAX_LINES] = lines
+        }
+    }
+
+    /** The hashtags, or the place, YouTube prints above a video's title (#2665). */
+    val videoHashtagsAboveTitle: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.VIDEO_HASHTAGS_ABOVE_TITLE] ?: true }
+
+    suspend fun setVideoHashtagsAboveTitle(show: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.VIDEO_HASHTAGS_ABOVE_TITLE] = show
         }
     }
 

@@ -363,6 +363,15 @@ internal object PlaybackIndex {
             section = R.string.settings_section_watch_page,
             destination = page,
         )
+    val hashtagsAboveTitle =
+        SettingEntry(
+            key = "playback.hashtags_above_title",
+            title = R.string.settings_hashtags_above_title,
+            summary = R.string.settings_hashtags_above_title_summary,
+            keywords = R.string.settings_keywords_hashtags_above_title,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+        )
     val watchActions =
         SettingEntry(
             key = "playback.watch_actions",
@@ -546,6 +555,7 @@ internal object PlaybackIndex {
                 relatedCollections,
                 relatedCardStyle,
                 titleLines,
+                hashtagsAboveTitle,
                 watchActions,
                 comments,
                 commentsPreview,
