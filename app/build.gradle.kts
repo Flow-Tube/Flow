@@ -406,6 +406,7 @@ dependencies {
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.muxer)
     implementation(libs.androidx.media3.inspector)
+    implementation(libs.mp4parser.muxer)
     implementation(libs.androidx.media)
 
     // --- Database & Storage ---
