@@ -9,7 +9,7 @@ import io.github.aedev.flow.data.local.LyricsBackdrop
 internal fun lyricsShowInPlace(
     enabled: Boolean,
     layout: MusicPlayerLayout,
-): Boolean = enabled && layout == MusicPlayerLayout.COMPACT
+): Boolean = enabled && (layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.SPLIT)
 
 /** Lyrics in place sync and scroll only while someone can see them: not collapsed, not under the sheet or the queue. */
 internal fun inPlaceLyricsActive(

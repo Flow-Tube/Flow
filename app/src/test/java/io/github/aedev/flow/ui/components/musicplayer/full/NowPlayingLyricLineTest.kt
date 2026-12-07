@@ -9,10 +9,9 @@ import org.junit.Test
 
 class NowPlayingLyricLineTest {
     @Test
-    fun `the line has room only in the phone column and only when switched on`() {
+    fun `the line has room everywhere but beside the lyrics pane, and only when switched on`() {
         MusicPlayerLayout.entries.forEach { layout ->
-            val phoneColumn = layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.PORTRAIT_LARGE
-            assertEquals("$layout", phoneColumn, lyricLineHasRoom(true, layout))
+            assertEquals("$layout", layout != MusicPlayerLayout.WIDE, lyricLineHasRoom(true, layout))
             assertFalse("$layout", lyricLineHasRoom(false, layout))
         }
     }

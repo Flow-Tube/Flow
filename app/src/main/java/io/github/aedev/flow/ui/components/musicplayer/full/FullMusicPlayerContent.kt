@@ -335,22 +335,22 @@ internal fun FullMusicPlayerContent(
             }
         val pullUpQueue = Modifier.musicSideSwipes(sideSwipes).queuePullUpGesture(queueState, enabled = isPlayerSheetExpanded && !isWide)
         val paneLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
+        val inPlaceLyrics: @Composable (Modifier) -> Unit = { modifier ->
+            NowPlayingLyricsInPlace(
+                uiState = uiState,
+                viewModel = viewModel,
+                accentColor = colorScheme.primary,
+                backdropColor = paneLyricsBackdrop,
+                contentColor = colorScheme.onSurface,
+                positionState = positionState,
+                active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
+                onOpenFullScreen = openLyricsSheet,
+                modifier = modifier,
+            )
+        }
         Box(Modifier.fillMaxSize().coverHidesPlayer(cover)) {
             when (layout) {
                 MusicPlayerLayout.COMPACT -> {
-                    val inPlaceLyrics: @Composable (Modifier) -> Unit = { modifier ->
-                        NowPlayingLyricsInPlace(
-                            uiState = uiState,
-                            viewModel = viewModel,
-                            accentColor = colorScheme.primary,
-                            backdropColor = paneLyricsBackdrop,
-                            contentColor = colorScheme.onSurface,
-                            positionState = positionState,
-                            active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
-                            onOpenFullScreen = openLyricsSheet,
-                            modifier = modifier,
-                        )
-                    }
                     CompactPlayerLayout(
                         slots = slots,
                         artworkSize = artworkSize,
@@ -374,7 +374,13 @@ internal fun FullMusicPlayerContent(
                 }
 
                 MusicPlayerLayout.SPLIT -> {
-                    SplitPlayerLayout(slots, queueState::fraction, pullUpQueue)
+                    SplitPlayerLayout(
+                        slots = slots,
+                        queueFraction = queueState::fraction,
+                        modifier = pullUpQueue,
+                        lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
+                        lyricLine = lyricLineSlot,
+                    )
                 }
 
                 MusicPlayerLayout.WIDE -> {
