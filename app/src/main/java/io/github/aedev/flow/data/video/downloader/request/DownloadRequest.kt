@@ -28,9 +28,9 @@ data class DownloadRequest(
     val durationSeconds: Int = 0,
     /** Credited artists with their channel ids, for a song's artist links; the tags carry the names. */
     val artists: List<StoredArtist> = emptyList(),
-    /** The caption track saved as a file beside a video; null leaves it to the Downloads setting. */
+    /** The caption track embedded in the video; null leaves it to the Downloads setting. */
     val subtitle: DownloadSubtitle? = null,
-    /** Where that file was written, so deleting the download removes it too. */
+    /** Sidecar path on older downloads, used when deleting them. */
     val subtitleFile: String? = null,
 ) {
     val videoId: String get() = tags.videoId
@@ -54,8 +54,8 @@ data class DownloadRequest(
 }
 
 /**
- * The caption track a download saves beside the video, by language and kind. A blank language is
- * an explicit "no file"; [ANY_LANGUAGE] takes the first authored track there is.
+ * The caption track a download embeds, by language and kind. A blank language disables embedding;
+ * [ANY_LANGUAGE] takes the first authored track there is.
  */
 @Serializable
 data class DownloadSubtitle(

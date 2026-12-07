@@ -28,7 +28,7 @@ data class ResolvedStreams(
     val video: Format?,
     val audio: Format,
     val durationMs: Long,
-    /** The video's caption tracks as WebVTT, from the same response, for the files kept beside it. */
+    /** The video's caption tracks as WebVTT, from the same response as the media streams. */
     val captions: List<ResolvedCaption> = emptyList(),
     /** The chosen track was not on offer, so [audio] is another one. */
     val audioTrackSwapped: Boolean = false,
