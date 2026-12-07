@@ -213,6 +213,9 @@ class VideoPlayerViewModel
         val videoTitleMaxLines: StateFlow<Int> =
             playerPreferences.videoTitleMaxLines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
 
+        val hashtagsAboveTitle: StateFlow<Boolean> =
+            playerPreferences.videoHashtagsAboveTitle.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
         val combineShareActions: StateFlow<Boolean> =
             playerPreferences.combineShareActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
