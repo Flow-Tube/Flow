@@ -260,7 +260,7 @@ class EnhancedVideoPlayerScreenLayoutTest {
             rule.waitUntil(timeoutMillis = 5_000) {
                 supportingPaneNodesWithText(R.string.comments).isNotEmpty()
             }
-            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).isEmpty()
+            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).hasSize(1)
 
             rule.runOnIdle { screenState.open(PlayerSheet.LiveChat()) }
             rule.waitForIdle()
@@ -273,7 +273,7 @@ class EnhancedVideoPlayerScreenLayoutTest {
 
             assertThat(screenState.activeSheet).isEqualTo(PlayerSheet.None)
             assertThat(screenState.showLiveChatPanel).isFalse()
-            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).isEmpty()
+            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).hasSize(1)
             assertThat(supportingPaneNodesWithText(R.string.comments)).isNotEmpty()
         } finally {
             runBlocking { PlayerPreferences(context).setShowRelatedVideos(true) }
