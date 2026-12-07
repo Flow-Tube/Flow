@@ -5588,4 +5588,6 @@
     <string name="player_appearance_lyrics_backdrop_hide">Cildi gizlət</string>
     <string name="player_appearance_lyrics_backdrop_dim">Örtüyü tutqunlaşdır</string>
     <string name="player_appearance_animated_artwork_first_title">Birinci sına</string>
+    <string name="player_appearance_hide_title_title">İndi oynadılır başlığını gizlət</string>
+    <string name="player_appearance_hide_title_subtitle">Yalnız oynadıcının yuxarısındakı örtüyü göstər</string>
 </resources>
