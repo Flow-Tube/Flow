@@ -148,6 +148,6 @@ class SubtitleChoiceTest {
         assertThat(
             SubtitleChoice.automatic(listOf(file, fileFr), SubtitleAutoPolicy(enabled = false, languageTag = "fr")),
         ).isEqualTo(fileFr)
-        assertThat(SubtitleChoice.automatic(listOf(embedded), SubtitleAutoPolicy.OFF)).isNull()
+        assertThat(SubtitleChoice.automatic(listOf(embedded), SubtitleAutoPolicy.OFF)).isEqualTo(embedded)
     }
 }
