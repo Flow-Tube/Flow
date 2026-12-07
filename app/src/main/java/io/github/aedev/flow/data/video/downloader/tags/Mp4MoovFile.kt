@@ -25,6 +25,17 @@ internal object Mp4MoovFile {
     fun edit(
         file: File,
         edit: (moov: ByteArray, headerSize: Int) -> ByteArray?,
+    ) = rewrite(file) { moov, headerSize, _ -> edit(moov, headerSize)?.let { Update(it) } }
+
+    data class Update(
+        val moov: ByteArray,
+        val media: ByteArray = byteArrayOf(),
+    )
+
+    @Throws(IOException::class)
+    fun rewrite(
+        file: File,
+        edit: (moov: ByteArray, headerSize: Int, mediaOffset: Long) -> Update?,
     ) {
         RandomAccessFile(file, "rw").use { raf ->
             val channel = raf.channel
@@ -34,23 +45,38 @@ internal object Mp4MoovFile {
             val moov = boxes[index]
             if (moov.size > MAX_MOOV_BYTES) throw IOException("moov box too large: ${moov.size}")
             val moovBytes = Mp4Boxes.readFully(channel, moov.start, moov.size.toInt())
-            val newMoov = edit(moovBytes, moov.headerSize) ?: return
-            val (roomStart, roomEnd) = if (moov.end == channel.size()) frontRoom(boxes) else roomAround(boxes, index)
+            val end = channel.size()
+            val (newMoov, media) = edit(moovBytes, moov.headerSize, end) ?: return
+            val wasTrailing = moov.end == end
+            val (roomStart, roomEnd) = if (wasTrailing) frontRoom(boxes) else roomAround(boxes, index)
             val spare = roomEnd - roomStart - newMoov.size
+            if (media.isNotEmpty()) {
+                boxes.last().takeIf { it.extendsToEnd }?.let { pinSize(channel, it) }
+                writeFully(channel, end, media)
+            }
             if (spare == 0L || spare in Mp4Boxes.HEADER_SIZE..UINT32_MAX) {
                 writeFully(channel, roomStart, newMoov)
                 if (spare > 0L) writeFully(channel, roomStart + newMoov.size, freeHeader(spare))
-                if (moov.end == channel.size() && roomStart < moov.start) channel.truncate(moov.start)
-            } else if (moov.end == channel.size()) {
+                if (wasTrailing && roomStart < moov.start) {
+                    if (media.isEmpty()) channel.truncate(moov.start) else releaseMoov(channel, moov)
+                }
+            } else if (wasTrailing && media.isEmpty()) {
                 writeFully(channel, moov.start, newMoov)
                 channel.truncate(moov.start + newMoov.size)
             } else {
                 boxes.last().takeIf { it.extendsToEnd }?.let { pinSize(channel, it) }
                 writeFully(channel, channel.size(), newMoov)
-                writeFully(channel, moov.start + 4, FREE.toByteArray(Charsets.ISO_8859_1))
+                releaseMoov(channel, moov)
             }
             channel.force(false)
         }
+    }
+
+    private fun releaseMoov(
+        channel: FileChannel,
+        moov: Span,
+    ) {
+        writeFully(channel, moov.start + 4, FREE.toByteArray(Charsets.ISO_8859_1))
     }
 
     /** The widest run of `free` boxes ahead of `mdat`, where a trailing `moov` moves to; empty when there is none. */
