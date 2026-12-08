@@ -87,19 +87,24 @@ internal fun FlowFloatingNavigationBar(
     collapsed: Boolean,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    foldTab: FlowTab? = selectedTab,
 ) {
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
     val moreName = stringResource(R.string.nav_more)
     val slots =
         barTabs.map { FloatingNavSlot(it, stringResource(it.labelRes)) } +
             listOfNotNull(FloatingNavSlot(null, moreName).takeIf { overflowTabs.isNotEmpty() })
-    val open =
-        when (selectedTab) {
+
+    fun slotOf(tab: FlowTab?): Int =
+        when (tab) {
             null -> -1
-            in barTabs -> barTabs.indexOf(selectedTab)
+            in barTabs -> barTabs.indexOf(tab)
             in overflowTabs -> slots.lastIndex
             else -> -1
         }
+    val open = slotOf(selectedTab)
+    // On a page no tab is lit, so a shrunk bar folds to the tab the page belongs to, without its indicator.
+    val anchor = if (open >= 0) open else slotOf(foldTab)
     val labels = if (open < 0 && look.labels == NavBarLabels.SELECTED) NavBarLabels.NEVER else look.labels
 
     val metrics = rememberFloatingNavMetrics()
@@ -121,17 +126,17 @@ internal fun FlowFloatingNavigationBar(
             }
         }
     val geometry =
-        remember(nameWidths, open, labels, maxRowWidth, metrics, collapsed) {
+        remember(nameWidths, anchor, labels, maxRowWidth, metrics, collapsed) {
             floatingNavGeometry(
                 nameWidths,
-                open.coerceAtLeast(0),
+                anchor.coerceAtLeast(0),
                 labels,
                 maxRowWidth,
-                collapsed = collapsed && open >= 0,
+                collapsed = collapsed && anchor >= 0,
                 metrics = metrics,
             )
         }
-    val folded = collapsed && open >= 0
+    val folded = collapsed && anchor >= 0
     val fold =
         animateFloatAsState(
             targetValue = if (folded) 1f else 0f,
@@ -179,6 +184,7 @@ internal fun FlowFloatingNavigationBar(
             FloatingNavRow(
                 slots = slots,
                 open = open,
+                anchor = anchor,
                 geometry = geometry,
                 metrics = metrics,
                 scrub = look.scrub && !folded,
@@ -214,6 +220,7 @@ internal fun FlowFloatingNavigationBar(
 private fun FloatingNavRow(
     slots: List<FloatingNavSlot>,
     open: Int,
+    anchor: Int,
     geometry: FloatingNavGeometry,
     metrics: FloatingNavMetrics,
     scrub: Boolean,
@@ -261,7 +268,7 @@ private fun FloatingNavRow(
                                 else -> colors.selectedTextColorStartIconPosition
                             },
                         pop = pop,
-                        hidden = folded && !selected,
+                        hidden = folded && index != anchor,
                         onClick = { currentSelect(index) },
                     )
                 }
