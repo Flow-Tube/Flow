@@ -45,4 +45,16 @@ internal fun externalStorageDocumentId(path: String): String? {
     }
 }
 
+/** A folder of the local library: its id, and the name shown for it. */
+internal data class PathFolder(
+    val id: String,
+    val name: String,
+)
+
+/** The folder of a file in [folderPath], for songs read before Android 10, where MediaStore has no bucket for audio. */
+internal fun pathFolder(folderPath: String): PathFolder {
+    val folder = folderPath.trimEnd('/')
+    return PathFolder(folder, folder.substringAfterLast('/'))
+}
+
 private const val BUFFER_BYTES = 8 * 1024
