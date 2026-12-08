@@ -135,6 +135,7 @@ internal fun IntegrationsScreen(
                 onConnect = { dialog = IntegrationsDialog.DISCORD_RISK },
                 onUnlink = viewModel::unlinkDiscord,
                 onRetry = viewModel::retryDiscord,
+                onCustomize = { onNavigate(SettingsTarget(SettingsDestination.DISCORD_PRESENCE)) },
             )
         }
     }

@@ -48,6 +48,8 @@ object DiscordPresenceRuntime {
         )
     private val _settingsState = MutableStateFlow(unavailableState)
     val settingsState: StateFlow<DiscordSettingsState> = _settingsState
+    private val _customization = MutableStateFlow(DiscordCustomization.DEFAULT)
+    val customization: StateFlow<DiscordCustomization> = _customization
 
     @Synchronized
     fun initialize(
@@ -90,6 +92,7 @@ object DiscordPresenceRuntime {
             }.stateIn(runtimeScope, SharingStarted.Eagerly, unavailableState)
 
         runtimeScope.launch { state.collect { _settingsState.value = it } }
+        runtimeScope.launch { runtimePreferences.customization.collect { _customization.value = it } }
         runtimeScope.launch {
             runtimeTransport.linkedAccountName.collect { accountName ->
                 if (!accountName.isNullOrBlank()) {
@@ -157,6 +160,7 @@ object DiscordPresenceRuntime {
                         },
                     ),
                 nowElapsedMs = SystemClock::elapsedRealtime,
+                customization = _customization,
             ).run()
         }
 
@@ -212,6 +216,10 @@ object DiscordPresenceRuntime {
                 clearAccountLabel = { currentPreferences.setLinkedAccountLabel(null) },
             )
         }
+    }
+
+    suspend fun updateCustomization(transform: (DiscordCustomization) -> DiscordCustomization) {
+        preferences?.updateCustomization(transform)
     }
 
     suspend fun connectAccount(): DiscordLinkResult {
