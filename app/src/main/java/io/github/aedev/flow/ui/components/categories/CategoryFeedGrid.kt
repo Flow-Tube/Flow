@@ -33,6 +33,7 @@ import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.RetryWhenBackOnline
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
+import io.github.aedev.flow.ui.utils.peekOrNull
 import io.github.aedev.flow.utils.LoadErrorKind
 
 /** A destination shelf's "see all", paged. */
@@ -95,8 +96,8 @@ internal fun CategoryPagedGrid(
     ) {
         items(
             count = pagingItems.itemCount,
-            key = { index -> pagingItems.peek(index)?.gridKey() ?: "placeholder:$index" },
-            contentType = { index -> pagingItems.peek(index)?.gridContentType() ?: "placeholder" },
+            key = { index -> pagingItems.peekOrNull(index)?.gridKey() ?: "placeholder:$index" },
+            contentType = { index -> pagingItems.peekOrNull(index)?.gridContentType() ?: "placeholder" },
             span = { index -> plan.span(index, spansOwnRow = false, maxLineSpan = maxLineSpan) },
         ) { index ->
             when (val item = pagingItems[index]) {
