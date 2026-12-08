@@ -98,6 +98,11 @@ internal class LocalMediaStore(
             val albumId = cursor.long(MediaStore.Audio.Media.ALBUM_ID)
             val fileName = cursor.string(MediaStore.Audio.Media.DISPLAY_NAME).orEmpty()
             val title = cursor.title(MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.DISPLAY_NAME) ?: return@query null
+            val path = cursor.folderPath()
+            val folder =
+                cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_ID)?.let { bucketId ->
+                    PathFolder(bucketId, cursor.string(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME).orEmpty())
+                } ?: pathFolder(path)
             LocalMediaItem(
                 id = id,
                 isVideo = false,
@@ -109,9 +114,9 @@ internal class LocalMediaStore(
                 dateAddedMs = cursor.long(MediaStore.Audio.Media.DATE_ADDED) * MILLIS_PER_SECOND,
                 modifiedMs = cursor.long(MediaStore.Audio.Media.DATE_MODIFIED) * MILLIS_PER_SECOND,
                 mimeType = cursor.string(MediaStore.Audio.Media.MIME_TYPE).orEmpty(),
-                folderId = cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_ID).orEmpty(),
-                folderName = cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME).orEmpty(),
-                path = cursor.folderPath(),
+                folderId = folder.id,
+                folderName = folder.name,
+                path = path,
                 artist = cursor.tag(MediaStore.Audio.Media.ARTIST).orEmpty(),
                 album = cursor.tag(MediaStore.Audio.Media.ALBUM).orEmpty(),
                 artworkUri = songArtwork(collection, id, albumId),
