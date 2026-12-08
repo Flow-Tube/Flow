@@ -619,4 +619,84 @@ class AnimatedArtworkRepositoryTest {
 
             assertThat(runCatching { repository.loopFor(antiHero, ArtworkSource.BOTH) }.isFailure).isTrue()
         }
+
+    private val tereBina =
+        MusicTrack(
+            videoId = "sG0ILcsWp0Y",
+            title = "Tere Bina",
+            artist = "Arijit Singh & Aakanksha Sharma",
+            thumbnailUrl = "",
+            duration = 0,
+            album = "1921",
+            artists = listOf(MusicArtist("Arijit Singh"), MusicArtist("Aakanksha Sharma")),
+        )
+    private val tereBinaSong =
+        SongItem(
+            id = "sG0ILcsWp0Y",
+            title = "Tere Bina",
+            artists = listOf(Artist("Arijit Singh", null), Artist("Aakanksha Sharma", null)),
+            album = Album("1921", "1921"),
+            duration = 252,
+            musicVideoType = MUSIC_VIDEO_TYPE_ATV,
+            thumbnail = "",
+        )
+
+    /** The Canvas service as it answered live for Tere Bina: no match without the length, a Canvas with it. */
+    private fun tereBinaCanvas(params: Map<String, String>): CanvasAnswer =
+        if (params["d"] == "252") CanvasAnswer("1AejLhx259Cv7TXPZek9wR", canvasUrl) else CanvasAnswer(error = "No matching tracks found")
+
+    @Test
+    fun `a row without a length takes it from the song's own row before the canvas is asked`() =
+        runTest {
+            searchAnswer = { listOf(tereBinaSong) }
+            canvasAnswer = ::tereBinaCanvas
+
+            assertThat(repository.loopFor(tereBina, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+
+            assertThat(searches).containsExactly("Tere Bina Arijit Singh")
+            assertThat(canvasRequests.single()).containsExactly("s", "Tere Bina", "a", "Arijit Singh", "al", "1921", "d", "252")
+        }
+
+    @Test
+    fun `a canvas miss asked without a length is not kept, so the song is asked again`() =
+        runTest {
+            canvasAnswer = ::tereBinaCanvas
+
+            assertThat(repository.loopFor(tereBina, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(cache.entries).isEmpty()
+
+            searchAnswer = { listOf(tereBinaSong) }
+            assertThat(repository.loopFor(tereBina, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+        }
+
+    @Test
+    fun `a canvas miss asked with a length is kept`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer(error = "No matching tracks found") }
+
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+
+            assertThat(canvasRequests).hasSize(1)
+        }
+
+    @Test
+    fun `a row with a length never searches for one`() =
+        runTest {
+            repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)
+
+            assertThat(searches).isEmpty()
+        }
+
+    @Test
+    fun `a song row with no length gives no length`() {
+        assertThat(AnimatedArtworkLookup.withLength(tereBina, listOf(tereBinaSong.copy(duration = null)))).isNull()
+        assertThat(AnimatedArtworkLookup.withLength(tereBina.copy(album = ""), listOf(tereBinaSong))?.album).isEqualTo("1921")
+    }
+
+    @Test
+    fun `a miss saved before missing lengths were looked up is asked again`() {
+        assertThat(decodeCachedLoop("42|miss")).isNull()
+        assertThat(decodeCachedLoop(CachedLoop(null, 42L).encoded())).isEqualTo(CachedLoop(null, 42L))
+    }
 }

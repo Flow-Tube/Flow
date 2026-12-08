@@ -76,11 +76,12 @@ class AnimatedArtworkRepository internal constructor(
         canvasFirst: Boolean = false,
     ): AnimatedLoop? =
         lock.withLock {
-            val track = AnimatedArtworkLookup.withKnownAlbum(row)
+            val track = withKnownLength(AnimatedArtworkLookup.withKnownAlbum(row))
 
             suspend fun album() = remembered(AnimatedArtworkLookup.key(track)) { lookUp(track, mutableSetOf()) }
 
-            suspend fun canvas() = remembered(AnimatedArtworkLookup.canvasKey(track)) { canvas(track) }
+            // The Canvas service finds a song only by its length, so a miss asked without one says nothing about the song.
+            suspend fun canvas() = remembered(AnimatedArtworkLookup.canvasKey(track), keepMiss = track.duration > 0) { canvas(track) }
             when (source) {
                 ArtworkSource.APPLE_MUSIC -> album()
                 ArtworkSource.SPOTIFY_CANVAS -> canvas()
@@ -112,10 +113,17 @@ class AnimatedArtworkRepository internal constructor(
 
     private suspend fun remembered(
         key: String,
+        keepMiss: Boolean = true,
         answer: suspend () -> AnimatedLoop?,
     ): AnimatedLoop? {
         cache.get(key)?.takeIf { now() - it.atMs < ttlFor(it) }?.let { return it.loop }
-        return answer().also { cache.put(key, CachedLoop(it, now())) }
+        return answer().also { if (it != null || keepMiss) cache.put(key, CachedLoop(it, now())) }
+    }
+
+    /** Some song rows carry no length, which both services match on, so it is taken from the song's own row. */
+    private suspend fun withKnownLength(track: MusicTrack): MusicTrack {
+        if (track.duration > 0) return track
+        return AnimatedArtworkLookup.withLength(track, searchSongs(AnimatedArtworkLookup.songSearch(track))) ?: track
     }
 
     /**

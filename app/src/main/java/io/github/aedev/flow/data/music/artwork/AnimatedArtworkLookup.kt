@@ -165,14 +165,32 @@ internal object AnimatedArtworkLookup {
         track: MusicTrack,
         rows: List<SongItem>,
     ): MusicTrack? =
-        rows
-            .firstOrNull { row ->
-                row.musicVideoType == MUSIC_VIDEO_TYPE_ATV &&
-                    row.album?.name?.isNotBlank() == true &&
-                    accepts(track, ArtworkAnswer(row.title, row.artists.joinToString { it.name }))
-            }?.let { row ->
-                track.copy(title = row.title, album = row.album?.name.orEmpty(), duration = row.duration ?: 0)
-            }
+        songRow(track, rows) { it.album?.name?.isNotBlank() == true }?.let { row ->
+            track.copy(title = row.title, album = row.album?.name.orEmpty(), duration = row.duration ?: 0)
+        }
+
+    /**
+     * [track] with the length of the first real song row in [rows] that is the same song by the same artist,
+     * and that row's album when [track] has none. Null when no row gives a length.
+     */
+    fun withLength(
+        track: MusicTrack,
+        rows: List<SongItem>,
+    ): MusicTrack? =
+        songRow(track, rows) { (it.duration ?: 0) > 0 }?.let { row ->
+            track.copy(duration = row.duration ?: 0, album = track.album.ifBlank { row.album?.name.orEmpty() })
+        }
+
+    private fun songRow(
+        track: MusicTrack,
+        rows: List<SongItem>,
+        usable: (SongItem) -> Boolean,
+    ): SongItem? =
+        rows.firstOrNull { row ->
+            row.musicVideoType == MUSIC_VIDEO_TYPE_ATV &&
+                usable(row) &&
+                accepts(track, ArtworkAnswer(row.title, row.artists.joinToString { it.name }))
+        }
 
     /**
      * The album ids worth asking about after [track]'s own album had no loop, best first. Only the
