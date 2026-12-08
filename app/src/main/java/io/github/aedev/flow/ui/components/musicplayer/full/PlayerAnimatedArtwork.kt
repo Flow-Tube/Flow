@@ -30,7 +30,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -93,26 +92,6 @@ internal class WholeLoop(
 
 /** Set by the art layer that shows the loop whole; elsewhere the loop fills its box. Read where the loop is placed, so it follows a move. */
 internal val LocalWholeLoop = compositionLocalOf<WholeLoop?> { null }
-
-/** Whether a loop with a drawn frame is placed in an art layer, so the layer knows its still is hidden behind it. */
-@Stable
-internal class LoopCoverage {
-    // A count, as an outgoing loop leaves only after the next one has drawn its first frame.
-    private var framed by mutableIntStateOf(0)
-
-    val covered: Boolean get() = framed > 0
-
-    fun add() {
-        framed++
-    }
-
-    fun remove() {
-        framed--
-    }
-}
-
-/** Set by the art layer whose still changes shape once a loop covers it. Read where the loop is placed, so it follows a move. */
-internal val LocalLoopCoverage = compositionLocalOf<LoopCoverage?> { null }
 
 /**
  * The [loop] and, for the place it is about to reach or has just left, its [heldFrame]: the frame from the
@@ -241,13 +220,6 @@ internal fun PlayerAnimatedArtwork(
     var hasFrame by remember(video) { mutableStateOf(false) }
     var aspect by remember(video) { mutableFloatStateOf(0f) }
     val whole = LocalWholeLoop.current
-    val coverage = LocalLoopCoverage.current
-    if (hasFrame && coverage != null) {
-        DisposableEffect(coverage) {
-            coverage.add()
-            onDispose { coverage.remove() }
-        }
-    }
     val player =
         remember(dataSourceFactory) {
             ExoPlayer
