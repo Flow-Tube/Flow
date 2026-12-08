@@ -29,6 +29,11 @@ internal fun localMediaPermissions(): Array<String> =
             arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO)
         }
 
+        // Write shares the read prompt here, and lets downloads go to Download/Flow instead of the app's own folder.
+        Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q -> {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+
         else -> {
             arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
