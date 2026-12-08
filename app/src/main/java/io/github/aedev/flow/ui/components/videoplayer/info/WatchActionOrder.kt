@@ -11,6 +11,7 @@ internal object WatchActionOrder {
             WatchAction.LIKE_DISLIKE,
             WatchAction.SAVE,
             WatchAction.DOWNLOAD,
+            WatchAction.WATCHED,
             WatchAction.SHARE,
             WatchAction.COPY_LINK,
             WatchAction.COPY_AT_TIME,
@@ -25,6 +26,7 @@ internal object WatchActionOrder {
             WatchAction.LIKE_DISLIKE,
             WatchAction.SAVE,
             WatchAction.DOWNLOAD,
+            WatchAction.WATCHED,
             WatchAction.NOTE,
             WatchAction.BACKGROUND,
             WatchAction.SHARE,
@@ -91,16 +93,19 @@ internal object WatchActionOrder {
 
     /**
      * The buttons one video can use: a file on the device can only play in the background and be
-     * shared, the note button needs notes switched on, and Report AI needs reporting on.
+     * shared, the note button needs notes switched on, Report AI needs reporting on, and a live
+     * stream has no end to mark watched.
      */
     fun forVideo(
         actions: List<WatchAction>,
         notesAvailable: Boolean,
         isDeviceFile: Boolean,
         aiReportAvailable: Boolean = false,
+        markWatchedAvailable: Boolean = true,
     ): List<WatchAction> {
         if (isDeviceFile) return actions.filter { it in deviceFileActions }
         val withNotes = if (notesAvailable) actions else actions - WatchAction.NOTE
-        return available(withNotes, aiReportAvailable)
+        val withWatched = if (markWatchedAvailable) withNotes else withNotes - WatchAction.WATCHED
+        return available(withWatched, aiReportAvailable)
     }
 }

@@ -157,6 +157,11 @@ internal class WatchSessionTracker(
 
     private var session: Session? = null
     private var lastReportedVideoId: String? = null
+
+    // The video the viewer marked watched as it plays (#2632): its saves would pull the full-length
+    // mark back to a partial bar, and its session would send the engine a second signal.
+    private var heldWatchedId: String? = null
+    private var reportedBeforeHold: String? = null
     private val prewarmedVideoIds = ConcurrentHashMap.newKeySet<String>()
 
     fun saveHistoryEntry(video: Video) {
@@ -176,6 +181,19 @@ internal class WatchSessionTracker(
         }
     }
 
+    /** Keeps [videoId]'s watched mark while it plays on, until [releaseWatched] or another video plays. */
+    fun holdWatched(videoId: String) {
+        if (heldWatchedId != videoId) reportedBeforeHold = lastReportedVideoId
+        heldWatchedId = videoId
+        lastReportedVideoId = videoId
+    }
+
+    fun releaseWatched(videoId: String) {
+        if (heldWatchedId != videoId) return
+        heldWatchedId = null
+        if (lastReportedVideoId == videoId) lastReportedVideoId = reportedBeforeHold
+    }
+
     fun savePlaybackPosition(
         videoId: String,
         positionMs: Long,
@@ -187,18 +205,21 @@ internal class WatchSessionTracker(
         isShort: Boolean,
         isLocal: Boolean,
     ) {
-        scope.launch {
-            viewHistory.savePlaybackPosition(
-                videoId = videoId,
-                position = positionMs,
-                duration = durationMs,
-                title = title,
-                thumbnailUrl = thumbnailUrl,
-                channelName = channelName,
-                channelId = channelId,
-                isShort = isShort,
-                isLocal = isLocal,
-            )
+        if (heldWatchedId != null && heldWatchedId != videoId) heldWatchedId = null
+        if (videoId != heldWatchedId) {
+            scope.launch {
+                viewHistory.savePlaybackPosition(
+                    videoId = videoId,
+                    position = positionMs,
+                    duration = durationMs,
+                    title = title,
+                    thumbnailUrl = thumbnailUrl,
+                    channelName = channelName,
+                    channelId = channelId,
+                    isShort = isShort,
+                    isLocal = isLocal,
+                )
+            }
         }
         if (!isLocal && durationMs > 0) {
             track(videoId, positionMs, durationMs, title, thumbnailUrl, channelName, channelId, isShort)

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -78,6 +80,8 @@ internal fun VideoActionRow(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     onReportAiClick: (() -> Unit)? = null,
+    isWatched: Boolean = false,
+    onWatchedClick: (() -> Unit)? = null,
     iconOnly: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -128,6 +132,18 @@ internal fun VideoActionRow(
                             icon = if (hasNote) Icons.Filled.StickyNote2 else Icons.Outlined.StickyNote2,
                             label = stringResource(if (hasNote) R.string.note_title else R.string.note_add),
                             checked = hasNote,
+                            onCheckedChange = it,
+                        )
+                    }
+                }
+
+                WatchAction.WATCHED -> {
+                    onWatchedClick?.let {
+                        ActionToggle(
+                            iconOnly = iconOnly,
+                            icon = if (isWatched) Icons.Filled.Visibility else Icons.Outlined.Visibility,
+                            label = stringResource(if (isWatched) R.string.player_action_watched else R.string.player_action_mark_watched),
+                            checked = isWatched,
                             onCheckedChange = it,
                         )
                     }
