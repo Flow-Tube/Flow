@@ -80,6 +80,7 @@ import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.player.queue.QueueSourceSpec
 import io.github.aedev.flow.player.recovery.ClearedMediaRecoveryState
 import io.github.aedev.flow.player.recovery.StreamDenialReloader
+import io.github.aedev.flow.player.renderer.SpeedHold
 import io.github.aedev.flow.player.resolver.AdaptiveDashManifest
 import io.github.aedev.flow.player.sabr.integration.SabrStreamInfo
 import io.github.aedev.flow.player.service.BackgroundServiceManager
@@ -184,6 +185,7 @@ class EnhancedPlayerManager private constructor() {
     private var castAudioStreams: List<AudioStream> = emptyList()
     private val subtitleTracks = SubtitleTracks()
     private val subtitleDelay = SubtitleDelay()
+    private val speedHold = SpeedHold()
     private var subtitleDelayVideoId: String? = null
     private val _subtitleLoadFailedEvent = MutableSharedFlow<SubtitleLoadFailure>(extraBufferCapacity = 1)
     private var currentVideoStream: VideoStream? = null
@@ -868,7 +870,7 @@ class EnhancedPlayerManager private constructor() {
                     effects.equalizerRepository().processingSpec.collect { spec -> videoEqualizer?.setSpec(spec) }
                 }
         }
-        val renderersFactory = playerFactory.createRenderersFactory(context, arrayOf(equalizer), subtitleDelay)
+        val renderersFactory = playerFactory.createRenderersFactory(context, arrayOf(equalizer), subtitleDelay, speedHold)
 
         player =
             playerFactory.createPlayer(
@@ -3391,16 +3393,19 @@ class EnhancedPlayerManager private constructor() {
     fun setPlaybackSpeed(speed: Float) = audioFeaturesManager?.setPlaybackSpeed(player, speed)
 
     /**
-     * A held boost keeps the surface's frame-rate vote at the normal speed. Media3 re-votes fps × speed on every
-     * change, and a 90 Hz panel then switches display modes on press and on lift, stalling the screen (#2546).
+     * A held boost keeps the surface's frame-rate vote and the decoder's operating rate at the normal speed.
+     * Media3 re-sets both to fps × speed on every change: a 90 Hz panel then switches display modes, and some
+     * hardware decoders hold their output, each time on press and on lift (#2546).
      */
     fun beginSpeedBoost(speed: Float) {
+        player?.let { speedHold.begin(it.playbackParameters.speed) }
         player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         setPlaybackSpeed(speed)
     }
 
     fun endSpeedBoost(restoreSpeed: Float) {
         setPlaybackSpeed(restoreSpeed)
+        speedHold.end()
         player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
     }
 
