@@ -42,6 +42,7 @@ import io.github.aedev.flow.data.repository.VideoCollaboratorResolver
 import io.github.aedev.flow.ui.components.shared.MediaTextBadge
 import io.github.aedev.flow.ui.components.shared.VideoThumbnailImage
 import io.github.aedev.flow.ui.components.shared.WatchProgressBar
+import io.github.aedev.flow.ui.components.shared.card.rememberCardTitle
 import io.github.aedev.flow.ui.components.shared.card.rememberCollaboratorChannelDisplayName
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
 import io.github.aedev.flow.ui.components.shared.dpadReturnFocus
@@ -145,7 +146,7 @@ private fun ContinueWatchingCard(
     ShelfVideoCardContent(
         videoId = entry.videoId,
         thumbnailUrl = entry.thumbnailUrl,
-        title = entry.title,
+        title = rememberCardTitle(entry.videoId, entry.title),
         channelName = displayChannelName,
         durationText =
             entry.duration.takeIf { it > 0 }?.let { duration ->

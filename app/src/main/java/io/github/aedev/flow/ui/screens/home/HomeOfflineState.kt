@@ -29,6 +29,7 @@ import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.MediaRow
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
+import io.github.aedev.flow.ui.components.shared.card.rememberKnownCardTitle
 
 /**
  * Home's error state. With nothing cached and something downloaded, the downloads follow the
@@ -57,7 +58,7 @@ internal fun HomeErrorState(
         }
         items(downloads, key = { "download:${it.video.id}" }) { download ->
             MediaRow(
-                title = download.video.title,
+                title = rememberKnownCardTitle(download.video),
                 subtitle = download.video.channelName.ifBlank { null },
                 titleMaxLines = 2,
                 onClick = { onDownloadClick(download.video) },

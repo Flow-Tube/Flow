@@ -46,6 +46,7 @@ import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
+import io.github.aedev.flow.ui.components.shared.card.rememberKnownCardTitle
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsDefaults
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsHeader
 
@@ -374,7 +375,7 @@ private fun DownloadSheetHeader(
     ) {
         Column(modifier = Modifier.padding(top = SectionGap, bottom = 4.dp)) {
             if (showVideo) {
-                QuickActionsHeader(title = video.title, subtitle = video.channelName) {
+                QuickActionsHeader(title = rememberKnownCardTitle(video), subtitle = video.channelName) {
                     MediaThumbnail(
                         videoId = video.id,
                         thumbnailUrl = video.thumbnailUrl,
