@@ -34,6 +34,7 @@ internal object DestinationIndex {
                 when (destination) {
                     in notOnTv -> SettingAvailability.NotOnTv
                     SettingsDestination.REMOTE_GUIDE -> SettingAvailability.TvOnly
+                    SettingsDestination.DISCORD_PRESENCE -> SettingAvailability.GithubOnly
                     else -> SettingAvailability.Always
                 },
         )
@@ -85,6 +86,7 @@ internal object DestinationIndex {
             SettingsDestination.TOPICS -> R.string.settings_topics_summary
             SettingsDestination.INTEGRATIONS -> R.string.settings_integrations_summary
             SettingsDestination.SCROBBLING -> R.string.scrobbling_summary
+            SettingsDestination.DISCORD_PRESENCE -> R.string.discord_customize_summary
             SettingsDestination.BACKUP -> R.string.settings_backup_summary
             SettingsDestination.SYNC -> R.string.sync_devices_summary
             SettingsDestination.PROFILES -> R.string.profiles_summary

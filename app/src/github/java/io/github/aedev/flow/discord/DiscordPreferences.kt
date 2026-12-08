@@ -31,6 +31,46 @@ class DiscordPreferences(
             preferences[LINKED_ACCOUNT_LABEL]?.takeIf(String::isNotBlank)
         }
 
+    val customization: Flow<DiscordCustomization> = dataStore.data.map { it.customization() }
+
+    /** Applies [transform] to the stored value inside one edit, so quick changes in a row never undo each other. */
+    suspend fun updateCustomization(transform: (DiscordCustomization) -> DiscordCustomization) {
+        dataStore.edit { preferences ->
+            val value = transform(preferences.customization())
+            preferences[ACTIVITY_TYPE] = value.activityType.name
+            preferences[NAME] = value.name
+            preferences[DETAILS] = value.details
+            preferences[STATE] = value.state
+            preferences[IMAGE_TEXT] = value.imageText
+            preferences[BUTTON1_ENABLED] = value.button1.enabled
+            preferences[BUTTON1_LABEL] = value.button1.label
+            preferences[BUTTON1_URL] = value.button1.url
+            preferences[BUTTON2_ENABLED] = value.button2.enabled
+            preferences[BUTTON2_LABEL] = value.button2.label
+            preferences[BUTTON2_URL] = value.button2.url
+        }
+    }
+
+    private fun Preferences.customization() =
+        DiscordCustomization(
+            activityType =
+                this[ACTIVITY_TYPE]
+                    ?.let { stored -> DiscordActivityChoice.entries.firstOrNull { it.name == stored } }
+                    ?: DiscordActivityChoice.AUTO,
+            name = this[NAME].orEmpty(),
+            details = this[DETAILS].orEmpty(),
+            state = this[STATE].orEmpty(),
+            imageText = this[IMAGE_TEXT].orEmpty(),
+            button1 = button(BUTTON1_ENABLED, BUTTON1_LABEL, BUTTON1_URL),
+            button2 = button(BUTTON2_ENABLED, BUTTON2_LABEL, BUTTON2_URL),
+        )
+
+    private fun Preferences.button(
+        enabled: Preferences.Key<Boolean>,
+        label: Preferences.Key<String>,
+        url: Preferences.Key<String>,
+    ) = DiscordButtonSetting(enabled = this[enabled] ?: false, label = this[label].orEmpty(), url = this[url].orEmpty())
+
     suspend fun setEnabled(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[ENABLED] = enabled }
     }
@@ -49,5 +89,16 @@ class DiscordPreferences(
     private companion object {
         val ENABLED = booleanPreferencesKey("enabled")
         val LINKED_ACCOUNT_LABEL = stringPreferencesKey("linked_account_label")
+        val ACTIVITY_TYPE = stringPreferencesKey("activity_type")
+        val NAME = stringPreferencesKey("name_template")
+        val DETAILS = stringPreferencesKey("details_template")
+        val STATE = stringPreferencesKey("state_template")
+        val IMAGE_TEXT = stringPreferencesKey("image_text_template")
+        val BUTTON1_ENABLED = booleanPreferencesKey("button1_enabled")
+        val BUTTON1_LABEL = stringPreferencesKey("button1_label")
+        val BUTTON1_URL = stringPreferencesKey("button1_url")
+        val BUTTON2_ENABLED = booleanPreferencesKey("button2_enabled")
+        val BUTTON2_LABEL = stringPreferencesKey("button2_label")
+        val BUTTON2_URL = stringPreferencesKey("button2_url")
     }
 }

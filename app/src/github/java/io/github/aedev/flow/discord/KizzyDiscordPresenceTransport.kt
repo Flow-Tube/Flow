@@ -181,7 +181,7 @@ class KizzyDiscordPresenceTransport(
                 payload = payload,
                 applicationId = applicationId,
                 resolvedImage = resolvedImage,
-                activityName = context.getString(R.string.app_name),
+                activityName = payload.name ?: context.getString(R.string.app_name),
             ),
         ) == true
     }

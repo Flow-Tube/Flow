@@ -15,6 +15,11 @@ class DiscordPresenceController
     constructor() {
         val settingsState: StateFlow<DiscordSettingsState> = DiscordPresenceRuntime.settingsState
 
+        val customization: StateFlow<DiscordCustomization> = DiscordPresenceRuntime.customization
+
+        suspend fun updateCustomization(transform: (DiscordCustomization) -> DiscordCustomization) =
+            DiscordPresenceRuntime.updateCustomization(transform)
+
         suspend fun setEnabled(enabled: Boolean) = DiscordPresenceRuntime.setEnabled(enabled)
 
         suspend fun connectAccount(): DiscordLinkResult = DiscordPresenceRuntime.connectAccount()
