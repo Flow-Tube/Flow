@@ -5844,4 +5844,12 @@
     <string name="player_appearance_button_style_classic">Classique</string>
     <string name="player_appearance_button_style_vintage">Vintage</string>
     <string name="player_appearance_animated_artwork_first_title">Essayez d\'abord</string>
+    <string name="settings_hashtags_above_title">Hashtags au-dessus du titre</string>
+    <string name="settings_hashtags_above_title_summary">Les balises ou l\'emplacement affichés au-dessus du titre d\'une vidéo</string>
+    <string name="settings_keywords_hashtags_above_title">hashtag, hashtags, balises, localisation, lieu, titre</string>
+    <plurals name="settings_highlight_new_hours">
+        <item quantity="one">%d heure</item>
+        <item quantity="many">%d heures</item>
+        <item quantity="other">%d heures</item>
+    </plurals>
 </resources>
