@@ -94,16 +94,22 @@ class WatchProgressStore
         }
     }
 
-/** The store's rows and how each change moves them. Not thread-safe: one collector owns it. */
+/**
+ * The store's rows and how each change moves them. Not thread-safe: one collector owns it.
+ *
+ * The map handed out by [snapshot] is the table itself and is never written again: a change builds a
+ * new map. Keeping a private working copy beside the one readers hold doubled the rows in memory (#2684).
+ */
 internal class WatchProgressTable {
-    private val rows = HashMap<String, WatchProgress>()
+    private var rows: Map<String, WatchProgress> = emptyMap()
 
     val size: Int get() = rows.size
 
-    /** Reads every row again a page at a time, so the table is never held twice; the first copy of a repeated row wins. */
+    /** Reads every row again a page at a time; the first copy of a repeated row wins. */
     suspend fun reload(history: ViewHistory) {
-        rows.clear()
-        history.forEachProgressPage { page -> page.forEach { rows.putIfAbsent(it.videoId, it) } }
+        val fresh = HashMap<String, WatchProgress>()
+        history.forEachProgressPage { page -> page.forEach { fresh.putIfAbsent(it.videoId, it) } }
+        rows = fresh
     }
 
     /** Applies [change], or checks for unannounced writes when it is null. Returns whether any row changed. */
@@ -136,14 +142,16 @@ internal class WatchProgressTable {
         videoIds: Set<String>,
         found: List<WatchProgress>,
     ): Boolean {
-        var changed = false
         val byId = found.associateBy { it.videoId }
-        for (id in videoIds) {
+        val changed = videoIds.filter { id -> rows[id] != byId[id] }
+        if (changed.isEmpty()) return false
+        val next = HashMap(rows)
+        for (id in changed) {
             val row = byId[id]
-            val previous = if (row == null) rows.remove(id) else rows.put(id, row)
-            if (previous != row) changed = true
+            if (row == null) next.remove(id) else next[id] = row
         }
-        return changed
+        rows = next
+        return true
     }
 
     fun fingerprint(): WatchProgressFingerprint {
@@ -160,7 +168,7 @@ internal class WatchProgressTable {
         return WatchProgressFingerprint(rows.size.toLong(), position, duration, timestamp, flags)
     }
 
-    fun snapshot(): Map<String, WatchProgress> = HashMap(rows)
+    fun snapshot(): Map<String, WatchProgress> = rows
 
     private fun Boolean.bit(): Long = if (this) 1L else 0L
 }
