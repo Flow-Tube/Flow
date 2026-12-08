@@ -108,6 +108,8 @@ class DownloadRecoveryScanner
                     runCatching { add(File(Environment.getExternalStoragePublicDirectory(type), VIDEO_DIR)) }
                     context.getExternalFilesDir(type)?.let { add(File(it, VIDEO_DIR)) }
                 }
+                @Suppress("DEPRECATION")
+                context.externalMediaDirs.firstOrNull()?.let { add(File(it, VIDEO_DIR)) }
             }
 
         /**
