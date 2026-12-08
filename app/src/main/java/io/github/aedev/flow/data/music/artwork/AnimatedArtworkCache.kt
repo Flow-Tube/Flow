@@ -17,20 +17,20 @@ private const val SEPARATOR = "|"
 
 internal fun CachedLoop.encoded(): String =
     when {
-        loop == null -> listOf(atMs.toString(), MISS_AFTER_RELEASE_SEARCH)
+        loop == null -> listOf(atMs.toString(), MISS_AFTER_LENGTH_LOOKUP)
         loop.isCanvas -> listOf(atMs.toString(), CANVAS, loop.square.orEmpty())
         else -> listOf(atMs.toString(), loop.square.orEmpty(), loop.tall.orEmpty())
     }.joinToString(SEPARATOR)
 
 /**
  * Older formats read as nothing saved, so the album is asked once more: entries from before tall
- * loops, and misses from before a song's other releases were searched.
+ * loops, and misses from before a song's other releases were searched or a missing length was looked up.
  */
 internal fun decodeCachedLoop(stored: String): CachedLoop? {
     val parts = stored.split(SEPARATOR)
     val atMs = parts[0].toLongOrNull() ?: return null
     return when {
-        parts.size == MISS_PARTS && parts[1] == MISS_AFTER_RELEASE_SEARCH -> {
+        parts.size == MISS_PARTS && parts[1] == MISS_AFTER_LENGTH_LOOKUP -> {
             CachedLoop(null, atMs)
         }
 
@@ -52,7 +52,7 @@ internal fun decodeCachedLoop(stored: String): CachedLoop? {
 
 private const val LOOP_PARTS = 3
 private const val MISS_PARTS = 2
-private const val MISS_AFTER_RELEASE_SEARCH = "miss"
+private const val MISS_AFTER_LENGTH_LOOKUP = "none"
 private const val CANVAS = "canvas"
 
 internal interface AnimatedArtworkCache {
