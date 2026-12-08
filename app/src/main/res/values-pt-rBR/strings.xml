@@ -850,7 +850,7 @@
     <string name="content_settings_video_title_lines_title">Linhas de Título do vídeo</string>
     <string name="content_settings_video_title_lines_subtitle">Quantas linhas do título do vídeo mostrar no reprodutor</string>
     <string name="content_settings_video_card_actions_title">Curti &amp; não curti no cartão do vídeo</string>
-    <string name="content_settings_video_card_actions_subtitle">Botões de gostei e não gostei no cartão para aprimorar seu feed</string>
+    <string name="content_settings_video_card_actions_subtitle">Botões de curti e não curti em cartões para aprimorar seu feed</string>
     <string name="content_settings_video_card_mark_watched_title">Botão de marcar como assistido no cartão de vídeo</string>
     <string name="content_settings_video_card_mark_watched_subtitle">Um botão de olho nos cartões para marcar os vídeos como assistidos</string>
     <string name="content_settings_show_app_logo_title">Mostrar ícone do logotipo do aplicativo</string>
@@ -937,7 +937,7 @@
     <string name="player_settings_remember_speed">Lembrar da velocidade de reprodução</string>
     <string name="player_settings_remember_speed_subtitle">Aplicar a última velocidade de reprodução utilizada aos vídeos</string>
     <string name="player_settings_rytd_title">Return YouTube Dislike</string>
-    <string name="player_settings_rytd_subtitle">Mostrar a contagem de não gosteis do Return YouTube Dislike</string>
+    <string name="player_settings_rytd_subtitle">Mostrar a contagem de não curti do Return YouTube Dislike</string>
     <string name="player_settings_custom_speeds_title">Velocidade de Reprodução Personalizada</string>
     <string name="player_settings_custom_speeds_subtitle">Definir suas próprias predefinições de velocidade para o reprodutor</string>
     <string name="player_settings_custom_speeds_header">Velocidades predefinidas</string>
@@ -1036,8 +1036,8 @@
     <string name="cd_play">Iniciar</string>
     <string name="cd_more_options">Mais opções</string>
     <string name="shorts_original_sound">Som Original - %1$s</string>
-    <string name="action_like">Gostei</string>
-    <string name="action_dislike">Não gostei</string>
+    <string name="action_like">Curti</string>
+    <string name="action_dislike">Não curti</string>
     <string name="action_comments">Comentários</string>
     <string name="action_save">Salvar</string>
     <string name="action_share">Compartilhar</string>
@@ -1771,7 +1771,7 @@
     <string name="player_action_copy_link_at_time">Copiar tempo</string>
     <string name="link_with_timestamp_copied">Link com tempo copiado</string>
     <string name="player_live_label">AO VIVO</string>
-    <string name="player_action_dislike">Não gostei</string>
+    <string name="player_action_dislike">Não curti</string>
     <string name="action_want_more">Quero mais conteúdo como este</string>
     <string name="action_not_interested">Não estou interessado</string>
     <string name="settings_item_diagnostics">Diagnósticos</string>
@@ -1927,7 +1927,7 @@
     <string name="widget_pause">Pausar</string>
     <string name="widget_next">Próxima faixa</string>
     <string name="widget_previous">Faixa anterior</string>
-    <string name="widget_like">Gostei</string>
+    <string name="widget_like">Curti</string>
     <string name="widget_artwork">Capa do álbum</string>
     <string name="widget_open_downloads">Abrir downloads</string>
     <string name="widget_open_history">Abrir histórico</string>
@@ -2962,7 +2962,7 @@
     <string name="recap_library_title">Sua biblioteca</string>
     <string name="recap_blocked">Bloqueado</string>
     <string name="recap_not_interested">Não interessado</string>
-    <string name="recap_dislikes">Não gosteis</string>
+    <string name="recap_dislikes">Não curtidos</string>
     <string name="recap_skipped_tracks">Músicas que você pulou</string>
     <string name="recap_skipped_channels">Canais que você mais pulou</string>
     <string name="recap_skipped_videos">Vídeos que você pulou</string>
@@ -4294,7 +4294,7 @@
     <string name="liked_videos_playlist">Vídeos curtidos</string>
     <string name="liked_music_playlist">Músicas curtidas</string>
     <string name="liked_videos_empty_title">Ainda não há vídeos curtidos</string>
-    <string name="liked_videos_empty_body">Os vídeos que você gosta aparecem aqui</string>
+    <string name="liked_videos_empty_body">Os vídeos que você curtiu aparecem aqui</string>
     <string name="remove_selected_likes_text">Serão descurtidos.</string>
     <string name="removed_from_liked_music">Removido da lista de músicas curtidas</string>
     <string name="liked_video_template">Curtido %1$s</string>
@@ -5399,4 +5399,22 @@
     <string name="player_appearance_immersive_look_whole_cover">Capa inteira</string>
     <string name="player_appearance_full_artwork_subtitle">Sem blur ou sombra atrás dos controles</string>
     <string name="player_appearance_hide_title_title">Esconder o título Tocando agora</string>
+    <string name="channel_all_watched_body">Vídeos novos aparecem aqui enquanto você assiste.</string>
+    <string name="channel_none_watched_title">Sem vídeos assistidos por aqui</string>
+    <string name="channel_none_watched_body">Vídeos que você terminou de ver aparecem aqui.</string>
+    <string name="channel_watch_filter_show_all">Mostrar todos</string>
+    <string name="notif_inbox_title">Caixa de entrada</string>
+    <string name="notif_inbox_belled">Canais com o sino ativo</string>
+    <string name="stats_buffered">Em buffer</string>
+    <string name="playlist_video_position">%1$d de %2$d</string>
+    <string name="settings_hashtags_above_title_summary">As tags ou locais do vídeo aparecem sobre o título</string>
+    <string name="settings_keywords_hashtags_above_title">hashtag, hashtags, tags, local, lugar, título</string>
+    <string name="settings_watch_actions_title">Botões de ação</string>
+    <string name="settings_watch_actions_summary">Escolha e ordene os botões sob o vídeo</string>
+    <string name="settings_watch_actions_all_hidden">Esconder todos os botões</string>
+    <string name="watch_action_like_dislike">Curti e não curti</string>
+    <string name="settings_top_bar_hide_on_scroll_keywords">barra do topo, cabeçalho, ?, rolagem, esconder, barra de status</string>
+    <string name="content_settings_search_shorts_title">Shorts em pesquisas</string>
+    <string name="settings_keywords_count_imported_watched">takeout, importar, histórico do youtube, visto</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Atualizar ao abrir</string>
 </resources>
