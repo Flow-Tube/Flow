@@ -26,6 +26,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.SubtitleSelection
 import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
 import io.github.aedev.flow.ui.screens.player.state.seekBarCommentMarks
+import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
 
 /** The transport controls the expanded player mounts once its surfaces are at rest. */
 @UnstableApi
@@ -62,12 +63,14 @@ internal fun VideoStageControls(
     // stays upright either way, which is why the fullscreen button used to land a short in the
     // landscape layout.
     val configuration = LocalConfiguration.current
+    // A split-screen or freeform window never turns, so fullscreen there follows the window's shape.
+    val windowShared = rememberIsInSplitOrFreeformWindow()
     val isPortraitFullscreenLayout =
         usesPortraitFullscreenLayout(
             isFullscreen = session.isFullscreenShown,
             isFullscreenPortrait = screenState.isFullscreenPortrait,
             videoAspectRatio = videoAspectRatio,
-            orientationRequestIgnored = context.orientationRequestIgnored(configuration),
+            orientationRequestIgnored = windowShared || context.orientationRequestIgnored(configuration),
             windowIsPortrait = configuration.screenHeightDp > configuration.screenWidthDp,
         )
 

@@ -158,6 +158,7 @@ internal fun PlayerDescriptionSheetHost(
     hasTranscriptTrack: Boolean = false,
     collapsedHeight: Dp = 0.dp,
     onSheetProgressChange: (Float) -> Unit = {},
+    showClose: Boolean = true,
 ) {
     val descriptionPage by viewModel.descriptionState.collectAsStateWithLifecycle()
     val videoNote by viewModel.videoNote.collectAsStateWithLifecycle()
@@ -184,6 +185,7 @@ internal fun PlayerDescriptionSheetHost(
         expandedHeight = expandedHeight,
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
+        showClose = showClose,
         onSheetProgressChange = onSheetProgressChange,
         onDismiss = onDismiss,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,

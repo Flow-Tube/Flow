@@ -114,6 +114,7 @@ class PlaybackSettingsViewModel
         val relatedCollections = preferences.showRelatedCollections.asState(true)
         val relatedCardStyle = preferences.playerRelatedCardStyle.asState(PlayerRelatedCardStyle.FULL_WIDTH)
         val titleLines = preferences.videoTitleMaxLines.asState(1)
+        val hashtagsAboveTitle = preferences.videoHashtagsAboveTitle.asState(true)
         val combineShare = preferences.combineShareActions.asState(false)
         val iconOnlyActions = preferences.iconOnlyWatchActions.asState(false)
         internal val watchActions =
@@ -325,6 +326,8 @@ class PlaybackSettingsViewModel
         fun setRelatedCardStyle(value: PlayerRelatedCardStyle) = write { preferences.setPlayerRelatedCardStyle(value) }
 
         fun setTitleLines(value: Int) = write { preferences.setVideoTitleMaxLines(value) }
+
+        fun setHashtagsAboveTitle(value: Boolean) = write { preferences.setVideoHashtagsAboveTitle(value) }
 
         fun setComments(value: Boolean) = write { preferences.setCommentsEnabled(value) }
 

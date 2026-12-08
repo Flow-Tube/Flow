@@ -11,7 +11,16 @@ class FullscreenExitOrientationTest {
         isLargeWindow: Boolean = false,
         isSheetCollapsed: Boolean = false,
         portraitLockHeld: Boolean = false,
-    ) = orientationAfterFullscreen(leavingFullscreen, isLandscape, autoRotateOn, isLargeWindow, isSheetCollapsed, portraitLockHeld)
+        windowShared: Boolean = false,
+    ) = orientationAfterFullscreen(
+        leavingFullscreen,
+        isLandscape,
+        autoRotateOn,
+        isLargeWindow,
+        isSheetCollapsed,
+        portraitLockHeld,
+        windowShared,
+    )
 
     @Test
     fun `leaving fullscreen sideways on a phone holds portrait`() {
@@ -33,5 +42,12 @@ class FullscreenExitOrientationTest {
     fun `a resume that never left fullscreen keeps a held pin`() {
         assertThat(exit(leavingFullscreen = false, portraitLockHeld = true)).isEqualTo(FullscreenExitOrientation.KEEP)
         assertThat(exit(leavingFullscreen = false)).isEqualTo(FullscreenExitOrientation.RELEASE)
+    }
+
+    @Test
+    fun `a split-screen or freeform window never holds portrait`() {
+        assertThat(exit(windowShared = true)).isEqualTo(FullscreenExitOrientation.RELEASE)
+        assertThat(exit(leavingFullscreen = false, portraitLockHeld = true, windowShared = true))
+            .isEqualTo(FullscreenExitOrientation.RELEASE)
     }
 }

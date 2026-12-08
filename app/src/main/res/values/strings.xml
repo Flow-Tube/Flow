@@ -183,17 +183,27 @@
     <string name="lyrics_in_mini_player">Lyrics in mini player</string>
     <string name="player_appearance_lyrics_on_cover_title">Lyrics on the cover</string>
     <string name="player_appearance_lyrics_on_cover_subtitle">The lyrics button shows lyrics in the player instead of a sheet</string>
+    <string name="player_appearance_lyrics_backdrop_title">Behind the lyrics</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Hide the art</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Dim the art</string>
     <string name="player_appearance_immersive_look_title">Immersive look</string>
     <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
     <string name="player_appearance_immersive_look_whole_cover">Whole cover</string>
+    <string name="player_appearance_full_artwork_title">Full artwork</string>
+    <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
+    <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
+    <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
     <string name="player_appearance_lyric_line_title">Lyric line</string>
     <string name="player_appearance_lyric_line_subtitle">Shows the line being sung under the title</string>
     <string name="player_appearance_cover_tap_title">Tap the cover</string>
+    <string name="player_appearance_cover_tap_immersive">Immersive</string>
     <string name="player_appearance_cover_tap_fullscreen">Full screen</string>
     <string name="player_appearance_cover_tap_nothing">Nothing</string>
     <string name="music_cover_fullscreen_open">Show the cover full screen</string>
     <string name="music_cover_fullscreen_close">Close full screen</string>
+    <string name="music_cover_immersive_open">Show Immersive Artwork</string>
+    <string name="music_cover_immersive_close">Show the cover</string>
     <string name="lyrics_in_mini_player_summary">Show the line being sung in place of the artist</string>
     <string name="lyrics_sponsorblock_timing">Fit lyrics to music videos</string>
     <string name="lyrics_sponsorblock_timing_summary">Uses SponsorBlock to skip parts with no music</string>
@@ -211,6 +221,11 @@
     <string name="player_appearance_video_artwork_colors_subtitle">Tint description and comments</string>
     <string name="player_appearance_follow_light_theme_title">Light in light theme</string>
     <string name="player_appearance_follow_light_theme_subtitle">Artwork backgrounds turn light</string>
+    <string name="player_appearance_button_style_title">Button style</string>
+    <string name="player_appearance_button_style_subtitle">Changes the player\'s buttons only</string>
+    <string name="player_appearance_button_style_modern">Modern</string>
+    <string name="player_appearance_button_style_classic">Classic</string>
+    <string name="player_appearance_button_style_vintage">Vintage</string>
     <string name="player_appearance_split_transport_title">Split buttons</string>
     <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
     <string name="player_appearance_player_buttons_title">Player buttons</string>
@@ -1484,6 +1499,9 @@
     <string name="content_settings_related_card_full_width_desc">Large thumbnail with title below</string>
     <string name="content_settings_video_title_lines_title">Video Title Lines</string>
     <string name="content_settings_video_title_lines_subtitle">How many lines to show for video titles in the player</string>
+    <string name="settings_hashtags_above_title">Hashtags above the title</string>
+    <string name="settings_hashtags_above_title_summary">The tags or place shown over a video title</string>
+    <string name="settings_keywords_hashtags_above_title">hashtag, hashtags, tags, location, place, title</string>
     <string name="settings_watch_actions_title">Action buttons</string>
     <string name="settings_watch_actions_summary">Choose and order the buttons under a video</string>
     <string name="settings_watch_actions_all_hidden">All buttons hidden</string>
@@ -2724,7 +2742,8 @@
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="player_appearance_animated_artwork_source_title">Animated artwork source</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Both tries Apple Music first, then Spotify Canvas</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Both tries one, then the other</string>
+    <string name="player_appearance_animated_artwork_first_title">Try first</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Both</string>
@@ -4701,6 +4720,10 @@
     <plurals name="settings_highlight_new_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="settings_highlight_new_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
     </plurals>
     <string name="new_badge_label">New</string>
     <string name="settings_section_layout">Layout</string>

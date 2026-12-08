@@ -5321,7 +5321,7 @@
     <string name="youtube_page_unavailable">YouTube bu sayfanın kullanılamadığını söylüyor</string>
     <string name="backup_no_file_picker">Bu TV\'de dosya seçici yok, bu nedenle yedekler burada kaydedilemez veya geri yüklenemez.</string>
     <string name="player_appearance_animated_artwork_source_title">Hareketli görsel kaynağı</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">İkisi de önce Apple Music\'i, ardından Spotify Canvas\'ı dener</string>
+    <string name="player_appearance_animated_artwork_source_subtitle">Her ikisi de önce birini, sonra diğerini dener</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">İkisi</string>
@@ -5561,4 +5561,36 @@
     </plurals>
     <string name="import_report_song_source">%1$s · %2$s</string>
     <string name="import_report_search">%1$s için ara</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Açıldığında yenile</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">Kapalı: yalnızca aşağı çekme veya bir sekmeye dokunma yeniler</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">%1$d videoyu indir</item>
+        <item quantity="many">Descarga más de %1$d vídeos</item>
+        <item quantity="other">%1$d videoyu indir</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d zaten indirildi, atlandı</item>
+        <item quantity="many">Más de %1$d ya descargados, se omiten</item>
+        <item quantity="other">%1$d zaten indirildi, atlandı</item>
+    </plurals>
+    <string name="download_batch_your_quality">Kalite tercihiniz</string>
+    <string name="settings_section_everywhere">Her yerde</string>
+    <string name="content_settings_hide_members_only_title">Yalnızca üyelere özel videoları gizle</string>
+    <string name="content_settings_hide_members_only_subtitle">Aramada, kanallarda, Ana Sayfa\'da ve önerilerde</string>
+    <string name="player_appearance_lyrics_backdrop_title">Sözlerin arkasında</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Görseli gizle</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Görseli karart</string>
+    <string name="player_appearance_full_artwork_title">Tam görsel</string>
+    <string name="player_appearance_full_artwork_subtitle">Kontrollerin arkasında bulanıklık veya gölge yok</string>
+    <string name="player_appearance_cover_tap_immersive">Sürükleyici</string>
+    <string name="music_cover_immersive_open">Sürükleyici görseli göster</string>
+    <string name="music_cover_immersive_close">Kapağı göster</string>
+    <string name="player_appearance_button_style_title">Buton stili</string>
+    <string name="player_appearance_button_style_subtitle">Yalnızca oynatıcının butonlarını değiştirir</string>
+    <string name="player_appearance_button_style_modern">Modern</string>
+    <string name="player_appearance_button_style_classic">Klasik</string>
+    <string name="player_appearance_button_style_vintage">Vintage</string>
+    <string name="player_appearance_animated_artwork_first_title">Önce dene</string>
+    <string name="player_appearance_hide_title_title">Şimdi çalıyor başlığını gizle</string>
+    <string name="player_appearance_hide_title_subtitle">Oynatıcının üst kısmında yalnızca kapak görselini göster</string>
 </resources>

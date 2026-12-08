@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -58,7 +59,11 @@ internal class PlayerRowState(
     val repeatMode: RepeatMode,
     val queueActive: Boolean,
     val sleepTimerActive: Boolean,
+    val liked: Boolean = false,
+    val downloaded: Boolean = false,
 )
+
+internal fun PlayerRowState.iconFor(button: PlayerRowButton): ImageVector = button.icon(repeatMode, sleepTimerActive, liked, downloaded)
 
 /** The user's [buttons] as one connected group, in their order; nothing at all when every one is off. */
 @Composable
@@ -88,7 +93,7 @@ internal fun PlayerSecondaryActions(
                 checked = state.isChecked(button),
                 checkedContainerColor = container,
                 checkedContentColor = content,
-                icon = button.icon(state.repeatMode, state.sleepTimerActive),
+                icon = state.iconFor(button),
                 contentDescription = stringResource(button.labelRes()),
                 uncheckedShape = segmentPosition(index, buttons.size).shape(),
                 onClick = { onClick(button) },
@@ -97,13 +102,15 @@ internal fun PlayerSecondaryActions(
     }
 }
 
-private fun PlayerRowState.isChecked(button: PlayerRowButton): Boolean =
+internal fun PlayerRowState.isChecked(button: PlayerRowButton): Boolean =
     when (button) {
         PlayerRowButton.LYRICS -> lyricsActive
         PlayerRowButton.SHUFFLE -> shuffleEnabled
         PlayerRowButton.REPEAT -> repeatMode != RepeatMode.OFF
         PlayerRowButton.QUEUE -> queueActive
         PlayerRowButton.SLEEP_TIMER -> sleepTimerActive
+        PlayerRowButton.LIKE -> liked
+        PlayerRowButton.DOWNLOAD -> downloaded
         PlayerRowButton.ADD_TO_PLAYLIST, PlayerRowButton.AUDIO_EFFECTS, PlayerRowButton.CAST -> false
     }
 
@@ -148,6 +155,10 @@ internal fun RowScope.PlayerToggleButton(
     }
 }
 
+/**
+ * Download and like beside the title, as one split capsule. [plain] draws them as bare icons for the Classic and
+ * Vintage button styles; a button the user moved into the action row is left out here.
+ */
 @Composable
 fun PlayerMainActionButtons(
     isLiked: Boolean,
@@ -156,6 +167,9 @@ fun PlayerMainActionButtons(
     onDownloadClick: () -> Unit,
     onAddToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
+    showLike: Boolean = true,
+    showDownload: Boolean = true,
+    plain: Boolean = false,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     Row(
@@ -163,53 +177,54 @@ fun PlayerMainActionButtons(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SplitCapsuleButton(
-            active = isDownloaded,
-            shape =
-                RoundedCornerShape(
-                    topStart = 50.dp,
-                    topEnd = 6.dp,
-                    bottomStart = 50.dp,
-                    bottomEnd = 6.dp,
-                ),
-            icon = if (isDownloaded) Icons.Rounded.OfflinePin else Icons.Outlined.Download,
-            contentDescription = stringResource(R.string.download),
-            onClick = onDownloadClick,
-        )
-        SplitCapsuleButton(
-            active = isLiked,
-            shape =
-                RoundedCornerShape(
-                    topStart = 6.dp,
-                    topEnd = 50.dp,
-                    bottomStart = 6.dp,
-                    bottomEnd = 50.dp,
-                ),
-            icon = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(R.string.like),
-            onClick = onLikeClick,
-            onLongClick = {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                onAddToPlaylist()
-            },
-        )
+        if (showDownload) {
+            SplitCapsuleButton(
+                active = isDownloaded,
+                shape = if (showLike) CapsuleLeadingShape else CapsuleSingleShape,
+                icon = if (isDownloaded) Icons.Rounded.OfflinePin else Icons.Outlined.Download,
+                contentDescription = stringResource(R.string.download),
+                onClick = onDownloadClick,
+                plain = plain,
+            )
+        }
+        if (showLike) {
+            SplitCapsuleButton(
+                active = isLiked,
+                shape = if (showDownload) CapsuleTrailingShape else CapsuleSingleShape,
+                icon = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                contentDescription = stringResource(R.string.like),
+                onClick = onLikeClick,
+                onLongClick = {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAddToPlaylist()
+                },
+                plain = plain,
+            )
+        }
     }
 }
+
+private val CapsuleLeadingShape = RoundedCornerShape(topStart = 50.dp, topEnd = 6.dp, bottomStart = 50.dp, bottomEnd = 6.dp)
+private val CapsuleTrailingShape = RoundedCornerShape(topStart = 6.dp, topEnd = 50.dp, bottomStart = 6.dp, bottomEnd = 50.dp)
+private val CapsuleSingleShape = RoundedCornerShape(50.dp)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SplitCapsuleButton(
     active: Boolean,
-    shape: RoundedCornerShape,
+    shape: Shape,
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    plain: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val containerColor by animateColorAsState(
         targetValue =
-            if (active) {
+            if (plain) {
+                Color.Transparent
+            } else if (active) {
                 scheme.primary
             } else {
                 scheme.onPrimary.copy(alpha = 0.7f)
@@ -219,7 +234,9 @@ private fun SplitCapsuleButton(
     )
     val contentColor by animateColorAsState(
         targetValue =
-            if (active) {
+            if (plain) {
+                if (active) scheme.primary else scheme.onSurface
+            } else if (active) {
                 scheme.onPrimary
             } else {
                 // Contrast-check against what the eye sees: the translucent pill over the surface.
@@ -234,8 +251,8 @@ private fun SplitCapsuleButton(
     Box(
         modifier =
             Modifier
-                .size(width = 50.dp, height = 42.dp)
-                .clip(shape)
+                .size(width = if (plain) 42.dp else 50.dp, height = 42.dp)
+                .clip(if (plain) CircleShape else shape)
                 .background(containerColor)
                 .combinedClickable(
                     onClick = onClick,

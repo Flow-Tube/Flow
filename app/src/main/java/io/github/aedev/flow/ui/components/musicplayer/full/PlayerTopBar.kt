@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -32,6 +35,8 @@ import io.github.aedev.flow.ui.screens.playon.PlayOnButton
 fun PlayerTopBar(
     playingFrom: String,
     modifier: Modifier = Modifier,
+    // Off drops "Now playing" and the playing-from line; where the sound plays still shows (#2649).
+    showTitle: Boolean = true,
     contentColor: Color = Color.White,
     modeSwitch: (@Composable () -> Unit)? = null,
     cast: MusicCastViewModel = hiltViewModel(),
@@ -47,24 +52,27 @@ fun PlayerTopBar(
             .collectAsStateWithLifecycle()
             .value
             ?.friendlyName
+    val playingOn = (elsewhere ?: castTo)?.let { stringResource(R.string.play_on_playing_on, it) }
     CenterAlignedTopAppBar(
         title = {
             if (modeSwitch != null) {
                 modeSwitch()
-            } else {
+            } else if (showTitle || playingOn != null) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    if (showTitle) {
+                        Text(
+                            text = stringResource(R.string.now_playing),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = contentColor.copy(alpha = 0.9f),
+                        )
+                    }
                     Text(
-                        text = stringResource(R.string.now_playing),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = contentColor.copy(alpha = 0.9f),
-                    )
-                    Text(
-                        text = (elsewhere ?: castTo)?.let { stringResource(R.string.play_on_playing_on, it) } ?: playingFrom,
+                        text = playingOn ?: playingFrom,
                         style = MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = 0.7f),
                         maxLines = 1,
@@ -89,13 +97,34 @@ fun PlayerTopBar(
     )
 }
 
-/** The Song/Video switch that takes the title's place when it is turned on in Settings. */
+/**
+ * The Song/Video switch that takes the title's place when it is turned on in Settings. [plain] draws it as
+ * outlined segments, to sit with the Classic and Vintage button styles' bare icons.
+ */
 @Composable
 internal fun PlayerModeSwitch(
     showsVideo: Boolean,
     onSelect: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    plain: Boolean = false,
 ) {
+    if (plain) {
+        val labels = listOf(stringResource(R.string.music_player_mode_song), stringResource(R.string.music_player_mode_video))
+        SingleChoiceSegmentedButtonRow(modifier = modifier.width(ModeSwitchWidth)) {
+            labels.forEachIndexed { index, label ->
+                val video = index == 1
+                SegmentedButton(
+                    selected = showsVideo == video,
+                    onClick = { onSelect(video) },
+                    shape = SegmentedButtonDefaults.itemShape(index, labels.size),
+                    icon = {},
+                ) {
+                    Text(label)
+                }
+            }
+        }
+        return
+    }
     FlowConnectedToggleGroup(
         options =
             listOf(

@@ -16,6 +16,7 @@ import io.github.aedev.flow.ui.screens.settings.index.PlayerAppearanceIndex
 @Immutable
 internal class ArtworkOptions(
     val source: List<FlowToggleOption<ArtworkSource>>,
+    val canvasFirst: List<FlowToggleOption<Boolean>>,
     val quality: List<FlowToggleOption<ArtworkLoopQuality>>,
 )
 
@@ -23,6 +24,11 @@ internal class ArtworkOptions(
 internal fun rememberArtworkOptions(): ArtworkOptions =
     ArtworkOptions(
         source = ArtworkSource.entries.map { FlowToggleOption(it, stringResource(artworkSourceLabel(it))) },
+        canvasFirst =
+            listOf(
+                FlowToggleOption(false, stringResource(R.string.player_appearance_animated_artwork_source_apple)),
+                FlowToggleOption(true, stringResource(R.string.player_appearance_animated_artwork_source_canvas)),
+            ),
         quality = ArtworkLoopQuality.entries.map { FlowToggleOption(it, stringResource(artworkQualityLabel(it))) },
     )
 
@@ -43,7 +49,8 @@ private fun artworkQualityLabel(quality: ArtworkLoopQuality): Int =
 
 /**
  * The animated artwork switch and, while it is on, where the loops come from and how they are
- * fetched. A Canvas comes in one size, so quality only shows while Apple Music's loops can play.
+ * fetched. Both asks for which one comes first. A Canvas comes in one size, so quality only shows
+ * while Apple Music's loops can play.
  */
 internal fun SettingsGroupScope.animatedArtworkRows(
     viewModel: PlayerAppearanceViewModel,
@@ -54,6 +61,14 @@ internal fun SettingsGroupScope.animatedArtworkRows(
     switch(PlayerAppearanceIndex.animatedArtwork, enabled, viewModel::setAnimatedArtwork)
     if (!enabled) return
     toggleGroup(PlayerAppearanceIndex.animatedArtworkSource, options.source, source, viewModel::setAnimatedArtworkSource)
+    if (source == ArtworkSource.BOTH) {
+        toggleGroup(
+            PlayerAppearanceIndex.animatedArtworkFirst,
+            options.canvasFirst,
+            viewModel.animatedArtworkCanvasFirst,
+            viewModel::setAnimatedArtworkCanvasFirst,
+        )
+    }
     if (source.asksAppleMusic) {
         toggleGroup(
             PlayerAppearanceIndex.animatedArtworkQuality,

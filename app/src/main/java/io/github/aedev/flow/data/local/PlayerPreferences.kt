@@ -229,8 +229,12 @@ class PlayerPreferences(
         val LYRICS_IN_MINI_PLAYER = booleanPreferencesKey("lyrics_in_mini_player")
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
         val IMMERSIVE_ARTWORK_LOOK = stringPreferencesKey("immersive_artwork_look")
+        val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
+        val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
+        val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
+        val MUSIC_BUTTON_STYLE = stringPreferencesKey("music_button_style")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
         val LYRICS_ON_LOCK_SCREEN_DELAY_MS = intPreferencesKey("lyrics_on_lock_screen_delay_ms")
         val LYRICS_SPONSORBLOCK_TIMING = booleanPreferencesKey("lyrics_sponsorblock_timing")
@@ -364,6 +368,7 @@ class PlayerPreferences(
         val MUSIC_VIDEO_SWITCH = booleanPreferencesKey("music_video_switch")
         val ANIMATED_ARTWORK = booleanPreferencesKey("animated_artwork")
         val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
+        val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -421,6 +426,7 @@ class PlayerPreferences(
 
         // Video title display — max lines in the player info section (0 = no limit)
         val VIDEO_TITLE_MAX_LINES = intPreferencesKey("video_title_max_lines")
+        val VIDEO_HASHTAGS_ABOVE_TITLE = booleanPreferencesKey("video_hashtags_above_title")
         val WATCH_ACTION_ORDER = stringPreferencesKey("watch_action_order")
         val HIDDEN_WATCH_ACTIONS = stringSetPreferencesKey("hidden_watch_actions")
         val COMBINE_SHARE_ACTIONS = booleanPreferencesKey("combine_share_actions")
@@ -685,6 +691,7 @@ class PlayerPreferences(
         val SETTINGS_FIRST_SEEN = device(stringPreferencesKey("settings_first_seen"))
         val NEW_SETTINGS_HIGHLIGHT = device(booleanPreferencesKey("new_settings_highlight"))
         val NEW_SETTINGS_HIGHLIGHT_DAYS = device(intPreferencesKey("new_settings_highlight_days"))
+        val NEW_SETTINGS_HIGHLIGHT_HOURS = device(intPreferencesKey("new_settings_highlight_hours"))
 
         // AI channel list source: device-wide, like the list file it decides
         val AI_LIST_SOURCE_URL = device(stringPreferencesKey("ai_list_source_url"))
@@ -733,7 +740,10 @@ class PlayerPreferences(
         }
     }
 
-    /** Settings key to the epoch day it was first seen on this device; null before Settings first opened. */
+    /**
+     * Settings key to when it was first seen on this device, in epoch milliseconds (an epoch day from
+     * builds before #2664); null before Settings first opened.
+     */
     val settingsFirstSeen: Flow<Map<String, Long>?> =
         context.devicePreferencesDataStore.data
             .map { preferences -> preferences[DeviceKeys.SETTINGS_FIRST_SEEN]?.let(::decodeFirstSeen) }
@@ -760,15 +770,19 @@ class PlayerPreferences(
         }
     }
 
-    /** How many days a new setting keeps its dot while [newSettingsHighlight] is on. */
-    val newSettingsHighlightDays: Flow<Int> =
+    /** How many hours a new setting keeps its dot while [newSettingsHighlight] is on; older builds stored days. */
+    val newSettingsHighlightHours: Flow<Int> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS] ?: DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS }
-            .distinctUntilChanged()
+            .map { preferences ->
+                preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_HOURS]
+                    ?: preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS]?.let { it * HOURS_PER_DAY }
+                    ?: DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS
+            }.distinctUntilChanged()
 
-    suspend fun setNewSettingsHighlightDays(days: Int) {
+    suspend fun setNewSettingsHighlightHours(hours: Int) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS] = days
+            preferences[DeviceKeys.NEW_SETTINGS_HIGHLIGHT_HOURS] = hours
+            preferences.remove(DeviceKeys.NEW_SETTINGS_HIGHLIGHT_DAYS)
         }
     }
 
@@ -3768,6 +3782,18 @@ class PlayerPreferences(
         }
     }
 
+    /** With [ArtworkSource.BOTH], whether the song's Canvas is tried before the album's loop. */
+    val animatedArtworkCanvasFirst: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setAnimatedArtworkCanvasFirst(canvasFirst: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] = canvasFirst
+        }
+    }
+
     val animatedArtworkWifiOnly: Flow<Boolean> =
         context.devicePreferencesDataStore.data
             .map { preferences -> preferences[DeviceKeys.ANIMATED_ARTWORK_WIFI_ONLY] ?: true }
@@ -4853,6 +4879,17 @@ class PlayerPreferences(
         }
     }
 
+    /** The hashtags, or the place, YouTube prints above a video's title (#2665). */
+    val videoHashtagsAboveTitle: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.VIDEO_HASHTAGS_ABOVE_TITLE] ?: true }
+
+    suspend fun setVideoHashtagsAboveTitle(show: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.VIDEO_HASHTAGS_ABOVE_TITLE] = show
+        }
+    }
+
     /** The buttons under a video in the user's order, as comma-joined names; empty keeps the default order. */
     val watchActionOrder: Flow<String> =
         context.playerPreferencesDataStore.data
@@ -5593,6 +5630,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_LYRICS_ON_COVER] = enabled }
     }
 
+    /** What lyrics on the cover do to Immersive Artwork behind them. */
+    val musicLyricsBackdrop: Flow<LyricsBackdrop> =
+        context.playerPreferencesDataStore.data.map { LyricsBackdrop.fromStored(it[Keys.MUSIC_LYRICS_BACKDROP]) }
+
+    suspend fun setMusicLyricsBackdrop(backdrop: LyricsBackdrop) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_BACKDROP] = backdrop.name }
+    }
+
     /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
         context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
@@ -5601,12 +5646,28 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_ARTWORK_LOOK] = look.name }
     }
 
+    /** Whether Immersive Artwork drops its blurred copy, shade and fade, so the artwork shows in full behind the controls. */
+    val immersiveFullArtwork: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false }
+
+    suspend fun setImmersiveFullArtwork(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
+    }
+
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
     val musicPlayerLyricLine: Flow<Boolean> =
         context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_LYRIC_LINE] ?: false }
 
     suspend fun setMusicPlayerLyricLine(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_LYRIC_LINE] = enabled }
+    }
+
+    /** Whether the music player's top bar drops "Now playing" and the playing-from line (#2649). */
+    val musicPlayerHideTitle: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_HIDE_TITLE] ?: false }
+
+    suspend fun setMusicPlayerHideTitle(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_HIDE_TITLE] = enabled }
     }
 
     /** What a tap on the full music player's cover does. */
@@ -5620,6 +5681,20 @@ class PlayerPreferences(
     suspend fun setMusicCoverTap(tap: MusicCoverTap) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MUSIC_COVER_TAP] = tap.name
+        }
+    }
+
+    /** How the full music player draws its transport and action buttons. */
+    val musicButtonStyle: Flow<MusicButtonStyle> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                runCatching { MusicButtonStyle.valueOf(preferences[Keys.MUSIC_BUTTON_STYLE] ?: MusicButtonStyle.MODERN.name) }
+                    .getOrDefault(MusicButtonStyle.MODERN)
+            }
+
+    suspend fun setMusicButtonStyle(style: MusicButtonStyle) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_BUTTON_STYLE] = style.name
         }
     }
 
@@ -6069,7 +6144,8 @@ internal fun exportedPreferences(
 ): Map<Preferences.Key<*>, Any> = profile.filterKeys { it.name !in deviceNames } + device
 
 const val DEFAULT_NEW_SETTINGS_HIGHLIGHT = false
-const val DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS = 7
+const val DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS = 168
+private const val HOURS_PER_DAY = 24
 
 private val FirstSeenSerializer = MapSerializer(String.serializer(), Long.serializer())
 
@@ -6379,6 +6455,8 @@ enum class PlayerRowButton {
     ADD_TO_PLAYLIST,
     AUDIO_EFFECTS,
     CAST,
+    LIKE,
+    DOWNLOAD,
 }
 
 /** How many buttons the music player's action row shows at most, beside More. */
@@ -6412,10 +6490,26 @@ enum class MiniCoverTap {
     PLAY_PAUSE,
 }
 
-/** What a tap on the full music player's cover does: show it full screen with the lyric line, or nothing. Stored by name. */
+/**
+ * What a tap on the full music player's cover does: show the cover full screen with the lyric line, switch
+ * the player to Immersive Artwork until the next tap, or nothing. Stored by name.
+ */
 enum class MusicCoverTap {
     FULLSCREEN,
+    IMMERSIVE,
     NOTHING,
+}
+
+/**
+ * How the full music player draws its buttons; the rest of the player looks the same in each. Modern is the
+ * split or pill transport over the button row. Classic puts shuffle and repeat beside plain previous and next
+ * around a round play button, over the other buttons as plain icons. Vintage shows large plain
+ * previous, play and next. Stored by name.
+ */
+enum class MusicButtonStyle {
+    MODERN,
+    CLASSIC,
+    VINTAGE,
 }
 
 /** What holding the mini player does. Stored by name. */
@@ -6465,6 +6559,16 @@ enum class LyricsBackgroundStyle {
 }
 
 /** How Immersive Artwork draws a still cover. Stored by name. */
+enum class LyricsBackdrop {
+    HIDE_ART,
+    DIM_ART,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): LyricsBackdrop = entries.firstOrNull { it.name == stored } ?: HIDE_ART
+    }
+}
+
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,

@@ -314,6 +314,7 @@ private fun SettingsListScope.watchPageSection(
             shape = shape,
         )
     }
+    switch(PlaybackIndex.hashtagsAboveTitle, viewModel.hashtagsAboveTitle, viewModel::setHashtagsAboveTitle)
     choice(PlaybackIndex.watchActions, onClick = { openDialog(PlaybackDialog.WATCH_ACTIONS) }) {
         val actions by viewModel.watchActions.collectAsStateWithLifecycle()
         val names = actions.filter { it.visible }.map { stringResource(it.action.label) }

@@ -81,6 +81,7 @@ internal fun VideoInfoContent(
     val videoNote by viewModel.videoNote.collectAsStateWithLifecycle()
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsStateWithLifecycle()
     val titleMaxLines by viewModel.videoTitleMaxLines.collectAsStateWithLifecycle()
+    val hashtagsAboveTitle by viewModel.hashtagsAboveTitle.collectAsStateWithLifecycle()
     val watchActions by viewModel.watchActions.collectAsStateWithLifecycle()
     val combineShare by viewModel.combineShareActions.collectAsStateWithLifecycle()
     val iconOnlyActions by viewModel.iconOnlyActions.collectAsStateWithLifecycle()
@@ -104,7 +105,7 @@ internal fun VideoInfoContent(
         video = video,
         title = resolvedVideoTitle,
         titleMaxLines = titleMaxLines,
-        superTitle = uiState.watchHeader?.superTitle,
+        superTitle = uiState.watchHeader?.superTitle?.takeIf { hashtagsAboveTitle },
         viewCount = video.viewCount,
         uploadDate = streamUploadDate ?: video.uploadDate,
         description = video.description,

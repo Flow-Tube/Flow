@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -28,26 +30,63 @@ internal fun ImmersiveArtworkLayer(
     thumbnailUrl: String?,
     atStart: Boolean,
     animatedArtwork: (@Composable () -> Unit)?,
-    // Off when the whole cover is drawn on its own beneath, so this box holds only the loop.
-    still: Boolean = true,
+    // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
+    fade: Boolean = true,
+    // Full artwork with Fill: the art covers the whole screen in portrait, cropped from the centre.
+    fillScreen: Boolean = false,
 ) {
     // The fade-out mask is drawn over the still art and the loop together, so both melt into the
     // blurred continuation the same way.
-    val box = if (atStart) Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION) else Modifier.immersiveArtBox()
-    Box(modifier = box.immersiveFade(atStart)) {
-        if (still) ImmersiveStill(thumbnailUrl, if (atStart) Alignment.Center else Alignment.TopCenter)
-        animatedArtwork?.invoke()
+    val box =
+        when {
+            atStart -> Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
+            fillScreen -> Modifier.fillMaxSize()
+            else -> Modifier.immersiveArtBox()
+        }
+    // Full artwork fills the screen with a loop, but a still cover cropped to the screen loses over half its
+    // width, so until a loop has a frame the still shows whole at the top, as Whole cover draws it (#2670).
+    val coverage = remember { LoopCoverage() }
+    val stillWhole = fillScreen && !coverage.covered
+    Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
+        Box(modifier = if (stillWhole) Modifier.wholeCoverBox(atStart = false) else Modifier.fillMaxSize()) {
+            ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
+        }
+        CompositionLocalProvider(LocalLoopCoverage provides coverage) { animatedArtwork?.invoke() }
     }
 }
 
-/** The still cover uncropped, in a square that fades out the way the filled art does. */
+/** The still cover uncropped, in a square that fades out the way the filled art does, unless [fade] is off. */
 @Composable
 internal fun WholeCoverLayer(
     thumbnailUrl: String?,
     atStart: Boolean,
+    fade: Boolean = true,
 ) {
-    Box(modifier = Modifier.wholeCoverBox(atStart).immersiveFade(atStart)) {
+    val box = Modifier.wholeCoverBox(atStart)
+    Box(modifier = if (fade) box.immersiveFade(atStart, whole = true) else box) {
         ImmersiveStill(thumbnailUrl, Alignment.Center)
+    }
+}
+
+/**
+ * The motion loop over [WholeCoverLayer]'s still, shown whole in the art's area at its own shape: Apple's square loop
+ * lands on the still, and a tall Canvas keeps its full frame, with [ground] hiding the still around it.
+ */
+@Composable
+internal fun WholeLoopLayer(
+    animatedArtwork: @Composable () -> Unit,
+    atStart: Boolean,
+    ground: Color,
+    fade: Boolean = true,
+) {
+    val box =
+        if (atStart) {
+            Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
+        } else {
+            Modifier.fillMaxWidth().fillMaxHeight(ImmersiveArtGeometry.MAX_HEIGHT_FRACTION)
+        }
+    Box(modifier = box) {
+        CompositionLocalProvider(LocalWholeLoop provides WholeLoop(atStart, ground, fade)) { animatedArtwork() }
     }
 }
 
@@ -72,7 +111,10 @@ private fun ImmersiveStill(
     }
 }
 
-private fun Modifier.immersiveFade(atStart: Boolean): Modifier =
+internal fun Modifier.immersiveFade(
+    atStart: Boolean,
+    whole: Boolean = false,
+): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -80,7 +122,8 @@ private fun Modifier.immersiveFade(atStart: Boolean): Modifier =
                 brush =
                     if (atStart) {
                         Brush.horizontalGradient(
-                            ImmersiveArtGeometry.START_FADE_START to Color.Black,
+                            (if (whole) ImmersiveArtGeometry.WHOLE_START_FADE_START else ImmersiveArtGeometry.START_FADE_START) to
+                                Color.Black,
                             1.00f to Color.Transparent,
                         )
                     } else {

@@ -34,6 +34,9 @@ internal fun SplitPlayerLayout(
     slots: NowPlayingSlots,
     queueFraction: () -> Float,
     modifier: Modifier = Modifier,
+    // Lyrics shown in place take the cover's space, so the cover and its skip swipes leave.
+    lyrics: (@Composable (Modifier) -> Unit)? = null,
+    lyricLine: (@Composable (Modifier) -> Unit)? = null,
 ) {
     BoxWithConstraints(
         modifier =
@@ -51,15 +54,19 @@ internal fun SplitPlayerLayout(
             horizontalArrangement = Arrangement.spacedBy(SplitGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            slots.artwork(
-                Modifier
-                    .size(artworkSize)
-                    .graphicsLayer {
-                        val scale = 1f - queueFraction() * 0.10f
-                        scaleX = scale
-                        scaleY = scale
-                    },
-            )
+            if (lyrics != null) {
+                lyrics(Modifier.size(artworkSize))
+            } else {
+                slots.artwork(
+                    Modifier
+                        .size(artworkSize)
+                        .graphicsLayer {
+                            val scale = 1f - queueFraction() * 0.10f
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                )
+            }
             Column(
                 modifier =
                     Modifier
@@ -70,6 +77,7 @@ internal fun SplitPlayerLayout(
             ) {
                 slots.topBar(Modifier)
                 slots.header(Modifier)
+                lyricLine?.invoke(Modifier)
                 slots.progress(Modifier)
                 slots.controls(Modifier)
                 slots.actions(Modifier)

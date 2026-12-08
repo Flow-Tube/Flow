@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyDescendant
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -21,12 +23,15 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsPage
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.rememberVideoPlayerPreferences
 import io.github.aedev.flow.ui.utils.ProvideWindowSizeClass
+import io.mockk.every
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,7 +62,10 @@ class EnhancedVideoPlayerScreenLayoutTest {
     // The chat column starts closed (#1042); opened, its close button marks the side column.
     private fun setScreen(screenState: PlayerScreenState = PlayerScreenState().apply { showLiveChatPanel = true }) {
         val uiState = MutableStateFlow(fakeUiState(video = video, isLiveChatAvailable = true))
-        val viewModel = relaxedVideoPlayerViewModel(uiState = uiState)
+        val viewModel =
+            relaxedVideoPlayerViewModel(uiState = uiState).apply {
+                every { timedCommentsFollow } returns MutableStateFlow(true)
+            }
         rule.setContent {
             ProvideWindowSizeClass {
                 MaterialTheme {
@@ -98,6 +106,17 @@ class EnhancedVideoPlayerScreenLayoutTest {
         mainPaneScroller.assertLeftPositionInRootIsEqualTo(0.dp).assertWidthIsEqualTo(mainPaneWidth)
         val closeLeftPx = sideColumnCloseChat.fetchSemanticsNode().boundsInRoot.left
         assertThat(closeLeftPx).isAtLeast(supportingPaneStart.value * rule.density.density)
+    }
+
+    private fun supportingPaneNodesWithText(
+        resId: Int,
+        supportingPaneStart: Dp = 920.dp,
+    ): List<SemanticsNode> {
+        val paneStartPx = supportingPaneStart.value * rule.density.density
+        return rule
+            .onAllNodesWithText(context.getString(resId))
+            .fetchSemanticsNodes()
+            .filter { it.boundsInRoot.left >= paneStartPx }
     }
 
     private fun assertSingleColumn() {
@@ -179,6 +198,85 @@ class EnhancedVideoPlayerScreenLayoutTest {
             rule.waitForIdle()
             val titles = rule.onAllNodesWithText(context.getString(title)).fetchSemanticsNodes()
             assertThat(titles.map { it.boundsInRoot.left }.filter { it >= paneStartPx }).isNotEmpty()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h800dp-land")
+    fun liveChatSheetMountsInTheSupportingPaneWhenOpenedFromVideoInfo() {
+        val screenState = PlayerScreenState()
+        setScreen(screenState)
+
+        rule.runOnIdle { screenState.open(PlayerSheet.LiveChat()) }
+        rule.waitForIdle()
+
+        sideColumnCloseChat.assertExists()
+        assertPanes(mainPaneWidth = 896.dp, supportingPaneStart = 920.dp)
+        assertThat(supportingPaneNodesWithText(R.string.chat_replay)).isNotEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h800dp-land")
+    fun closingLiveChatSheetDismissesItInOneClick() {
+        val screenState = PlayerScreenState()
+        setScreen(screenState)
+
+        rule.runOnIdle { screenState.open(PlayerSheet.LiveChat()) }
+        rule.waitForIdle()
+
+        sideColumnCloseChat.performClick()
+        rule.waitForIdle()
+
+        assertThat(screenState.activeSheet).isEqualTo(PlayerSheet.None)
+        assertThat(screenState.showLiveChatPanel).isFalse()
+        sideColumnCloseChat.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h800dp-land")
+    fun closingLiveChatSheetDismissesItInOneClickWhenRestingPanelWasAlsoOpen() {
+        val screenState = PlayerScreenState().apply { showLiveChatPanel = true }
+        setScreen(screenState)
+
+        rule.runOnIdle { screenState.open(PlayerSheet.LiveChat()) }
+        rule.waitForIdle()
+
+        sideColumnCloseChat.performClick()
+        rule.waitForIdle()
+
+        assertThat(screenState.activeSheet).isEqualTo(PlayerSheet.None)
+        assertThat(screenState.showLiveChatPanel).isFalse()
+        sideColumnCloseChat.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h800dp-land")
+    fun liveChatSheetSwitchesSupportingPaneFromCommentsAndRestoresCommentsOnClose() {
+        runBlocking { PlayerPreferences(context).setShowRelatedVideos(false) }
+        try {
+            val screenState = PlayerScreenState()
+            setScreen(screenState)
+
+            rule.waitUntil(timeoutMillis = 5_000) {
+                supportingPaneNodesWithText(R.string.comments).isNotEmpty()
+            }
+            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).hasSize(1)
+
+            rule.runOnIdle { screenState.open(PlayerSheet.LiveChat()) }
+            rule.waitForIdle()
+
+            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).isNotEmpty()
+            assertThat(supportingPaneNodesWithText(R.string.comments)).isEmpty()
+
+            sideColumnCloseChat.performClick()
+            rule.waitForIdle()
+
+            assertThat(screenState.activeSheet).isEqualTo(PlayerSheet.None)
+            assertThat(screenState.showLiveChatPanel).isFalse()
+            assertThat(supportingPaneNodesWithText(R.string.chat_replay)).hasSize(1)
+            assertThat(supportingPaneNodesWithText(R.string.comments)).isNotEmpty()
+        } finally {
+            runBlocking { PlayerPreferences(context).setShowRelatedVideos(true) }
         }
     }
 

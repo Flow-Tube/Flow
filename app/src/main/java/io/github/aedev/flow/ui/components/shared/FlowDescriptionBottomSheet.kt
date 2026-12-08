@@ -69,6 +69,7 @@ fun FlowDescriptionBottomSheet(
     onSheetProgressChange: (Float) -> Unit = {},
     dismissOnOutsideTap: Boolean = false,
     enableVerticalDismiss: Boolean = true,
+    showClose: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -150,7 +151,7 @@ fun FlowDescriptionBottomSheet(
             FlowSheetHeader(
                 inSidePane = !enableVerticalDismiss,
                 title = stringResource(R.string.description),
-                onClose = { sheetState.dismiss() },
+                onClose = if (showClose) ({ sheetState.dismiss() }) else null,
                 modifier = dragModifier,
                 titleStyle = MaterialTheme.typography.headlineMediumEmphasized,
                 actions = {

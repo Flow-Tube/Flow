@@ -120,7 +120,7 @@ internal fun UnifiedMusicPlayerSheet(
     val currentTrack by EnhancedMusicPlayerManager.currentTrack.collectAsState()
     val displayTrack = currentTrack ?: track
 
-    val appearance = rememberMusicPlayerAppearance(displayTrack.highResThumbnailUrl)
+    val appearance = rememberMusicPlayerAppearance(displayTrack.highResThumbnailUrl, style = state.backgroundOverride)
     val playerScheme = appearance.playerScheme
     val controlScheme = appearance.controlScheme
     val miniLook = rememberMiniPlayerLook()
@@ -476,12 +476,17 @@ internal fun UnifiedMusicPlayerSheet(
                             hideArtwork = appearance.hideArtwork,
                             rowButtons = appearance.rowButtons,
                             splitTransport = appearance.splitTransport,
+                            buttonStyle = appearance.buttonStyle,
                             lyricsOnCover = appearance.lyricsOnCover,
-                            immersiveLook = appearance.immersiveLook,
+                            lyricsBackdrop = appearance.lyricsBackdrop,
+                            immersiveArt = appearance.immersiveArt,
                             lyricLine = appearance.lyricLine,
+                            hideTitle = appearance.hideTitle,
                             coverTap = appearance.coverTap,
                             controlScheme = controlScheme,
                             onLyricsShownChange = { state.isLyricsShown = it },
+                            immersiveByTap = state.immersiveByTap,
+                            onImmersiveByTapChange = { state.immersiveByTap = it },
                             panelRequest = state.panelRequest,
                             onPanelRequestHandled = { state.panelRequest = null },
                         )

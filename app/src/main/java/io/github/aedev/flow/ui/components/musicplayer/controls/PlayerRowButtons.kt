@@ -6,10 +6,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Cast
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Lyrics
+import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
@@ -48,10 +52,12 @@ internal fun SegmentPosition.shape(): Shape =
 
 internal val PlayerSegmentSingleShape: Shape = RoundedCornerShape(PlayerSegmentFullRadius)
 
-/** The icon a button draws; repeat and the sleep timer change theirs with the state they show. */
+/** The icon a button draws; repeat, the sleep timer, like and download change theirs with the state they show. */
 internal fun PlayerRowButton.icon(
     repeatMode: RepeatMode = RepeatMode.OFF,
     sleepTimerActive: Boolean = false,
+    liked: Boolean = false,
+    downloaded: Boolean = false,
 ): ImageVector =
     when (this) {
         PlayerRowButton.LYRICS -> Icons.Outlined.Lyrics
@@ -62,6 +68,8 @@ internal fun PlayerRowButton.icon(
         PlayerRowButton.ADD_TO_PLAYLIST -> Icons.AutoMirrored.Outlined.PlaylistAdd
         PlayerRowButton.AUDIO_EFFECTS -> Icons.Outlined.GraphicEq
         PlayerRowButton.CAST -> Icons.Outlined.Cast
+        PlayerRowButton.LIKE -> if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
+        PlayerRowButton.DOWNLOAD -> if (downloaded) Icons.Rounded.OfflinePin else Icons.Outlined.Download
     }
 
 @StringRes
@@ -75,4 +83,10 @@ internal fun PlayerRowButton.labelRes(): Int =
         PlayerRowButton.ADD_TO_PLAYLIST -> R.string.add_to_playlist
         PlayerRowButton.AUDIO_EFFECTS -> R.string.audio_effects
         PlayerRowButton.CAST -> R.string.cast_to_tv
+        PlayerRowButton.LIKE -> R.string.like
+        PlayerRowButton.DOWNLOAD -> R.string.download
     }
+
+/** The Classic button style keeps shuffle and repeat in its transport, so its button row leaves them out. */
+internal fun classicRowButtons(buttons: List<PlayerRowButton>): List<PlayerRowButton> =
+    buttons.filterNot { it == PlayerRowButton.SHUFFLE || it == PlayerRowButton.REPEAT }

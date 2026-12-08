@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 
 private const val ANCHOR_DISMISSED = 0
 private const val ANCHOR_COLLAPSED = 1
@@ -57,6 +58,14 @@ class MusicPlayerSheetState internal constructor(
     /** Whether the lyrics page covers the expanded player. It paints a dark artwork backdrop on every theme. */
     var isLyricsShown: Boolean by mutableStateOf(false)
         internal set
+
+    /** Whether a tap on the cover switched the open player to Immersive Artwork; it goes back on collapse. */
+    var immersiveByTap: Boolean by mutableStateOf(false)
+        internal set
+
+    /** The background the player draws in place of the chosen one, while a tap holds it in Immersive. */
+    val backgroundOverride: MusicPlayerBackgroundStyle?
+        get() = MusicPlayerBackgroundStyle.IMMERSIVE.takeIf { immersiveByTap }
 
     /** Raw morph progress; avoid reading in composition — prefer draw/layout-phase lambdas. */
     val progress: Float get() = expansionFraction.value

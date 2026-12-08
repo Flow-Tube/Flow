@@ -185,6 +185,39 @@ class MusicRadioPlannerTest {
     }
 
     @Test
+    fun `a full pool of songs already queued makes room for new ones`() {
+        val existing = List(MusicRadioPlanner.MAX_POOL_SIZE) { track("old$it") }
+        val queued = existing.mapTo(HashSet()) { it.videoId }
+
+        val grown = MusicRadioPlanner.growPool(existing, listOf(track("new")), null, queued)
+
+        assertThat(grown.map { it.videoId }).containsExactly("new")
+    }
+
+    @Test
+    fun `growing drops pooled songs that reached the queue and keeps the rest in order`() {
+        val existing = listOf(track("a"), track("b"), track("c"))
+
+        val grown = MusicRadioPlanner.growPool(existing, listOf(track("d")), "b", setOf("a"))
+
+        assertThat(grown.map { it.videoId }).containsExactly("c", "d").inOrder()
+    }
+
+    @Test
+    fun `songs already queued do not count toward the pool's refill mark`() {
+        val pool = listOf(track("a"), track("b"), track("c"))
+
+        assertThat(MusicRadioPlanner.appendableCount(pool, setOf("a", "c"))).isEqualTo(1)
+    }
+
+    @Test
+    fun `a stalled queue end retries three times, further apart each time`() {
+        val waits = (0..3).map { MusicRadioPlanner.stallRetryDelayMs(it) }
+
+        assertThat(waits).containsExactly(2_000L, 5_000L, 15_000L, null).inOrder()
+    }
+
+    @Test
     fun `the queue takes the head of the list the user is looking at`() {
         val pool = listOf(track("a"), track("b"), track("c"), track("d"))
 

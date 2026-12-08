@@ -578,4 +578,45 @@ class AnimatedArtworkRepositoryTest {
             assertThat(canvasRequests).hasSize(1)
             assertThat(searches).isEmpty()
         }
+
+    @Test
+    fun `both with the canvas first never asks for the album loop when there is a canvas`() =
+        runTest {
+            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.isCanvas).isTrue()
+            assertThat(requests).isEmpty()
+        }
+
+    @Test
+    fun `both with the canvas first falls back to the album loop when the song has no canvas`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer(error = "No matching track") }
+
+            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.urlFor(tallSpace = false)).isEqualTo(loop)
+            assertThat(canvasRequests).hasSize(1)
+        }
+
+    @Test
+    fun `both still asks the canvas when the album service fails`() =
+        runTest {
+            answer = { throw IOException("503") }
+
+            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH)?.isCanvas).isTrue()
+        }
+
+    @Test
+    fun `both with the canvas first still asks the album when the canvas service fails`() =
+        runTest {
+            canvasAnswer = { throw IOException("503") }
+
+            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.urlFor(tallSpace = false)).isEqualTo(loop)
+        }
+
+    @Test
+    fun `both fails when one service fails and the other has no loop, so it is asked again`() =
+        runTest {
+            answer = { throw IOException("503") }
+            canvasAnswer = { CanvasAnswer(error = "No matching track") }
+
+            assertThat(runCatching { repository.loopFor(antiHero, ArtworkSource.BOTH) }.isFailure).isTrue()
+        }
 }

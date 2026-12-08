@@ -14,8 +14,10 @@ import io.github.aedev.flow.data.local.DEFAULT_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
+import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -54,6 +56,7 @@ internal fun PlayerAppearanceScreen(
     viewModel: PlayerAppearanceViewModel = hiltViewModel(),
 ) {
     val sliderStyle by viewModel.sliderStyle.collectAsStateWithLifecycle()
+    val lyricsOnCover by viewModel.lyricsOnCover.collectAsStateWithLifecycle()
     val portraitMode by viewModel.portraitSeekbarMode.collectAsStateWithLifecycle()
     val portraitCustom by viewModel.portraitSeekbarCustom.collectAsStateWithLifecycle()
     val fullscreenMode by viewModel.fullscreenSeekbarMode.collectAsStateWithLifecycle()
@@ -62,6 +65,7 @@ internal fun PlayerAppearanceScreen(
     val scrubPreview by viewModel.scrubPreview.collectAsStateWithLifecycle()
     val frameStep by viewModel.frameStepButtons.collectAsStateWithLifecycle()
     val musicBackground by viewModel.musicBackground.collectAsStateWithLifecycle()
+    val buttonStyle by viewModel.musicButtonStyle.collectAsStateWithLifecycle()
     val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
     val hideMusicArtwork by viewModel.hideMusicArtwork.collectAsStateWithLifecycle()
     val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
@@ -120,7 +124,19 @@ internal fun PlayerAppearanceScreen(
     val coverTapOptions =
         listOf(
             FlowToggleOption(MusicCoverTap.FULLSCREEN, stringResource(R.string.player_appearance_cover_tap_fullscreen)),
+            FlowToggleOption(MusicCoverTap.IMMERSIVE, stringResource(R.string.player_appearance_cover_tap_immersive)),
             FlowToggleOption(MusicCoverTap.NOTHING, stringResource(R.string.player_appearance_cover_tap_nothing)),
+        )
+    val lyricsBackdropOptions =
+        listOf(
+            FlowToggleOption(LyricsBackdrop.HIDE_ART, stringResource(R.string.player_appearance_lyrics_backdrop_hide)),
+            FlowToggleOption(LyricsBackdrop.DIM_ART, stringResource(R.string.player_appearance_lyrics_backdrop_dim)),
+        )
+    val buttonStyleOptions =
+        listOf(
+            FlowToggleOption(MusicButtonStyle.MODERN, stringResource(R.string.player_appearance_button_style_modern)),
+            FlowToggleOption(MusicButtonStyle.CLASSIC, stringResource(R.string.player_appearance_button_style_classic)),
+            FlowToggleOption(MusicButtonStyle.VINTAGE, stringResource(R.string.player_appearance_button_style_vintage)),
         )
     val shortsOptions = ShortsPlayerUiMode.entries.map { FlowToggleOption(it, stringResource(shortsUiModeLabel(it))) }
     val plainControlOptions =
@@ -207,7 +223,17 @@ internal fun PlayerAppearanceScreen(
                     value = lookLabel,
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
-                switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
+                switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
+            }
+            switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
+            switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
+            if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE && lyricsOnCover) {
+                toggleGroup(
+                    PlayerAppearanceIndex.lyricsBackdrop,
+                    lyricsBackdropOptions,
+                    viewModel.lyricsBackdrop,
+                    viewModel::setLyricsBackdrop,
+                )
             }
             switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
             toggleGroup(PlayerAppearanceIndex.musicCoverTap, coverTapOptions, viewModel.musicCoverTap, viewModel::setMusicCoverTap)
@@ -222,7 +248,15 @@ internal fun PlayerAppearanceScreen(
                     viewModel::setPlainControlColors,
                 )
             }
-            switch(PlayerAppearanceIndex.splitTransport, viewModel.splitTransport, viewModel::setSplitTransport)
+            toggleGroup(
+                PlayerAppearanceIndex.musicButtonStyle,
+                buttonStyleOptions,
+                viewModel.musicButtonStyle,
+                viewModel::setMusicButtonStyle,
+            )
+            if (buttonStyle == MusicButtonStyle.MODERN) {
+                switch(PlayerAppearanceIndex.splitTransport, viewModel.splitTransport, viewModel::setSplitTransport)
+            }
             nav(PlayerAppearanceIndex.playerButtons, value = playerButtonsLabel, onClick = { sheet = PreviewSheet.PLAYER_BUTTONS })
             nav(PlayerAppearanceIndex.queueSwipeLeft, value = queueSwipeLeftLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_LEFT })
             nav(PlayerAppearanceIndex.queueSwipeRight, value = queueSwipeRightLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_RIGHT })
