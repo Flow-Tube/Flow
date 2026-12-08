@@ -16,6 +16,15 @@ data class TvNavigation(
     val startTab: FlowTab,
 ) {
     val rootRoutes: Set<String> get() = tabs.mapTo(mutableSetOf(), FlowTab::route) + TV_SETTINGS_ROUTE
+
+    /**
+     * The root whose pages are showing: the nearest root from the top of [stackRoutes]. A root brought back
+     * keeps the pages opened over it, so the route on top is not enough.
+     */
+    fun ownerRoot(stackRoutes: List<String?>): String {
+        val roots = rootRoutes
+        return stackRoutes.asReversed().firstOrNull { it in roots } ?: startTab.route
+    }
 }
 
 /**
