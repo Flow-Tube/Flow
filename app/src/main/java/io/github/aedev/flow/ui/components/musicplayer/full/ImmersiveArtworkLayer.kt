@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -43,15 +42,9 @@ internal fun ImmersiveArtworkLayer(
             fillScreen -> Modifier.fillMaxSize()
             else -> Modifier.immersiveArtBox()
         }
-    // Full artwork fills the screen with a loop, but a still cover cropped to the screen loses over half its
-    // width, so until a loop has a frame the still shows whole at the top, as Whole cover draws it (#2670).
-    val coverage = remember { LoopCoverage() }
-    val stillWhole = fillScreen && !coverage.covered
     Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
-        Box(modifier = if (stillWhole) Modifier.wholeCoverBox(atStart = false) else Modifier.fillMaxSize()) {
-            ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
-        }
-        CompositionLocalProvider(LocalLoopCoverage provides coverage) { animatedArtwork?.invoke() }
+        ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
+        animatedArtwork?.invoke()
     }
 }
 
