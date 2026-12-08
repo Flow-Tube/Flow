@@ -20,12 +20,14 @@ import java.util.ArrayList
 
 /**
  * A [DefaultRenderersFactory] that builds the video renderer itself and optionally installs custom
- * [AudioProcessor]s (e.g. the parametric EQ) into the audio sink.
+ * [AudioProcessor]s (e.g. the parametric EQ) into the audio sink. [speedHold] keeps the decoder's
+ * operating rate steady through a held speed boost.
  */
 open class CustomRenderersFactory(
     context: Context,
     private val audioProcessors: Array<AudioProcessor> = emptyArray(),
     private val subtitleDelay: SubtitleDelay = SubtitleDelay(),
+    private val speedHold: SpeedHold = SpeedHold(),
 ) : DefaultRenderersFactory(context) {
     private val subtitleDecoderFactory = FlowSubtitleDecoderFactory(subtitleDelay)
 
@@ -59,17 +61,19 @@ open class CustomRenderersFactory(
         // override is the reason setEnableMediaCodecVideoRendererDurationToProgressUs on the factory
         // does nothing for us, so the flag is applied here instead.
         out.add(
-            MediaCodecVideoRenderer
-                .Builder(context)
-                .setCodecAdapterFactory(codecAdapterFactory)
-                .setMediaCodecSelector(mediaCodecSelector)
-                .setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
-                .setEnableDecoderFallback(enableDecoderFallback)
-                .setEventHandler(eventHandler)
-                .setEventListener(eventListener)
-                .setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
-                .setEnableDurationToProgressUs(PlayerConfig.ENABLE_DYNAMIC_SCHEDULING)
-                .build(),
+            FlowVideoRenderer(
+                MediaCodecVideoRenderer
+                    .Builder(context)
+                    .setCodecAdapterFactory(codecAdapterFactory)
+                    .setMediaCodecSelector(mediaCodecSelector)
+                    .setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
+                    .setEnableDecoderFallback(enableDecoderFallback)
+                    .setEventHandler(eventHandler)
+                    .setEventListener(eventListener)
+                    .setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
+                    .setEnableDurationToProgressUs(PlayerConfig.ENABLE_DYNAMIC_SCHEDULING),
+                speedHold,
+            ),
         )
     }
 

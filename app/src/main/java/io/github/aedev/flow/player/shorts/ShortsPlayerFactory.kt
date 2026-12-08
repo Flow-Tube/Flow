@@ -1,7 +1,6 @@
 package io.github.aedev.flow.player.shorts
 
 import android.content.Context
-import android.os.Looper
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -15,12 +14,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.Renderer
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.text.TextOutput
-import androidx.media3.exoplayer.text.TextRenderer
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.session.MediaSession
@@ -35,7 +29,8 @@ import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.config.VideoSizeCap
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import io.github.aedev.flow.player.factory.LoadControlFactory
-import io.github.aedev.flow.player.renderer.subtitle.FlowSubtitleDecoderFactory
+import io.github.aedev.flow.player.renderer.CustomRenderersFactory
+import io.github.aedev.flow.player.renderer.SpeedHold
 
 /** Builds what the Shorts pool runs on: its players, the cached data source and the one media session. */
 @OptIn(UnstableApi::class)
@@ -78,6 +73,7 @@ internal object ShortsPlayerFactory {
         slotVideoId: () -> String?,
         onFirstFrame: () -> Unit,
         isActiveSlot: () -> Boolean,
+        speedHold: SpeedHold,
     ): ExoPlayer {
         // The device cap is landscape; a Short is portrait, so its axes swap.
         val (maxVideoWidth, maxVideoHeight) = VideoSizeCap.forDevice(context).let { it.maxHeight to it.maxWidth }
@@ -108,32 +104,8 @@ internal object ShortsPlayerFactory {
 
         // One processor per pooled player: they are all live at once and each keeps its own filter history.
         val renderersFactory =
-            object : DefaultRenderersFactory(context) {
-                override fun buildAudioSink(
-                    context: Context,
-                    enableFloatOutput: Boolean,
-                    enableAudioTrackPlaybackParams: Boolean,
-                ): AudioSink =
-                    DefaultAudioSink
-                        .Builder(context)
-                        .setEnableFloatOutput(enableFloatOutput)
-                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(arrayOf(equalizer))
-                        .build()
-
-                // Side-loaded captions reach the text renderer unparsed, so it decodes them the legacy way, as the video player's does.
-                override fun buildTextRenderers(
-                    context: Context,
-                    output: TextOutput,
-                    outputLooper: Looper,
-                    extensionRendererMode: Int,
-                    out: ArrayList<Renderer>,
-                ) {
-                    val text = TextRenderer(output, outputLooper, FlowSubtitleDecoderFactory())
-                    text.experimentalSetLegacyDecodingEnabled(true)
-                    out.add(text)
-                }
-            }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            CustomRenderersFactory(context, arrayOf(equalizer), speedHold = speedHold)
+                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true)
 
         return ExoPlayer
