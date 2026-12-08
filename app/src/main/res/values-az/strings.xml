@@ -5598,4 +5598,36 @@
         <item quantity="many">%d heures</item>
         <item quantity="other">%d saat</item>
     </plurals>
+    <string name="player_action_mark_watched">İzlənmiş kimi işarələ</string>
+    <string name="player_action_watched">İzlənib</string>
+    <string name="discord_customize_title">Statusu fərdiləşdir</string>
+    <string name="discord_customize_summary">Fəaliyyət növü, mətn və düymələr</string>
+    <string name="discord_activity_type">Fəaliyyət növü</string>
+    <string name="discord_activity_auto">Avtomatik</string>
+    <string name="discord_activity_auto_detail">Musiqi üçün Dinləyir, videolar üçün İzləyir</string>
+    <string name="discord_activity_listening">Dinləyir</string>
+    <string name="discord_activity_watching">İzləyir</string>
+    <string name="discord_activity_playing">Oynadır</string>
+    <string name="discord_activity_competing">Yarışır</string>
+    <string name="discord_status_text">Status mətni</string>
+    <string name="discord_status_text_footer">Flow-un öz mətnini saxlamaq üçün sətri boş buraxın. {title}, {artist}, {album} və {url} hazırda oynadılan məzmuna əsasən doldurulur.</string>
+    <string name="discord_template_name">Fəaliyyət adı</string>
+    <string name="discord_template_details">Birinci sətir</string>
+    <string name="discord_template_state">İkinci sətir</string>
+    <string name="discord_template_image_text">Örtük mətni</string>
+    <string name="discord_template_default">Standart: %1$s</string>
+    <string name="discord_template_default_title">Başlıq</string>
+    <string name="discord_template_default_creator">İfaçı və ya kanal</string>
+    <string name="discord_buttons">Düymələr</string>
+    <string name="discord_buttons_footer">Discord düymələri sizə deyil, digər insanlara göstərir.</string>
+    <string name="discord_button_first">Birinci düymə</string>
+    <string name="discord_button_second">İkinci düymə</string>
+    <string name="discord_button_edit">Etiket və keçid</string>
+    <string name="discord_button_not_set">Təyin edilməyib</string>
+    <string name="discord_button_label">Etiket</string>
+    <string name="discord_button_link">Keçid</string>
+    <string name="discord_button_link_invalid">https:// və ya {url} ilə başlayan keçiddən istifadə edin</string>
+    <string name="settings_keywords_discord_customize">rich presence, status, düymələr, dinləyir, izləyir, oynadır</string>
+    <string name="upcoming_live_stream">Yaxınlaşan canlı yayım</string>
+    <string name="notification_new_video_upcoming_stream">Yaxınlaşan canlı yayım %1$s</string>
 </resources>
