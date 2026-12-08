@@ -7,6 +7,7 @@ import io.github.aedev.flow.innertube.pages.channel.ChannelTabContent
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
+import io.github.aedev.flow.platform.memory.DeviceTier
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -50,6 +51,7 @@ class HomeSubscriptionUploadsTest {
                 continuation = { _, _, _ -> error("Home reads first pages only") },
             ),
             preferences,
+            mockk<DeviceTier> { every { isSmallHeap } returns false },
         )
 
     private fun page(
@@ -165,4 +167,10 @@ class HomeSubscriptionUploadsTest {
             assertThat(asked).hasSize(homeSubsWindowSize(30))
             assertThat(asked).contains("UC00")
         }
+
+    @Test
+    fun `a small heap reads two channel pages at a time`() {
+        assertThat(HomeSubscriptionUploads.concurrencyFor(isSmallHeap = true)).isEqualTo(2)
+        assertThat(HomeSubscriptionUploads.concurrencyFor(isSmallHeap = false)).isEqualTo(6)
+    }
 }

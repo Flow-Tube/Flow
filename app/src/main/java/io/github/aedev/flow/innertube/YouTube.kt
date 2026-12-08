@@ -596,6 +596,8 @@ object YouTube {
 
     fun trimMemory() = channelBrowses.clear()
 
+    fun limitChannelBrowseChars(maxChars: Long) = channelBrowses.limitChars(maxChars)
+
     val channelBrowseChars: Long get() = channelBrowses.heldChars
 
     /**

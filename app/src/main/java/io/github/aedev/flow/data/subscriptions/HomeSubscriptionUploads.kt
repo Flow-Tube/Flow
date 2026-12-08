@@ -4,6 +4,7 @@ import android.util.Log
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
+import io.github.aedev.flow.platform.memory.DeviceTier
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -27,7 +28,9 @@ class HomeSubscriptionUploads
     constructor(
         private val uploads: ChannelUploadsClient,
         private val playerPreferences: PlayerPreferences,
+        deviceTier: DeviceTier,
     ) {
+        private val concurrency = concurrencyFor(deviceTier.isSmallHeap)
         private val priorityAskedAt = ConcurrentHashMap<String, Long>()
 
         suspend fun fetch(
@@ -55,7 +58,7 @@ class HomeSubscriptionUploads
             val window = priority + rotation
 
             val collected = ConcurrentLinkedQueue<Video>()
-            val gate = Semaphore(CONCURRENCY)
+            val gate = Semaphore(concurrency)
             withTimeoutOrNull(deadlineMillis) {
                 coroutineScope {
                     window.forEach { owner ->
@@ -79,14 +82,19 @@ class HomeSubscriptionUploads
             return videos
         }
 
-        private companion object {
-            const val TAG = "HomeSubscriptionUploads"
-            const val DEADLINE_MS = 20_000L
-            const val PRIORITY_RETRY_MS = 30L * 60L * 1000L
-            const val CONCURRENCY = 6
+        companion object {
+            private const val TAG = "HomeSubscriptionUploads"
+            private const val DEADLINE_MS = 20_000L
+            private const val PRIORITY_RETRY_MS = 30L * 60L * 1000L
+            private const val CONCURRENCY = 6
+
+            // Each page is about 1 MB of JSON before it is parsed (#2684).
+            private const val SMALL_HEAP_CONCURRENCY = 2
 
             // The whole first page: it costs the same request and busy channels post more than a few a day.
-            const val VIDEOS_PER_CHANNEL = 30
+            private const val VIDEOS_PER_CHANNEL = 30
+
+            internal fun concurrencyFor(isSmallHeap: Boolean): Int = if (isSmallHeap) SMALL_HEAP_CONCURRENCY else CONCURRENCY
         }
     }
 

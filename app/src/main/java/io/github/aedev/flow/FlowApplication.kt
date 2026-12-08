@@ -27,6 +27,7 @@ import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFollower
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
+import io.github.aedev.flow.innertube.ChannelBrowseCache
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.network.AppProxyManager
@@ -182,6 +183,7 @@ class FlowApplication :
         registerActivityLifecycleCallbacks(ActivityCreationBreadcrumbs())
         heapSampler.install()
         YouTube.limitResponsesInFlight(InnerTubeBodyGate.permitsFor(deviceTier.isSmallHeap))
+        if (deviceTier.isSmallHeap) YouTube.limitChannelBrowseChars(ChannelBrowseCache.SMALL_HEAP_MAX_CHARS)
 
         try {
             io.github.aedev.flow.utils.cipher.CipherDeobfuscator
@@ -335,6 +337,7 @@ class FlowApplication :
         if (AppMemoryTrim.releasesVolatileMemory(level)) {
             releaseVolatileMemory()
         }
+        if (AppMemoryTrim.releasesChannelPages(level)) YouTube.trimMemory()
     }
 
     private fun releaseRefetchableCaches() {
@@ -351,6 +354,5 @@ class FlowApplication :
             repository.trimWatchCache(keepVideoId = GlobalPlayerState.currentVideo.value?.id)
             repository.trimMetadataCaches()
         }
-        YouTube.trimMemory()
     }
 }

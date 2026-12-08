@@ -37,4 +37,12 @@ class AppMemoryTrimTest {
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE,
         ).forEach { assertThat(AppMemoryTrim.releasesVolatileMemory(it)).isTrue() }
     }
+
+    @Test
+    fun `kept channel pages go from the first running level but not on every exit`() {
+        assertThat(AppMemoryTrim.releasesChannelPages(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE)).isTrue()
+        assertThat(AppMemoryTrim.releasesChannelPages(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)).isTrue()
+        assertThat(AppMemoryTrim.releasesChannelPages(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)).isTrue()
+        assertThat(AppMemoryTrim.releasesChannelPages(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)).isFalse()
+    }
 }
