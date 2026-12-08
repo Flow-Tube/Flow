@@ -5,8 +5,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
@@ -63,21 +63,15 @@ internal fun FlowAppSideEffects(
     }
 }
 
-/** Detail screens keep the tab they were opened from, so this holds the last tab root navigated to. */
+/** The tab whose pages are showing, read from the whole back stack, so a tab brought back with a page on top still owns it. */
 @Composable
-internal fun rememberSelectedFlowTab(
+internal fun rememberOwnerFlowTab(
     navController: NavHostController,
     defaultTab: FlowTab,
-    visibleTabs: () -> List<FlowTab>,
-): State<FlowTab> {
-    val selectedTab = remember { mutableStateOf(defaultTab) }
-    LaunchedEffect(navController) {
-        navController.currentBackStackEntryFlow.collect { entry ->
-            val tab = entry.flowTab()
-            if (tab != null && tab in visibleTabs()) selectedTab.value = tab
-        }
-    }
-    return selectedTab
+    visibleTabs: List<FlowTab>,
+): FlowTab {
+    val stack by navController.currentBackStack.collectAsState()
+    return remember(stack, visibleTabs, defaultTab) { ownerTab(stack.map { it.flowTab() }, visibleTabs) ?: defaultTab }
 }
 
 /** Follows a changed default tab, and leaves Home for the default tab once the user hides Home. */

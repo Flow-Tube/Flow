@@ -208,7 +208,7 @@ fun FlowApp(
     val currentEntry by navController.currentBackStackEntryAsState()
     val statusBarHero = remember { StatusBarHeroState() }
     val currentTab = currentEntry?.flowTab()
-    val selectedTab by rememberSelectedFlowTab(navController, defaultTab) { currentNavigationTabs }
+    val ownerTab = rememberOwnerFlowTab(navController, defaultTab, navigationTabs)
     val usesNavigationRail = flowUsesNavigationRail()
     var navigationRailWidth by remember { mutableStateOf(0.dp) }
     var navigationBarHeight by remember { mutableStateOf(FlowNavigationDefaults.BarHeight) }
@@ -406,24 +406,9 @@ fun FlowApp(
             )
         FlowNavigationChrome(
             tabs = navigationTabs,
-            selectedTab = selectedTab,
-            onTabSelected = { tab ->
-                val action =
-                    tabTapAction(
-                        tab,
-                        currentTab,
-                        selectedTab,
-                        searchIsTab = FlowTab.Search in currentNavigationTabs,
-                        startTab = defaultTab,
-                    )
-                if (action == TabTap.SCROLL_TO_TOP) {
-                    TabScrollEventBus.emitScrollToTop(tab.route)
-                } else {
-                    currentRoute.value = tab.route
-                    navController.tapTab(action, tab, selectedTab, defaultStartRoute)
-                    if (action != TabTap.POP_TO_ROOT) navTransitions.markTabTap(navController.currentBackStackEntry?.id)
-                }
-            },
+            selectedTab = highlightedTab(currentTab, navigationTabs),
+            ownerTab = ownerTab,
+            onTabSelected = navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions),
             barVisible = barComposed,
             barCovered = isPlayerCoveringContent,
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
