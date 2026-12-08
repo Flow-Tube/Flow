@@ -5590,4 +5590,12 @@
     <string name="player_appearance_animated_artwork_first_title">Birinci sına</string>
     <string name="player_appearance_hide_title_title">İndi oynadılır başlığını gizlət</string>
     <string name="player_appearance_hide_title_subtitle">Yalnız oynadıcının yuxarısındakı örtüyü göstər</string>
+    <string name="settings_hashtags_above_title">Başlığın üstündəki etiketlər</string>
+    <string name="settings_hashtags_above_title_summary">Video başlığının üzərində göstərilən etiketlər və ya yer</string>
+    <string name="settings_keywords_hashtags_above_title">etiket, etiketlər, məkan, yer, başlıq</string>
+    <plurals name="settings_highlight_new_hours">
+        <item quantity="one">%d saat</item>
+        <item quantity="many">%d heures</item>
+        <item quantity="other">%d saat</item>
+    </plurals>
 </resources>
