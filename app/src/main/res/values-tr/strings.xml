@@ -84,7 +84,7 @@
     <string name="unsubscribed_from">%s aboneliğinden çıkıldı</string>
     <string name="share_video">Videoyu paylaş</string>
     <string name="related_videos">İlgili Videolar</string>
-    <string name="quality_auto">Otomatik</string>
+    <string name="quality_auto">Oto</string>
     <string name="quality_auto_template">Otomatik (%1$dp)</string>
     <string name="video_marked_not_interested">Video \'İlgilenmiyorum\' olarak işaretlendi</string>
     <string name="shorts_player">Shorts Oynatıcı</string>
@@ -5601,4 +5601,36 @@
         <item quantity="many">%d heures</item>
         <item quantity="other">%d saat</item>
     </plurals>
+    <string name="player_action_mark_watched">İzlenen olarak işaretle</string>
+    <string name="player_action_watched">İzlendi</string>
+    <string name="upcoming_live_stream">Yaklaşan canlı yayın</string>
+    <string name="discord_customize_title">Durumu özelleştir</string>
+    <string name="discord_customize_summary">Etkinlik türü, metin ve butonlar</string>
+    <string name="discord_activity_type">Etkinlik türü</string>
+    <string name="discord_activity_auto">Otomatik</string>
+    <string name="discord_activity_auto_detail">Müzik için Dinliyor, videolar için İzliyor</string>
+    <string name="discord_activity_listening">Dinliyor</string>
+    <string name="discord_activity_watching">İzliyor</string>
+    <string name="discord_activity_playing">Çalıyor</string>
+    <string name="discord_activity_competing">Yarışıyor</string>
+    <string name="discord_status_text">Durum metni</string>
+    <string name="discord_status_text_footer">Flow\'un kendi metnini korumak için bir satırı boş bırakın. {title}, {artist}, {album} ve {url} çalan içerikten doldurulur.</string>
+    <string name="discord_template_name">Etkinlik adı</string>
+    <string name="discord_template_details">İlk satır</string>
+    <string name="discord_template_state">İkinci satır</string>
+    <string name="discord_template_image_text">Kapak metni</string>
+    <string name="discord_template_default">Varsayılan: %1$s</string>
+    <string name="discord_template_default_title">Başlık</string>
+    <string name="discord_template_default_creator">Sanatçı veya kanal</string>
+    <string name="discord_buttons">Butonlar</string>
+    <string name="discord_buttons_footer">Discord butonları size değil, diğer kişilere gösterir.</string>
+    <string name="discord_button_first">İlk buton</string>
+    <string name="discord_button_second">İkinci buton</string>
+    <string name="discord_button_edit">Etiket ve bağlantı</string>
+    <string name="discord_button_not_set">Ayarlanmadı</string>
+    <string name="discord_button_label">Etiket</string>
+    <string name="discord_button_link">Link</string>
+    <string name="discord_button_link_invalid">https:// veya {url} ile başlayan bir bağlantı kullanın</string>
+    <string name="settings_keywords_discord_customize">zengin durum, durum, butonlar, dinliyor, izliyor, çalıyor</string>
+    <string name="notification_new_video_upcoming_stream">Yaklaşan canlı yayın: %1$s</string>
 </resources>
