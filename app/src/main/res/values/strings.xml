@@ -501,6 +501,7 @@
     <string name="video_metadata_short_template">%1$s • %2$s</string>
     <string name="playlist_video_added_template">Added %1$s</string>
     <string name="premiere_soon">Premieres soon</string>
+    <string name="upcoming_live_stream">Upcoming live stream</string>
     <string name="premiere_date_prefix">Premieres %1$s</string>
     <string name="scheduled_for_prefix">Scheduled for %1$s</string>
     <string name="live_in_prefix">Live %1$s</string>
@@ -4387,6 +4388,7 @@
     <string name="notification_new_video_live">Live now: %1$s</string>
     <string name="notification_new_video_scheduled">Live at %1$s: %2$s</string>
     <string name="notification_new_video_premiere">Premiere at %1$s: %2$s</string>
+    <string name="notification_new_video_upcoming_stream">Upcoming live stream: %1$s</string>
     <plurals name="notification_new_videos_from_subscriptions">
         <item quantity="one">%1$d new video from your subscriptions</item>
         <item quantity="other">%1$d new videos from your subscriptions</item>

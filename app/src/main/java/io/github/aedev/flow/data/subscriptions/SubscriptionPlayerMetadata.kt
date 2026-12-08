@@ -92,6 +92,13 @@ private fun enrichedRow(
     )
 }
 
+/**
+ * Folds the background check's lookup of this row's video into it. That lookup started from a bare
+ * id, so a stream with no start time comes back with no time at all; the row keeps its RSS date then.
+ */
+internal fun Video.withCheckLookup(found: Video): Video =
+    withPlayerMetadata(if (found.isUpcoming && found.timestamp <= 0L) found.copy(timestamp = timestamp) else found)
+
 /** Folds a player lookup into the feed row it was made for, keeping what the lookup left blank. */
 internal fun Video.withPlayerMetadata(enriched: Video): Video =
     copy(

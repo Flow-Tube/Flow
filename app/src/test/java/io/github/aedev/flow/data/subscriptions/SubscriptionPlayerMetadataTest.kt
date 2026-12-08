@@ -37,6 +37,38 @@ class SubscriptionPlayerMetadataTest {
     }
 
     @Test
+    fun `the check's lookup of a stream with no start time keeps the row's date (#2677)`() {
+        val seeded = video("v1").copy(timestamp = 1_000L, duration = 0)
+        val found = video("v1").copy(timestamp = 0L, duration = 0, isUpcoming = true, isScheduledLive = true, uploadDate = "")
+
+        val folded = seeded.withCheckLookup(found)
+
+        assertThat(folded.isUpcoming).isTrue()
+        assertThat(folded.isScheduledLive).isTrue()
+        assertThat(folded.timestamp).isEqualTo(1_000L)
+    }
+
+    @Test
+    fun `the check's lookup of a scheduled stream takes its start time`() {
+        val seeded = video("v1").copy(timestamp = 1_000L)
+        val found = video("v1").copy(timestamp = 9_000L, isUpcoming = true, isScheduledLive = true)
+
+        assertThat(seeded.withCheckLookup(found).timestamp).isEqualTo(9_000L)
+    }
+
+    @Test
+    fun `the check's lookup of an upload fills its length and keeps its date`() {
+        val seeded = video("v1").copy(timestamp = 1_000L, duration = 0)
+        val found = video("v1").copy(timestamp = 0L, duration = 70)
+
+        val folded = seeded.withCheckLookup(found)
+
+        assertThat(folded.duration).isEqualTo(70)
+        assertThat(folded.timestamp).isEqualTo(1_000L)
+        assertThat(folded.isUpcoming).isFalse()
+    }
+
+    @Test
     fun `a stream on air is live with no length`() =
         runTest {
             answer(OK, DETAILS.copy(lengthSeconds = "0", isLive = true, isLiveContent = true))
