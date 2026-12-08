@@ -52,9 +52,15 @@ internal class ChannelBrowseCache(
 
     fun clear() = responses.clear()
 
-    private companion object {
+    /** Holds at most [maxChars] of body text, so a small heap keeps about one channel. */
+    fun limitChars(maxChars: Long) = responses.limitWeight(maxChars)
+
+    companion object {
+        /** About one channel's pages: six kept pages came to 6.35 M characters in #2684. */
+        const val SMALL_HEAP_MAX_CHARS = 1_500_000L
+
         // A channel open is the landing, its About panel and a tab or two; this holds about two channels.
-        const val CAPACITY = 6
-        const val MS_PER_SECOND = 1_000L
+        private const val CAPACITY = 6
+        private const val MS_PER_SECOND = 1_000L
     }
 }
