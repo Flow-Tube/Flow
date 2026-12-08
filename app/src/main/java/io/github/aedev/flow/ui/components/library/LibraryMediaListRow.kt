@@ -77,6 +77,7 @@ internal fun LibraryMediaListRow(
         if (showMenu) {
             VideoQuickActionsBottomSheet(
                 video = video,
+                title = state.title.ifBlank { title },
                 onDismiss = { showMenu = false },
                 onRemoveFromCollection = onRemove,
                 removeFromCollectionLabel = removeLabel,

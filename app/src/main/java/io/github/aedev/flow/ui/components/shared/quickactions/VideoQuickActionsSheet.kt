@@ -112,7 +112,7 @@ fun VideoQuickActionsBottomSheet(
         when (page) {
             VideoMenuPage.Details -> {
                 QuickActionsPageHeader(title = stringResource(R.string.details_metadata), onBack = toActions, onClose = close)
-                MediaDetailsPage(subject = video.toDetailsSubject(title, whyShown))
+                MediaDetailsPage(subject = video.toDetailsSubject(rememberCardTitle(video), whyShown))
             }
 
             VideoMenuPage.ReportAi -> {
@@ -426,14 +426,15 @@ private fun moreRows(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val share = rememberVideoShareAction()
+    val title = rememberCardTitle(video)
     return listOf(
         actionRow("share", Icons.Outlined.Share, stringResource(R.string.share)) {
-            share(video.id, video.title, video.isShort)
+            share(video.id, title, video.isShort)
             onDismiss()
         },
         actionRow("copy_link", Icons.Outlined.ContentCopy, stringResource(R.string.copy_video_link)) {
             scope.launch {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(video.title, youtubeWatchUrl(video.id))))
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(title, youtubeWatchUrl(video.id))))
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) viewModel.announce(R.string.link_copied)
                 onDismiss()
             }

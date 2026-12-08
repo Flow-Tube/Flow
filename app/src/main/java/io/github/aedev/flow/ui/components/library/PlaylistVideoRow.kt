@@ -122,6 +122,7 @@ internal fun PlaylistVideoRow(
     if (showQuickActions) {
         VideoQuickActionsBottomSheet(
             video = video,
+            title = rememberVideoCardState(video).title,
             onRemoveFromCollection = onRemoveHere,
             removeFromCollectionLabel = removeLabel.takeIf { canModify },
             onMoveToTop = onMoveToTop,

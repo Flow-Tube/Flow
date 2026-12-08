@@ -150,7 +150,7 @@ private fun mediaDetailLines(
     val numbers = NumberFormat.getIntegerInstance()
     val info = state.info
     val lines = mutableListOf<Pair<String, String?>>()
-    lines += stringResource(R.string.title_label) to (info?.title ?: subject.title)
+    lines += stringResource(R.string.title_label) to detailsTitle(subject.title, info?.title)
     lines += stringResource(R.string.details_why_shown) to subject.whyShown
     lines += stringResource(R.string.artist_label) to (info?.author ?: subject.author)
     lines += stringResource(R.string.album_label) to subject.album?.takeIf { it.isNotBlank() }
@@ -185,3 +185,13 @@ private fun mediaDetailLines(
     lines += stringResource(R.string.file_size) to info?.contentLength?.toLongOrNull()?.let { Formatter.formatShortFileSize(context, it) }
     return lines.mapNotNull { (label, value) -> value?.takeIf { it.isNotBlank() }?.let { label to it } }
 }
+
+/**
+ * The title Details lists: the one the menu was opened with, which already follows Original titles,
+ * over the watch page's, which YouTube translates into the app language (#2676). A shared link opens
+ * Details before its title is known, so the watch page's fills that gap.
+ */
+internal fun detailsTitle(
+    subjectTitle: String,
+    infoTitle: String?,
+): String? = subjectTitle.ifBlank { null } ?: infoTitle
