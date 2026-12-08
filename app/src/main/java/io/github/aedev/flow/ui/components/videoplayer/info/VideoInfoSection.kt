@@ -85,6 +85,8 @@ internal fun VideoInfoSection(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     onReportAiClick: (() -> Unit)? = null,
+    isWatched: Boolean = false,
+    onWatchedClick: (() -> Unit)? = null,
     isDeviceFile: Boolean = false,
     actions: List<WatchAction> = WatchActionOrder.DEFAULT,
     iconOnlyActions: Boolean = false,
@@ -289,13 +291,15 @@ internal fun VideoInfoSection(
         // ============ ACTION ROW ============
         val notesAvailable = onNoteClick != null
         val aiReportAvailable = onReportAiClick != null
+        val markWatchedAvailable = onWatchedClick != null
         val rowActions =
-            remember(actions, notesAvailable, isDeviceFile, aiReportAvailable) {
+            remember(actions, notesAvailable, isDeviceFile, aiReportAvailable, markWatchedAvailable) {
                 WatchActionOrder.forVideo(
                     actions,
                     notesAvailable = notesAvailable,
                     isDeviceFile = isDeviceFile,
                     aiReportAvailable = aiReportAvailable,
+                    markWatchedAvailable = markWatchedAvailable,
                 )
             }
         if (rowActions.isNotEmpty()) {
@@ -318,6 +322,8 @@ internal fun VideoInfoSection(
                 onNoteClick = onNoteClick,
                 hasNote = hasNote,
                 onReportAiClick = onReportAiClick,
+                isWatched = isWatched,
+                onWatchedClick = onWatchedClick,
                 iconOnly = iconOnlyActions,
                 contentPadding = PaddingValues(horizontal = InfoPadding),
             )

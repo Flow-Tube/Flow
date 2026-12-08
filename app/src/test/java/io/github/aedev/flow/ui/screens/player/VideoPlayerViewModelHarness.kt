@@ -226,6 +226,7 @@ internal class VideoPlayerViewModelHarness(
             lifecyclePlayback = mockk { every { settings } answers { lifecyclePlaybackSettings() } },
             autoDownload = autoDownload,
             resetYouTubeSession = mockk(relaxed = true),
+            feedback = mockk(relaxed = true),
             networkDispatcher = testDispatcher,
             ioDispatcher = testDispatcher,
         )

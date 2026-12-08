@@ -10,20 +10,21 @@ import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.NOTE
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.REPORT_AI
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.SAVE
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.SHARE
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction.WATCHED
 import org.junit.Test
 
 class WatchActionOrderTest {
     @Test
     fun `the default puts sharing ahead of background and note`() {
         assertThat(WatchActionOrder.DEFAULT)
-            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, SHARE, COPY_LINK, COPY_AT_TIME, BACKGROUND, NOTE, REPORT_AI)
+            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, WATCHED, SHARE, COPY_LINK, COPY_AT_TIME, BACKGROUND, NOTE, REPORT_AI)
             .inOrder()
     }
 
     @Test
     fun `the legacy default is the order the row had before`() {
         assertThat(WatchActionOrder.LEGACY_DEFAULT)
-            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, SHARE, COPY_LINK, COPY_AT_TIME, REPORT_AI)
+            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, WATCHED, NOTE, BACKGROUND, SHARE, COPY_LINK, COPY_AT_TIME, REPORT_AI)
             .inOrder()
     }
 
@@ -64,7 +65,7 @@ class WatchActionOrderTest {
         val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,BACKGROUND,COPY_LINK,COPY_AT_TIME")
 
         assertThat(order)
-            .containsExactly(SHARE, LIKE_DISLIKE, SAVE, DOWNLOAD, BACKGROUND, NOTE, REPORT_AI, COPY_LINK, COPY_AT_TIME)
+            .containsExactly(SHARE, LIKE_DISLIKE, SAVE, DOWNLOAD, WATCHED, BACKGROUND, NOTE, REPORT_AI, COPY_LINK, COPY_AT_TIME)
             .inOrder()
     }
 
@@ -79,7 +80,7 @@ class WatchActionOrderTest {
         val saved = "SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,COPY_LINK,COPY_AT_TIME"
 
         assertThat(WatchActionOrder.resolve(saved, setOf("SAVE", "COPY_LINK", "Gone")))
-            .containsExactly(SHARE, LIKE_DISLIKE, DOWNLOAD, NOTE, REPORT_AI, BACKGROUND, COPY_AT_TIME)
+            .containsExactly(SHARE, LIKE_DISLIKE, DOWNLOAD, WATCHED, NOTE, REPORT_AI, BACKGROUND, COPY_AT_TIME)
             .inOrder()
     }
 
@@ -149,7 +150,7 @@ class WatchActionOrderTest {
     @Test
     fun `one share button drops both copy buttons and keeps the rest in order`() {
         assertThat(WatchActionOrder.withShare(WatchActionOrder.DEFAULT, combineShare = true))
-            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, SHARE, BACKGROUND, NOTE, REPORT_AI)
+            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, WATCHED, SHARE, BACKGROUND, NOTE, REPORT_AI)
             .inOrder()
         assertThat(WatchActionOrder.withShare(WatchActionOrder.DEFAULT, combineShare = false)).isEqualTo(WatchActionOrder.DEFAULT)
     }
@@ -177,5 +178,20 @@ class WatchActionOrderTest {
         val shown = WatchActionOrder.available(all, aiReportEnabled = false).reversed()
 
         assertThat(WatchActionOrder.reorderShown(all, shown).last()).isEqualTo(REPORT_AI)
+    }
+
+    @Test
+    fun `an order saved before mark watched existed gets it after download`() {
+        val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,BACKGROUND,COPY_LINK,COPY_AT_TIME,NOTE,REPORT_AI")
+
+        assertThat(order.indexOf(WATCHED)).isEqualTo(order.indexOf(DOWNLOAD) + 1)
+    }
+
+    @Test
+    fun `mark watched leaves the row when the video cannot be marked`() {
+        assertThat(
+            WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = true, isDeviceFile = false, markWatchedAvailable = false),
+        ).doesNotContain(WATCHED)
+        assertThat(WatchActionOrder.forVideo(WatchActionOrder.DEFAULT, notesAvailable = true, isDeviceFile = true)).doesNotContain(WATCHED)
     }
 }

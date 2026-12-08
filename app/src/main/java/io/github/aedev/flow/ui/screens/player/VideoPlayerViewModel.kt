@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
+import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.*
 import io.github.aedev.flow.data.localmedia.LocalMediaDetails
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -35,6 +37,7 @@ import io.github.aedev.flow.player.stream.UpcomingPremiereProbe
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.player.state.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -84,6 +87,7 @@ class VideoPlayerViewModel
         private val lifecyclePlayback: LifecyclePlaybackPreferences,
         private val autoDownload: AutoDownloadTrigger,
         private val resetYouTubeSession: ResetYouTubeSession,
+        private val feedback: VideoFeedbackUseCase,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
@@ -373,6 +377,40 @@ class VideoPlayerViewModel
 
         /** The app is going to the background: the recap gets the open session's progress so far. */
         fun checkpointWatchSession() = watchSessions.checkpoint()
+
+        /**
+         * Marks the playing [video] watched, or takes the mark back, while it plays on (#2632).
+         * [onDone] gets the undo, or null when the change could not be saved.
+         */
+        fun setWatched(
+            video: Video,
+            watched: Boolean,
+            onDone: (FeedbackUndo?) -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (watched) watchSessions.holdWatched(video.id) else watchSessions.releaseWatched(video.id)
+                val undo =
+                    try {
+                        if (watched) feedback.markWatched(video) else feedback.markUnwatched(video)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (watched) watchSessions.releaseWatched(video.id)
+                        null
+                    }
+                onDone(undo)
+            }
+        }
+
+        fun undoWatched(
+            undo: FeedbackUndo,
+            wasMarked: Boolean,
+        ) {
+            viewModelScope.launch {
+                if (wasMarked) watchSessions.releaseWatched(undo.video.id) else watchSessions.holdWatched(undo.video.id)
+                feedback.undo(undo)
+            }
+        }
 
         /** Live streams keep no history row; their watching time goes to the recap only. */
         fun trackLivePlayback(

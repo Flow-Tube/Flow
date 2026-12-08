@@ -11,4 +11,5 @@ internal enum class WatchAction {
     COPY_LINK,
     COPY_AT_TIME,
     REPORT_AI,
+    WATCHED,
 }
