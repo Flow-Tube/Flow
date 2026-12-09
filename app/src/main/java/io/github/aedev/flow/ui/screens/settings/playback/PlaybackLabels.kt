@@ -85,6 +85,7 @@ internal fun audioBarTapLabel(tap: AudioBarTap): String =
     stringResource(
         when (tap) {
             AudioBarTap.SOUND_ONLY_PLAYER -> R.string.player_settings_audio_bar_tap_sound_only
+            AudioBarTap.CONTROL_CARD -> R.string.player_settings_audio_bar_tap_card
             AudioBarTap.VIDEO -> R.string.player_settings_audio_bar_tap_video
         },
     )
@@ -94,6 +95,7 @@ internal fun audioBarTapDetail(tap: AudioBarTap): String =
     stringResource(
         when (tap) {
             AudioBarTap.SOUND_ONLY_PLAYER -> R.string.player_settings_audio_bar_tap_sound_only_detail
+            AudioBarTap.CONTROL_CARD -> R.string.player_settings_audio_bar_tap_card_detail
             AudioBarTap.VIDEO -> R.string.player_settings_audio_bar_tap_video_detail
         },
     )

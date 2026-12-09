@@ -494,6 +494,11 @@ class VideoPlayerViewModel
             comments.load(videoId)
         }
 
+        /** For a surface that shows comments outside the watch page, which loads its own. */
+        fun ensureCommentsLoaded(videoId: String) {
+            if (!LocalMediaIds.isLocal(videoId)) comments.ensureLoaded(videoId)
+        }
+
         fun loadMoreComments(videoId: String) = comments.loadMore(videoId)
 
         fun selectCommentSort(
