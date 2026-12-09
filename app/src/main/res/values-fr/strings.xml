@@ -5852,4 +5852,26 @@
         <item quantity="many">%d heures</item>
         <item quantity="other">%d heures</item>
     </plurals>
+    <string name="player_action_watched">Vu</string>
+    <string name="upcoming_live_stream">Prochain direct</string>
+    <string name="discord_customize_title">Personnaliser le statut</string>
+    <string name="discord_customize_summary">Type d\'activité, texte et boutons</string>
+    <string name="discord_activity_type">Type d\'activité</string>
+    <string name="discord_activity_auto">Automatique</string>
+    <string name="discord_activity_auto_detail">Écouter de la musique, regarder des vidéos</string>
+    <string name="discord_activity_listening">Écoute</string>
+    <string name="discord_activity_watching">Regarder</string>
+    <string name="discord_activity_playing">Jouer</string>
+    <string name="discord_activity_competing">En compétition</string>
+    <string name="discord_status_text">Texte d\'état</string>
+    <string name="discord_status_text_footer">Laissez une ligne vide pour conserver le texte par défaut de Flow. Les champs {title}, {artist}, {album} et {url} sont remplis en fonction du titre en cours de lecture.</string>
+    <string name="discord_template_name">Nom de l\'activité</string>
+    <string name="discord_template_details">Première ligne</string>
+    <string name="discord_template_state">Deuxième ligne</string>
+    <string name="player_action_mark_watched">Marquer comme « Vu »</string>
+    <string name="discord_template_image_text">Texte de couverture</string>
+    <string name="discord_template_default">Valeur par défaut : %1$s</string>
+    <string name="discord_template_default_title">Titre</string>
+    <string name="discord_template_default_creator">Artiste ou chaîne</string>
+    <string name="discord_buttons">Boutons</string>
 </resources>
