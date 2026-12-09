@@ -5776,4 +5776,6 @@
     <string name="search_instead_for">Search instead for %1$s</string>
     <string name="search_did_you_mean">Did you mean %1$s</string>
     <string name="search_age_check_music_results">YouTube asks to sign in for this search. Showing results from YouTube Music.</string>
+    <string name="player_settings_full_width_vertical_swipe_title">Full-width vertical swipe gestures</string>
+    <string name="player_settings_full_width_vertical_swipe_summary">Swipe up or down anywhere on the player to show recommendations or exit fullscreen when brightness and volume gestures are off</string>
 </resources>

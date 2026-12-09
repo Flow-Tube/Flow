@@ -29,6 +29,7 @@ import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
 @Stable
 internal class VideoPlayerPreferencesState(
     val preferences: PlayerPreferences,
+    val fullWidthVerticalSwipeEnabled : Boolean,
     val brightnessSwipeGesturesEnabled: Boolean,
     val rememberBrightnessEnabled: Boolean,
     val rememberedBrightnessLevel: Float,
@@ -84,6 +85,7 @@ internal class VideoPlayerPreferencesState(
 @Composable
 internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPreferencesState {
     val playerPreferences = remember { PlayerPreferences(context) }
+    val fullWidthVerticalSwipeEnabled by playerPreferences.fullWidthVerticalSwipeEnabled.collectAsState(initial = false)
     val brightnessSwipeGesturesEnabled by playerPreferences.brightnessSwipeGesturesEnabled.collectAsState(initial = true)
     val rememberBrightnessEnabled by playerPreferences.rememberBrightnessEnabled.collectAsState(initial = false)
     val rememberedBrightnessLevel by playerPreferences.rememberedBrightnessLevel.collectAsState(initial = -1f)
@@ -141,6 +143,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
 
     return VideoPlayerPreferencesState(
         preferences = playerPreferences,
+        fullWidthVerticalSwipeEnabled = fullWidthVerticalSwipeEnabled,
         brightnessSwipeGesturesEnabled = brightnessSwipeGesturesEnabled,
         rememberBrightnessEnabled = rememberBrightnessEnabled,
         rememberedBrightnessLevel = rememberedBrightnessLevel,

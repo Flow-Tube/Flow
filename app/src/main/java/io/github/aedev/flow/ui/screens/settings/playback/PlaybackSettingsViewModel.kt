@@ -77,6 +77,7 @@ class PlaybackSettingsViewModel
         val doubleTapSeek = preferences.doubleTapSeekSeconds.asState(DEFAULT_DOUBLE_TAP_SEEK)
         val seekZone = preferences.doubleTapSeekZone.asState(DoubleTapSeekZone.NORMAL)
         val seekIndicatorStyle = preferences.seekIndicatorStyle.asState(SeekIndicatorStyle.DOME)
+        val fullWidthVerticalSwipe = preferences.fullWidthVerticalSwipeEnabled.asState(false)
         val brightnessGesture = preferences.brightnessSwipeGesturesEnabled.asState(true)
         val rememberBrightness = preferences.rememberBrightnessEnabled.asState(false)
         val volumeGesture = preferences.volumeSwipeGesturesEnabled.asState(true)
@@ -265,6 +266,8 @@ class PlaybackSettingsViewModel
         fun setTwoFingerSpeedSwipe(enabled: Boolean) = write { preferences.setTwoFingerSpeedSwipe(enabled) }
 
         fun setHoldSpeedSlide(enabled: Boolean) = write { preferences.setHoldSpeedSlide(enabled) }
+
+        fun setFullWidthVerticalSwipe(value: Boolean) = write { preferences.setFullWidthVerticalSwipeEnabled(value) }
 
         fun setBrightnessGesture(value: Boolean) = write { preferences.setBrightnessSwipeGesturesEnabled(value) }
 

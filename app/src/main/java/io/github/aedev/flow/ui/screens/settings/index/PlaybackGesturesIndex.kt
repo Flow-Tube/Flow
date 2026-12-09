@@ -36,6 +36,16 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val fullWidthVerticalSwipe =
+        SettingEntry(
+            key = "playback.full_width_vertical_swipe",
+            title = R.string.player_settings_full_width_vertical_swipe_title,
+            summary = R.string.player_settings_full_width_vertical_swipe_summary,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val brightnessGesture =
         SettingEntry(
             key = "playback.brightness_gesture",

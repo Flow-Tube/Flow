@@ -129,17 +129,22 @@ internal fun SettingsListScope.playbackSections(
             }
         }
         switch(
+            PlaybackGesturesIndex.fullWidthVerticalSwipe,
+            viewModel.fullWidthVerticalSwipe,
+            viewModel::setFullWidthVerticalSwipe,
+        )
+        switch(
             PlaybackGesturesIndex.brightnessGesture,
             viewModel.brightnessGesture,
             viewModel::setBrightnessGesture,
-            enabled = state.speedSwipeSide != SpeedSwipeSide.LEFT,
+            enabled = !state.fullWidthVerticalSwipeEnabled && state.speedSwipeSide != SpeedSwipeSide.LEFT,
         )
         switch(PlaybackGesturesIndex.rememberBrightness, viewModel.rememberBrightness, viewModel::setRememberBrightness)
         switch(
             PlaybackGesturesIndex.volumeGesture,
             viewModel.volumeGesture,
             viewModel::setVolumeGesture,
-            enabled = state.speedSwipeSide != SpeedSwipeSide.RIGHT,
+            enabled = !state.fullWidthVerticalSwipeEnabled && state.speedSwipeSide != SpeedSwipeSide.RIGHT,
         )
         switch(PlaybackGesturesIndex.volumeBoost, viewModel.volumeBoost, viewModel::setVolumeBoost)
         choice(PlaybackGesturesIndex.speedSwipe, onClick = { openDialog(PlaybackDialog.SPEED_SWIPE_SIDE) }) {

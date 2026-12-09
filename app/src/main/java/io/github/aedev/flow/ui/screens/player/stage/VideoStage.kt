@@ -197,6 +197,7 @@ internal fun VideoStage(
                     maxVolume = audioSystemInfo.maxVolume,
                     audioManager = audioSystemInfo.audioManager,
                     activity = activity,
+                    fullWidthVerticalSwipeEnabled = prefs.fullWidthVerticalSwipeEnabled,
                     brightnessSwipeGesturesEnabled = prefs.brightnessSwipeGesturesEnabled,
                     volumeSwipeGesturesEnabled = prefs.volumeSwipeGesturesEnabled,
                     seekSwipeGesturesEnabled = prefs.seekSwipeGesturesEnabled,
