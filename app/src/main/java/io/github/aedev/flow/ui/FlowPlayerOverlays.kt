@@ -57,6 +57,7 @@ import io.github.aedev.flow.ui.components.videoplayer.VideoBackgroundBar
 import io.github.aedev.flow.ui.components.videoplayer.VideoBarSwipeActions
 import io.github.aedev.flow.ui.screens.player.VideoPlayerHost
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
+import io.github.aedev.flow.ui.screens.player.audiocard.AudioControlCard
 import io.github.aedev.flow.ui.screens.player.state.SheetOnNewVideo
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.sheetOnNewVideo
@@ -345,6 +346,7 @@ internal fun FlowPlayerOverlays(
         )
 
         val barVideo = playerUiState.cachedVideo
+        var showAudioCard by remember { mutableStateOf(false) }
         // The grown bar stays over the player while it builds. The player opens from the bar's spot
         // over a full ground, so its first frames match the bar and the bar can simply step aside.
         var barHandoffId by remember { mutableStateOf<String?>(null) }
@@ -368,7 +370,7 @@ internal fun FlowPlayerOverlays(
                     openOrigins.holdOriginFor(barVideo.id, videoWindowBounds)
                     barHandoffId = barVideo.id
                     when (audioBarTap) {
-                        AudioBarTap.SOUND_ONLY_PLAYER -> playerViewModel.openSoundOnly()
+                        AudioBarTap.SOUND_ONLY_PLAYER, AudioBarTap.CONTROL_CARD -> playerViewModel.openSoundOnly()
                         AudioBarTap.VIDEO -> playerViewModel.showVideoPlayer()
                     }
                 },
@@ -376,8 +378,19 @@ internal fun FlowPlayerOverlays(
                 swipeLeftAction = swipeLeftAction,
                 swipeRightAction = swipeRightAction,
                 swipeActions = videoBarActions,
+                onTap = { showAudioCard = true }.takeIf { audioBarTap == AudioBarTap.CONTROL_CARD },
             )
         }
+        if (showVideoBar && showAudioCard) {
+            AudioControlCard(
+                viewModel = playerViewModel,
+                actions = videoBarActions,
+                onOpenPlayer = playerViewModel::openSoundOnly,
+                onNavigateToChannel = mediaNavigator::openChannel,
+                onDismiss = { showAudioCard = false },
+            )
+        }
+        LaunchedEffect(showVideoBar) { if (!showVideoBar) showAudioCard = false }
         if (showRemoteBar) {
             RemoteMiniBar(
                 bounds = miniBarBounds,

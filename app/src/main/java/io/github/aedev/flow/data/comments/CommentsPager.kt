@@ -134,6 +134,12 @@ internal class CommentsPager(
         startLoad(videoId, sortToken = null)
     }
 
+    /** [load], unless [videoId]'s comments are already showing, loading, or turned off. */
+    fun ensureLoaded(videoId: String) {
+        if (loadingVideoId == videoId && (loadJob?.isActive == true || _comments.value.isNotEmpty() || _isDisabled.value)) return
+        load(videoId)
+    }
+
     /**
      * Reloads the section in the order [sort] names, which is a different continuation entirely.
      * Picking the order already showing keeps what has loaded.

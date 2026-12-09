@@ -6637,6 +6637,9 @@ enum class AudioBarTap {
     /** The full player, still sound only: every screen of the player, and no video decoded. */
     SOUND_ONLY_PLAYER,
 
+    /** A card over the app with the transport and the player's panels inline; a swipe up still opens the player. */
+    CONTROL_CARD,
+
     /** The full player with video back on, as before. */
     VIDEO,
     ;

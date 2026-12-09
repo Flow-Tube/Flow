@@ -1678,6 +1678,8 @@
     <string name="player_settings_audio_bar_tap_title">Tapping the audio bar</string>
     <string name="player_settings_audio_bar_tap_sound_only">Opens the player, sound only</string>
     <string name="player_settings_audio_bar_tap_sound_only_detail">Every part of the player, with video still off</string>
+    <string name="player_settings_audio_bar_tap_card">Opens a control card</string>
+    <string name="player_settings_audio_bar_tap_card_detail">Controls, queue, chapters and comments over the page. Swipe up for the player</string>
     <string name="player_settings_audio_bar_tap_video">Turns video back on</string>
     <string name="player_settings_audio_bar_tap_video_detail">Opens the player and plays the video</string>
     <string name="player_mini_player_continue_watching_label">Continue watching</string>
@@ -3735,6 +3737,11 @@
     <string name="player_settings_overlay_audio_only">Sound only button</string>
     <string name="player_settings_overlay_audio_only_subtitle">Turn the video off and on while it plays</string>
     <string name="player_sound_only">Sound only</string>
+    <string name="audio_card_open_player">Open the player</string>
+    <string name="audio_card_info">Info</string>
+    <string name="audio_card_speed">Speed</string>
+    <string name="audio_card_queue">Queue</string>
+    <string name="audio_card_sleep">Sleep</string>
     <string name="player_settings_overlay_cc">Closed Captions Button</string>
     <string name="player_settings_overlay_cc_subtitle">Show CC button on the video player overlay</string>
     <string name="player_settings_overlay_pip">Picture-in-Picture Button</string>

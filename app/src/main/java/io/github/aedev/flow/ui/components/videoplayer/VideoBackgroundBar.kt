@@ -100,7 +100,7 @@ private const val EXPAND_TAP_VELOCITY = 1000f
  * builds underneath once the card covers the window. A swipe down or sideways closes it.
  *
  * The gestures sit on the bar's resting box, outside every moving layer, so the finger is measured
- * against the window and not against a card that follows it.
+ * against the window and not against a card that follows it. [onTap], when set, takes the tap instead.
  */
 @Composable
 internal fun VideoBackgroundBar(
@@ -115,6 +115,7 @@ internal fun VideoBackgroundBar(
     swipeLeftAction: MiniBarSwipeAction,
     swipeRightAction: MiniBarSwipeAction,
     swipeActions: VideoBarSwipeActions,
+    onTap: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -260,7 +261,13 @@ internal fun VideoBackgroundBar(
                             if (grown > 0f) settleExpand(grown, 0f)
                         },
                     )
-                }.clickable { if (!isExpanding) settleExpand(0f, -EXPAND_TAP_VELOCITY) },
+                }.clickable {
+                    when {
+                        isExpanding -> Unit
+                        onTap != null -> onTap()
+                        else -> settleExpand(0f, -EXPAND_TAP_VELOCITY)
+                    }
+                },
     ) {
         if (!isExpanding) {
             MediaMiniBarSwipeReveal(

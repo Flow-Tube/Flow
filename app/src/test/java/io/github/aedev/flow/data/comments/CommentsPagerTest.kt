@@ -421,6 +421,27 @@ class CommentsPagerTest {
         }
 
     @Test
+    fun `ensureLoaded fetches once and keeps what has loaded`() =
+        runTest(testDispatcher) {
+            val scope = CoroutineScope(testDispatcher)
+            coEvery { repository.getVideoComments("vid_a", null) } returns CommentsPageResult(comments = listOf(comment("c1")))
+            coEvery { repository.getVideoComments("vid_b", null) } returns CommentsPageResult(comments = listOf(comment("c2")))
+            val pager = pager(scope)
+
+            pager.ensureLoaded("vid_a")
+            advanceUntilIdle()
+            pager.ensureLoaded("vid_a")
+            advanceUntilIdle()
+            coVerify(exactly = 1) { repository.getVideoComments("vid_a", null) }
+            assertThat(pager.comments.value.map { it.id }).containsExactly("c1")
+
+            pager.ensureLoaded("vid_b")
+            advanceUntilIdle()
+            assertThat(pager.comments.value.map { it.id }).containsExactly("c2")
+            scope.cancel()
+        }
+
+    @Test
     fun `a repeat request for the same video while the first is in flight is dropped`() =
         runTest(testDispatcher) {
             val scope = CoroutineScope(testDispatcher)
