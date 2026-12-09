@@ -74,6 +74,7 @@ fun SettingsMenuDialog(
     onSponsorBlockToggle: (off: Boolean) -> Unit = {},
     notePositionMs: Long? = null,
     onAddNote: () -> Unit = {},
+    onSaveFrame: (() -> Unit)? = null,
     expandedHeight: Dp? = null,
     collapsedHeight: Dp = 0.dp,
     enableVerticalDismiss: Boolean = true,
@@ -185,6 +186,8 @@ fun SettingsMenuDialog(
                         sphericalMotionEnabled = sphericalMotionEnabled,
                         onSphericalMotionToggle = onSphericalMotionToggle,
                         sphericalDragSpeed = sphericalDragSpeed,
+                        onSaveFrame =
+                            onSaveFrame?.let { save -> { sheetState.dismiss(save) } },
                     )
                 }
 

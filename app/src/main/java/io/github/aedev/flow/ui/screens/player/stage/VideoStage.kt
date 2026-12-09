@@ -296,6 +296,7 @@ internal fun VideoStage(
                 sphericalStill = !playerState.playWhenReady || playerState.hasEnded,
                 sphericalZoom = { screenState.zoomScale },
                 sphericalDragSpeed = prefs.sphericalDragSpeed,
+                frameSource = screenState.videoFrames,
             )
             if (expandedSurfacesMounted && !localIsInPipMode) {
                 Media3SubtitleOverlay(

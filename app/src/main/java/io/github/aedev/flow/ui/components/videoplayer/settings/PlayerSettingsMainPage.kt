@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -77,7 +78,9 @@ internal fun PlayerSettingsMainPage(
     sphericalMotionEnabled: Boolean? = null,
     onSphericalMotionToggle: (Boolean) -> Unit = {},
     sphericalDragSpeed: Float? = null,
+    onSaveFrame: (() -> Unit)? = null,
 ) {
+    val videoRows = if (onSaveFrame != null) VIDEO_ROWS + 1 else VIDEO_ROWS
     val playbackRows = if (sponsorBlockSegmentCount > 0) PLAYBACK_ROWS + 1 else PLAYBACK_ROWS
     val qualityResolution =
         qualitySummaryResolution(
@@ -97,9 +100,17 @@ internal fun PlayerSettingsMainPage(
                     playerState.currentQuality == 0 -> stringResource(R.string.quality_auto_with_resolution, qualityResolution)
                     else -> qualityResolution
                 },
-            shape = flowRowGroupShape(0, VIDEO_ROWS),
+            shape = flowRowGroupShape(0, videoRows),
             onClick = { onNavigateToPage(PlayerSettingsPage.Quality) },
         )
+        if (onSaveFrame != null) {
+            FlowNavRow(
+                leadingIcon = Icons.Filled.PhotoCamera,
+                title = stringResource(R.string.player_frame_save),
+                shape = flowRowGroupShape(1, videoRows),
+                onClick = onSaveFrame,
+            )
+        }
     }
 
     FlowSectionHeader(stringResource(R.string.playback_header))

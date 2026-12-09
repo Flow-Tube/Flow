@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
+import io.github.aedev.flow.ui.components.videoplayer.surface.CAPTURE_OK
+import io.github.aedev.flow.ui.components.videoplayer.surface.CAPTURE_UNSUPPORTED
+import io.github.aedev.flow.ui.components.videoplayer.surface.captureSurface
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -28,6 +31,18 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.exp
+
+/**
+ * Only a permanent signal disables capture. `ERROR_SOURCE_INVALID` on a protected surface is a
+ * platform guarantee that the readback will never succeed, so reissuing it every cadence for the
+ * length of a video is pure waste.
+ *
+ * Everything else backs off but never latches. A surface can be legitimately unavailable for
+ * seconds — during startup, after a fullscreen transition, or while the surface is re-created — and
+ * a counter that disabled the effect after N of those would turn a transient hiccup into "ambient
+ * is black for the rest of this video" with no way back.
+ */
+private const val MAX_BACKOFF_MULTIPLIER = 8L
 
 private const val CAPTURE_MS_ASYNC = 900L
 private const val CAPTURE_MS_RESPONSIVE = 750L

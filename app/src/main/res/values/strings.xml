@@ -1202,6 +1202,10 @@
     <string name="player_appearance_paid_promotion_subtitle">Say when a creator declared paid promotion</string>
     <string name="paid_promotion_label">Includes paid promotion</string>
     <string name="stats_for_nerds">Stats for nerds</string>
+    <string name="player_frame_save">Save frame</string>
+    <string name="player_frame_saved">Frame saved to Pictures/Flow</string>
+    <string name="player_frame_save_failed">Couldn\'t save the frame</string>
+    <string name="player_frame_not_ready">No frame to capture yet</string>
     <string name="stats_copy">Copy</string>
     <string name="stats_line">%1$s: %2$s</string>
     <string name="stats_device">Device</string>
