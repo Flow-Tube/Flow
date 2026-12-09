@@ -191,6 +191,15 @@ internal object PlaybackIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val audioOnlyButton =
+        SettingEntry(
+            key = "playback.audio_only_button",
+            title = R.string.player_settings_overlay_audio_only,
+            summary = R.string.player_settings_overlay_audio_only_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val captionsButton =
         SettingEntry(
             key = "playback.captions_button",
@@ -287,6 +296,13 @@ internal object PlaybackIndex {
             key = "playback.minimize_to_audio_bar",
             title = R.string.player_settings_minimize_to_audio_bar_title,
             summary = R.string.player_settings_minimize_to_audio_bar_subtitle,
+            section = R.string.settings_section_pip,
+            destination = page,
+        )
+    val audioBarTap =
+        SettingEntry(
+            key = "playback.audio_bar_tap",
+            title = R.string.player_settings_audio_bar_tap_title,
             section = R.string.settings_section_pip,
             destination = page,
         )
@@ -534,6 +550,7 @@ internal object PlaybackIndex {
             PlaybackGesturesIndex.all +
             listOf(
                 castButton,
+                audioOnlyButton,
                 captionsButton,
                 pipButton,
                 autoplayButton,
@@ -546,6 +563,7 @@ internal object PlaybackIndex {
                 autoPip,
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,
+                audioBarTap,
                 restoreMusicMiniPlayer,
                 openMusicPlayerOnPlay,
                 audioLanguage,

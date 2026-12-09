@@ -307,6 +307,7 @@ internal fun PlayerControlsOverlay(
                             isSponsorBlockAvailable = state.isSponsorBlockAvailable,
                             isSponsorBlockOffForVideo = state.isSponsorBlockOffForVideo,
                             isCasting = state.isCasting,
+                            isSoundOnly = state.isSoundOnly,
                             isSubtitlesEnabled = state.isSubtitlesEnabled,
                             isAutoplayOn = state.autoplayEnabled,
                             isLooping = state.isLooping,

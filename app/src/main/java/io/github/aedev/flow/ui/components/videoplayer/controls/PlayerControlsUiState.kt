@@ -41,6 +41,7 @@ internal data class PlayerControlsUiState(
     val isSponsorBlockAvailable: Boolean = false,
     val isSponsorBlockOffForVideo: Boolean = false,
     val isCasting: Boolean = false,
+    val isSoundOnly: Boolean = false,
     val isLive: Boolean = false,
     /** A live stream without DVR: the bar shows no position and cannot be dragged. */
     val isSeekLocked: Boolean = false,

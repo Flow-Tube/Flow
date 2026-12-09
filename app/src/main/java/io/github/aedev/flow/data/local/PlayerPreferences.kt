@@ -604,6 +604,7 @@ class PlayerPreferences(
 
         // Overlay Controls preferences
         val OVERLAY_CAST_ENABLED = device(booleanPreferencesKey("overlay_cast_enabled"))
+        val OVERLAY_AUDIO_ONLY_ENABLED = device(booleanPreferencesKey("overlay_audio_only_enabled"))
         val OVERLAY_CC_ENABLED = device(booleanPreferencesKey("overlay_cc_enabled"))
         val OVERLAY_PIP_ENABLED = device(booleanPreferencesKey("overlay_pip_enabled"))
         val OVERLAY_AUTOPLAY_ENABLED = device(booleanPreferencesKey("overlay_autoplay_enabled"))
@@ -665,6 +666,7 @@ class PlayerPreferences(
         // Custom playback speeds
         val LONG_PRESS_PLAYBACK_SPEED = device(floatPreferencesKey("long_press_playback_speed"))
         val SPEED_SWIPE_SIDE = device(stringPreferencesKey("speed_swipe_side"))
+        val AUDIO_BAR_TAP = device(stringPreferencesKey("audio_bar_tap"))
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
         val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
         val HOLD_SPEED_SLIDE = device(booleanPreferencesKey("hold_speed_slide"))
@@ -1038,6 +1040,7 @@ class PlayerPreferences(
 
         return PlayerOverlayPreferences(
             castEnabled = device[DeviceKeys.OVERLAY_CAST_ENABLED] ?: overlayDefaults.castEnabled,
+            audioOnlyEnabled = device[DeviceKeys.OVERLAY_AUDIO_ONLY_ENABLED] ?: overlayDefaults.audioOnlyEnabled,
             captionsEnabled = device[DeviceKeys.OVERLAY_CC_ENABLED] ?: overlayDefaults.captionsEnabled,
             pipEnabled = device[DeviceKeys.OVERLAY_PIP_ENABLED] ?: overlayDefaults.pipEnabled,
             autoplayEnabled = device[DeviceKeys.OVERLAY_AUTOPLAY_ENABLED] ?: overlayDefaults.autoplayEnabled,
@@ -3075,6 +3078,15 @@ class PlayerPreferences(
         }
     }
 
+    val overlayAudioOnlyEnabled: Flow<Boolean> =
+        overlayPreferences.map { it.audioOnlyEnabled }.distinctUntilChanged()
+
+    suspend fun setOverlayAudioOnlyEnabled(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.OVERLAY_AUDIO_ONLY_ENABLED] = enabled
+        }
+    }
+
     val overlayCommentsEnabled: Flow<Boolean> =
         overlayPreferences.map { it.commentsEnabled }.distinctUntilChanged()
 
@@ -3932,6 +3944,16 @@ class PlayerPreferences(
                     ?.let { stored -> runCatching { SpeedSwipeSide.valueOf(stored) }.getOrNull() }
                     ?: SpeedSwipeSide.OFF
             }
+
+    val audioBarTap: Flow<AudioBarTap> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> AudioBarTap.fromStored(preferences[DeviceKeys.AUDIO_BAR_TAP]) }
+
+    suspend fun setAudioBarTap(tap: AudioBarTap) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.AUDIO_BAR_TAP] = tap.name
+        }
+    }
 
     suspend fun setSpeedSwipeSide(side: SpeedSwipeSide) {
         context.devicePreferencesDataStore.edit { preferences ->
@@ -6608,6 +6630,20 @@ enum class SpeedSwipeSide {
     OFF,
     LEFT,
     RIGHT,
+}
+
+/** What tapping the background audio bar opens (#2289). */
+enum class AudioBarTap {
+    /** The full player, still sound only: every screen of the player, and no video decoded. */
+    SOUND_ONLY_PLAYER,
+
+    /** The full player with video back on, as before. */
+    VIDEO,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): AudioBarTap = entries.firstOrNull { it.name == stored } ?: SOUND_ONLY_PLAYER
+    }
 }
 
 /** How a double-tap seek shows on the video: the tinted side zone, or a compact pill (#2254). */

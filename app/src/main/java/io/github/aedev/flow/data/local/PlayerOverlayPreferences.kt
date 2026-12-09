@@ -2,6 +2,8 @@ package io.github.aedev.flow.data.local
 
 data class PlayerOverlayPreferences(
     val castEnabled: Boolean = true,
+    /** The headphones switch that keeps the open player sound only (#2289). */
+    val audioOnlyEnabled: Boolean = true,
     val captionsEnabled: Boolean = false,
     val pipEnabled: Boolean = false,
     val autoplayEnabled: Boolean = false,

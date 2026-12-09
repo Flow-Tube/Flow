@@ -166,6 +166,7 @@ internal fun SettingsListScope.playbackSections(
     }
     group(key = "playback.buttons", header = R.string.settings_section_player_buttons) {
         switch(PlaybackIndex.castButton, viewModel.castButton, viewModel::setCastButton)
+        switch(PlaybackIndex.audioOnlyButton, viewModel.audioOnlyButton, viewModel::setAudioOnlyButton)
         switch(PlaybackIndex.captionsButton, viewModel.captionsButton, viewModel::setCaptionsButton)
         switch(PlaybackIndex.pipButton, viewModel.pipButton, viewModel::setPipButton)
         switch(PlaybackIndex.autoplayButton, viewModel.autoplayButton, viewModel::setAutoplayButton)
@@ -180,6 +181,10 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackIndex.autoPip, viewModel.autoPip, viewModel::setAutoPip)
         switch(PlaybackIndex.continueWatchingMiniPlayer, viewModel.continueWatchingMiniPlayer, viewModel::setContinueWatchingMiniPlayer)
         switch(PlaybackIndex.minimizeToAudioBar, viewModel.minimizeToAudioBar, viewModel::setMinimizeToAudioBar)
+        choice(PlaybackIndex.audioBarTap, onClick = { openDialog(PlaybackDialog.AUDIO_BAR_TAP) }) {
+            val tap by viewModel.audioBarTap.collectAsStateWithLifecycle()
+            audioBarTapLabel(tap)
+        }
         switch(PlaybackIndex.restoreMusicMiniPlayer, viewModel.restoreMusicMiniPlayer, viewModel::setRestoreMusicMiniPlayer)
         switch(PlaybackIndex.openMusicPlayerOnPlay, viewModel.openMusicPlayerOnPlay, viewModel::setOpenMusicPlayerOnPlay)
     }

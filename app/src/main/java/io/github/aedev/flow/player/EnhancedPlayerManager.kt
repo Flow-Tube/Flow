@@ -1361,7 +1361,7 @@ class EnhancedPlayerManager private constructor() {
         innerTubeVideoFormats = itVideoFormats
         innerTubeAudioFormats = itAudioFormats
         audioOnlyMode.applyStreams(keepAudioOnly)
-        setVideoTracksDisabled(keepAudioOnly)
+        setVideoTracksDisabled(audioOnlyMode.isActive)
 
         // Reset and load SponsorBlock
         sponsorBlockHandler?.reset()
@@ -3709,6 +3709,12 @@ class EnhancedPlayerManager private constructor() {
     }
 
     fun isInAudioOnlyMode(): Boolean = audioOnlyMode.isActive
+
+    /** Whether the viewer chose sound only; see [AudioOnlyMode.held]. Callers switch the tracks themselves. */
+    fun holdSoundOnly(held: Boolean) {
+        autoNextLog("holdSoundOnly $held")
+        audioOnlyMode.hold(held)
+    }
 
     fun isVideoSurfaceRestorePending(): Boolean = audioOnlyMode.restorePending
 

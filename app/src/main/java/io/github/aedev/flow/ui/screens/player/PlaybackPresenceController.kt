@@ -87,6 +87,7 @@ internal class PlaybackPresenceController(
     fun resumeRestoredSession(stayMini: Boolean) {
         val video = uiState.value.cachedVideo ?: return
         if (!uiState.value.isRestoredSession) return
+        playerManager.holdSoundOnly(false)
         uiState.update {
             it.copy(
                 isRestoredSession = false,
@@ -127,6 +128,7 @@ internal class PlaybackPresenceController(
             thumbnail = video.thumbnailUrl,
         )
         if (explicit) GlobalPlayerState.setExplicitBackgroundPlaybackActive(true)
+        playerManager.holdSoundOnly(true)
         playerManager.continueVideoPlaybackInBackground()
         uiState.update {
             it.copy(
@@ -136,8 +138,17 @@ internal class PlaybackPresenceController(
         }
     }
 
+    /** The player's headphones switch: the open player goes on as sound only, in the same session. */
+    fun playSoundOnlyHere() {
+        if (uiState.value.cachedVideo == null) return
+        playerManager.holdSoundOnly(true)
+        playerManager.switchToAudioOnly()
+        uiState.update { it.copy(isBackgroundPlaybackMode = true) }
+    }
+
     fun showVideoPlayer() {
         GlobalPlayerState.setExplicitBackgroundPlaybackActive(false)
+        playerManager.holdSoundOnly(false)
         playerManager.restoreVideoOutput()
         uiState.update {
             it.copy(

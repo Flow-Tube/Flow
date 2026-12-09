@@ -54,6 +54,10 @@ internal class PlaybackRequestController(
     private val _expandPlayerRequest = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val expandPlayerRequest: SharedFlow<Unit> = _expandPlayerRequest.asSharedFlow()
 
+    fun expandPlayer() {
+        _expandPlayerRequest.tryEmit(Unit)
+    }
+
     suspend fun onPlayerStateChanged(playerState: EnhancedPlayerState) {
         uiState.update { it.mirrorPlayerState(playerState) }
 
@@ -95,7 +99,10 @@ internal class PlaybackRequestController(
         armStartPaused(video.id, userOpened)
         autoDownload.onOpened(video, userOpened)
 
-        uiState.value = uiState.value.startPlaybackOf(video)
+        // Next and previous keep a sound-only player sound only; opening a video asks for its picture.
+        val staysSoundOnly = !userOpened && uiState.value.isBackgroundPlaybackMode
+        if (!staysSoundOnly) playerManager.holdSoundOnly(false)
+        uiState.value = uiState.value.startPlaybackOf(video).copy(isBackgroundPlaybackMode = staysSoundOnly)
         GlobalPlayerState.setCurrentVideo(video)
         GlobalPlayerState.setExplicitBackgroundPlaybackActive(false)
         watchSessions.saveHistoryEntry(video)
@@ -139,6 +146,7 @@ internal class PlaybackRequestController(
         loads.nextToken()
         loads.cancel()
         recovery.onPlaybackRequested()
+        playerManager.holdSoundOnly(false)
         playerManager.stop()
         playerManager.stopBackgroundService()
         playerManager.clearAll()
