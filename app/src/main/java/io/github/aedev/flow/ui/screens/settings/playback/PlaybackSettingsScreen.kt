@@ -34,6 +34,7 @@ internal enum class PlaybackDialog {
     CROSSFADE_CURVE,
     PAUSE_FADE_DURATION,
     TRACK_GAP,
+    AUDIO_BAR_TAP,
 }
 
 /**

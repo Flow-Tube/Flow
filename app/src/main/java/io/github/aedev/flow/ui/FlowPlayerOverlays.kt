@@ -25,6 +25,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.audio.eq.EqState
+import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
@@ -97,8 +98,10 @@ internal fun FlowPlayerSessionEffects(
 
                 PlayerSheetValue.Collapsed -> {
                     when {
+                        // A sound-only player collapses back into the audio bar.
                         playerUiState.isBackgroundPlaybackMode -> {
                             GlobalPlayerState.hideMiniPlayer()
+                            playerVisible = false
                         }
 
                         BackgroundPlaybackPolicy.shouldCollapseToAudioBar(
@@ -140,6 +143,8 @@ internal fun FlowPlayerSessionEffects(
     LaunchedEffect(playerUiState.cachedVideo?.id, playerUiState.isBackgroundPlaybackMode) {
         if (playerUiState.cachedVideo != null) {
             if (playerUiState.isBackgroundPlaybackMode) {
+                // The open player switched to sound only, or the next video kept it: it stays open.
+                if (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) return@LaunchedEffect
                 playerSheetState.snapTo(PlayerSheetValue.Collapsed)
                 GlobalPlayerState.hideMiniPlayer()
                 playerVisible = false
@@ -228,6 +233,7 @@ internal fun FlowPlayerOverlays(
     val swipeLeftAction by playerPreferences.miniBarSwipeLeftAction.collectAsState(initial = MiniBarSwipeAction.CLOSE)
     val swipeRightAction by playerPreferences.miniBarSwipeRightAction.collectAsState(initial = MiniBarSwipeAction.CLOSE)
     val lyricsInMiniPlayer by playerPreferences.lyricsInMiniPlayer.collectAsState(initial = false)
+    val audioBarTap by playerPreferences.audioBarTap.collectAsStateWithLifecycle(initialValue = AudioBarTap.SOUND_ONLY_PLAYER)
     val quickActions = sharedQuickActionsViewModel()
     val removedFromQueue = stringResource(R.string.removed_from_queue)
     val scope = rememberCoroutineScope()
@@ -311,7 +317,10 @@ internal fun FlowPlayerOverlays(
                 onRestore = { videoWindowBounds ->
                     openOrigins.holdOriginFor(barVideo.id, videoWindowBounds)
                     barHandoffId = barVideo.id
-                    playerViewModel.showVideoPlayer()
+                    when (audioBarTap) {
+                        AudioBarTap.SOUND_ONLY_PLAYER -> playerViewModel.openSoundOnly()
+                        AudioBarTap.VIDEO -> playerViewModel.showVideoPlayer()
+                    }
                 },
                 onClose = closeVideo,
                 onOpenQueue = { showBarQueue = true },

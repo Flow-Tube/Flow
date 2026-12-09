@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SpeedSwipeSide
@@ -84,6 +85,17 @@ internal fun PlaybackDialogs(
                 options = SpeedSwipeSide.entries.map { FlowChoice(it, speedSwipeSideLabel(it)) },
                 selected = side,
                 onSelect = viewModel::setSpeedSwipeSide,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.AUDIO_BAR_TAP -> {
+            val tap by viewModel.audioBarTap.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_audio_bar_tap_title),
+                options = AudioBarTap.entries.map { FlowChoice(it, audioBarTapLabel(it), audioBarTapDetail(it)) },
+                selected = tap,
+                onSelect = viewModel::setAudioBarTap,
                 onDismiss = onDismiss,
             )
         }

@@ -133,6 +133,7 @@ internal fun VideoStageControls(
             isSponsorBlockAvailable = prefs.sponsorBlockEnabled && sponsorSegments.any { it.endTime > it.startTime },
             isSponsorBlockOffForVideo = sponsorBlockOffForVideo,
             isCasting = DlnaCastManager.isCasting,
+            isSoundOnly = playerUiState.isBackgroundPlaybackMode,
             isLive = isLive,
             isSeekLocked = playerState.isSeekLocked,
             isLiveChatAvailable = playerUiState.isLiveChatAvailable,
@@ -210,6 +211,7 @@ internal fun VideoStageControls(
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             },
             onCastClick = onCastClick,
+            onSoundOnlyToggle = { soundOnly -> if (soundOnly) playerViewModel.playSoundOnlyHere() else playerViewModel.showVideoPlayer() },
             onLiveClick = { EnhancedPlayerManager.getInstance().seekToLiveEdge(resetSpeed = true) },
             onLiveChatClick = {
                 val fullscreenLiveChat = PlayerSheet.LiveChat(fullscreen = true)

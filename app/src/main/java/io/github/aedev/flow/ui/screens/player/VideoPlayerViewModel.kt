@@ -315,6 +315,11 @@ class VideoPlayerViewModel
 
         fun showVideoPlayer() = presence.showVideoPlayer()
 
+        fun playSoundOnlyHere() = presence.playSoundOnlyHere()
+
+        /** Opens the full player over the audio bar and leaves playback sound only. */
+        fun openSoundOnly() = requests.expandPlayer()
+
         fun resetSessionAndRetry() = requests.resetSessionAndRetry()
 
         fun retryLoadVideo(reuseLoadedStreams: Boolean = true) = requests.retryLoadVideo(reuseLoadedStreams)

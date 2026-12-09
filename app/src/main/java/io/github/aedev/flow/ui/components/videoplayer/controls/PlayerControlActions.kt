@@ -24,6 +24,7 @@ internal data class PlayerControlActions(
     val onSbSubmitClick: () -> Unit = {},
     val onSponsorBlockToggle: (off: Boolean) -> Unit = {},
     val onCastClick: () -> Unit = {},
+    val onSoundOnlyToggle: (soundOnly: Boolean) -> Unit = {},
     val onLiveClick: () -> Unit = {},
     val onLiveChatClick: () -> Unit = {},
     val onCommentsClick: () -> Unit = {},

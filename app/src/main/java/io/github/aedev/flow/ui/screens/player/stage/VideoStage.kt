@@ -317,8 +317,8 @@ internal fun VideoStage(
                 )
             }
             // Until this video's first frame, the box shows its thumbnail: the card it grew out of,
-            // rather than black or the previous video's last frame.
-            if (firstFrameVideoId != video.id) {
+            // rather than black or the previous video's last frame. Sound only keeps it up for good.
+            if (firstFrameVideoId != video.id || playerUiState.isBackgroundPlaybackMode) {
                 VideoThumbnailImage(
                     videoId = video.id,
                     model = video.thumbnailUrl,
@@ -333,6 +333,12 @@ internal fun VideoStage(
                 )
             }
         } // end zoomable layer
+
+        if (playerUiState.isBackgroundPlaybackMode && expandedSurfacesMounted && !localIsInPipMode) {
+            SoundOnlyLabel(
+                modifier = Modifier.align(Alignment.Center).fadedOutByCollapse { playerSheetState.fraction },
+            )
+        }
 
         // Non-zoomable UI overlays (always at full-screen position)
         if (expandedSurfacesMounted && !localIsInPipMode) {

@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.settings.playback
 import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
 import io.github.aedev.flow.data.local.DEFAULT_CROSSFADE_MS
@@ -90,6 +91,7 @@ class PlaybackSettingsViewModel
         val controlsWhileLoading = preferences.showControlsWhileLoading.asState(overlay.showControlsWhileLoading)
 
         val castButton = preferences.overlayCastEnabled.asState(overlay.castEnabled)
+        val audioOnlyButton = preferences.overlayAudioOnlyEnabled.asState(overlay.audioOnlyEnabled)
         val captionsButton = preferences.overlayCcEnabled.asState(overlay.captionsEnabled)
         val pipButton = preferences.overlayPipEnabled.asState(overlay.pipEnabled)
         val autoplayButton = preferences.overlayAutoplayEnabled.asState(overlay.autoplayEnabled)
@@ -103,6 +105,7 @@ class PlaybackSettingsViewModel
         val autoPip = preferences.autoPipEnabled.asState(true)
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
+        val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
         val restoreMusicMiniPlayer = preferences.showRestoredMusicMiniPlayer.asState(true)
         val openMusicPlayerOnPlay = preferences.openMusicPlayerOnPlay.asState(false)
 
@@ -281,6 +284,8 @@ class PlaybackSettingsViewModel
 
         fun setCastButton(value: Boolean) = write { preferences.setOverlayCastEnabled(value) }
 
+        fun setAudioOnlyButton(value: Boolean) = write { preferences.setOverlayAudioOnlyEnabled(value) }
+
         fun setCaptionsButton(value: Boolean) = write { preferences.setOverlayCcEnabled(value) }
 
         fun setPipButton(value: Boolean) =
@@ -308,6 +313,8 @@ class PlaybackSettingsViewModel
         fun setContinueWatchingMiniPlayer(value: Boolean) = write { preferences.setMiniPlayerContinueWatchingEnabled(value) }
 
         fun setMinimizeToAudioBar(value: Boolean) = write { preferences.setMinimizeToAudioBar(value) }
+
+        fun setAudioBarTap(tap: AudioBarTap) = write { preferences.setAudioBarTap(tap) }
 
         fun setRestoreMusicMiniPlayer(value: Boolean) = write { preferences.setShowRestoredMusicMiniPlayer(value) }
 
