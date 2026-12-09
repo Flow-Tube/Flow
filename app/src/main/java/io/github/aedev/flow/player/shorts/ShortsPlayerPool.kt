@@ -531,13 +531,19 @@ class ShortsPlayerPool private constructor() {
         findActivePlayer()?.seekTo(positionMs)
     }
 
-    /** Held fast-forward; the surface's frame-rate vote and the decoder's operating rate stay at the normal speed (#2546). */
-    fun beginSpeedBoost(speed: Float) {
-        findActivePlayer()?.let { player ->
-            speedHold.begin(player.playbackParameters.speed)
-            player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
-            player.setPlaybackSpeed(speed)
-        }
+    val isSpeedBoosting: Boolean
+        get() = speedHold.isHeld
+
+    /**
+     * Held fast-forward; the surface's frame-rate vote and the decoder's operating rate stay at the normal speed (#2546).
+     * False when no Short is playing.
+     */
+    fun beginSpeedBoost(speed: Float): Boolean {
+        val player = findActivePlayer() ?: return false
+        speedHold.begin(player.playbackParameters.speed)
+        player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+        player.setPlaybackSpeed(speed)
+        return true
     }
 
     fun endSpeedBoost() {

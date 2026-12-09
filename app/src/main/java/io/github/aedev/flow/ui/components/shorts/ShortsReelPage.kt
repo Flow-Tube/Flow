@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
 
 private const val PAUSE_INDICATOR_MS = 600L
 private const val ON_DEMAND_CONTROLS_MS = 2_000L
-private const val FAST_FORWARD_SPEED = 2.0f
+internal const val SHORTS_FAST_FORWARD_SPEED = 2.0f
 private const val CENTRE_TAP_MIN = 0.25f
 private const val CENTRE_TAP_MAX = 0.75f
 private val ChromeStartPadding = 16.dp
@@ -96,6 +96,7 @@ internal fun ShortsReelPage(
     actions: ShortsReelActions,
     modifier: Modifier = Modifier,
     bottomNavOverlayPadding: Dp = 0.dp,
+    keyHoldActive: Boolean = false,
 ) {
     val context = LocalContext.current
     val style = settings.style
@@ -288,9 +289,8 @@ internal fun ShortsReelPage(
                             onLongPress = { offset ->
                                 if (style.controlsOnDemand && isCentreTap(offset, size)) {
                                     actions.onCommentsClick()
-                                } else {
-                                    pageState.isFastForwarding = true
-                                    playerPool.beginSpeedBoost(FAST_FORWARD_SPEED)
+                                } else if (!playerPool.isSpeedBoosting) {
+                                    pageState.isFastForwarding = playerPool.beginSpeedBoost(SHORTS_FAST_FORWARD_SPEED)
                                 }
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
@@ -299,8 +299,8 @@ internal fun ShortsReelPage(
         )
 
         SpeedBoostOverlay(
-            isVisible = pageState.isFastForwarding,
-            speed = { FAST_FORWARD_SPEED },
+            isVisible = pageState.isFastForwarding || keyHoldActive,
+            speed = { SHORTS_FAST_FORWARD_SPEED },
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)

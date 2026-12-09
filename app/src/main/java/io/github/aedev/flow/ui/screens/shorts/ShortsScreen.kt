@@ -118,6 +118,7 @@ fun ShortsScreen(
 
     var showCommentsSheet by remember { mutableStateOf(false) }
     var showDescriptionSheet by remember { mutableStateOf(false) }
+    var keyHoldActive by remember { mutableStateOf(false) }
     val settingsSheet = remember { ShortsSettingsSheetState() }
     var commentSortFilter by remember { mutableStateOf(CommentSortFilter.TOP) }
     val comments by viewModel.commentsState.collectAsState()
@@ -208,6 +209,7 @@ fun ShortsScreen(
                             pagerState = pagerState,
                             shortIdAt = { uiState.shorts.getOrNull(it)?.id },
                             playerPreferences = playerPreferences,
+                            onHoldChange = { keyHoldActive = it },
                         ),
                     beyondViewportPageCount = 1,
                     key = { uiState.shorts[it].id },
@@ -223,6 +225,7 @@ fun ShortsScreen(
                         sheetInsets = sheetInsets,
                         screenSheetOpen = screenSheetOpen,
                         bottomNavOverlayPadding = bottomNavOverlayPadding,
+                        keyHoldActive = keyHoldActive && page == playPage,
                         actions =
                             ShortsReelActions(
                                 onChannelClick = { onChannelClick(short.channelId) },

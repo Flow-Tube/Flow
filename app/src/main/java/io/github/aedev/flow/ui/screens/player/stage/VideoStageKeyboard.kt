@@ -14,6 +14,7 @@ import io.github.aedev.flow.ui.components.shared.mediaKeyboardShortcuts
 import io.github.aedev.flow.ui.components.shared.playbackSpeedOptions
 import io.github.aedev.flow.ui.components.shared.stepPlaybackSpeed
 import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlActions
+import io.github.aedev.flow.ui.components.videoplayer.gesture.PlayerSpeedBoost
 import io.github.aedev.flow.ui.screens.player.saveChosenPlaybackSpeed
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 
@@ -67,7 +68,26 @@ internal fun Modifier.videoStageKeyboardShortcuts(
         return true
     }
 
-    return mediaKeyboardShortcuts(enabled) { action ->
+    fun holdSpeed(start: Boolean): Boolean {
+        val manager = EnhancedPlayerManager.getInstance()
+        if (!start) {
+            manager.endSpeedBoost(screenState.normalSpeed)
+            screenState.isSpeedBoostActive = false
+            return true
+        }
+        val player = manager.getPlayer()
+        if (player == null || screenState.isSpeedBoostActive) return false
+        val restoreSpeed = PlayerSpeedBoost.speedToRestore(manager, player)
+        val boostSpeed = PlayerSpeedBoost.boostedPlaybackSpeed(restoreSpeed, session.prefs.longPressPlaybackSpeed)
+        screenState.normalSpeed = restoreSpeed
+        screenState.boostSpeed = boostSpeed
+        screenState.isSpeedBoostActive = true
+        manager.beginSpeedBoost(boostSpeed)
+        return true
+    }
+
+    val onHold = if (session.prefs.longPressPlaybackSpeed > 0f) ::holdSpeed else null
+    return mediaKeyboardShortcuts(enabled, onHold) { action ->
         screenState.onInteraction()
         when (action) {
             MediaKeyAction.TogglePlayback -> {
