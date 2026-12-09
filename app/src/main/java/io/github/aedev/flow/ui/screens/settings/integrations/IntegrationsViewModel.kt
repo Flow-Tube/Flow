@@ -42,6 +42,7 @@ class IntegrationsViewModel
         val submitButton = preferences.sbSubmitEnabled.asState(false)
         val userId = preferences.sbUserId.asState(null)
         val skipNotice = preferences.sbSkipNoticeEnabled.asState(true)
+        val startOff = preferences.sbStartOff.asState(false)
         val skipButtonStyle = preferences.sbSkipButtonStyle.asState(SponsorBlockSkipButtonStyle.FULL)
         val deArrow = preferences.deArrowEnabled.asState(false)
         val deArrowBadge = preferences.deArrowBadgeEnabled.asState(false)
@@ -97,6 +98,8 @@ class IntegrationsViewModel
         fun setSubmitButton(value: Boolean) = write { preferences.setSbSubmitEnabled(value) }
 
         fun setSkipNotice(value: Boolean) = write { preferences.setSbSkipNoticeEnabled(value) }
+
+        fun setStartOff(value: Boolean) = write { preferences.setSbStartOff(value) }
 
         fun setSkipButtonStyle(style: SponsorBlockSkipButtonStyle) = write { preferences.setSbSkipButtonStyle(style) }
 

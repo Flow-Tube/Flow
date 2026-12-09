@@ -67,9 +67,13 @@ class SponsorBlockHandler(
      * them without a network refresh that would fail offline. */
     private var offlineSegments: List<SponsorBlockSegment> = emptyList()
 
-    /** The one video the user switched SponsorBlock off for. Kept by id, so preparing that video again
-     * keeps it off, and any other video starts with the user's setting. */
-    private var disabledVideoId: String? = null
+    /** Whether a video starts with skipping off, so the player button turns it on for that video. */
+    private var startsOff = false
+
+    /** The one video the user switched by hand, and which way. Kept by id, so preparing that video
+     * again keeps the choice, and any other video starts as [startsOff] says. */
+    private var choiceVideoId: String? = null
+    private var choiceOff = false
     private val _disabledForCurrentVideo = MutableStateFlow(false)
     val disabledForCurrentVideo: StateFlow<Boolean> = _disabledForCurrentVideo.asStateFlow()
 
@@ -92,13 +96,23 @@ class SponsorBlockHandler(
 
     private val _skippedOnce = MutableStateFlow<Set<String>>(emptySet())
 
-    /** Kept by id like [disabledVideoId], so preparing the same video again does not skip a second time. */
+    /** Kept by id like [choiceVideoId], so preparing the same video again does not skip a second time. */
     private var skippedOnceVideoId: String? = null
 
     /** Segments of the current video a "skip once" category has already skipped. */
     val skippedOnce: StateFlow<Set<String>> = _skippedOnce.asStateFlow()
 
     private val skippedInVideo = mutableSetOf<String>()
+
+    fun setStartsOff(off: Boolean) {
+        if (startsOff == off) return
+        startsOff = off
+        val disabled = offFor(currentVideoId)
+        if (disabled) releaseMute()
+        _disabledForCurrentVideo.value = disabled
+    }
+
+    private fun offFor(videoId: String?): Boolean = if (videoId != null && videoId == choiceVideoId) choiceOff else startsOff
 
     /**
      * Set whether SponsorBlock is enabled.
@@ -214,7 +228,8 @@ class SponsorBlockHandler(
         currentPositionMs: Long,
     ) {
         val videoId = currentVideoId ?: return
-        disabledVideoId = videoId.takeIf { disabled }
+        choiceVideoId = videoId
+        choiceOff = disabled
         _disabledForCurrentVideo.value = disabled
         if (disabled) {
             releaseMute()
@@ -234,8 +249,8 @@ class SponsorBlockHandler(
             skippedInVideo.clear()
         }
         currentVideoId = videoId
-        if (videoId != disabledVideoId) disabledVideoId = null
-        _disabledForCurrentVideo.value = videoId == disabledVideoId
+        if (videoId != choiceVideoId) choiceVideoId = null
+        _disabledForCurrentVideo.value = offFor(videoId)
     }
 
     private fun releaseMute() {
