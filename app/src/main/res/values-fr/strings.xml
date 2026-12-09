@@ -5874,4 +5874,14 @@
     <string name="discord_template_default_title">Titre</string>
     <string name="discord_template_default_creator">Artiste ou chaîne</string>
     <string name="discord_buttons">Boutons</string>
+    <string name="discord_buttons_footer">Discord affiche les boutons pour les autres utilisateurs, mais pas pour vous.</string>
+    <string name="discord_button_first">Premier bouton</string>
+    <string name="discord_button_second">Deuxième bouton</string>
+    <string name="discord_button_edit">Étiquette et lien</string>
+    <string name="discord_button_not_set">Non défini</string>
+    <string name="discord_button_label">Étiquette</string>
+    <string name="discord_button_link">Lien</string>
+    <string name="discord_button_link_invalid">Utilisez un lien commençant par https:// ou {url}</string>
+    <string name="settings_keywords_discord_customize">présence marquée, statut, boutons, écouter, regarder, jouer</string>
+    <string name="notification_new_video_upcoming_stream">Prochain live : %1$s</string>
 </resources>
