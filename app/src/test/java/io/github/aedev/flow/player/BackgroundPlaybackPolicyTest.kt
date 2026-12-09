@@ -208,6 +208,39 @@ class BackgroundPlaybackPolicyTest {
             .isFalse()
     }
 
+    @Test
+    fun `the audio bar takes up the video a skip moved on to`() {
+        assertThat(followPlaying()).isTrue()
+    }
+
+    @Test
+    fun `the open player follows a skip itself`() {
+        assertThat(followPlaying(barShowing = false)).isFalse()
+    }
+
+    @Test
+    fun `the bar already showing the playing video does nothing`() {
+        assertThat(followPlaying(playing = "a", shown = "a")).isFalse()
+    }
+
+    @Test
+    fun `nothing is followed without a playing or a shown video`() {
+        assertThat(followPlaying(playing = null)).isFalse()
+        assertThat(followPlaying(shown = null)).isFalse()
+    }
+
+    @Test
+    fun `a restored session is not replaced by the bar`() {
+        assertThat(followPlaying(isRestoredSession = true)).isFalse()
+    }
+
+    private fun followPlaying(
+        barShowing: Boolean = true,
+        playing: String? = "b",
+        shown: String? = "a",
+        isRestoredSession: Boolean = false,
+    ) = BackgroundPlaybackPolicy.shouldFollowPlayingVideo(barShowing, playing, shown, isRestoredSession)
+
     private fun collapseToBar(
         minimizeToAudioBar: Boolean = true,
         isBackgroundPlaybackMode: Boolean = false,

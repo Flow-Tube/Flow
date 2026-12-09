@@ -90,6 +90,16 @@ internal fun FlowPlayerSessionEffects(
         GlobalPlayerState.setVideoSoundOnly(playerUiState.isBackgroundPlaybackMode)
     }
 
+    val playingVideo by GlobalPlayerState.currentVideo.collectAsStateWithLifecycle()
+    val barShowing = playerUiState.isBackgroundPlaybackMode && !playerVisible
+    LaunchedEffect(barShowing, playingVideo?.id) {
+        val playing = playingVideo ?: return@LaunchedEffect
+        val shown = playerViewModel.uiState.value
+        if (BackgroundPlaybackPolicy.shouldFollowPlayingVideo(barShowing, playing.id, shown.cachedVideo?.id, shown.isRestoredSession)) {
+            playerViewModel.syncWithCurrentPlayerVideo(playing)
+        }
+    }
+
     LaunchedEffect(playerSheetState.currentValue, playerSheetState.isDragging) {
         if (!playerSheetState.isDragging) {
             when (playerSheetState.currentValue) {

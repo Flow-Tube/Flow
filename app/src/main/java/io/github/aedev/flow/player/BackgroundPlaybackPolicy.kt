@@ -20,6 +20,22 @@ object BackgroundPlaybackPolicy {
         hasVideo: Boolean,
     ): Boolean = minimizeToAudioBar && hasVideo && !isBackgroundPlaybackMode && !isRestoredSession
 
+    /**
+     * The hidden player is not there to follow a skip from the audio bar or the notification, so
+     * the screen takes up the video that now plays, or the bar keeps the last one.
+     */
+    fun shouldFollowPlayingVideo(
+        barShowing: Boolean,
+        playingVideoId: String?,
+        shownVideoId: String?,
+        isRestoredSession: Boolean,
+    ): Boolean =
+        barShowing &&
+            !isRestoredSession &&
+            playingVideoId != null &&
+            shownVideoId != null &&
+            playingVideoId != shownVideoId
+
     fun shouldKeepPlaybackInBackground(
         backgroundPlaybackPreferenceEnabled: Boolean,
         explicitBackgroundPlaybackActive: Boolean,
