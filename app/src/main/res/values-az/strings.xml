@@ -5630,4 +5630,20 @@
     <string name="settings_keywords_discord_customize">rich presence, status, düymələr, dinləyir, izləyir, oynadır</string>
     <string name="upcoming_live_stream">Yaxınlaşan canlı yayım</string>
     <string name="notification_new_video_upcoming_stream">Yaxınlaşan canlı yayım %1$s</string>
+    <string name="player_frame_save">Kadrı saxla</string>
+    <string name="player_frame_saved">Kadr Pictures/Flow qovluğunda saxlanıldı</string>
+    <string name="player_frame_save_failed">Kadrı saxlamaq olmadı</string>
+    <string name="player_frame_not_ready">Hələ çəkiləcək kadr yoxdur</string>
+    <string name="player_settings_audio_bar_tap_title">Səs zolağına toxunma</string>
+    <string name="player_settings_audio_bar_tap_sound_only">Oynadıcını açır, yalnız səs</string>
+    <string name="player_settings_audio_bar_tap_sound_only_detail">Video hələ də bağlı olmaqla oynadıcının hər hissəsi</string>
+    <string name="player_settings_audio_bar_tap_video">Videonu yenidən açır</string>
+    <string name="player_settings_audio_bar_tap_video_detail">Oynadıcını açır və videonu oynadır</string>
+    <string name="sb_start_off_title">Videoları bağlı vəziyyətdə başlat</string>
+    <string name="sb_start_off_summary">Oynadıcıdan video üçün aktivləşdirin</string>
+    <string name="player_settings_overlay_audio_only">Yalnız səs düyməsi</string>
+    <string name="player_settings_overlay_audio_only_subtitle">Oynadılarkən videonu açın və bağlayın</string>
+    <string name="player_sound_only">Yalnız səs</string>
+    <string name="keyboard_shortcut_hold_faster">Daha sürətli oynatmaq üçün basılı saxla</string>
+    <string name="dont_show_which_channel">Hansı kanalı göstərməsin?</string>
 </resources>
