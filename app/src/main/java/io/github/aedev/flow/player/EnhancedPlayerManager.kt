@@ -2890,14 +2890,13 @@ class EnhancedPlayerManager private constructor() {
     private fun resolveSeekTarget(
         player: ExoPlayer,
         requestedPositionMs: Long,
-    ): Long {
-        val playerDuration =
-            player.duration
-                .takeIf { it > 0L && it != C.TIME_UNSET }
-                ?: return requestedPositionMs.coerceAtLeast(0L)
-
-        return requestedPositionMs.coerceIn(0L, playerDuration)
-    }
+    ): Long =
+        seekTarget(
+            requestedPositionMs = requestedPositionMs,
+            durationMs = player.duration,
+            isLive = currentIsLiveStream || player.isCurrentMediaItemLive,
+            lengthSeconds = currentDurationSeconds,
+        )
 
     fun seekToLiveEdge(resetSpeed: Boolean = true) {
         val p = player ?: return
