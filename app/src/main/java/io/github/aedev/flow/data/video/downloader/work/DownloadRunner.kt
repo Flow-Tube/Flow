@@ -15,13 +15,16 @@ import io.github.aedev.flow.data.video.DownloadStreamPolicy
 import io.github.aedev.flow.data.video.OfflineSubtitleStore
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
-import io.github.aedev.flow.data.video.downloader.subtitle.DownloadSubtitleFile
+import io.github.aedev.flow.data.video.downloader.subtitle.DownloadCaptionPreparation
+import io.github.aedev.flow.data.video.downloader.subtitle.PreparedDownloadCaption
 import io.github.aedev.flow.data.video.downloader.tags.CoverArtLoader
 import io.github.aedev.flow.data.video.downloader.tags.DownloadKind
 import io.github.aedev.flow.data.video.downloader.tags.Mp4ProjectionCopier
 import io.github.aedev.flow.data.video.downloader.tags.Mp4Remuxer
+import io.github.aedev.flow.data.video.downloader.tags.Mp4SubtitleWriter
 import io.github.aedev.flow.data.video.downloader.tags.Mp4TagWriter
 import io.github.aedev.flow.data.video.downloader.tags.indexRoomBytes
+import io.github.aedev.flow.data.video.downloader.transfer.DiskFull
 import io.github.aedev.flow.data.video.downloader.transfer.DownloadTrace
 import io.github.aedev.flow.data.video.downloader.transfer.RangeDownloader
 import io.github.aedev.flow.data.video.storage.DownloadCovers
@@ -72,7 +75,9 @@ class DownloadRunner
         private val preferences: PlayerPreferences,
         private val sponsorBlock: SponsorBlockRepository,
         private val subtitles: OfflineSubtitleStore,
-        private val subtitleFile: DownloadSubtitleFile,
+        private val captions: DownloadCaptionPreparation,
+        private val subtitleWriter: Mp4SubtitleWriter,
+        private val space: DownloadSpace,
         private val waits: DownloadWaits,
     ) {
         suspend fun run(videoId: String) {
@@ -92,7 +97,7 @@ class DownloadRunner
             try {
                 val request = enricher.enrich(stored)
                 threads = request.threads ?: preferences.downloadThreads.first()
-                val ready = ReadyOutput.read(staging.ready)?.takeIf { staging.output(it.extension).isFile }
+                val ready = ReadyOutput.read(staging.ready)?.takeIf { staging.output(it).isFile }
                 if (ready != null) {
                     outcome =
                         placeAndCommit(
@@ -251,6 +256,7 @@ class DownloadRunner
                         },
                     savedQuality = fetched.substitutedFor?.let { quality },
                     loudnessGainDb = fetched.loudnessGainDb,
+                    subtitlesChecked = !captions.wantsEmbedding(request),
                     wantedQuality =
                         fetched.substitutedFor?.let {
                             DownloadStreamPolicy.videoQualityLabel(
@@ -260,7 +266,7 @@ class DownloadRunner
                         },
                 )
             // A copy into a picked folder needs a third full-size file; the checked output no longer needs its parts.
-            if (placement.copiesInto(request)) {
+            if (!ready.subtitlesChecked || placement.copiesInto(request)) {
                 withContext(Dispatchers.IO) {
                     ReadyOutput.write(staging.ready, ready)
                     staging.clearInputs()
@@ -278,17 +284,100 @@ class DownloadRunner
             captions: List<ResolvedCaption>?,
             trace: DownloadTrace,
         ): String {
-            val output = staging.output(ready.extension)
+            var checked = ready
+            var known = captions.orEmpty()
+            if (!ready.subtitlesChecked) {
+                val base = staging.output(ready)
+                try {
+                    val prepared = this.captions.prepare(request, known)
+                    if (prepared != null) {
+                        val shortBy =
+                            withContext(Dispatchers.IO) {
+                                staging.captionedOutput.delete()
+                                space.shortBy(base.absoluteFile.parentFile, base.length())
+                            }
+                        if (shortBy > 0L) return captionStorageFailure(request, staging, itemId, base, trace, shortBy)
+                        checked = writeCaptions(staging, ready, prepared, trace)
+                        known = prepared.known
+                    } else {
+                        checked = ready.copy(subtitlesChecked = true)
+                        withContext(Dispatchers.IO) { ReadyOutput.write(staging.ready, checked) }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "${request.videoId}: could not embed subtitles", e)
+                    if (DiskFull.isCause(e)) return captionStorageFailure(request, staging, itemId, base, trace)
+                    fail(request, staging, itemId, DownloadFailure.SUBTITLES, keepParts = true)
+                    return "failed:SUBTITLES"
+                }
+            }
+            val output = staging.output(checked)
+            if (checked.embeddedSubtitle != null) withContext(Dispatchers.IO) { staging.output(checked.extension).delete() }
             val size = output.length()
             val placeStarted = trace.now()
-            val placed = placement.place(output, request, ready.extension)
+            val placed = placement.place(output, request, checked.extension)
             trace.placeMs = (trace.now() - placeStarted) / NANOS_PER_MS
             if (placed == null) {
                 fail(request, staging, itemId, DownloadFailure.SAVE, keepParts = true)
                 return "failed:PLACE"
             }
-            withContext(NonCancellable) { commit(request, staging, itemId, placed, ready, size, cover, captions.orEmpty()) }
+            withContext(NonCancellable) { commit(request, staging, itemId, placed, checked, size, cover, known) }
             return "completed"
+        }
+
+        private suspend fun writeCaptions(
+            staging: DownloadStaging,
+            ready: ReadyOutput,
+            caption: PreparedDownloadCaption,
+            trace: DownloadTrace,
+        ): ReadyOutput =
+            withContext(Dispatchers.IO) {
+                val source = staging.output(ready)
+                val output = staging.captionedOutput
+                val started = trace.now()
+                var kept = false
+                try {
+                    source.inputStream().channel.use { input ->
+                        output.outputStream().channel.use { target ->
+                            var position = 0L
+                            val size = input.size()
+                            while (position < size) {
+                                ensureActive()
+                                val copied = input.transferTo(position, minOf(CAPTION_COPY_CHUNK, size - position), target)
+                                if (copied == 0L) throw IOException("Incomplete staged MP4 copy")
+                                position += copied
+                            }
+                        }
+                    }
+                    ensureActive()
+                    subtitleWriter.write(output, caption.selection.languageTag, caption.cues)
+                    if (!validator.hasTextTrack(context, output)) throw IOException("Embedded subtitle track did not open")
+                    DownloadFiles.sync(output)
+                    val checked = ready.copy(subtitlesChecked = true, embeddedSubtitle = caption.selection)
+                    ReadyOutput.write(staging.ready, checked)
+                    kept = true
+                    trace.peakStagingBytes = maxOf(trace.peakStagingBytes, source.length() + output.length())
+                    checked
+                } finally {
+                    trace.remuxMs += (trace.now() - started) / NANOS_PER_MS
+                    if (!kept) output.delete()
+                }
+            }
+
+        private suspend fun captionStorageFailure(
+            request: DownloadRequest,
+            staging: DownloadStaging,
+            itemId: Int,
+            base: File,
+            trace: DownloadTrace,
+            shortBy: Long = 0L,
+        ): String {
+            val bytes = base.length()
+            val failure = FetchOutcome.Failed(FetchFailure.DISK_FULL, downloadedBytes = bytes, totalBytes = bytes, missingBytes = shortBy)
+            holdOrNull(request, itemId, DownloadWaitReason.STORAGE, failure, trace)?.let { return "waiting:STORAGE:${it.attempt}" }
+            fail(request, staging, itemId, DownloadFailure.DISK_FULL, keepParts = true)
+            return "failed:DISK_FULL"
         }
 
         /** A 360° video stays 360°; a failure only costs the projection, never the download (#1967). */
@@ -320,6 +409,9 @@ class DownloadRunner
             val qualityInstead = ready.savedQuality?.let { saved -> ready.wantedQuality?.let { saved to it } }
             val path = placed.path
             val mimeType = if (request.wantsAudioOnly) "audio/mp4" else "video/mp4"
+            ready.embeddedSubtitle?.let { embedded ->
+                runCatching { subtitles.markEmbedded(request.videoId, embedded) }.onFailure { Log.w(TAG, "caption cache not updated", it) }
+            }
             downloadDao.completeItem(itemId, path, placed.fileName, ready.extension, mimeType, ready.quality, size, ready.loudnessGainDb)
             cover?.let { DownloadCovers.save(context, request.videoId, it) }?.let { downloadDao.updateThumbnailPath(request.videoId, it) }
             if (!DownloadFiles.isDocument(path)) downloads.scanFile(path, mimeType)
@@ -333,8 +425,8 @@ class DownloadRunner
             waits.clear(request.videoId)
             if (request.kind != DownloadKind.MUSIC && !request.wantsAudioOnly) {
                 saveSponsorBlockSegments(request.videoId)
-                runCatching { subtitles.saveForVideo(request.videoId, captions) }.onFailure { Log.w(TAG, "captions not saved", it) }
-                runCatching { subtitleFile.writeBeside(request, placed, captions) }.onFailure { Log.w(TAG, "subtitle file not saved", it) }
+                runCatching { subtitles.saveForVideo(request.videoId, captions, excluding = ready.embeddedSubtitle) }
+                    .onFailure { Log.w(TAG, "captions not cached", it) }
             }
         }
 
@@ -451,6 +543,7 @@ class DownloadRunner
             const val TRACE_TAG = "DownloadTrace"
             const val NO_NETWORK = "none"
             const val NANOS_PER_MS = 1_000_000L
+            const val CAPTION_COPY_CHUNK = 8L * 1024 * 1024
 
             // A SABR download does not say its frame rate; most videos are 30 fps.
             const val ASSUMED_FPS = 30

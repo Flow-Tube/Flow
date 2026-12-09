@@ -3161,8 +3161,8 @@
     <string name="subtitle_timing_later_template">%1$s s later</string>
     <string name="subtitle_timing_earlier_template">%1$s s earlier</string>
     <string name="subtitle_timing_step_template">%1$s s</string>
-    <string name="download_subtitle_file">Subtitle file</string>
-    <string name="download_subtitle_file_subtitle">Save captions in your subtitle language beside videos downloaded without the menu</string>
+    <string name="download_embed_subtitles">Embed subtitles</string>
+    <string name="download_embed_subtitles_summary">Include captions in your preferred language inside videos downloaded without the menu</string>
     <string name="subtitle_add_file_failed">Flow can’t read that file as subtitles</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -4614,6 +4614,7 @@
     <string name="download_failed_unreadable">The downloaded file could not be read</string>
     <string name="download_failed_save">Could not save to the download folder</string>
     <string name="download_failed_merge">Could not finish the file. Try again.</string>
+    <string name="download_failed_subtitles">Could not embed the requested subtitles. Try again.</string>
     <string name="downloads_collections_title">Playlists and albums</string>
     <string name="download_collection_progress">%1$d of %2$d downloaded</string>
     <string name="download_collection_remove_title">Remove %1$s?</string>

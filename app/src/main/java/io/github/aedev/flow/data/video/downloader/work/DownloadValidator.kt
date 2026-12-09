@@ -1,8 +1,17 @@
 package io.github.aedev.flow.data.video.downloader.work
 
+import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.net.Uri
 import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.inspector.MetadataRetriever
+import io.github.aedev.flow.utils.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,6 +25,18 @@ import kotlin.math.abs
 class DownloadValidator
     @Inject
     constructor() {
+        @OptIn(UnstableApi::class)
+        suspend fun hasTextTrack(
+            context: Context,
+            file: File,
+        ): Boolean =
+            withTimeoutOrNull(TEXT_TRACK_TIMEOUT_MS) {
+                MetadataRetriever.Builder(context, MediaItem.fromUri(Uri.fromFile(file))).build().use { retriever ->
+                    val groups = retriever.retrieveTrackGroups().await()
+                    (0 until groups.length).any { groups[it].type == C.TRACK_TYPE_TEXT }
+                }
+            } ?: false
+
         fun isPlayable(
             file: File,
             expectVideo: Boolean,
@@ -46,6 +67,7 @@ class DownloadValidator
         internal companion object {
             private const val TAG = "DownloadValidator"
             private const val TOLERANCE_MS = 5_000L
+            private const val TEXT_TRACK_TIMEOUT_MS = 5_000L
 
             /** An unknown expectation passes; otherwise within 5 s or 5 %, whichever is looser. */
             fun durationMatches(

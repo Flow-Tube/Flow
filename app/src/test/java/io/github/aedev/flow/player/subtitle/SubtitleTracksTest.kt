@@ -145,7 +145,7 @@ class SubtitleTracksTest {
     }
 
     @Test
-    fun `tracks inside a device file join the list and a forced one shows with captions off`() {
+    fun `tracks inside a device file join the list and a full track is selected`() {
         val tracks = SubtitleTracks()
         tracks.load("local_1", emptyList(), acceptsEmbedded = true)
 
@@ -154,8 +154,30 @@ class SubtitleTracksTest {
         assertThat(changed).isTrue()
         assertThat(tracks.options.map { it.url }).containsExactly("embedded:3", "embedded:4").inOrder()
         assertThat(tracks.options.all { it.origin == SubtitleOrigin.EMBEDDED }).isTrue()
-        assertThat(tracks.selected?.url).isEqualTo("embedded:4")
+        assertThat(tracks.selected?.url).isEqualTo("embedded:3")
         assertThat(tracks.onTracksChanged(textTracks(format("3", "en", forced = false), format("4", "ja", forced = true)))).isFalse()
+    }
+
+    @Test
+    fun `a downloaded video's embedded subtitle starts on and can be turned off`() {
+        val tracks = SubtitleTracks()
+        tracks.load("video-id", emptyList(), acceptsEmbedded = true)
+
+        tracks.onTracksChanged(textTracks(format("3", "eng", forced = false)))
+
+        assertThat(tracks.selected?.url).isEqualTo("embedded:3")
+        tracks.select(null)
+        tracks.onTracksChanged(textTracks(format("3", "eng", forced = false)))
+        assertThat(tracks.selected).isNull()
+    }
+
+    @Test
+    fun `a device video's embedded subtitle is shown`() {
+        val tracks = SubtitleTracks()
+        tracks.load("local_1", emptyList(), acceptsEmbedded = true)
+        tracks.onTracksChanged(textTracks(format("3", "eng", forced = false)))
+
+        assertThat(tracks.selected?.url).isEqualTo("embedded:3")
     }
 
     @Test

@@ -99,9 +99,9 @@ internal object DownloadsIndex {
     val subtitleFile =
         entry(
             "subtitle_file",
-            R.string.download_subtitle_file,
+            R.string.download_embed_subtitles,
             R.string.settings_section_download_defaults,
-            summary = R.string.download_subtitle_file_subtitle,
+            summary = R.string.download_embed_subtitles_summary,
         )
     val storageCard =
         entry(

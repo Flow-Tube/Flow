@@ -1,5 +1,7 @@
 package io.github.aedev.flow.data.video.downloader.work
 
+import io.github.aedev.flow.data.video.downloader.request.DownloadSubtitle
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,5 +50,20 @@ class DownloadStagingTest {
         staging.clear()
 
         assertFalse(staging.videoPart.exists() || staging.sabrAudioPart.exists())
+    }
+
+    @Test
+    fun `the ready marker only points to the captioned copy after the track is checked`() {
+        val staging = DownloadStaging(folder.root, "vid")
+        val av = ReadyOutput(extension = "mp4", quality = "1080p")
+        staging.output(av).writeText("original")
+        staging.captionedOutput.writeText("unverified")
+        assertEquals("original", staging.output(av).readText())
+
+        val captioned = av.copy(subtitlesChecked = true, embeddedSubtitle = DownloadSubtitle("en"))
+        assertEquals(staging.captionedOutput, staging.output(captioned))
+        staging.clear()
+
+        assertFalse(staging.captionedOutput.exists() || staging.output(av).exists())
     }
 }

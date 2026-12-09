@@ -45,8 +45,8 @@ internal object SubtitleChoice {
      * The track shown while nobody has picked one for this video: the preferred one when captions
      * turn on automatically, else the one YouTube turns on for the audio track playing
      * ([recommended]) unless the viewer switched that off. Otherwise, as other players do, a
-     * subtitle file someone put with the video, in the preferred language when there are several,
-     * else a forced track.
+     * subtitle file someone put with the video, then an embedded subtitle, in the preferred
+     * language when there are several, else a forced track.
      */
     fun automatic(
         options: List<SubtitleOption>,
@@ -56,5 +56,6 @@ internal object SubtitleChoice {
         preferred(options, policy.languageTag, recommended).takeIf { policy.enabled }
             ?: recommended?.takeIf { !policy.turnedOff && it in options }
             ?: preferred(options.filter { it.origin == SubtitleOrigin.FILE }, policy.languageTag)
+            ?: preferred(options.filter { it.origin == SubtitleOrigin.EMBEDDED }, policy.languageTag)
             ?: options.firstOrNull { it.isForced }
 }

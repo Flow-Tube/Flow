@@ -14,6 +14,7 @@ enum class DownloadFailure(
     TRY_AGAIN(R.string.download_failed_try_again),
     DISK_FULL(R.string.download_failed_disk_full),
     MERGE(R.string.download_failed_merge),
+    SUBTITLES(R.string.download_failed_subtitles),
     UNREADABLE(R.string.download_failed_unreadable),
     SAVE(R.string.download_failed_save),
     CRASHED(R.string.download_status_failed),
