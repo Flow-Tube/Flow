@@ -117,6 +117,7 @@ external_files_dir	staging/, Music/Flow, Movies/Flow	main:data/video/VideoDownlo
 public_dir	Download/Flow	main:ui/screens/settings/downloads/DownloadSettingsViewModel.kt	DEVICE	-	Shows the public download folder.
 public_dir	Download/Flow, Movies/Flow, Music/Flow	main:data/video/DownloadRecoveryScanner.kt	DEVICE	-	Recovery scan of download folders.
 public_dir	Download/Flow, Movies/Flow, Music/Flow	main:data/video/VideoDownloadManager.kt	DEVICE	-	Finished downloads.
+public_dir	Pictures/Flow	main:utils/PicturesStore.kt	DEVICE	-	Video frames saved from the player.
 webview	app_webview/	main:utils/potoken/PoTokenWebView.kt	PROFILE	identity	Attestation session; suffixed per profile on API 28+, cleared at switch on 26-27.
 webview	app_webview/	main:utils/cipher/CipherWebView.kt	PROFILE	identity	Shares the WebView data folder; suffixed per profile on API 28+.
 webview	app_webview/	github:discord/DiscordLoginActivity.kt	PROFILE	identity	Discord login cookies; suffixed per profile on API 28+.
