@@ -276,12 +276,20 @@ internal fun FlowPlayerOverlays(
                         playerViewModel.uiState.value.cachedVideo
                             ?.id != closing -> Unit
 
-                        undone -> if (wasPlaying) manager.play()
+                        undone || playerVisibleState.value -> if (wasPlaying) manager.play()
 
                         else -> closeVideo()
                     }
                 }
             }
+        }
+    }
+    // Opening the same video again while Undo shows takes it back, rather than closing what was just opened.
+    LaunchedEffect(playerVisible, barClosingId) {
+        if (playerVisible && barClosingId != null) {
+            snackbarHostState.currentSnackbarData
+                ?.takeIf { it.visuals.message == barClosed }
+                ?.dismiss()
         }
     }
     val videoBarActions =
