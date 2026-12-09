@@ -1842,6 +1842,8 @@
     <string name="sb_action_jump_button_detail">Offers the jump for 10 seconds as the video starts</string>
     <string name="sb_jump_to_highlight">Jump to highlight</string>
     <string name="sb_jump">Jump</string>
+    <string name="sb_start_off_title">Start videos with it off</string>
+    <string name="sb_start_off_summary">Turn it on for a video from the player</string>
     <string name="sb_skip_notice_title">Show skip message</string>
     <string name="sb_skip_notice_summary">Shows a message when a segment is skipped</string>
     <string name="sb_skip_style_title">Skip button style</string>

@@ -961,6 +961,7 @@ class EnhancedPlayerManager private constructor() {
                 sponsorBlockHandler?.setEnabled(isEnabled)
             }
         }
+        built.launch { prefs.sbStartOff.collect { sponsorBlockHandler?.setStartsOff(it) } }
         sponsorBlockHandler?.let { handler ->
             built.launch {
                 handler.muteEvent.collect { muted -> if (muted) player?.mute() else player?.unmute() }

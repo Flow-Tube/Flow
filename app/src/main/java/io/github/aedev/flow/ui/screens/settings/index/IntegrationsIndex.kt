@@ -33,6 +33,15 @@ internal object IntegrationsIndex {
             revealVia = sponsorBlock.key,
             destination = page,
         )
+    val startOff =
+        SettingEntry(
+            key = "integrations.sponsorblock.start_off",
+            title = R.string.sb_start_off_title,
+            summary = R.string.sb_start_off_summary,
+            section = R.string.player_settings_sponsorblock,
+            revealVia = sponsorBlock.key,
+            destination = page,
+        )
     val skipNotice =
         SettingEntry(
             key = "integrations.sponsorblock.skip_notice",
@@ -209,6 +218,7 @@ internal object IntegrationsIndex {
         listOf(
             sponsorBlock,
             segments,
+            startOff,
             skipNotice,
             skipButtonStyle,
             contribute,
