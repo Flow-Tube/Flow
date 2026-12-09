@@ -8,11 +8,13 @@ import io.github.aedev.flow.ui.components.shared.CommentThreadState
 import io.github.aedev.flow.ui.components.videoplayer.overlay.ChapterSkipFeedback
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsPage
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
+import io.github.aedev.flow.ui.components.videoplayer.surface.VideoFrameSource
 
 // Every property is snapshot state, so composables taking this instance can skip on identity.
 @Stable
 class PlayerScreenState {
     internal val relatedFocus = PlayerRelatedFocus()
+    val videoFrames = VideoFrameSource()
 
     // UI Visibility States
     var showControls by mutableStateOf(true)

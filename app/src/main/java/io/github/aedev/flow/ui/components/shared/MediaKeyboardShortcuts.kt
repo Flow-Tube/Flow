@@ -58,6 +58,8 @@ sealed interface MediaKeyAction {
 
     data object SpeedDown : MediaKeyAction
 
+    data object SaveFrame : MediaKeyAction
+
     /** Tab: move focus into the page's list, such as the related videos. */
     data object FocusList : MediaKeyAction
 
@@ -95,6 +97,7 @@ object MediaKeyMapper {
                 KeyEvent.KEYCODE_P -> MediaKeyAction.Previous
                 KeyEvent.KEYCODE_PERIOD -> MediaKeyAction.SpeedUp
                 KeyEvent.KEYCODE_COMMA -> MediaKeyAction.SpeedDown
+                KeyEvent.KEYCODE_S -> MediaKeyAction.SaveFrame
                 else -> null
             }
         }

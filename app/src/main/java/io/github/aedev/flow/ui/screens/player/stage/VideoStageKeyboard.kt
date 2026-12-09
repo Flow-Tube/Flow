@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlayerHardwareController
 import io.github.aedev.flow.ui.components.shared.MediaKeyAction
 import io.github.aedev.flow.ui.components.shared.mediaKeyboardShortcuts
@@ -16,6 +17,7 @@ import io.github.aedev.flow.ui.components.shared.stepPlaybackSpeed
 import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlActions
 import io.github.aedev.flow.ui.components.videoplayer.gesture.PlayerSpeedBoost
 import io.github.aedev.flow.ui.screens.player.saveChosenPlaybackSpeed
+import io.github.aedev.flow.ui.screens.player.saveVideoFrame
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 
 /**
@@ -147,6 +149,12 @@ internal fun Modifier.videoStageKeyboardShortcuts(
 
             MediaKeyAction.SpeedDown -> {
                 stepSpeed(faster = false)
+            }
+
+            MediaKeyAction.SaveFrame -> {
+                val canSave = !playerState.showsSpherical && !GlobalPlayerState.isVideoSoundOnly.value
+                if (canSave) session.scope.saveVideoFrame(session.context, screenState.videoFrames, session.video.title)
+                canSave
             }
 
             MediaKeyAction.FocusList -> {

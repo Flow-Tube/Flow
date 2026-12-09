@@ -1,4 +1,4 @@
-package io.github.aedev.flow.ui.components.videoplayer.ambient
+package io.github.aedev.flow.ui.components.videoplayer.surface
 
 import android.graphics.Bitmap
 import android.os.Build
@@ -10,22 +10,14 @@ import android.view.View
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-/**
- * Only a permanent signal disables capture. `ERROR_SOURCE_INVALID` on a protected surface is a
- * platform guarantee that the readback will never succeed, so reissuing it every cadence for the
- * length of a video is pure waste.
- *
- * Everything else backs off but never latches. A surface can be legitimately unavailable for
- * seconds — during startup, after a fullscreen transition, or while the surface is re-created — and
- * a counter that disabled the effect after N of those would turn a transient hiccup into "ambient
- * is black for the rest of this video" with no way back.
- */
-internal const val MAX_BACKOFF_MULTIPLIER = 8L
-
 internal const val CAPTURE_OK = 0
 internal const val CAPTURE_RETRY = 1
 internal const val CAPTURE_UNSUPPORTED = 2
 
+/**
+ * Reads the picture on [surface] into [dst], scaled to its size: PixelCopy for a SurfaceView, the
+ * texture for a TextureView. [CAPTURE_UNSUPPORTED] means it never will succeed on this surface.
+ */
 internal suspend fun captureSurface(
     surface: View,
     dst: Bitmap,
