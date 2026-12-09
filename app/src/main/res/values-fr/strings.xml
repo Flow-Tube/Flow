@@ -5884,4 +5884,13 @@
     <string name="discord_button_link_invalid">Utilisez un lien commençant par https:// ou {url}</string>
     <string name="settings_keywords_discord_customize">présence marquée, statut, boutons, écouter, regarder, jouer</string>
     <string name="notification_new_video_upcoming_stream">Prochain live : %1$s</string>
+    <string name="player_frame_save">Enregistrer l\'image</string>
+    <string name="player_frame_saved">Image enregistrée dans Images/Flow</string>
+    <string name="player_frame_save_failed">Impossible d\'enregistrer l\'image</string>
+    <string name="player_frame_not_ready">Pas encore d\'image à capturer</string>
+    <string name="player_settings_audio_bar_tap_title">Appuyer sur la barre audio</string>
+    <string name="player_settings_audio_bar_tap_sound_only">Ouvre le lecteur, son uniquement</string>
+    <string name="player_settings_audio_bar_tap_sound_only_detail">Toutes les parties du lecteur, alors que la vidéo est toujours désactivée</string>
+    <string name="player_settings_audio_bar_tap_video">Réactive la vidéo</string>
+    <string name="player_settings_audio_bar_tap_video_detail">Ouvre le lecteur et lance la lecture de la vidéo</string>
 </resources>
