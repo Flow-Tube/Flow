@@ -1,3 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Flow</string>
+    <string name="subscriptions_search_placeholder">Caută abonările ...</string>
+    <string name="subscriptions_sort_label">Sortează canalele</string>
+    <string name="subscriptions_sort_default">Predefinit</string>
+    <string name="subscriptions_sort_name">Nume (A-Z)</string>
+    <string name="subscriptions_sort_recent">Actualizate recent</string>
+    <string name="subscriptions_sort_most_watched">Cele mai vizionate</string>
+    <string name="subscriptions_pinned_section">Fixate</string>
+    <string name="top_bar_subscriptions_title">Abonări</string>
+    <string name="top_bar_close_search">Închide căutarea</string>
+    <string name="view_all_button_label">Toate</string>
+    <string name="subscribed">Abonat</string>
+    <string name="no_subscriptions_yet">Fără abonări</string>
+    <string name="empty_subscriptions_body">Abonează-te la un canal pentru a vedea cele mai recente videoclipuri ale lor aici</string>
+    <string name="home_refresh_feed">Reîmprospătează feed-ul</string>
+    <string name="home_load_more_failed_body">Verifică conexiunea</string>
+    <plurals name="subscriptions_failed_channels_title">
+        <item quantity="one">Canalul %d nu a putut fi încărcat</item>
+        <item quantity="few">Canalele %d nu a putut fi încărcate</item>
+        <item quantity="other">Canalele %d nu a putut fi încărcate</item>
+    </plurals>
+    <string name="channel_add_to_group">Adaugă la un grup</string>
 </resources>
