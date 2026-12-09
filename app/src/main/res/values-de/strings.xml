@@ -2320,7 +2320,7 @@
     <string name="lyrics_save_failed">Liedtext konnte nicht gespeichert werden</string>
     <string name="lyrics_choose_source">Wählen Sie die Liedtextquelle</string>
     <string name="lyrics_edit">Liedtext bearbeiten</string>
-    <string name="lyrics_copy">Texte kopieren</string>
+    <string name="lyrics_copy">Songtext kopieren</string>
     <string name="lyrics_copied">Liedtext kopiert</string>
     <string name="lyrics_alignment">Ausrichtung</string>
     <string name="lyrics_align_center">Mittig ausrichten</string>
@@ -3105,7 +3105,7 @@
     <string name="player_settings_overlay_sponsorblock_subtitle">Wird angezeigt, wenn SponsorBlock aktiviert ist und das Video Segmente enthält</string>
     <string name="player_settings_overlay_next_prev">Schaltflächen „Zurück“ und „Weiter“.</string>
     <string name="player_settings_overlay_next_prev_subtitle">Zeigen Sie die Schaltflächen „Vorheriges“ und „Nächstes Video“ auf dem Videoplayer-Overlay an</string>
-    <string name="player_action_copy_link_at_time">Kopieren Sie jeweils</string>
+    <string name="player_action_copy_link_at_time">Zeitpunkt kopieren</string>
     <string name="player_action_dislike">Abneigung</string>
     <string name="action_want_more">Willst du mehr davon</string>
     <string name="diagnostics_report_subject">Flow Diagnosebericht</string>
