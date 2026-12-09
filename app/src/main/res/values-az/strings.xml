@@ -5646,4 +5646,12 @@
     <string name="player_sound_only">Yalnız səs</string>
     <string name="keyboard_shortcut_hold_faster">Daha sürətli oynatmaq üçün basılı saxla</string>
     <string name="dont_show_which_channel">Hansı kanalı göstərməsin?</string>
+    <string name="video_bar_closed">Video bağlandı</string>
+    <string name="player_settings_audio_bar_tap_card">Nəzarət kartını açır</string>
+    <string name="player_settings_audio_bar_tap_card_detail">Səhifədə idarəetmələri, növbə, fəsillər və şərhlər. Oynadıcı üçün yuxarı sürüşdür</string>
+    <string name="audio_card_open_player">Oynadıcını aç</string>
+    <string name="audio_card_info">Məlumat</string>
+    <string name="audio_card_speed">Sürət</string>
+    <string name="audio_card_queue">Növbə</string>
+    <string name="audio_card_sleep">Yuxu</string>
 </resources>
