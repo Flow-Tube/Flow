@@ -419,6 +419,7 @@
     <string name="channels_label">Channels</string>
     <string name="audio_info_not_available">Audio stream information not available yet.</string>
     <string name="undo">Undo</string>
+    <string name="video_bar_closed">Video closed</string>
     <string name="subscribed_to">Subscribed to %s</string>
     <string name="unsubscribed_from">Unsubscribed from %s</string>
     <string name="unsubscribe">Unsubscribe</string>

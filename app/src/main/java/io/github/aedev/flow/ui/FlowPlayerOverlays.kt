@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +49,6 @@ import io.github.aedev.flow.ui.components.shared.MediaMiniBarBounds
 import io.github.aedev.flow.ui.components.shared.MediaOpenOrigins
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsHost
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
-import io.github.aedev.flow.ui.components.videoplayer.BackgroundQueueTransport
 import io.github.aedev.flow.ui.components.videoplayer.MiniPlayerDock
 import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
 import io.github.aedev.flow.ui.components.videoplayer.PlayerSheetValue
@@ -56,13 +57,13 @@ import io.github.aedev.flow.ui.components.videoplayer.VideoBackgroundBar
 import io.github.aedev.flow.ui.components.videoplayer.VideoBarSwipeActions
 import io.github.aedev.flow.ui.screens.player.VideoPlayerHost
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
-import io.github.aedev.flow.ui.screens.player.dialogs.PlayerQueueSheetHost
 import io.github.aedev.flow.ui.screens.player.state.SheetOnNewVideo
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.sheetOnNewVideo
 import io.github.aedev.flow.ui.screens.playon.RemoteMiniBar
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Keeps the video sheet, its visibility and [GlobalPlayerState] in step with the playback session. */
@@ -241,6 +242,38 @@ internal fun FlowPlayerOverlays(
         playerVisible = false
         playerViewModel.clearVideo()
     }
+    val barClosed = stringResource(R.string.video_bar_closed)
+    val undo = stringResource(R.string.undo)
+    var barClosingId by remember { mutableStateOf<String?>(null) }
+    // Closing the bar pauses and hides it first; the video is only cleared once Undo has gone by.
+    val closeBar: () -> Unit = closeBar@{
+        val closing =
+            playerViewModel.uiState.value.cachedVideo
+                ?.id ?: return@closeBar
+        val manager = EnhancedPlayerManager.getInstance()
+        val wasPlaying = manager.playerState.value.playWhenReady
+        manager.pause()
+        barClosingId = closing
+        scope.launch {
+            var undone = false
+            try {
+                undone = snackbarHostState.showSnackbar(barClosed, undo, duration = SnackbarDuration.Short) ==
+                    SnackbarResult.ActionPerformed
+            } finally {
+                if (barClosingId == closing) {
+                    barClosingId = null
+                    when {
+                        playerViewModel.uiState.value.cachedVideo
+                            ?.id != closing -> Unit
+
+                        undone -> if (wasPlaying) manager.play()
+
+                        else -> closeVideo()
+                    }
+                }
+            }
+        }
+    }
     val videoBarActions =
         remember(quickActions, playerViewModel, scope, removedFromQueue) {
             VideoBarSwipeActions(
@@ -249,7 +282,7 @@ internal fun FlowPlayerOverlays(
                 playerViewModel = playerViewModel,
                 scope = scope,
                 removedFromQueue = removedFromQueue,
-                onClose = closeVideo,
+                onClose = closeBar,
             )
         }
 
@@ -294,7 +327,6 @@ internal fun FlowPlayerOverlays(
         )
 
         val barVideo = playerUiState.cachedVideo
-        var showBarQueue by remember { mutableStateOf(false) }
         // The grown bar stays over the player while it builds. The player opens from the bar's spot
         // over a full ground, so its first frames match the bar and the bar can simply step aside.
         var barHandoffId by remember { mutableStateOf<String?>(null) }
@@ -306,7 +338,7 @@ internal fun FlowPlayerOverlays(
             }
             barHandoffId = null
         }
-        if ((showVideoBar || barHandoffId == barVideo?.id) && barVideo != null) {
+        if ((showVideoBar || barHandoffId == barVideo?.id) && barVideo != null && barClosingId != barVideo.id) {
             VideoBackgroundBar(
                 video = barVideo,
                 bounds = miniBarBounds,
@@ -322,8 +354,7 @@ internal fun FlowPlayerOverlays(
                         AudioBarTap.VIDEO -> playerViewModel.showVideoPlayer()
                     }
                 },
-                onClose = closeVideo,
-                onOpenQueue = { showBarQueue = true },
+                onClose = closeBar,
                 swipeLeftAction = swipeLeftAction,
                 swipeRightAction = swipeRightAction,
                 swipeActions = videoBarActions,
@@ -337,17 +368,6 @@ internal fun FlowPlayerOverlays(
                 dockShiftPx = bottomInsets::miniPlayerDockShiftPx,
             )
         }
-        if (showVideoBar && showBarQueue) {
-            // The service layer keeps a background video audio-only when the queue moves on.
-            PlayerQueueSheetHost(
-                asSidePanel = false,
-                expandedHeight = null,
-                onDismiss = { showBarQueue = false },
-                loadStreamsInPlayer = true,
-                footer = { BackgroundQueueTransport(videoBarActions) },
-            )
-        }
-        LaunchedEffect(showVideoBar) { if (!showVideoBar) showBarQueue = false }
 
         val track = currentMusicTrack
         if (showMusicSheet && track != null) {

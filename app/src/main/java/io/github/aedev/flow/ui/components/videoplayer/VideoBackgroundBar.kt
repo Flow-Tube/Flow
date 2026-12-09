@@ -77,8 +77,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val ThumbnailWidth = 78.dp
-private val ThumbnailStart = 10.dp
+internal val ThumbnailWidth = 78.dp
+internal val ThumbnailStart = 10.dp
 private val BarShadowElevation = 6.dp
 private const val CLOSE_PULL_HEIGHTS = 0.5f
 private const val CLOSE_FLING_VELOCITY = 800f
@@ -112,7 +112,6 @@ internal fun VideoBackgroundBar(
     dockShiftPx: () -> Float,
     onRestore: (videoWindowBounds: Rect) -> Unit,
     onClose: () -> Unit,
-    onOpenQueue: () -> Unit,
     swipeLeftAction: MiniBarSwipeAction,
     swipeRightAction: MiniBarSwipeAction,
     swipeActions: VideoBarSwipeActions,
@@ -323,100 +322,13 @@ internal fun VideoBackgroundBar(
                 isPlaying = playerState.playWhenReady,
                 isBuffering = playerState.isBuffering,
                 hasQueue = hasQueue,
-                onOpenQueue = onOpenQueue,
+                actions = swipeActions,
                 barWidthPx = barWidth,
                 barHeightPx = heightPx,
                 frame = frame,
             )
         }
     }
-}
-
-@Composable
-private fun BackgroundBarContent(
-    video: Video,
-    isPlaying: Boolean,
-    isBuffering: Boolean,
-    hasQueue: Boolean,
-    onOpenQueue: () -> Unit,
-    barWidthPx: () -> Float,
-    barHeightPx: Float,
-    frame: () -> BackgroundBarExpandFrame,
-) {
-    val chrome = Modifier.graphicsLayer { alpha = frame().chromeAlpha }
-    Box(
-        modifier =
-            Modifier.layout { measurable, _ ->
-                val placeable = measurable.measure(Constraints.fixed(barWidthPx().roundToInt(), barHeightPx.roundToInt()))
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-            },
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(start = ThumbnailStart, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Spacer(modifier = Modifier.width(ThumbnailWidth))
-            Column(modifier = Modifier.weight(1f).then(chrome)) {
-                Text(
-                    text = video.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = video.channelName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            MediaPlayPauseButton(
-                isPlaying = isPlaying,
-                isBuffering = isBuffering,
-                onClick = {
-                    val manager = EnhancedPlayerManager.getInstance()
-                    if (isPlaying) manager.pause() else manager.play()
-                },
-                modifier = chrome,
-            )
-            if (hasQueue) {
-                IconButton(onClick = onOpenQueue, modifier = chrome) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = stringResource(R.string.playlist_queue),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        BackgroundBarProgress(
-            isPlaying = isPlaying,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp).then(chrome),
-        )
-    }
-    MediaThumbnail(
-        videoId = video.id,
-        thumbnailUrl = video.thumbnailUrl,
-        width = ThumbnailWidth,
-        shape = MaterialTheme.shapes.medium,
-        modifier =
-            Modifier.layout { measurable, _ ->
-                val thumbnail = frame().thumbnail
-                val placeable =
-                    measurable.measure(
-                        Constraints.fixed(
-                            thumbnail.width.roundToInt().coerceAtLeast(1),
-                            thumbnail.height.roundToInt().coerceAtLeast(1),
-                        ),
-                    )
-                layout(placeable.width, placeable.height) {
-                    placeable.place(thumbnail.left.roundToInt(), thumbnail.top.roundToInt())
-                }
-            },
-    )
 }
 
 /** What a swipe towards one side uncovers: the video it moves to, or the action. */
@@ -440,25 +352,5 @@ private fun videoBarReveal(
         destructive = action.isDestructive,
         enabled = available,
         peekImageUrl = peek?.thumbnailUrl,
-    )
-}
-
-/**
- * Playback progress along the bottom edge. Nothing publishes the position while the player is
- * hidden, so it is read once a second, and only while the video plays and the app is in view.
- */
-@Composable
-private fun BackgroundBarProgress(
-    isPlaying: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val playback by rememberPolledPlayback(isPlaying)
-    LinearProgressIndicator(
-        progress = { playback.fraction },
-        modifier = modifier.fillMaxWidth().height(2.dp),
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = Color.Transparent,
-        drawStopIndicator = {},
-        gapSize = 0.dp,
     )
 }
