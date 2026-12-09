@@ -202,10 +202,7 @@ internal fun Modifier.playerTapGestures(
                 if (player == null || currentIsSpeedBoostActive) {
                     false
                 } else {
-                    val restoreSpeed =
-                        manager.playerState.value.playbackSpeed
-                            .takeIf { it > 0f }
-                            ?: player.playbackParameters.speed
+                    val restoreSpeed = PlayerSpeedBoost.speedToRestore(manager, player)
                     val boostSpeed =
                         PlayerSpeedBoost.boostedPlaybackSpeed(
                             currentSpeed = restoreSpeed,

@@ -17,6 +17,9 @@ class SpeedHold {
         baseSpeed = null
     }
 
+    val isHeld: Boolean
+        get() = baseSpeed != null
+
     /** The speed the decoder's operating rate follows while the player plays at [targetSpeed]. */
     fun rateSpeed(targetSpeed: Float): Float = baseSpeed ?: targetSpeed
 }

@@ -1,5 +1,8 @@
 package io.github.aedev.flow.ui.components.videoplayer.gesture
 
+import androidx.media3.common.Player
+import io.github.aedev.flow.player.EnhancedPlayerManager
+
 /**
  * The speed a press-and-hold on the video applies.
  *
@@ -10,6 +13,14 @@ internal object PlayerSpeedBoost {
     const val MAX_BOOST_SPEED = 4.0f
 
     private const val BOOST_STEP = 0.5f
+
+    /** The speed a hold returns to when it ends. */
+    fun speedToRestore(
+        manager: EnhancedPlayerManager,
+        player: Player,
+    ): Float =
+        manager.playerState.value.playbackSpeed
+            .takeIf { it > 0f } ?: player.playbackParameters.speed
 
     fun boostedPlaybackSpeed(
         currentSpeed: Float,
