@@ -4553,10 +4553,17 @@
     <string name="keyboard_shortcut_faster">Schneller</string>
     <string name="keyboard_shortcut_slower">Langsamer</string>
     <string name="subscriptions_sort_most_watched">Meist gesehen</string>
-    <string name="subscriptions_pin_channel">Kanal pinnen</string>
-    <string name="subscriptions_unpin_channel">Kanal unpinnen</string>
+    <string name="subscriptions_pin_channel">An Start heften</string>
+    <string name="subscriptions_unpin_channel">Abheften</string>
     <string name="subscriptions_open_channel">Kanal öffnen</string>
     <string name="lyrics_background">Hintergrund</string>
     <string name="lyrics_background_solid">Undurchsichtig</string>
     <string name="auto_group_video_playlists">Video-Playlists</string>
+    <string name="subscriptions_pinned_section">Angeheftet</string>
+    <string name="music_refresh_failed">Musik konnte nicht aktualisiert werden</string>
+    <string name="premiered_date_template">Premiere %1$s</string>
+    <string name="auto_group_music_playlists">Musik-Playlisten</string>
+    <string name="lyrics_repeat_count">(×%1$d)</string>
+    <string name="lyrics_romanization_only">Nur Romanisierung</string>
+    <string name="lyrics_romanization_only_summary">Originalschrift durch lateinische Buchstaben ersetzen</string>
 </resources>
