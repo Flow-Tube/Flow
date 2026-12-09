@@ -2,10 +2,12 @@ package io.github.aedev.flow.data.engagement
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchLaterCleanup
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.recommendation.BlockedChannelNames
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
@@ -61,14 +63,21 @@ class VideoFeedbackUseCase
         }
 
         /**
-         * Hides [video]'s channel from every feed. A live or premiere entry can carry a handle instead
-         * of a channel id, so that case asks the watch page for the real id first.
+         * Hides [video]'s channel from every feed, or [collaborator] when the viewer picked one channel
+         * of a collaboration, named as that channel rather than the whole byline. A live or premiere
+         * entry can carry a handle instead of a channel id, so that case asks the watch page for the
+         * real id first.
          */
-        suspend fun blockChannel(video: Video): BlockedChannel {
-            val metadata = if (video.channelId.startsWith("UC")) null else repository.getLiveWatchMetadata(video.id)
-            val channelId = metadata?.channelId.orEmpty().ifBlank { video.channelId }
-            check(channelId.isNotBlank()) { "No channel id for ${video.id}" }
-            val channelName = metadata?.channelName.orEmpty().ifBlank { video.channelName }
+        suspend fun blockChannel(
+            video: Video,
+            collaborator: VideoCollaborator? = null,
+        ): BlockedChannel {
+            val picked = collaborator?.takeIf { it.channelId.isNotBlank() }
+            val metadata =
+                if (picked != null || video.channelId.startsWith("UC")) null else repository.getLiveWatchMetadata(video.id)
+            val channelId = picked?.channelId ?: metadata?.channelId.orEmpty().ifBlank { video.channelId }
+            check(channelId.isNotBlank()) { context.getString(R.string.channel_metadata_unavailable) }
+            val channelName = picked?.name?.ifBlank { null } ?: metadata?.channelName.orEmpty().ifBlank { video.channelName }
             FlowNeuroEngine.blockChannel(context, channelId)
             blockedNames.remember(channelId, channelName)
             videoStats.onAction(LedgerAction.BLOCK_CHANNEL)

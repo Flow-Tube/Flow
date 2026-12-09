@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.video.MusicVideoVersions
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -183,10 +184,13 @@ class QuickActionsViewModel
             }
         }
 
-        fun blockChannel(video: Video) {
+        fun blockChannel(
+            video: Video,
+            collaborator: VideoCollaborator? = null,
+        ) {
             viewModelScope.launch {
                 runAction {
-                    val blocked = feedback.blockChannel(video)
+                    val blocked = feedback.blockChannel(video, collaborator)
                     emit(R.string.channel_blocked_toast, blocked.channelName, QuickActionUndo.ChannelBlock(blocked.channelId))
                 }
             }

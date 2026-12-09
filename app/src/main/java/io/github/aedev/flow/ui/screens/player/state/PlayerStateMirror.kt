@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.player.state
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.model.LiveChatMessage
+import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 
 /*
@@ -65,7 +66,7 @@ internal fun VideoPlayerUiState.applyFeedInvalidation(
         }
 
         is FeedInvalidationBus.Event.ChannelBlocked -> {
-            copy(relatedVideos = relatedVideos.filter { it.id != event.videoId && it.channelId != event.channelId })
+            copy(relatedVideos = relatedVideos.filter { it.id != event.videoId && !it.featuresAnyChannel(setOf(event.channelId)) })
         }
 
         else -> {
