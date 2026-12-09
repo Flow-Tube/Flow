@@ -5893,4 +5893,19 @@
     <string name="player_settings_audio_bar_tap_sound_only_detail">Toutes les parties du lecteur, alors que la vidéo est toujours désactivée</string>
     <string name="player_settings_audio_bar_tap_video">Réactive la vidéo</string>
     <string name="player_settings_audio_bar_tap_video_detail">Ouvre le lecteur et lance la lecture de la vidéo</string>
+    <string name="sb_start_off_title">Lancer les vidéos alors que la fonction est désactivée</string>
+    <string name="sb_start_off_summary">Activez-le pour visionner une vidéo à partir du lecteur</string>
+    <string name="dont_show_which_channel">Ne pas afficher la chaîne ?</string>
+    <string name="player_settings_overlay_audio_only">Bouton « Son uniquement »</string>
+    <string name="player_settings_overlay_audio_only_subtitle">Activer et désactiver la vidéo pendant sa lecture</string>
+    <string name="player_sound_only">Son uniquement</string>
+    <string name="keyboard_shortcut_hold_faster">Maintenez enfoncé pour jouer plus vite</string>
+    <string name="video_bar_closed">Vidéo terminée</string>
+    <string name="player_settings_audio_bar_tap_card">Ouvre une fiche de contrôle</string>
+    <string name="player_settings_audio_bar_tap_card_detail">Commandes, file d\'attente, chapitres et commentaires sur la page. Balayez vers le haut pour afficher le lecteur.</string>
+    <string name="audio_card_open_player">Ouvrir le lecteur</string>
+    <string name="audio_card_info">Infos</string>
+    <string name="audio_card_speed">Vitesse</string>
+    <string name="audio_card_queue">File d\'attente</string>
+    <string name="audio_card_sleep">Sommeil</string>
 </resources>
