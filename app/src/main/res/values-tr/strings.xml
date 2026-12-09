@@ -5633,4 +5633,8 @@
     <string name="discord_button_link_invalid">https:// veya {url} ile başlayan bir bağlantı kullanın</string>
     <string name="settings_keywords_discord_customize">zengin durum, durum, butonlar, dinliyor, izliyor, çalıyor</string>
     <string name="notification_new_video_upcoming_stream">Yaklaşan canlı yayın: %1$s</string>
+    <string name="sb_start_off_title">Videoları bu ayar kapalıyken başlat</string>
+    <string name="sb_start_off_summary">Bir video için oynatıcıdan açın</string>
+    <string name="dont_show_which_channel">Hangi kanal gösterilmesin?</string>
+    <string name="keyboard_shortcut_hold_faster">Daha hızlı oynatmak için basılı tutun</string>
 </resources>
