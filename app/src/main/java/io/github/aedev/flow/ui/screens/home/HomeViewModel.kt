@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
+import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsFeedRepository
 import io.github.aedev.flow.data.subscriptions.HomeSubscriptionUploads
@@ -384,8 +385,8 @@ class HomeViewModel
             }
             _uiState.update { state ->
                 state.copy(
-                    videos = state.videos.filter { it.id != videoId && it.channelId != channelId },
-                    shorts = state.shorts.filter { it.id != videoId && it.channelId != channelId },
+                    videos = state.videos.filter { it.id != videoId && !it.featuresAnyChannel(setOf(channelId)) },
+                    shorts = state.shorts.filter { it.id != videoId && !it.featuresAnyChannel(setOf(channelId)) },
                 )
             }
             // Targeted eviction — preserves other channel caches in discovery engine

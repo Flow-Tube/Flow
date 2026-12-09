@@ -34,7 +34,7 @@ class FeedExclusions(
                 !hideMembersOnly
 
     fun hides(video: Video): Boolean =
-        video.id in suppressedVideoIds || hidesChannel(video.channelId) || (hideMembersOnly && video.isMembersOnly)
+        video.id in suppressedVideoIds || video.featuresAnyChannel(blockedChannelIds) || (hideMembersOnly && video.isMembersOnly)
 
     fun hidesChannel(channelId: String): Boolean = channelId.isNotBlank() && channelId in blockedChannelIds
 

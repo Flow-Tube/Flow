@@ -2,6 +2,7 @@ package io.github.aedev.flow.data.engagement
 
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FeedExclusions
+import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 import io.github.aedev.flow.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +21,7 @@ data class HiddenContent(
 
     fun hidesVideo(videoId: String): Boolean = videoId in videoIds
 
-    fun hides(video: Video): Boolean = hides(video.id, video.channelId)
+    fun hides(video: Video): Boolean = hidesVideo(video.id) || video.featuresAnyChannel(channelIds)
 
     fun hides(
         videoId: String,

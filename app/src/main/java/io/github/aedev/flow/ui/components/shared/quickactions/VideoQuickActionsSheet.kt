@@ -7,7 +7,6 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Flag
@@ -23,13 +22,10 @@ import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WatchLater
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,30 +40,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
-import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
-import io.github.aedev.flow.ui.components.shared.ChannelAvatarStack
-import io.github.aedev.flow.ui.components.shared.ChannelOrganizeTarget
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
-import io.github.aedev.flow.ui.components.shared.FlowSubscribeButton
-import io.github.aedev.flow.ui.components.shared.FlowSubscribeButtonSize
 import io.github.aedev.flow.ui.components.shared.LocalYouTubeFramesOnly
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
 import io.github.aedev.flow.ui.components.shared.SaveVideoSheet
 import io.github.aedev.flow.ui.components.shared.card.LocalVideoCardPreferences
-import io.github.aedev.flow.ui.components.shared.card.channelAvatarUrls
 import io.github.aedev.flow.ui.components.shared.card.isWatchedProgress
 import io.github.aedev.flow.ui.components.shared.card.rememberCardTitle
 import io.github.aedev.flow.ui.components.shared.card.rememberCollaboratorChannelDisplayName
 import io.github.aedev.flow.ui.components.shared.card.rememberCollaboratorItems
 import io.github.aedev.flow.ui.components.shared.card.rememberWatchProgress
 import io.github.aedev.flow.ui.components.shared.collaboratorRows
-import io.github.aedev.flow.ui.components.shared.rememberChannelOrganizeActions
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
-import io.github.aedev.flow.ui.components.shared.sharedSubscriptionBellViewModel
 import io.github.aedev.flow.utils.youtubeWatchUrl
 import kotlinx.coroutines.launch
 
-private enum class VideoMenuPage { Actions, Details, Collaborators, Save, ReportAi }
+private enum class VideoMenuPage { Actions, Details, Collaborators, BlockChannel, Save, ReportAi }
 
 /**
  * A video's menu. [title], [thumbnailUrl] and [youTubeFrames] are what the card shows, so a DeArrow title stays the
@@ -124,6 +112,11 @@ fun VideoQuickActionsBottomSheet(
                 QuickActionsGroup(title = null, rows = collaboratorRows(collaborators, onOpened = close, viewModel = viewModel))
             }
 
+            VideoMenuPage.BlockChannel -> {
+                QuickActionsPageHeader(title = stringResource(R.string.dont_show_which_channel), onBack = toActions, onClose = close)
+                QuickActionsGroup(title = null, rows = blockChannelRows(video, collaborators, viewModel, close))
+            }
+
             else -> {
                 QuickActionsHeader(
                     title = title,
@@ -158,7 +151,15 @@ fun VideoQuickActionsBottomSheet(
                 }
                 QuickActionsGroup(
                     title = stringResource(R.string.section_algorithm),
-                    rows = feedRows(video, viewModel, close, onReportAi = { page = VideoMenuPage.ReportAi }),
+                    rows =
+                        feedRows(
+                            video = video,
+                            viewModel = viewModel,
+                            onDismiss = close,
+                            onReportAi = { page = VideoMenuPage.ReportAi },
+                            onPickChannelToBlock =
+                                { page = VideoMenuPage.BlockChannel }.takeIf { collaborators.count { it.channelId.isNotBlank() } > 1 },
+                        ),
                 )
                 val removeRow =
                     if (onRemoveFromCollection != null && removeFromCollectionLabel != null) {
@@ -272,96 +273,13 @@ private fun playbackRows(
         },
     )
 
-/** The channel as one row, avatars stacked like the card's for a collaboration, with its subscribe button. */
-@Composable
-private fun channelRow(
-    video: Video,
-    collaborators: List<VideoCollaborator>,
-    viewModel: QuickActionsViewModel,
-    onDismiss: () -> Unit,
-    onOpenCollaborators: () -> Unit,
-): QuickActionRow {
-    val channelLabel = rememberCollaboratorChannelDisplayName(video.channelName, collaborators)
-    val subscribedChannelIds by viewModel.subscribedChannelIds.collectAsStateWithLifecycle()
-    val bell = sharedSubscriptionBellViewModel()
-    val notifyingChannelIds by bell.notifyingChannelIds.collectAsStateWithLifecycle()
-    val navigator = LocalMediaNavigator.current
-    val isCollaboration = collaborators.size > 1
-    val ringColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    LaunchedEffect(video.channelId) { viewModel.loadSubscriptionState(video.channelId) }
-    val knownAvatars = remember(video, collaborators) { video.channelAvatarUrls(collaborators) }
-    // History, Liked and Downloads rows carry no avatar, so those look the channel up by id; the
-    // repository caches each one.
-    val avatars by produceState(knownAvatars, knownAvatars) {
-        if (knownAvatars.isNotEmpty()) return@produceState
-        val channelIds = if (isCollaboration) collaborators.map { it.channelId } else listOf(video.channelId)
-        val fetched = viewModel.channelAvatars(channelIds)
-        value = channelIds.mapNotNull { fetched[it]?.takeIf(String::isNotBlank) }
-    }
-
-    return QuickActionRow("channel") { shape ->
-        FlowNavRow(
-            title = channelLabel,
-            onClick = {
-                if (isCollaboration) {
-                    onOpenCollaborators()
-                } else {
-                    navigator.openChannel(video.channelId)
-                    onDismiss()
-                }
-            },
-            shape = shape,
-            leadingContent = {
-                ChannelAvatarStack(
-                    urls = avatars,
-                    contentDescription = null,
-                    avatarSize = QuickActionsDefaults.AvatarSize,
-                    ringColor = ringColor,
-                )
-            },
-            trailingContent =
-                if (isCollaboration) {
-                    { Icon(imageVector = Icons.Outlined.ChevronRight, contentDescription = null) }
-                } else {
-                    {
-                        val toggle = { viewModel.toggleSubscription(video.channelId, video.channelName, video.channelThumbnailUrl) }
-                        val isSubscribed = video.channelId in subscribedChannelIds
-                        val organize =
-                            rememberChannelOrganizeActions(
-                                target =
-                                    remember(video.channelId, video.channelName, avatars) {
-                                        ChannelOrganizeTarget(
-                                            channelId = video.channelId,
-                                            title = video.channelName,
-                                            avatarUrl = avatars.firstOrNull().orEmpty(),
-                                        )
-                                    },
-                                isSubscribed = isSubscribed,
-                                beforeOpen = onDismiss,
-                            )
-                        FlowSubscribeButton(
-                            isSubscribed = isSubscribed,
-                            onSubscribeClick = toggle,
-                            onUnsubscribeClick = toggle,
-                            isNotificationsEnabled = video.channelId in notifyingChannelIds,
-                            onNotificationChange = { bell.setNotifications(video.channelId, it) },
-                            size = FlowSubscribeButtonSize.Compact,
-                            showSubscribedLabel = false,
-                            onAddNote = organize.onAddNote,
-                            onManageGroups = organize.onManageGroups,
-                        )
-                    }
-                },
-        )
-    }
-}
-
 @Composable
 private fun feedRows(
     video: Video,
     viewModel: QuickActionsViewModel,
     onDismiss: () -> Unit,
     onReportAi: () -> Unit,
+    onPickChannelToBlock: (() -> Unit)?,
 ): List<QuickActionRow> {
     val haptics = LocalHapticFeedback.current
     val isWatched = isWatchedProgress(rememberWatchProgress(video.id))
@@ -391,15 +309,23 @@ private fun feedRows(
                 shape = shape,
             )
         },
-        actionRow(
-            key = "block",
-            icon = Icons.Outlined.Block,
-            title = stringResource(R.string.dont_show_channel),
-            supporting = stringResource(R.string.dont_show_channel_desc),
-            destructive = true,
-        ) {
-            viewModel.blockChannel(video)
-            onDismiss()
+        QuickActionRow("block") { shape ->
+            FlowNavRow(
+                title = stringResource(R.string.dont_show_channel),
+                supportingText = stringResource(R.string.dont_show_channel_desc),
+                leadingIcon = Icons.Outlined.Block,
+                onClick = {
+                    if (onPickChannelToBlock != null) {
+                        onPickChannelToBlock()
+                    } else {
+                        viewModel.blockChannel(video)
+                        onDismiss()
+                    }
+                },
+                showChevron = onPickChannelToBlock != null,
+                destructive = true,
+                shape = shape,
+            )
         },
         if (reportAi && video.channelId.isNotBlank()) {
             QuickActionRow("report_ai") { shape ->

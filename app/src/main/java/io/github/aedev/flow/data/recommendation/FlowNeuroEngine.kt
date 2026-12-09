@@ -2164,9 +2164,7 @@ class FlowNeuroEngine internal constructor(
                     if (video.id in activeSuppressedVideos) return@filter false
                     if (hideMembersOnly && video.isMembersOnly) return@filter false
                     if (video.channelId in activeSuppressedChannels) return@filter false
-                    if (brain.blockedChannels.contains(video.channelId)) {
-                        return@filter false
-                    }
+                    if (video.featuresAnyChannel(brain.blockedChannels)) return@filter false
                     if (aiList.blocks(video)) return@filter false
                     !NeuroScoring.isBlockedByText(
                         video.title,
