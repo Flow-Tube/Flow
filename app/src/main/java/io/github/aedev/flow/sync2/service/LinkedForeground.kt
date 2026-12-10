@@ -13,6 +13,7 @@ import io.github.aedev.flow.sync2.live.NowPlaying
 import io.github.aedev.flow.sync2.live.RemoteDriver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -48,8 +49,7 @@ class LinkedForeground
             ProcessLifecycleOwner.get().lifecycle.addObserver(this)
             remote.install()
             scope.launch {
-                combine(foreground, now.playing) { shown, playing -> shown || playing }
-                    .distinctUntilChanged()
+                liveWanted(foreground, now.playing, db.groups().observeGroup().map { it != null })
                     .collectLatest { active -> if (active) runLive() }
             }
             scope.launch {
@@ -87,3 +87,14 @@ class LinkedForeground
             scope.launch { if (db.groups().group() != null) LinkedSyncWorker.syncSoon(context, automatic = true) }
         }
     }
+
+/**
+ * Whether the live channel, LAN sessions and the "now playing" messages should run: while the app is in
+ * front or playing, and only on a device that is in a group. Without a group there is nobody to tell,
+ * and every song would still cost a snapshot of the players each second.
+ */
+internal fun liveWanted(
+    foreground: Flow<Boolean>,
+    playing: Flow<Boolean>,
+    linked: Flow<Boolean>,
+): Flow<Boolean> = combine(foreground, playing, linked) { shown, plays, inGroup -> inGroup && (shown || plays) }.distinctUntilChanged()
