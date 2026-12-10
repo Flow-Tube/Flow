@@ -142,7 +142,7 @@ internal fun FullMusicPlayerContent(
 
     FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded)
 
-    NowPlayingEffects(track, isPlayerSheetExpanded, viewModel, videoSwitch)
+    NowPlayingEffects(track, isPlayerSheetExpanded, viewModel)
 
     val queueSwipes by viewModel.queueSwipes.collectAsState()
     val queueActions = rememberPlayerQueueActions(viewModel, sheets)

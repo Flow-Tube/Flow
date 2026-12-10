@@ -143,6 +143,9 @@ class FlowApplication :
     @Inject
     lateinit var youTubeRepository: dagger.Lazy<YouTubeRepository>
 
+    @Inject
+    lateinit var subscriptionRepository: dagger.Lazy<SubscriptionRepository>
+
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
 
     companion object {
@@ -224,11 +227,11 @@ class FlowApplication :
             launch { profileWorkReconciler.reconcile() }
             launch { AutoBackupWorker.keepScheduled(this@FlowApplication) }
             launch { postSwitchWork.runIfSwitched() }
-            BackgroundCheckScheduler.follow(this@FlowApplication, playerPreferences)
+            BackgroundCheckScheduler.follow(this@FlowApplication, playerPreferences, subscriptionRepository.get().getAllSubscriptions())
         }
         SleepTimerManager.attachExitCallback { PlaybackShutdown.closeApp(this) }
 
-        val warmups = StartupWarmups(this)
+        val warmups = StartupWarmups(this) { repairSubscriptionAvatars(playerPreferences) }
         warmups.startWithFirstActivity()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             playerPreferences.proxyConfig
@@ -285,24 +288,24 @@ class FlowApplication :
                 homeFeedLanguageReset.onContentLanguage(newLocale.hl)
             }
         }
+    }
 
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                val repository = SubscriptionRepository.getInstance(this@FlowApplication)
-                val youtubeRepository = YouTubeRepository.getInstance(playerPreferences)
-                val repaired =
-                    repository.repairVideoThumbnailSubscriptions { channelId ->
-                        // Startup's own fetches hold the InnerTube connections for a while; nothing waits on this.
-                        withTimeoutOrNull(20_000L) {
-                            youtubeRepository.fetchChannelAvatarById(channelId)
-                        }.orEmpty()
-                    }
-                if (repaired > 0) {
-                    Log.i(TAG, "Repaired $repaired subscription thumbnails")
+    /** One channel page per subscription whose stored avatar cannot be shown. */
+    private suspend fun repairSubscriptionAvatars(playerPreferences: PlayerPreferences) {
+        try {
+            val youtubeRepository = YouTubeRepository.getInstance(playerPreferences)
+            val repaired =
+                subscriptionRepository.get().repairVideoThumbnailSubscriptions { channelId ->
+                    // Startup's own fetches hold the InnerTube connections for a while; nothing waits on this.
+                    withTimeoutOrNull(20_000L) {
+                        youtubeRepository.fetchChannelAvatarById(channelId)
+                    }.orEmpty()
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Subscription thumbnail repair failed: ${e.message}")
+            if (repaired > 0) {
+                Log.i(TAG, "Repaired $repaired subscription thumbnails")
             }
+        } catch (e: Exception) {
+            Log.w(TAG, "Subscription thumbnail repair failed: ${e.message}")
         }
     }
 

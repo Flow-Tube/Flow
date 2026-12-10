@@ -27,8 +27,6 @@ class MusicVideoSwitchViewModel
 
         fun select(video: Boolean) = videoSwitch.select(video)
 
-        fun listenId(videoId: String): String = videoSwitch.listenId(videoId)
-
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L
         }

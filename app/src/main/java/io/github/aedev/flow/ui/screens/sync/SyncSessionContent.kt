@@ -28,12 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +46,8 @@ import io.github.aedev.flow.sync.SyncState
 import io.github.aedev.flow.sync.protocol.ApplyStats
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
+import io.github.aedev.flow.ui.utils.rememberWallClockUntil
 import io.github.aedev.flow.utils.copyPlainText
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The steps that run once a session is live: QR connection, verification, merge consent, outcome. */
@@ -68,13 +64,8 @@ internal fun SyncQrContent(
     // A remote focuses the actions first, and TV scrolls a focused item to a third of the way down; above
     // the code, capped to phone-camera size, they leave all of it on screen.
     val dpad = LocalDpadNavigation.current
-    var remaining by remember { mutableLongStateOf(s.ttlSeconds) }
-    LaunchedEffect(s.expiresAtEpochSeconds) {
-        while (true) {
-            remaining = (s.expiresAtEpochSeconds - System.currentTimeMillis() / 1000).coerceAtLeast(0)
-            delay(1000)
-        }
-    }
+    val nowMs by rememberWallClockUntil(s.expiresAtEpochSeconds * MS_PER_SECOND)
+    val remaining = secondsUntil(s.expiresAtEpochSeconds, nowMs)
 
     val actions: @Composable () -> Unit = {
         SyncActionRow(
@@ -331,3 +322,11 @@ internal fun SyncBusyContent(label: String) {
         )
     }
 }
+
+private const val MS_PER_SECOND = 1_000L
+
+/** Whole seconds left before [expiresAtEpochSeconds], never below zero. */
+internal fun secondsUntil(
+    expiresAtEpochSeconds: Long,
+    nowMs: Long,
+): Long = (expiresAtEpochSeconds - nowMs / MS_PER_SECOND).coerceAtLeast(0)

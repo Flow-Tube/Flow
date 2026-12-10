@@ -54,6 +54,8 @@ import io.github.aedev.flow.player.config.VideoSizeCap
 import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
+import io.github.aedev.flow.player.error.ReloadBackoff
+import io.github.aedev.flow.player.error.awaitReloadTurn
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.factory.PlayerFactory
@@ -112,9 +114,11 @@ import io.github.aedev.flow.player.surface.SurfaceManager
 import io.github.aedev.flow.player.surface.VideoSurfacePolicy
 import io.github.aedev.flow.player.tracker.PlaybackTracker
 import io.github.aedev.flow.utils.FlowCrashHandler
+import io.github.aedev.flow.utils.NetworkConnectivityObserver
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -130,6 +134,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -360,6 +365,7 @@ class EnhancedPlayerManager private constructor() {
         )
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingReloadJob: Job? = null
+    private val reloadBackoff = ReloadBackoff()
     private var advanceWakeLock: PowerManager.WakeLock? = null
 
     private fun isOnMainThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
@@ -3903,10 +3909,20 @@ class EnhancedPlayerManager private constructor() {
 
     private fun reloadPlaybackManager() {
         pendingReloadJob?.cancel()
-        pendingReloadJob =
-            scope.launch {
+        val videoId = currentVideoId
+        val waitMs = reloadBackoff.nextDelayMs(SystemClock.elapsedRealtime(), videoId)
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    delay(PlayerConfig.ERROR_RETRY_DELAY_MS)
+                    if (reloadBackoff.isFirst(waitMs)) {
+                        delay(waitMs)
+                    } else {
+                        PlayerDiagnostics.logWarning(TAG, "Reloads keep failing; the next waits ${waitMs}ms or for the connection")
+                        awaitReloadTurn(waitMs, connectivityChanges())
+                        // A stream loaded meanwhile, by the user or another recovery, has done this reload's job.
+                        val loadedMeanwhile = player?.let { it.playbackState != Player.STATE_IDLE } == true
+                        if (currentVideoId != videoId || loadedMeanwhile) return@launch
+                    }
 
                     val pos = player?.currentPosition ?: 0L
                     player?.stop()
@@ -3934,14 +3950,21 @@ class EnhancedPlayerManager private constructor() {
                     }
 
                     currentVideoStream?.let { loadMediaInternal(it, currentAudioStream, pos) }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Error reloading", e)
                     onPlaybackShutdown()
                 } finally {
-                    pendingReloadJob = null
+                    if (pendingReloadJob === coroutineContext[Job]) pendingReloadJob = null
                 }
             }
+        pendingReloadJob = job
+        job.start()
     }
+
+    private fun connectivityChanges(): Flow<Boolean> =
+        appContext?.let { NetworkConnectivityObserver(it).observeReachability() } ?: emptyFlow()
 
     private fun attemptQualityDowngrade() {
         val newStream = qualityManager?.attemptQualityDowngrade()
