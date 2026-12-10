@@ -8,8 +8,8 @@ import kotlin.math.abs
 
 /**
  * Picks the video and audio stream for playback started from the service layer — the autoplay and
- * preload path, which resolves streams without the player UI being involved.
- *
+ * preload path, which resolves streams without the player UI being involved. Only streams the device
+ * is [offered] are ranked, as in the quality menu, unless the video has nothing else.
  */
 object ServicePlaybackStreamSelector {
     fun selectStreams(
@@ -18,6 +18,7 @@ object ServicePlaybackStreamSelector {
         preferredQuality: VideoQuality,
         preferredAudioLanguage: String,
         preferredCodecKey: String = "auto",
+        offered: (VideoStream) -> Boolean,
     ): Pair<VideoStream?, AudioStream?> {
         val audioStream =
             AudioStreamSelector.selectPreferredAudioStream(
@@ -31,7 +32,7 @@ object ServicePlaybackStreamSelector {
                     val mime = it.format?.mimeType
                     mime?.contains("mp4", ignoreCase = true) == true ||
                         mime?.contains("webm", ignoreCase = true) == true
-                }
+                }.let { streams -> streams.filter(offered).ifEmpty { streams } }
 
         val selectedVideoStream =
             when (preferredQuality) {

@@ -52,12 +52,14 @@ class ServicePlaybackStreamSelectorTest {
         quality: VideoQuality = VideoQuality.AUTO,
         language: String = "original",
         codec: String = "auto",
+        offered: (VideoStream) -> Boolean = { true },
     ) = ServicePlaybackStreamSelector.selectStreams(
         videoCandidates = videos,
         audioCandidatesAll = audio,
         preferredQuality = quality,
         preferredAudioLanguage = language,
         preferredCodecKey = codec,
+        offered = offered,
     )
 
     @Test
@@ -191,5 +193,22 @@ class ServicePlaybackStreamSelectorTest {
 
         assertEquals("webm", select(videos = listOf(avc, webm), quality = VideoQuality.Q_1080P, codec = "vp9").first?.id)
         assertEquals("avc", select(videos = listOf(webm, avc), quality = VideoQuality.Q_1080P, codec = "avc").first?.id)
+    }
+
+    @Test
+    fun `a codec the device is not offered loses to one it is, whatever the preference`() {
+        val av1 = video("398", "720p")
+        val avc = video("136", "720p")
+        val noAv1 = { stream: VideoStream -> VideoCodecUtils.codecKeyFromStream(stream) != "av1" }
+
+        assertEquals("398", select(videos = listOf(avc, av1), quality = VideoQuality.Q_720P, codec = "av1").first?.id)
+        assertEquals("136", select(videos = listOf(avc, av1), quality = VideoQuality.Q_720P, codec = "av1", offered = noAv1).first?.id)
+    }
+
+    @Test
+    fun `a video with only a codec the device is not offered still plays`() {
+        val av1 = video("398", "720p")
+
+        assertEquals("398", select(videos = listOf(av1), quality = VideoQuality.Q_720P, codec = "av1", offered = { false }).first?.id)
     }
 }
