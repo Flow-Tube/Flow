@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -14,6 +15,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.withTypedArtists
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.data.profile.StoreScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,9 +34,18 @@ private val Context.queueDataStore: DataStore<Preferences> by safePreferencesDat
     scope = StoreScope.PROFILE_PRIVATE,
 )
 
-class QueuePersistence private constructor(
-    private val context: Context,
+class QueuePersistence internal constructor(
+    storeOf: () -> DataStore<Preferences>,
+    resumableOf: () -> ResumableQueueFile,
+    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    private constructor(context: Context) : this(
+        storeOf = { context.queueDataStore },
+        resumableOf = { ResumableQueueFile(ProfileFiles.preferences(context, StoreScope.PROFILE_PRIVATE, QUEUE_STORE_NAME)) },
+    )
+
     companion object {
         private const val TAG = "QueuePersistence"
         private const val SAVE_DEBOUNCE_MS = 5_000L // Debounce saves to every 5 seconds
@@ -59,15 +70,16 @@ class QueuePersistence private constructor(
     }
 
     private val gson = Gson()
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val saveMutex = Mutex()
+    private val store by lazy(storeOf)
 
     private var saveJob: Job? = null
     private var autoSaveJob: Job? = null
     private var lastSaveTime = 0L
-    private val resumable by lazy {
-        ResumableQueueFile(ProfileFiles.preferences(context, StoreScope.PROFILE_PRIVATE, QUEUE_STORE_NAME))
-    }
+    private val resumable by lazy(resumableOf)
+
+    /** What the last write put on disk; null before the first one and after one that failed. Guarded by [saveMutex]. */
+    private var onDisk: QueueSaveMark? = null
 
     /**
      * Data class holding all queue state for persistence
@@ -121,27 +133,99 @@ class QueuePersistence private constructor(
         automix: List<MusicTrack> = emptyList(),
     ) {
         if (queue.isEmpty()) return
+        val state = QueueState(queue, currentIndex, currentPosition, currentTrackId, shuffleEnabled, repeatMode, clock(), automix)
+        saveMutex.withLock { writeAll(state, markOf(state)) }
+    }
 
+    /**
+     * The periodic save. Nothing is written when the disk already holds [state], and only where playback
+     * stands when the tracks are the ones already there: a long queue is not encoded again every interval.
+     */
+    internal suspend fun saveIfChanged(state: QueueState) {
+        if (state.queue.isEmpty()) return
         saveMutex.withLock {
-            try {
-                val now = System.currentTimeMillis()
-                context.queueDataStore.edit { prefs ->
-                    prefs[QUEUE_KEY] = gson.toJson(queue)
-                    prefs[CURRENT_INDEX_KEY] = currentIndex
-                    prefs[CURRENT_POSITION_KEY] = currentPosition
-                    prefs[CURRENT_TRACK_ID_KEY] = currentTrackId ?: ""
-                    prefs[SHUFFLE_ENABLED_KEY] = shuffleEnabled.toString()
-                    prefs[REPEAT_MODE_KEY] = repeatMode
-                    prefs[SAVED_AT_KEY] = now
-                    prefs[AUTOMIX_KEY] = gson.toJson(automix)
-                }
-                lastSaveTime = now
-                withContext(Dispatchers.IO) { resumable.markReadable() }
-                Log.d(TAG, "Queue saved: ${queue.size} tracks, index=$currentIndex, pos=$currentPosition, automix=${automix.size}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save queue", e)
+            val mark = markOf(state)
+            when (planQueueSave(onDisk, mark)) {
+                QueueSavePlan.SKIP -> Unit
+                QueueSavePlan.PLAYBACK_ONLY -> if (!writePlayback(state, mark)) writeAll(state, mark)
+                QueueSavePlan.FULL -> writeAll(state, mark)
             }
         }
+    }
+
+    private fun markOf(state: QueueState) =
+        QueueSaveMark.of(
+            queue = state.queue,
+            automix = state.automix,
+            currentIndex = state.currentIndex,
+            currentPosition = state.currentPosition,
+            currentTrackId = state.currentTrackId,
+            shuffleEnabled = state.shuffleEnabled,
+            repeatMode = state.repeatMode,
+        )
+
+    private suspend fun writeAll(
+        state: QueueState,
+        mark: QueueSaveMark,
+    ) {
+        try {
+            val now = clock()
+            store.edit { prefs ->
+                prefs[QUEUE_KEY] = gson.toJson(state.queue)
+                prefs.setPlayback(state, now)
+                prefs[AUTOMIX_KEY] = gson.toJson(state.automix)
+            }
+            saved(mark, now)
+            Log.d(
+                TAG,
+                "Queue saved: ${state.queue.size} tracks, index=${state.currentIndex}, pos=${state.currentPosition}, " +
+                    "automix=${state.automix.size}",
+            )
+        } catch (e: Exception) {
+            onDisk = null
+            Log.e(TAG, "Failed to save queue", e)
+        }
+    }
+
+    /** False when the store holds no tracks to go with it, as after a reset; the caller then writes everything. */
+    private suspend fun writePlayback(
+        state: QueueState,
+        mark: QueueSaveMark,
+    ): Boolean =
+        try {
+            val now = clock()
+            var written = false
+            store.edit { prefs ->
+                written = prefs.contains(QUEUE_KEY) && prefs.contains(AUTOMIX_KEY)
+                if (written) prefs.setPlayback(state, now)
+            }
+            if (written) saved(mark, now)
+            written
+        } catch (e: Exception) {
+            onDisk = null
+            Log.e(TAG, "Failed to save queue position", e)
+            true
+        }
+
+    private fun MutablePreferences.setPlayback(
+        state: QueueState,
+        now: Long,
+    ) {
+        this[CURRENT_INDEX_KEY] = state.currentIndex
+        this[CURRENT_POSITION_KEY] = state.currentPosition
+        this[CURRENT_TRACK_ID_KEY] = state.currentTrackId ?: ""
+        this[SHUFFLE_ENABLED_KEY] = state.shuffleEnabled.toString()
+        this[REPEAT_MODE_KEY] = state.repeatMode
+        this[SAVED_AT_KEY] = now
+    }
+
+    private suspend fun saved(
+        mark: QueueSaveMark,
+        now: Long,
+    ) {
+        onDisk = mark
+        lastSaveTime = now
+        withContext(io) { resumable.markReadable() }
     }
 
     /**
@@ -149,13 +233,13 @@ class QueuePersistence private constructor(
      */
     suspend fun restoreQueue(): QueueState? {
         val restored = readQueue()
-        withContext(Dispatchers.IO) { if (restored == null) resumable.markUnreadable() else resumable.markReadable() }
+        withContext(io) { if (restored == null) resumable.markUnreadable() else resumable.markReadable() }
         return restored
     }
 
     private suspend fun readQueue(): QueueState? {
         return try {
-            val prefs = context.queueDataStore.data.first()
+            val prefs = store.data.first()
 
             val queueJson = prefs[QUEUE_KEY] ?: return null
             val type = object : TypeToken<List<MusicTrack>>() {}.type
@@ -201,19 +285,7 @@ class QueuePersistence private constructor(
             scope.launch {
                 while (true) {
                     delay(AUTO_SAVE_INTERVAL_MS)
-                    getQueueState()?.let { state ->
-                        if (state.queue.isNotEmpty()) {
-                            saveQueueImmediate(
-                                queue = state.queue,
-                                currentIndex = state.currentIndex,
-                                currentPosition = state.currentPosition,
-                                currentTrackId = state.currentTrackId,
-                                shuffleEnabled = state.shuffleEnabled,
-                                repeatMode = state.repeatMode,
-                                automix = state.automix,
-                            )
-                        }
-                    }
+                    getQueueState()?.let { saveIfChanged(it) }
                 }
             }
     }
