@@ -130,4 +130,44 @@ class NetworkConnectivityObserver(
                 connectivityManager.unregisterNetworkCallback(callback)
             }
         }.distinctUntilChanged()
+
+    /**
+     * Whether this app can reach the internet, re-read whenever its default network or a block on it
+     * changes. [observeConnectivity] cannot tell: a network the system keeps the app off (a firewall
+     * rule, Data Saver, a standby bucket) still reports internet.
+     */
+    fun observeReachability(): Flow<Boolean> =
+        callbackFlow {
+            val callback =
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        trySend(checkCurrentConnectivity())
+                    }
+
+                    override fun onLost(network: Network) {
+                        trySend(checkCurrentConnectivity())
+                    }
+
+                    override fun onCapabilitiesChanged(
+                        network: Network,
+                        networkCapabilities: NetworkCapabilities,
+                    ) {
+                        trySend(checkCurrentConnectivity())
+                    }
+
+                    override fun onBlockedStatusChanged(
+                        network: Network,
+                        blocked: Boolean,
+                    ) {
+                        trySend(checkCurrentConnectivity())
+                    }
+                }
+
+            trySend(checkCurrentConnectivity())
+            connectivityManager.registerDefaultNetworkCallback(callback)
+
+            awaitClose {
+                connectivityManager.unregisterNetworkCallback(callback)
+            }
+        }.distinctUntilChanged()
 }

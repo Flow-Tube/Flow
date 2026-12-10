@@ -142,6 +142,12 @@ object PlayerConfig {
     /** Delay before retry after error in milliseconds */
     const val ERROR_RETRY_DELAY_MS = 1000L
 
+    /** The longest a reload waits once reloads keep failing one after another. */
+    const val ERROR_RETRY_MAX_DELAY_MS = 30_000L
+
+    /** Playback that stayed up this long after a reload ends the incident; the next error waits the first delay again. */
+    const val ERROR_RETRY_QUIET_MS = 60_000L
+
     // ===== Renderer Scheduling (experiment) =====
 
     const val ENABLE_DYNAMIC_SCHEDULING = false
