@@ -10,7 +10,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.R
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.entity.DownloadFileType
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.video.DownloadStreamPolicy
@@ -23,7 +22,6 @@ import io.github.aedev.flow.data.video.downloader.work.EnqueueOutcome
 import io.github.aedev.flow.data.video.storage.DownloadFiles
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.utils.PerformanceDispatcher
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 internal data class DownloadSaveFolder(
@@ -130,16 +128,22 @@ internal object DownloadLauncher {
             }.getOrDefault(false)
         }
 
-    /** Where a video download is saved and the space left there, or null when it can't be read. */
-    suspend fun videoSaveFolder(context: Context): DownloadSaveFolder? =
+    /** Where an [audio] or a video download is saved and the space left there, or null when it can't be read. */
+    suspend fun saveFolder(
+        context: Context,
+        audio: Boolean,
+    ): DownloadSaveFolder? =
         withContext(PerformanceDispatcher.diskIO) {
             runCatching {
-                val location = PlayerPreferences(context).downloadLocation.first()
-                val destination =
+                val downloads =
                     EntryPointAccessors
                         .fromApplication(context.applicationContext, Dependencies::class.java)
                         .videoDownloadManager()
-                        .resolveDestination(DownloadFileType.VIDEO, location)
+                val destination =
+                    downloads.resolveDestination(
+                        if (audio) DownloadFileType.AUDIO else DownloadFileType.VIDEO,
+                        downloads.savedLocation(isAudio = audio),
+                    )
                 val path =
                     destination.exportTreeUri?.let { DownloadFiles.treePath(it) }
                         ?: destination.directory.path

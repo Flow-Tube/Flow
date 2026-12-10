@@ -197,7 +197,7 @@ class DownloadsViewModel
                     val folder =
                         videoDownloadManager.resolveDestination(
                             DownloadFileType.VIDEO,
-                            videoDownloadManager.savedLocation(isMusic = false),
+                            videoDownloadManager.savedLocation(isAudio = false),
                         )
                     StatFs(folder.directory.path).availableBytes
                 }.getOrDefault(0L)

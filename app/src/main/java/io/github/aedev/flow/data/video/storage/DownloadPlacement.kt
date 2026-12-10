@@ -40,7 +40,7 @@ class DownloadPlacement
         /** Whether placing [request]'s file copies it (a picked folder) rather than moving it within one volume. */
         suspend fun copiesInto(request: DownloadRequest): Boolean {
             val fileType = if (request.wantsAudioOnly) DownloadFileType.AUDIO else DownloadFileType.VIDEO
-            return downloads.resolveDestination(fileType, downloads.savedLocation(request.isMusic)).exportTreeUri != null
+            return downloads.resolveDestination(fileType, downloads.savedLocation(request.wantsAudioOnly)).exportTreeUri != null
         }
 
         suspend fun place(
@@ -50,7 +50,7 @@ class DownloadPlacement
         ): PlacedFile? =
             naming.withLock {
                 val fileType = if (request.wantsAudioOnly) DownloadFileType.AUDIO else DownloadFileType.VIDEO
-                val destination = downloads.resolveDestination(fileType, downloads.savedLocation(request.isMusic))
+                val destination = downloads.resolveDestination(fileType, downloads.savedLocation(request.wantsAudioOnly))
                 val collection = request.collectionId?.let { collectionDao.getCollection(it) }
                 val name =
                     DownloadNaming.fileName(
@@ -156,7 +156,7 @@ class DownloadPlacement
                     } else {
                         val fileType = if (request.wantsAudioOnly) DownloadFileType.AUDIO else DownloadFileType.VIDEO
                         val tree =
-                            downloads.resolveDestination(fileType, downloads.savedLocation(request.isMusic)).exportTreeUri
+                            downloads.resolveDestination(fileType, downloads.savedLocation(request.wantsAudioOnly)).exportTreeUri
                                 ?: return@withLock null
                         val parent = request.collectionId?.let { collectionDao.getCollection(it)?.folderLocation }
                         DownloadFiles.exportToTree(context, staged, tree, name, parent)
