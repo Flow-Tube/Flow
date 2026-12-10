@@ -1,9 +1,12 @@
 package io.github.aedev.flow.ui.screens.player
 
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.PlayerChannelMetadataPolicy
 import io.github.aedev.flow.player.live.LivePegPolicy
+import io.github.aedev.flow.player.quality.VideoDecoderSupport
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InnerTubeStreamBridge
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
@@ -67,6 +70,7 @@ internal class PlaybackStreamPreparer(
         val ratingsAllowed: Boolean,
     )
 
+    @OptIn(UnstableApi::class)
     fun assembleVod(
         videoId: String,
         cached: Video?,
@@ -87,6 +91,7 @@ internal class PlaybackStreamPreparer(
                 preferredQuality = step.preferredQuality,
                 preferredAudioLanguage = step.preferredAudioLanguage,
                 preferredCodecKey = step.preferredCodecKey,
+                offered = VideoDecoderSupport::offers,
             )
         return VodStreams(
             identity = identity(videoId, cached, result, fallbackTitle = "", durationSeconds = durationSeconds),

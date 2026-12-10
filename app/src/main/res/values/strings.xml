@@ -1908,6 +1908,7 @@
     <string name="player_settings_auto_enable_subtitles">Turn Captions On Automatically</string>
     <string name="player_settings_auto_enable_subtitles_subtitle">Turn on captions in your preferred language</string>
     <string name="player_settings_video_codec">Default Video Codec</string>
+    <string name="quality_codec_av1_no_hardware">%1$s. No hardware AV1 here, so another codec plays</string>
     <string name="player_settings_video_codec_dialog_title">Default Video Codec</string>
     <string name="player_settings_video_codec_dialog_body">The codec Flow picks first. You can still choose any codec from the quality menu. H.264 plays smoothest on most devices. AV1 and VP9 use less data but need more power.</string>
     <string name="player_settings_video_codec_auto_desc">Let the app choose (prefers H.264)</string>

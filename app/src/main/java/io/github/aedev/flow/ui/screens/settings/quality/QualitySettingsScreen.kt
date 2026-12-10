@@ -77,8 +77,8 @@ internal fun QualitySettingsScreen(
     val videoMobileLabel = stringResource(videoQualityLabel(videoMobile))
     val shortsWifiLabel = stringResource(videoQualityLabel(shortsWifi))
     val shortsMobileLabel = stringResource(videoQualityLabel(shortsMobile))
-    val codecLabel = codecLabel(codec)
-    val fallbackLabel = codecLabel(fallbackCodec)
+    val codecLabel = codecValue(codec, hardwareAv1)
+    val fallbackLabel = codecValue(fallbackCodec, hardwareAv1)
     val thumbnailsWifiLabel = stringResource(thumbnailQualityLabel(thumbnailsWifi))
     val thumbnailsMobileLabel = stringResource(thumbnailQualityLabel(thumbnailsMobile))
     val musicLabels = MusicQualities.associateWith { stringResource(musicQualityLabel(it)) }
@@ -190,6 +190,18 @@ internal fun QualitySettingsScreen(
         )
     }
 }
+
+/** A saved AV1 choice is kept on a device with no hardware AV1 decoder, but another codec plays. */
+@Composable
+private fun codecValue(
+    codec: VideoCodec,
+    hardwareAv1: Boolean,
+): String =
+    if (codec == VideoCodec.AV1 && !hardwareAv1) {
+        stringResource(R.string.quality_codec_av1_no_hardware, codecLabel(codec))
+    } else {
+        codecLabel(codec)
+    }
 
 private data class QualityPickerState(
     val videoWifi: VideoQuality,

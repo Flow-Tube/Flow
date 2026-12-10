@@ -2456,6 +2456,7 @@ class EnhancedPlayerManager private constructor() {
                 preferredQuality = preferredQuality,
                 preferredAudioLanguage = preferredAudioLanguage,
                 preferredCodecKey = preferredCodecKey,
+                offered = VideoDecoderSupport::offers,
             )
         if (!beforeCommit()) return false
         setStreams(
@@ -2603,6 +2604,7 @@ class EnhancedPlayerManager private constructor() {
                     preferredQuality = preferredQuality,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredCodecKey = preferredCodecKey,
+                    offered = VideoDecoderSupport::offers,
                 )
             ResolvedStreamData(
                 enrichedVideo = enrichedVideo,
