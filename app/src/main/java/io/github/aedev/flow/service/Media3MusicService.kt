@@ -277,6 +277,9 @@ class Media3MusicService : MediaLibraryService() {
     lateinit var playbackErrorLog: PlaybackErrorLog
 
     @Inject
+    lateinit var sessionSlot: MusicSessionSlot
+
+    @Inject
     lateinit var downloadUtil: DownloadUtil
 
     @Inject
@@ -1515,12 +1518,19 @@ class Media3MusicService : MediaLibraryService() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
-        mediaLibrarySession =
+        sessionSlot.takeOver()
+        val session =
             MediaLibrarySession
                 .Builder(this, sessionPlayer(), LibrarySessionCallback())
+                .setId(MusicSessionSlot.SESSION_ID)
                 .setSessionActivity(pendingIntent)
                 .setBitmapLoader(sessionArtworkBitmapLoader(this))
                 .build()
+        mediaLibrarySession = session
+        sessionSlot.hold(session) {
+            session.release()
+            session.player.release()
+        }
 
         setMediaNotificationProvider(MusicNotificationProvider(this))
 
@@ -1603,6 +1613,10 @@ class Media3MusicService : MediaLibraryService() {
 
     override fun onDestroy() {
         MusicServiceState.isRunning = false
+        if (::mediaLibrarySession.isInitialized) {
+            sessionSlot.clear(mediaLibrarySession)
+            mediaLibrarySession.release()
+        }
         lockScreenPlayer.release()
         sessionLyrics?.release()
         // Flush the in-flight listen session before the player goes away.
@@ -1625,9 +1639,6 @@ class Media3MusicService : MediaLibraryService() {
 
         pendingRetryJob?.cancel()
 
-        if (::mediaLibrarySession.isInitialized) {
-            mediaLibrarySession.release()
-        }
         pauseFade?.release()
         trackGap?.release()
         pauseFade = null
