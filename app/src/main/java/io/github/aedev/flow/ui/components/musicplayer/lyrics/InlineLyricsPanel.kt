@@ -56,7 +56,6 @@ import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -106,9 +105,6 @@ internal fun InlineLyricsPanel(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    // A provider, not a value: the panel drives itself from the 80 ms interpolation loop below and
-    // only needs the hosted position as a seed, so it must not recompose on every tick.
-    val latestPositionProvider by rememberUpdatedState(positionProvider)
     val expressiveAccent =
         remember(accentColor, backdropColor) {
             backdropColor?.let { ensureContrastOn(accentColor, it, minRatio = 4.5f) } ?: accentColor
@@ -158,37 +154,15 @@ internal fun InlineLyricsPanel(
     LaunchedEffect(lines) { state.reset() }
 
     val latestSyncOffsetMs by rememberUpdatedState(syncOffsetMs)
-    LaunchedEffect(lines, active, isPlaying) {
-        if (lines.isEmpty() || !active) return@LaunchedEffect
-        if (!isPlaying) {
-            snapshotFlow { latestPositionProvider() to latestSyncOffsetMs }.collect { (_, offset) ->
-                val position = EnhancedMusicPlayerManager.getCurrentPosition() + offset
-                state.advance(lines, position, hasWordTimings)
-            }
-            return@LaunchedEffect
-        }
-
-        var lastPlayerPos =
-            EnhancedMusicPlayerManager.getCurrentPosition().takeIf { it > 0 }
-                ?: latestPositionProvider()
-        var lastUpdateTime = System.currentTimeMillis()
-        state.startTracking(lastPlayerPos)
-
-        while (isActive) {
-            delay(80)
-            val now = System.currentTimeMillis()
-            val managerPosition = EnhancedMusicPlayerManager.getCurrentPosition()
-            if (managerPosition != lastPlayerPos) {
-                lastPlayerPos = managerPosition
-                lastUpdateTime = now
-            }
-            val elapsed = now - lastUpdateTime
-            val position =
-                lastPlayerPos + (if (EnhancedMusicPlayerManager.isPlaying()) elapsed else 0L) + latestSyncOffsetMs
-
-            state.advance(lines, position, hasWordTimings)
-        }
-    }
+    LyricsPositionClock(
+        lines = lines,
+        hasWordTimings = hasWordTimings,
+        active = active,
+        isPlaying = isPlaying,
+        syncOffsetMs = syncOffsetMs,
+        state = state,
+        positionProvider = positionProvider,
+    )
 
     LaunchedEffect(state.scrollTargetIndex, state.isAutoScrollEnabled) {
         if (state.scrollTargetIndex != -1 && state.isAutoScrollEnabled) {

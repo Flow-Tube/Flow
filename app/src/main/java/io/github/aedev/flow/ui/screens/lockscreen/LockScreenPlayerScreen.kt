@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
@@ -54,6 +53,7 @@ import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.RepeatMode
+import io.github.aedev.flow.ui.components.musicplayer.common.PreciseProgressWhileStarted
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerAppearance
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerSegmentInnerShape
@@ -88,7 +88,7 @@ internal fun LockScreenPlayerScreen(
     val position by EnhancedMusicPlayerManager.currentPosition.collectAsStateWithLifecycle()
     val lyrics by lyricsViewModel.lyrics.collectAsStateWithLifecycle()
     val song = track ?: return
-    PreciseProgressWhileShown()
+    PreciseProgressWhileStarted()
 
     val appearance = rememberMusicPlayerAppearance(song.highResThumbnailUrl)
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -264,15 +264,6 @@ private fun UnlockHint(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-/** The seek bar moves on the player's precise tick while the screen shows it, as it does in the music player. */
-@Composable
-private fun PreciseProgressWhileShown() {
-    LifecycleStartEffect(Unit) {
-        EnhancedMusicPlayerManager.acquirePreciseProgress()
-        onStopOrDispose { EnhancedMusicPlayerManager.releasePreciseProgress() }
     }
 }
 
