@@ -1,5 +1,8 @@
 package io.github.aedev.flow.data.video.storage
 
+import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
+import io.github.aedev.flow.data.video.downloader.tags.DownloadKind
+import io.github.aedev.flow.data.video.downloader.tags.DownloadTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -81,9 +84,27 @@ class DownloadLocationTest {
     fun `music follows the video location until it has its own`() {
         val video = DownloadLocation(path = "/storage/emulated/0/Videos")
         val music = DownloadLocation(path = "/storage/emulated/0/Songs")
-        assertEquals(video, DownloadLocation.forDownload(isMusic = true, video = video, music = DownloadLocation.DEFAULT))
-        assertEquals(music, DownloadLocation.forDownload(isMusic = true, video = video, music = music))
-        assertEquals(video, DownloadLocation.forDownload(isMusic = false, video = video, music = music))
+        assertEquals(video, DownloadLocation.forDownload(isAudio = true, video = video, music = DownloadLocation.DEFAULT))
+        assertEquals(music, DownloadLocation.forDownload(isAudio = true, video = video, music = music))
+        assertEquals(video, DownloadLocation.forDownload(isAudio = false, video = video, music = music))
+    }
+
+    @Test
+    fun `every audio file uses the music location`() {
+        val video = DownloadLocation(path = "/storage/emulated/0/Movies/Flow")
+        val music = DownloadLocation(path = "/storage/emulated/0/Music/Mine")
+
+        fun request(
+            kind: DownloadKind,
+            audioOnly: Boolean = false,
+        ) = DownloadRequest(DownloadTags(kind = kind, videoId = "id", title = "t"), audioOnly = audioOnly)
+
+        fun folderFor(request: DownloadRequest) = DownloadLocation.forDownload(request.wantsAudioOnly, video, music)
+
+        assertEquals(music, folderFor(request(DownloadKind.VIDEO, audioOnly = true)))
+        assertEquals(music, folderFor(request(DownloadKind.MUSIC)))
+        assertEquals(video, folderFor(request(DownloadKind.VIDEO)))
+        assertEquals(video, folderFor(request(DownloadKind.SHORT)))
     }
 
     @Test

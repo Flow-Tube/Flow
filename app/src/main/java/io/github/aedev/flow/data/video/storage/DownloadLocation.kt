@@ -12,12 +12,12 @@ data class DownloadLocation(
     companion object {
         val DEFAULT = DownloadLocation()
 
-        /** Music follows the video location until it has one of its own. */
+        /** Audio files, songs or a video saved as audio only, follow the video location until music has one of its own. */
         fun forDownload(
-            isMusic: Boolean,
+            isAudio: Boolean,
             video: DownloadLocation,
             music: DownloadLocation,
-        ): DownloadLocation = if (isMusic && music.isSet) music else video
+        ): DownloadLocation = if (isAudio && music.isSet) music else video
     }
 }
 

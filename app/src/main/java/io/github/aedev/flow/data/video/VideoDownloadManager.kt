@@ -187,10 +187,10 @@ class VideoDownloadManager
         /** App-private working space for downloads in progress, never visible to other apps. */
         fun stagingDirectory(): File = File(context.getExternalFilesDir(null) ?: context.filesDir, STAGING_DIR).apply { mkdirs() }
 
-        /** The folder the user chose for a music or a video download. */
-        suspend fun savedLocation(isMusic: Boolean): DownloadLocation =
+        /** The folder the user chose for an audio or a video download. */
+        suspend fun savedLocation(isAudio: Boolean): DownloadLocation =
             DownloadLocation.forDownload(
-                isMusic = isMusic,
+                isAudio = isAudio,
                 video = preferences.downloadLocation.first(),
                 music = preferences.musicDownloadLocation.first(),
             )
