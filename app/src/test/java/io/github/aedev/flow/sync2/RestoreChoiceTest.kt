@@ -424,6 +424,7 @@ class RestoreChoiceTest {
         mockk<LinkedProfiles> { coEvery { links(any()) } returns null },
         mockk(),
         mockk(),
+        mockk(relaxed = true),
     )
 
     @Test
