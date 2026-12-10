@@ -61,12 +61,18 @@ internal fun LinkedStatusCard(
     onSyncNow: () -> Unit,
 ) {
     val store = linkedStore(state.storeUrl)
+    val synced = state.lastSync?.syncedAtMs
     val status =
         when {
             state.syncing -> stringResource(R.string.linked_syncing)
-            state.lastSync != null -> stringResource(R.string.linked_synced_at, DateUtils.getRelativeTimeSpanString(state.lastSync.atMs))
+            synced != null -> stringResource(R.string.linked_synced_at, DateUtils.getRelativeTimeSpanString(synced))
             else -> stringResource(R.string.linked_last_sync_never)
         }
+    // A sync on another network reaches nobody: the time above stays, and this says so (#936).
+    val tried =
+        state.lastSync
+            ?.takeIf { store == LinkedStore.LAN && !state.syncing && state.nearby.isEmpty() }
+            ?.let { stringResource(R.string.linked_tried_no_device, DateUtils.getRelativeTimeSpanString(it.atMs)) }
     SyncCard {
         Row(
             modifier = Modifier.padding(CardPadding),
@@ -102,6 +108,13 @@ internal fun LinkedStatusCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                tried?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             FilledTonalButton(
                 onClick = onSyncNow,
