@@ -1729,7 +1729,7 @@
     <string name="content_settings_shorts_player_prompt_subtitle">2 dakikadan kısa videolar Shorts oynatıcısına geçirilmeden önce sor</string>
     <string name="settings_home_nav_tab_title">Ana Sayfa sekmesi</string>
     <string name="settings_home_nav_tab_subtitle">Ana Sayfa\'yı gezinme çubuğunda göster</string>
-    <string name="player_settings_queue_autoplay">Kuyruktaki videoları otomatik oynat</string>
+    <string name="player_settings_queue_autoplay">Sıradaki videoları otomatik oynat</string>
     <string name="player_settings_queue_autoplay_subtitle">Bir çalma listesinde veya Daha sonra izle\'de sonraki videoyu oynat</string>
     <string name="player_settings_autoplay_countdown_title">Otomatik oynatma gecikmesi</string>
     <string name="player_settings_autoplay_countdown_none">Yok (hemen geç)</string>
@@ -5125,8 +5125,8 @@
     <string name="notification_new_video_live">Şu anda canlı: %1$s</string>
     <string name="notification_new_video_scheduled">%1$s itibarıyla canlı: %2$s</string>
     <plurals name="songs_removed_from_queue">
-        <item quantity="one">Kuyruktan %d şarkı kaldırıldı</item>
-        <item quantity="other">Kuyruktan %d şarkı kaldırıldı</item>
+        <item quantity="one">Sıradan %d şarkı kaldırıldı</item>
+        <item quantity="other">Sıradan %d şarkı kaldırıldı</item>
     </plurals>
     <string name="queue_row_selected">Seçili</string>
     <plurals name="add_songs_to_playlist_title">
@@ -5637,4 +5637,24 @@
     <string name="sb_start_off_summary">Bir video için oynatıcıdan açın</string>
     <string name="dont_show_which_channel">Hangi kanal gösterilmesin?</string>
     <string name="keyboard_shortcut_hold_faster">Daha hızlı oynatmak için basılı tutun</string>
+    <string name="video_bar_closed">Video kapatıldı</string>
+    <string name="player_frame_save">Kareyi kaydet</string>
+    <string name="player_frame_saved">Kare, Pictures/Flow klasörüne kaydedildi</string>
+    <string name="player_frame_save_failed">Kare kaydedilemedi</string>
+    <string name="player_frame_not_ready">Henüz yakalanacak bir kare yok</string>
+    <string name="player_settings_audio_bar_tap_title">Ses çubuğuna dokunma</string>
+    <string name="player_settings_audio_bar_tap_sound_only">Oynatıcıyı açar, yalnızca ses</string>
+    <string name="player_settings_audio_bar_tap_sound_only_detail">Video hâlâ kapalıyken oynatıcının her parçası</string>
+    <string name="player_settings_audio_bar_tap_card">Bir kontrol kartı açar</string>
+    <string name="player_settings_audio_bar_tap_card_detail">Sayfa üzerinde kontroller, sıra, bölümler ve yorumlar. Oynatıcı için yukarı kaydırın</string>
+    <string name="player_settings_audio_bar_tap_video">Videoyu yeniden açar</string>
+    <string name="player_settings_audio_bar_tap_video_detail">Oynatıcıyı açar ve videoyu oynatır</string>
+    <string name="player_settings_overlay_audio_only">Yalnızca ses butonu</string>
+    <string name="player_settings_overlay_audio_only_subtitle">Video oynatılırken videoyu kapatıp açın</string>
+    <string name="player_sound_only">Sadece ses</string>
+    <string name="audio_card_open_player">Oynatıcıyı aç</string>
+    <string name="audio_card_info">Bilgi</string>
+    <string name="audio_card_speed">Hız</string>
+    <string name="audio_card_queue">Sıra</string>
+    <string name="audio_card_sleep">Uyku</string>
 </resources>
