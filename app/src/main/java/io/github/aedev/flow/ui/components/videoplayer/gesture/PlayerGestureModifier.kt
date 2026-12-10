@@ -35,6 +35,7 @@ fun Modifier.videoPlayerControls(
     onNormalSpeedChange: (Float) -> Unit = {},
     scope: CoroutineScope,
     isFullscreen: Boolean,
+    fullWidthVerticalSwipeEnabled: Boolean = false,
     onBrightnessChange: (Float) -> Unit,
     onShowBrightnessChange: (Boolean) -> Unit,
     onVolumeChange: (Float) -> Unit,
@@ -92,6 +93,7 @@ fun Modifier.videoPlayerControls(
     val maxVolumeState = rememberUpdatedState(maxVolume)
     val audioManagerState = rememberUpdatedState(audioManager)
     val activityState = rememberUpdatedState(activity)
+    val fullWidthVerticalSwipeEnabledState = rememberUpdatedState(fullWidthVerticalSwipeEnabled)
     val brightnessSwipeGesturesEnabledState = rememberUpdatedState(brightnessSwipeGesturesEnabled)
     val volumeSwipeGesturesEnabledState = rememberUpdatedState(volumeSwipeGesturesEnabled)
     val seekSwipeGesturesEnabledState = rememberUpdatedState(seekSwipeGesturesEnabled)
@@ -183,6 +185,7 @@ fun Modifier.videoPlayerControls(
         maxVolume = maxVolumeState,
         audioManager = audioManagerState,
         activity = activityState,
+        fullWidthVerticalSwipeEnabled = fullWidthVerticalSwipeEnabledState,
         brightnessSwipeGesturesEnabled = brightnessSwipeGesturesEnabledState,
         volumeSwipeGesturesEnabled = volumeSwipeGesturesEnabledState,
         seekSwipeGesturesEnabled = seekSwipeGesturesEnabledState,

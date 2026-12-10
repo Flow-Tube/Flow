@@ -67,6 +67,7 @@ internal fun Modifier.playerDragGestures(
     maxVolume: State<Int>,
     audioManager: State<AudioManager?>,
     activity: State<Activity?>,
+    fullWidthVerticalSwipeEnabled: State<Boolean>,
     brightnessSwipeGesturesEnabled: State<Boolean>,
     volumeSwipeGesturesEnabled: State<Boolean>,
     seekSwipeGesturesEnabled: State<Boolean>,
@@ -99,6 +100,7 @@ internal fun Modifier.playerDragGestures(
     val currentMaxVolume by maxVolume
     val currentAudioManager by audioManager
     val currentActivity by activity
+    val currentFullWidthVerticalSwipeEnabled by fullWidthVerticalSwipeEnabled
     val currentBrightnessSwipeGesturesEnabled by brightnessSwipeGesturesEnabled
     val currentVolumeSwipeGesturesEnabled by volumeSwipeGesturesEnabled
     val currentSeekSwipeGesturesEnabled by seekSwipeGesturesEnabled
@@ -487,11 +489,16 @@ internal fun Modifier.playerDragGestures(
                         false
                     } else {
                         val width = size.width
-                        isCenterZone = offset.x > width * 0.33f && offset.x < width * 0.67f
+                        
                         isSpeedDrag =
                             currentIsFullscreen &&
-                            !isCenterZone &&
-                            PlayerSpeedSwipe.ownsDrag(currentSpeedSwipeSide, offset.x, width.toFloat())
+                                PlayerSpeedSwipe.ownsDrag(currentSpeedSwipeSide, offset.x, width.toFloat())
+
+                        isCenterZone =
+                            !isSpeedDrag &&
+                                (currentFullWidthVerticalSwipeEnabled ||
+                                    (offset.x > width * 0.33f && offset.x < width * 0.67f))
+
                         if (isSpeedDrag) speedDrag.begin()
                         true
                     }

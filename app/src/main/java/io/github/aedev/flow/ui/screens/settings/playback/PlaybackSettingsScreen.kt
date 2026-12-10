@@ -51,6 +51,7 @@ internal fun PlaybackSettingsScreen(
     val loopAll by viewModel.loopAll.collectAsStateWithLifecycle()
     val customSpeeds by viewModel.customSpeeds.collectAsStateWithLifecycle()
     val doubleTapSeek by viewModel.doubleTapSeek.collectAsStateWithLifecycle()
+    val fullWidthVerticalSwipe by viewModel.fullWidthVerticalSwipe.collectAsStateWithLifecycle()
     val speedSwipeSide by viewModel.speedSwipeSide.collectAsStateWithLifecycle()
     val musicSpeedSwipe by viewModel.musicSpeedSwipe.collectAsStateWithLifecycle()
     val twoFingerSpeedSwipe by viewModel.twoFingerSpeedSwipe.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ internal fun PlaybackSettingsScreen(
                     loopAll,
                     customSpeeds,
                     doubleTapSeek > 0,
+                    fullWidthVerticalSwipe,
                     speedSwipeSide,
                     musicSpeedSwipe,
                     comments,
@@ -117,6 +119,7 @@ internal data class PlaybackStructure(
     val loopAll: Boolean,
     val customSpeeds: Boolean,
     val doubleTapSeek: Boolean,
+    val fullWidthVerticalSwipeEnabled: Boolean,
     val speedSwipeSide: SpeedSwipeSide,
     val musicSpeedSwipe: Boolean,
     val comments: Boolean,
