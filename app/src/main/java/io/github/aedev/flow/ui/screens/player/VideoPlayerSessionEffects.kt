@@ -8,8 +8,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
@@ -83,6 +85,8 @@ internal fun VideoPlayerSessionEffects(
         duration = { screenState.duration },
         uiState = playerUiState,
         viewModel = playerViewModel,
+        isScreenStarted = { lifecycleOwner.isStarted() },
+        playerPosition = { playerPositionOrNull(video.id) },
     )
 
     if (!playerUiState.isRestoredSession) {
@@ -183,9 +187,29 @@ internal fun VideoPlayerSessionEffects(
                 viewModel = playerViewModel,
                 video = video,
                 uiState = uiStateAtDispose,
-                position = screenState.currentPosition,
+                position =
+                    watchProgressPosition(
+                        screenStarted = lifecycleOwner.isStarted(),
+                        isLive = uiStateAtDispose.isCurrentLiveStream(),
+                        screenPosition = screenState.currentPosition,
+                        playerPosition = playerPositionOrNull(video.id),
+                    ),
                 duration = screenState.duration,
             )
         }
     }
+}
+
+private fun LifecycleOwner.isStarted(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+@UnstableApi
+private fun playerPositionOrNull(videoId: String): Long? {
+    val manager = EnhancedPlayerManager.getInstance()
+    val player = manager.getPlayer() ?: return null
+    return playerPositionFor(
+        videoId = videoId,
+        playerVideoId = manager.playerState.value.currentVideoId,
+        playerIdle = player.playbackState == Player.STATE_IDLE,
+        position = player.currentPosition,
+    )
 }
