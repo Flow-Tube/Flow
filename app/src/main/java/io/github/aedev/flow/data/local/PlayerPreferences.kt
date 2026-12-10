@@ -586,7 +586,7 @@ class PlayerPreferences(
         val PLAYER_HAPTICS_ENABLED = device(booleanPreferencesKey("player_haptics_enabled"))
         val HAPTICS_IGNORE_SYSTEM = device(booleanPreferencesKey("haptics_ignore_system"))
         val SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("swipe_gestures_enabled"))
-        val FULL_WIDTH_VERTICAL_SWIPE_ENABLED = booleanPreferencesKey("full_width_vertical_swipe_enabled")
+        val FULL_WIDTH_VERTICAL_SWIPE_ENABLED = device(booleanPreferencesKey("full_width_vertical_swipe_enabled"))
         val BRIGHTNESS_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("brightness_swipe_gestures_enabled"))
         val REMEMBER_BRIGHTNESS_ENABLED = device(booleanPreferencesKey("remember_brightness_enabled"))
         val REMEMBERED_BRIGHTNESS_LEVEL = device(floatPreferencesKey("remembered_brightness_level"))

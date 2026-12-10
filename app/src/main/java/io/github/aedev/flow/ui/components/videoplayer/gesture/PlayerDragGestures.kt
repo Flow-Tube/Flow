@@ -489,9 +489,7 @@ internal fun Modifier.playerDragGestures(
                         false
                     } else {
                         val width = size.width
-                        val sideGesturesDisabled =
-                            !currentBrightnessSwipeGesturesEnabled && !currentVolumeSwipeGesturesEnabled
-
+                        
                         isSpeedDrag =
                             currentIsFullscreen &&
                                 PlayerSpeedSwipe.ownsDrag(currentSpeedSwipeSide, offset.x, width.toFloat())
