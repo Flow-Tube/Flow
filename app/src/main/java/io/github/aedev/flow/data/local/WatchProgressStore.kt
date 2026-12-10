@@ -34,7 +34,8 @@ sealed interface HistoryChange {
  * re-reads only the rows it touched, so a playback save every 10 s costs one row instead of the
  * whole history. Bulk writes (import, clear, restore) reload everything. Writers that bypass
  * [ViewHistory], such as a sync merge, are caught by comparing [WatchProgressFingerprint] sums after
- * the table settles, and a mismatch reloads.
+ * the table settles, and a mismatch reloads. That comparison reads the whole table, so [StrangerChecks]
+ * keeps it away from the writes this store was told about.
  *
  * Lazy: nothing is read until a reader subscribes, and the rows are dropped
  * [STOP_TIMEOUT_MS] after the last reader leaves.
@@ -68,15 +69,32 @@ class WatchProgressStore
         private fun observeRows(): Flow<Map<String, WatchProgress>?> =
             flow {
                 val table = WatchProgressTable()
+                val checks = StrangerChecks(MAX_UNCHECKED_MS)
                 try {
                     table.reload(viewHistory)
                     heldRows = table.size
                     emit(table.snapshot())
                     merge(
-                        viewHistory.changes,
-                        viewHistory.invalidations().debounce(SETTLE_MS).map { null },
-                    ).collect { change ->
-                        if (table.applyChange(change, viewHistory)) {
+                        viewHistory.changes.map { TableSignal.Announced(it) },
+                        viewHistory.invalidations().debounce(SETTLE_MS).map { TableSignal.Settled },
+                        viewHistory.invalidations().debounce(MAX_UNCHECKED_MS).map { TableSignal.Quiet },
+                    ).collect { signal ->
+                        val changed =
+                            when (signal) {
+                                is TableSignal.Announced -> {
+                                    checks.onAnnounced(signal.change)
+                                    table.applyChange(signal.change, viewHistory)
+                                }
+
+                                TableSignal.Settled -> {
+                                    checks.onSettled() && table.applyChange(null, viewHistory)
+                                }
+
+                                TableSignal.Quiet -> {
+                                    checks.onQuiet() && table.applyChange(null, viewHistory)
+                                }
+                            }
+                        if (changed) {
                             heldRows = table.size
                             emit(table.snapshot())
                         }
@@ -91,8 +109,67 @@ class WatchProgressStore
 
             /** Lets an announced write's own delta land before the table is checked for strangers. */
             const val SETTLE_MS = 500L
+
+            /** The longest a check for strangers is put off while the only writes seen are announced ones. */
+            const val MAX_UNCHECKED_MS = 60_000L
         }
     }
+
+private sealed interface TableSignal {
+    data class Announced(
+        val change: HistoryChange,
+    ) : TableSignal
+
+    /** The table has been still for a moment after a write. */
+    data object Settled : TableSignal
+
+    /** The table has been still for the longest a check may be put off. */
+    data object Quiet : TableSignal
+}
+
+/**
+ * Decides when the rows in memory are compared with the database to catch a write nobody announced.
+ *
+ * The comparison sums four columns over the whole table. It used to run after every write, so each
+ * ten-second playback save paid for a scan of the entire history even though the save had been announced
+ * and applied already. A write that settles right after an announced one is taken to be that one. A
+ * stranger landing in the same half second would be missed, so a check is still made once [maxUncheckedMs]
+ * of such writes have gone by, and once more when the table goes quiet. Any other write is checked at once.
+ */
+internal class StrangerChecks(
+    private val maxUncheckedMs: Long,
+    private val nowMs: () -> Long = { System.nanoTime() / NANOS_PER_MS },
+) {
+    private var announced = false
+    private var uncheckedSinceMs: Long? = null
+
+    fun onAnnounced(change: HistoryChange) {
+        // A bulk change reloads every row, which is more than a check would do.
+        if (change == HistoryChange.All) uncheckedSinceMs = null else announced = true
+    }
+
+    /** The table settled after a write. Whether to compare it with the database now. */
+    fun onSettled(): Boolean {
+        val explained = announced
+        announced = false
+        if (!explained) return checked()
+        val now = nowMs()
+        val since = uncheckedSinceMs ?: now.also { uncheckedSinceMs = it }
+        return now - since >= maxUncheckedMs && checked()
+    }
+
+    /** No write for [maxUncheckedMs]. Whether a check was put off and is still owed. */
+    fun onQuiet(): Boolean = uncheckedSinceMs != null && checked()
+
+    private fun checked(): Boolean {
+        uncheckedSinceMs = null
+        return true
+    }
+
+    private companion object {
+        const val NANOS_PER_MS = 1_000_000L
+    }
+}
 
 /**
  * The store's rows and how each change moves them. Not thread-safe: one collector owns it.
