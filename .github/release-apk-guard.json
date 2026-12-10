@@ -1038,8 +1038,6 @@
     "Lio/github/aedev/flow/data/local/QueuePersistence$QueueState;.queue",
     "Lio/github/aedev/flow/data/local/QueuePersistence$saveQueueDebounced$1;.$automix",
     "Lio/github/aedev/flow/data/local/QueuePersistence$saveQueueDebounced$1;.$queue",
-    "Lio/github/aedev/flow/data/local/QueuePersistence$saveQueueImmediate$2$1;.$automix",
-    "Lio/github/aedev/flow/data/local/QueuePersistence$saveQueueImmediate$2$1;.$queue",
     "Lio/github/aedev/flow/data/local/QueuePersistence$startAutoSave$1;.$getQueueState",
     "Lio/github/aedev/flow/data/local/QueuePersistence;.AUTOMIX_KEY",
     "Lio/github/aedev/flow/data/local/QueuePersistence;.CURRENT_INDEX_KEY",
