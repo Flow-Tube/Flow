@@ -10,6 +10,7 @@ import coil3.request.transformations
 import coil3.size.Scale
 import coil3.toBitmap
 import coil3.transform.RoundedCornersTransformation
+import io.github.aedev.flow.utils.decodeInSrgb
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +41,7 @@ object WidgetImageLoader {
                         .size(widthPx, heightPx)
                         .scale(Scale.FILL)
                         .allowHardware(false)
+                        .decodeInSrgb()
                         .apply {
                             when {
                                 shape != null -> transformations(WidgetShapeTransformation(shape, holeFraction))
