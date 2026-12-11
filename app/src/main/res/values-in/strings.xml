@@ -4834,4 +4834,5 @@
     <string name="app_lock_screen_body">Gunakan sidik jari, wajah, atau kunci layar untuk membukanya</string>
     <string name="app_lock_unlock">Buka kunci</string>
     <string name="music_refresh_failed">Tidak dapat memperbarui musik</string>
+    <string name="lyrics_animation">Animasi lirik</string>
 </resources>
