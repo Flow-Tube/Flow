@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +26,7 @@ private val BackIconSize = 24.dp
 
 /**
  * The strip over the top of the reel: a back pill when the queue was opened from somewhere, the
- * tab's own title when it is the Shorts tab. Deliberately not a [androidx.compose.material3.TopAppBar]:
+ * tab's own title and a search pill when it is the Shorts tab. Deliberately not a [androidx.compose.material3.TopAppBar]:
  * it rests on video, so it takes the player's scrim tokens rather than a surface colour.
  */
 @Composable
@@ -34,6 +35,7 @@ internal fun ShortsTopBar(
     showBackButton: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onSearch: (() -> Unit)? = null,
 ) {
     if (!visible) return
 
@@ -61,6 +63,15 @@ internal fun ShortsTopBar(
                 fontWeight = FontWeight.Bold,
                 color = PlayerScrimContent,
             )
+            if (onSearch != null) {
+                PlayerPillIconButton(
+                    onClick = onSearch,
+                    icon = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search),
+                    buttonSize = BackButtonSize,
+                    iconSize = BackIconSize,
+                )
+            }
         }
     }
 }

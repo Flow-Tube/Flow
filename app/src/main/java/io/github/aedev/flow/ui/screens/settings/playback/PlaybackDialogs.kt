@@ -1,17 +1,10 @@
 package io.github.aedev.flow.ui.screens.settings.playback
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,10 +19,11 @@ import io.github.aedev.flow.player.crossfade.TrackGapPolicy
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
+import io.github.aedev.flow.ui.components.shorts.ShortsAutoScrollSlider
+import io.github.aedev.flow.ui.components.shorts.shortsPlaybackModeChoices
 import io.github.aedev.flow.utils.LanguageCatalog
 import io.github.aedev.flow.utils.formatMultiplierLabel
 import java.text.NumberFormat
-import kotlin.math.roundToInt
 
 private val SliderTopPadding = 8.dp
 private const val MS_PER_SECOND = 1_000L
@@ -291,40 +285,17 @@ private fun ShortsModeDialog(
 ) {
     val mode by viewModel.shortsPlaybackMode.collectAsStateWithLifecycle()
     val seconds by viewModel.shortsAutoScrollSeconds.collectAsStateWithLifecycle()
-    var draft by remember(seconds) { mutableFloatStateOf(seconds.toFloat()) }
     FlowChoiceDialog(
         title = stringResource(R.string.player_settings_shorts_playback_mode_dialog_title),
         description = stringResource(R.string.player_settings_shorts_playback_mode_dialog_body),
-        options =
-            listOf(
-                FlowChoice(ShortsPlaybackModes.LOOP, stringResource(R.string.player_settings_shorts_playback_mode_loop)),
-                FlowChoice(ShortsPlaybackModes.AUTO_NEXT, stringResource(R.string.player_settings_shorts_playback_mode_auto_next)),
-                FlowChoice(ShortsPlaybackModes.AUTO_INTERVAL, stringResource(R.string.player_settings_shorts_playback_mode_auto_interval)),
-            ),
+        options = shortsPlaybackModeChoices(),
         selected = mode,
         onSelect = viewModel::setShortsPlaybackMode,
         onDismiss = onDismiss,
         dismissOnSelect = false,
         footer = {
             if (mode == ShortsPlaybackModes.AUTO_INTERVAL) {
-                Column(Modifier.padding(top = SliderTopPadding)) {
-                    Text(
-                        text =
-                            pluralStringResource(
-                                R.plurals.player_settings_shorts_auto_scroll_seconds_template,
-                                draft.roundToInt(),
-                                draft.roundToInt(),
-                            ),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Slider(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        onValueChangeFinished = { viewModel.setShortsAutoScrollSeconds(draft.roundToInt()) },
-                        valueRange = SHORTS_AUTO_SCROLL_MIN.toFloat()..SHORTS_AUTO_SCROLL_MAX.toFloat(),
-                        steps = SHORTS_AUTO_SCROLL_MAX - SHORTS_AUTO_SCROLL_MIN - 1,
-                    )
-                }
+                ShortsAutoScrollSlider(seconds, viewModel::setShortsAutoScrollSeconds, Modifier.padding(top = SliderTopPadding))
             }
         },
     )
