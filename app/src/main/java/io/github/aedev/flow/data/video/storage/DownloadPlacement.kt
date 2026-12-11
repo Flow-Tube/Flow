@@ -50,7 +50,8 @@ class DownloadPlacement
         ): PlacedFile? =
             naming.withLock {
                 val fileType = if (request.wantsAudioOnly) DownloadFileType.AUDIO else DownloadFileType.VIDEO
-                val destination = downloads.resolveDestination(fileType, downloads.savedLocation(request.wantsAudioOnly))
+                val location = downloads.savedLocation(request.wantsAudioOnly)
+                val destination = downloads.resolveDestination(fileType, location)
                 val collection = request.collectionId?.let { collectionDao.getCollection(it) }
                 val name =
                     DownloadNaming.fileName(
@@ -66,6 +67,7 @@ class DownloadPlacement
                         placeInTree(staged, tree, collection, name)
                     } else {
                         placeInDirectory(staged, destination.directory, collection, name)
+                            ?: grantedTreeAfterRefusal(destination, location)?.let { placeInTree(staged, it, collection, name) }
                     }
                 if (placed !=
                     null
@@ -96,9 +98,9 @@ class DownloadPlacement
                 }
                     ?: base
             if (!directory.isDirectory && !directory.mkdirs()) return null
-            collection?.let { collectionDao.setFolder(it.id, directory.name, directory.absolutePath) }
             val unique = DownloadNaming.unique(name) { candidate -> isTaken(File(directory, candidate).absolutePath) }
             val moved = DownloadFiles.moveInto(staged, directory, unique) ?: return null
+            collection?.let { collectionDao.setFolder(it.id, directory.name, directory.absolutePath) }
             return PlacedFile(moved.absolutePath, moved.name)
         }
 
@@ -110,7 +112,8 @@ class DownloadPlacement
         ): PlacedFile? {
             val parent =
                 collection?.let { collectionEntity ->
-                    val folder = collectionEntity.folderLocation?.takeIf { DownloadFiles.exists(context, it) }
+                    val folder =
+                        collectionEntity.folderLocation?.takeIf { DownloadFiles.isDocument(it) && DownloadFiles.exists(context, it) }
                     folder ?: DownloadFiles
                         .ensureTreeDirectory(context, tree, folderFor(collectionEntity) { false })
                         ?.also { collectionDao.setFolder(collectionEntity.id, collectionEntity.folderName, it) }
@@ -155,9 +158,10 @@ class DownloadPlacement
                         DownloadFiles.moveInto(staged, folder, name)?.absolutePath
                     } else {
                         val fileType = if (request.wantsAudioOnly) DownloadFileType.AUDIO else DownloadFileType.VIDEO
+                        val location = downloads.savedLocation(request.wantsAudioOnly)
+                        val destination = downloads.resolveDestination(fileType, location)
                         val tree =
-                            downloads.resolveDestination(fileType, downloads.savedLocation(request.wantsAudioOnly)).exportTreeUri
-                                ?: return@withLock null
+                            destination.exportTreeUri ?: grantedTreeAfterRefusal(destination, location) ?: return@withLock null
                         val parent = request.collectionId?.let { collectionDao.getCollection(it)?.folderLocation }
                         DownloadFiles.exportToTree(context, staged, tree, name, parent)
                     }
@@ -165,6 +169,11 @@ class DownloadPlacement
                     staged.delete()
                 }
             }
+
+        private fun grantedTreeAfterRefusal(
+            destination: DownloadDestination,
+            location: DownloadLocation,
+        ): String? = treeAfterRefusedWrite(destination, location) { DownloadFiles.hasTreeAccess(context, it) }
 
         private suspend fun isTaken(path: String): Boolean = File(path).exists() || downloadDao.existsByFilePath(path)
     }
