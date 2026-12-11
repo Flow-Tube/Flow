@@ -5852,4 +5852,30 @@
         <item quantity="other">%d horas</item>
     </plurals>
     <string name="settings_keywords_discord_customize">rich presence, estado, botones, escuchando, viendo, reproduciendo</string>
+    <string name="video_bar_closed">Vídeo cerrado</string>
+    <string name="player_frame_save">Guardar fotograma</string>
+    <string name="player_frame_saved">Fotograma guardado en Imágenes/Flow</string>
+    <string name="player_frame_save_failed">No se pudo guardar el fotograma</string>
+    <string name="player_frame_not_ready">Aún no hay ningún fotograma que capturar</string>
+    <string name="player_settings_audio_bar_tap_title">Al tocar la barra de audio</string>
+    <string name="player_settings_audio_bar_tap_sound_only">Abre el reproductor, solo audio</string>
+    <string name="player_settings_audio_bar_tap_sound_only_detail">Todas las partes del reproductor, con el vídeo aún desactivado</string>
+    <string name="player_settings_audio_bar_tap_card">Abre una tarjeta de control</string>
+    <string name="player_settings_audio_bar_tap_card_detail">Controles, cola, capítulos y comentarios sobre la página. Desliza hacia arriba para el reproductor</string>
+    <string name="player_settings_audio_bar_tap_video">Vuelve a activar el vídeo</string>
+    <string name="player_settings_audio_bar_tap_video_detail">Abre el reproductor y reproduce el vídeo</string>
+    <string name="sb_start_off_title">Iniciar los vídeos con esto desactivado</string>
+    <string name="sb_start_off_summary">Actívalo para un vídeo desde el reproductor</string>
+    <string name="dont_show_which_channel">¿Qué canal no mostrar?</string>
+    <string name="quality_codec_av1_no_hardware">%1$s. No hay hardware AV1 en este dispositivo, así que se reproducirá con otro códec</string>
+    <string name="music_download_location_summary">Canciones y descargas de solo audio</string>
+    <string name="player_settings_overlay_audio_only">Botón de solo audio</string>
+    <string name="player_settings_overlay_audio_only_subtitle">Activa y desactiva el vídeo mientras se reproduce</string>
+    <string name="player_sound_only">Solo audio</string>
+    <string name="audio_card_open_player">Abrir el reproductor</string>
+    <string name="audio_card_info">Información</string>
+    <string name="audio_card_speed">Velocidad</string>
+    <string name="audio_card_queue">Cola</string>
+    <string name="audio_card_sleep">Dormir</string>
+    <string name="keyboard_shortcut_hold_faster">Mantén pulsado para reproducir más rápido</string>
 </resources>
