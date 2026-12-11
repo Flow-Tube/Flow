@@ -4506,4 +4506,5 @@
     <string name="lyrics_animation_classic">Класична</string>
     <string name="lyrics_animation_calm">Спокійна</string>
     <string name="lyrics_animation_calm_detail">Лише заповнення, без руху</string>
+    <string name="music_refresh_failed">Не вдалося оновити музику</string>
 </resources>
