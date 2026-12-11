@@ -5654,4 +5654,6 @@
     <string name="audio_card_speed">Sürət</string>
     <string name="audio_card_queue">Növbə</string>
     <string name="audio_card_sleep">Yuxu</string>
+    <string name="quality_codec_av1_no_hardware">%1$s. Burada aparat təminatı AV1 yoxdur, ona görə də başqa kodek oynadılır</string>
+    <string name="music_download_location_summary">Mahnılar və yalnız səs yükləmələr</string>
 </resources>
