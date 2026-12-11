@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.localmedia.LocalSubtitles
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -15,6 +16,8 @@ import io.github.aedev.flow.player.FeedExclusionsSource
 import io.github.aedev.flow.player.LocalCaptionSource
 import io.github.aedev.flow.player.LocalCaptions
 import io.github.aedev.flow.player.LocalCopySource
+import io.github.aedev.flow.player.PlaybackResumePolicy
+import io.github.aedev.flow.player.ResumePositionSource
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.player.WatchedSuggestionsSource
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
@@ -45,6 +48,7 @@ object PlayerManagerModule {
         localSubtitles: Lazy<LocalSubtitles>,
         offlineSubtitleStore: Lazy<OfflineSubtitleStore>,
         watchedSuggestions: Lazy<WatchedSuggestions>,
+        viewHistory: Lazy<ViewHistory>,
     ): EnhancedPlayerManager =
         EnhancedPlayerManager.getInstance().also {
             it.localCopySource =
@@ -60,6 +64,15 @@ object PlayerManagerModule {
                 }
             it.feedExclusionsSource = FeedExclusionsSource { neuroEngine.get().feedExclusions() }
             it.watchedSuggestionsSource = WatchedSuggestionsSource { videos -> watchedSuggestions.get().watchedAmong(videos) }
+            it.resumePositionSource =
+                ResumePositionSource { videoId ->
+                    val history = viewHistory.get()
+                    PlaybackResumePolicy.resolveStartPosition(
+                        savedPosition = history.getSavedPosition(videoId),
+                        durationMs = history.getSavedDuration(videoId),
+                        resumeAllowed = true,
+                    )
+                }
         }
 
     @Provides

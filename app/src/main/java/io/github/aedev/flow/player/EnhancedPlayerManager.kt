@@ -282,6 +282,10 @@ class EnhancedPlayerManager private constructor() {
     @Volatile
     var watchedSuggestionsSource: WatchedSuggestionsSource? = null
 
+    /** Set by the DI graph; null until then, when a background handoff starts from the beginning as before. */
+    @Volatile
+    var resumePositionSource: ResumePositionSource? = null
+
     // Coroutine scope
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val sabrStall = SabrStallWatcher(scope)
@@ -2260,9 +2264,11 @@ class EnhancedPlayerManager private constructor() {
         autoplayCountdownController.stop()
     }
 
+    /** @param resume start where history left the video; a queue advance starts from the beginning. */
     private fun playVideoFromServiceLayer(
         video: Video,
         reason: String,
+        resume: Boolean = false,
     ) {
         val context = appContext ?: return
         val resumeInAudioOnly = audioOnlyMode.isActive
@@ -2294,6 +2300,7 @@ class EnhancedPlayerManager private constructor() {
                             error = null,
                         )
 
+                    val startPositionMs = if (resume) resumePositionSource?.resumePositionMs(video.id) ?: 0L else 0L
                     val localCopyPath = localCopySource?.localCopyPath(video.id)
                     if (localCopyPath != null) {
                         if (shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "local-copy")) {
@@ -2308,7 +2315,7 @@ class EnhancedPlayerManager private constructor() {
                             videoId = video.id,
                             filePath = localCopyPath,
                             savedSegments = null,
-                            preservePosition = null,
+                            preservePosition = startPositionMs.takeIf { it > 0L },
                             subtitles = local?.captions.orEmpty(),
                         )
                         local?.offsetMs?.takeIf { it != 0L }?.let(::setSubtitleOffset)
@@ -2374,7 +2381,7 @@ class EnhancedPlayerManager private constructor() {
                         prepareExtractedStreams(
                             videoId = enrichedVideo.id,
                             extracted = extraction,
-                            startPositionMs = 0L,
+                            startPositionMs = startPositionMs,
                             keepAudioOnly = resumeInAudioOnly,
                             beforeCommit = { !shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "before-commit") },
                         )
@@ -3594,7 +3601,7 @@ class EnhancedPlayerManager private constructor() {
             )
         ) {
             autoNextLog("continueVideoPlaybackInBackground service-load current=${current.id}")
-            playVideoFromServiceLayer(current, reason = "background-handoff-unprepared")
+            playVideoFromServiceLayer(current, reason = "background-handoff-unprepared", resume = true)
             return
         }
         resumePlaybackIfStalled(p)

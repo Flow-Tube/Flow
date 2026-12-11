@@ -101,6 +101,7 @@ internal class VideoPlayerViewModelHarness(
     val musicCurrentTrack = MutableStateFlow<MusicTrack?>(null)
     val autoplayEnabled = MutableStateFlow(true)
     val continueWatchingEnabled = MutableStateFlow(true)
+    val continueWatchingDismissed = MutableStateFlow<String?>(null)
     val rytdEnabled = MutableStateFlow(false)
     val isSubscribed = MutableStateFlow(false)
     val subscription = MutableStateFlow<ChannelSubscription?>(null)
@@ -155,6 +156,7 @@ internal class VideoPlayerViewModelHarness(
         every { playerPreferences.originalTitles } returns flowOf(false)
         every { playerPreferences.effectiveVideoNotesEnabled } returns flowOf(false)
         every { playerPreferences.miniPlayerContinueWatchingEnabled } returns continueWatchingEnabled
+        every { playerPreferences.continueWatchingDismissed } returns continueWatchingDismissed
         every { playerPreferences.autoplayEnabled } returns autoplayEnabled
         every { playerPreferences.upcomingVideoReminderIds } returns flowOf(emptySet())
         every { playerPreferences.rytdEnabled } returns rytdEnabled

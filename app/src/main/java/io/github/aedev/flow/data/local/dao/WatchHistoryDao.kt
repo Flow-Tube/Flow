@@ -229,14 +229,6 @@ interface WatchHistoryDao {
     )
     suspend fun getLatestUnfinishedVideo(): WatchHistoryEntity?
 
-    /**
-     * Marks a video as fully watched by setting position = duration.
-     * This excludes it from the continue-watching popup on the next launch.
-     * Called when the user explicitly dismisses the restored-session mini-player.
-     */
-    @Query("UPDATE watch_history SET position = duration WHERE videoId = :videoId")
-    suspend fun markAsWatched(videoId: String)
-
     companion object {
         /** Matches either value in the page queries' 0/1 filters. */
         const val ANY = -1

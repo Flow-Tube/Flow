@@ -145,6 +145,42 @@ class VideoPlayerViewModelEntryPointsTest {
         }
 
     @Test
+    fun `closing the restored mini player hides that entry without touching its progress`() =
+        runTest {
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1", positionMs = 45_000L)
+            val viewModel = newViewModel()
+
+            viewModel.dismissContinueWatching()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.playerPreferences.setContinueWatchingDismissed("hist_1@45000") }
+        }
+
+    @Test
+    fun `a closed restore stays away until the video has moved on`() =
+        runTest {
+            harness.continueWatchingDismissed.value = "hist_1@45000"
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1", positionMs = 45_000L)
+            assertThat(newViewModel().uiState.value.isRestoredSession).isFalse()
+
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1", positionMs = 60_000L)
+            assertThat(newViewModel().uiState.value.isRestoredSession).isTrue()
+        }
+
+    @Test
+    fun `closing the player after the restore was resumed leaves the dismissal alone`() =
+        runTest {
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1")
+            val viewModel = newViewModel()
+            viewModel.resumeRestoredSession(stayMini = true)
+
+            viewModel.dismissContinueWatching()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { harness.playerPreferences.setContinueWatchingDismissed(any()) }
+        }
+
+    @Test
     fun `playLocalVideo arms the player from the content uri without touching the network`() =
         runTest {
             val viewModel = newViewModel()

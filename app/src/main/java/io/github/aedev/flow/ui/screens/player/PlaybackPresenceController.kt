@@ -40,6 +40,9 @@ internal class PlaybackPresenceController(
     // The queue the restored video was playing in, so resuming it carries on with the rest.
     private var restoredQueue: SavedVideoQueue? = null
 
+    // What the restored mini player shows, so closing it hides that entry and not whatever is current by then.
+    private var restoredEntry: String? = null
+
     private val _fullscreenOpen = MutableStateFlow<String?>(null)
 
     /**
@@ -63,7 +66,10 @@ internal class PlaybackPresenceController(
             if (!playerPreferences.miniPlayerContinueWatchingEnabled.first()) return@launch
             if (EnhancedMusicPlayerManager.currentTrack.value != null || MusicServiceState.isRunning) return@launch
             val lastVideo = withContext(ioDispatcher) { viewHistory.getLatestUnfinishedVideo() } ?: return@launch
+            val dismissed = playerPreferences.continueWatchingDismissed.first()
+            if (RestorePopupPolicy.isDismissed(dismissed, lastVideo.videoId, lastVideo.position)) return@launch
             if (uiState.value.cachedVideo != null) return@launch
+            restoredEntry = RestorePopupPolicy.dismissKey(lastVideo.videoId, lastVideo.position)
             uiState.update { it.copy(cachedVideo = lastVideo.toVideo(), isRestoredSession = true) }
             restoredQueue =
                 withContext(ioDispatcher) { savedQueue() }?.takeIf { it.videos.getOrNull(it.index)?.id == lastVideo.videoId }
@@ -97,14 +103,17 @@ internal class PlaybackPresenceController(
         }
         val queue = restoredQueue
         restoredQueue = null
+        restoredEntry = null
         if (queue != null) resumeQueue(queue) else resumePlayback(video)
         armFullscreenOpen(null)
     }
 
     fun dismissContinueWatching() {
-        val videoId = uiState.value.cachedVideo?.id ?: return
+        val entry = restoredEntry ?: return
+        restoredEntry = null
+        restoredQueue = null
         scope.launch {
-            viewHistory.markAsWatched(videoId)
+            playerPreferences.setContinueWatchingDismissed(entry)
         }
     }
 

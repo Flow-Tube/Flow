@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.home
 
+import io.github.aedev.flow.data.local.ContinueWatchingRule
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.WatchedThreshold
 import io.github.aedev.flow.data.local.dao.WatchProgress
@@ -34,12 +35,12 @@ internal fun filterHomeHistory(
         if (continueWatchingEnabled) {
             history
                 .asSequence()
-                .filter { !it.isShort && it.percentage() >= 3f }
+                .filter { ContinueWatchingRule.isStarted(it.isShort, it.position, it.duration) }
                 .filter { entry ->
                     if (hideWatchedVideos) {
                         entry.videoId !in watchedVideoIds
                     } else {
-                        entry.percentage() <= 90f
+                        ContinueWatchingRule.isUnfinished(entry.position, entry.duration)
                     }
                 }.sortedByDescending { it.timestamp }
                 .take(CONTINUE_WATCHING_LIMIT)
@@ -71,5 +72,3 @@ internal fun orderContinueWatching(
 }
 
 private const val CONTINUE_WATCHING_LIMIT = 20
-
-private fun WatchProgress.percentage(): Float = if (duration > 0) position.toFloat() / duration.toFloat() * 100f else 0f
