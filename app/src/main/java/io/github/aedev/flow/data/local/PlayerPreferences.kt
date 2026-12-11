@@ -333,6 +333,7 @@ class PlayerPreferences(
         val MINI_PLAYER_SHOW_SKIP_CONTROLS = booleanPreferencesKey("mini_player_show_skip_controls")
         val MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS = booleanPreferencesKey("mini_player_show_next_prev_controls")
         val MINI_PLAYER_CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("mini_player_continue_watching_enabled")
+        val CONTINUE_WATCHING_DISMISSED = stringPreferencesKey("continue_watching_dismissed")
         val MINIMIZE_TO_AUDIO_BAR = booleanPreferencesKey("minimize_to_audio_bar")
         val SHOW_RESTORED_MUSIC_MINI_PLAYER = booleanPreferencesKey("show_restored_music_mini_player")
         val OPEN_MUSIC_PLAYER_ON_PLAY = booleanPreferencesKey("open_music_player_on_play")
@@ -5834,6 +5835,17 @@ class PlayerPreferences(
     suspend fun setMiniPlayerContinueWatchingEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MINI_PLAYER_CONTINUE_WATCHING_ENABLED] = enabled
+        }
+    }
+
+    /** The restored mini player the viewer closed, as `videoId@positionMs`; it stays away until that video moves on. */
+    val continueWatchingDismissed: Flow<String?> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.CONTINUE_WATCHING_DISMISSED] }
+
+    suspend fun setContinueWatchingDismissed(key: String) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.CONTINUE_WATCHING_DISMISSED] = key
         }
     }
 
