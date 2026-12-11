@@ -175,4 +175,34 @@ class DownloadLocationTest {
             lostDownloadTree(listOf(video, music), grantedTrees = setOf(video.treeUri!!), hasAllFilesAccess = false),
         )
     }
+
+    @Test
+    fun `a file refused at a picked folder's path goes through the picker's grant`() {
+        val chosen = File(temp.root, "Movies/MusicPick")
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3AMovies%2FMusicPick"
+        grantedTrees += tree
+        val location = DownloadLocation(path = chosen.path, treeUri = tree)
+        val destination = resolve(location)
+        assertEquals(chosen, destination.directory)
+        assertEquals(tree, treeAfterRefusedWrite(destination, location) { it in grantedTrees })
+    }
+
+    @Test
+    fun `a refused write has no picked folder to try without a grant`() {
+        val chosen = File(temp.root, "Movies/Typed")
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3AMovies%2FTyped"
+        assertNull(treeAfterRefusedWrite(resolve(DownloadLocation(path = chosen.path)), DownloadLocation(path = chosen.path)) { true })
+        val lost = DownloadLocation(path = chosen.path, treeUri = tree)
+        assertNull(treeAfterRefusedWrite(resolve(lost), lost) { it in grantedTrees })
+    }
+
+    @Test
+    fun `an export or a fallback is never retried through the grant`() {
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3APicked"
+        grantedTrees += tree
+        val picked = DownloadLocation(path = File(temp.root, "Picked").also { blocked += it }.path, treeUri = tree)
+        assertNull(treeAfterRefusedWrite(resolve(picked), picked) { true })
+        val gone = DownloadLocation(path = File(temp.root, "Gone").also { blocked += it }.path)
+        assertNull(treeAfterRefusedWrite(resolve(gone), gone) { true })
+    }
 }
