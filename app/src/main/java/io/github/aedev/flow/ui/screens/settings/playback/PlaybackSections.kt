@@ -298,6 +298,10 @@ internal fun SettingsListScope.playbackSections(
     }
     group(key = "playback.advanced", header = R.string.settings_section_advanced) {
         nav(DestinationIndex.entry(SettingsDestination.BUFFER), onClick = { onNavigate(SettingsTarget(SettingsDestination.BUFFER)) })
+        nav(
+            DestinationIndex.entry(SettingsDestination.RAM_BUFFER),
+            onClick = { onNavigate(SettingsTarget(SettingsDestination.RAM_BUFFER)) },
+        )
     }
 }
 

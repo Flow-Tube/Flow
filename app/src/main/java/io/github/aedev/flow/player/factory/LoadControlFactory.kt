@@ -10,6 +10,8 @@ import androidx.media3.exoplayer.upstream.DefaultAllocator
 import io.github.aedev.flow.data.local.BufferDurations
 import io.github.aedev.flow.data.local.BufferProfile
 import io.github.aedev.flow.platform.memory.DeviceTier
+import io.github.aedev.flow.player.buffer.RamBufferLoadControl
+import io.github.aedev.flow.player.buffer.RamBufferManager
 import io.github.aedev.flow.player.config.PlayerConfig
 
 /**
@@ -51,7 +53,34 @@ object LoadControlFactory {
         maxMs: Int,
         playbackMs: Int,
         rebufferMs: Int,
-    ): DefaultLoadControl {
+    ): DefaultLoadControl = videoProfile(context, minMs, maxMs, playbackMs, rebufferMs, newAllocator()).first
+
+    /**
+     * The opt-in RAM buffering mode: the same stock video profile, built on an allocator the
+     * [RamBufferManager] is bound to, behind a [RamBufferLoadControl] that owns loading and retention.
+     */
+    fun forVideoInRam(
+        context: Context,
+        minMs: Int,
+        maxMs: Int,
+        playbackMs: Int,
+        rebufferMs: Int,
+        manager: RamBufferManager,
+    ): RamBufferLoadControl {
+        val allocator = newAllocator()
+        val (stock, buffers) = videoProfile(context, minMs, maxMs, playbackMs, rebufferMs, allocator)
+        manager.attach(allocator, buffers, videoTargetBufferBytes.toLong())
+        return RamBufferLoadControl(stock, manager)
+    }
+
+    private fun videoProfile(
+        context: Context,
+        minMs: Int,
+        maxMs: Int,
+        playbackMs: Int,
+        rebufferMs: Int,
+        allocator: DefaultAllocator,
+    ): Pair<DefaultLoadControl, BufferDurations> {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memoryClassMb = activityManager?.memoryClass ?: 256
         val budget = videoBudget(memoryClassMb, isLowRamDevice = activityManager?.isLowRamDevice == true, requestedMaxMs = maxMs)
@@ -83,7 +112,8 @@ object LoadControlFactory {
             backBufferMs = budget.backBufferMs,
             retainBackBufferFromKeyframe = true,
             targetBufferBytes = budget.targetBufferBytes,
-        )
+            allocator = allocator,
+        ) to buffers
     }
 
     /**
@@ -196,6 +226,7 @@ object LoadControlFactory {
         backBufferMs: Int,
         retainBackBufferFromKeyframe: Boolean,
         targetBufferBytes: Int,
+        allocator: DefaultAllocator = newAllocator(),
     ): DefaultLoadControl {
         // Widen rather than throw: a profile that violates the contract should cost buffer, not a crash loop.
         val resolvedMin = maxOf(minMs, playbackMs, rebufferMs)
@@ -203,11 +234,13 @@ object LoadControlFactory {
 
         return DefaultLoadControl
             .Builder()
-            .setAllocator(PlayerBuffers.track(DefaultAllocator(true, PlayerConfig.ALLOCATOR_BUFFER_SIZE)))
+            .setAllocator(allocator)
             .setBufferDurationsMs(resolvedMin, resolvedMax, playbackMs, rebufferMs)
             .setBackBuffer(backBufferMs, retainBackBufferFromKeyframe)
             .setPrioritizeTimeOverSizeThresholds(true)
             .setTargetBufferBytes(targetBufferBytes)
             .build()
     }
+
+    private fun newAllocator(): DefaultAllocator = PlayerBuffers.track(DefaultAllocator(true, PlayerConfig.ALLOCATOR_BUFFER_SIZE))
 }

@@ -28,6 +28,7 @@ import io.github.aedev.flow.ui.screens.settings.network.NetworkSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.notifications.NotificationSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.playback.BufferSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.playback.PlaybackSettingsScreen
+import io.github.aedev.flow.ui.screens.settings.playback.RamBufferSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.profiles.ProfileEditScreen
 import io.github.aedev.flow.ui.screens.settings.profiles.ProfilesScreen
 import io.github.aedev.flow.ui.screens.settings.quality.QualitySettingsScreen
@@ -136,6 +137,10 @@ internal fun SettingsDetail(
 
         SettingsDestination.BUFFER -> {
             BufferSettingsScreen(onBack = onBack, highlight = target.highlight, onNavigate = onNavigate)
+        }
+
+        SettingsDestination.RAM_BUFFER -> {
+            RamBufferSettingsScreen(onBack = onBack, highlight = target.highlight)
         }
 
         SettingsDestination.EQUALIZER -> {
