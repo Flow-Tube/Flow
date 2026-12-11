@@ -21,8 +21,8 @@ class TvTouchSettingsTest {
             PlaybackGesturesIndex.moreVideosGesture,
             PlaybackGesturesIndex.chapterSkipGesture,
             PlaybackIndex.longPressSpeed,
-            PlaybackIndex.castButton,
-            PlaybackIndex.lockButton,
+            PlaybackButtonsIndex.castButton,
+            PlaybackButtonsIndex.lockButton,
             PlaybackIndex.musicSpeedSwipe,
             PlaybackIndex.musicVolumeSwipe,
             PlaybackIndex.lockScreenPlayer,
@@ -50,7 +50,7 @@ class TvTouchSettingsTest {
 
     @Test
     fun `controls a remote can use stay on tv`() {
-        listOf(PlaybackGesturesIndex.controlsWhileLoading, PlaybackIndex.captionsButton, AppearanceIndex.marquee)
+        listOf(PlaybackGesturesIndex.controlsWhileLoading, PlaybackButtonsIndex.captionsButton, AppearanceIndex.marquee)
             .forEach { assertThat(DestinationIndex.isReachable(it, tv = true)).isTrue() }
     }
 }

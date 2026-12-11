@@ -1,0 +1,120 @@
+package io.github.aedev.flow.ui.screens.settings.index
+
+import io.github.aedev.flow.R
+import io.github.aedev.flow.ui.components.settings.SettingAvailability
+import io.github.aedev.flow.ui.components.settings.SettingEntry
+import io.github.aedev.flow.ui.components.settings.SettingsDestination
+
+/** The player's overlay buttons, in Settings › Playback › Player buttons. */
+internal object PlaybackButtonsIndex {
+    private val page = SettingsDestination.PLAYBACK
+
+    val castButton =
+        SettingEntry(
+            key = "playback.cast_button",
+            title = R.string.player_settings_overlay_cast,
+            summary = R.string.player_settings_overlay_cast_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val audioOnlyButton =
+        SettingEntry(
+            key = "playback.audio_only_button",
+            title = R.string.player_settings_overlay_audio_only,
+            summary = R.string.player_settings_overlay_audio_only_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val captionsButton =
+        SettingEntry(
+            key = "playback.captions_button",
+            title = R.string.player_settings_overlay_cc,
+            summary = R.string.player_settings_overlay_cc_subtitle,
+            keywords = R.string.settings_keywords_captions,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val pipButton =
+        SettingEntry(
+            key = "playback.pip_button",
+            title = R.string.player_settings_overlay_pip,
+            summary = R.string.player_settings_overlay_pip_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val autoplayButton =
+        SettingEntry(
+            key = "playback.autoplay_button",
+            title = R.string.player_settings_overlay_autoplay,
+            summary = R.string.player_settings_overlay_autoplay_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val sleepTimerButton =
+        SettingEntry(
+            key = "playback.sleep_timer_button",
+            title = R.string.player_settings_overlay_sleep_timer,
+            summary = R.string.player_settings_overlay_sleep_timer_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val lockButton =
+        SettingEntry(
+            key = "playback.lock_button",
+            title = R.string.player_settings_overlay_lock_mode,
+            summary = R.string.player_settings_overlay_lock_mode_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val speedIndicator =
+        SettingEntry(
+            key = "playback.speed_indicator",
+            title = R.string.player_settings_overlay_speed_indicator,
+            summary = R.string.player_settings_overlay_speed_indicator_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val commentsButton =
+        SettingEntry(
+            key = "playback.comments_button",
+            title = R.string.player_settings_overlay_comments,
+            summary = R.string.player_settings_overlay_comments_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val sponsorBlockButton =
+        SettingEntry(
+            key = "playback.sponsorblock_button",
+            title = R.string.player_settings_overlay_sponsorblock,
+            summary = R.string.player_settings_overlay_sponsorblock_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+    val nextPrevButtons =
+        SettingEntry(
+            key = "playback.next_prev_buttons",
+            title = R.string.player_settings_overlay_next_prev,
+            summary = R.string.player_settings_overlay_next_prev_subtitle,
+            keywords = R.string.settings_keywords_next_prev,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+        )
+
+    val all =
+        listOf(
+            castButton,
+            audioOnlyButton,
+            captionsButton,
+            pipButton,
+            autoplayButton,
+            sleepTimerButton,
+            lockButton,
+            speedIndicator,
+            commentsButton,
+            sponsorBlockButton,
+            nextPrevButtons,
+        )
+}

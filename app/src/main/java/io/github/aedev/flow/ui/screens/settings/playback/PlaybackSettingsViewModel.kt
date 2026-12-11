@@ -152,6 +152,8 @@ class PlaybackSettingsViewModel
         val pauseMusicWhenMuted = preferences.pauseMusicWhenMuted.asState(false)
         val musicNormalizeVolume = preferences.musicLoudnessNormalizationEnabled.asState(true)
         val pauseVideoWhenMuted = preferences.pauseVideoWhenMuted.asState(false)
+        val resumeRewindSeconds = preferences.resumeRewindSeconds.asState(0)
+        val resumeRewindMinPauseSeconds = preferences.resumeRewindMinPauseSeconds.asState(DEFAULT_RESUME_REWIND_MIN_PAUSE)
         val musicResume = preferences.musicResumeLongTracks.asState(false)
         val crossfadeEnabled = preferences.musicCrossfadeEnabled.asState(false)
         val crossfadeMs = preferences.musicCrossfadeMs.asState(DEFAULT_CROSSFADE_MS)
@@ -370,6 +372,10 @@ class PlaybackSettingsViewModel
 
         fun setPauseVideoWhenMuted(value: Boolean) = write { preferences.setPauseVideoWhenMuted(value) }
 
+        fun setResumeRewindSeconds(value: Int) = write { preferences.setResumeRewindSeconds(value) }
+
+        fun setResumeRewindMinPauseSeconds(value: Int) = write { preferences.setResumeRewindMinPauseSeconds(value) }
+
         fun setMusicResume(value: Boolean) = write { preferences.setMusicResumeLongTracks(value) }
 
         fun setMusicSpeedSwipe(value: Boolean) = write { preferences.setMusicSpeedSwipe(value) }
@@ -422,6 +428,11 @@ class PlaybackSettingsViewModel
             const val ORIGINAL_AUDIO = "original"
             const val DEFAULT_LONG_PRESS_SPEED = 2.0f
             const val DEFAULT_DOUBLE_TAP_SEEK = 10
+            const val DEFAULT_RESUME_REWIND_MIN_PAUSE = 30
+            const val RESUME_REWIND_MAX_SECONDS = 30
+            const val RESUME_REWIND_STEP_SECONDS = 5
+            const val RESUME_REWIND_MAX_PAUSE_SECONDS = 300
+            const val RESUME_REWIND_PAUSE_STEP_SECONDS = 15
             const val DEFAULT_SHORTS_AUTO_SCROLL = 10
         }
     }

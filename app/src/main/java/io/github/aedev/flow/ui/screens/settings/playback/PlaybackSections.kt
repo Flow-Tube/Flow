@@ -28,6 +28,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.components.shorts.shortsModeLabel
 import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
+import io.github.aedev.flow.ui.screens.settings.index.PlaybackButtonsIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackCrossfadeIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackGesturesIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackIndex
@@ -35,6 +36,7 @@ import io.github.aedev.flow.ui.screens.settings.index.PlaybackLyricsIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackShortsIndex
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val UNLIMITED_TITLE_LINES = 0
 private const val MS_PER_SECOND = 1000f
@@ -74,6 +76,24 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackIndex.skipSilence, viewModel.skipSilence, viewModel::setSkipSilence)
         switch(PlaybackIndex.playDuringCalls, viewModel.playDuringCalls, viewModel::setPlayDuringCalls)
         switch(PlaybackIndex.pauseVideoWhenMuted, viewModel.pauseVideoWhenMuted, viewModel::setPauseVideoWhenMuted)
+        slider(
+            entry = PlaybackIndex.resumeRewind,
+            value = state.resumeRewindSeconds.toFloat(),
+            onValueCommitted = { viewModel.setResumeRewindSeconds(it.roundToInt()) },
+            valueRange = 0f..PlaybackSettingsViewModel.RESUME_REWIND_MAX_SECONDS.toFloat(),
+            steps = PlaybackSettingsViewModel.RESUME_REWIND_MAX_SECONDS / PlaybackSettingsViewModel.RESUME_REWIND_STEP_SECONDS - 1,
+            valueLabel = { doubleTapSeekLabel(it.roundToInt()) },
+        )
+        slider(
+            entry = PlaybackIndex.resumeRewindMinPause,
+            value = state.resumeRewindMinPauseSeconds.toFloat(),
+            onValueCommitted = { viewModel.setResumeRewindMinPauseSeconds(it.roundToInt()) },
+            valueRange = 0f..PlaybackSettingsViewModel.RESUME_REWIND_MAX_PAUSE_SECONDS.toFloat(),
+            steps =
+                PlaybackSettingsViewModel.RESUME_REWIND_MAX_PAUSE_SECONDS / PlaybackSettingsViewModel.RESUME_REWIND_PAUSE_STEP_SECONDS - 1,
+            valueLabel = { resumeRewindPauseLabel(it.roundToInt()) },
+            enabled = state.resumeRewindSeconds > 0,
+        )
     }
     group(key = "playback.sound", header = R.string.eq_settings_section) {
         nav(
@@ -166,17 +186,17 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackGesturesIndex.controlsWhileLoading, viewModel.controlsWhileLoading, viewModel::setControlsWhileLoading)
     }
     group(key = "playback.buttons", header = R.string.settings_section_player_buttons) {
-        switch(PlaybackIndex.castButton, viewModel.castButton, viewModel::setCastButton)
-        switch(PlaybackIndex.audioOnlyButton, viewModel.audioOnlyButton, viewModel::setAudioOnlyButton)
-        switch(PlaybackIndex.captionsButton, viewModel.captionsButton, viewModel::setCaptionsButton)
-        switch(PlaybackIndex.pipButton, viewModel.pipButton, viewModel::setPipButton)
-        switch(PlaybackIndex.autoplayButton, viewModel.autoplayButton, viewModel::setAutoplayButton)
-        switch(PlaybackIndex.sleepTimerButton, viewModel.sleepTimerButton, viewModel::setSleepTimerButton)
-        switch(PlaybackIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
-        switch(PlaybackIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
-        switch(PlaybackIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)
-        switch(PlaybackIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)
-        switch(PlaybackIndex.nextPrevButtons, viewModel.nextPrevButtons, viewModel::setNextPrevButtons)
+        switch(PlaybackButtonsIndex.castButton, viewModel.castButton, viewModel::setCastButton)
+        switch(PlaybackButtonsIndex.audioOnlyButton, viewModel.audioOnlyButton, viewModel::setAudioOnlyButton)
+        switch(PlaybackButtonsIndex.captionsButton, viewModel.captionsButton, viewModel::setCaptionsButton)
+        switch(PlaybackButtonsIndex.pipButton, viewModel.pipButton, viewModel::setPipButton)
+        switch(PlaybackButtonsIndex.autoplayButton, viewModel.autoplayButton, viewModel::setAutoplayButton)
+        switch(PlaybackButtonsIndex.sleepTimerButton, viewModel.sleepTimerButton, viewModel::setSleepTimerButton)
+        switch(PlaybackButtonsIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
+        switch(PlaybackButtonsIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
+        switch(PlaybackButtonsIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)
+        switch(PlaybackButtonsIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)
+        switch(PlaybackButtonsIndex.nextPrevButtons, viewModel.nextPrevButtons, viewModel::setNextPrevButtons)
     }
     group(key = "playback.pip", header = R.string.settings_section_pip) {
         switch(PlaybackIndex.autoPip, viewModel.autoPip, viewModel::setAutoPip)

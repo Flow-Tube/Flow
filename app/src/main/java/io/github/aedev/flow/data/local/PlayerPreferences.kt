@@ -646,6 +646,8 @@ class PlayerPreferences(
         // Remember playback speed
         val PAUSE_MUSIC_WHEN_MUTED = device(booleanPreferencesKey("pause_music_when_muted"))
         val PAUSE_VIDEO_WHEN_MUTED = device(booleanPreferencesKey("pause_video_when_muted"))
+        val RESUME_REWIND_SECONDS = device(intPreferencesKey("resume_rewind_seconds"))
+        val RESUME_REWIND_MIN_PAUSE_SECONDS = device(intPreferencesKey("resume_rewind_min_pause_seconds"))
         val MUSIC_SIDE_SWIPES = device(booleanPreferencesKey("music_side_swipes"))
         val MUSIC_SPEED_SWIPE = device(booleanPreferencesKey("music_speed_swipe"))
         val MUSIC_VOLUME_SWIPE = device(booleanPreferencesKey("music_volume_swipe"))
@@ -3567,6 +3569,30 @@ class PlayerPreferences(
     suspend fun setPauseVideoWhenMuted(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.PAUSE_VIDEO_WHEN_MUTED] = enabled
+        }
+    }
+
+    /** Seconds a video jumps back when it plays again after a pause; 0 turns it off (#2731). */
+    val resumeRewindSeconds: Flow<Int> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> (preferences[DeviceKeys.RESUME_REWIND_SECONDS] ?: 0).coerceAtLeast(0) }
+            .distinctUntilChanged()
+
+    suspend fun setResumeRewindSeconds(seconds: Int) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.RESUME_REWIND_SECONDS] = seconds.coerceAtLeast(0)
+        }
+    }
+
+    /** How long the pause must have lasted before [resumeRewindSeconds] applies. */
+    val resumeRewindMinPauseSeconds: Flow<Int> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> (preferences[DeviceKeys.RESUME_REWIND_MIN_PAUSE_SECONDS] ?: 30).coerceAtLeast(0) }
+            .distinctUntilChanged()
+
+    suspend fun setResumeRewindMinPauseSeconds(seconds: Int) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.RESUME_REWIND_MIN_PAUSE_SECONDS] = seconds.coerceAtLeast(0)
         }
     }
 

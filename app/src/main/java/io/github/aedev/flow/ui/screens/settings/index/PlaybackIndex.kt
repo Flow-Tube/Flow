@@ -109,6 +109,22 @@ internal object PlaybackIndex {
             section = R.string.playback_header,
             destination = page,
         )
+    val resumeRewind =
+        SettingEntry(
+            key = "playback.resume_rewind",
+            title = R.string.settings_resume_rewind_title,
+            summary = R.string.settings_resume_rewind_summary,
+            section = R.string.playback_header,
+            destination = page,
+        )
+    val resumeRewindMinPause =
+        SettingEntry(
+            key = "playback.resume_rewind_min_pause",
+            title = R.string.settings_resume_rewind_min_pause_title,
+            summary = R.string.settings_resume_rewind_min_pause_summary,
+            section = R.string.playback_header,
+            destination = page,
+        )
     val rememberSpeed =
         SettingEntry(
             key = "playback.remember_speed",
@@ -180,99 +196,6 @@ internal object PlaybackIndex {
             title = R.string.player_settings_stable_volume,
             summary = R.string.player_settings_stable_volume_summary,
             section = R.string.eq_settings_section,
-            destination = page,
-        )
-    val castButton =
-        SettingEntry(
-            key = "playback.cast_button",
-            title = R.string.player_settings_overlay_cast,
-            summary = R.string.player_settings_overlay_cast_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-            availability = SettingAvailability.NotOnTv,
-        )
-    val audioOnlyButton =
-        SettingEntry(
-            key = "playback.audio_only_button",
-            title = R.string.player_settings_overlay_audio_only,
-            summary = R.string.player_settings_overlay_audio_only_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-            availability = SettingAvailability.NotOnTv,
-        )
-    val captionsButton =
-        SettingEntry(
-            key = "playback.captions_button",
-            title = R.string.player_settings_overlay_cc,
-            summary = R.string.player_settings_overlay_cc_subtitle,
-            keywords = R.string.settings_keywords_captions,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val pipButton =
-        SettingEntry(
-            key = "playback.pip_button",
-            title = R.string.player_settings_overlay_pip,
-            summary = R.string.player_settings_overlay_pip_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val autoplayButton =
-        SettingEntry(
-            key = "playback.autoplay_button",
-            title = R.string.player_settings_overlay_autoplay,
-            summary = R.string.player_settings_overlay_autoplay_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val sleepTimerButton =
-        SettingEntry(
-            key = "playback.sleep_timer_button",
-            title = R.string.player_settings_overlay_sleep_timer,
-            summary = R.string.player_settings_overlay_sleep_timer_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val lockButton =
-        SettingEntry(
-            key = "playback.lock_button",
-            title = R.string.player_settings_overlay_lock_mode,
-            summary = R.string.player_settings_overlay_lock_mode_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-            availability = SettingAvailability.NotOnTv,
-        )
-    val speedIndicator =
-        SettingEntry(
-            key = "playback.speed_indicator",
-            title = R.string.player_settings_overlay_speed_indicator,
-            summary = R.string.player_settings_overlay_speed_indicator_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val commentsButton =
-        SettingEntry(
-            key = "playback.comments_button",
-            title = R.string.player_settings_overlay_comments,
-            summary = R.string.player_settings_overlay_comments_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val sponsorBlockButton =
-        SettingEntry(
-            key = "playback.sponsorblock_button",
-            title = R.string.player_settings_overlay_sponsorblock,
-            summary = R.string.player_settings_overlay_sponsorblock_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val nextPrevButtons =
-        SettingEntry(
-            key = "playback.next_prev_buttons",
-            title = R.string.player_settings_overlay_next_prev,
-            summary = R.string.player_settings_overlay_next_prev_subtitle,
-            keywords = R.string.settings_keywords_next_prev,
-            section = R.string.settings_section_player_buttons,
             destination = page,
         )
     val autoPip =
@@ -537,6 +460,8 @@ internal object PlaybackIndex {
             skipSilence,
             playDuringCalls,
             pauseVideoWhenMuted,
+            resumeRewind,
+            resumeRewindMinPause,
             normalizeVolume,
             stableVolume,
             rememberSpeed,
@@ -548,18 +473,8 @@ internal object PlaybackIndex {
             longPressSpeed,
         ) +
             PlaybackGesturesIndex.all +
+            PlaybackButtonsIndex.all +
             listOf(
-                castButton,
-                audioOnlyButton,
-                captionsButton,
-                pipButton,
-                autoplayButton,
-                sleepTimerButton,
-                lockButton,
-                speedIndicator,
-                commentsButton,
-                sponsorBlockButton,
-                nextPrevButtons,
                 autoPip,
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,

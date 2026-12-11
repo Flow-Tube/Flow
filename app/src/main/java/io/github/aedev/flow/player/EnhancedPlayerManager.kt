@@ -46,6 +46,7 @@ import io.github.aedev.flow.player.audio.AudioEffectsEntryPoint
 import io.github.aedev.flow.player.audio.AudioFeaturesManager
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
 import io.github.aedev.flow.player.audio.VideoMutePause
+import io.github.aedev.flow.player.audio.VideoResumeRewind
 import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.cache.DiskReadAhead
 import io.github.aedev.flow.player.cache.PlayerCacheManager
@@ -965,7 +966,10 @@ class EnhancedPlayerManager private constructor() {
 
         val prefs = PlayerPreferences(context)
         built.launch { prefs.videoStableVolume.collect(::applyStableVolume) }
-        player?.let { VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built) }
+        player?.let {
+            val rewind = VideoResumeRewind.attach(it, prefs.resumeRewindSeconds, prefs.resumeRewindMinPauseSeconds, built)
+            VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built, onPausedForMute = rewind::forget)
+        }
         built.launch {
             prefs.sponsorBlockEnabled.collect { isEnabled ->
                 sponsorBlockHandler?.setEnabled(isEnabled)
