@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
@@ -22,6 +23,7 @@ import io.github.aedev.flow.ui.components.shared.MediaRow
 import io.github.aedev.flow.ui.components.shared.MediaRowAction
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
 import io.github.aedev.flow.ui.components.shared.MediaThumbnailDefaults
+import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
 private val CompactVideoWidth = MediaThumbnailDefaults.ArtworkSize * MediaThumbnailDefaults.VideoAspectRatio
 
@@ -49,7 +51,12 @@ internal fun PlaylistCompactRow(
         trailing = trailing,
         thumbnail = {
             if (isMusic) {
-                ArtworkThumbnail(thumbnailUrl = thumbnailUrl, placeholder = Icons.Rounded.MusicNote)
+                val sizePx = with(LocalDensity.current) { MediaThumbnailDefaults.ArtworkSize.roundToPx() }
+                val artworkUrl =
+                    remember(thumbnailUrl, sizePx) {
+                        thumbnailUrl?.let { ThumbnailUrlResolver.resolveMusicThumbnail(videoId = "", rawUrl = it, size = sizePx) }
+                    }
+                ArtworkThumbnail(thumbnailUrl = artworkUrl, placeholder = Icons.Rounded.MusicNote)
             } else {
                 // A playlist id is not a video id; the cover's own URL names the video it shows.
                 MediaThumbnail(

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.images.MusicArtwork
 import io.github.aedev.flow.ui.components.currentGridThumbnailHeight
 import io.github.aedev.flow.ui.components.music.common.MusicNowPlayingOverlay
 import io.github.aedev.flow.ui.components.music.common.isTrackPlaying
@@ -85,6 +86,11 @@ fun MusicCollectionCard(
 
     val interactionSource = remember { MutableInteractionSource() }
     val artworkImages = LocalSharedArtworkImages.current
+    // A square cover is asked for at the size it is drawn; YouTube's square tiers would crop a 16:9 one.
+    val artwork: Any? =
+        remember(thumbnailUrl, aspectRatio) {
+            if (thumbnailUrl != null && aspectRatio == 1f) MusicArtwork(videoId = "", thumbnailUrl = thumbnailUrl) else thumbnailUrl
+        }
     Column(
         horizontalAlignment = horizontalAlignment,
         modifier =
@@ -101,7 +107,7 @@ fun MusicCollectionCard(
     ) {
         Box {
             AsyncImage(
-                model = thumbnailUrl,
+                model = artwork,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
                 onSuccess =
