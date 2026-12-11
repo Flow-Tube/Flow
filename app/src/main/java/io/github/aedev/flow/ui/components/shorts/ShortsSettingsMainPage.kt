@@ -108,7 +108,7 @@ internal fun ShortsSettingsMainPage(
         FlowNavRow(
             leadingIcon = Icons.Rounded.SwipeVertical,
             title = stringResource(R.string.shorts_playback_mode),
-            trailingText = shortsModeLabel(settings.playbackMode, settings.autoScrollSeconds),
+            supportingText = shortsModeLabel(settings.playbackMode, settings.autoScrollSeconds),
             shape = flowRowGroupShape(1, PLAYBACK_ROWS),
             onClick = onPlaybackMode,
         )
