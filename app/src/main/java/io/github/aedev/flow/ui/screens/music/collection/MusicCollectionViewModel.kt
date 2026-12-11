@@ -28,6 +28,7 @@ import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.ui.screens.music.MusicViewModel
 import io.github.aedev.flow.ui.screens.music.saveMusicCollection
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -255,6 +256,30 @@ class MusicCollectionViewModel
             }
         }
 
+        /** Makes [videoId]'s cover this playlist's, at full size; null goes back to the first song's. */
+        fun setCover(videoId: String?) {
+            val track =
+                videoId?.let { id ->
+                    _state.value.details
+                        ?.tracks
+                        ?.firstOrNull { it.videoId == id } ?: return
+                }
+            viewModelScope.launch {
+                playlists.setCustomCover(
+                    collectionId,
+                    track?.let { ThumbnailUrlResolver.resolveMusicThumbnail(it.videoId, it.thumbnailUrl) },
+                )
+            }
+        }
+
+        fun setCoverImage(image: Uri) {
+            viewModelScope.launch {
+                if (!playlists.setCustomCoverImage(collectionId, image)) {
+                    _messages.send(CollectionMessage(stringRes = R.string.playlist_cover_image_failed))
+                }
+            }
+        }
+
         /** Deletes your playlist; the page closes itself once it is gone. */
         fun delete() {
             if (!_state.value.isOwn) return
@@ -420,6 +445,8 @@ class MusicCollectionViewModel
                                 addedAt = collection.addedAt,
                                 isLoading = false,
                                 failed = false,
+                                automaticCover = collection.automaticCover,
+                                customCover = collection.customCover,
                             )
                         }
                     }

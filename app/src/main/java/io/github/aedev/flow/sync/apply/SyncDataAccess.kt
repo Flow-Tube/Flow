@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.audio.eq.EqStateJson
 import io.github.aedev.flow.data.audio.eq.EqualizerRepository
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PlaylistCoverStore
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.dao.PlaylistDao
 import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
@@ -51,6 +52,7 @@ class SyncDataAccess
         private val noteDao: io.github.aedev.flow.data.local.dao.NoteDao,
         private val subscriptions: SubscriptionRepository,
         private val equalizer: EqualizerRepository,
+        private val playlistCovers: PlaylistCoverStore,
     ) {
         private val likedVideos: LikedVideosRepository by lazy { LikedVideosRepository.getInstance(context) }
         private val playerPrefs: PlayerPreferences by lazy { PlayerPreferences(context) }
@@ -248,6 +250,7 @@ class SyncDataAccess
                         localId != PlaylistMapper.SAVED_SHORTS_ID
                     ) {
                         playlistDao.deletePlaylist(localId)
+                        playlistCovers.delete(localId)
                     }
                     continue
                 }

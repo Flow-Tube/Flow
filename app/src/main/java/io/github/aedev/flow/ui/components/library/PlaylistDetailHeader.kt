@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.SaveAs
@@ -117,6 +118,7 @@ internal class PlaylistHeaderActions(
     val onShare: () -> Unit,
     val onExport: () -> Unit,
     val onEdit: () -> Unit,
+    val onCover: () -> Unit,
     val onDelete: () -> Unit,
     val onMoveLibrary: () -> Unit,
     val onDownloadNew: () -> Unit = {},
@@ -364,6 +366,14 @@ private fun PlaylistOverflowMenu(
                 onClick = {
                     open = false
                     actions.onEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.playlist_cover)) },
+                leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
+                onClick = {
+                    open = false
+                    actions.onCover()
                 },
             )
             DropdownMenuItem(

@@ -20,6 +20,8 @@ data class PlaylistDetailUiState(
     val isPrivate: Boolean = false,
     val videos: List<Video> = emptyList(),
     val thumbnailUrl: String = "",
+    /** The cover you chose for your own playlist, drawn over its first video's. */
+    val customCover: String? = null,
     val isLocalPlaylist: Boolean = false,
     val isSaved: Boolean = false,
     val isWatchLater: Boolean = false,

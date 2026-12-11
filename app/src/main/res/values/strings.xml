@@ -5405,6 +5405,16 @@
         <item quantity="other">Imported %d playlists</item>
     </plurals>
     <string name="playlist_share_failed">Couldn\'t share the playlist</string>
+    <string name="playlist_cover">Playlist cover</string>
+    <string name="playlist_cover_automatic">Automatic</string>
+    <string name="playlist_cover_first_song">The first song\'s cover</string>
+    <string name="playlist_cover_first_video">The first video\'s thumbnail</string>
+    <string name="playlist_cover_from_song">Use a song\'s cover</string>
+    <string name="playlist_cover_from_video">Use a video\'s thumbnail</string>
+    <string name="playlist_cover_from_playlist">Pick one from this playlist</string>
+    <string name="playlist_cover_image">Choose an image</string>
+    <string name="playlist_cover_image_supporting">From your device</string>
+    <string name="playlist_cover_image_failed">Couldn\'t use that image</string>
     <string name="playlist_import_not_a_playlist">This file isn\'t a Flow playlist</string>
     <string name="playlist_import_too_new">This playlist needs a newer version of Flow</string>
     <string name="playlist_import_empty">This playlist has no videos to import</string>

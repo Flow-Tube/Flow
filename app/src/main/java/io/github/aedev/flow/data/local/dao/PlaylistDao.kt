@@ -28,12 +28,19 @@ interface PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylistRow(playlist: PlaylistEntity)
 
-    /** Re-saving or syncing a playlist keeps the place the viewer dragged it to. */
+    /** Re-saving or syncing a playlist keeps the place the viewer dragged it to, and the cover they chose. */
     @Transaction
     suspend fun insertPlaylist(playlist: PlaylistEntity) {
-        val keptPosition = if (playlist.position != 0) playlist.position else getPlaylist(playlist.id)?.position ?: 0
-        insertPlaylistRow(playlist.copy(position = keptPosition))
+        val stored = getPlaylist(playlist.id)
+        val keptPosition = if (playlist.position != 0) playlist.position else stored?.position ?: 0
+        insertPlaylistRow(playlist.copy(position = keptPosition, customCover = playlist.customCover ?: stored?.customCover))
     }
+
+    @Query("UPDATE playlists SET customCover = :cover WHERE id = :id")
+    suspend fun setCustomCover(
+        id: String,
+        cover: String?,
+    )
 
     @Query("UPDATE playlists SET position = :position WHERE id = :id")
     suspend fun updatePlaylistPosition(

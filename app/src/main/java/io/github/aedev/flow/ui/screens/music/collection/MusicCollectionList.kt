@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -49,6 +52,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
 
 // Room for the selection toolbar to float over the last row.
 private val ListEndPadding = 96.dp
+private const val PAGE_AHEAD_ITEMS = 4
 
 /** How the list lets the viewer act on its songs. */
 internal class CollectionListMode(
@@ -243,3 +247,25 @@ internal fun songsSummary(
 ): String =
     listOfNotNull(pluralStringResource(R.plurals.songs_count_template, count, count), durationText?.takeIf(String::isNotBlank))
         .joinToString(" ${stringResource(R.string.metadata_separator)} ")
+
+/** Asks for the next page once the list is within a few rows of its end and [canLoad]. */
+@Composable
+internal fun LoadMoreNearEnd(
+    listState: LazyListState,
+    loadedCount: Int,
+    canLoad: Boolean,
+    onLoadMore: () -> Unit,
+) {
+    val nearEnd by remember {
+        derivedStateOf {
+            (
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
+            ) >= listState.layoutInfo.totalItemsCount - PAGE_AHEAD_ITEMS
+        }
+    }
+    LaunchedEffect(nearEnd, loadedCount, canLoad) {
+        if (nearEnd && canLoad) onLoadMore()
+    }
+}

@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.local.dao.VideoDao
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.local.entity.VideoEntity
+import io.github.aedev.flow.data.local.entity.coverUrl
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.YouTube
@@ -22,10 +23,12 @@ class PlaylistRepository
     constructor(
         private val playlistDao: PlaylistDao,
         private val videoDao: VideoDao,
+        private val covers: PlaylistCoverStore,
     ) {
         constructor(context: android.content.Context) : this(
             AppDatabase.profile(context).playlistDao(),
             AppDatabase.profile(context).videoDao(),
+            PlaylistCoverStore(context.applicationContext),
         )
 
         // Watch Later Logic (using a special hardcoded playlist ID "watch_later")
@@ -337,6 +340,26 @@ class PlaylistRepository
 
         suspend fun deletePlaylist(playlistId: String) {
             playlistDao.deletePlaylist(playlistId)
+            covers.delete(playlistId)
+        }
+
+        /** Sets the cover the viewer chose, a song's image URL; null goes back to the first entry's. */
+        suspend fun setCustomCover(
+            playlistId: String,
+            cover: String?,
+        ) {
+            playlistDao.setCustomCover(playlistId, cover)
+            covers.delete(playlistId)
+        }
+
+        /** Makes an image from the device [playlistId]'s cover; false when it could not be read. */
+        suspend fun setCustomCoverImage(
+            playlistId: String,
+            image: android.net.Uri,
+        ): Boolean {
+            val cover = covers.save(playlistId, image) ?: return false
+            playlistDao.setCustomCover(playlistId, cover)
+            return true
         }
 
         suspend fun addVideoToPlaylist(
@@ -457,7 +480,7 @@ class PlaylistRepository
                 name = entity.name,
                 description = entity.description,
                 videoCount = 0,
-                thumbnailUrl = entity.thumbnailUrl,
+                thumbnailUrl = entity.coverUrl,
                 isPrivate = entity.isPrivate,
                 createdAt = entity.createdAt,
             )
@@ -470,7 +493,7 @@ private fun PlaylistWithCount.toPlaylistInfo() =
         name = playlist.name,
         description = playlist.description,
         videoCount = videoCount,
-        thumbnailUrl = playlist.thumbnailUrl,
+        thumbnailUrl = playlist.coverUrl,
         isPrivate = playlist.isPrivate,
         createdAt = playlist.createdAt,
         position = playlist.position,

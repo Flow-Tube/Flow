@@ -48,6 +48,7 @@
         <include domain="file" path="datastore/flow_video_stats_hot_v1.json" />
         <include domain="file" path="datastore/flow_music_stats_v1.json" />
         <include domain="file" path="datastore/flow_music_stats_hot_v1.json" />
+        <include domain="file" path="playlist-covers" />
         <include domain="file" path="profile_library" />
     </device-transfer>
 </data-extraction-rules>

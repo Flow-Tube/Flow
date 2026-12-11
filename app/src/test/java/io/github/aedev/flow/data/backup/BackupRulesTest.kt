@@ -45,6 +45,7 @@ class BackupRulesTest {
             "file:datastore/flow_video_stats_hot_v1.json",
             "file:datastore/flow_music_stats_v1.json",
             "file:datastore/flow_music_stats_hot_v1.json",
+            "file:playlist-covers",
             "file:profile_library",
         )
 
