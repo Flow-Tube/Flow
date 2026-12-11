@@ -112,6 +112,7 @@ fun CollectionCoverSheet(
                         onDismiss()
                     },
                     selected = !hasCustomCover,
+                    showChevron = false,
                     shape = flowRowGroupShape(0, MAIN_ROWS),
                     leadingContent = { ArtworkThumbnail(thumbnailUrl = automaticCover, placeholder = placeholder) },
                     trailingContent =
