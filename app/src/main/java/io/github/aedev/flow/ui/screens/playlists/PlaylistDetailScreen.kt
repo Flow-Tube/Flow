@@ -221,6 +221,7 @@ fun PlaylistDetailScreen(
             },
             onExport = { exportLauncher.launch(viewModel.exportFileName) },
             onEdit = { dialog = PlaylistDialog.Edit },
+            onCover = { dialog = PlaylistDialog.Cover },
             onDelete = { dialog = PlaylistDialog.Delete },
             onMoveLibrary = viewModel::moveToOtherLibrary,
             onDownloadNew = viewModel::downloadNew,

@@ -38,6 +38,7 @@ import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -194,6 +195,20 @@ class PlaylistDetailViewModel
                 _uiState.update { it.copy(isLocalPlaylist = true, isSaved = true, isInMusicLibrary = state.isFromMusic) }
                 val saved = if (state.isFromMusic) R.string.toast_saved_playlist_to_music_library else R.string.ui_playlist_saved_to_library
                 _messages.send(PlaylistUiMessage(stringRes = saved))
+            }
+        }
+
+        /** Makes [videoId]'s thumbnail this playlist's cover; null goes back to the first video's. */
+        fun setCover(videoId: String?) {
+            val video = videoId?.let { id -> _uiState.value.videos.firstOrNull { it.id == id } ?: return }
+            viewModelScope.launch { repository.setCustomCover(playlistId, video?.thumbnailUrl) }
+        }
+
+        fun setCoverImage(image: Uri) {
+            viewModelScope.launch {
+                if (!repository.setCustomCoverImage(playlistId, image)) {
+                    _messages.send(PlaylistUiMessage(stringRes = R.string.playlist_cover_image_failed))
+                }
             }
         }
 
@@ -444,9 +459,18 @@ class PlaylistDetailViewModel
             if (isSaved) {
                 refreshSavedPlaylist()
             }
-            repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
-                _uiState.update { it.copy(videos = videos) }
-                stubEnrichment.enrichStubs(videos)
+            coroutineScope {
+                launch {
+                    repository
+                        .observePlaylistEntity(playlistId)
+                        .map { it?.customCover }
+                        .distinctUntilChanged()
+                        .collect { cover -> _uiState.update { it.copy(customCover = cover) } }
+                }
+                repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
+                    _uiState.update { it.copy(videos = videos) }
+                    stubEnrichment.enrichStubs(videos)
+                }
             }
         }
 

@@ -62,3 +62,13 @@ internal fun List<MusicTrack>.sortedForCollection(
         MusicSortOrder.LONGEST -> sortedByDescending { it.duration }
         MusicSortOrder.SHORTEST -> sortedBy { if (it.duration > 0) it.duration else Int.MAX_VALUE }
     }
+
+/** Pairs each song with a key that survives reordering: its id, told apart for duplicates. */
+internal fun List<MusicTrack>.withStableKeys(): List<Pair<String, MusicTrack>> {
+    val seen = HashMap<String, Int>()
+    return map { track ->
+        val occurrence = (seen[track.videoId] ?: 0) + 1
+        seen[track.videoId] = occurrence
+        "${track.videoId}#$occurrence" to track
+    }
+}

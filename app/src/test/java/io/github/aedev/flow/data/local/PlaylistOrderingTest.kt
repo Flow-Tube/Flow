@@ -28,7 +28,7 @@ class PlaylistOrderingTest {
             coEvery { dao.appendPlaylistVideos(any(), any(), any()) } answers { callOriginal() }
         }
 
-    private val repository = PlaylistRepository(playlistDao, mockk<VideoDao>(relaxed = true))
+    private val repository = PlaylistRepository(playlistDao, mockk<VideoDao>(relaxed = true), mockk(relaxed = true))
 
     @After
     fun teardown() = unmockkAll()

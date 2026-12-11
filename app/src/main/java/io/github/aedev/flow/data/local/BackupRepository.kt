@@ -265,7 +265,10 @@ class BackupRepository(
             searchHistory = searchHistoryRepo.getSearchHistoryFlow().first(),
             musicSearchHistory = searchHistoryRepo.getSearchHistoryFlow(SearchHistoryScope.MUSIC).first(),
             subscriptions = subscriptionRepo.getAllSubscriptions().first(),
-            playlists = database.playlistDao().getAllPlaylists().first(),
+            playlists =
+                database.playlistDao().getAllPlaylists().first().map { playlist ->
+                    playlist.takeUnless { PlaylistCoverStore.isOnDevice(it.customCover) } ?: playlist.copy(customCover = null)
+                },
             playlistVideos = database.playlistDao().getAllPlaylistVideoCrossRefs(),
             videos = database.videoDao().getAllVideos(),
             subscriptionGroups = database.subscriptionGroupDao().getAllGroupsOnce(),

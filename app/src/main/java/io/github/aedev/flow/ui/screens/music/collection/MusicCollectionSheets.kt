@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.music.collection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,10 +16,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.ui.components.shared.CollectionCoverLabels
+import io.github.aedev.flow.ui.components.shared.CollectionCoverSheet
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
 import io.github.aedev.flow.ui.components.shared.CollectionTarget
+import io.github.aedev.flow.ui.components.shared.CoverCandidate
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MergeIntoCollectionSheet
+import io.github.aedev.flow.utils.ThumbnailUrlResolver
+
+private const val CANDIDATE_PX = 300
 
 /** The sheet or dialog a music page has open. */
 internal sealed interface CollectionSheet {
@@ -27,6 +34,8 @@ internal sealed interface CollectionSheet {
     data object Edit : CollectionSheet
 
     data object Delete : CollectionSheet
+
+    data object Cover : CollectionSheet
 
     /** [songs] null means every song on the page. */
     data class AddTo(
@@ -106,6 +115,35 @@ internal fun CollectionSheets(
                     viewModel.updateDetails(name, description)
                     onDismiss()
                 },
+            )
+        }
+
+        CollectionSheet.Cover -> {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            CollectionCoverSheet(
+                automaticCover = state.automaticCover.takeIf { it.isNotBlank() },
+                hasCustomCover = state.customCover != null,
+                candidates =
+                    remember(details.tracks) {
+                        details.tracks.distinctBy { it.videoId }.map {
+                            CoverCandidate(
+                                it.videoId,
+                                it.title,
+                                ThumbnailUrlResolver.resolveMusicThumbnail(it.videoId, it.thumbnailUrl, CANDIDATE_PX),
+                            )
+                        }
+                    },
+                labels =
+                    CollectionCoverLabels(
+                        automaticSupporting = stringResource(R.string.playlist_cover_first_song),
+                        fromEntries = stringResource(R.string.playlist_cover_from_song),
+                        entriesIcon = Icons.Rounded.LibraryMusic,
+                    ),
+                placeholder = Icons.Rounded.MusicNote,
+                onAutomatic = { viewModel.setCover(null) },
+                onCandidate = { viewModel.setCover(it.id) },
+                onImage = viewModel::setCoverImage,
+                onDismiss = onDismiss,
             )
         }
 

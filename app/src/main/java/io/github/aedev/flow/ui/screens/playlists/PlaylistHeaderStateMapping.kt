@@ -48,7 +48,7 @@ internal fun rememberPlaylistHeaderState(
         metadata = parts.joinToString(" $separator "),
         description = uiState.description,
         note = stringResource(R.string.playlist_unavailable_hidden).takeIf { uiState.hidesUnavailable },
-        thumbnailUrl = videos.firstOrNull()?.thumbnailUrl ?: uiState.thumbnailUrl,
+        thumbnailUrl = uiState.customCover ?: videos.firstOrNull()?.thumbnailUrl ?: uiState.thumbnailUrl,
         isSaved = uiState.isSaved,
         canSave = !isUserCreated,
         canAddAll = !isUserCreated,
