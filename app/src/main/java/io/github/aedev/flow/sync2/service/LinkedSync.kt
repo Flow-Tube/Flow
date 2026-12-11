@@ -30,6 +30,7 @@ import io.github.aedev.flow.sync2.engine.Session
 import io.github.aedev.flow.sync2.engine.collectGarbage
 import io.github.aedev.flow.sync2.engine.isDue
 import io.github.aedev.flow.sync2.engine.writeSnapshot
+import io.github.aedev.flow.sync2.lan.LanMet
 import io.github.aedev.flow.sync2.linking.DeviceMeta
 import io.github.aedev.flow.sync2.linking.deviceNames
 import io.github.aedev.flow.sync2.linking.finishRestore
@@ -63,6 +64,8 @@ import javax.inject.Singleton
 data class LastSync(
     val atMs: Long,
     val error: LinkedError?,
+    /** When this device last really synced, which a sync that reached nobody doesn't move (#936). */
+    val syncedAtMs: Long? = null,
 )
 
 /** What one sync applied from one device. */
@@ -92,6 +95,7 @@ class LinkedSync
         private val profiles: LinkedProfiles,
         private val kept: KeptBatches,
         private val leaving: LeftOut,
+        private val lanMet: LanMet,
     ) {
         private val running = Mutex()
 
@@ -184,10 +188,11 @@ class LinkedSync
             running.withLock {
                 active.value = true
                 // A cancelled sync is not a failed one: it stops, and the next run picks up where it left off.
+                var reachedStore = false
                 val error =
                     try {
                         withContext(Dispatchers.IO) { unfinished.createNewFile() }
-                        withContext(Dispatchers.Default) { run(announce) }
+                        reachedStore = withContext(Dispatchers.Default) { run(announce) }
                         null
                     } catch (e: CancellationException) {
                         throw e
@@ -207,7 +212,10 @@ class LinkedSync
                         withContext(NonCancellable + Dispatchers.IO) { unfinished.delete() }
                     }
                 error?.let { Log.w(TAG, "Linked-devices sync failed: $it") }
-                LastSync(System.currentTimeMillis(), error).also { last.value = it }
+                val now = System.currentTimeMillis()
+                val group = db.groups().group()?.groupId
+                if (reachedStore && group != null) lanMet.storeSynced(group, now)
+                LastSync(now, error, group?.let { lanMet.syncedAt(it) }).also { last.value = it }
             }
 
         private suspend fun export(collections: List<String> = SyncCollection.ANDROID_SYNCABLE): Map<String, CollectionWire> =
@@ -239,9 +247,10 @@ class LinkedSync
             }
         }
 
-        private suspend fun run(announce: Boolean) {
-            if (reset.leaveFailed.value != null) return
-            val record = db.groups().group() ?: return
+        /** Syncs once, and says whether the group's server or WebDAV folder took part: a LAN group's sync only works on what this device holds. */
+        private suspend fun run(announce: Boolean): Boolean {
+            if (reset.leaveFailed.value != null) return false
+            val record = db.groups().group() ?: return false
             val device = keys.load()
             val me = SyncBytes.toHex(device.did)
             val store = groupStore(record, device)
@@ -265,9 +274,9 @@ class LinkedSync
                         store.download(me, record.serverCursor, objects = false)
                         Session.open(db, reading, device)
                     }
-                if (session.removalPending) return
+                if (session.removalPending) return false
             }
-            val links = profiles.links(session) ?: return
+            val links = profiles.links(session) ?: return false
             // A device left: start the epoch it never receives before writing anything, then read the roster back (spec/protocol.md, Leaving).
             if (session.state.rotate && !session.state.recoveryDue && offline == null) {
                 if (rotateEpoch(session, device)) db.snapshots().snapshotSoon()
@@ -286,6 +295,7 @@ class LinkedSync
             }
             // Everything else in this sync is done; the user still has to hear that the device's changes aren't going out.
             uploaded.refused?.let { throw it }
+            return store.server != null
         }
 
         /**

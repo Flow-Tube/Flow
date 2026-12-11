@@ -3387,6 +3387,7 @@
     <string name="linked_store_webdav">WebDAV folder</string>
     <string name="linked_store_lan">This network</string>
     <string name="linked_synced_at">Synced %1$s</string>
+    <string name="linked_tried_no_device">Tried %1$s, no device on this network</string>
     <string name="linked_group">Group</string>
     <string name="linked_where_it_syncs">Where it syncs</string>
     <string name="linked_recovery_words">Recovery words</string>
