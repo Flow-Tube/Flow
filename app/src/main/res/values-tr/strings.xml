@@ -5659,4 +5659,5 @@
     <string name="audio_card_sleep">Uyku</string>
     <string name="quality_codec_av1_no_hardware">%1$s. Burada donanımsal AV1 yok, bu yüzden başka bir kodek oynatılıyor</string>
     <string name="music_download_location_summary">Şarkılar ve yalnızca ses indirmeleri</string>
+    <string name="linked_tried_no_device">%1$s denendi, bu ağda hiçbir cihaz yok</string>
 </resources>
