@@ -1717,6 +1717,7 @@
     <string name="player_settings_shorts_continue_into_feed">Continue with recommendations</string>
     <string name="player_settings_shorts_continue_into_feed_subtitle">Keep playing recommended Shorts when a queue ends</string>
     <string name="player_settings_shorts_playback_mode_title">Shorts Playback Mode</string>
+    <string name="shorts_playback_mode">Playback mode</string>
     <string name="player_settings_shorts_playback_mode_loop">Loop (repeat current short)</string>
     <string name="player_settings_shorts_playback_mode_auto_next">Auto Play Next (advance to next short)</string>
     <string name="player_settings_shorts_playback_mode_auto_interval">Auto-scroll after custom time</string>

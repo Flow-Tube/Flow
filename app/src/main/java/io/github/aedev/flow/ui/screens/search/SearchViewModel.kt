@@ -254,13 +254,21 @@ class SearchViewModel
         }
 
         // A search page opened for a query runs it once; a recreated process shows it again without
-        // adding it to history a second time.
+        // adding it to history a second time. Opened with filters and no query, as from the Shorts tab,
+        // it starts with those filters chosen.
         init {
-            savedState.get<String>(SEARCH_QUERY_ARG)?.takeIf(String::isNotBlank)?.let { query ->
-                val filters = searchFilterFromRouteArg(savedState.get<String>(SEARCH_FILTERS_ARG))
-                if (savedState.get<Boolean>(RAN_KEY) == true) {
+            val filters = searchFilterFromRouteArg(savedState.get<String>(SEARCH_FILTERS_ARG))
+            val query = savedState.get<String>(SEARCH_QUERY_ARG)?.takeIf(String::isNotBlank)
+            when {
+                query == null -> {
+                    updateFilters(filters)
+                }
+
+                savedState.get<Boolean>(RAN_KEY) == true -> {
                     search(query, filters)
-                } else {
+                }
+
+                else -> {
                     submit(query, filters)
                     savedState[RAN_KEY] = true
                 }

@@ -266,4 +266,16 @@ class SearchViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
             coVerify(exactly = 1) { history.saveSearchQuery("world news", filters = filters) }
         }
+
+    @Test
+    fun `a search page opened with filters and no query starts with those filters and runs nothing`() =
+        runTest(testDispatcher) {
+            val filters = SearchFilter(contentType = ContentType.SHORTS)
+            val viewModel = viewModel(SavedStateHandle(mapOf(SEARCH_QUERY_ARG to "", SEARCH_FILTERS_ARG to filters.toRouteArg())))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.query).isEmpty()
+            assertThat(viewModel.uiState.value.filters).isEqualTo(filters)
+            coVerify(exactly = 0) { history.saveSearchQuery(any(), filters = any()) }
+        }
 }

@@ -9,7 +9,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import io.github.aedev.flow.data.local.ContentType
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SearchFilter
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.model.toMusicTrack
@@ -163,6 +165,12 @@ fun NavGraphBuilder.flowAppGraph(
             onChannelClick = { channelId ->
                 mediaNavigator.openChannel(channelId)
             },
+            onSearch =
+                if (isRootTab && showTopBarSearch()) {
+                    { navController.navigate(searchRoute("", SearchFilter(contentType = ContentType.SHORTS), depth = 1)) }
+                } else {
+                    null
+                },
         )
     }
 

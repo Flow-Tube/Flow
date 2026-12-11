@@ -62,25 +62,6 @@ internal fun subtitleLanguageLabel(code: String): String =
     }
 
 @Composable
-internal fun shortsModeLabel(
-    mode: String,
-    seconds: Int,
-): String =
-    when (mode) {
-        ShortsPlaybackModes.AUTO_NEXT -> {
-            stringResource(R.string.player_settings_shorts_playback_mode_auto_next)
-        }
-
-        ShortsPlaybackModes.AUTO_INTERVAL -> {
-            pluralStringResource(R.plurals.player_settings_shorts_playback_mode_auto_interval_summary, seconds, seconds)
-        }
-
-        else -> {
-            stringResource(R.string.player_settings_shorts_playback_mode_loop)
-        }
-    }
-
-@Composable
 internal fun audioBarTapLabel(tap: AudioBarTap): String =
     stringResource(
         when (tap) {

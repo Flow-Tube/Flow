@@ -77,6 +77,7 @@ fun ShortsScreen(
     onChannelClick: (String) -> Unit,
     bottomNavOverlayPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    onSearch: (() -> Unit)? = null,
     viewModel: ShortsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -335,6 +336,10 @@ fun ShortsScreen(
                 onNotInterested = { viewModel.notInterested(settingsShort) },
                 onBlockChannel = { viewModel.blockChannel(settingsShort) },
                 onDownload = { scope.launch { settingsSheet.prepareDownload(settingsShort, viewModel) } },
+                onDescription = {
+                    viewModel.loadShortDescription(settingsShort.id)
+                    showDescriptionSheet = true
+                },
                 onDismiss = settingsSheet::close,
                 expandedHeight = sheetExpandedHeight,
                 onSheetProgressChange = { progress -> sheetInsets.follow(sheetExpandedHeightPx * progress) },
@@ -359,6 +364,7 @@ fun ShortsScreen(
             showBackButton = source != ShortsQueueSource.Feed,
             onBack = onBack,
             modifier = Modifier.align(Alignment.TopCenter),
+            onSearch = onSearch,
         )
 
         if (isInPip) return@BoxWithConstraints
