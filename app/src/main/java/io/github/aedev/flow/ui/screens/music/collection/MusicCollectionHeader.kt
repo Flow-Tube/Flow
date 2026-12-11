@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.images.MusicArtwork
 import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.LocalSharedArtworkImages
@@ -175,7 +176,7 @@ internal fun CollectionArtwork(
         remember(data, cardImage) {
             ImageRequest
                 .Builder(context)
-                .data(data)
+                .data(MusicArtwork(videoId = "", thumbnailUrl = data))
                 .placeholderMemoryCacheKey(cardImage?.memoryCacheKey)
                 .build()
         }
