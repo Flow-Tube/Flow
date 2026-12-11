@@ -5908,4 +5908,6 @@
     <string name="audio_card_speed">Vitesse</string>
     <string name="audio_card_queue">File d\'attente</string>
     <string name="audio_card_sleep">Sommeil</string>
+    <string name="quality_codec_av1_no_hardware">%1$s. Il n\'y a pas de décodeur AV1 matériel ici, donc un autre codec prend le relais.</string>
+    <string name="music_download_location_summary">Morceaux et téléchargements audio uniquement</string>
 </resources>
