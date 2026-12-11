@@ -2744,6 +2744,12 @@
     <string name="settings_pause_music_muted_title">Pause music when muted</string>
     <string name="settings_pause_video_muted_title">Pause video when muted</string>
     <string name="settings_pause_music_muted_summary">Resume when the volume comes back</string>
+    <string name="settings_resume_rewind_title">Rewind on resume</string>
+    <string name="settings_resume_rewind_summary">Jump back when a paused video plays again</string>
+    <string name="settings_resume_rewind_min_pause_title">Minimum pause</string>
+    <string name="settings_resume_rewind_min_pause_summary">Rewind only after a pause this long</string>
+    <string name="settings_resume_rewind_any_pause">Any pause</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
     <string name="settings_music_resume_title">Resume podcasts and long tracks</string>
     <string name="settings_music_resume_summary">Start tracks over 10 minutes where you left off</string>
     <string name="home_new_videos">New videos</string>

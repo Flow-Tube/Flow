@@ -1,6 +1,7 @@
 package io.github.aedev.flow.player.audio
 
 import androidx.media3.common.Player
+import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -50,5 +51,15 @@ class VideoMutePauseTest {
         pause.onDeviceVolumeChanged(volume = 0, muted = true)
 
         verify(exactly = 0) { player.pause() }
+    }
+
+    @Test
+    fun `a pause for muting is reported so a resume rewind ignores it`() {
+        var reported = 0
+        val reporting = VideoMutePause(player) { reported++ }.apply { enabled = true }
+
+        reporting.onDeviceVolumeChanged(volume = 0, muted = true)
+
+        assertThat(reported).isEqualTo(1)
     }
 }

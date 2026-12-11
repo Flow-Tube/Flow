@@ -65,6 +65,8 @@ internal fun PlaybackSettingsScreen(
     val trackGapMs by viewModel.trackGapMs.collectAsStateWithLifecycle()
     val lyricsOnLockScreen by viewModel.lyricsOnLockScreen.collectAsStateWithLifecycle()
     val lyricsOnLockScreenDelayMs by viewModel.lyricsOnLockScreenDelayMs.collectAsStateWithLifecycle()
+    val resumeRewindSeconds by viewModel.resumeRewindSeconds.collectAsStateWithLifecycle()
+    val resumeRewindMinPauseSeconds by viewModel.resumeRewindMinPauseSeconds.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<PlaybackDialog?>(null) }
     val context = LocalContext.current
     var backgroundAllowed by remember { mutableStateOf(BackgroundWorkPolicy.isBackgroundWorkUnrestricted(context)) }
@@ -100,6 +102,8 @@ internal fun PlaybackSettingsScreen(
                     twoFingerSpeedSwipe = twoFingerSpeedSwipe,
                     holdSpeedSlide = holdSpeedSlide,
                     holdSpeedOn = longPressSpeed > 0f,
+                    resumeRewindSeconds = resumeRewindSeconds,
+                    resumeRewindMinPauseSeconds = resumeRewindMinPauseSeconds,
                 ),
             openDialog = { dialog = it },
             onNavigate = onNavigate,
@@ -132,4 +136,6 @@ internal data class PlaybackStructure(
     val twoFingerSpeedSwipe: Boolean,
     val holdSpeedSlide: Boolean,
     val holdSpeedOn: Boolean,
+    val resumeRewindSeconds: Int,
+    val resumeRewindMinPauseSeconds: Int,
 )
