@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 /** Who is in and the way to someone else, for the profile avatar in a top bar. A switch that works restarts the app. */
@@ -32,7 +33,11 @@ class ProfileSwitchViewModel
         private val profiles: ProfileRepository,
         private val switcher: ProfileSwitcher,
         preferences: PlayerPreferences,
+        sheetEntry: Optional<ProfileSheetEntry>,
     ) : ViewModel() {
+        /** The extra row a build with sign-in puts in the sheet; null in every other build. */
+        val sheetEntry: ProfileSheetEntry? = sheetEntry.orElse(null)
+
         val state: StateFlow<ProfileRegistryState?> = profiles.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         /** Whether the top bars show the avatar and whether its menu holds Settings; null until read. */

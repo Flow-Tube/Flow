@@ -107,6 +107,7 @@ fun ProfileTopBarAction(
             onManage = { onOpenSettingsPage(SettingsTarget(SettingsDestination.PROFILES)) },
             onDismiss = { open = false },
             onOpenSettings = onOpenSettings.takeIf { withSettings },
+            entry = viewModel.sheetEntry,
         )
     }
 }
@@ -120,6 +121,7 @@ internal fun ProfileSwitchSheet(
     onManage: () -> Unit,
     onDismiss: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    entry: ProfileSheetEntry? = null,
 ) {
     val context = LocalContext.current
     val atLimit = profiles.size >= ProfileRegistry.MAX_PROFILES
@@ -137,7 +139,8 @@ internal fun ProfileSwitchSheet(
         QuickActionsGroup(
             title = null,
             rows =
-                listOf(
+                listOfNotNull(
+                    entry?.let { QuickActionRow("profiles.entry") { shape -> it.Row(shape, closeSheet = sheet::close) } },
                     QuickActionRow("profiles.add") { shape ->
                         FlowNavRow(
                             title = stringResource(R.string.profiles_add),
