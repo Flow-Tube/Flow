@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
@@ -44,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +91,21 @@ fun RecognitionScreen(
             if (granted) viewModel.startRecognition()
         }
 
+    var fromFile by rememberSaveable { mutableStateOf(false) }
+    val fileLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let {
+                fromFile = true
+                viewModel.recognizeFile(it)
+            }
+        }
+
+    fun pickFile() {
+        runCatching { fileLauncher.launch(arrayOf("audio/*", "video/*")) }
+    }
+
     fun start() {
+        fromFile = false
         if (hasPermission) {
             viewModel.startRecognition()
         } else {
@@ -147,7 +163,10 @@ fun RecognitionScreen(
             ) {
                 when (state) {
                     RecognitionScreenState.Idle -> {
-                        RecognitionIdle(onStart = ::start)
+                        RecognitionIdle(
+                            onStart = ::start,
+                            onPickFile = ::pickFile,
+                        )
                     }
 
                     is RecognitionScreenState.Active -> {
@@ -177,9 +196,12 @@ fun RecognitionScreen(
                     RecognitionScreenState.NoMatch -> {
                         RecognitionMessage(
                             icon = Icons.Rounded.MusicOff,
-                            title = stringResource(R.string.recognition_no_match_hint),
+                            title =
+                                stringResource(
+                                    if (fromFile) R.string.recognition_file_no_match else R.string.recognition_no_match_hint,
+                                ),
                             message = null,
-                            onTryAgain = ::start,
+                            onTryAgain = if (fromFile) ::pickFile else ::start,
                         )
                     }
 
@@ -199,7 +221,10 @@ fun RecognitionScreen(
 
 /** The idle mic: the twelve-sided cookie the listening shapes grow from. */
 @Composable
-private fun RecognitionIdle(onStart: () -> Unit) {
+private fun RecognitionIdle(
+    onStart: () -> Unit,
+    onPickFile: () -> Unit,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(28.dp),
@@ -224,6 +249,11 @@ private fun RecognitionIdle(onStart: () -> Unit) {
             title = stringResource(R.string.tap_to_recognize),
             hint = stringResource(R.string.recognition_hold_near),
         )
+        OutlinedButton(onClick = onPickFile, shapes = ButtonDefaults.shapes()) {
+            Icon(Icons.Rounded.AudioFile, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.recognition_from_file))
+        }
     }
 }
 
