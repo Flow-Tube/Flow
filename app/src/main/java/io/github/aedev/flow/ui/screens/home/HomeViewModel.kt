@@ -264,10 +264,10 @@ class HomeViewModel
                         }
                     result to orderContinueWatching(result.continueWatchingIds, entries)
                 }.collect { (result, continueWatching) ->
-                    session.watchedVideoIds.value = result.watchedVideoIds
+                    session.watchedVideoIds.value = result.hiddenFromFeedIds
                     session.watchedShortIds.value = result.watchedShortIds
                     _uiState.update { state ->
-                        val videos = state.videos.filterWatched(result.watchedVideoIds)
+                        val videos = state.videos.filterWatched(result.hiddenFromFeedIds)
                         val shorts = state.shorts.filterWatched(result.watchedShortIds)
                         if (videos != state.videos || shorts != state.shorts) {
                             HomeFeedCache.update(videos, shorts)
