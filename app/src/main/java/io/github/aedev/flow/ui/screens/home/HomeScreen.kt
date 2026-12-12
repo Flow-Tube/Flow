@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -106,6 +107,12 @@ fun HomeScreen(
         viewModel.refreshFailures.collectLatest {
             val result = snackbarHostState.showSnackbar(refreshFailed, actionLabel = retryLabel, duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) viewModel.refreshFeed()
+        }
+    }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.accountFeedFallbacks.collectLatest { message ->
+            snackbarHostState.showSnackbar(resources.getString(message), duration = SnackbarDuration.Short)
         }
     }
 

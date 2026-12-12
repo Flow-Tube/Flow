@@ -124,6 +124,16 @@ internal class HomeFeedLoader(
         }
     }
 
+    /** Stops the load and its late work, for a Home that is about to show another feed. */
+    fun cancel() {
+        wave2.cancel()
+        feedJob?.cancel()
+        lateMerges.cancelStoreRefreshes()
+        lateMerges.cancelSavedInterest()
+        visibleMetadataJob?.cancel()
+        uiState.update { it.copy(pendingFeed = null) }
+    }
+
     fun loadFlowFeed(forceRefresh: Boolean = false) {
         if (uiState.value.isLoading && !forceRefresh) return
 

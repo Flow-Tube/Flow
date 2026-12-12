@@ -9,6 +9,7 @@ import io.github.aedev.flow.auth.session.Identity
 import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.session.activeSession
+import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -17,6 +18,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,6 +41,7 @@ class YouTubeAccounts
     constructor(
         private val sessions: SessionManager,
         private val requests: SignedWebRequests,
+        private val settings: AccountSettings,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
@@ -74,6 +77,24 @@ class YouTubeAccounts
             return SignInOutcome.SIGNED_IN
         }
 
+        /** A signed call with the account in use, noting expiry and rotated cookies on the way back. */
+        suspend fun call(
+            endpoint: String,
+            fields: JsonObject,
+            purpose: CallPurpose = CallPurpose.DEFAULT,
+        ): SignedResult {
+            ensureRestoring()
+            awaitRestored()
+            val session = current ?: return SignedResult.NotSigned
+            val result = requests.post(session, WEB_HOST, endpoint, fields = fields, purpose = purpose)
+            when (result) {
+                is SignedResult.Ok -> refreshCookies(session.generation, result.setCookies)
+                is SignedResult.Expired -> expire(session.generation, result.reason)
+                else -> Unit
+            }
+            return result
+        }
+
         /** Notes that YouTube no longer accepts the session [generation] belonged to. */
         fun expire(
             generation: Long,
@@ -93,6 +114,7 @@ class YouTubeAccounts
         /** Forgets the account here and in the login WebView. Flow's own likes, history and feed stay. */
         suspend fun signOut() {
             sessions.signOut()
+            settings.clear()
             clearLoginWebView()
         }
 

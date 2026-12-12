@@ -1,0 +1,119 @@
+package io.github.aedev.flow.auth.sync
+
+import io.github.aedev.flow.auth.account.SignedResult
+import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.model.Channel
+import io.github.aedev.flow.innertube.pages.renderer.FeedItem
+import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
+import io.github.aedev.flow.innertube.pages.renderer.toFeedItem
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import javax.inject.Inject
+import javax.inject.Singleton
+
+sealed interface ImportResult {
+    data class Added(
+        val count: Int,
+    ) : ImportResult
+
+    data object SignedOut : ImportResult
+
+    data object Failed : ImportResult
+}
+
+/**
+ * Copies the account's subscriptions into Flow's, once, when the viewer asks. It only ever adds channels Flow does not
+ * follow yet, and never sends anything back to the account.
+ */
+@Singleton
+class SubscriptionImport
+    @Inject
+    constructor(
+        private val accounts: YouTubeAccounts,
+        private val subscriptions: SubscriptionRepository,
+    ) {
+        suspend fun run(): ImportResult {
+            val channels = LinkedHashMap<String, Channel>()
+            var fields = buildJsonObject { put("browseId", CHANNELS_BROWSE_ID) }
+            repeat(MAX_PAGES) {
+                val body =
+                    when (val result = accounts.call("browse", fields, CallPurpose.PERSONAL)) {
+                        is SignedResult.Ok -> result.body
+                        SignedResult.NotSigned, is SignedResult.Expired -> return ImportResult.SignedOut
+                        is SignedResult.Failed -> return if (channels.isEmpty()) ImportResult.Failed else add(channels.values)
+                    }
+                val page = subscribedChannels(body)
+                page.channels.forEach { channels.putIfAbsent(it.id, it) }
+                val next = page.continuation ?: return add(channels.values)
+                fields = buildJsonObject { put("continuation", next) }
+            }
+            return add(channels.values)
+        }
+
+        private suspend fun add(found: Collection<Channel>): ImportResult {
+            val known = subscriptions.getAllSubscriptions().first().mapTo(HashSet()) { it.channelId }
+            val now = System.currentTimeMillis()
+            val added =
+                found
+                    .filter { it.id.isNotBlank() && it.id !in known }
+                    .map {
+                        ChannelSubscription(
+                            channelId = it.id,
+                            channelName = it.name,
+                            channelThumbnail = it.thumbnailUrl,
+                            subscribedAt = now,
+                        )
+                    }
+            subscriptions.subscribeAll(added)
+            return ImportResult.Added(added.size)
+        }
+
+        private companion object {
+            const val CHANNELS_BROWSE_ID = "FEchannels"
+            const val MAX_PAGES = 40
+        }
+    }
+
+internal class ChannelsPage(
+    val channels: List<Channel>,
+    val continuation: String?,
+)
+
+/** Every channel row anywhere in the subscriptions page, and the page's next token. */
+internal fun subscribedChannels(response: JsonObject): ChannelsPage {
+    val channels = mutableListOf<Channel>()
+    var continuation: String? = null
+
+    fun walk(node: JsonElement) {
+        when (node) {
+            is JsonObject -> {
+                if ("channelRenderer" in node) {
+                    (node.toFeedItem(FeedItemOwner()) as? FeedItem.RelatedChannelItem)?.let { channels += it.channel }
+                    return
+                }
+                val token = ((node["continuationCommand"] as? JsonObject)?.get("token") as? JsonPrimitive)?.contentOrNull
+                if (token != null) continuation = token
+                node.values.forEach(::walk)
+            }
+
+            is JsonArray -> {
+                node.forEach(::walk)
+            }
+
+            else -> {
+                Unit
+            }
+        }
+    }
+    walk(response)
+    return ChannelsPage(channels, continuation)
+}

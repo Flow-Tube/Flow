@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.backup.BackupCoordinator
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.innertube.SubscriptionRefreshStage
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import java.util.Optional
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel as EventChannel
@@ -59,7 +61,10 @@ class SubscriptionsViewModel
         private val neuroEngine: FlowNeuroEngine,
         private val backupCoordinator: BackupCoordinator,
         private val watchHistoryDao: WatchHistoryDao,
+        accountActions: Optional<AccountActions> = Optional.empty(),
     ) : ViewModel() {
+        private val accountActions: AccountActions? = accountActions.orElse(null)
+
         companion object {
             private const val TAG = "SubsViewModel"
 
@@ -516,6 +521,7 @@ class SubscriptionsViewModel
         fun unsubscribe(channelId: String) {
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 subscriptionRepository.unsubscribe(channelId)
+                accountActions?.onSubscriptionChanged(channelId, subscribed = false)
             }
         }
 
@@ -571,6 +577,7 @@ class SubscriptionsViewModel
         fun subscribeChannel(channel: ChannelSubscription) {
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 subscriptionRepository.subscribe(channel)
+                accountActions?.onSubscriptionChanged(channel.channelId, subscribed = true)
             }
         }
     }

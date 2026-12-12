@@ -5,30 +5,42 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.SessionState
+import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
+import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 
 @Composable
 internal fun YouTubeAccountScreen(
+    viewModel: YouTubeAccountViewModel,
     state: SessionState,
     onBack: () -> Unit,
     onSignInAgain: () -> Unit,
-    onSignOut: () -> Unit,
 ) {
     val session =
         when (state) {
@@ -36,10 +48,50 @@ internal fun YouTubeAccountScreen(
             is SessionState.Expired -> state.session
             SessionState.SignedOut -> return
         }
-    SettingsPage(title = stringResource(R.string.auth_account_title), onBack = onBack) {
-        item("auth.account.card") { AccountCard(session, expired = state is SessionState.Expired) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.importFinished.collect { result ->
+            val message =
+                when (result) {
+                    is ImportResult.Added -> resources.getQuantityString(R.plurals.auth_import_added, result.count, result.count)
+                    ImportResult.SignedOut -> resources.getString(R.string.auth_account_signed_out_by_youtube)
+                    ImportResult.Failed -> resources.getString(R.string.auth_import_failed)
+                }
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+    val active = state is SessionState.Active
+    SettingsPage(title = stringResource(R.string.auth_account_title), onBack = onBack, snackbarHostState = snackbarHostState) {
+        item("auth.account.card") { AccountCard(session, expired = !active) }
+        group(key = "auth.account.sync", header = R.string.auth_sync_header) {
+            row("auth.account.mirror") { shape ->
+                val mirror by viewModel.mirrorActions.collectAsStateWithLifecycle()
+                FlowSwitchRow(
+                    title = stringResource(R.string.auth_mirror_title),
+                    supportingText = stringResource(R.string.auth_mirror_summary),
+                    checked = mirror,
+                    onCheckedChange = viewModel::setMirrorActions,
+                    leadingIcon = Icons.Outlined.Sync,
+                    shape = shape,
+                )
+            }
+            row("auth.account.import") { shape ->
+                val importing by viewModel.importing.collectAsStateWithLifecycle()
+                FlowNavRow(
+                    title = stringResource(R.string.auth_import_title),
+                    supportingText = stringResource(R.string.auth_import_summary),
+                    leadingIcon = Icons.Outlined.Subscriptions,
+                    showChevron = false,
+                    enabled = active && !importing,
+                    trailingContent = if (importing) ({ CircularProgressIndicator(modifier = Modifier.size(ProgressSize)) }) else null,
+                    shape = shape,
+                    onClick = viewModel::importSubscriptions,
+                )
+            }
+        }
         group(key = "auth.account.actions") {
-            if (state is SessionState.Expired) {
+            if (!active) {
                 row("auth.account.sign_in_again") { shape ->
                     FlowNavRow(
                         title = stringResource(R.string.auth_account_sign_in_again),
@@ -57,7 +109,7 @@ internal fun YouTubeAccountScreen(
                     showChevron = false,
                     destructive = true,
                     shape = shape,
-                    onClick = onSignOut,
+                    onClick = viewModel::signOut,
                 )
             }
         }
@@ -99,3 +151,4 @@ private fun AccountCard(
 
 private val CardPadding = 16.dp
 private val CardGap = 16.dp
+private val ProgressSize = 24.dp

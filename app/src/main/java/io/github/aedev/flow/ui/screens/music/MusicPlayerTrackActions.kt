@@ -3,6 +3,8 @@ package io.github.aedev.flow.ui.screens.music
 import android.content.Context
 import android.widget.Toast
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountActions
+import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -33,6 +35,7 @@ internal class MusicPlayerTrackActions(
     private val musicBrain: MusicBrainEngine,
     private val playerPreferences: PlayerPreferences,
     private val scrobbler: Scrobbler,
+    private val accountActions: AccountActions? = null,
 ) {
     fun toggleLike() {
         val currentTrack = uiState.value.currentTrack ?: return
@@ -43,6 +46,7 @@ internal class MusicPlayerTrackActions(
         val like = !uiState.value.isLiked
         uiState.update { it.copy(isLiked = like) }
         scrobbler.onLikeChanged(currentTrack, like)
+        accountActions?.onVideoRated(currentTrack.videoId, if (like) VideoRating.LIKE else VideoRating.NONE)
         scope.launch(PerformanceDispatcher.diskIO) {
             if (like) {
                 playlistRepository.addToFavorites(currentTrack)

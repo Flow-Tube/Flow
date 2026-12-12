@@ -5833,6 +5833,10 @@
     <string name="search_instead_for">Search instead for %1$s</string>
     <string name="search_did_you_mean">Did you mean %1$s</string>
     <string name="search_age_check_music_results">YouTube asks to sign in for this search. Showing results from YouTube Music.</string>
+    <string name="home_account_feed_unavailable">Couldn\'t load that feed. Showing Flow\'s instead.</string>
+    <string name="content_settings_home_source_title">Home feed</string>
+    <string name="content_settings_music_home_source_title">Music home</string>
+    <string name="content_settings_source_flow">Flow</string>
     <!-- Signed-in YouTube, used only by the auth build -->
     <string name="auth_sign_in_title">Sign in with YouTube</string>
     <string name="auth_sign_in_summary">For your YouTube home, likes and history</string>
@@ -5847,5 +5851,19 @@
     <string name="auth_risk_continue">Continue</string>
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
-    <string name="auth_session_memory_only">Couldn\'t save the sign-in on this device. It lasts until Flow closes.</string>
+    <string name="auth_sync_header">Sync with YouTube</string>
+    <string name="auth_mirror_title">Send likes and subscriptions</string>
+    <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
+    <string name="auth_import_title">Import YouTube subscriptions</string>
+    <string name="auth_import_summary">Adds the channels you follow on YouTube to Flow</string>
+    <string name="auth_import_failed">Couldn\'t read your YouTube subscriptions</string>
+    <plurals name="auth_import_added">
+        <item quantity="one">Added %1$d channel</item>
+        <item quantity="other">Added %1$d channels</item>
+    </plurals>
+    <string name="auth_source_youtube">YouTube</string>
+    <string name="auth_source_youtube_music">YouTube Music</string>
+    <string name="auth_feed_signed_out">Sign in with YouTube from your profile to see your YouTube home. Showing Flow\'s instead.</string>
+    <string name="auth_feed_expired">YouTube signed you out. Sign in again from your profile. Showing Flow\'s feed instead.</string>
+    <string name="auth_feed_failed">Couldn\'t load your YouTube home. Showing Flow\'s instead.</string>
 </resources>

@@ -3,6 +3,7 @@ package io.github.aedev.flow.auth.account
 import io.github.aedev.flow.auth.expiry.ExpiryDetector
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.ExpiryReason
+import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.signing.InnerTubeCall
 import io.github.aedev.flow.auth.signing.signCall
 import io.github.aedev.flow.innertube.YouTube
@@ -60,10 +61,15 @@ class SignedWebRequests
             endpoint: String,
             client: YouTubeClient = YouTubeClient.WEB,
             fields: JsonObject = JsonObject(emptyMap()),
+            purpose: CallPurpose = CallPurpose.DEFAULT,
         ): SignedResult =
             withContext(PerformanceDispatcher.networkIO) {
                 val signed =
-                    signCall(session, InnerTubeCall(client.clientName, host, endpoint), System.currentTimeMillis() / 1000)
+                    signCall(
+                        session,
+                        InnerTubeCall(client.clientName, host, endpoint, purpose = purpose),
+                        System.currentTimeMillis() / 1000,
+                    )
                         ?: return@withContext SignedResult.NotSigned
                 val context = client.toContext(YouTube.locale, signed.visitorData, signed.onBehalfOfUser)
                 val body =

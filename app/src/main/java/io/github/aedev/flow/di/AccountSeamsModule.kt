@@ -4,6 +4,8 @@ import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.github.aedev.flow.data.account.AccountActions
+import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.innertube.RequestSigner
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 
@@ -16,4 +18,10 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun profileSheetEntry(): ProfileSheetEntry
+
+    @BindsOptionalOf
+    abstract fun accountFeeds(): AccountFeeds
+
+    @BindsOptionalOf
+    abstract fun accountActions(): AccountActions
 }

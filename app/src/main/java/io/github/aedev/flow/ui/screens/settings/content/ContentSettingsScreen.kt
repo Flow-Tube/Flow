@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.content
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.HomeSource
 import io.github.aedev.flow.data.local.ExploreStartCategory
 import io.github.aedev.flow.data.local.FeedAutoplay
 import io.github.aedev.flow.data.local.SharedLinkAction
@@ -53,6 +55,8 @@ internal fun ContentSettingsScreen(
     var showThresholdDialog by rememberSaveable { mutableStateOf(false) }
     var showSharedLinksDialog by rememberSaveable { mutableStateOf(false) }
     var showFeedAutoplayDialog by rememberSaveable { mutableStateOf(false) }
+    var sourceDialog by rememberSaveable { mutableStateOf<SourceDialog?>(null) }
+    val accountFeeds = viewModel.accountFeeds
     var showExploreStartDialog by rememberSaveable { mutableStateOf(false) }
 
     SettingsPage(
@@ -64,6 +68,12 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.hideMembersOnly, viewModel.hideMembersOnly, viewModel::setHideMembersOnly)
         }
         group(key = "content.home", header = R.string.settings_section_home) {
+            if (accountFeeds != null) {
+                choice(ContentIndex.homeSource, onClick = { sourceDialog = SourceDialog.HOME }) {
+                    val source by viewModel.homeSource.collectAsStateWithLifecycle()
+                    homeSourceLabel(source, accountFeeds.homeLabel)
+                }
+            }
             switch(ContentIndex.homeFeed, viewModel.homeFeed, viewModel::setHomeFeed)
             switch(ContentIndex.refreshOnReselect, viewModel.refreshOnReselect, viewModel::setRefreshOnReselect)
             choice(ContentIndex.feedAutoplay, onClick = { showFeedAutoplayDialog = true }) {
@@ -78,6 +88,12 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.hideWatchedHome, viewModel.hideWatchedHome, viewModel::setHideWatchedHome)
         }
         group(key = "content.music", header = R.string.screen_title_music) {
+            if (accountFeeds != null) {
+                choice(ContentIndex.musicHomeSource, onClick = { sourceDialog = SourceDialog.MUSIC }) {
+                    val source by viewModel.musicHomeSource.collectAsStateWithLifecycle()
+                    homeSourceLabel(source, accountFeeds.musicHomeLabel)
+                }
+            }
             nav(
                 DestinationIndex.entry(SettingsDestination.MUSIC_HOME),
                 onClick = { onNavigate(SettingsTarget(SettingsDestination.MUSIC_HOME)) },
@@ -199,6 +215,24 @@ internal fun ContentSettingsScreen(
         )
     }
 
+    if (accountFeeds != null) {
+        sourceDialog?.let { dialog ->
+            val music = dialog == SourceDialog.MUSIC
+            val source by (if (music) viewModel.musicHomeSource else viewModel.homeSource).collectAsStateWithLifecycle()
+            val accountLabel = if (music) accountFeeds.musicHomeLabel else accountFeeds.homeLabel
+            FlowChoiceDialog(
+                title =
+                    stringResource(
+                        if (music) R.string.content_settings_music_home_source_title else R.string.content_settings_home_source_title,
+                    ),
+                options = HomeSource.entries.map { FlowChoice(it, homeSourceLabel(it, accountLabel)) },
+                selected = source,
+                onSelect = { if (music) viewModel.setMusicHomeSource(it) else viewModel.setHomeSource(it) },
+                onDismiss = { sourceDialog = null },
+            )
+        }
+    }
+
     if (showFeedAutoplayDialog) {
         val mode by viewModel.feedAutoplay.collectAsStateWithLifecycle()
         FlowChoiceDialog(
@@ -234,6 +268,20 @@ internal fun ContentSettingsScreen(
         )
     }
 }
+
+private enum class SourceDialog { HOME, MUSIC }
+
+@Composable
+private fun homeSourceLabel(
+    source: HomeSource,
+    @StringRes accountLabel: Int,
+): String =
+    stringResource(
+        when (source) {
+            HomeSource.FLOW -> R.string.content_settings_source_flow
+            HomeSource.ACCOUNT -> accountLabel
+        },
+    )
 
 @Composable
 private fun feedAutoplayLabel(mode: FeedAutoplay): String =
