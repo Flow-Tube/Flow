@@ -297,6 +297,8 @@ class HomeViewModel
                         }
 
                         is FeedInvalidationBus.Event.NotInterested -> {
+                            val origin = _uiState.value.origins[event.videoId]
+                            viewModelScope.launch { restedSearches.onTurnedDown(event.videoId, origin) }
                             HomeFeedCache.filterOut(videoId = event.videoId)
                             session.subsBacklog = session.subsBacklog.filter { it.id != event.videoId && it.channelId != event.channelId }
                             viewModelScope.launch(PerformanceDispatcher.networkIO) {
@@ -316,6 +318,7 @@ class HomeViewModel
                         }
 
                         is FeedInvalidationBus.Event.Restored -> {
+                            viewModelScope.launch { restedSearches.onRestored(event.video.id) }
                             _uiState.update { state ->
                                 state.copy(
                                     videos = hiddenVideos.restore(state.videos, event.video),
@@ -379,6 +382,7 @@ class HomeViewModel
 
         private val hiddenVideos = HiddenPositions()
         private val hiddenShorts = HiddenPositions()
+        private val restedSearches = HomeRestedSearches(session.searchPages::forget, FlowNeuroEngine::setQueryStale)
 
         private fun hideFromFeed(videoId: String) {
             _uiState.update { state ->

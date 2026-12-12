@@ -223,6 +223,11 @@ class FlowNeuroEngine internal constructor(
 
         suspend fun explorationQueries(limit: Int): List<String> = requireInstance().explorationQueries(limit)
 
+        suspend fun setQueryStale(
+            query: String,
+            stale: Boolean,
+        ) = requireInstance().setQueryStale(query, stale)
+
         suspend fun rejectedByPattern(videos: List<Video>): Set<String> = requireInstance().rejectedByPattern(videos)
 
         suspend fun tasteAffinity(videos: List<Video>): Map<String, Double> = requireInstance().tasteAffinity(videos)
@@ -2120,6 +2125,12 @@ class FlowNeuroEngine internal constructor(
     suspend fun reportQueryResultNovelty(
         query: String,
         novelRatio: Double,
+    ) = setQueryStale(query, novelRatio < NeuroScoring.STALE_QUERY_NOVELTY_THRESHOLD)
+
+    /** Rests [query] for the stale window, or lifts the rest: a card it brought was turned down, or that was undone (#2735). */
+    suspend fun setQueryStale(
+        query: String,
+        stale: Boolean,
     ) {
         val key = queryStaleKey(query) ?: return
         val deepFlow = isLearningPaused()
@@ -2129,7 +2140,7 @@ class FlowNeuroEngine internal constructor(
             val expiryCutoff = now - NeuroScoring.STALE_QUERY_EXPIRY_HOURS * 60 * 60 * 1000L
             val updated = currentUserBrain.staleQueries.toMutableMap()
             updated.entries.removeAll { it.value < expiryCutoff }
-            if (novelRatio < NeuroScoring.STALE_QUERY_NOVELTY_THRESHOLD) {
+            if (stale) {
                 updated[key] = now
                 if (updated.size > NeuroScoring.STALE_QUERY_MAX) {
                     val oldest = updated.entries.minByOrNull { it.value }
