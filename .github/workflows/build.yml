@@ -110,6 +110,7 @@ jobs:
       - name: Run unit tests and compile instrumentation tests
         run: >
           ./gradlew :app:testGithubDebugUnitTest :app:testFossDebugUnitTest
+          :app:testAuthDebugUnitTest :auth:core:jvmTest
           :app:compileGithubDebugAndroidTestKotlin
           --build-cache --stacktrace
 
@@ -260,6 +261,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+
+      # The github and foss APKs must carry nothing of the auth flavor: no auth class, no cookie
+      # vocabulary in any dex, no auth string in resources.arsc.
+      - name: Check auth flavor isolation
+        run: >
+          python3 .github/scripts/auth_isolation_gate.py
+          $(find app/build/outputs/apk/github app/build/outputs/apk/foss -name '*.apk' \( -path '*/release/*' -o -path '*/nightly/*' \))
 
       # Guards the IzzyOnDroid/F-Droid update path: a wrong or missing key here
       # is unrecoverable for installed users, so fail the build rather than
