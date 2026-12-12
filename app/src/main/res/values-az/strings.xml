@@ -5657,4 +5657,21 @@
     <string name="quality_codec_av1_no_hardware">%1$s. Burada aparat təminatı AV1 yoxdur, ona görə də başqa kodek oynadılır</string>
     <string name="music_download_location_summary">Mahnılar və yalnız səs yükləmələr</string>
     <string name="linked_tried_no_device">%1$s sınandı, bu şəbəkədə cihaz yoxdur</string>
+    <string name="shorts_playback_mode">Oynatma rejimi</string>
+    <string name="settings_resume_rewind_title">Davametmədə geri çevir</string>
+    <string name="settings_resume_rewind_summary">Dayandırılmış video təkrar oynadıldıqda geri qayıt</string>
+    <string name="settings_resume_rewind_min_pause_title">Ən az fasilə</string>
+    <string name="settings_resume_rewind_min_pause_summary">Yalnız bu uzun fasilədən sonra geri çevir</string>
+    <string name="settings_resume_rewind_any_pause">İstənilən fasilə</string>
+    <string name="duration_minutes_seconds">%1$d dəq %2$d s</string>
+    <string name="playlist_cover">Pleylist örtüyü</string>
+    <string name="playlist_cover_automatic">Avtomatik</string>
+    <string name="playlist_cover_first_song">İlk mahnının örtüyü</string>
+    <string name="playlist_cover_first_video">İlk videonun miniatürü</string>
+    <string name="playlist_cover_from_song">Mahnının örtüyünü istifadə et</string>
+    <string name="playlist_cover_from_video">Videonun miniatürünü istifadə et</string>
+    <string name="playlist_cover_from_playlist">Bu pleylistdən birini seç</string>
+    <string name="playlist_cover_image">Şəkil seç</string>
+    <string name="playlist_cover_image_supporting">Cihazınızdan</string>
+    <string name="playlist_cover_image_failed">Bu şəkli istifadə etmək olmadı</string>
 </resources>
