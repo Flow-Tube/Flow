@@ -58,6 +58,7 @@ fun Modifier.videoPlayerControls(
     doubleTapSeekMs: Long = 10_000L,
     seekZoneFraction: Float = DoubleTapSeekZone.NORMAL.sideFraction,
     seekZoneReachesEdges: Boolean = false,
+    waitForDoubleTap: Boolean = false,
     longPressPlaybackSpeed: Float = 2.0f,
     holdSpeedSlide: Boolean = false,
     onBoostSpeedChange: (Float) -> Unit = {},
@@ -103,6 +104,7 @@ fun Modifier.videoPlayerControls(
     val doubleTapSeekMsState = rememberUpdatedState(doubleTapSeekMs)
     val seekZoneFractionState = rememberUpdatedState(seekZoneFraction)
     val seekZoneReachesEdgesState = rememberUpdatedState(seekZoneReachesEdges)
+    val waitForDoubleTapState = rememberUpdatedState(waitForDoubleTap)
     val longPressPlaybackSpeedState = rememberUpdatedState(longPressPlaybackSpeed)
     val holdSpeedSlideState = rememberUpdatedState(holdSpeedSlide)
     val onBoostSpeedChangeState = rememberUpdatedState(onBoostSpeedChange)
@@ -154,6 +156,7 @@ fun Modifier.videoPlayerControls(
             doubleTapSeekMs = doubleTapSeekMsState,
             seekZoneFraction = seekZoneFractionState,
             seekZoneReachesEdges = seekZoneReachesEdgesState,
+            waitForDoubleTap = waitForDoubleTapState,
             longPressPlaybackSpeed = longPressPlaybackSpeedState,
             holdSpeedSlide = holdSpeedSlideState,
             speedStep = speedSwipeStepState,
