@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.arrayOrNull
+import io.github.aedev.flow.innertube.pages.booleanOrNull
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.reel.parseReelLockup
@@ -38,6 +39,7 @@ internal val FEED_ITEM_PARSERS: Map<String, FeedItemParser> =
         "reelItemRenderer" to FeedItemParser { node, owner -> node.toShortItem("reelItemRenderer", owner) },
         "videoRenderer" to FeedItemParser { node, owner -> node.toVideoRendererItem(owner) },
         "gridVideoRenderer" to FeedItemParser { node, owner -> node.toVideoRendererItem(owner) },
+        "playlistVideoRenderer" to FeedItemParser { node, owner -> node.toPlaylistVideoItem(owner) },
         "playlistRenderer" to FeedItemParser { node, _ -> node.toPlaylistRendererItem() },
         "gridPlaylistRenderer" to FeedItemParser { node, _ -> node.toPlaylistRendererItem() },
         "gridChannelRenderer" to FeedItemParser { node, _ -> node.toChannelRendererItem() },
@@ -128,6 +130,40 @@ private fun JsonObject.toVideoRendererItem(owner: FeedItemOwner): FeedItem? {
                         ?.browseHandle(),
         )
     return if (isShort) FeedItem.ShortItem(video) else FeedItem.VideoItem(video)
+}
+
+/**
+ * A row of a playlist the account can edit (its own, Watch later, Liked videos), which a signed browse still sends in
+ * the older list shape. Its views and date share one `videoInfo` line, and an entry YouTube can no longer play is
+ * marked rather than left out.
+ */
+private fun JsonObject.toPlaylistVideoItem(owner: FeedItemOwner): FeedItem? {
+    if (this["isPlayable"].booleanOrNull() == false) return null
+    val item = toVideoRendererItem(owner) ?: return null
+    val info =
+        this["videoInfo"]
+            .objectOrNull()
+            ?.get("runs")
+            .arrayOrNull()
+            ?.mapNotNull {
+                it
+                    .objectOrNull()
+                    ?.get("text")
+                    .stringOrNull()
+                    ?.trim()
+                    ?.takeIf { text -> text.isNotEmpty() && text != "•" }
+            }.orEmpty()
+    val video = (item as? FeedItem.VideoItem)?.video ?: (item as FeedItem.ShortItem).video
+    val views = info.getOrNull(0)
+    val uploaded = info.getOrNull(1).orEmpty()
+    val filled =
+        video.copy(
+            viewCount = video.viewCount.takeIf { it > 0 } ?: parseYouTubeViewCount(views),
+            uploadDate = video.uploadDate.ifBlank { uploaded },
+            timestamp = video.timestamp.takeIf { it > 0 } ?: RelativeUploadDateParser.parse(uploaded, YouTube.locale.hl) ?: 0L,
+            duration = video.duration.takeIf { it > 0 } ?: this["lengthSeconds"].stringOrNull()?.toIntOrNull() ?: 0,
+        )
+    return if (item is FeedItem.ShortItem) FeedItem.ShortItem(filled) else FeedItem.VideoItem(filled)
 }
 
 private fun JsonObject.videoRendererCollaborators(): List<VideoCollaborator> =

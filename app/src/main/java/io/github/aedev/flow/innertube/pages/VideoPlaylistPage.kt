@@ -128,6 +128,20 @@ private fun JsonElement.playlistItems(): Pair<List<JsonElement>, Boolean> {
             list = contents
             return@forEachObject
         }
+        // A playlist the signed-in account can edit still arrives as the older list.
+        contents
+            .firstNotNullOfOrNull {
+                it
+                    .objectOrNull()
+                    ?.get("playlistVideoListRenderer")
+                    .objectOrNull()
+                    ?.get("contents")
+                    .arrayOrNull()
+            }?.takeIf { it.isNotEmpty() }
+            ?.let {
+                list = it
+                return@forEachObject
+            }
         contents
             .firstNotNullOfOrNull {
                 it
