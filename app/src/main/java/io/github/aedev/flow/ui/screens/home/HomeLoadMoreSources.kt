@@ -55,7 +55,8 @@ internal class HomeLoadMoreSources(
                 room = 1,
             ).firstOrNull() ?: return
         if (addUniqueVideo(pick, page, channelCounts, pageIds, maxPerChannel = 1)) {
-            uiState.update { it.copy(origins = it.origins + (pick.id to HomeCardOrigin.channelMemory)) }
+            val origin = HomeCardOrigin.channelMemory.copy(entry = HomeCardOrigin.Entry.LATER)
+            uiState.update { it.copy(origins = it.origins + (pick.id to origin)) }
         }
     }
 

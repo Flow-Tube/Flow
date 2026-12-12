@@ -5529,6 +5529,10 @@
     <string name="home_origin_neighbour">A channel like %1$s</string>
     <string name="home_origin_neighbour_unnamed">A channel like the ones you follow</string>
     <string name="home_origin_neighbour_pair">%1$s and %2$s</string>
+    <string name="home_origin_entry_first_page">On the first page</string>
+    <string name="home_origin_entry_later">Added after the first page</string>
+    <string name="home_origin_entry_kept">Kept from your last visit</string>
+    <string name="home_origin_titles_on">Read watched titles is on</string>
     <string name="taste_remembered_header">Channels you keep watching</string>
     <string name="taste_remembered_footer">New uploads from these channels show up on Home now and then. Subscribing to a channel or removing it takes it off this list.</string>
     <string name="taste_remembered_empty">Watch a channel a few times without subscribing and it shows up here.</string>

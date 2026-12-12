@@ -208,6 +208,9 @@ class HomeViewModel
                 context = ChipFeedContext(session::cacheFilters, session::feedExclusions) { session.watchedVideoIds.value },
             )
             viewModelScope.launch {
+                playerPreferences.homeTitlePhrases.distinctUntilChanged().collect { on -> _uiState.update { it.copy(readsTitles = on) } }
+            }
+            viewModelScope.launch {
                 // Turning chips off drops the selection too, so a chip's feed stops loading behind the main one.
                 playerPreferences.homeChipsEnabled.distinctUntilChanged().collect { enabled ->
                     if (!enabled && !chipFeeds.state.value.isAll) chipFeeds.select(HomeChip.All.key)
@@ -451,8 +454,8 @@ class HomeViewModel
             session.cachedOnScreenIds = null
             val videos = settled ?: return
             HomeFeedCache.update(videos, _uiState.value.shorts)
-            val lanes = _uiState.value.origins.laneNames()
-            viewModelScope.launch(PerformanceDispatcher.diskIO) { persistentHomeFeedCache.saveLastFeed(videos, lanes) }
+            val origins = _uiState.value.origins
+            viewModelScope.launch(PerformanceDispatcher.diskIO) { persistentHomeFeedCache.saveLastFeed(videos, origins) }
         }
 
         /** Starts over, replacing a load already running: a changed setting must apply to the next feed. */

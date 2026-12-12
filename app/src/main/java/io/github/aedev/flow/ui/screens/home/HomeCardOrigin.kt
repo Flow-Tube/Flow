@@ -3,18 +3,23 @@ package io.github.aedev.flow.ui.screens.home
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.CachedHomeVideo
+import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.NeighbourChannel
 
 /**
  * Why a card is on Home, named on its Details page. [detail] is the seed video's title, the search,
- * or the viewer's channels a neighbour channel sits next to.
+ * or the viewer's channels a neighbour channel sits next to. [entry] is when the card joined Home.
  */
 data class HomeCardOrigin(
     val kind: Kind,
     val detail: String? = null,
+    val entry: Entry? = null,
 ) {
     enum class Kind { SUBSCRIPTION, RELATED, SEARCH, CHANNEL_MEMORY, NEIGHBOUR }
+
+    enum class Entry { FIRST_PAGE, LATER, KEPT }
 
     companion object {
         val subscription = HomeCardOrigin(Kind.SUBSCRIPTION)
@@ -55,6 +60,39 @@ internal fun HomeCardOrigin.label(): String =
         }
     }
 
+/**
+ * What the card's Details page says and copies (#2736): why it is on Home, when it joined, and
+ * that searches came from watched titles when that switch is on.
+ */
+@Composable
+internal fun HomeCardOrigin.explanation(readsTitles: Boolean): String =
+    explanationLines(
+        reason = label(),
+        joined =
+            when (entry) {
+                HomeCardOrigin.Entry.FIRST_PAGE -> stringResource(R.string.home_origin_entry_first_page)
+                HomeCardOrigin.Entry.LATER -> stringResource(R.string.home_origin_entry_later)
+                HomeCardOrigin.Entry.KEPT -> stringResource(R.string.home_origin_entry_kept)
+                null -> null
+            },
+        titleReading = stringResource(R.string.home_origin_titles_on).takeIf { readsTitles && kind == HomeCardOrigin.Kind.SEARCH },
+    )
+
+internal fun explanationLines(
+    reason: String,
+    joined: String?,
+    titleReading: String?,
+): String = listOfNotNull(reason, joined, titleReading).joinToString("\n")
+
+internal fun Map<String, HomeCardOrigin>.entered(entry: HomeCardOrigin.Entry): Map<String, HomeCardOrigin> =
+    mapValues { it.value.copy(entry = entry) }
+
+/** Saves [videos] as the last feed with the lane of each card and what found it. */
+internal suspend fun HomeFeedCacheRepository.saveLastFeed(
+    videos: List<Video>,
+    origins: Map<String, HomeCardOrigin>,
+) = saveLastFeed(videos, origins.laneNames(), origins.foundBy())
+
 /** The lane name of each card that has one, as the saved feed keeps it. */
 internal fun Map<String, HomeCardOrigin>.laneNames(): (String) -> String? = { id -> this[id]?.lane()?.name }
 
@@ -69,6 +107,19 @@ internal fun originsOfLanes(lanes: Map<String, String>): Map<String, HomeCardOri
                 else -> null
             }?.let { id to it }
         }.toMap()
+
+/** The seed title or search of each card with a lane, as the saved feed keeps it next to the lane. */
+internal fun Map<String, HomeCardOrigin>.foundBy(): (String) -> String? =
+    { id -> this[id]?.takeIf { it.lane() != null }?.detail?.take(SAVED_DETAIL_MAX) }
+
+private const val SAVED_DETAIL_MAX = 120
+
+/** The origins of the cards Home kept from the last visit: their lane and what found them. */
+internal fun originsOfSaved(cards: List<CachedHomeVideo>): Map<String, HomeCardOrigin> {
+    val foundBy = cards.associate { it.video.id to it.relatedSeedId }
+    return originsOfLanes(cards.associate { it.video.id to it.source })
+        .mapValues { (id, origin) -> origin.copy(detail = foundBy[id], entry = HomeCardOrigin.Entry.KEPT) }
+}
 
 /** The search each video came from; a video several searches returned keeps the first. */
 internal fun queriesById(searches: List<Pair<String, List<Video>>>): Map<String, String> =

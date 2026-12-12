@@ -127,7 +127,7 @@ internal class HomeLateMerges(
             state.copy(videos = updated, origins = state.origins + late.associate { it.id to HomeCardOrigin.subscription })
         }
         merged?.let {
-            persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames())
+            persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins)
             Log.d(HOME_LOG_TAG, "Subscription top-up added $added uploads below the viewport")
         }
     }
@@ -307,7 +307,11 @@ internal class HomeLateMerges(
                         val shownIds = visibleEnriched.mapTo(HashSet()) { it.id }
                         state.copy(
                             videos = merged,
-                            origins = state.origins + shownIds.associateWith { HomeCardOrigin.related(seedTitles[it]) },
+                            origins =
+                                state.origins +
+                                    shownIds
+                                        .associateWith { HomeCardOrigin.related(seedTitles[it]) }
+                                        .entered(HomeCardOrigin.Entry.LATER),
                         )
                     }
                     Log.d(HOME_LOG_TAG, "Saved-interest enrichment: +${enriched.size} from ${seeds.size} seeds")

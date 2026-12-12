@@ -90,7 +90,9 @@ internal class HomeWave2Discovery(
                                         .filterNot { video -> state.videos.any { it.channelId == video.channelId } }
                                         .distinctBy { it.channelId }
                                 if (uniqueNew.isEmpty()) return@update state
-                                val newOrigins = pageOrigins(uniqueNew, { null }, emptyMap(), wave2Searches, userSubs)
+                                val newOrigins =
+                                    pageOrigins(uniqueNew, { FeedSource.DISCOVERY }, emptyMap(), wave2Searches, userSubs)
+                                        .entered(HomeCardOrigin.Entry.LATER)
                                 val tail = state.videos.takeLast(CHANNEL_GAP)
                                 val keysOf = { video: Video ->
                                     subjectKeys(newOrigins[video.id] ?: state.origins[video.id], topics[video.id])
@@ -108,7 +110,7 @@ internal class HomeWave2Discovery(
                                 HomeFeedCache.update(updated, state.shorts)
                                 state.copy(videos = updated, origins = state.origins + newOrigins)
                             }
-                            updatedSnapshot?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames()) }
+                            updatedSnapshot?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins) }
                             Log.d(HOME_LOG_TAG, "Wave 2 merged ${wave2Ranked.size} extra candidates")
                         }
                     } catch (cancellation: CancellationException) {
