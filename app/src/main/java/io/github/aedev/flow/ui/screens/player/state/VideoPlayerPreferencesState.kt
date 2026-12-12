@@ -44,6 +44,7 @@ internal class VideoPlayerPreferencesState(
     val sponsorBlockEnabled: Boolean,
     val doubleTapSeekSeconds: Int,
     val doubleTapSeekZone: DoubleTapSeekZone,
+    val waitForDoubleTap: Boolean,
     val seekIndicatorStyle: SeekIndicatorStyle,
     val longPressPlaybackSpeed: Float,
     val speedSwipeSide: SpeedSwipeSide,
@@ -100,6 +101,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val sponsorBlockEnabled by playerPreferences.sponsorBlockEnabled.collectAsState(initial = false)
     val doubleTapSeekSeconds by playerPreferences.doubleTapSeekSeconds.collectAsState(initial = 10)
     val doubleTapSeekZone by playerPreferences.doubleTapSeekZone.collectAsState(initial = DoubleTapSeekZone.NORMAL)
+    val waitForDoubleTap by playerPreferences.waitForDoubleTap.collectAsState(initial = true)
     val seekIndicatorStyle by playerPreferences.seekIndicatorStyle.collectAsState(initial = SeekIndicatorStyle.DOME)
     val longPressPlaybackSpeed by playerPreferences.longPressPlaybackSpeed.collectAsState(initial = 2.0f)
     val speedSwipeSide by playerPreferences.speedSwipeSide.collectAsState(initial = SpeedSwipeSide.OFF)
@@ -156,6 +158,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         sponsorBlockEnabled = sponsorBlockEnabled,
         doubleTapSeekSeconds = doubleTapSeekSeconds,
         doubleTapSeekZone = doubleTapSeekZone,
+        waitForDoubleTap = waitForDoubleTap,
         seekIndicatorStyle = seekIndicatorStyle,
         longPressPlaybackSpeed = longPressPlaybackSpeed,
         speedSwipeSide = speedSwipeSide,

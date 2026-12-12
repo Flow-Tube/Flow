@@ -26,6 +26,16 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val waitForDoubleTap =
+        SettingEntry(
+            key = "playback.wait_for_double_tap",
+            title = R.string.player_settings_wait_for_double_tap,
+            summary = R.string.player_settings_wait_for_double_tap_summary,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val seekIndicator =
         SettingEntry(
             key = "playback.seek_indicator",
@@ -155,6 +165,7 @@ internal object PlaybackGesturesIndex {
             doubleTapSeek,
             seekZoneWidth,
             seekIndicator,
+            waitForDoubleTap,
             brightnessGesture,
             rememberBrightness,
             volumeGesture,

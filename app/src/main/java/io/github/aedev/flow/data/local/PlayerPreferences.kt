@@ -596,6 +596,7 @@ class PlayerPreferences(
         val CHAPTER_SKIP_GESTURE_ENABLED = device(booleanPreferencesKey("chapter_skip_gesture_enabled"))
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
         val DOUBLE_TAP_SEEK_ZONE = device(stringPreferencesKey("double_tap_seek_zone"))
+        val WAIT_FOR_DOUBLE_TAP = device(booleanPreferencesKey("wait_for_double_tap"))
         val SEEK_INDICATOR_STYLE = device(stringPreferencesKey("seek_indicator_style"))
 
         // Notification preferences
@@ -2134,6 +2135,17 @@ class PlayerPreferences(
     suspend fun setDoubleTapSeekZone(zone: DoubleTapSeekZone) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DOUBLE_TAP_SEEK_ZONE] = zone.name
+        }
+    }
+
+    /** A tap shows the player controls only once it can no longer be the first of a double tap (#2751). */
+    val waitForDoubleTap: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] ?: true }
+
+    suspend fun setWaitForDoubleTap(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] = enabled
         }
     }
 

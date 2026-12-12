@@ -31,6 +31,27 @@ class PlayerTapPolicyTest {
     }
 
     @Test
+    fun `waiting for a double tap holds the reveal until the window closes`() {
+        listOf(TapZone.BACK, TapZone.CENTER, TapZone.FORWARD).forEach { zone ->
+            assertThat(tapUp(zone, controlsShown = false, waitForDoubleTap = true)).isEqualTo(PlayerTapUp.SHOW_AFTER_WINDOW)
+        }
+    }
+
+    @Test
+    fun `waiting for a double tap still shows at once on the edge and hides at once`() {
+        assertThat(tapUp(TapZone.EDGE, controlsShown = false, waitForDoubleTap = true)).isEqualTo(PlayerTapUp.SHOW_CONTROLS)
+        TapZone.entries.forEach { zone ->
+            assertThat(tapUp(zone, controlsShown = true, waitForDoubleTap = true)).isEqualTo(PlayerTapUp.HIDE_CONTROLS)
+        }
+    }
+
+    @Test
+    fun `waiting for a double tap never delays a running seek`() {
+        assertThat(tapUp(TapZone.FORWARD, controlsShown = false, seekForwardActive = true, waitForDoubleTap = true))
+            .isEqualTo(PlayerTapUp.CONTINUE_SEEK)
+    }
+
+    @Test
     fun `a side double tap hides the controls its first tap revealed`() {
         assertThat(PlayerTapPolicy.hidesControlsOnDoubleTap(TapZone.BACK, revealedByFirstTap = true)).isTrue()
         assertThat(PlayerTapPolicy.hidesControlsOnDoubleTap(TapZone.FORWARD, revealedByFirstTap = true)).isTrue()
@@ -53,5 +74,6 @@ class PlayerTapPolicyTest {
         controlsShown: Boolean,
         seekBackActive: Boolean = false,
         seekForwardActive: Boolean = false,
-    ): PlayerTapUp = PlayerTapPolicy.onTapUp(zone, controlsShown, seekBackActive, seekForwardActive)
+        waitForDoubleTap: Boolean = false,
+    ): PlayerTapUp = PlayerTapPolicy.onTapUp(zone, controlsShown, seekBackActive, seekForwardActive, waitForDoubleTap)
 }
