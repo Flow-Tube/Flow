@@ -22,7 +22,10 @@ fun List<LocalMediaItem>.albums(): List<LocalFolder> =
             )
         }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
-/** Songs by album artist, or by artist without one, named A to Z, each artist's songs album by album. */
+/**
+ * Songs by album artist, or by artist without one, named A to Z, each artist's songs album by album.
+ * Songs tagged with neither share one group with an empty name, listed last, for the screen to name.
+ */
 fun List<LocalMediaItem>.artists(): List<LocalFolder> =
     groupBy { song -> ARTIST_PREFIX + song.creditedArtist().lowercase(Locale.ROOT) }
         .map { (id, songs) ->
@@ -31,7 +34,7 @@ fun List<LocalMediaItem>.artists(): List<LocalFolder> =
                 name = songs.first().creditedArtist(),
                 items = songs.sortedWith(compareBy<LocalMediaItem, String>(String.CASE_INSENSITIVE_ORDER) { it.album }.then(trackOrder)),
             )
-        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        }.sortedWith(compareBy<LocalFolder> { it.name.isEmpty() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
 /** Whether [groupId] names an album, whose songs keep their track order whatever the sort. */
 fun isAlbumGroup(groupId: String?): Boolean = groupId?.startsWith(ALBUM_PREFIX) == true
@@ -40,7 +43,12 @@ private val trackOrder: Comparator<LocalMediaItem> =
     compareBy<LocalMediaItem> { if (it.track > 0) it.track else Int.MAX_VALUE }
         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
 
-private fun LocalMediaItem.creditedArtist(): String = albumArtist.ifBlank { artist }.ifBlank { folderName }
+private fun LocalMediaItem.creditedArtist(): String = albumArtist.ifBlank { artist }
 
-/** The album's artist when every song agrees on one, else empty. */
-private fun List<LocalMediaItem>.creditedArtist(): String = map { it.creditedArtist() }.distinct().singleOrNull().orEmpty()
+/** The album's artist when every tagged song agrees on one, else empty. */
+private fun List<LocalMediaItem>.creditedArtist(): String =
+    map { it.creditedArtist() }
+        .filter(String::isNotEmpty)
+        .distinct()
+        .singleOrNull()
+        .orEmpty()

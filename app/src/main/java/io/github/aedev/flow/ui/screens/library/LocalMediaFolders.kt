@@ -20,6 +20,10 @@ import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSegmentedGap
 import io.github.aedev.flow.ui.components.shared.flowRowGroupShape
 
+/** A group's name; the songs tagged with no artist are named here. */
+@Composable
+internal fun localGroupName(folder: LocalFolder): String = folder.name.ifEmpty { stringResource(R.string.fallback_unknown_artist) }
+
 /**
  * A folder on the settings row kit: its name, how many files and how much space, selected when open.
  * An album or an artist [view] row shows its artist and song count instead.
@@ -44,7 +48,7 @@ internal fun LocalFolderRow(
         )
     val detail = if (view.musicOnly) folder.subtitle else Formatter.formatShortFileSize(context, folder.sizeBytes)
     FlowNavRow(
-        title = folder.name,
+        title = localGroupName(folder),
         supportingText = if (detail.isBlank()) files else "$files $separator $detail",
         leadingIcon =
             when (view) {

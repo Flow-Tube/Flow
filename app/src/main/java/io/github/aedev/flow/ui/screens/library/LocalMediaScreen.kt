@@ -216,7 +216,7 @@ fun LocalMediaScreen(
                 title =
                     when {
                         selectionMode -> pluralStringResource(R.plurals.selected_count_template, selectedIds.size, selectedIds.size)
-                        openFolder != null && !twoPaneFolders -> openFolder.name
+                        openFolder != null && !twoPaneFolders -> localGroupName(openFolder)
                         else -> stringResource(R.string.local_media_title)
                     },
                 onBack =

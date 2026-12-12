@@ -91,6 +91,22 @@ class LocalMusicGroupsTest {
     }
 
     @Test
+    fun `untagged songs share one nameless artist, listed last, and never take a folder's name`() {
+        val songs =
+            listOf(
+                song(1, "a", folder = "MiShare"),
+                song(2, "b", folder = "Download"),
+                song(3, "c", artist = "Adele"),
+            )
+
+        val artists = songs.artists()
+
+        assertThat(artists.map { it.name }).containsExactly("Adele", "").inOrder()
+        assertThat(artists.last().items).hasSize(2)
+        assertThat(songs.albums().map { it.subtitle }.toSet()).doesNotContain("MiShare")
+    }
+
+    @Test
     fun `an open album keeps track order whatever the sort`() {
         val songs =
             listOf(
