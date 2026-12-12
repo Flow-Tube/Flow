@@ -549,6 +549,11 @@ class MusicPlayerViewModel
 
         fun browseLyricsCandidates() = lyrics.browseCandidates()
 
+        fun searchLyricsCandidates(
+            title: String,
+            artist: String,
+        ) = lyrics.browseCandidates(title, artist)
+
         fun cancelLyricsBrowse() = lyrics.cancelBrowse()
 
         fun applyLyricsCandidate(candidate: LyricsCandidate) = lyrics.applyCandidate(candidate)

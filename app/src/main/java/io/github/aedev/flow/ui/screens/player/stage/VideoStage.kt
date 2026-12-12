@@ -212,6 +212,7 @@ internal fun VideoStage(
                     doubleTapSeekMs = prefs.doubleTapSeekSeconds * 1000L,
                     seekZoneFraction = prefs.doubleTapSeekZone.sideFraction,
                     seekZoneReachesEdges = prefs.doubleTapSeekZone.reachesEdges,
+                    waitForDoubleTap = prefs.waitForDoubleTap,
                     longPressPlaybackSpeed = prefs.longPressPlaybackSpeed,
                     holdSpeedSlide = prefs.holdSpeedSlide,
                     onBoostSpeedChange = { screenState.boostSpeed = it },

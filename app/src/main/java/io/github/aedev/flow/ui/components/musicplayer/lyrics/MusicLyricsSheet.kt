@@ -91,6 +91,7 @@ internal fun MusicLyricsSheet(
     onResetOffset: () -> Unit,
     /** Null for a device song, whose lyrics only ever come from its own file. */
     onBrowseSources: (() -> Unit)?,
+    onSearchSources: (title: String, artist: String) -> Unit,
     onCancelBrowse: () -> Unit,
     onSelectCandidate: (LyricsCandidate) -> Unit,
     onApplyEditedLyrics: (String) -> Unit,
@@ -365,6 +366,9 @@ internal fun MusicLyricsSheet(
             candidates = candidates,
             isBrowsing = isBrowsing,
             currentProviderName = providerName,
+            initialTitle = trackTitle,
+            initialArtist = trackArtist,
+            onSearch = onSearchSources,
             onSelect = {
                 onSelectCandidate(it)
                 showSourcesSheet = false
@@ -383,7 +387,7 @@ internal fun MusicLyricsSheet(
             artworkUrl = artworkUrl,
             lines = remember(lyrics, syncedLyrics) { buildLines(lyrics, syncedLyrics) },
             positionProvider = positionProvider,
-            initialAlign = lyricsTextAlignFor(alignPref),
+            initialAlign = lyricsShareAlignFor(alignPref),
             onDismiss = { showShareSheet = false },
         )
     }

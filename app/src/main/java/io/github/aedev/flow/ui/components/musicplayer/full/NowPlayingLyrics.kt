@@ -75,6 +75,7 @@ internal fun NowPlayingLyricsSheet(
         onAdjustOffset = { viewModel.adjustLyricsSyncOffset(it) },
         onResetOffset = { viewModel.resetLyricsSyncOffset() },
         onBrowseSources = { viewModel.browseLyricsCandidates() }.takeUnless { LocalMediaIds.isLocal(uiState.currentTrack?.videoId) },
+        onSearchSources = { title, artist -> viewModel.searchLyricsCandidates(title, artist) },
         onCancelBrowse = { viewModel.cancelLyricsBrowse() },
         onSelectCandidate = { viewModel.applyLyricsCandidate(it) },
         onApplyEditedLyrics = { viewModel.applyEditedLyrics(it) },

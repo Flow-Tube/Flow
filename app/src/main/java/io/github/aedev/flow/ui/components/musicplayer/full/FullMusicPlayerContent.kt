@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -178,13 +180,22 @@ internal fun FullMusicPlayerContent(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().musicPlayerKeyboardShortcuts(isPlayerSheetExpanded && !sheets.sleepTimer, viewModel),
     ) {
-        val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val navBarPx = with(density) { navBarPadding.toPx() }
+        // A camera cutout counts as well as the bars: on a flip phone's cover screen it can sit where the buttons go (#2749).
+        val bottomInset =
+            WindowInsets.navigationBars
+                .union(WindowInsets.displayCutout)
+                .asPaddingValues()
+                .calculateBottomPadding()
+        val topInset =
+            WindowInsets.statusBars
+                .union(WindowInsets.displayCutout)
+                .asPaddingValues()
+                .calculateTopPadding()
+        val bottomInsetPx = with(density) { bottomInset.toPx() }
 
         val lyricLineRoom = lyricLineHasRoom(lyricLine, layout)
         val reservedHeight =
-            statusBarPadding + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + lyricLineSpace(lyricLineRoom) + navBarPadding
+            topInset + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + lyricLineSpace(lyricLineRoom) + bottomInset
         val availableForArtwork = maxHeight - reservedHeight
         val columnWidth = if (layout == MusicPlayerLayout.PORTRAIT_LARGE) min(maxWidth, PortraitLargeMaxWidth) else maxWidth
         val artworkMaxWidth = columnWidth - (PlayerHorizontalPadding * 2)
@@ -193,7 +204,7 @@ internal fun FullMusicPlayerContent(
         val queueState =
             rememberQueuePullUpState(
                 enabled = isPlayerSheetExpanded && !isWide,
-                hiddenY = constraints.maxHeight.toFloat() + navBarPx,
+                hiddenY = constraints.maxHeight.toFloat() + bottomInsetPx,
             )
         LaunchedEffect(isPlayerSheetExpanded) {
             if (!isPlayerSheetExpanded) {
@@ -355,7 +366,7 @@ internal fun FullMusicPlayerContent(
                         slots = slots,
                         artworkSize = artworkSize,
                         queueFraction = queueState::fraction,
-                        bottomInset = navBarPadding,
+                        bottomInset = bottomInset,
                         modifier = pullUpQueue,
                         lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
@@ -367,7 +378,7 @@ internal fun FullMusicPlayerContent(
                         slots = slots,
                         artworkSize = artworkSize,
                         queueFraction = queueState::fraction,
-                        bottomInset = navBarPadding,
+                        bottomInset = bottomInset,
                         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PortraitLargeMaxWidth).then(pullUpQueue),
                         lyricLine = lyricLineSlot,
                     )

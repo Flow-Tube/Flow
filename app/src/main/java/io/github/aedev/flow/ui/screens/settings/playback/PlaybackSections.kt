@@ -149,6 +149,7 @@ internal fun SettingsListScope.playbackSections(
                 )
             }
         }
+        switch(PlaybackGesturesIndex.waitForDoubleTap, viewModel.waitForDoubleTap, viewModel::setWaitForDoubleTap)
         switch(
             PlaybackGesturesIndex.brightnessGesture,
             viewModel.brightnessGesture,

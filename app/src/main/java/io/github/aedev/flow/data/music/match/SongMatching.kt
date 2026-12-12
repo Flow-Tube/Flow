@@ -216,7 +216,8 @@ internal object SongMatching {
             .replace(DASH_SUFFIX, "")
 
     private fun normalize(text: String): String =
-        text
+        ArabicScriptFolding
+            .fold(text)
             .lowercase()
             .replace(APOSTROPHES, "")
             .replace(NON_WORD, " ")
