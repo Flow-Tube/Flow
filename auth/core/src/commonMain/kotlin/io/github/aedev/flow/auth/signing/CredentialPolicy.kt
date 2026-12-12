@@ -30,6 +30,8 @@ object CredentialPolicy {
     private val SignableHosts = setOf("www.youtube.com", "m.youtube.com", "music.youtube.com")
     private val WatchPageClients = setOf("WEB", "MWEB")
 
+    // FEmusic_home is not here: Flow's own music home reads it anonymously, and the YouTube Music home asks for the
+    // account's copy explicitly (CallPurpose.PERSONAL), continuations included.
     private val PersonalBrowseIds =
         setOf(
             "FEwhat_to_watch",
@@ -39,7 +41,6 @@ object CredentialPolicy {
             "FEchannels",
             "VLLL",
             "VLWL",
-            "FEmusic_home",
             "FEmusic_history",
         )
     private val PersonalBrowsePrefixes = listOf("FEmusic_liked_", "FEmusic_library_")

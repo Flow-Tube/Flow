@@ -106,7 +106,8 @@ class InnerTube {
         host: String,
         endpoint: String,
         browseId: String? = null,
-    ): RequestCredentials? = requestSigner?.sign(SignableCall(client.clientName, host, endpoint, browseId))
+        personal: Boolean = false,
+    ): RequestCredentials? = requestSigner?.sign(SignableCall(client.clientName, host, endpoint, browseId, personal))
 
     private fun HttpRequestBuilder.applyCredentials(credentials: RequestCredentials?) {
         credentials ?: return
@@ -347,16 +348,18 @@ class InnerTube {
     private suspend fun webBrowse(
         client: YouTubeClient,
         browseId: String?,
+        personal: Boolean = false,
         body: (String?) -> BrowseBody,
-    ) = mainSitePost(client, "browse", browseId, body)
+    ) = mainSitePost(client, "browse", browseId, personal, body)
 
     private suspend inline fun <reified T> mainSitePost(
         client: YouTubeClient,
         path: String,
         browseId: String? = null,
+        personal: Boolean = false,
         crossinline body: (String?) -> T,
     ) = withRetry {
-        val credentials = credentialsFor(client, MAIN_SITE_HOST, path, browseId)
+        val credentials = credentialsFor(client, MAIN_SITE_HOST, path, browseId, personal)
         if (credentials != null) {
             reportingTo(credentials) { mainSitePostOnce(client, path, credentials.visitorData, credentials, body(credentials.visitorData)) }
         } else {
@@ -469,6 +472,21 @@ class InnerTube {
             Log.w(TAG, "InnerTube rejected visitor data; request succeeded without it")
             response
         }
+    }
+
+    /** A main-site browse page, or with [continuation] its next page; [personal] asks for the account's own. */
+    suspend fun webGridBrowse(
+        client: YouTubeClient,
+        browseId: String?,
+        continuation: String?,
+        personal: Boolean,
+    ) = webBrowse(client, browseId = if (continuation == null) browseId else null, personal = personal) { requestVisitorData ->
+        BrowseBody(
+            context = client.toContext(locale, requestVisitorData, null),
+            browseId = if (continuation == null) browseId else null,
+            params = null,
+            continuation = continuation,
+        )
     }
 
     /** The next page of a main-site panel whose continuation service is `/browse`. */
@@ -639,8 +657,9 @@ class InnerTube {
         params: String? = null,
         continuation: String? = null,
         formData: BrowseBody.FormData? = null,
+        personal: Boolean = false,
     ) = withRetry {
-        val credentials = credentialsFor(client, MUSIC_HOST, "browse", browseId)
+        val credentials = credentialsFor(client, MUSIC_HOST, "browse", browseId, personal)
         reportingTo(credentials) {
             httpClient.post("browse") {
                 ytClient(client)

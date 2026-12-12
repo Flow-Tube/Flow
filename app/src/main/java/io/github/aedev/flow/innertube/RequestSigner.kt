@@ -22,6 +22,8 @@ data class SignableCall(
     val host: String,
     val endpoint: String,
     val browseId: String? = null,
+    /** The caller asks for the account's own copy of something the endpoint and id also serve anonymously. */
+    val personal: Boolean = false,
 )
 
 /**

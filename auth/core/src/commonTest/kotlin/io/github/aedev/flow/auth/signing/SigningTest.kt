@@ -54,7 +54,10 @@ class SigningTest {
     @Test
     fun aBrandChannelNamesItsPage() {
         val brand = session(identity = Identity("page-9||117", pageId = "page-9"))
-        val signed = assertNotNull(signCall(brand, InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse", "FEmusic_home"), 1))
+        val signed =
+            assertNotNull(
+                signCall(brand, InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse", "FEmusic_home", CallPurpose.PERSONAL), 1),
+            )
 
         assertEquals("page-9", signed.headers["X-Goog-PageId"])
         assertEquals("page-9", signed.onBehalfOfUser)
@@ -109,6 +112,8 @@ class SigningTest {
                 InnerTubeCall("ANDROID", "www.youtube.com", "like/like"),
                 InnerTubeCall("IOS", "www.youtube.com", "next"),
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", "next"),
+                InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse", "FEmusic_home"),
+                InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse"),
                 InnerTubeCall("ANDROID_VR", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
                 InnerTubeCall("TVHTML5", "www.youtube.com", "browse", "FEwhat_to_watch", CallPurpose.PERSONAL),
                 InnerTubeCall("WEB", "youtubei.googleapis.com", "like/like"),

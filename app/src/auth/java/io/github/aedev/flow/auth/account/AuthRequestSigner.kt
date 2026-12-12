@@ -1,6 +1,7 @@
 package io.github.aedev.flow.auth.account
 
 import io.github.aedev.flow.auth.expiry.ExpiryDetector
+import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.signing.InnerTubeCall
 import io.github.aedev.flow.auth.signing.signCall
 import io.github.aedev.flow.innertube.RequestCredentials
@@ -22,7 +23,13 @@ class AuthRequestSigner
             val signed =
                 signCall(
                     session,
-                    InnerTubeCall(call.clientName, call.host, call.endpoint, call.browseId),
+                    InnerTubeCall(
+                        call.clientName,
+                        call.host,
+                        call.endpoint,
+                        call.browseId,
+                        if (call.personal) CallPurpose.PERSONAL else CallPurpose.DEFAULT,
+                    ),
                     System.currentTimeMillis() / 1000,
                 ) ?: return null
             return RequestCredentials(signed.headers, signed.visitorData, token = signed.generation)

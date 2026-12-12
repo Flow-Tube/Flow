@@ -69,6 +69,7 @@ import io.github.aedev.flow.innertube.pages.VideoCommentsPanelHeader
 import io.github.aedev.flow.innertube.pages.VideoCommentsSection
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.innertube.pages.VideoPlaylistPage
+import io.github.aedev.flow.innertube.pages.WebGridPage
 import io.github.aedev.flow.innertube.pages.channel.CHANNEL_SEARCH_FALLBACK_LANGUAGE
 import io.github.aedev.flow.innertube.pages.channel.ChannelAbout
 import io.github.aedev.flow.innertube.pages.channel.ChannelHeader
@@ -128,6 +129,7 @@ import io.github.aedev.flow.innertube.pages.toVideoCommentsPage
 import io.github.aedev.flow.innertube.pages.toVideoDescriptionPage
 import io.github.aedev.flow.innertube.pages.toVideoPlaylistPage
 import io.github.aedev.flow.innertube.pages.toWatchPlaylistContinuation
+import io.github.aedev.flow.innertube.pages.toWebGridPage
 import io.github.aedev.flow.innertube.pages.videoCommentsPanelHeader
 import io.github.aedev.flow.innertube.pages.videoCommentsSection
 import io.github.aedev.flow.utils.PerformanceDispatcher
@@ -679,6 +681,17 @@ object YouTube {
         channelName: String,
         channelThumbnailUrl: String,
     ): Result<ChannelVideoSearchResult> = channelVideosPage(channelId, channelName, channelThumbnailUrl, CHANNEL_VIDEOS_PARAMS, false)
+
+    /** A main-site grid feed such as a browse id's videos, then its continuations; [personal] asks for the account's. */
+    suspend fun webGridBrowse(
+        browseId: String?,
+        continuation: String? = null,
+        personal: Boolean = false,
+    ): Result<WebGridPage> =
+        runCatching {
+            val response = innerTube.webGridBrowse(currentWebClient(), browseId, continuation, personal)
+            bodyGate.withPermit { Json.parseToJsonElement(response.bodyAsText()) }.toWebGridPage()
+        }
 
     suspend fun channelVideosContinuation(
         continuation: String,
@@ -1698,13 +1711,21 @@ object YouTube {
         continuation: String? = null,
         browseId: String = "FEmusic_home",
         params: String? = null,
+        personal: Boolean = false,
     ): Result<HomePage> =
         runCatching {
             if (continuation != null) {
-                return@runCatching homeContinuation(continuation).getOrThrow()
+                return@runCatching homeContinuation(continuation, personal).getOrThrow()
             }
 
-            val response = innerTube.browse(currentMusicClient(), browseId = browseId, params = params).parsedBody<BrowseResponse>()
+            val response =
+                innerTube
+                    .browse(
+                        currentMusicClient(),
+                        browseId = browseId,
+                        params = params,
+                        personal = personal,
+                    ).parsedBody<BrowseResponse>()
             val continuation =
                 response.contents
                     ?.singleColumnBrowseResultsRenderer
@@ -1738,10 +1759,13 @@ object YouTube {
             HomePage(chips, sections, continuation)
         }
 
-    private suspend fun homeContinuation(continuation: String): Result<HomePage> =
+    private suspend fun homeContinuation(
+        continuation: String,
+        personal: Boolean,
+    ): Result<HomePage> =
         runCatching {
             val response =
-                innerTube.browse(currentMusicClient(), continuation = continuation).parsedBody<BrowseResponse>()
+                innerTube.browse(currentMusicClient(), continuation = continuation, personal = personal).parsedBody<BrowseResponse>()
             val continuation =
                 response.continuationContents
                     ?.sectionListContinuation
