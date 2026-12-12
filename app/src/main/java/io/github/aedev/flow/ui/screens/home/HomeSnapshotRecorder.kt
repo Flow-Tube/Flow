@@ -68,6 +68,7 @@ class HomeSnapshotRecorder
                     subscriptionFeed = subscriptionFeed.map(SnapshotVideo::of),
                     memory = memory.map(SnapshotVideo::of),
                     page = page.map { SnapshotCard(it.id, sourceOf(it.id)?.name, trace.isPadding(it.id)) },
+                    variant = if (preferences.homeTitlePhrases.first()) HomeSnapshot.VARIANT_PHRASES else HomeSnapshot.VARIANT_CURRENT,
                 )
             current = snapshot
             store.save(snapshot)

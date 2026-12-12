@@ -23,6 +23,7 @@ import io.github.aedev.flow.data.contentfilter.isMembersOnly
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.utils.traced
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,6 +32,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -69,6 +71,8 @@ class FlowNeuroEngine internal constructor(
     private val coWatchStore: NeuroCoWatchStore = NeuroCoWatchStore(appContext),
     learningPaused: (suspend () -> Boolean)? = null,
     private val rankRandom: java.util.Random? = null,
+    titleSearching: (suspend () -> Boolean)? = null,
+    liveInterests: (suspend () -> Boolean)? = null,
 ) {
     constructor(appContext: Context) : this(appContext, NeuroStorage(appContext), NeuroContentStore(appContext))
 
@@ -155,6 +159,14 @@ class FlowNeuroEngine internal constructor(
             minRelevance: Double = 0.0,
             trace: RankTrace? = null,
         ): List<Video> = requireInstance().rank(candidates, userSubs, minRelevance, trace)
+
+        internal suspend fun splitLive(videos: List<Video>): LiveSplit<Video> = requireInstance().splitLive(videos)
+
+        internal fun allowLive(strength: LiveStrength) = requireInstance().allowLive(strength)
+
+        internal suspend fun liveTiers(videos: List<Video>): Map<String, LiveTier> = requireInstance().liveTiers(videos)
+
+        internal suspend fun backfillLivePlays(recent: suspend () -> List<LiveTitlePlay>) = requireInstance().backfillLivePlays(recent)
 
         suspend fun recordFeedImpressions(ids: List<String>) = requireInstance().recordFeedImpressions(ids)
 
@@ -405,6 +417,51 @@ class FlowNeuroEngine internal constructor(
     private val tokenizer = NeuroTokenizer()
     private val playerPreferences by lazy { PlayerPreferences(appContext) }
     private val isLearningPaused: suspend () -> Boolean = learningPaused ?: { playerPreferences.isDeepFlowCurrentlyActive() }
+
+    /** Searching by watched titles, off unless switched on in Diagnostics (#907). */
+    private val isTitleSearching: suspend () -> Boolean = titleSearching ?: ::readTitleSearching
+
+    /** A switch that cannot be read counts as off, so a failed read never stops a watch from being learned. */
+    private suspend fun readTitleSearching(): Boolean =
+        try {
+            playerPreferences.homeTitlePhrases.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+
+    private val titleSearches by lazy { NeuroTitleSearches(tokenizer, contentStore) }
+
+    /** Following live interests rides on the title-reading switch: it needs the same reading of a title. */
+    private val isFollowingLive: suspend () -> Boolean = liveInterests ?: isTitleSearching
+
+    private val liveTitles by lazy { NeuroLiveTitles(tokenizer, contentStore) }
+    private val liveBackfilled =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
+
+    /**
+     * With following live interests on and too few plays kept to judge by, takes them from [recent]:
+     * without this the switch would do nothing until [NeuroLiveInterests.MIN_PLAYS] more videos were played.
+     * [recent] is read at most once per process.
+     */
+    internal suspend fun backfillLivePlays(recent: suspend () -> List<LiveTitlePlay>) {
+        if (!isFollowingLive() || isLearningPaused()) return
+        if (contentStore.plays().size >= NeuroLiveInterests.MIN_PLAYS) return
+        if (!liveBackfilled.compareAndSet(false, true)) return
+        try {
+            val history = recent()
+            withContext(Dispatchers.Default) { liveTitles.backfill(history) }
+            scheduleDebouncedSave(bookkeeping = true)
+        } catch (e: CancellationException) {
+            liveBackfilled.set(false)
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Live plays could not be read from the watch history", e)
+        }
+    }
+
     private val discovery by lazy {
         NeuroDiscovery(NeuroTopicCatalog.TOPIC_CATEGORIES, tokenizer)
     }
@@ -1258,7 +1315,7 @@ class FlowNeuroEngine internal constructor(
         val topics =
             videoVector.topics.entries
                 .sortedByDescending { it.value }
-                .take(5)
+                .take(NeuroEvidence.TOP_TOPICS)
                 .map { NeuroScoring.stripDomainTag(it.key) }
                 .filter(NeuroText::isTopicSized)
                 .distinct()
@@ -1285,6 +1342,9 @@ class FlowNeuroEngine internal constructor(
 
         return capEvidence(updated)
     }
+
+    private fun isTurnedDown(videoVector: ContentVector): Boolean =
+        NeuroScoring.calculateRejectionPatternPenalty(videoVector, currentUserBrain.rejectionPatterns, System.currentTimeMillis()) < 1.0
 
     // Cap evidence entries, keeping the strongest signal of either valence.
     private fun capEvidence(map: MutableMap<String, TopicEvidence>): Map<String, TopicEvidence> =
@@ -1685,6 +1745,7 @@ class FlowNeuroEngine internal constructor(
                         brain,
                         depth = depth,
                         channelEdges = coWatchEdges(brain),
+                        phrases = if (isTitleSearching()) titleSearches.cursor(depth == 0, brain.recentQueryTokens) else null,
                     ) { b -> getPersona(b) }
 
                 var candidates =
@@ -1767,6 +1828,8 @@ class FlowNeuroEngine internal constructor(
                         clusterRotation = updatedRotation,
                     )
                 scheduleDebouncedSave(bookkeeping = true)
+
+                if (isFollowingLive()) candidates = liveTitles.liveFirst(candidates)
 
                 Log.d(TAG, "Discovery queries (${candidates.size}): ${candidates.take(6)}")
 
@@ -2084,6 +2147,30 @@ class FlowNeuroEngine internal constructor(
         minRelevance: Double = 0.0,
         trace: RankTrace? = null,
     ): List<Video> = traced(TRACE_RANK) { rankTraced(candidates, userSubs, minRelevance, trace) }
+
+    /** How far Home may move fading and passed subjects down, as the viewer's own opens allow. */
+    internal fun allowLive(strength: LiveStrength) {
+        liveTitles.strength = strength
+    }
+
+    /** The live-interest tier of each of [videos] whose title can be read, for counting what the viewer opens. */
+    internal suspend fun liveTiers(videos: List<Video>): Map<String, LiveTier> =
+        if (videos.isEmpty() || !isFollowingLive()) {
+            emptyMap()
+        } else {
+            withContext(Dispatchers.Default) { liveTitles.tiersOf(videos) }
+        }
+
+    /**
+     * [videos] apart: the ones on a subject the viewer is on now, and the ones on a subject they moved
+     * on from ([NeuroLiveInterests]). Everything is live while following live interests is off.
+     */
+    internal suspend fun splitLive(videos: List<Video>): LiveSplit<Video> =
+        if (videos.isEmpty() || !isFollowingLive()) {
+            LiveSplit.allLive(videos)
+        } else {
+            withContext(Dispatchers.Default) { liveTitles.split(videos) }
+        }
 
     private suspend fun rankTraced(
         candidates: List<Video>,
@@ -2506,6 +2593,8 @@ class FlowNeuroEngine internal constructor(
                 horizon: NeuroVectorMath.Horizon,
             ) = if (learningRate > 0) {
                 NeuroVectorMath.learn(vector, learningVector, strength, horizon, learningRate, pickKeys)
+            } else if (interactionType == InteractionType.SKIPPED) {
+                NeuroEvidence.unlearn(vector, videoVector, -strength * NeuroEvidence.SKIP_SHARE, horizon)
             } else {
                 NeuroVectorMath.adjustVector(vector, videoVector, learningRate, pruneBelow = NeuroVectorMath.EVIDENCE_PRUNE_THRESHOLD)
             }
@@ -2527,6 +2616,10 @@ class FlowNeuroEngine internal constructor(
                         NeuroScoring.TOPIC_ACQUISITION_TOP_K,
                         tokenizer.plantFilter(video, idfSnapshot, ownDocuments = if (isDocumentCounted(video.id)) 1 else 0),
                     )
+            }
+            if (learningRate > 0 && !video.isShort && !isTurnedDown(videoVector)) {
+                newGlobal =
+                    NeuroEvidence.raiseToEvidence(newGlobal, videoVector, currentUserBrain.topicEvidence, currentUserBrain.blockedTopics)
             }
             newGlobal = NeuroVectorMath.capTopics(newGlobal, NeuroVectorMath.MAX_GLOBAL_TOPICS, pickKeys)
 
@@ -2669,12 +2762,20 @@ class FlowNeuroEngine internal constructor(
                 }
             }
 
+            if (interactionType != InteractionType.DISLIKED && !video.isShort && isFollowingLive()) {
+                liveTitles.played(video, System.currentTimeMillis())
+            }
+
             // 5b. Tag-grounded knowledge: persist the tag-rich vector so this video
             // is scored on real content when it reappears as a bare-title candidate,
             // and record tag co-occurrence edges for interest clustering.
             var newTagAffinities = currentUserBrain.tagAffinities
             if (learningRate > 0 && video.tags.isNotEmpty()) {
-                contentStore.put(video.id, videoVector.topics)
+                contentStore.put(
+                    video.id,
+                    videoVector.topics,
+                    title = if (isTitleSearching()) titleSearches.stored(video.title) else null,
+                )
 
                 val tagTokens =
                     video.tags

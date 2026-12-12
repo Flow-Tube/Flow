@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.recommendation.LiveTitlePlay
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
 import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -63,6 +64,7 @@ class HomeViewModel
         private val chipFeeds: HomeChipFeeds,
         private val snapshotRecorder: HomeSnapshotRecorder,
         private val neighbourChannels: NeighbourChannelsRepository,
+        private val laneYield: HomeLaneYieldRecorder,
         private val memoryGauges: MemoryGauges,
         deviceTier: DeviceTier,
         savedStateHandle: SavedStateHandle,
@@ -76,6 +78,9 @@ class HomeViewModel
         companion object {
             private const val UI_STATE_SUBSCRIPTION_TIMEOUT_MS = 5_000L
             private const val HOME_FEED_GAUGE = "home"
+
+            /** Twice what the live test keeps, as imported rows without a length are left out. */
+            private const val LIVE_BACKFILL_ROWS = 800
         }
 
         private val session =
@@ -137,6 +142,13 @@ class HomeViewModel
                 persistentHomeFeedCache = persistentHomeFeedCache,
                 channelMemory = channelMemory,
                 neighbourChannels = neighbourChannels,
+                laneYield = laneYield,
+                recentPlays = {
+                    viewHistory
+                        .getRecentVideoHistory(LIVE_BACKFILL_ROWS, includeShorts = false)
+                        .filter { it.duration > 0 }
+                        .map { LiveTitlePlay(it.videoId, it.title, it.timestamp) }
+                },
                 chipFeeds = chipFeeds,
                 snapshotRecorder = snapshotRecorder,
                 enricher = enricher,
@@ -206,6 +218,7 @@ class HomeViewModel
                     it.copy(
                         videos = HomeFeedCache.videos,
                         shorts = HomeFeedCache.shorts,
+                        origins = HomeFeedCache.origins,
                         isLoading = false,
                         isFlowFeed = true,
                         lastRefreshTime = HomeFeedCache.timestamp,
@@ -438,7 +451,8 @@ class HomeViewModel
             session.cachedOnScreenIds = null
             val videos = settled ?: return
             HomeFeedCache.update(videos, _uiState.value.shorts)
-            viewModelScope.launch(PerformanceDispatcher.diskIO) { persistentHomeFeedCache.saveLastFeed(videos) }
+            val lanes = _uiState.value.origins.laneNames()
+            viewModelScope.launch(PerformanceDispatcher.diskIO) { persistentHomeFeedCache.saveLastFeed(videos, lanes) }
         }
 
         /** Starts over, replacing a load already running: a changed setting must apply to the next feed. */
@@ -475,6 +489,9 @@ class HomeViewModel
             if (ids.isEmpty()) return
             viewModelScope.launch { FlowNeuroEngine.recordFeedImpressions(ids) }
             val state = _uiState.value
+            viewModelScope.launch {
+                laneYield.noteShown(ids, state.origins) { asked -> FlowNeuroEngine.liveTiers(state.videos.filter { it.id in asked }) }
+            }
             val neighbourChannelIds =
                 ids
                     .filter { state.origins[it]?.kind == HomeCardOrigin.Kind.NEIGHBOUR && shownNeighbourCards.add(it) }
@@ -482,7 +499,13 @@ class HomeViewModel
             if (neighbourChannelIds.isNotEmpty()) viewModelScope.launch { neighbourChannels.noteShown(neighbourChannelIds) }
         }
 
+        fun noteOpened(videoId: String) {
+            val origin = _uiState.value.origins[videoId] ?: return
+            viewModelScope.launch { laneYield.noteOpened(videoId, origin) }
+        }
+
         override fun onCleared() {
+            HomeFeedCache.origins = _uiState.value.origins
             memoryGauges.unregister(HOME_FEED_GAUGE, feedSizeGauge)
         }
     }

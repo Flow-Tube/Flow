@@ -5092,6 +5092,8 @@
     <string name="settings_diagnostics_record_snapshots_summary">Keeps your last 3 Home loads on this device for a recommendation report</string>
     <string name="diagnostics_export_home_snapshot">Export latest snapshot</string>
     <string name="settings_diagnostics_export_snapshot_summary">Contains titles from your watch history</string>
+    <string name="diagnostics_title_phrases">Read watched titles</string>
+    <string name="settings_diagnostics_title_phrases_summary">Home searches by your watched titles and leaves out subjects you moved on from, for testing</string>
     <string name="diagnostics_no_home_snapshot">Open Home with recording on first</string>
     <string name="diagnostics_snapshot_exported">Snapshot exported</string>
     <string name="diagnostics_snapshot_export_failed">Couldn\'t export the snapshot</string>

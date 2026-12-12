@@ -60,6 +60,7 @@ internal class HomeWave2Discovery(
                                 .filterWatched(wave2Watched)
                                 .filter { !wave2FinalMixIds.contains(it.id) }
                                 .filterNot(session.feedExclusions()::hidesFromRecommendations)
+                                .let { FlowNeuroEngine.splitLive(it).live }
                         if (wave2Valid.isEmpty()) return@wave2
 
                         val wave2Ranked =
@@ -96,7 +97,7 @@ internal class HomeWave2Discovery(
                                         state.origins + pageOrigins(uniqueNew, { null }, emptyMap(), queriesById(wave2Raw), userSubs),
                                 )
                             }
-                            updatedSnapshot?.let { persistentHomeFeedCache.saveLastFeed(it) }
+                            updatedSnapshot?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames()) }
                             Log.d(HOME_LOG_TAG, "Wave 2 merged ${wave2Ranked.size} extra candidates")
                         }
                     } catch (cancellation: CancellationException) {

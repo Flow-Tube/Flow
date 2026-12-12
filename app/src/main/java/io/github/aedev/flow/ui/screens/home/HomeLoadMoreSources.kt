@@ -89,11 +89,17 @@ internal class HomeLoadMoreSources(
             reserveRows
                 .filter { it.source == HomeFeedCacheRepository.SOURCE_RELATED }
                 .mapTo(HashSet()) { it.video.id }
+        val passedSearchIds =
+            FlowNeuroEngine
+                .splitLive(reserveRows.map { it.video }.filterNot { it.id in relatedIds })
+                .passed
+                .mapTo(HashSet()) { it.id }
         val reserveVideos =
             FlowNeuroEngine.shareByInterest(
                 FlowNeuroEngine.rank(
                     reserveRows
                         .map { it.video }
+                        .filterNot { it.id in passedSearchIds }
                         .filterValid()
                         .filterRecentHomeSuggestion(now),
                     userSubs,
