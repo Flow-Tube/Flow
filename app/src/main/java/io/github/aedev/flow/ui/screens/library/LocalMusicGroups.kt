@@ -39,9 +39,16 @@ fun List<LocalMediaItem>.artists(): List<LocalFolder> =
 /** Whether [groupId] names an album, whose songs keep their track order whatever the sort. */
 fun isAlbumGroup(groupId: String?): Boolean = groupId?.startsWith(ALBUM_PREFIX) == true
 
+private const val DISC_FACTOR = 1000
+
+/**
+ * MediaStore's track number carries the disc too (1002 is disc 1, track 2), but files tagged
+ * without a disc give a bare track, so a missing disc counts as the first.
+ */
 private val trackOrder: Comparator<LocalMediaItem> =
-    compareBy<LocalMediaItem> { if (it.track > 0) it.track else Int.MAX_VALUE }
-        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+    compareBy<LocalMediaItem> {
+        if (it.track > 0) (it.track / DISC_FACTOR).coerceAtLeast(1) * DISC_FACTOR + it.track % DISC_FACTOR else Int.MAX_VALUE
+    }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
 
 private fun LocalMediaItem.creditedArtist(): String = albumArtist.ifBlank { artist }
 

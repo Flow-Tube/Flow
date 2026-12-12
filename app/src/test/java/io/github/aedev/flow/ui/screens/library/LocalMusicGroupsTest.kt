@@ -54,6 +54,24 @@ class LocalMusicGroupsTest {
     }
 
     @Test
+    fun `a disc-coded track sorts with bare track numbers, disc by disc`() {
+        val songs =
+            listOf(
+                song(1, "Disc two opener", album = "Set", albumId = 9, track = 2001),
+                song(2, "Three", album = "Set", albumId = 9, track = 3),
+                song(3, "Two", album = "Set", albumId = 9, track = 1002),
+            )
+
+        assertThat(
+            songs
+                .albums()
+                .single()
+                .items
+                .map { it.title },
+        ).containsExactly("Two", "Three", "Disc two opener").inOrder()
+    }
+
+    @Test
     fun `albums are named A to Z and credit their one artist`() {
         val songs =
             listOf(
