@@ -11,4 +11,8 @@ interface ProfileSheetEntry {
         shape: Shape,
         closeSheet: () -> Unit,
     )
+
+    /** The signed-in account's picture, shown on the top bar in place of the profile's; null keeps the profile's. */
+    @Composable
+    fun avatarUrl(): String? = null
 }

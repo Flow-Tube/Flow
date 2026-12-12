@@ -5865,7 +5865,6 @@
     <string name="auth_comment_posted">Posted. It can take a moment to show up.</string>
     <string name="auth_comment_failed">Couldn\'t post. Try again.</string>
     <string name="auth_channel_title">Switch channel</string>
-    <string name="auth_channel_summary">Act as another channel of this Google account</string>
     <string name="auth_channel_failed">Couldn\'t load your channels</string>
     <string name="auth_channel_only_one">This Google account has one channel</string>
     <string name="auth_import_title">Import YouTube subscriptions</string>

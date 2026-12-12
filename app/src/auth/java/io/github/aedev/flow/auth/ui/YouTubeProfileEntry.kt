@@ -74,4 +74,11 @@ class YouTubeProfileEntry
                 },
             )
         }
+
+        @Composable
+        override fun avatarUrl(): String? {
+            LaunchedEffect(Unit) { accounts.awaitRestored() }
+            val state by accounts.state.collectAsStateWithLifecycle()
+            return (state as? SessionState.Active)?.session?.display?.avatarUrl
+        }
     }

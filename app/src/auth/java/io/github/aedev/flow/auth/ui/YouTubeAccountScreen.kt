@@ -1,21 +1,32 @@
 package io.github.aedev.flow.auth.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Subscriptions
-import androidx.compose.material.icons.outlined.SwitchAccount
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -30,12 +41,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.ui.components.settings.SettingsPage
-import io.github.aedev.flow.ui.components.shared.FlowChoice
-import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 
@@ -68,33 +78,25 @@ internal fun YouTubeAccountScreen(
     LaunchedEffect(viewModel) {
         viewModel.channelMessages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
     }
-    val channels by viewModel.channels.collectAsStateWithLifecycle()
-    channels?.let { list ->
-        FlowChoiceDialog(
-            title = stringResource(R.string.auth_channel_title),
-            options = list.map { FlowChoice(it.identity.dataSyncId, it.name, it.handle) },
-            selected = list.firstOrNull { it.isSelected }?.identity?.dataSyncId,
-            onSelect = viewModel::switchChannel,
-            onDismiss = viewModel::dismissChannels,
-        )
-    }
     val active = state is SessionState.Active
-    SettingsPage(title = stringResource(R.string.auth_account_title), onBack = onBack, snackbarHostState = snackbarHostState) {
-        item("auth.account.card") { AccountCard(session, expired = !active) }
-        group(key = "auth.account.channel") {
-            row("auth.account.channel") { shape ->
-                val loading by viewModel.loadingChannels.collectAsStateWithLifecycle()
-                FlowNavRow(
-                    title = stringResource(R.string.auth_channel_title),
-                    supportingText = stringResource(R.string.auth_channel_summary),
-                    leadingIcon = Icons.Outlined.SwitchAccount,
-                    showChevron = false,
-                    enabled = active && !loading,
-                    trailingContent = if (loading) ({ CircularProgressIndicator(modifier = Modifier.size(ProgressSize)) }) else null,
-                    shape = shape,
-                    onClick = viewModel::loadChannels,
-                )
-            }
+    SettingsPage(
+        title = stringResource(R.string.auth_account_title),
+        onBack = onBack,
+        snackbarHostState = snackbarHostState,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        item("auth.account.card") {
+            val channels by viewModel.channels.collectAsStateWithLifecycle()
+            val loading by viewModel.loadingChannels.collectAsStateWithLifecycle()
+            AccountCard(
+                session = session,
+                expired = !active,
+                channels = channels,
+                loadingChannels = loading,
+                onOpenChannels = viewModel::loadChannels,
+                onSelectChannel = viewModel::switchChannel,
+                onDismissChannels = viewModel::dismissChannels,
+            )
         }
         group(key = "auth.account.sync", header = R.string.auth_sync_header) {
             row("auth.account.mirror") { shape ->
@@ -159,35 +161,84 @@ internal fun YouTubeAccountScreen(
     }
 }
 
+/** The signed-in channel; tapping it opens the account's other channels to switch to. */
 @Composable
 private fun AccountCard(
     session: AccountSession,
     expired: Boolean,
+    channels: List<ChannelChoice>?,
+    loadingChannels: Boolean,
+    onOpenChannels: () -> Unit,
+    onSelectChannel: (String) -> Unit,
+    onDismissChannels: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Row(
-            modifier = Modifier.padding(CardPadding),
-            horizontalArrangement = Arrangement.spacedBy(CardGap),
-            verticalAlignment = Alignment.CenterVertically,
+    Box {
+        Card(
+            onClick = onOpenChannels,
+            enabled = !expired && !loadingChannels,
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
         ) {
-            AccountAvatar(session.display.avatarUrl, AvatarSize.Card)
-            Column {
-                Text(session.display.name, style = MaterialTheme.typography.titleLarge)
-                session.display.handle?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (expired) {
-                    Text(
-                        stringResource(R.string.auth_account_signed_out_by_youtube),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+            AccountCardContent(session, expired, loadingChannels)
+        }
+        DropdownMenu(
+            expanded = channels != null,
+            onDismissRequest = onDismissChannels,
+            shape = MaterialTheme.shapes.large,
+        ) {
+            channels.orEmpty().forEach { channel ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(channel.name, style = MaterialTheme.typography.bodyLarge)
+                            channel.handle?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    },
+                    leadingIcon = { AccountAvatar(channel.avatarUrl, AvatarSize.Menu) },
+                    trailingIcon = if (channel.isSelected) ({ Icon(Icons.Rounded.Check, contentDescription = null) }) else null,
+                    onClick = { onSelectChannel(channel.identity.dataSyncId) },
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun AccountCardContent(
+    session: AccountSession,
+    expired: Boolean,
+    loadingChannels: Boolean,
+) {
+    Row(
+        modifier = Modifier.padding(CardPadding),
+        horizontalArrangement = Arrangement.spacedBy(CardGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AccountAvatar(session.display.avatarUrl, AvatarSize.Card)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(session.display.name, style = MaterialTheme.typography.titleLarge)
+            session.display.handle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (expired) {
+                Text(
+                    stringResource(R.string.auth_account_signed_out_by_youtube),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        when {
+            loadingChannels -> CircularProgressIndicator(modifier = Modifier.size(ProgressSize))
+            !expired -> Icon(Icons.Rounded.ArrowDropDown, contentDescription = stringResource(R.string.auth_channel_title))
         }
     }
 }

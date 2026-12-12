@@ -17,6 +17,7 @@ internal enum class AvatarSize(
     val dp: Dp,
 ) {
     Row(24.dp),
+    Menu(32.dp),
     Card(56.dp),
 }
 
