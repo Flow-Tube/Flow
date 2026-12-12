@@ -16,7 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -66,8 +68,14 @@ fun MusicSearchScreen(
     val focusRequester = remember { FocusRequester() }
     val mediaNavigator = LocalMediaNavigator.current
 
+    // Only the first visit focuses the field: coming back from a result, or from a pasted link that
+    // played at once, would otherwise put the keyboard over what was found.
+    var entered by rememberSaveable { mutableStateOf(false) }
+
     // When opened with a preset query (e.g. from music recognition), run the search instead of auto-focusing.
     LaunchedEffect(Unit) {
+        if (entered) return@LaunchedEffect
+        entered = true
         if (!initialQuery.isNullOrBlank()) {
             viewModel.onQueryChange(initialQuery)
             viewModel.performSearch(initialQuery)
