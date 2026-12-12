@@ -89,7 +89,11 @@ internal class NeuroCardSubjects(
         title: String,
     ): String {
         val written = HashMap<String, String>()
-        WORD.findAll(title).forEach { written.putIfAbsent(it.value.lowercase(), it.value) }
+        WORD.findAll(title).forEach { word ->
+            written.putIfAbsent(word.value.lowercase(), word.value)
+            val bare = word.value.replace(POSSESSIVE, "")
+            written.putIfAbsent(bare.lowercase(), bare)
+        }
         return label.split(' ').joinToString(" ") { written[it] ?: it }
     }
 
@@ -100,5 +104,6 @@ internal class NeuroCardSubjects(
         /** Zipf frequency ×10 from which a single word is too everyday to be a subject by itself. */
         const val EVERYDAY_ZIPF = 45
         val WORD = Regex("""[\p{L}\p{N}][\p{L}\p{N}'’-]*""")
+        val POSSESSIVE = Regex("['’]s$", RegexOption.IGNORE_CASE)
     }
 }
