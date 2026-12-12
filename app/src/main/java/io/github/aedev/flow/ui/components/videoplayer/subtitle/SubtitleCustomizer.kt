@@ -44,7 +44,7 @@ import io.github.aedev.flow.ui.theme.SubtitleTextSwatches
 import kotlin.math.max
 import kotlin.math.min
 
-private enum class ColorTarget { TEXT, BACKGROUND, WINDOW, EDGE }
+private enum class ColorTarget { TEXT, BACKGROUND, WINDOW, EDGE, BORDER }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -145,8 +145,18 @@ fun SubtitleCustomizer(
             label = stringResource(R.string.subtitle_text_color),
             swatches = SubtitleTextSwatches,
             selected = currentStyle.textColor,
-            onSelect = { onStyleChange(currentStyle.copy(textColor = it)) },
+            onSelect = { onStyleChange(currentStyle.copy(textColor = it.copy(alpha = currentStyle.textColor.alpha))) },
             onCustom = { editing = ColorTarget.TEXT },
+        )
+        LabeledSlider(
+            label = stringResource(R.string.subtitle_text_opacity_template, (currentStyle.textColor.alpha * 100).toInt()),
+            value = currentStyle.textColor.alpha,
+            onValueChange = { onStyleChange(currentStyle.copy(textColor = currentStyle.textColor.copy(alpha = it))) },
+            valueRange = MIN_TEXT_ALPHA..1f,
+        )
+        SubtitleFontRow(
+            selected = currentStyle.font,
+            onSelect = { onStyleChange(currentStyle.copy(font = it)) },
         )
 
         SubtitleColorRow(
@@ -162,18 +172,27 @@ fun SubtitleCustomizer(
             onValueChange = { onStyleChange(currentStyle.copy(backgroundColor = currentStyle.backgroundColor.copy(alpha = it))) },
         )
 
-        SubtitleColorRow(
-            label = stringResource(R.string.subtitle_window_color),
-            swatches = SubtitleBackgroundSwatches,
-            selected = currentStyle.windowColor,
-            onSelect = { onStyleChange(currentStyle.copy(windowColor = it.withAlphaOf(currentStyle.windowColor))) },
-            onCustom = { editing = ColorTarget.WINDOW },
+        SubtitleBoxControls(
+            style = currentStyle,
+            onStyleChange = onStyleChange,
+            onCustomBorderColor = { editing = ColorTarget.BORDER },
         )
-        LabeledSlider(
-            label = stringResource(R.string.subtitle_window_opacity_template, (currentStyle.windowColor.alpha * 100).toInt()),
-            value = currentStyle.windowColor.alpha,
-            onValueChange = { onStyleChange(currentStyle.copy(windowColor = currentStyle.windowColor.copy(alpha = it))) },
-        )
+
+        // One box replaces the window, so its colour would draw nothing.
+        if (currentStyle.boxShape == SubtitleBoxShape.LINES) {
+            SubtitleColorRow(
+                label = stringResource(R.string.subtitle_window_color),
+                swatches = SubtitleBackgroundSwatches,
+                selected = currentStyle.windowColor,
+                onSelect = { onStyleChange(currentStyle.copy(windowColor = it.withAlphaOf(currentStyle.windowColor))) },
+                onCustom = { editing = ColorTarget.WINDOW },
+            )
+            LabeledSlider(
+                label = stringResource(R.string.subtitle_window_opacity_template, (currentStyle.windowColor.alpha * 100).toInt()),
+                value = currentStyle.windowColor.alpha,
+                onValueChange = { onStyleChange(currentStyle.copy(windowColor = currentStyle.windowColor.copy(alpha = it))) },
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.subtitle_edge_style), style = MaterialTheme.typography.labelLarge)
@@ -242,6 +261,7 @@ private fun CustomColorDialog(
             ColorTarget.BACKGROUND -> R.string.subtitle_background_color to style.backgroundColor
             ColorTarget.WINDOW -> R.string.subtitle_window_color to style.windowColor
             ColorTarget.EDGE -> R.string.subtitle_edge_color to style.edgeColor
+            ColorTarget.BORDER -> R.string.subtitle_border_color to style.borderColor
         }
     FlowColorPickerDialog(
         title = stringResource(titleRes),
@@ -252,10 +272,11 @@ private fun CustomColorDialog(
             val picked = Color(argb.toInt())
             onApply(
                 when (target) {
-                    ColorTarget.TEXT -> style.copy(textColor = picked)
+                    ColorTarget.TEXT -> style.copy(textColor = picked.copy(alpha = style.textColor.alpha))
                     ColorTarget.BACKGROUND -> style.copy(backgroundColor = picked.withAlphaOf(style.backgroundColor))
                     ColorTarget.WINDOW -> style.copy(windowColor = picked.withAlphaOf(style.windowColor))
                     ColorTarget.EDGE -> style.copy(edgeColor = picked)
+                    ColorTarget.BORDER -> style.copy(borderColor = picked)
                 },
             )
             onDismiss()
@@ -264,7 +285,7 @@ private fun CustomColorDialog(
 }
 
 @Composable
-private fun LabeledSlider(
+internal fun LabeledSlider(
     label: String,
     value: Float,
     onValueChange: (Float) -> Unit,
@@ -293,4 +314,5 @@ private val SubtitleEdgeType.labelRes: Int
 private val PreviewHeight = 150.dp
 private const val PREVIEW_PADDING_SCALE = 0.35f
 private const val DEFAULT_LAYER_ALPHA = 0.6f
+private const val MIN_TEXT_ALPHA = 0.25f
 private const val ARGB_MASK = 0xFFFFFFFFL

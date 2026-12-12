@@ -3225,6 +3225,16 @@
     <string name="subtitle_edge_color">Edge Color</string>
     <string name="subtitle_custom_color">Custom color</string>
     <string name="subtitle_reset_default">Reset to Default</string>
+    <string name="subtitle_text_opacity_template">Text Opacity: %1$d%%</string>
+    <string name="subtitle_font">Font</string>
+    <string name="subtitle_font_app">App font</string>
+    <string name="subtitle_font_system">System font</string>
+    <string name="subtitle_caption_box">Caption Box</string>
+    <string name="subtitle_box_lines">Lines</string>
+    <string name="subtitle_box_box">Box</string>
+    <string name="subtitle_corner_radius_template">Corner Radius: %1$d dp</string>
+    <string name="subtitle_border_width_template">Border: %1$s dp</string>
+    <string name="subtitle_border_color">Border Color</string>
     <!-- Check for Updates -->
     <string name="check_for_updates">Check for Updates</string>
     <string name="check_for_updates_subtitle">Tap to check for the latest version</string>
