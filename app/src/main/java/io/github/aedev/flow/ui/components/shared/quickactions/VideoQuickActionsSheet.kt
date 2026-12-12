@@ -296,9 +296,9 @@ private fun feedRows(
             viewModel.markNotInterested(video)
             onDismiss()
         },
-        actionRow("seen_enough", Icons.Outlined.Timelapse, stringResource(R.string.seen_enough)) {
+        actionRow("mark_as_repetitive", Icons.Outlined.Timelapse, stringResource(R.string.mark_as_repetitive)) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            viewModel.markSeenEnough(video)
+            viewModel.markRepetitive(video)
             onDismiss()
         },
         QuickActionRow("watched") { shape ->

@@ -9,7 +9,7 @@ package io.github.aedev.flow.data.recommendation
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-/** "Seen enough for now": a subject rests, comes back slowly, and is then forgotten (#1388). */
+/** "Mark as repetitive": a subject rests, comes back slowly, and is then forgotten (#1388). */
 class NeuroCooldownTest {
     private val now = 1_800_000_000_000L
     private val day = 24L * 60L * 60L * 1000L

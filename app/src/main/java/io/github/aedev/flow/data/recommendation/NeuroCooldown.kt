@@ -7,7 +7,7 @@
 package io.github.aedev.flow.data.recommendation
 
 /**
- * "Seen enough for now" (#1388): a subject the viewer asked to see less of for a while. It rests
+ * "Mark as repetitive" (#1388): a subject the viewer asked to see less of for a while. It rests
  * for the first half of [WINDOW_MS], comes back one card a page for the second half, and is then
  * forgotten. The taste vectors never change, so the interest is as strong as before afterwards.
  */

@@ -22,8 +22,8 @@ object FeedInvalidationBus {
             val channelId: String,
         ) : Event()
 
-        /** The viewer has seen enough of this card's subject for now; only the card itself leaves. */
-        data class SeenEnough(
+        /** The viewer marked this card's subject as repetitive; only the card itself leaves. */
+        data class Repetitive(
             val videoId: String,
         ) : Event()
 

@@ -16,8 +16,8 @@ import io.github.aedev.flow.data.recommendation.eval.NeuroLearningBenchmark.long
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
-/** "Seen enough for now" on the real engine, for a viewer with months of comedy, tech and cooking (#1388). */
-class SeenEnoughScenarioTest {
+/** "Mark as repetitive" on the real engine, for a viewer with months of comedy, tech and cooking (#1388). */
+class MarkRepetitiveScenarioTest {
     private fun withViewer(block: suspend FlowNeuroEngine.() -> Unit) {
         runBlocking {
             val engine = NeuroLearningBenchmark.engine(random = NeuroLearningBenchmark.NO_JITTER)
@@ -34,7 +34,7 @@ class SeenEnoughScenarioTest {
         withViewer {
             val before = getBrainSnapshot()
 
-            markSeenEnough(card)
+            markRepetitive(card)
             val after = getBrainSnapshot()
 
             assertThat(after.cooledSubjects).hasSize(1)
@@ -42,17 +42,31 @@ class SeenEnoughScenarioTest {
         }
 
     @Test
-    fun `the cooled subject is the card's strongest topic, so only cards that name it rest`() =
+    fun `the cooled subject is the one the title names, so every card on it rests`() =
         withViewer {
-            markSeenEnough(card)
+            val marked = markRepetitive(card)
             val cooled = cooledSubjects()
 
-            assertThat(getBrainSnapshot().cooledSubjects.keys).containsExactly("bill burr")
+            assertThat(marked.subject).isEqualTo("Stand-up comedy special")
+            assertThat(getBrainSnapshot().cooledSubjects.keys).containsExactly("standup comedy special")
             assertThat(cooled.isResting(card.title)).isTrue()
-            assertThat(cooled.isResting("Bill Burr live at the arena")).isTrue()
-            assertThat(cooled.isResting(NeuroLearningBenchmark.comedy(4).title)).isFalse()
+            assertThat(cooled.isResting(NeuroLearningBenchmark.comedy(4).title)).isTrue()
+            assertThat(cooled.isResting("Bill Burr live at the arena")).isFalse()
             assertThat(cooled.isResting(NeuroLearningBenchmark.tech(3).title)).isFalse()
             assertThat(cooled.isResting(NeuroLearningBenchmark.cooking(3).title)).isFalse()
+        }
+
+    @Test
+    fun `a phone review rests that phone, not the angle of the review`() =
+        withViewer {
+            val review = NeuroLearningBenchmark.tech(3)
+            val marked = markRepetitive(review)
+            val cooled = cooledSubjects()
+            val phone = review.title.substringBefore(" review")
+
+            assertThat(marked.subject).isEqualTo(phone)
+            assertThat(cooled.isResting("$phone camera test after a month")).isTrue()
+            assertThat(cooled.isResting(NeuroLearningBenchmark.tech(4).title)).isFalse()
         }
 
     @Test
@@ -60,7 +74,7 @@ class SeenEnoughScenarioTest {
         withViewer {
             val before = generateDiscoveryQueries(resetDepth = true)
             val searched = card.copy(id = "searched", title = before.first())
-            markSeenEnough(searched)
+            markRepetitive(searched)
             val cooled = cooledSubjects()
 
             val after = generateDiscoveryQueries(resetDepth = true)
@@ -75,7 +89,7 @@ class SeenEnoughScenarioTest {
     @Test
     fun `a related seed on the subject is passed over while another is there`() =
         withViewer {
-            markSeenEnough(card)
+            markRepetitive(card)
             val now = System.currentTimeMillis()
             val seeds =
                 listOf(card, NeuroLearningBenchmark.tech(3), NeuroLearningBenchmark.cooking(3)).mapIndexed { i, video ->
@@ -100,7 +114,7 @@ class SeenEnoughScenarioTest {
     @Test
     fun `a viewer left with only that seed still gets it`() =
         withViewer {
-            markSeenEnough(card)
+            markRepetitive(card)
             val only =
                 listOf(
                     GraphSeedInput(
@@ -123,7 +137,7 @@ class SeenEnoughScenarioTest {
         withViewer {
             val before = getBrainSnapshot()
 
-            revert(markSeenEnough(card))
+            revert(markRepetitive(card).revision)
 
             assertThat(getBrainSnapshot()).isEqualTo(before)
             assertThat(cooledSubjects().isEmpty).isTrue()
@@ -132,7 +146,7 @@ class SeenEnoughScenarioTest {
     @Test
     fun `the cooldown ends by itself`() =
         withViewer {
-            markSeenEnough(card)
+            markRepetitive(card)
             val cooledAt = getBrainSnapshot().cooledSubjects.values.single()
 
             assertThat(NeuroCooldown.active(getBrainSnapshot().cooledSubjects, cooledAt + NeuroCooldown.WINDOW_MS)).isEmpty()

@@ -24,3 +24,9 @@ class FeedbackUndo internal constructor(
 internal class HistoryBefore(
     val entry: VideoHistoryEntry?,
 )
+
+/** What "Mark as repetitive" did: how to take it back, and the [subject] it rests when it has a name. */
+class RepetitiveFeedback(
+    val undo: FeedbackUndo,
+    val subject: String?,
+)

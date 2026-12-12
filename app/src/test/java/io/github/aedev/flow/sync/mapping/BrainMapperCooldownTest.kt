@@ -13,7 +13,7 @@ import io.github.aedev.flow.sync.merge.BrainCrdtState
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
-/** "Seen enough for now" belongs to the device it was tapped on (#1388). */
+/** "Mark as repetitive" belongs to the device it was tapped on (#1388). */
 class BrainMapperCooldownTest {
     private val json = Json { encodeDefaults = true }
 
