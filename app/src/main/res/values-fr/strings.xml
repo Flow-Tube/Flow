@@ -5910,4 +5910,22 @@
     <string name="audio_card_sleep">Sommeil</string>
     <string name="quality_codec_av1_no_hardware">%1$s. Il n\'y a pas de décodeur AV1 matériel ici, donc un autre codec prend le relais.</string>
     <string name="music_download_location_summary">Morceaux et téléchargements audio uniquement</string>
+    <string name="shorts_playback_mode">Mode de lecture</string>
+    <string name="settings_resume_rewind_title">Retour en arrière lors de la reprise</string>
+    <string name="settings_resume_rewind_summary">Revenir en arrière lorsqu\'une vidéo mise en pause reprend sa lecture</string>
+    <string name="settings_resume_rewind_min_pause_title">Pause minimale</string>
+    <string name="settings_resume_rewind_min_pause_summary">Ne revenir en arrière qu\'après une pause de cette durée</string>
+    <string name="settings_resume_rewind_any_pause">Toute pause</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
+    <string name="linked_tried_no_device">Tentative de %1$s, aucun appareil sur ce réseau</string>
+    <string name="playlist_cover">Pochette de la playlist</string>
+    <string name="playlist_cover_automatic">Automatique</string>
+    <string name="playlist_cover_first_song">La pochette du premier titre</string>
+    <string name="playlist_cover_first_video">La miniature de la première vidéo</string>
+    <string name="playlist_cover_from_song">Utiliser la pochette d\'un titre</string>
+    <string name="playlist_cover_from_video">Utiliser la miniature d\'une vidéo</string>
+    <string name="playlist_cover_from_playlist">Choisissez-en un dans cette playlist</string>
+    <string name="playlist_cover_image">Choisissez une image</string>
+    <string name="playlist_cover_image_supporting">Depuis votre appareil</string>
+    <string name="playlist_cover_image_failed">Impossible d\'utiliser cette image</string>
 </resources>
