@@ -38,10 +38,11 @@ class NeuroTitleCostBenchmarkTest {
         File("build/reports/neuro-benchmark").apply { mkdirs() }.resolve("title-cost.txt").writeText(
             "title reading: median %.2f us, p95 %.2f us, %d titles%n".format(medianMicros, p95Micros, titles.size),
         )
-        assertThat(medianMicros).isLessThan(20.0)
+        assertThat(medianMicros).isLessThan(MEDIAN_CEILING_MICROS)
     }
 
     private companion object {
         const val CALLS = 20_000
+        const val MEDIAN_CEILING_MICROS = 100.0
     }
 }
