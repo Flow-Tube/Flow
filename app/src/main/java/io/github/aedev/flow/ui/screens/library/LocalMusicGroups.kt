@@ -1,0 +1,46 @@
+package io.github.aedev.flow.ui.screens.library
+
+import io.github.aedev.flow.data.localmedia.LocalMediaItem
+import java.util.Locale
+
+private const val ALBUM_PREFIX = "album:"
+private const val ARTIST_PREFIX = "artist:"
+
+/**
+ * Songs by album, named A to Z, each in track order so an album plays as it was released. MediaStore
+ * gives an untagged song its folder's name as the album; one with no album at all joins its folder.
+ */
+fun List<LocalMediaItem>.albums(): List<LocalFolder> =
+    groupBy { song -> if (song.albumId != 0L) "$ALBUM_PREFIX${song.albumId}" else "$ALBUM_PREFIX${song.folderId}" }
+        .map { (id, songs) ->
+            val first = songs.first()
+            LocalFolder(
+                id = id,
+                name = first.album.ifBlank { first.folderName },
+                items = songs.sortedWith(trackOrder),
+                subtitle = songs.creditedArtist(),
+            )
+        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+/** Songs by album artist, or by artist without one, named A to Z, each artist's songs album by album. */
+fun List<LocalMediaItem>.artists(): List<LocalFolder> =
+    groupBy { song -> ARTIST_PREFIX + song.creditedArtist().lowercase(Locale.ROOT) }
+        .map { (id, songs) ->
+            LocalFolder(
+                id = id,
+                name = songs.first().creditedArtist(),
+                items = songs.sortedWith(compareBy<LocalMediaItem, String>(String.CASE_INSENSITIVE_ORDER) { it.album }.then(trackOrder)),
+            )
+        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+/** Whether [groupId] names an album, whose songs keep their track order whatever the sort. */
+fun isAlbumGroup(groupId: String?): Boolean = groupId?.startsWith(ALBUM_PREFIX) == true
+
+private val trackOrder: Comparator<LocalMediaItem> =
+    compareBy<LocalMediaItem> { if (it.track > 0) it.track else Int.MAX_VALUE }
+        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+
+private fun LocalMediaItem.creditedArtist(): String = albumArtist.ifBlank { artist }.ifBlank { folderName }
+
+/** The album's artist when every song agrees on one, else empty. */
+private fun List<LocalMediaItem>.creditedArtist(): String = map { it.creditedArtist() }.distinct().singleOrNull().orEmpty()

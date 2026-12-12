@@ -4519,6 +4519,8 @@
     <string name="local_filter_portrait">Portrait</string>
     <string name="local_filter_unwatched">Unwatched</string>
     <string name="local_view_all">All</string>
+    <string name="local_view_albums">Albums</string>
+    <string name="local_view_artists">Artists</string>
     <string name="local_view_folders">Folders</string>
     <string name="local_search_hint">Search videos and music</string>
     <string name="local_continue_watching">Continue watching</string>

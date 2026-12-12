@@ -80,6 +80,8 @@ internal class LocalMediaStore(
                 add(MediaStore.Audio.Media.ARTIST)
                 add(MediaStore.Audio.Media.ALBUM)
                 add(MediaStore.Audio.Media.ALBUM_ID)
+                add(MediaStore.Audio.Media.TRACK)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Audio.Media.ALBUM_ARTIST)
                 add(MediaStore.Audio.Media.DURATION)
                 add(MediaStore.Audio.Media.SIZE)
                 add(MediaStore.Audio.Media.DATE_ADDED)
@@ -120,6 +122,9 @@ internal class LocalMediaStore(
                 artist = cursor.tag(MediaStore.Audio.Media.ARTIST).orEmpty(),
                 album = cursor.tag(MediaStore.Audio.Media.ALBUM).orEmpty(),
                 artworkUri = songArtwork(collection, id, albumId),
+                albumId = albumId,
+                albumArtist = cursor.tag(MediaStore.Audio.Media.ALBUM_ARTIST).orEmpty(),
+                track = cursor.int(MediaStore.Audio.Media.TRACK),
             )
         }
     }

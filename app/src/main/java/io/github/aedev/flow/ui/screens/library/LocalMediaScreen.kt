@@ -181,7 +181,7 @@ fun LocalMediaScreen(
     }
 
     val panes = rememberFlowPaneState()
-    val twoPaneFolders = state.selection.view == LocalView.FOLDERS && panes.showsSidePane
+    val twoPaneFolders = state.selection.view != LocalView.ALL && panes.showsSidePane
     val searching =
         state.selection.filters.query
             .isNotBlank()

@@ -126,7 +126,7 @@ internal fun LocalMediaContent(
                                     },
                             ),
                         ) {
-                            LocalFolderRow(folder, index, state.folders.size, isVideos, selected = false) {
+                            LocalFolderRow(folder, index, state.folders.size, isVideos, selected = false, view = state.selection.view) {
                                 actions.onOpenFolder(folder.id)
                             }
                         }

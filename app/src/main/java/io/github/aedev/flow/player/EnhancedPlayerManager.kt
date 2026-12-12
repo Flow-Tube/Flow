@@ -1230,6 +1230,7 @@ class EnhancedPlayerManager private constructor() {
                     if (subtitleTracks.onTracksChanged(tracks)) publishSubtitles()
                     applySubtitleTrackSelection()
                     if (currentIsLiveStream) updateLiveQualityOptions(tracks)
+                    if (LocalMediaIds.isLocal(currentVideoId)) publishLocalAudioTracks(tracks)
                 }
             },
         )
@@ -3320,7 +3321,24 @@ class EnhancedPlayerManager private constructor() {
         return true
     }
 
+    private fun publishLocalAudioTracks(tracks: Tracks) {
+        val groups = LocalAudioTracks.groups(tracks)
+        _playerState.value =
+            _playerState.value.copy(
+                availableAudioTracks = LocalAudioTracks.options(groups),
+                currentAudioTrack = LocalAudioTracks.selectedIndex(groups),
+            )
+    }
+
     fun switchAudioTrack(index: Int) {
+        if (LocalMediaIds.isLocal(currentVideoId)) {
+            val p = player ?: return
+            LocalAudioTracks.select(p.trackSelectionParameters, LocalAudioTracks.groups(p.currentTracks), index)?.let { chosen ->
+                p.trackSelectionParameters = chosen
+                _playerState.value = _playerState.value.copy(currentAudioTrack = index)
+            }
+            return
+        }
         if (index in availableAudioStreams.indices) {
             currentAudioStream = availableAudioStreams[index]
             audioFeaturesManager?.onAudioStreamChanged(currentVideoId, currentAudioStream)

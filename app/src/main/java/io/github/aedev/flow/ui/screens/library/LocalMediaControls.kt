@@ -12,7 +12,7 @@ import io.github.aedev.flow.ui.components.shared.FlowFilterChip
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
 
 /**
- * The chips under the search field: All or Folders, then sort and the filters that apply to this
+ * The chips under the search field: All, Folders, and on the Music tab Albums and Artists, then sort and the filters that apply to this
  * tab. Video-only filters (quality, orientation, unwatched) are left out on the Music tab.
  */
 @Composable
@@ -42,6 +42,22 @@ internal fun LocalMediaFilterBar(
                 selected = view == LocalView.FOLDERS,
                 onClick = { onViewChange(LocalView.FOLDERS) },
             )
+        }
+        if (!isVideos) {
+            item(key = "albums") {
+                FlowFilterChip(
+                    stringResource(R.string.local_view_albums),
+                    selected = view == LocalView.ALBUMS,
+                    onClick = { onViewChange(LocalView.ALBUMS) },
+                )
+            }
+            item(key = "artists") {
+                FlowFilterChip(
+                    stringResource(R.string.local_view_artists),
+                    selected = view == LocalView.ARTISTS,
+                    onClick = { onViewChange(LocalView.ARTISTS) },
+                )
+            }
         }
         item(key = "sort") {
             FlowSortChip(

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.safePreferencesDataStore
@@ -33,6 +34,15 @@ data class LocalMediaSettings(
     }
 }
 
+/** The sort and filters the viewer last chose, by name; null and false mean the defaults. */
+data class SavedLocalFilters(
+    val sort: String? = null,
+    val length: String? = null,
+    val quality: String? = null,
+    val portraitOnly: Boolean = false,
+    val unwatchedOnly: Boolean = false,
+)
+
 @Singleton
 class LocalMediaPreferences
     @Inject
@@ -44,7 +54,33 @@ class LocalMediaPreferences
             val MIN_AUDIO_SECONDS = intPreferencesKey("min_audio_seconds")
             val HIDDEN_FOLDERS = stringSetPreferencesKey("hidden_folder_ids")
             val VIDEOS_AS_GRID = booleanPreferencesKey("videos_as_grid")
+            val SORT = stringPreferencesKey("sort")
+            val LENGTH = stringPreferencesKey("length_filter")
+            val QUALITY = stringPreferencesKey("quality_filter")
+            val PORTRAIT_ONLY = booleanPreferencesKey("portrait_only")
+            val UNWATCHED_ONLY = booleanPreferencesKey("unwatched_only")
         }
+
+        val savedFilters: Flow<SavedLocalFilters> =
+            context.localMediaStore.data
+                .map { prefs ->
+                    SavedLocalFilters(
+                        sort = prefs[Keys.SORT],
+                        length = prefs[Keys.LENGTH],
+                        quality = prefs[Keys.QUALITY],
+                        portraitOnly = prefs[Keys.PORTRAIT_ONLY] ?: false,
+                        unwatchedOnly = prefs[Keys.UNWATCHED_ONLY] ?: false,
+                    )
+                }.distinctUntilChanged()
+
+        suspend fun saveFilters(filters: SavedLocalFilters) =
+            context.localMediaStore.edit {
+                filters.sort?.let { value -> it[Keys.SORT] = value } ?: it.remove(Keys.SORT)
+                filters.length?.let { value -> it[Keys.LENGTH] = value } ?: it.remove(Keys.LENGTH)
+                filters.quality?.let { value -> it[Keys.QUALITY] = value } ?: it.remove(Keys.QUALITY)
+                it[Keys.PORTRAIT_ONLY] = filters.portraitOnly
+                it[Keys.UNWATCHED_ONLY] = filters.unwatchedOnly
+            }
 
         val settings: Flow<LocalMediaSettings> =
             context.localMediaStore.data

@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.library
 import androidx.annotation.StringRes
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaItem
+import io.github.aedev.flow.data.localmedia.SavedLocalFilters
 import io.github.aedev.flow.utils.searchWords
 
 private const val MINUTE_MS = 60_000L
@@ -75,6 +76,26 @@ data class LocalFilters(
         get() = length != LengthFilter.ANY || quality != QualityFilter.ANY || portraitOnly || unwatchedOnly
 }
 
+/** The choices worth keeping between visits: everything but the search. */
+fun LocalFilters.toSaved(): SavedLocalFilters =
+    SavedLocalFilters(
+        sort = sort.name,
+        length = length.name,
+        quality = quality.name,
+        portraitOnly = portraitOnly,
+        unwatchedOnly = unwatchedOnly,
+    )
+
+/** [saved] over these filters; a name this version doesn't know keeps the current choice. */
+fun LocalFilters.restoring(saved: SavedLocalFilters): LocalFilters =
+    copy(
+        sort = LocalSort.entries.firstOrNull { it.name == saved.sort } ?: sort,
+        length = LengthFilter.entries.firstOrNull { it.name == saved.length } ?: length,
+        quality = QualityFilter.entries.firstOrNull { it.name == saved.quality } ?: quality,
+        portraitOnly = saved.portraitOnly,
+        unwatchedOnly = saved.unwatchedOnly,
+    )
+
 /** Progress and the last time each file was played, keyed by its `local_` id. */
 data class LocalPlayback(
     val fraction: Map<String, Float> = emptyMap(),
@@ -98,16 +119,21 @@ fun List<LocalMediaItem>.applyLocalFilters(
     filters: LocalFilters,
     playback: LocalPlayback,
     nowMs: Long,
+    keepOrder: Boolean = false,
 ): List<LocalMediaItem> {
     val words = filters.query.searchWords()
-    return asSequence()
-        .filter { item -> words.all { it in item.searchText } }
-        .filter { filters.length.matches(it.durationMs) }
-        .filter { !it.isVideo || filters.quality.matches(it) }
-        .filter { !filters.portraitOnly || it.isPortrait }
-        .filter { item ->
-            !filters.unwatchedOnly || item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
-        }.sortedWith(
+    val filtered =
+        asSequence()
+            .filter { item -> words.all { it in item.searchText } }
+            .filter { filters.length.matches(it.durationMs) }
+            .filter { !it.isVideo || filters.quality.matches(it) }
+            .filter { !filters.portraitOnly || it.isPortrait }
+            .filter { item ->
+                !filters.unwatchedOnly || item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
+            }
+    if (keepOrder) return filtered.toList()
+    return filtered
+        .sortedWith(
             when (filters.sort) {
                 LocalSort.DATE_ADDED -> {
                     compareByDescending { it.dateAddedMs }
@@ -134,11 +160,13 @@ fun List<LocalMediaItem>.applyLocalFilters(
         ).toList()
 }
 
-/** A folder of files, with the newest one as its cover. */
+/** A folder of files, with the newest one as its cover; on the Music tab also an album or an artist. */
 data class LocalFolder(
     val id: String,
     val name: String,
     val items: List<LocalMediaItem>,
+    /** An album's artist; empty for a folder or an artist. */
+    val subtitle: String = "",
 ) {
     val sizeBytes: Long get() = items.sumOf { it.sizeBytes }
 }
