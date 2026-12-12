@@ -107,7 +107,8 @@ class InnerTube {
         endpoint: String,
         browseId: String? = null,
         personal: Boolean = false,
-    ): RequestCredentials? = requestSigner?.sign(SignableCall(client.clientName, host, endpoint, browseId, personal))
+        ageGate: Boolean = false,
+    ): RequestCredentials? = requestSigner?.sign(SignableCall(client.clientName, host, endpoint, browseId, personal, ageGate))
 
     private fun HttpRequestBuilder.applyCredentials(credentials: RequestCredentials?) {
         credentials ?: return
@@ -548,41 +549,67 @@ class InnerTube {
         localeOverride: YouTubeLocale? = null,
         apiUrl: String? = null,
         fieldMask: String? = null,
-    ) = withRetry {
-        httpClient.post(apiUrl?.let { "${it}player" } ?: "player") {
-            ytClient(client, apiUrl = apiUrl)
-            fieldMask?.let { header("X-Goog-FieldMask", it) }
-            setBody(
-                PlayerBody(
-                    context =
-                        client.toContext(localeOverride ?: locale, visitorData, null).let {
-                            if (client.isEmbedded) {
-                                it.copy(
-                                    thirdParty =
-                                        Context.ThirdParty(
-                                            embedUrl = "https://www.youtube.com/watch?v=$videoId",
-                                        ),
-                                )
-                            } else {
-                                it
-                            }
-                        },
-                    videoId = videoId,
-                    playlistId = playlistId,
-                    playbackContext =
-                        if (client.useSignatureTimestamp && signatureTimestamp != null) {
-                            PlayerBody.PlaybackContext(
-                                PlayerBody.PlaybackContext.ContentPlaybackContext(
-                                    signatureTimestamp,
-                                ),
+        ageGate: Boolean = false,
+    ): HttpResponse {
+        // Only the age-gate retry ever asks the signer; every other player request is built exactly as before.
+        val credentials =
+            if (ageGate) {
+                val host = Url(apiUrl ?: YouTubeClient.API_URL_YOUTUBE_MUSIC).host
+                checkNotNull(credentialsFor(client, host, "player", ageGate = true)) { "no account to ask as" }
+            } else {
+                null
+            }
+        return withRetry {
+            reportingTo(credentials) {
+                playerOnce(client, videoId, playlistId, signatureTimestamp, poToken, localeOverride, apiUrl, fieldMask, credentials)
+            }
+        }
+    }
+
+    private suspend fun playerOnce(
+        client: YouTubeClient,
+        videoId: String,
+        playlistId: String?,
+        signatureTimestamp: Int?,
+        poToken: String?,
+        localeOverride: YouTubeLocale?,
+        apiUrl: String?,
+        fieldMask: String?,
+        credentials: RequestCredentials?,
+    ) = httpClient.post(apiUrl?.let { "${it}player" } ?: "player") {
+        ytClient(client, apiUrl = apiUrl)
+        applyCredentials(credentials)
+        fieldMask?.let { header("X-Goog-FieldMask", it) }
+        setBody(
+            PlayerBody(
+                context =
+                    client.toContext(localeOverride ?: locale, credentials?.visitorData ?: visitorData, null).let {
+                        if (client.isEmbedded) {
+                            it.copy(
+                                thirdParty =
+                                    Context.ThirdParty(
+                                        embedUrl = "https://www.youtube.com/watch?v=$videoId",
+                                    ),
                             )
                         } else {
-                            null
-                        },
-                    serviceIntegrityDimensions = poToken?.let { PlayerBody.ServiceIntegrityDimensions(it) },
-                ),
-            )
-        }
+                            it
+                        }
+                    },
+                videoId = videoId,
+                playlistId = playlistId,
+                playbackContext =
+                    if (client.useSignatureTimestamp && signatureTimestamp != null) {
+                        PlayerBody.PlaybackContext(
+                            PlayerBody.PlaybackContext.ContentPlaybackContext(
+                                signatureTimestamp,
+                            ),
+                        )
+                    } else {
+                        null
+                    },
+                serviceIntegrityDimensions = poToken?.let { PlayerBody.ServiceIntegrityDimensions(it) },
+            ),
+        )
     }
 
     /**

@@ -195,6 +195,7 @@ object InnerTubeVideoStreamExtractor {
                 walkLadder(videoId, audioOnly, failureReasons, choice, preferred)?.let { return@withContext it }
             }
             val freshVisitorWalled = reroll == PlayerWallReroll.REROLLED || reroll == PlayerWallReroll.FRESH_VISITOR_WALLED
+            askAsAccount(videoId, failureReasons)?.let { return@withContext it }
 
             Log.e(TAG, "All clients failed for $videoId (forceSabr=$forceSabr). Reasons: ${failureReasons.joinToString(" | ")}")
             PlayerDiagnostics.logError(TAG, "ALL clients failed $videoId: ${failureReasons.joinToString(" | ")}")
@@ -433,6 +434,22 @@ object InnerTubeVideoStreamExtractor {
     ) {
         PlayabilityVerdict.block(failureReasons, freshVisitorWalled)?.let { blockedVideoIds[videoId] = it }
         PlayabilityVerdict.refusalOf(failureReasons)?.let { refusals[videoId] = it }
+    }
+
+    /**
+     * A video every client refused for its age or for sign-in, asked once more on TV as the signed-in account. It runs
+     * only after the whole ladder failed, so a video that plays anonymously never reaches it; builds without sign-in
+     * and a signed-out session skip it.
+     */
+    private suspend fun askAsAccount(
+        videoId: String,
+        failureReasons: MutableList<String>,
+    ): VideoExtractionResult? {
+        if (!YouTube.hasAccount() || !PlayabilityVerdict.signInMayUnlock(failureReasons)) return null
+        PlayerDiagnostics.logWarning(TAG, "age or sign-in gate on $videoId, asking as the account")
+        return TizenStreamResolver.resolve(videoId, failureReasons, ageGate = true)?.also {
+            PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via the signed-in account")
+        }
     }
 
     /** The clients GVS is not currently refusing to serve. See [ClientGateTracker]. */

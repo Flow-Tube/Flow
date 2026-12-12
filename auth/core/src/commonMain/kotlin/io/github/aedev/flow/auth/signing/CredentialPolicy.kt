@@ -23,12 +23,15 @@ data class InnerTubeCall(
 /**
  * Which requests carry the account. Only the web clients are ever signed, and only for the account's own data, its
  * own actions, and the watch page state that depends on them. Streams, search, Shorts, live chat and every
- * Android-app, iOS or TV client stay anonymous.
+ * Android-app, iOS or TV client stay anonymous, except a TV player request for an age-restricted video ([CallPurpose.AGE_GATE]).
  */
 object CredentialPolicy {
     private val SignableClients = setOf("WEB", "MWEB", "WEB_REMIX")
     private val SignableHosts = setOf("www.youtube.com", "m.youtube.com", "music.youtube.com")
     private val WatchPageClients = setOf("WEB", "MWEB")
+
+    // TV serves an age-restricted video to a signed-in account with direct URLs, no PO token and no SABR session.
+    private val AgeGateClients = setOf("TVHTML5")
 
     // FEmusic_home is not here: Flow's own music home reads it anonymously, and the YouTube Music home asks for the
     // account's copy explicitly (CallPurpose.PERSONAL), continuations included.
@@ -49,6 +52,10 @@ object CredentialPolicy {
     private val ActionPrefixes = listOf("like/", "subscription/", "comment/", "playlist/", "history/", "account/")
 
     fun shouldSign(call: InnerTubeCall): Boolean {
+        if (call.purpose == CallPurpose.AGE_GATE) {
+            val client = call.clientName in SignableClients || (call.clientName in AgeGateClients && call.host == "www.youtube.com")
+            return call.endpoint == "player" && call.host in SignableHosts && client
+        }
         if (call.clientName !in SignableClients || call.host !in SignableHosts) return false
         return when {
             call.purpose == CallPurpose.PERSONAL -> true

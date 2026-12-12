@@ -25,19 +25,24 @@ internal object TizenStreamResolver {
     private const val TAG = "TizenStreams"
     private const val PLAYER_TIMEOUT_MS = 8_000L
     private const val LOCAL_PLAYER_WAIT_MS = 4_000L
+    private const val LABEL = "TV_TIZEN"
+    private const val SIGNED_LABEL = "TV_TIZEN signed"
 
     /**
      * @param failureReasons the ladder's list, so a refusal here counts toward its verdicts.
      * @param liveDetected set when TV_TIZEN refuses the video as a live broadcast, which it does
      *   for every live stream.
+     * @param ageGate ask as the signed-in account, for a video every client refused for its age or for sign-in.
      */
     suspend fun resolve(
         videoId: String,
         failureReasons: MutableList<String>? = null,
         liveDetected: BooleanArray? = null,
+        ageGate: Boolean = false,
     ): InnerTubeVideoStreamExtractor.VideoExtractionResult? =
         withContext(Dispatchers.IO) {
-            val refuse = { why: String -> fail(videoId, why, failureReasons) }
+            val label = if (ageGate) SIGNED_LABEL else LABEL
+            val refuse = { why: String -> fail(videoId, why, failureReasons, label) }
             val timestamp =
                 when (val choice = TizenSolvePolicy.chooseTimestamp(remote = { remoteTimestamp() }, local = { localTimestamp() })) {
                     is TimestampChoice.Chosen -> choice
@@ -55,6 +60,7 @@ internal object TizenStreamResolver {
                             signatureTimestamp = timestamp.value,
                             localeOverride = YouTubeLocale.EXTRACTION,
                             apiUrl = YouTubeClient.API_URL_YOUTUBE,
+                            ageGate = ageGate,
                         ).getOrNull()
                 } ?: return@withContext refuse("timeout or null response")
             val answeredAtMs = SystemClock.elapsedRealtime()
@@ -75,7 +81,7 @@ internal object TizenStreamResolver {
             val prerollMs = PrerollWait.of(response.adPlacements)
             val waitMs = prerollMs - (SystemClock.elapsedRealtime() - answeredAtMs)
             val message =
-                "TV_TIZEN streams for $videoId: ${video.size} video, ${audio.size} audio" +
+                "$label streams for $videoId: ${video.size} video, ${audio.size} audio" +
                     if (prerollMs > 0) ", pre-roll wait ${waitMs.coerceAtLeast(0)}ms" else ""
             Log.w(TAG, message)
             PlayerDiagnostics.logWarning(TAG, message)
@@ -165,10 +171,11 @@ internal object TizenStreamResolver {
         videoId: String,
         why: String,
         failureReasons: MutableList<String>?,
+        label: String,
     ): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
-        failureReasons?.add("TV_TIZEN: $why")
-        Log.w(TAG, "TV_TIZEN unavailable for $videoId: $why")
-        PlayerDiagnostics.logWarning(TAG, "TV_TIZEN unavailable for $videoId: $why")
+        failureReasons?.add("$label: $why")
+        Log.w(TAG, "$label unavailable for $videoId: $why")
+        PlayerDiagnostics.logWarning(TAG, "$label unavailable for $videoId: $why")
         return null
     }
 }

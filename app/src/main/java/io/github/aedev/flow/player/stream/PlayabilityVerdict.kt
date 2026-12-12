@@ -14,6 +14,7 @@ private val MembersOrPaidReason =
         RegexOption.IGNORE_CASE,
     )
 private const val HAS_DETAILS = "details=yes"
+private const val AGE_VERIFICATION_REQUIRED = "AGE_VERIFICATION_REQUIRED"
 private val LastingBlocks = setOf(PlaybackBlock.REGION, PlaybackBlock.MEMBERS_OR_PAID, PlaybackBlock.LOGIN_REQUIRED)
 
 // Clients the ladder skipped without asking say nothing about the video.
@@ -98,7 +99,7 @@ private val RefusalPatterns: List<Pair<RefusalKind, Regex>> =
 private val RefusalStatuses =
     mapOf(
         "AGE_CHECK_REQUIRED" to RefusalKind.AGE_RESTRICTED,
-        "AGE_VERIFICATION_REQUIRED" to RefusalKind.AGE_RESTRICTED,
+        AGE_VERIFICATION_REQUIRED to RefusalKind.AGE_RESTRICTED,
         "CONTENT_CHECK_REQUIRED" to RefusalKind.AGE_RESTRICTED,
     )
 private val CopyrightClaimant = Regex("""copyright removal request by (.+?)(?:, (?:subreason|messages)=|, details=yes|$)""")
@@ -223,6 +224,16 @@ internal object PlayabilityVerdict {
             failureReasons.any(::asksForSignIn) &&
             failureReasons.none { viewerBlock(it) != null } &&
             refusalOf(failureReasons) == null
+    }
+
+    /**
+     * Every client refused the video for its age or asked for a sign-in, so a signed-in account may be served it. A wall,
+     * a named block (country, membership) or an account YouTube still has to age-verify is not unlocked by asking again.
+     */
+    fun signInMayUnlock(failureReasons: List<String>): Boolean {
+        if (wallExplains(failureReasons)) return false
+        if (failureReasons.any { "status=$AGE_VERIFICATION_REQUIRED" in it }) return false
+        return refusalOf(failureReasons)?.kind == RefusalKind.AGE_RESTRICTED || block(failureReasons) == PlaybackBlock.LOGIN_REQUIRED
     }
 
     private fun asksForSignIn(reason: String): Boolean = StatusPattern.find(reason)?.groupValues?.get(1) == "LOGIN_REQUIRED"

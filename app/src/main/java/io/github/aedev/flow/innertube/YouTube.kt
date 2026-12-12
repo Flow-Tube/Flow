@@ -190,6 +190,10 @@ object YouTube {
         set(value) {
             innerTube.onVisitorDataChanged = value
         }
+
+    /** Whether a signed-in account could ask for a video the anonymous clients were refused. */
+    fun hasAccount(): Boolean = innerTube.requestSigner?.hasAccount() == true
+
     var requestSigner: RequestSigner?
         get() = innerTube.requestSigner
         set(value) {
@@ -1961,9 +1965,12 @@ object YouTube {
         poToken: String? = null,
         localeOverride: YouTubeLocale? = null,
         apiUrl: String? = null,
+        ageGate: Boolean = false,
     ): Result<PlayerResponse> =
         runCatching {
-            innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken, localeOverride, apiUrl).parsedBody<PlayerResponse>()
+            innerTube
+                .player(client, videoId, playlistId, signatureTimestamp, poToken, localeOverride, apiUrl, ageGate = ageGate)
+                .parsedBody<PlayerResponse>()
         }
 
     suspend fun playerWeb(

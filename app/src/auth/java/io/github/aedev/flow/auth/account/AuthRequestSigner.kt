@@ -50,11 +50,20 @@ class AuthRequestSigner
                         call.host,
                         call.endpoint,
                         call.browseId,
-                        if (personal) CallPurpose.PERSONAL else CallPurpose.DEFAULT,
+                        when {
+                            call.ageGate -> CallPurpose.AGE_GATE
+                            personal -> CallPurpose.PERSONAL
+                            else -> CallPurpose.DEFAULT
+                        },
                     ),
                     System.currentTimeMillis() / 1000,
                 ) ?: return null
             return RequestCredentials(signed.headers, signed.visitorData, token = signed.generation)
+        }
+
+        override fun hasAccount(): Boolean {
+            accounts.ensureRestoring()
+            return accounts.current != null
         }
 
         override fun onResponse(

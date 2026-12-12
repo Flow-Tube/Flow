@@ -8,6 +8,9 @@ interface RequestSigner {
     /** The account's additions for [call], or null to send it anonymously. */
     fun sign(call: SignableCall): RequestCredentials?
 
+    /** Whether an account is signed in, so a caller can skip work that only a signed request could do. */
+    fun hasAccount(): Boolean
+
     /** What came back for a request signed with [credentials], so the account layer can notice expiry or rotation. */
     fun onResponse(
         credentials: RequestCredentials,
@@ -24,6 +27,8 @@ data class SignableCall(
     val browseId: String? = null,
     /** The caller asks for the account's own copy of something the endpoint and id also serve anonymously. */
     val personal: Boolean = false,
+    /** A player request for a video every client refused for its age or for sign-in, asked once more as the account. */
+    val ageGate: Boolean = false,
 )
 
 /**

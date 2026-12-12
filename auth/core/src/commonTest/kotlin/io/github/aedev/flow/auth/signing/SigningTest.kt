@@ -91,6 +91,7 @@ class SigningTest {
                 InnerTubeCall("WEB", "www.youtube.com", "history/pause_watch_history"),
                 InnerTubeCall("WEB", "www.youtube.com", "account/accounts_list"),
                 InnerTubeCall("MWEB", "m.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
+                InnerTubeCall("TVHTML5", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
                 InnerTubeCall("WEB", "www.youtube.com", "browse", "VLPLprivate", CallPurpose.PERSONAL),
             )
 
@@ -115,6 +116,10 @@ class SigningTest {
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse", "FEmusic_home"),
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse"),
                 InnerTubeCall("ANDROID_VR", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
+                InnerTubeCall("TVHTML5", "www.youtube.com", "player"),
+                InnerTubeCall("TVHTML5", "music.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
+                InnerTubeCall("TVHTML5", "www.youtube.com", "next", purpose = CallPurpose.AGE_GATE),
+                InnerTubeCall("WEB", "www.youtube.com", "browse", "FEwhat_to_watch", CallPurpose.AGE_GATE),
                 InnerTubeCall("TVHTML5", "www.youtube.com", "browse", "FEwhat_to_watch", CallPurpose.PERSONAL),
                 InnerTubeCall("WEB", "youtubei.googleapis.com", "like/like"),
                 InnerTubeCall("WEB", "evil.example", "browse", "FEwhat_to_watch"),
