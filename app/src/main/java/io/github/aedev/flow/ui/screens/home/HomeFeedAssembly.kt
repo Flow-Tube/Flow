@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.home
 
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FeedExclusions
+import io.github.aedev.flow.data.recommendation.LiveSplit
 
 internal const val FRESH_UPLOAD_MAX_SIGHTINGS = 3
 internal const val HOME_TARGET_SIZE = 40
@@ -63,6 +64,10 @@ internal data class HomeFeedLanes(
     val subsPoolSize: Int,
     val discoveryPoolSize: Int,
     val memoryPoolSize: Int,
+    /** Subscription uploads and search results on fading subjects, nearest first: they fill what the lanes leave open. */
+    val weak: List<FeedCandidate> = emptyList(),
+    /** The same on subjects the viewer moved on from: only a page under half full draws on them. */
+    val passed: List<FeedCandidate> = emptyList(),
 ) {
     val freshCandidates: Sequence<Video>
         get() =
@@ -97,22 +102,29 @@ internal suspend fun buildHomeFeedLanes(
     share: suspend (List<Video>) -> List<Video> = { it },
     rawNeighbours: List<Video> = emptyList(),
     searchOf: (videoId: String) -> String? = { null },
+    laneMix: HomeLaneMix = HomeLaneMix.NEUTRAL,
+    live: suspend (List<Video>) -> LiveSplit<Video> = { LiveSplit.allLive(it) },
 ): HomeFeedLanes {
     // The fresh-subs lane and the subs backlog bypass rank(), so hidden videos, channels and
     // topics are dropped here or they would resurface through them.
-    val subsPool =
+    val allSubs =
         rawSubs
             .distinctBy { it.id }
             .filterValid()
             .filterWatched(watched)
             .filterNot(exclusions::hidesFromRecommendations)
             .enrichAvatars(subAvatarMap)
-    val discoveryPool =
+    val allDiscovery =
         rawDiscovery
             .filterValid()
             .filterWatched(watched)
             .filterRecentHomeSuggestion(now)
             .filterNot(exclusions::hidesFromRecommendations)
+    // Related videos are left out of the split: they come from what was just played, so they are live by construction.
+    val split = live((allSubs + allDiscovery).distinctBy { it.id })
+    val heldIds = (split.weak + split.passed).mapTo(HashSet()) { it.id }
+    val subsPool = if (heldIds.isEmpty()) allSubs else allSubs.filterNot { it.id in heldIds }
+    val discoveryPool = if (heldIds.isEmpty()) allDiscovery else allDiscovery.filterNot { it.id in heldIds }
     val memoryPool =
         rawMemory
             .filterValid()
@@ -126,7 +138,9 @@ internal suspend fun buildHomeFeedLanes(
             .filterRecentHomeSuggestion(now)
             .filterNot(exclusions::hidesFromRecommendations)
 
-    val subsByRecency = subsPool.sortedByDescending { it.timestamp }
+    // The backlog later pages draw on keeps every upload: a passed subject moves down Home, it does not leave it.
+    val subsByRecency = allSubs.sortedByDescending { it.timestamp }
+    val liveSubsByRecency = if (heldIds.isEmpty()) subsByRecency else subsByRecency.filterNot { it.id in heldIds }
 
     // Fresh-subs lane is RSS-FIRST: the subscription feed store covers ALL subscribed channels
     // with real publish timestamps, so a fresh upload is visible even when its channel missed
@@ -138,8 +152,9 @@ internal suspend fun buildHomeFeedLanes(
             .filter { (now - it.timestamp) in 0..FRESH_SUB_WINDOW_MS }
             .filterNot(exclusions::hidesFromRecommendations)
             .toList()
+            .let { fresh -> if (fresh.isEmpty()) fresh else live(fresh).run { this.live - weak.toSet() } }
     val freshSubsLane =
-        (rssFresh + subsByRecency.filter { isFreshSubscribedCandidate(it, now) })
+        (rssFresh + liveSubsByRecency.filter { isFreshSubscribedCandidate(it, now) })
             .filterWatched(watched)
             // Passed this often without a tap, a fresh upload has had its chance on Home (#1565).
             .filterNot { timesShown(it.id) >= FRESH_UPLOAD_MAX_SIGHTINGS }
@@ -157,11 +172,11 @@ internal suspend fun buildHomeFeedLanes(
             .let { (shown, unshown) -> shown.take(freshSlotTarget) to unshown.take(freshSlotTarget) }
     val freshIds = (shownFresh + unshownFresh).mapTo(HashSet()) { it.id }
 
-    val rankedSubs = rank(subsPool)
+    val rankedSubs = nearestFirst(rank(subsPool), split.nearest, split.pull)
     val bestSubs =
         rankedSubs
             .filter { !freshIds.contains(it.id) }
-            .take(BEST_SUBS_LIMIT)
+            .take(laneMix.limit(FeedSource.SUBS, BEST_SUBS_LIMIT))
 
     val relatedCandidates =
         rawRelated
@@ -175,6 +190,24 @@ internal suspend fun buildHomeFeedLanes(
     // Neighbours are new to the viewer, so they meet the relevance floor like discovery does.
     val relevantNeighbours = if (neighbourPool.isEmpty()) emptyList() else rankRelevant(neighbourPool)
 
+    // A held-back search result still has to be about the viewer's subjects, as it would in its lane.
+    val subIds = allSubs.mapTo(HashSet()) { it.id }
+    val heldSearchIds =
+        if (heldIds.isEmpty()) {
+            emptySet()
+        } else {
+            rankRelevant(
+                allDiscovery.filter { it.id in heldIds && it.id !in subIds },
+            ).mapTo(HashSet()) { it.id }
+        }
+    val held: (Video) -> FeedCandidate? = { video ->
+        when (video.id) {
+            in subIds -> FeedCandidate(video, FeedSource.SUBS)
+            in heldSearchIds -> FeedCandidate(video, FeedSource.DISCOVERY)
+            else -> null
+        }
+    }
+
     return HomeFeedLanes(
         // Only a couple of fresh subs are pinned to the very top; the rest ride the SUBS lane so
         // the first screen is a real source MIX instead of a wall of subscriptions.
@@ -182,7 +215,12 @@ internal suspend fun buildHomeFeedLanes(
         overflowFresh = unshownFresh.drop(FRESH_SUBS_PIN_TOP),
         shownFresh = shownFresh,
         bestSubs = bestSubs,
-        bestDiscovery = spreadAcrossSearches(share(demoteByFit(rankRelevant(discoveryPool), taste)), searchOf, BEST_DISCOVERY_LIMIT),
+        bestDiscovery =
+            spreadAcrossSearches(
+                share(demoteByFit(nearestFirst(rankRelevant(discoveryPool), split.nearest, split.pull), taste)),
+                searchOf,
+                laneMix.limit(FeedSource.DISCOVERY, BEST_DISCOVERY_LIMIT),
+            ),
         // One upload per remembered channel: the lane spreads across channels, never floods with one.
         bestMemory =
             demoteByFit(rank(memoryPool), taste)
@@ -199,14 +237,36 @@ internal suspend fun buildHomeFeedLanes(
                     applyGraphBoost(rankRelevant(relatedPool), relatedMetadata),
                     taste,
                 ),
-            ).take(BEST_RELATED_LIMIT),
+            ).take(laneMix.limit(FeedSource.RELATED, BEST_RELATED_LIMIT)),
         relatedCandidates = relatedCandidates,
         relatedMetadata = relatedMetadata,
         subsByRecency = subsByRecency,
         subsPoolSize = subsPool.size,
         discoveryPoolSize = discoveryPool.size,
         memoryPoolSize = memoryPool.size,
+        weak = split.weak.mapNotNull(held),
+        passed = split.passed.mapNotNull(held),
     )
+}
+
+/**
+ * [ranked] reordered by where each card stands in the engine's order and in [nearest] taken together: on the
+ * owner's marked pages the two said more about a card than either did alone. A card missing from [nearest]
+ * stands in the middle of it. [pull] is how much [nearest] counts; none of it, or no [nearest], leaves the
+ * engine's order as it is.
+ */
+private fun nearestFirst(
+    ranked: List<Video>,
+    nearest: List<Video>,
+    pull: Double,
+): List<Video> {
+    if (nearest.isEmpty() || ranked.size < 2 || pull <= 0.0) return ranked
+    val nearness = HashMap<String, Double>(nearest.size)
+    nearest.forEachIndexed { index, video -> nearness[video.id] = index.toDouble() / nearest.size }
+    return ranked
+        .withIndex()
+        .sortedBy { (index, video) -> index.toDouble() / ranked.size + pull * (nearness[video.id] ?: 0.5) }
+        .map { it.value }
 }
 
 internal data class HomeFeedMix(
@@ -230,6 +290,7 @@ internal fun assembleHomeFeed(
     subCount: Int,
     totalInteractions: Int,
     targetSize: Int = HOME_TARGET_SIZE,
+    laneMix: HomeLaneMix = HomeLaneMix.NEUTRAL,
 ): HomeFeedMix {
     val finalMix = mutableListOf<Video>()
     val usedChannelCounts = mutableMapOf<String, Int>()
@@ -248,7 +309,7 @@ internal fun assembleHomeFeed(
     }
 
     val remaining = (targetSize - finalMix.size).coerceAtLeast(0)
-    val quotas = homeFeedQuotas(remaining, subCount, totalInteractions, hasNeighbours = lanes.bestNeighbours.isNotEmpty())
+    val quotas = laneMix.quotas(homeFeedQuotas(remaining, subCount, totalInteractions, hasNeighbours = lanes.bestNeighbours.isNotEmpty()))
     val sourceMix =
         blendFeedSources(
             lanes =
@@ -266,14 +327,38 @@ internal fun assembleHomeFeed(
             channelCounts = usedChannelCounts,
             usedVideoIds = usedVideoIds,
             singleChannels = (lanes.bestMemory + lanes.bestNeighbours).mapTo(HashSet()) { it.channelId },
+            scarcityOrder = laneMix.fillOrder(DEFAULT_SCARCITY_ORDER),
         )
     finalMix += sourceMix.videos
+    // Holding subjects back must never cost Home cards: fading ones fill what the lanes left open, and
+    // passed ones keep a thin page from looking empty.
+    val filled = ArrayList<FeedCandidate>()
+    for ((candidates, upTo) in listOf(lanes.weak to targetSize, lanes.passed to targetSize / 2)) {
+        for (candidate in candidates) {
+            if (finalMix.size >= upTo) break
+            if (addUniqueVideo(candidate.video, finalMix, usedChannelCounts, usedVideoIds)) filled += candidate
+        }
+    }
+    val mixed =
+        if (filled.isEmpty()) {
+            sourceMix
+        } else {
+            FeedMixResult(
+                items = sourceMix.items + filled,
+                sourceCounts =
+                    sourceMix.sourceCounts +
+                        filled.groupingBy { it.source }.eachCount().mapValues { (source, count) ->
+                            count +
+                                (sourceMix.sourceCounts[source] ?: 0)
+                        },
+            )
+        }
 
     return HomeFeedMix(
         videos = finalMix,
-        sourceMix = sourceMix,
+        sourceMix = mixed,
         selectedSourceCounts =
-            sourceMix.sourceCounts.toMutableMap().also { counts ->
+            mixed.sourceCounts.toMutableMap().also { counts ->
                 counts[FeedSource.SUBS] = (counts[FeedSource.SUBS] ?: 0) + freshAdded
             },
         quotas = quotas,

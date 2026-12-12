@@ -127,7 +127,7 @@ internal class HomeLateMerges(
             state.copy(videos = updated, origins = state.origins + late.associate { it.id to HomeCardOrigin.subscription })
         }
         merged?.let {
-            persistentHomeFeedCache.saveLastFeed(it)
+            persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames())
             Log.d(HOME_LOG_TAG, "Subscription top-up added $added uploads below the viewport")
         }
     }

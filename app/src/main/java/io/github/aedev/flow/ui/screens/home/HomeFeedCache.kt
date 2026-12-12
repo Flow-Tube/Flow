@@ -23,6 +23,9 @@ internal object HomeFeedCache {
     @Volatile var timestamp: Long = 0L
         private set
 
+    /** Why each card is on Home, kept when the screen's ViewModel goes so the next one can count its cards. */
+    @Volatile var origins: Map<String, HomeCardOrigin> = emptyMap()
+
     fun isFresh(): Boolean = videos.isNotEmpty() && (System.currentTimeMillis() - timestamp) < CACHE_TTL_MS
 
     fun update(
@@ -37,6 +40,7 @@ internal object HomeFeedCache {
     fun clear() {
         videos = emptyList()
         shorts = emptyList()
+        origins = emptyMap()
         timestamp = 0L
     }
 

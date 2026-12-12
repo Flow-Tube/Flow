@@ -40,12 +40,36 @@ internal class NeuroContentStore(
     companion object {
         private const val TAG = "FlowNeuroEngine"
         private const val MAX_ENTRIES = 1500
+        private const val MAX_PLAYS = NeuroLiveInterests.MAX_PLAYS
         private const val TOPICS_PER_ENTRY = 12
     }
+
+    /** A noun group of the video's title as [NeuroTitleReader] read it; [words] are lowercase, joined by spaces. */
+    @Serializable
+    data class StoredPart(
+        val role: String = "",
+        val words: String = "",
+    )
+
+    /** The title's noun groups in title order and the formats it announces, for [NeuroTitlePhrases]. */
+    @Serializable
+    data class StoredTitle(
+        val parts: List<StoredPart> = emptyList(),
+        val formats: List<String> = emptyList(),
+    )
 
     @Serializable
     data class StoredVector(
         val topics: Map<String, Double> = emptyMap(),
+        val at: Long = 0L,
+        /** Kept only while searching by watched titles is switched on in Diagnostics. */
+        val title: StoredTitle? = null,
+    )
+
+    /** A played video for [NeuroLiveInterests]: the packed vector of its title and when it was played. No title is kept. */
+    @Serializable
+    data class StoredPlay(
+        val v: String = "",
         val at: Long = 0L,
     )
 
@@ -53,6 +77,8 @@ internal class NeuroContentStore(
     data class ContentIndex(
         val vectors: Map<String, StoredVector> = emptyMap(),
         val keySpec: Int = 0,
+        /** Kept only while title reading is switched on in Diagnostics. */
+        val plays: Map<String, StoredPlay> = emptyMap(),
     )
 
     private object ContentSerializer : Serializer<ContentIndex> {
@@ -90,7 +116,15 @@ internal class NeuroContentStore(
     private var vectors: Map<String, StoredVector> = emptyMap()
 
     @Volatile
+    private var plays: Map<String, StoredPlay> = emptyMap()
+
+    @Volatile
     private var dirty = false
+
+    /** Changes whenever the stored videos do, so what was built from them can be kept until then. */
+    @Volatile
+    var revision = 0
+        private set
 
     suspend fun load() {
         withContext(Dispatchers.IO) {
@@ -103,6 +137,8 @@ internal class NeuroContentStore(
                 } else {
                     vectors = index.vectors
                 }
+                plays = index.plays
+                revision++
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load content index", e)
             }
@@ -114,11 +150,15 @@ internal class NeuroContentStore(
 
     fun size(): Int = vectors.size
 
-    /** Records the tag-rich vector of an opened video, LRU-pruned by write time. */
+    /** The titles read so far, in the order the videos are kept. */
+    fun titles(): List<StoredTitle> = vectors.values.mapNotNull { it.title }
+
+    /** Records the tag-rich vector of an opened video and its [title] when it was read, LRU-pruned by write time. */
     fun put(
         videoId: String,
         topics: Map<String, Double>,
         now: Long = System.currentTimeMillis(),
+        title: StoredTitle? = null,
     ) {
         if (videoId.isBlank() || topics.isEmpty()) return
         val trimmed =
@@ -127,7 +167,7 @@ internal class NeuroContentStore(
                 .take(TOPICS_PER_ENTRY)
                 .associate { it.key to it.value }
         val updated = vectors.toMutableMap()
-        updated[videoId] = StoredVector(trimmed, now)
+        updated[videoId] = StoredVector(trimmed, now, title)
         vectors =
             if (updated.size > MAX_ENTRIES) {
                 updated.entries
@@ -138,6 +178,45 @@ internal class NeuroContentStore(
                 updated
             }
         dirty = true
+        revision++
+    }
+
+    fun plays(): Collection<StoredPlay> = plays.values
+
+    /** Records that [videoId] was played at [now], keeping the newest [MAX_PLAYS]. */
+    fun putPlay(
+        videoId: String,
+        packed: String,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        if (videoId.isBlank() || packed.isEmpty()) return
+        val updated = plays.toMutableMap()
+        updated[videoId] = StoredPlay(packed, now)
+        plays =
+            if (updated.size > MAX_PLAYS) {
+                updated.entries
+                    .sortedByDescending { it.value.at }
+                    .take(MAX_PLAYS)
+                    .associate { it.key to it.value }
+            } else {
+                updated
+            }
+        dirty = true
+        revision++
+    }
+
+    /** Adds the [found] plays that are not kept yet: a play noted as it happened is never overwritten. */
+    fun addPlays(found: Map<String, StoredPlay>) {
+        val missing = found.filterKeys { it.isNotBlank() && it !in plays }
+        if (missing.isEmpty()) return
+        plays =
+            (plays + missing)
+                .entries
+                .sortedByDescending { it.value.at }
+                .take(MAX_PLAYS)
+                .associate { it.key to it.value }
+        dirty = true
+        revision++
     }
 
     /** Persists the in-memory index if it changed; callers debounce. */
@@ -147,7 +226,8 @@ internal class NeuroContentStore(
         withContext(Dispatchers.IO) {
             try {
                 val snapshot = vectors
-                contentDataStore.updateData { ContentIndex(snapshot, NeuroKeySpec.VERSION) }
+                val playSnapshot = plays
+                contentDataStore.updateData { ContentIndex(snapshot, NeuroKeySpec.VERSION, playSnapshot) }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to persist content index", e)
             }
@@ -156,7 +236,9 @@ internal class NeuroContentStore(
 
     suspend fun clear() {
         vectors = emptyMap()
+        plays = emptyMap()
         dirty = false
+        revision++
         withContext(Dispatchers.IO) {
             try {
                 contentDataStore.updateData { ContentIndex() }

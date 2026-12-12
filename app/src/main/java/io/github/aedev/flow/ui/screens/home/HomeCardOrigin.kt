@@ -55,6 +55,21 @@ internal fun HomeCardOrigin.label(): String =
         }
     }
 
+/** The lane name of each card that has one, as the saved feed keeps it. */
+internal fun Map<String, HomeCardOrigin>.laneNames(): (String) -> String? = { id -> this[id]?.lane()?.name }
+
+/** The origins the saved feed can give back: the lane of each card, without the seed or search that found it. */
+internal fun originsOfLanes(lanes: Map<String, String>): Map<String, HomeCardOrigin> =
+    lanes
+        .mapNotNull { (id, lane) ->
+            when (lane) {
+                FeedSource.SUBS.name -> HomeCardOrigin.subscription
+                FeedSource.RELATED.name -> HomeCardOrigin.related(null)
+                FeedSource.DISCOVERY.name -> HomeCardOrigin.search(null)
+                else -> null
+            }?.let { id to it }
+        }.toMap()
+
 /** The search each video came from; a video several searches returned keeps the first. */
 internal fun queriesById(searches: List<Pair<String, List<Video>>>): Map<String, String> =
     buildMap { searches.forEach { (query, videos) -> videos.forEach { putIfAbsent(it.id, query) } } }

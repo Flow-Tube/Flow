@@ -119,6 +119,8 @@ private fun addUniqueCandidate(
     return true
 }
 
+internal val DEFAULT_SCARCITY_ORDER = listOf(FeedSource.RELATED, FeedSource.DISCOVERY, FeedSource.SUBS)
+
 /**
  * Round-robin over the lanes up to each quota, then lanes with leftovers fill what the others could
  * not. [CHANNEL_MEMORY] and [NEIGHBOURS] never take more than their quotas, and a channel in
@@ -131,6 +133,7 @@ internal fun blendFeedSources(
     channelCounts: MutableMap<String, Int> = mutableMapOf(),
     usedVideoIds: MutableSet<String> = mutableSetOf(),
     singleChannels: Set<String> = emptySet(),
+    scarcityOrder: List<FeedSource> = DEFAULT_SCARCITY_ORDER,
 ): FeedMixResult {
     val target = targetSize.coerceAtLeast(0)
     if (target == 0) return FeedMixResult(emptyList(), emptyMap())
@@ -140,7 +143,6 @@ internal fun blendFeedSources(
             java.util.ArrayDeque(lanes[source].orEmpty().map { FeedCandidate(it, source) })
         }
     val quotaOrder = listOf(FeedSource.SUBS, FeedSource.RELATED, FeedSource.DISCOVERY, FeedSource.CHANNEL_MEMORY, FeedSource.NEIGHBOURS)
-    val scarcityOrder = listOf(FeedSource.RELATED, FeedSource.DISCOVERY, FeedSource.SUBS)
     val addedBySource = mutableMapOf<FeedSource, Int>()
     val out = mutableListOf<FeedCandidate>()
 

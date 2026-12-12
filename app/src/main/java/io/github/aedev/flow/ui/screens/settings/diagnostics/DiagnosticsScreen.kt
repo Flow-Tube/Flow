@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -160,6 +161,12 @@ internal fun DiagnosticsScreen(
                     onClick = { exportSnapshot.launch("flow_home_snapshot_${LocalDate.now()}.json.gz") },
                 )
             }
+            switch(
+                DiagnosticsIndex.titlePhrases,
+                state = viewModel.titlePhrases,
+                onCheckedChange = viewModel::setTitlePhrases,
+                icon = Icons.Outlined.Title,
+            )
         }
         if (BuildConfig.DEBUG) {
             debugProfiles(
