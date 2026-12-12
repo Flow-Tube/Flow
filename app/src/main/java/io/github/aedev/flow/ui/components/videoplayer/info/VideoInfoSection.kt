@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.RichText
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
@@ -166,6 +167,7 @@ internal fun VideoInfoSection(
             ) {
                 val views =
                     when {
+                        LocalMediaIds.isLocal(video.id) -> stringResource(R.string.local_on_device)
                         isUpcoming && viewCount > 0L -> stringResource(R.string.upcoming_waiting_count, formatViewCount(viewCount))
                         isUpcoming -> stringResource(R.string.upcoming_label)
                         else -> stringResource(R.string.views_count_short_template, formatViewCount(viewCount))

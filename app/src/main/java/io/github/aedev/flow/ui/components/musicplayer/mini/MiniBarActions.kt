@@ -87,12 +87,15 @@ internal class MiniBarActions(
         }
     }
 
-    /** The long press, or null when it does nothing, so the bar keeps a plain click. */
-    fun longPress(press: MiniLongPress): (() -> Unit)? =
+    /** The long press, or null when it does nothing, so the bar keeps a plain click. A device file can't be liked. */
+    fun longPress(
+        press: MiniLongPress,
+        deviceFile: Boolean = false,
+    ): (() -> Unit)? =
         when (press) {
             MiniLongPress.NOTHING -> null
             MiniLongPress.OPTIONS -> ({ optionsOpen = true })
-            MiniLongPress.LIKE -> ({ viewModel.toggleLike() })
+            MiniLongPress.LIKE -> if (deviceFile) null else ({ viewModel.toggleLike() })
             MiniLongPress.QUEUE -> ({ sheetState.expandTo(PlayerPanel.QUEUE) })
         }
 

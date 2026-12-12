@@ -18,4 +18,10 @@ class MiniBarButtonsTest {
         assertThat(barButtons(chosen, showPrevious = true)).isEqualTo(chosen)
         assertThat(barButtons(listOf(MiniBarButton.LIKE), showPrevious = false)).containsExactly(MiniBarButton.LIKE)
     }
+
+    @Test
+    fun `a device file leaves out like`() {
+        assertThat(barButtons(listOf(MiniBarButton.LIKE, MiniBarButton.PLAY_PAUSE), showPrevious = false, deviceFile = true))
+            .containsExactly(MiniBarButton.PLAY_PAUSE)
+    }
 }

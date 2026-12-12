@@ -17,11 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.QueuePlayNext
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,8 +51,6 @@ import io.github.aedev.flow.ui.components.library.LibraryKindHeader
 import io.github.aedev.flow.ui.components.library.LibrarySelection
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
-import io.github.aedev.flow.ui.components.shared.FlowSelectionAction
-import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.dismissKeyboardOnPress
@@ -115,6 +110,7 @@ fun LocalMediaScreen(
         selectionMode = false
         selectedIds = emptySet()
     }
+    LaunchedEffect(state.items) { selectedIds = visibleSelection(selectedIds, state.items) }
     var pendingDelete by remember { mutableStateOf<List<String>>(emptyList()) }
     val deleteLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -326,22 +322,15 @@ fun LocalMediaScreen(
                     }
                 }
             }
-            FlowSelectionToolbar(
+            LocalSelectionToolbar(
                 visible = selectionMode && selectedIds.isNotEmpty(),
-                summary = pluralStringResource(R.plurals.selected_count_template, selectedIds.size, selectedIds.size),
-                actions =
-                    listOf(
-                        FlowSelectionAction(Icons.Outlined.QueuePlayNext, stringResource(R.string.add_to_queue)) {
-                            state.items.filter { it.mediaId in selectedIds }.forEach(fileActions.onAddToQueue)
-                            exitSelection()
-                        },
-                        FlowSelectionAction(Icons.Outlined.Share, stringResource(R.string.share)) {
-                            shareFiles(state.items.filter { it.mediaId in selectedIds })
-                        },
-                        FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
-                            deleteFiles(state.items.filter { it.mediaId in selectedIds })
-                        },
-                    ),
+                selected = remember(state.items, selectedIds) { state.items.filter { it.mediaId in selectedIds } },
+                onAddToQueue = { picked ->
+                    picked.forEach(fileActions.onAddToQueue)
+                    exitSelection()
+                },
+                onShare = shareFiles,
+                onDelete = deleteFiles,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

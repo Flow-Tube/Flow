@@ -314,7 +314,26 @@ class PlaylistDetailViewModel
             viewModelScope.launch {
                 val state = _uiState.value
                 val saved = transfer.writeTo(target, state.playlistName, state.description, state.videos)
-                _messages.send(PlaylistUiMessage(stringRes = if (saved) R.string.playlist_exported else R.string.playlist_export_failed))
+                val leftOut = PlaylistFileCodec.leftOut(state.videos)
+                _messages.send(
+                    when {
+                        !saved -> {
+                            PlaylistUiMessage(stringRes = R.string.playlist_export_failed)
+                        }
+
+                        leftOut > 0 -> {
+                            PlaylistUiMessage(
+                                pluralRes = R.plurals.playlist_exported_left_out,
+                                count = leftOut,
+                                args = listOf(leftOut),
+                            )
+                        }
+
+                        else -> {
+                            PlaylistUiMessage(stringRes = R.string.playlist_exported)
+                        }
+                    },
+                )
             }
         }
 
