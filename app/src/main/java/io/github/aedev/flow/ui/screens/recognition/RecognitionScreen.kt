@@ -196,7 +196,10 @@ fun RecognitionScreen(
                     RecognitionScreenState.NoMatch -> {
                         RecognitionMessage(
                             icon = Icons.Rounded.MusicOff,
-                            title = stringResource(if (fromFile) R.string.recognition_file_no_match else R.string.recognition_no_match_hint),
+                            title =
+                                stringResource(
+                                    if (fromFile) R.string.recognition_file_no_match else R.string.recognition_no_match_hint,
+                                ),
                             message = null,
                             onTryAgain = if (fromFile) ::pickFile else ::start,
                         )
