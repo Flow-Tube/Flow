@@ -468,6 +468,9 @@
     <string name="save_to_playlist">Save to playlist</string>
     <string name="not_interested">Not interested</string>
     <string name="not_interested_toast">Got it! You\'ll see less content like this.</string>
+    <string name="mark_as_repetitive">Mark as repetitive</string>
+    <string name="mark_as_repetitive_toast">Got it. Less of this for a week.</string>
+    <string name="mark_as_repetitive_subject_toast">Less of “%1$s” for a week</string>
     <string name="quick_actions_error_template">Error: %1$s</string>
     <string name="quick_action_watched">Watched</string>
     <string name="quick_action_go_to">Go to</string>

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.home
 
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.recommendation.CooledSubjects
 
 /** Cards one search or one related seed may put on a load-more page while another source can fill it (#2102). */
 internal const val PAGE_SUBJECT_CAP = 3
@@ -73,14 +74,23 @@ internal fun spaceBySubject(
     return out
 }
 
+/** [this] with the cards on a resting subject moved to the end, so they fill a page only when nothing else does (#1388). */
+internal fun List<Video>.restingLast(cooled: CooledSubjects): List<Video> {
+    if (cooled.isEmpty) return this
+    val (awake, resting) = partition { !cooled.isResting(it.title) }
+    return awake + resting
+}
+
 /**
  * The cards each search or seed has on one load-more page. One that reached [cap] yields to the
  * next source, and what it could not place waits: it fills the page only when nothing else does.
  */
 internal class PageSubjects(
     private val cap: Int = PAGE_SUBJECT_CAP,
+    private val cooled: CooledSubjects = CooledSubjects.NONE,
 ) {
     private val counts = HashMap<String, Int>()
+    private val cooledCounts = HashMap<String, Int>()
     private val waiting = LinkedHashMap<String, Pair<Video, FeedSource>>()
 
     /** The candidates of one [source], whose subject is the search or seed [subjectOf] names. */
@@ -88,10 +98,15 @@ internal class PageSubjects(
         private val source: FeedSource,
         private val subjectOf: (Video) -> String?,
     ) {
-        fun admits(video: Video): Boolean = subjectOf(video)?.let { (counts[it] ?: 0) < cap } ?: true
+        fun admits(video: Video): Boolean {
+            val cooledSubject = cooled.subjectOf(video.title)
+            if (cooledSubject != null && (cooledCounts[cooledSubject] ?: 0) >= cooled.pageLimit(cooledSubject)) return false
+            return subjectOf(video)?.let { (counts[it] ?: 0) < cap } ?: true
+        }
 
         fun placed(video: Video) {
             subjectOf(video)?.let { counts.merge(it, 1, Int::plus) }
+            cooled.subjectOf(video.title)?.let { cooledCounts.merge(it, 1, Int::plus) }
         }
 
         fun hold(video: Video) {

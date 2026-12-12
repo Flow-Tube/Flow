@@ -267,6 +267,7 @@ internal class HomeFeedLoader(
                     val trace = if (snapshotRecorder.isRecording()) RankTrace() else null
                     session.snapshotTrace = trace
                     if (trace == null) snapshotFeedJob?.cancel()
+                    val cooled = FlowNeuroEngine.cooledSubjects()
                     val lanes =
                         buildHomeFeedLanes(
                             rawSubs = storedFeed.storedSubscriptionVideos(now),
@@ -282,7 +283,7 @@ internal class HomeFeedLoader(
                             now = now,
                             freshSlotTarget = dynamicFreshSubSlots(userSubs.size),
                             subAvatarMap = subAvatarMap,
-                            rank = { pool -> FlowNeuroEngine.rank(pool, userSubs, trace = trace) },
+                            rank = { pool -> FlowNeuroEngine.rank(pool, userSubs, trace = trace).restingLast(cooled) },
                             rankRelevant = { pool ->
                                 FlowNeuroEngine.rank(pool, userSubs, NeuroScoring.LANE_RELEVANCE_FLOOR, trace)
                             },

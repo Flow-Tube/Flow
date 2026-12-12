@@ -22,6 +22,11 @@ object FeedInvalidationBus {
             val channelId: String,
         ) : Event()
 
+        /** The viewer marked this card's subject as repetitive; only the card itself leaves. */
+        data class Repetitive(
+            val videoId: String,
+        ) : Event()
+
         data class MarkedWatched(
             val videoId: String,
         ) : Event()

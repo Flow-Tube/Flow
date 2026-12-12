@@ -244,6 +244,13 @@ class FlowNeuroEngine internal constructor(
 
         suspend fun markNotInterested(video: Video) = requireInstance().markNotInterested(video)
 
+        suspend fun markRepetitive(
+            context: Context,
+            video: Video,
+        ) = getInstance(context).markRepetitive(video)
+
+        suspend fun cooledSubjects(): CooledSubjects = requireInstance().cooledSubjects()
+
         suspend fun markNotInterested(
             context: Context,
             video: Video,
@@ -444,6 +451,7 @@ class FlowNeuroEngine internal constructor(
     private val isFollowingLive: suspend () -> Boolean = liveInterests ?: isTitleSearching
 
     private val liveTitles by lazy { NeuroLiveTitles(tokenizer, contentStore) }
+    private val cardSubjects by lazy { NeuroCardSubjects(tokenizer) }
     private val liveBackfilled =
         java.util.concurrent.atomic
             .AtomicBoolean(false)
@@ -1717,6 +1725,33 @@ class FlowNeuroEngine internal constructor(
         }
     }
 
+    /** Cools the subject of [video] for a week without touching what the engine knows about the viewer (#1388). */
+    suspend fun markRepetitive(video: Video): RepetitiveMark {
+        val subject = cardSubjects.of(video.title) { NeuroCooldown.subjectOf(getOrExtractFeatures(video, takeIdfSnapshotSafe())) }
+        val revision =
+            withBrainLock {
+                val before = currentUserBrain
+                if (subject != null) {
+                    currentUserBrain =
+                        before.copy(cooledSubjects = NeuroCooldown.cool(before.cooledSubjects, subject.key, System.currentTimeMillis()))
+                    scheduleDebouncedSave()
+                }
+                BrainRevision(before, currentUserBrain)
+            }
+        return RepetitiveMark(revision, subject?.label)
+    }
+
+    suspend fun cooledSubjects(): CooledSubjects = cooledSubjects(getBrainSnapshot())
+
+    private fun cooledSubjects(
+        brain: UserBrain,
+        now: Long = System.currentTimeMillis(),
+    ): CooledSubjects {
+        val active = NeuroCooldown.active(brain.cooledSubjects, now)
+        if (active.isEmpty()) return CooledSubjects.NONE
+        return CooledSubjects(active, cardSubjects::keysIn)
+    }
+
     /** Takes back what [revision] taught the engine, keeping everything it learned since. */
     suspend fun revert(revision: BrainRevision) {
         withBrainLock {
@@ -1810,6 +1845,12 @@ class FlowNeuroEngine internal constructor(
                     }
                 }
 
+                val cooled = cooledSubjects(brain)
+                if (!cooled.isEmpty) {
+                    val awake = candidates.filterNot(cooled::isResting)
+                    if (awake.size >= 3) candidates = awake
+                }
+
                 // ── Track used queries for future rotation; fallback searches were never learned ──
                 val updatedRecentTokens =
                     if (discoveryQueries.isEmpty()) {
@@ -1889,6 +1930,18 @@ class FlowNeuroEngine internal constructor(
                 topicScores = currentUserBrain.interests.topics
             }
             val hidden = brainSnapshot.suppressedVideoIds.keys
+            val cooled = cooledSubjects(brainSnapshot, now)
+            val restingSeedIds =
+                if (cooled.isEmpty) {
+                    emptySet()
+                } else {
+                    (candidates + longTermCandidates)
+                        .filter {
+                            cooled.isResting(
+                                it.title,
+                            )
+                        }.mapTo(HashSet()) { it.id }
+                }
 
             // Map seed topic keys to interest communities so the spread-first pick
             // allocates one related seed per MAJOR interest (mma, android, anime…)
@@ -1908,7 +1961,7 @@ class FlowNeuroEngine internal constructor(
                     communityMass = clusters.associate { it.representative to it.mass },
                     communityOf = communityOf,
                     now = now,
-                    cooledIds = recentSeedIds,
+                    cooledIds = recentSeedIds + restingSeedIds,
                     excludedChannelIds = excludedChannelIds,
                     topicScores = topicScores,
                 )
