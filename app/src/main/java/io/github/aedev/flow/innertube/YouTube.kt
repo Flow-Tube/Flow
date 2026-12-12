@@ -2384,7 +2384,16 @@ object YouTube {
     private suspend fun reelSequence(
         client: YouTubeClient,
         sequenceParams: String,
-    ): ReelSequencePage = innerTube.reel(client = client, sequenceParams = sequenceParams).parsedBody<JsonObject>().toReelSequencePage()
+        personal: Boolean = false,
+    ): ReelSequencePage =
+        innerTube
+            .reel(client = client, sequenceParams = sequenceParams, personal = personal)
+            .parsedBody<JsonObject>()
+            .toReelSequencePage()
+
+    /** One page of the signed-in account's own reel feed, read as the account on the web client. */
+    suspend fun personalShorts(sequenceParams: String? = null): Result<ReelSequencePage> =
+        runCatching { reelSequence(currentWebClient(), sequenceParams ?: ReelParams.INITIAL_SEQUENCE, personal = true) }
 
     /** The reels that follow [videoId]. The response never contains the seed itself. */
     suspend fun shortsFromVideo(videoId: String): Result<ReelSequencePage> = shorts(ReelParams.seedSequenceParams(videoId))

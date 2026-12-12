@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.account.HomeSource
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.WebGridPage
+import io.github.aedev.flow.innertube.pages.renderer.CommunityPost
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,7 @@ internal class HomeAccountFeed(
         job?.cancel()
         moreJob?.cancel()
         isActive = false
+        uiState.update { it.copy(posts = emptyList()) }
     }
 
     /** Loads the first page; [fallBack] puts Flow's own feed back when it cannot. */
@@ -81,7 +83,8 @@ internal class HomeAccountFeed(
                 val page = feeds.homePage(null)
                 val error = page.exceptionOrNull()
                 if (error is CancellationException) throw error
-                val (videos, shorts) = page.getOrNull()?.let { visible(it) } ?: (emptyList<Video>() to emptyList())
+                val visible = page.getOrNull()?.let { visible(it) } ?: AccountFeedPage()
+                val videos = visible.videos
                 if (videos.isEmpty()) {
                     isActive = false
                     fallbackEvents.trySend((error as? AccountFeedUnavailable)?.messageRes ?: R.string.home_account_feed_unavailable)
@@ -92,7 +95,8 @@ internal class HomeAccountFeed(
                 uiState.update {
                     it.copy(
                         videos = videos,
-                        shorts = shorts,
+                        shorts = visible.shorts,
+                        posts = visible.posts,
                         origins = emptyMap(),
                         isLoading = false,
                         isRefreshing = false,
@@ -121,12 +125,14 @@ internal class HomeAccountFeed(
                     uiState.update { it.copy(isLoadingMore = false, loadMoreFailed = true) }
                     return@launch
                 }
-                val (videos, _) = visible(page)
+                val more = visible(page)
                 continuation = page.continuation
                 uiState.update { current ->
                     val known = current.videos.mapTo(HashSet()) { it.id }
                     current.copy(
-                        videos = current.videos + videos.filterNot { it.id in known },
+                        videos = current.videos + more.videos.filterNot { it.id in known },
+                        shorts = (current.shorts + more.shorts).distinctBy { it.id },
+                        posts = (current.posts + more.posts).distinctBy { it.id },
                         isLoadingMore = false,
                         hasMorePages = page.continuation != null,
                     )
@@ -139,7 +145,7 @@ internal class HomeAccountFeed(
         onViewportChanged(Int.MAX_VALUE)
     }
 
-    private suspend fun visible(page: WebGridPage): Pair<List<Video>, List<Video>> {
+    private suspend fun visible(page: WebGridPage): AccountFeedPage {
         val exclusions = session.feedExclusions()
         val watched = session.watchedVideoIds.value
 
@@ -155,6 +161,17 @@ internal class HomeAccountFeed(
                 .filterIsInstance<FeedItem.ShortItem>()
                 .map { it.video }
                 .kept()
-        return videos to shorts
+        val posts =
+            page.items
+                .filterIsInstance<FeedItem.PostItem>()
+                .map { it.post }
+                .filterNot { post -> post.authorChannelId?.let(exclusions::hidesChannel) == true }
+        return AccountFeedPage(videos, shorts, posts)
     }
+
+    private data class AccountFeedPage(
+        val videos: List<Video> = emptyList(),
+        val shorts: List<Video> = emptyList(),
+        val posts: List<CommunityPost> = emptyList(),
+    )
 }

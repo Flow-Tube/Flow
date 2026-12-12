@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.HomePage
 import io.github.aedev.flow.innertube.pages.WebGridPage
+import io.github.aedev.flow.innertube.pages.reel.ReelSequencePage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -47,6 +48,11 @@ class YouTubeAccountFeeds
                 return Result.failure(AccountFeedUnavailable(R.string.auth_feed_expired))
             }
             return Result.success(page)
+        }
+
+        override suspend fun shortsPage(sequenceParams: String?): Result<ReelSequencePage> {
+            activeGeneration() ?: return unavailable()
+            return YouTube.personalShorts(sequenceParams).fold({ Result.success(it) }, { failed() })
         }
 
         override suspend fun musicHome(

@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.account
 import androidx.annotation.StringRes
 import io.github.aedev.flow.innertube.pages.HomePage
 import io.github.aedev.flow.innertube.pages.WebGridPage
+import io.github.aedev.flow.innertube.pages.reel.ReelSequencePage
 import kotlinx.coroutines.flow.Flow
 
 /** Where Home or Music home takes its content from: Flow's own, or the signed-in account's. */
@@ -30,6 +31,9 @@ interface AccountFeeds {
     suspend fun currentAccountKey(): String?
 
     suspend fun homePage(continuation: String?): Result<WebGridPage>
+
+    /** One page of the account's own Shorts feed, the first for a null [sequenceParams]. */
+    suspend fun shortsPage(sequenceParams: String?): Result<ReelSequencePage>
 
     /** The first page with [params] as a chip's filter, or with [continuation] the next one. */
     suspend fun musicHome(

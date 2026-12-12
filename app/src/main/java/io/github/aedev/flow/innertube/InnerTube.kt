@@ -708,7 +708,8 @@ class InnerTube {
     suspend fun reel(
         client: YouTubeClient,
         sequenceParams: String,
-    ) = mainSitePost(client, "reel/reel_watch_sequence") { requestVisitorData ->
+        personal: Boolean = false,
+    ) = mainSitePost(client, "reel/reel_watch_sequence", personal = personal) { requestVisitorData ->
         ReelBody(
             context = client.toContext(locale, requestVisitorData, null),
             sequenceParams = sequenceParams,

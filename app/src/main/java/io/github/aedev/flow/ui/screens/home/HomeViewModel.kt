@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.account.AccountFeeds
+import io.github.aedev.flow.data.community.PostCommentsLoader
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
@@ -94,6 +95,9 @@ class HomeViewModel
             )
 
         private val _uiState = session.uiState
+
+        /** The comments sheet of a post on the account feed's Home. */
+        val postComments = PostCommentsLoader(viewModelScope)
         val uiState: StateFlow<HomeUiState> =
             _uiState
                 .map(HomeUiState::withUniqueLazyContent)

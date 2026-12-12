@@ -2,10 +2,13 @@ package io.github.aedev.flow.ui.screens.home
 
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.pages.renderer.CommunityPost
 
 data class HomeUiState(
     val videos: List<Video> = emptyList(),
     val shorts: List<Video> = emptyList(),
+    /** Posts the signed-in account's feed mixes in; Flow's own feed has none. */
+    val posts: List<CommunityPost> = emptyList(),
     val continueWatchingVideos: List<VideoHistoryEntry> = emptyList(),
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,

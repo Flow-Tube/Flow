@@ -34,6 +34,16 @@ class HomeFeedRowTest {
         assertThat(homeFeedRows(emptyList(), columns = 3, showContinueWatching = true, showShorts = true)).isEmpty()
     }
 
+    @Test
+    fun `the account feed's posts sit after the fourth row, or last on a short feed`() {
+        val rows = homeFeedRows(videos(12), columns = 2, showContinueWatching = false, showShorts = true, showPosts = true)
+        assertThat(rows.indexOf(HomeFeedRow.Posts)).isEqualTo(9)
+        assertThat(rows.filterIsInstance<HomeFeedRow.VideoCard>()).hasSize(12)
+
+        val short = homeFeedRows(videos(3), columns = 2, showContinueWatching = false, showShorts = false, showPosts = true)
+        assertThat(short.last()).isEqualTo(HomeFeedRow.Posts)
+    }
+
     private fun videos(count: Int) =
         List(count) { index ->
             Video(

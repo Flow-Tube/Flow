@@ -61,6 +61,7 @@ class ShortsFeedRepository
         private val lock = Mutex()
         private var pager: ShortsFeedPager? = null
         private var openedAtMillis = 0L
+        private var openedForAccount: String? = null
         private val scope = CoroutineScope(SupervisorJob() + PerformanceDispatcher.diskIO)
 
         val isExhausted: Boolean
@@ -71,6 +72,11 @@ class ShortsFeedRepository
             withContext(PerformanceDispatcher.networkIO) {
                 FlowNeuroEngine.initialize(context)
                 lock.withLock {
+                    val account = sources.accountShortsKey()
+                    if (account != openedForAccount) {
+                        pager = null
+                        openedForAccount = account
+                    }
                     val existing = pager
                     if (seedVideoId == null && existing != null && System.currentTimeMillis() - openedAtMillis < FEED_TTL_MS) {
                         val page = existing.nextPage()
