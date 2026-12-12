@@ -9,7 +9,6 @@ import io.github.aedev.flow.data.recommendation.GraphSeedInput
 import io.github.aedev.flow.data.recommendation.NeuroScoring
 import io.github.aedev.flow.data.recommendation.UserBrain
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.update
 
 internal class HomeLoadMoreSources(
     private val session: HomeFeedSession,
@@ -30,14 +29,17 @@ internal class HomeLoadMoreSources(
 
     private val uiState = session.uiState
 
-    /** One upload from a remembered channel per load-more page, so the lane outlives the first screen. */
+    /**
+     * One upload from a remembered channel per load-more page, so the lane outlives the first screen.
+     * Returns the id of the card it added, for the page to name its lane.
+     */
     suspend fun fillPageFromChannelMemory(
         page: MutableList<Video>,
         channelCounts: MutableMap<String, Int>,
         pageIds: MutableSet<String>,
         userSubs: Set<String>,
         now: Long,
-    ) {
+    ): String? {
         val brain = FlowNeuroEngine.getBrainSnapshot()
         val exclusions = session.feedExclusions()
         val candidates =
@@ -46,18 +48,15 @@ internal class HomeLoadMoreSources(
                 .filterValid()
                 .filterWatched(session.watchedVideoIds.value)
                 .filterNot { exclusions.hidesFromRecommendations(it) || NeuroScoring.isRecentlySeen(brain.feedHistory[it.id], now) }
-        if (candidates.isEmpty()) return
+        if (candidates.isEmpty()) return null
         val pick =
             channelMemoryPicks(
                 ranked = FlowNeuroEngine.rank(candidates, userSubs),
                 onScreenIds = pageIds,
                 onScreenMemoryChannels = page.mapTo(HashSet()) { it.channelId },
                 room = 1,
-            ).firstOrNull() ?: return
-        if (addUniqueVideo(pick, page, channelCounts, pageIds, maxPerChannel = 1)) {
-            val origin = HomeCardOrigin.channelMemory.copy(entry = HomeCardOrigin.Entry.LATER)
-            uiState.update { it.copy(origins = it.origins + (pick.id to origin)) }
-        }
+            ).firstOrNull() ?: return null
+        return pick.id.takeIf { addUniqueVideo(pick, page, channelCounts, pageIds, maxPerChannel = 1) }
     }
 
     /**

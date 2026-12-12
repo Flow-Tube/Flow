@@ -124,7 +124,8 @@ internal class HomeLateMerges(
             added = updated.size - state.videos.size
             merged = updated
             HomeFeedCache.update(updated, state.shorts)
-            state.copy(videos = updated, origins = state.origins + late.associate { it.id to HomeCardOrigin.subscription })
+            val joined = late.associate { it.id to HomeCardOrigin.subscription }.entered(HomeCardOrigin.Entry.LATER)
+            state.copy(videos = updated, origins = state.origins + joined)
         }
         merged?.let {
             persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins)
@@ -180,7 +181,8 @@ internal class HomeLateMerges(
                     added = updated.size - state.videos.size
                     if (added == 0) return@update state
                     HomeFeedCache.update(updated, state.shorts)
-                    state.copy(videos = updated, origins = state.origins + late.associate { it.id to HomeCardOrigin.channelMemory })
+                    val joined = late.associate { it.id to HomeCardOrigin.channelMemory }.entered(HomeCardOrigin.Entry.LATER)
+                    state.copy(videos = updated, origins = state.origins + joined)
                 }
                 if (added > 0) Log.d(HOME_LOG_TAG, "Channel memory added $added uploads below the viewport")
             }

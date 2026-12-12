@@ -91,7 +91,10 @@ internal fun Map<String, HomeCardOrigin>.entered(entry: HomeCardOrigin.Entry): M
 internal suspend fun HomeFeedCacheRepository.saveLastFeed(
     videos: List<Video>,
     origins: Map<String, HomeCardOrigin>,
-) = saveLastFeed(videos, origins.laneNames(), origins.foundBy())
+) = saveLastFeed(videos, origins.savedSources(), origins.foundBy())
+
+/** What the saved feed keeps as each card's source: its lane, or its kind where no lane counts it. */
+internal fun Map<String, HomeCardOrigin>.savedSources(): (String) -> String? = { id -> this[id]?.let { it.lane()?.name ?: it.kind.name } }
 
 /** The lane name of each card that has one, as the saved feed keeps it. */
 internal fun Map<String, HomeCardOrigin>.laneNames(): (String) -> String? = { id -> this[id]?.lane()?.name }
@@ -117,9 +120,37 @@ private const val SAVED_DETAIL_MAX = 120
 /** The origins of the cards Home kept from the last visit: their lane and what found them. */
 internal fun originsOfSaved(cards: List<CachedHomeVideo>): Map<String, HomeCardOrigin> {
     val foundBy = cards.associate { it.video.id to it.relatedSeedId }
-    return originsOfLanes(cards.associate { it.video.id to it.source })
+    val sources = cards.associate { it.video.id to it.source }
+    return (originsOfLanes(sources) + originsOfKinds(sources))
         .mapValues { (id, origin) -> origin.copy(detail = foundBy[id], entry = HomeCardOrigin.Entry.KEPT) }
 }
+
+/** The origins of saved cards no lane counts, which the saved feed keeps by their kind. */
+private fun originsOfKinds(sources: Map<String, String>): Map<String, HomeCardOrigin> =
+    sources
+        .mapNotNull { (id, source) ->
+            when (source) {
+                HomeCardOrigin.Kind.CHANNEL_MEMORY.name -> HomeCardOrigin.channelMemory
+                HomeCardOrigin.Kind.NEIGHBOUR.name -> HomeCardOrigin.neighbour(null)
+                else -> null
+            }?.let { id to it }
+        }.toMap()
+
+/** The lane of a load-more card, by the list that put it on its page. */
+internal fun loadMoreLane(
+    id: String,
+    relatedPicks: Set<String>,
+    searchLane: Set<String>,
+    backlog: Set<String>,
+    channelMemory: Set<String>,
+): FeedSource? =
+    when (id) {
+        in relatedPicks -> FeedSource.RELATED
+        in searchLane -> FeedSource.DISCOVERY
+        in backlog -> FeedSource.SUBS
+        in channelMemory -> FeedSource.CHANNEL_MEMORY
+        else -> null
+    }
 
 /** The search each video came from; a video several searches returned keeps the first. */
 internal fun queriesById(searches: List<Pair<String, List<Video>>>): Map<String, String> =
