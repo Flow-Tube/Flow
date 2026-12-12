@@ -121,4 +121,11 @@ class NeuroCardSubjectTest {
         assertThat(subject("DOMINATING THIS REGATTA")?.label).isEqualTo("REGATTA")
         assertThat(subject("iPhone 18 Pro Max unboxing")?.label).isEqualTo("iPhone 18 Pro")
     }
+
+    @Test
+    fun `a possessive in the title is shown without it and with its capital`() {
+        val subject = subjects.fromTitle("Rome's Strangest Aqueduct Repairs | Full Documentary")
+
+        assertThat(subject?.label).startsWith("Rome ")
+    }
 }
