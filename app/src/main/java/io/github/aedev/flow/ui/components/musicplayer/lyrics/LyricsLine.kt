@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -98,6 +99,9 @@ internal class LyricsLineLook(
     val align: TextAlign,
     val backdrop: Color?,
 ) {
+    fun withAlign(lineAlign: TextAlign): LyricsLineLook =
+        if (lineAlign == align) this else LyricsLineLook(textSize, lineSpacing, accent, lineAlign, backdrop)
+
     /**
      * The accent at [alpha], blended onto the backdrop up front. Translucent text paints overlapping
      * glyphs twice, which shows as bright seams in joined scripts such as Bengali (#1484).
@@ -198,6 +202,8 @@ internal fun LyricsLine(
     val motion = MaterialTheme.motionScheme
     val lineDistance = abs(index - displayedCurrentLineIndex)
     val blurSteps = lyricsBlurSteps(blurOtherLines, isSynced, isActiveLine, item.isBackground, isAutoScrollEnabled, lineDistance)
+    val directionText = romanization?.takeIf { romanizationOnly } ?: item.text
+    val lineLook = remember(look, directionText) { look.withAlign(lyricLineAlign(look.align, directionText)) }
     val dofBlurRadius by animateFloatAsState(
         targetValue = with(density) { blurSteps * 4.dp.toPx() },
         // Browsing drops the blur at once, so no blurred layer moves under the finger (#2448); it eases back in.
@@ -214,9 +220,11 @@ internal fun LyricsLine(
     val playFromHere = stringResource(R.string.lyrics_play_from_line)
     // Lines grow from their own edge, so a start or end aligned line (a duet side) never scales past the panel.
     val (scaleOrigin, contentAlignment) =
-        when (look.align) {
-            TextAlign.Start, TextAlign.Left -> TransformOrigin(0f, 0.5f) to Alignment.CenterStart
-            TextAlign.End, TextAlign.Right -> TransformOrigin(1f, 0.5f) to Alignment.CenterEnd
+        when (lineLook.align) {
+            TextAlign.Left -> TransformOrigin(0f, 0.5f) to AbsoluteAlignment.CenterLeft
+            TextAlign.Right -> TransformOrigin(1f, 0.5f) to AbsoluteAlignment.CenterRight
+            TextAlign.Start -> TransformOrigin(0f, 0.5f) to Alignment.CenterStart
+            TextAlign.End -> TransformOrigin(1f, 0.5f) to Alignment.CenterEnd
             else -> TransformOrigin.Center to Alignment.Center
         }
 
@@ -264,7 +272,7 @@ internal fun LyricsLine(
                 syncOffsetMs = syncOffsetMs,
                 positionProvider = positionProvider,
                 nextLineTimeMs = nextLineTimeMs,
-                look = look,
+                look = lineLook,
                 isAutoScrollEnabled = isAutoScrollEnabled,
                 displayedCurrentLineIndex = displayedCurrentLineIndex,
                 showTranslation = showTranslation,
@@ -313,8 +321,10 @@ private fun LyricBody(
     val lineDistance = abs(index - displayedCurrentLineIndex)
     val alignment =
         when (look.align) {
-            TextAlign.Start, TextAlign.Left -> Alignment.Start
-            TextAlign.End, TextAlign.Right -> Alignment.End
+            TextAlign.Left -> AbsoluteAlignment.Left
+            TextAlign.Right -> AbsoluteAlignment.Right
+            TextAlign.Start -> Alignment.Start
+            TextAlign.End -> Alignment.End
             else -> Alignment.CenterHorizontally
         }
     // Narrow enough that the active line's scale still ends inside the row.

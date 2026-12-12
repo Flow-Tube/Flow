@@ -386,7 +386,11 @@ internal class MusicPlayerLyrics(
 
     private var browseLyricsJob: kotlinx.coroutines.Job? = null
 
-    fun browseCandidates() {
+    /** Every provider's lyrics for the current song, or for [title] and [artist] when the user searched by hand. */
+    fun browseCandidates(
+        title: String? = null,
+        artist: String? = null,
+    ) {
         val track = uiState.value.currentTrack ?: return
         if (LocalMediaIds.isLocal(track.videoId)) return
         browseLyricsJob?.cancel()
@@ -396,10 +400,10 @@ internal class MusicPlayerLyrics(
                 try {
                     lyricsHelper.getAllLyrics(
                         videoId = track.videoId,
-                        title = cleanName(track.title),
-                        artist = cleanName(track.artist),
+                        title = title?.takeIf { it.isNotBlank() } ?: cleanName(track.title),
+                        artist = artist ?: cleanName(track.artist),
                         duration = track.duration,
-                        album = track.album,
+                        album = track.album.takeIf { title == null },
                     ) { candidate ->
                         if (isActive && isCurrent(track)) {
                             uiState.update { it.copy(lyricsCandidates = it.lyricsCandidates + candidate) }

@@ -2,12 +2,18 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +42,7 @@ internal fun CompactPlayerLayout(
         modifier =
             modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .graphicsLayer { alpha = (1f - queueFraction() / 0.4f).coerceIn(0f, 1f) },
     ) {
         Column(
@@ -45,7 +52,9 @@ internal fun CompactPlayerLayout(
                     .fillMaxWidth()
                     .weight(1f),
         ) {
-            slots.topBar(Modifier.statusBarsPadding())
+            slots.topBar(
+                Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)),
+            )
             if (lyrics != null) {
                 lyrics(Modifier.fillMaxWidth().weight(1f))
             } else {

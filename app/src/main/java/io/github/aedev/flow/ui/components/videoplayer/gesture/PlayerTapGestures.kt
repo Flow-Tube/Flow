@@ -44,6 +44,7 @@ internal fun Modifier.playerTapGestures(
     doubleTapSeekMs: State<Long>,
     seekZoneFraction: State<Float>,
     seekZoneReachesEdges: State<Boolean>,
+    waitForDoubleTap: State<Boolean>,
     longPressPlaybackSpeed: State<Float>,
     holdSpeedSlide: State<Boolean>,
     speedStep: State<Float>,
@@ -69,6 +70,7 @@ internal fun Modifier.playerTapGestures(
     val currentDoubleTapSeekMs by doubleTapSeekMs
     val currentSeekZoneFraction by seekZoneFraction
     val currentSeekZoneReachesEdges by seekZoneReachesEdges
+    val currentWaitForDoubleTap by waitForDoubleTap
     val currentLongPressPlaybackSpeed by longPressPlaybackSpeed
     val currentHoldSpeedSlide by holdSpeedSlide
     val currentSpeedStep by speedStep
@@ -90,6 +92,7 @@ internal fun Modifier.playerTapGestures(
         var slide: HoldSpeedSlide? = null
 
         var revealedOnTap = false
+        var revealAfterWindow = false
 
         fun zoneOf(x: Float): TapZone =
             tapZoneOf(
@@ -168,16 +171,24 @@ internal fun Modifier.playerTapGestures(
                             controlsShown = currentShowControls,
                             seekBackActive = currentIsSeekBackActive,
                             seekForwardActive = currentIsSeekForwardActive,
+                            waitForDoubleTap = currentWaitForDoubleTap,
                         )
                     revealedOnTap = tap == PlayerTapUp.SHOW_CONTROLS
+                    revealAfterWindow = tap == PlayerTapUp.SHOW_AFTER_WINDOW
                     when (tap) {
                         PlayerTapUp.CONTINUE_SEEK -> applyZoneSeek(forward = zone == TapZone.FORWARD)
                         PlayerTapUp.SHOW_CONTROLS -> currentOnShowControlsChange(true)
+                        PlayerTapUp.SHOW_AFTER_WINDOW -> Unit
                         PlayerTapUp.HIDE_CONTROLS -> currentOnShowControlsChange(false)
                     }
                 }
             },
+            onSingleTapConfirmed = {
+                if (revealAfterWindow) currentOnShowControlsChange(true)
+                revealAfterWindow = false
+            },
             onDoubleTap = { offset ->
+                revealAfterWindow = false
                 val zone = zoneOf(offset.x)
                 if (PlayerTapPolicy.hidesControlsOnDoubleTap(zone, revealedOnTap)) {
                     currentOnShowControlsChange(false)
@@ -271,6 +282,8 @@ internal fun Modifier.playerTapGestures(
  * same strip whatever the zone setting: a slow back swipe can outlast the long-press timeout before
  * the system takes it, so a touch starting there never long-presses even where taps reach the edge.
  *
+ * [onSingleTapConfirmed] follows when the window closes without a second tap, so a reveal held
+ * back for the window (#2751) happens only for a tap that was not the first of a double tap.
  * [onTapWindowChange] reports the double-tap window, so the controls the first tap revealed can
  * leave the second tap to this detector (#1308). It is closed in a finally: the modifier is removed
  * mid-gesture on minimise, PiP and touch lock, and a window left open would lock the controls.
@@ -283,6 +296,7 @@ private suspend fun PointerInputScope.detectPlayerTaps(
     isNearEdge: (Offset) -> Boolean,
     onTapWindowChange: (Boolean) -> Unit,
     onTapUp: (Offset) -> Unit,
+    onSingleTapConfirmed: () -> Unit,
     onDoubleTap: (Offset) -> Unit,
     onLongPress: (Offset) -> Boolean,
     onHoldMove: (Offset) -> Unit,
@@ -328,7 +342,7 @@ private suspend fun PointerInputScope.detectPlayerTaps(
             } finally {
                 onTapWindowChange(false)
             }
-        if (secondUp != null) onDoubleTap(secondUp.position)
+        if (secondUp != null) onDoubleTap(secondUp.position) else onSingleTapConfirmed()
     }
 }
 
