@@ -43,16 +43,25 @@ class HomeFeedCacheRepository(
     suspend fun loadLastFeed(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
-    ): List<Video> {
+    ): List<Video> = loadLastFeedCards(filters, now).map { it.video }
+
+    /** The last feed with the lane each card came from as its source, [SOURCE_LAST_FEED] where none was kept. */
+    suspend fun loadLastFeedCards(
+        filters: HomeFeedCacheFilters,
+        now: Long = System.currentTimeMillis(),
+    ): List<CachedHomeVideo> {
         dao.deleteExpired(now)
         return filterCachedHomeVideos(
             dao.getFreshBucket(BUCKET_LAST_FEED, now).map { it.toCachedHomeVideo() },
             filters,
-        ).map { it.video }
+        )
     }
 
+    /** A last-feed row has no seed of its own: its seed column carries the seed title or search [foundByOf] names. */
     suspend fun saveLastFeed(
         videos: List<Video>,
+        laneOf: (String) -> String? = { null },
+        foundByOf: (String) -> String? = { null },
         now: Long = System.currentTimeMillis(),
     ) {
         dao.clearBucket(BUCKET_LAST_FEED)
@@ -60,8 +69,8 @@ class HomeFeedCacheRepository(
             videos.take(LAST_FEED_CAP).mapIndexed { index, video ->
                 video.toEntity(
                     bucket = BUCKET_LAST_FEED,
-                    source = SOURCE_LAST_FEED,
-                    relatedSeedId = null,
+                    source = laneOf(video.id) ?: SOURCE_LAST_FEED,
+                    relatedSeedId = foundByOf(video.id),
                     orderIndex = index,
                     cachedAt = now,
                     expiresAt = now + LAST_FEED_TTL_MS,

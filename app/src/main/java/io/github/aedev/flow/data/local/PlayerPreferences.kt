@@ -200,6 +200,7 @@ class PlayerPreferences(
         val HOME_SHORTS_SHELF_ENABLED = booleanPreferencesKey("home_shorts_shelf_enabled")
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
         val HOME_SNAPSHOT_RECORDING = booleanPreferencesKey("home_snapshot_recording")
+        val HOME_TITLE_PHRASES = booleanPreferencesKey("home_title_phrases")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SUBSCRIPTION_COLLABORATIONS_ENABLED = booleanPreferencesKey("subscription_collaborations_enabled")
         val NOTES_SORT = stringPreferencesKey("notes_sort")
@@ -1737,6 +1738,20 @@ class PlayerPreferences(
     suspend fun setHomeSnapshotRecording(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.HOME_SNAPSHOT_RECORDING] = enabled
+        }
+    }
+
+    /**
+     * Title reading (#907): Home searches for phrases that watched titles share in place of two learned
+     * words put together, and leaves out subjects the viewer moved on from.
+     */
+    val homeTitlePhrases: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HOME_TITLE_PHRASES] ?: false }
+
+    suspend fun setHomeTitlePhrases(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.HOME_TITLE_PHRASES] = enabled
         }
     }
 

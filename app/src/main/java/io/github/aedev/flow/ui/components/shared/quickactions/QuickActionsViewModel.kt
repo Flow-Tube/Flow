@@ -204,6 +204,16 @@ class QuickActionsViewModel
             }
         }
 
+        fun markRepetitive(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val marked = feedback.markRepetitive(video)
+                    val text = if (marked.subject == null) R.string.mark_as_repetitive_toast else R.string.mark_as_repetitive_subject_toast
+                    emit(text, arg = marked.subject, undo = QuickActionUndo.Feedback(marked.undo))
+                }
+            }
+        }
+
         fun markAsWatched(video: Video) {
             viewModelScope.launch {
                 runAction {

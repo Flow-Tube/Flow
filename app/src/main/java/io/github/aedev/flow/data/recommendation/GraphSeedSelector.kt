@@ -10,6 +10,9 @@ internal object GraphSeedSelector {
     /** Minutes of watching at which a watch counts about two thirds as much as it ever can. */
     private const val WATCH_MINUTES_SCALE = 8.0
 
+    /** What a video saved to a playlist counts for as a seed, against 1 for one watched in full. */
+    internal const val SAVED_SEED_WEIGHT = 0.6
+
     private val tokenizer by lazy { NeuroTokenizer() }
 
     // Every seed of one selection reads the same topic map; index it once, not once per title word.
@@ -180,7 +183,8 @@ internal object GraphSeedSelector {
         when (source) {
             GraphSeedSource.LIKED -> 1.4
 
-            GraphSeedSource.PLAYLIST -> 1.0
+            // A save the viewer has not watched is an intention, not a watch: it comes after any real watch as old.
+            GraphSeedSource.PLAYLIST -> SAVED_SEED_WEIGHT
 
             GraphSeedSource.WATCH_HISTORY -> 1.0
 

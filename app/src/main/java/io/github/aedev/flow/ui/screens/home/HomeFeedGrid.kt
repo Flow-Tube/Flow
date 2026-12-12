@@ -109,7 +109,7 @@ internal fun HomeFeedGrid(
                         spec = plan.videoCard(index),
                         onClick = { onVideoClick(row.video) },
                         reason = channelMemoryReason.takeIf { uiState.origins[row.video.id]?.kind == HomeCardOrigin.Kind.CHANNEL_MEMORY },
-                        whyShown = uiState.origins[row.video.id]?.label(),
+                        whyShown = uiState.origins[row.video.id]?.explanation(uiState.readsTitles),
                         modifier = Modifier.testTag("home_video_card"),
                     )
                 }

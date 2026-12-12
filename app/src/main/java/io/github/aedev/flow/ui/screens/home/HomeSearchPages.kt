@@ -73,6 +73,11 @@ internal class HomeSearchPages(
             .maxByOrNull { it.value }
             ?.key
 
+    /** Drops the kept next page of [query], so the feed stops digging deeper into it. */
+    suspend fun forget(query: String) {
+        mutex.withLock { nextPage.remove(query) }
+    }
+
     /** The search a cached page returned [videoId] in, or null once that page left the cache. */
     suspend fun queryOf(videoId: String): String? =
         mutex.withLock {

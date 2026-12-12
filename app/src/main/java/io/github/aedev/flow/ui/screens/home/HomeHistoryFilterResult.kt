@@ -13,7 +13,12 @@ internal data class HomeHistoryFilterResult(
     val continueWatchingIds: List<String>,
     /** Filters the Shorts shelf, under its own setting rather than the videos one. */
     val watchedShortIds: Set<String>,
-)
+    /** Every video the Continue watching shelf answers for, not only the newest it lists (#2563). */
+    val startedVideoIds: Set<String> = emptySet(),
+) {
+    /** What the Home lanes leave out: watched videos, and started ones while the shelf carries them. */
+    val hiddenFromFeedIds: Set<String> get() = watchedVideoIds + startedVideoIds
+}
 
 internal fun filterHomeHistory(
     history: List<WatchProgress>,
@@ -31,7 +36,7 @@ internal fun filterHomeHistory(
     }
     val watchedVideoIds = if (hideWatchedVideos) watchedIds else emptySet()
 
-    val continueWatchingIds =
+    val started =
         if (continueWatchingEnabled) {
             history
                 .asSequence()
@@ -42,17 +47,16 @@ internal fun filterHomeHistory(
                     } else {
                         ContinueWatchingRule.isUnfinished(entry.position, entry.duration)
                     }
-                }.sortedByDescending { it.timestamp }
-                .take(CONTINUE_WATCHING_LIMIT)
-                .map { it.videoId }
-                .toList()
+                }.toList()
         } else {
             emptyList()
         }
+    val continueWatchingIds = started.sortedByDescending { it.timestamp }.take(CONTINUE_WATCHING_LIMIT).map { it.videoId }
 
     return HomeHistoryFilterResult(
         watchedVideoIds = watchedVideoIds,
         continueWatchingIds = continueWatchingIds,
+        startedVideoIds = started.mapTo(HashSet()) { it.videoId },
         watchedShortIds =
             if (hideWatchedShorts) {
                 history.filter { isShortComplete(it.position, it.duration) }.mapTo(HashSet()) { it.videoId }

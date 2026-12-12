@@ -1,0 +1,6864 @@
+{
+ "comment": "Titles as the rules of the title-reading test read them. Generated; do not edit by hand.",
+ "cases": [
+  {
+   "title": "I Bought EVERY Tech Ad I Saw for a MONTH",
+   "phrase": "tech ad",
+   "parts": [
+    [
+     "subject",
+     "tech ad"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "tech ad"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "This GPU can be Hacked to Unlock Secret Memory ",
+   "phrase": "unlock secret memory gpu",
+   "parts": [
+    [
+     "subject",
+     "gpu"
+    ],
+    [
+     "target",
+     "unlock secret memory"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "gpu",
+    "unlock secret memory"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Connected a Slushie Machine to my Computer",
+   "phrase": "computer slushie machine",
+   "parts": [
+    [
+     "subject",
+     "slushie machine"
+    ],
+    [
+     "target",
+     "computer"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "slushie machine",
+    "computer"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Apple just Copied Microsoft’s Worst Idea - iPhone Duo, Airpods 5, iPhone 18 Pro & More",
+   "phrase": "apple copied microsoft idea",
+   "parts": [
+    [
+     "subject",
+     "apple copied microsoft idea"
+    ]
+   ],
+   "also": [
+    "iphone duo",
+    "airpods 5",
+    "iphone 18 pro"
+   ],
+   "groups": [
+    "apple copied microsoft idea",
+    "iphone duo",
+    "airpods 5",
+    "iphone 18 pro"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Why are people spending $1,000 for old iPods",
+   "phrase": "old ipod people spending",
+   "parts": [
+    [
+     "subject",
+     "people spending"
+    ],
+    [
+     "purpose",
+     "old ipods"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "people spending",
+    "old ipods"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How AI content gets flagged",
+   "phrase": "ai content flagged",
+   "parts": [
+    [
+     "subject",
+     "ai content"
+    ],
+    [
+     "object",
+     "flagged"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "ai content",
+    "flagged"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "What is a delta E Value",
+   "phrase": "delta e value",
+   "parts": [
+    [
+     "subject",
+     "delta e value"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "delta e value"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Everything to know about SteamOS",
+   "phrase": "steamos",
+   "parts": [
+    [
+     "subject",
+     "steamos"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steamos"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Your Next Laptop's RAM will be Weird - CAMM2 and LPCAMM2 explained",
+   "phrase": "laptop ram",
+   "parts": [
+    [
+     "subject",
+     "laptop ram"
+    ]
+   ],
+   "also": [
+    "camm2",
+    "lpcamm2"
+   ],
+   "groups": [
+    "laptop ram",
+    "camm2",
+    "lpcamm2"
+   ],
+   "format": [
+    "explainer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Building a PC... using only Wish.com",
+   "phrase": "pc",
+   "parts": [
+    [
+     "subject",
+     "pc"
+    ]
+   ],
+   "also": [
+    "wish.com"
+   ],
+   "groups": [
+    "pc",
+    "wish.com"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": [
+    "building"
+   ]
+  },
+  {
+   "title": "Faster Internet for FREE in 30 seconds - No... Seriously",
+   "phrase": "free internet",
+   "parts": [
+    [
+     "subject",
+     "internet"
+    ],
+    [
+     "purpose",
+     "free"
+    ]
+   ],
+   "also": [
+    "no"
+   ],
+   "groups": [
+    "internet",
+    "free",
+    "no"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Building a PC CHEAPER in CHINA?! feat. Strange Parts",
+   "phrase": "china pc",
+   "parts": [
+    [
+     "subject",
+     "pc"
+    ],
+    [
+     "place",
+     "china"
+    ]
+   ],
+   "also": [
+    "feat parts"
+   ],
+   "groups": [
+    "pc",
+    "china",
+    "feat parts"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": [
+    "building"
+   ]
+  },
+  {
+   "title": "Are Walmart Gaming PCs actually THAT bad?",
+   "phrase": "walmart gaming pcs",
+   "parts": [
+    [
+     "subject",
+     "walmart gaming pcs"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "walmart gaming pcs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "This. was. CHAOS. - AMD $5,000 Ultimate Tech Upgrade",
+   "phrase": "chaos",
+   "parts": [
+    [
+     "subject",
+     "chaos"
+    ]
+   ],
+   "also": [
+    "amd",
+    "tech upgrade"
+   ],
+   "groups": [
+    "chaos",
+    "amd",
+    "tech upgrade"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Life is full of surprises - AMD $5,000 Ultimate Tech Upgrade",
+   "phrase": "amd tech upgrade",
+   "parts": [
+    [
+     "subject",
+     "amd"
+    ],
+    [
+     "next",
+     "tech upgrade"
+    ]
+   ],
+   "also": [
+    "life"
+   ],
+   "groups": [
+    "life",
+    "amd",
+    "tech upgrade"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "This Upgrade Took TWO YEARS – AMD $5000 Ultimate Tech Upgrade",
+   "phrase": "upgrade amd tech upgrade",
+   "parts": [
+    [
+     "subject",
+     "upgrade"
+    ],
+    [
+     "title",
+     "amd tech upgrade"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "upgrade",
+    "amd tech upgrade"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Don't Get in Trouble with HR Challenge (HARD) - AMD $5,000 Ultimate Tech Upgrade",
+   "phrase": "challenge trouble",
+   "parts": [
+    [
+     "subject",
+     "trouble"
+    ],
+    [
+     "feature",
+     "challenge"
+    ]
+   ],
+   "also": [
+    "hard",
+    "amd",
+    "tech upgrade"
+   ],
+   "groups": [
+    "trouble",
+    "challenge",
+    "hard",
+    "amd",
+    "tech upgrade"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Love The Steam Machine More Already - WAN Show June 26, 2026",
+   "phrase": "wan show 26",
+   "parts": [
+    [
+     "subject",
+     "wan show 26"
+    ]
+   ],
+   "also": [
+    "steam machine"
+   ],
+   "groups": [
+    "steam machine",
+    "wan show 26"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Xbox News Looks Really Bad - WAN Show June 19, 2026",
+   "phrase": "xbox news",
+   "parts": [
+    [
+     "subject",
+     "xbox news"
+    ]
+   ],
+   "also": [
+    "wan show 19"
+   ],
+   "groups": [
+    "xbox news",
+    "wan show 19"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A Potential Death Blow To AI Search - WAN Show June 12, 2026",
+   "phrase": "ai search potential death blow",
+   "parts": [
+    [
+     "subject",
+     "potential death blow"
+    ],
+    [
+     "target",
+     "ai search"
+    ]
+   ],
+   "also": [
+    "wan show 12"
+   ],
+   "groups": [
+    "potential death blow",
+    "ai search",
+    "wan show 12"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Google’s Best Feature In Years - WAN Show June 5, 2026",
+   "phrase": "google feature",
+   "parts": [
+    [
+     "subject",
+     "google feature"
+    ]
+   ],
+   "also": [
+    "wan show 5"
+   ],
+   "groups": [
+    "google feature",
+    "wan show 5"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "LMG Show and Tell",
+   "phrase": "lmg show tell",
+   "parts": [
+    [
+     "subject",
+     "lmg show"
+    ],
+    [
+     "and",
+     "tell"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "lmg show",
+    "tell"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Overexplaining - Why iPods Sound Different",
+   "phrase": "overexplaining",
+   "parts": [
+    [
+     "subject",
+     "overexplaining"
+    ]
+   ],
+   "also": [
+    "ipods sound"
+   ],
+   "groups": [
+    "overexplaining",
+    "ipods sound"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Meet the Pets - Yvonne's Three Chickens",
+   "phrase": "pets yvonne three chickens",
+   "parts": [
+    [
+     "subject",
+     "pets"
+    ],
+    [
+     "title",
+     "yvonne three chickens"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pets",
+    "yvonne three chickens"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Asking Linus the Important Questions, Clanker Attacks Me | Why is WAN Late Episode 26",
+   "phrase": "asking linus questions",
+   "parts": [
+    [
+     "subject",
+     "asking linus"
+    ],
+    [
+     "next",
+     "questions"
+    ]
+   ],
+   "also": [
+    "clanker",
+    "wan late"
+   ],
+   "groups": [
+    "asking linus",
+    "questions",
+    "clanker",
+    "wan late"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Get a Question Wrong, Pull the Trigger - Tech Roulette Episode One",
+   "phrase": "question",
+   "parts": [
+    [
+     "subject",
+     "question"
+    ]
+   ],
+   "also": [
+    "pull",
+    "trigger",
+    "tech roulette"
+   ],
+   "groups": [
+    "question",
+    "pull",
+    "trigger",
+    "tech roulette"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How Our First Family Trip Went!",
+   "phrase": "first family trip",
+   "parts": [
+    [
+     "subject",
+     "first family trip"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "first family trip"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Needed Some Professional Help - Film Scanning with Brandon Lee",
+   "phrase": "brandon lee film scanning",
+   "parts": [
+    [
+     "subject",
+     "film scanning"
+    ],
+    [
+     "feature",
+     "brandon lee"
+    ]
+   ],
+   "also": [
+    "professional help"
+   ],
+   "groups": [
+    "professional help",
+    "film scanning",
+    "brandon lee"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "New Problems Need New Solutions - WAN Show May 29, 2026",
+   "phrase": "problems need solutions",
+   "parts": [
+    [
+     "subject",
+     "problems need solutions"
+    ]
+   ],
+   "also": [
+    "wan show"
+   ],
+   "groups": [
+    "problems need solutions",
+    "wan show"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Microsoft Gives Up On The Copilot Key - WAN Show May 22, 2026",
+   "phrase": "copilot key microsoft",
+   "parts": [
+    [
+     "subject",
+     "microsoft"
+    ],
+    [
+     "place",
+     "copilot key"
+    ]
+   ],
+   "also": [
+    "wan show"
+   ],
+   "groups": [
+    "microsoft",
+    "copilot key",
+    "wan show"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Windows 11 Is Getting Faster - WAN Show May 15, 2026",
+   "phrase": "windows 11",
+   "parts": [
+    [
+     "subject",
+     "windows 11"
+    ]
+   ],
+   "also": [
+    "wan show"
+   ],
+   "groups": [
+    "windows 11",
+    "wan show"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "AMD Proving to be Linux Chads AGAIN - WAN Show May 8, 2026",
+   "phrase": "amd proving linux chads",
+   "parts": [
+    [
+     "subject",
+     "amd proving"
+    ],
+    [
+     "next",
+     "linux chads"
+    ]
+   ],
+   "also": [
+    "wan show"
+   ],
+   "groups": [
+    "amd proving",
+    "linux chads",
+    "wan show"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Microsoft Has Promised to Fix Windows - WAN Show May 1, 2026",
+   "phrase": "microsoft windows",
+   "parts": [
+    [
+     "subject",
+     "microsoft"
+    ],
+    [
+     "next",
+     "windows"
+    ]
+   ],
+   "also": [
+    "wan show"
+   ],
+   "groups": [
+    "microsoft",
+    "windows",
+    "wan show"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Linux’s Biggest Win Yet - WAN Show April 24, 2026",
+   "phrase": "linux win",
+   "parts": [
+    [
+     "subject",
+     "linux win"
+    ]
+   ],
+   "also": [
+    "wan show 24"
+   ],
+   "groups": [
+    "linux win",
+    "wan show 24"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "YouTube Killed Shorts - WAN Show April 17, 2026",
+   "phrase": "youtube shorts",
+   "parts": [
+    [
+     "subject",
+     "youtube"
+    ],
+    [
+     "object",
+     "shorts"
+    ]
+   ],
+   "also": [
+    "wan show 17"
+   ],
+   "groups": [
+    "youtube",
+    "shorts",
+    "wan show 17"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Love My Mac - WAN Show April 10, 2026",
+   "phrase": "wan show 10",
+   "parts": [
+    [
+     "subject",
+     "wan show 10"
+    ]
+   ],
+   "also": [
+    "mac"
+   ],
+   "groups": [
+    "mac",
+    "wan show 10"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I’m Taking Credit For This - WAN Show April 3, 2026",
+   "phrase": "wan show 3",
+   "parts": [
+    [
+     "subject",
+     "wan show 3"
+    ]
+   ],
+   "also": [
+    "credit"
+   ],
+   "groups": [
+    "credit",
+    "wan show 3"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sora is Dead - WAN Show March 27, 2026",
+   "phrase": "sora",
+   "parts": [
+    [
+     "subject",
+     "sora"
+    ]
+   ],
+   "also": [
+    "wan show 27"
+   ],
+   "groups": [
+    "sora",
+    "wan show 27"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "DLSS 5 Is Great - WAN Show March 20, 2026",
+   "phrase": "dlss 5",
+   "parts": [
+    [
+     "subject",
+     "dlss 5"
+    ]
+   ],
+   "also": [
+    "wan show 20"
+   ],
+   "groups": [
+    "dlss 5",
+    "wan show 20"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Love Linux - WAN Show March 13, 2026",
+   "phrase": "linux",
+   "parts": [
+    [
+     "subject",
+     "linux"
+    ]
+   ],
+   "also": [
+    "wan show 13"
+   ],
+   "groups": [
+    "linux",
+    "wan show 13"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "We Should Have Hired Someone to do this…",
+   "phrase": "hired",
+   "parts": [
+    [
+     "subject",
+     "hired"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "hired"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Best Value Gaming PC I’ve Ever Seen",
+   "phrase": "value gaming pc",
+   "parts": [
+    [
+     "subject",
+     "value gaming pc"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "value gaming pc"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [
+    "best"
+   ],
+   "action": []
+  },
+  {
+   "title": "We Built the BEST PC",
+   "phrase": "pc",
+   "parts": [
+    [
+     "subject",
+     "pc"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pc"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [
+    "best"
+   ],
+   "action": []
+  },
+  {
+   "title": "DLSS 5 is NOT What We Expected",
+   "phrase": "dlss 5",
+   "parts": [
+    [
+     "subject",
+     "dlss 5"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "dlss 5"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Built a Fake Home Theater in the Tech House…",
+   "phrase": "tech house fake home theater",
+   "parts": [
+    [
+     "subject",
+     "fake home theater"
+    ],
+    [
+     "place",
+     "tech house"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "fake home theater",
+    "tech house"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "My Wife Needs a Phone, and I’m NOT Gonna Mess it Up This Time",
+   "phrase": "wife phone",
+   "parts": [
+    [
+     "subject",
+     "wife"
+    ],
+    [
+     "object",
+     "phone"
+    ]
+   ],
+   "also": [
+    "mess"
+   ],
+   "groups": [
+    "wife",
+    "phone",
+    "mess"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How to Stop Smart TV Spying",
+   "phrase": "smart tv spying",
+   "parts": [
+    [
+     "subject",
+     "smart tv spying"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "smart tv spying"
+   ],
+   "format": [
+    "how-to"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Is Yvonne Happy with Her New Laptop?",
+   "phrase": "laptop yvonne happy",
+   "parts": [
+    [
+     "subject",
+     "yvonne happy"
+    ],
+    [
+     "feature",
+     "laptop"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "yvonne happy",
+    "laptop"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Promise you this is NOT Stupid",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 12 - Solid Chest Pump 232.8 lbs",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "solid chest pump 232.8 lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "solid chest pump 232.8 lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Exercise Scientist Responds: Sam Sulek Slams \"Science-Based\" Lifting",
+   "phrase": "exercise scientist responds",
+   "parts": [
+    [
+     "subject",
+     "exercise scientist responds"
+    ]
+   ],
+   "also": [
+    "sam sulek slams",
+    "science-based",
+    "lifting"
+   ],
+   "groups": [
+    "exercise scientist responds",
+    "sam sulek slams",
+    "science-based",
+    "lifting"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 2 - Lat Focused Back Day - 235.5 lbs",
+   "phrase": "bulk rebirth lat focused back",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ],
+    [
+     "title",
+     "lat focused back"
+    ]
+   ],
+   "also": [
+    "lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "lat focused back",
+    "lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 4 - Speaker Blasting Leg Day 235.2 lbs",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "speaker blasting leg",
+    "lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "speaker blasting leg",
+    "lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "QNA - Peptides, Protein, and Pump Tips",
+   "phrase": "qna peptides",
+   "parts": [
+    [
+     "subject",
+     "qna"
+    ],
+    [
+     "title",
+     "peptides"
+    ]
+   ],
+   "also": [
+    "protein",
+    "pump"
+   ],
+   "groups": [
+    "qna",
+    "peptides",
+    "protein",
+    "pump"
+   ],
+   "format": [
+    "tips"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Steam Frame Review - This Changes Everything",
+   "phrase": "steam frame",
+   "parts": [
+    [
+     "subject",
+     "steam frame"
+    ]
+   ],
+   "also": [
+    "changes"
+   ],
+   "groups": [
+    "steam frame",
+    "changes"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Steam-Cooled STEAM Machine",
+   "phrase": "steam-cooled steam machine",
+   "parts": [
+    [
+     "subject",
+     "steam-cooled steam machine"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam-cooled steam machine"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 11 - Debilitating Legs 236.4 lbs",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "debilitating legs 236.4 lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "debilitating legs 236.4 lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 10 - Arms 237.8 lbs ",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "arms 237.8 lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "arms 237.8 lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 9 - The Lats Straw 235.2 lbs",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "lats straw 235.2 lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "lats straw 235.2 lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 8 - Targetting the Chest Shelf 234.4 lbs",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "chest shelf 234.4 lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "chest shelf 234.4 lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": [
+    "targetting"
+   ]
+  },
+  {
+   "title": "The Bulk Rebirth Day 7 - Monstrous Arm Pump 234.8 lbs",
+   "phrase": "bulk rebirth",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ]
+   ],
+   "also": [
+    "monstrous arm pump 234.8 lbs"
+   ],
+   "groups": [
+    "bulk rebirth",
+    "monstrous arm pump 234.8 lbs"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Science Behind Sam Sulek’s Training",
+   "phrase": "sam sulek training science",
+   "parts": [
+    [
+     "subject",
+     "science"
+    ],
+    [
+     "topic",
+     "sam sulek training"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "science",
+    "sam sulek training"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Bulking 101 - Intro Lecture",
+   "phrase": "bulking 101 intro lecture",
+   "parts": [
+    [
+     "subject",
+     "bulking 101"
+    ],
+    [
+     "title",
+     "intro lecture"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "bulking 101",
+    "intro lecture"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How to Get Better Every Single Day - Sam Sulek (4K)",
+   "phrase": "sam sulek 4k",
+   "parts": [
+    [
+     "subject",
+     "sam sulek 4k"
+    ]
+   ],
+   "also": [
+    "single"
+   ],
+   "groups": [
+    "single",
+    "sam sulek 4k"
+   ],
+   "format": [
+    "how-to"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The RISE Of Sam Sulek (Documentary)",
+   "phrase": "sam sulek rise",
+   "parts": [
+    [
+     "subject",
+     "rise"
+    ],
+    [
+     "whole",
+     "sam sulek"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rise",
+    "sam sulek"
+   ],
+   "format": [
+    "documentary"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Bulk Rebirth Day 1 - Chest",
+   "phrase": "bulk rebirth chest",
+   "parts": [
+    [
+     "subject",
+     "bulk rebirth"
+    ],
+    [
+     "title",
+     "chest"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "bulk rebirth",
+    "chest"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "New Gym Tour",
+   "phrase": "gym tour",
+   "parts": [
+    [
+     "subject",
+     "gym tour"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "gym tour"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "#147 - Sam Sulek",
+   "phrase": "sam sulek",
+   "parts": [
+    [
+     "subject",
+     "sam sulek"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "sam sulek"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Eat Like a Dog - Full Day of Eating",
+   "phrase": "eat like dog",
+   "parts": [
+    [
+     "subject",
+     "eat"
+    ],
+    [
+     "like",
+     "dog"
+    ]
+   ],
+   "also": [
+    "eating"
+   ],
+   "groups": [
+    "eat",
+    "dog",
+    "eating"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "1 Hour Of Q&A Advice",
+   "phrase": "q&a advice",
+   "parts": [
+    [
+     "subject",
+     "q&a advice"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "q&a advice"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Freshly Married Chest Day",
+   "phrase": "married chest",
+   "parts": [
+    [
+     "subject",
+     "married chest"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "married chest"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Bulking Tutorial - Eat, Lift, Sleep, Check the Scale, Repeat",
+   "phrase": "bulking eat",
+   "parts": [
+    [
+     "subject",
+     "bulking"
+    ],
+    [
+     "title",
+     "eat"
+    ]
+   ],
+   "also": [
+    "lift",
+    "sleep",
+    "scale",
+    "repeat"
+   ],
+   "groups": [
+    "bulking",
+    "eat",
+    "lift",
+    "sleep",
+    "scale",
+    "repeat"
+   ],
+   "format": [
+    "tutorial"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Back With Another Q&A",
+   "phrase": "q&a back",
+   "parts": [
+    [
+     "subject",
+     "back"
+    ],
+    [
+     "feature",
+     "q&a"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "back",
+    "q&a"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sam Sulek Makes Getting Huge Simple (10 Exercises)",
+   "phrase": "sam sulek getting simple",
+   "parts": [
+    [
+     "subject",
+     "sam sulek"
+    ],
+    [
+     "object",
+     "getting simple"
+    ]
+   ],
+   "also": [
+    "exercises"
+   ],
+   "groups": [
+    "sam sulek",
+    "getting simple",
+    "exercises"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Cutzilla Day 91 - Back",
+   "phrase": "cutzilla back",
+   "parts": [
+    [
+     "subject",
+     "cutzilla"
+    ],
+    [
+     "title",
+     "back"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "cutzilla",
+    "back"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sam Sulek: My HUGE Concern",
+   "phrase": "sam sulek",
+   "parts": [
+    [
+     "subject",
+     "sam sulek"
+    ]
+   ],
+   "also": [
+    "concern"
+   ],
+   "groups": [
+    "sam sulek",
+    "concern"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sam Sulek's INSANE Body Transformation (2002-2024)",
+   "phrase": "sam sulek body transformation",
+   "parts": [
+    [
+     "subject",
+     "sam sulek body transformation"
+    ]
+   ],
+   "also": [
+    "2002-2024"
+   ],
+   "groups": [
+    "sam sulek body transformation",
+    "2002-2024"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Back at Gold's Gym - Bulk Plans Have Changed",
+   "phrase": "gold gym back",
+   "parts": [
+    [
+     "subject",
+     "back"
+    ],
+    [
+     "place",
+     "gold gym"
+    ]
+   ],
+   "also": [
+    "bulk plans"
+   ],
+   "groups": [
+    "back",
+    "gold gym",
+    "bulk plans"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Carb Up Grocery Haul - Treats Included (Very Happy)",
+   "phrase": "carb grocery haul",
+   "parts": [
+    [
+     "subject",
+     "carb grocery haul"
+    ]
+   ],
+   "also": [
+    "treats included",
+    "happy"
+   ],
+   "groups": [
+    "carb grocery haul",
+    "treats included",
+    "happy"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Arm Workout w. Sam Sulek and David Laid",
+   "phrase": "arm workout w",
+   "parts": [
+    [
+     "subject",
+     "arm workout w"
+    ]
+   ],
+   "also": [
+    "sam sulek",
+    "david laid"
+   ],
+   "groups": [
+    "arm workout w",
+    "sam sulek",
+    "david laid"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Grocery Cart Tag Along",
+   "phrase": "grocery cart tag along",
+   "parts": [
+    [
+     "subject",
+     "grocery cart tag along"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "grocery cart tag along"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sam Sulek Edit - Jesus Slowed",
+   "phrase": "sam sulek edit",
+   "parts": [
+    [
+     "subject",
+     "sam sulek edit"
+    ]
+   ],
+   "also": [
+    "jesus"
+   ],
+   "groups": [
+    "sam sulek edit",
+    "jesus"
+   ],
+   "format": [
+    "remix"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Vijay News LIVE | Vijay Ajith Hugging Video | Thala Meets Vijay: Is Fan Rivalry Finally Over?",
+   "phrase": "vijay news",
+   "parts": [
+    [
+     "subject",
+     "vijay news"
+    ]
+   ],
+   "also": [
+    "vijay ajith hugging video",
+    "thala",
+    "vijay",
+    "fan rivalry"
+   ],
+   "groups": [
+    "vijay news",
+    "vijay ajith hugging video",
+    "thala",
+    "vijay",
+    "fan rivalry"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Man Utd In CRISIS! Goldbridge Man Utd News",
+   "phrase": "crisis man utd",
+   "parts": [
+    [
+     "subject",
+     "man utd"
+    ],
+    [
+     "place",
+     "crisis"
+    ]
+   ],
+   "also": [
+    "goldbridge man utd news"
+   ],
+   "groups": [
+    "man utd",
+    "crisis",
+    "goldbridge man utd news"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "CNN Headlines: 24/7 Live News",
+   "phrase": "cnn headlines",
+   "parts": [
+    [
+     "subject",
+     "cnn headlines"
+    ]
+   ],
+   "also": [
+    "news"
+   ],
+   "groups": [
+    "cnn headlines",
+    "news"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Bloomberg Business News Live",
+   "phrase": "bloomberg business news",
+   "parts": [
+    [
+     "subject",
+     "bloomberg business news"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "bloomberg business news"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "LIVE: Iran war latest, Strait of Hormuz, Tom Tiffany plane crash, Houthis seize Islands, top stories",
+   "phrase": "iran war",
+   "parts": [
+    [
+     "subject",
+     "iran war"
+    ]
+   ],
+   "also": [
+    "strait",
+    "hormuz",
+    "tom tiffany plane crash",
+    "houthis seize islands",
+    "stories"
+   ],
+   "groups": [
+    "iran war",
+    "strait",
+    "hormuz",
+    "tom tiffany plane crash",
+    "houthis seize islands",
+    "stories"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [
+    "top"
+   ],
+   "action": []
+  },
+  {
+   "title": "LIVE: ABC News Live - 24/7 news, context and analysis",
+   "phrase": "abc news",
+   "parts": [
+    [
+     "subject",
+     "abc news"
+    ]
+   ],
+   "also": [
+    "news",
+    "context",
+    "analysis"
+   ],
+   "groups": [
+    "abc news",
+    "news",
+    "context",
+    "analysis"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Raiders NEWS LIVE: Brock Bowers Injury, Kirk Cousins vs. Fernando Mendoza | NFL Week 1 vs. Dolphins",
+   "phrase": "raiders news",
+   "parts": [
+    [
+     "subject",
+     "raiders news"
+    ]
+   ],
+   "also": [
+    "brock bowers injury",
+    "kirk cousins",
+    "fernando mendoza",
+    "nfl 1",
+    "dolphins"
+   ],
+   "groups": [
+    "raiders news",
+    "brock bowers injury",
+    "kirk cousins",
+    "fernando mendoza",
+    "nfl 1",
+    "dolphins"
+   ],
+   "format": [
+    "live",
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Trump Speech LIVE: Trump Declares National Emergency, America Reacts | US NEWS LIVE | WORLD NEWS",
+   "phrase": "trump speech",
+   "parts": [
+    [
+     "subject",
+     "trump speech"
+    ]
+   ],
+   "also": [
+    "trump declares national emergency",
+    "america",
+    "news",
+    "world news"
+   ],
+   "groups": [
+    "trump speech",
+    "trump declares national emergency",
+    "america",
+    "news",
+    "world news"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "US IRAN WAR SHOCKING NEWS LIVE | Iran Strike Damage Exposed: US Base Left Devastated After Attack",
+   "phrase": "iran war news",
+   "parts": [
+    [
+     "subject",
+     "iran war news"
+    ]
+   ],
+   "also": [
+    "iran strike damage exposed",
+    "us base left devastated",
+    "attack"
+   ],
+   "groups": [
+    "iran war news",
+    "iran strike damage exposed",
+    "us base left devastated",
+    "attack"
+   ],
+   "format": [
+    "live"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "🚨 BlackRock & Ripple News Today | Brad Garlinghouse | XRP Price Prediction",
+   "phrase": "blackrock ripple news",
+   "parts": [
+    [
+     "subject",
+     "blackrock ripple news"
+    ]
+   ],
+   "also": [
+    "brad garlinghouse",
+    "xrp price prediction"
+   ],
+   "groups": [
+    "blackrock ripple news",
+    "brad garlinghouse",
+    "xrp price prediction"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Error:Operation must use an updateable query",
+   "phrase": "error operation updateable query",
+   "parts": [
+    [
+     "subject",
+     "error operation"
+    ],
+    [
+     "next",
+     "updateable query"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "error operation",
+    "updateable query"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "فهم وإصلاح أخطاء دالة QUERY الشائعة حل مشكلة (#REF, #VALUE, #NAME)",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How to Open NDQ Files (NetDecision Query)",
+   "phrase": "ndq files",
+   "parts": [
+    [
+     "subject",
+     "ndq files"
+    ]
+   ],
+   "also": [
+    "netdecision query"
+   ],
+   "groups": [
+    "ndq files",
+    "netdecision query"
+   ],
+   "format": [
+    "how-to"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Microsoft SQL Server: Query like in sql server and fix error query Arabic characters don't work",
+   "phrase": "microsoft sql server",
+   "parts": [
+    [
+     "subject",
+     "microsoft sql server"
+    ]
+   ],
+   "also": [
+    "query",
+    "sql server",
+    "fix error query arabic characters"
+   ],
+   "groups": [
+    "microsoft sql server",
+    "query",
+    "sql server",
+    "fix error query arabic characters"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Error Fix - Query references other queries or steps so it may not directly access a data source",
+   "phrase": "query references queries steps data source",
+   "parts": [
+    [
+     "subject",
+     "query references"
+    ],
+    [
+     "next",
+     "queries"
+    ],
+    [
+     "and",
+     "steps"
+    ],
+    [
+     "next",
+     "data source"
+    ]
+   ],
+   "also": [
+    "error fix"
+   ],
+   "groups": [
+    "error fix",
+    "query references",
+    "queries",
+    "steps",
+    "data source"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Modify the r_orders query to include and display only the CustomerCode, FirstName, Surname and...",
+   "phrase": "modify include r_orders query display customercode",
+   "parts": [
+    [
+     "subject",
+     "modify"
+    ],
+    [
+     "next",
+     "r_orders query"
+    ],
+    [
+     "target",
+     "include"
+    ],
+    [
+     "and",
+     "display"
+    ],
+    [
+     "next",
+     "customercode"
+    ]
+   ],
+   "also": [
+    "firstname",
+    "surname"
+   ],
+   "groups": [
+    "modify",
+    "r_orders query",
+    "include",
+    "display",
+    "customercode",
+    "firstname",
+    "surname"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Why Does My Form or Query Say \"This Recordset is not updateable\" in Microsoft Access?",
+   "phrase": "form query",
+   "parts": [
+    [
+     "subject",
+     "form"
+    ],
+    [
+     "and",
+     "query"
+    ]
+   ],
+   "also": [
+    "recordset",
+    "microsoft access"
+   ],
+   "groups": [
+    "form",
+    "query",
+    "recordset",
+    "microsoft access"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "NON_NEGATIVE_DERIVATIVE returns negative rates when a query is ordered DESC",
+   "phrase": "non_negative_derivative returns negative rates query",
+   "parts": [
+    [
+     "subject",
+     "non_negative_derivative returns negative rates"
+    ],
+    [
+     "next",
+     "query"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "non_negative_derivative returns negative rates",
+    "query"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "SQL Error Handling for Beginners: TRY...CATCH, Transactions & Best Practices",
+   "phrase": "sql error handling",
+   "parts": [
+    [
+     "subject",
+     "sql error handling"
+    ]
+   ],
+   "also": [
+    "transactions practices"
+   ],
+   "groups": [
+    "sql error handling",
+    "transactions practices"
+   ],
+   "format": [
+    "for beginners"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Angel of Gainz",
+   "phrase": "gainz angel",
+   "parts": [
+    [
+     "subject",
+     "angel"
+    ],
+    [
+     "whole",
+     "gainz"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "angel",
+    "gainz"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Freaky Sam Sulek Edit - Automotivo Mec Slowed",
+   "phrase": "freaky sam sulek edit",
+   "parts": [
+    [
+     "subject",
+     "freaky sam sulek edit"
+    ]
+   ],
+   "also": [
+    "automotivo mec"
+   ],
+   "groups": [
+    "freaky sam sulek edit",
+    "automotivo mec"
+   ],
+   "format": [
+    "remix"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sam Sulek's Grocery Haul | HOSSTILE",
+   "phrase": "sam sulek grocery haul",
+   "parts": [
+    [
+     "subject",
+     "sam sulek grocery haul"
+    ]
+   ],
+   "also": [
+    "hosstile"
+   ],
+   "groups": [
+    "sam sulek grocery haul",
+    "hosstile"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "HUGE BACK WORKOUT W. SAM SULEK & DAVID LAID",
+   "phrase": "back workout w",
+   "parts": [
+    [
+     "subject",
+     "back workout w"
+    ]
+   ],
+   "also": [
+    "sam sulek david laid"
+   ],
+   "groups": [
+    "back workout w",
+    "sam sulek david laid"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Apple’s HUGE September Event Recap: Everything Announced (iPhone Duo, 18 Pro, and More)",
+   "phrase": "iphone duo",
+   "parts": [
+    [
+     "subject",
+     "iphone duo"
+    ]
+   ],
+   "also": [
+    "apple event",
+    "pro"
+   ],
+   "groups": [
+    "apple event",
+    "iphone duo",
+    "pro"
+   ],
+   "format": [
+    "recap"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Apple Event September 9 2026: Introducing iPhone Duo and more",
+   "phrase": "apple event 9",
+   "parts": [
+    [
+     "subject",
+     "apple event 9"
+    ]
+   ],
+   "also": [
+    "iphone duo"
+   ],
+   "groups": [
+    "apple event 9",
+    "iphone duo"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The iPhone Duo is Here! Everything Announced at Apple's Event in 14 Minutes",
+   "phrase": "iphone duo",
+   "parts": [
+    [
+     "subject",
+     "iphone duo"
+    ]
+   ],
+   "also": [
+    "apple event"
+   ],
+   "groups": [
+    "iphone duo",
+    "apple event"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The iPhone Duo Is Here! Tech Editors Share Their Opinions! Apple Event Recap",
+   "phrase": "iphone duo",
+   "parts": [
+    [
+     "subject",
+     "iphone duo"
+    ]
+   ],
+   "also": [
+    "tech editors share",
+    "opinions",
+    "apple event"
+   ],
+   "groups": [
+    "iphone duo",
+    "tech editors share",
+    "opinions",
+    "apple event"
+   ],
+   "format": [
+    "recap"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "iPhone Duo: Everything announced about the first foldable iPhone",
+   "phrase": "iphone duo",
+   "parts": [
+    [
+     "subject",
+     "iphone duo"
+    ]
+   ],
+   "also": [
+    "first foldable iphone"
+   ],
+   "groups": [
+    "iphone duo",
+    "first foldable iphone"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Apple Event September ’26: Recapping announcements of iPhone Duo, iPhone 18 Pro, and more",
+   "phrase": "apple event 26",
+   "parts": [
+    [
+     "subject",
+     "apple event 26"
+    ]
+   ],
+   "also": [
+    "recapping announcements",
+    "iphone duo",
+    "iphone 18 pro"
+   ],
+   "groups": [
+    "apple event 26",
+    "recapping announcements",
+    "iphone duo",
+    "iphone 18 pro"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "New Apple Watch Series 12 and Ultra 4: Everything announced about the ultimate wearable",
+   "phrase": "apple watch series 12 ultra 4",
+   "parts": [
+    [
+     "subject",
+     "apple watch series 12"
+    ],
+    [
+     "and",
+     "ultra 4"
+    ]
+   ],
+   "also": [
+    "wearable"
+   ],
+   "groups": [
+    "apple watch series 12",
+    "ultra 4",
+    "wearable"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "To End All Wars (2001) | Full Action Drama Movie - Kiefer Sutherland, Robert Carlyle",
+   "phrase": "kiefer sutherland",
+   "parts": [
+    [
+     "subject",
+     "kiefer sutherland"
+    ]
+   ],
+   "also": [
+    "wars",
+    "action drama movie",
+    "robert carlyle"
+   ],
+   "groups": [
+    "wars",
+    "action drama movie",
+    "kiefer sutherland",
+    "robert carlyle"
+   ],
+   "format": [],
+   "year": [
+    "2001"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "TUAREG: THE DESERT WARRIOR | Mark Harmon | Full Action Movie | English | HD | 720p",
+   "phrase": "tuareg",
+   "parts": [
+    [
+     "subject",
+     "tuareg"
+    ]
+   ],
+   "also": [
+    "desert warrior",
+    "mark harmon",
+    "action movie",
+    "english",
+    "hd",
+    "720p"
+   ],
+   "groups": [
+    "tuareg",
+    "desert warrior",
+    "mark harmon",
+    "action movie",
+    "english",
+    "hd",
+    "720p"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Mountain 2 (PG-13) | Full Movie #action #war",
+   "phrase": "mountain 2",
+   "parts": [
+    [
+     "subject",
+     "mountain 2"
+    ]
+   ],
+   "also": [
+    "pg-13"
+   ],
+   "groups": [
+    "mountain 2",
+    "pg-13"
+   ],
+   "format": [
+    "movie"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "BUCKSKIN | Supernatural Western Thriller | Watch Full Movie HD | Western | Action Movies 💀",
+   "phrase": "buckskin",
+   "parts": [
+    [
+     "subject",
+     "buckskin"
+    ]
+   ],
+   "also": [
+    "supernatural western thriller",
+    "hd",
+    "western",
+    "action movies"
+   ],
+   "groups": [
+    "buckskin",
+    "supernatural western thriller",
+    "hd",
+    "western",
+    "action movies"
+   ],
+   "format": [
+    "movie"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "BAND OF REBELS | HISTORICAL ACTION THRILLER | FULL MOVIE IN HD 🎬⚡",
+   "phrase": "rebel band",
+   "parts": [
+    [
+     "subject",
+     "band"
+    ],
+    [
+     "whole",
+     "rebels"
+    ]
+   ],
+   "also": [
+    "historical action thriller",
+    "hd"
+   ],
+   "groups": [
+    "band",
+    "rebels",
+    "historical action thriller",
+    "hd"
+   ],
+   "format": [
+    "movie"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Doc Holliday | Western Gunslinger Movie | Full HD | Wild West Action 🤠🔫",
+   "phrase": "doc holliday",
+   "parts": [
+    [
+     "subject",
+     "doc holliday"
+    ]
+   ],
+   "also": [
+    "western gunslinger movie",
+    "hd",
+    "wild west action"
+   ],
+   "groups": [
+    "doc holliday",
+    "western gunslinger movie",
+    "hd",
+    "wild west action"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Jesse James and Quantrill's Raiders | Western action movie, Jesse James story, Western thriller",
+   "phrase": "jesse james quantrill raiders",
+   "parts": [
+    [
+     "subject",
+     "jesse james"
+    ],
+    [
+     "and",
+     "quantrill raiders"
+    ]
+   ],
+   "also": [
+    "western action movie",
+    "jesse james story",
+    "western thriller"
+   ],
+   "groups": [
+    "jesse james",
+    "quantrill raiders",
+    "western action movie",
+    "jesse james story",
+    "western thriller"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "MOTHER MAFIA - (Action Thriller Movie) - FULL MOVIE",
+   "phrase": "mother mafia",
+   "parts": [
+    [
+     "subject",
+     "mother mafia"
+    ]
+   ],
+   "also": [
+    "action thriller movie"
+   ],
+   "groups": [
+    "mother mafia",
+    "action thriller movie"
+   ],
+   "format": [
+    "movie"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "JOURNEY INTO FEAR - (Action Thriller Classic from 1975) - FULL MOVIE",
+   "phrase": "fear journey",
+   "parts": [
+    [
+     "subject",
+     "journey"
+    ],
+    [
+     "target",
+     "fear"
+    ]
+   ],
+   "also": [
+    "action thriller classic"
+   ],
+   "groups": [
+    "journey",
+    "fear",
+    "action thriller classic"
+   ],
+   "format": [
+    "movie"
+   ],
+   "year": [
+    "1975"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "MASSACRE | Classic Western Action | Rurales vs Yaqui | Full Movie HD 🤠🔥",
+   "phrase": "massacre",
+   "parts": [
+    [
+     "subject",
+     "massacre"
+    ]
+   ],
+   "also": [
+    "classic western action",
+    "rurales",
+    "yaqui",
+    "hd"
+   ],
+   "groups": [
+    "massacre",
+    "classic western action",
+    "rurales",
+    "yaqui",
+    "hd"
+   ],
+   "format": [
+    "movie",
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I Tried Sam Sulek's 5,000 CALORIE Bulking Diet!",
+   "phrase": "sam sulek 5 000 calorie bulking diet",
+   "parts": [
+    [
+     "subject",
+     "sam sulek 5 000 calorie bulking diet"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "sam sulek 5 000 calorie bulking diet"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Chest at Golds Venice",
+   "phrase": "golds venice chest",
+   "parts": [
+    [
+     "subject",
+     "chest"
+    ],
+    [
+     "place",
+     "golds venice"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "chest",
+    "golds venice"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Ultra Wide Back Pump - Bulk Day 15",
+   "phrase": "ultra wide back pump",
+   "parts": [
+    [
+     "subject",
+     "ultra wide back pump"
+    ]
+   ],
+   "also": [
+    "bulk"
+   ],
+   "groups": [
+    "ultra wide back pump",
+    "bulk"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Never Gonna Give You Up",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "PSY - GANGNAM STYLE",
+   "phrase": "psy gangnam style",
+   "parts": [
+    [
+     "subject",
+     "psy"
+    ],
+    [
+     "title",
+     "gangnam style"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "psy",
+    "gangnam style"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "كل نفخة بطير أعلى بروبلوكس! 🎈😱",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Engines built by Rolls Royce for Fighter Jets",
+   "phrase": "rolls royce fighter jet engines",
+   "parts": [
+    [
+     "subject",
+     "engines"
+    ],
+    [
+     "maker",
+     "rolls royce"
+    ],
+    [
+     "purpose",
+     "fighter jets"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "engines",
+    "rolls royce",
+    "fighter jets"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Why I can't wait for the Pixel 11 Pro",
+   "phrase": "pixel 11 pro",
+   "parts": [
+    [
+     "subject",
+     "pixel 11 pro"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pixel 11 pro"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The best budget laptops you can buy in 2026",
+   "phrase": "budget",
+   "parts": [
+    [
+     "subject",
+     "budget"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "budget"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [
+    "best"
+   ],
+   "action": []
+  },
+  {
+   "title": "I tested every foldable phone for a month",
+   "phrase": "foldable phone",
+   "parts": [
+    [
+     "subject",
+     "foldable phone"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "foldable phone"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Acme Phone (3) review",
+   "phrase": "acme phone 3",
+   "parts": [
+    [
+     "subject",
+     "acme phone 3"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "acme phone 3"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Framework [Next Gen] Event recap",
+   "phrase": "framework event",
+   "parts": [
+    [
+     "subject",
+     "framework event"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "framework event"
+   ],
+   "format": [
+    "recap"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Batman: Gargoyle of Gotham",
+   "phrase": "batman gotham gargoyle",
+   "parts": [
+    [
+     "subject",
+     "batman"
+    ],
+    [
+     "title",
+     "gargoyle"
+    ],
+    [
+     "whole",
+     "gotham"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "batman",
+    "gargoyle",
+    "gotham"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Kehlani - Folded",
+   "phrase": "kehlani folded",
+   "parts": [
+    [
+     "subject",
+     "kehlani"
+    ],
+    [
+     "title",
+     "folded"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "kehlani",
+    "folded"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Pixel 10 Pro review: battery life",
+   "phrase": "pixel 10 pro battery life",
+   "parts": [
+    [
+     "subject",
+     "pixel 10 pro"
+    ],
+    [
+     "aspect",
+     "battery life"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pixel 10 pro",
+    "battery life"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Biggest downgrade? OnePlus 15 vs 13",
+   "phrase": "oneplus 15 vs 13",
+   "parts": [
+    [
+     "subject",
+     "oneplus 15"
+    ],
+    [
+     "versus",
+     "13"
+    ]
+   ],
+   "also": [
+    "downgrade"
+   ],
+   "groups": [
+    "downgrade",
+    "oneplus 15",
+    "13"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Coffee addicts, you need this grinder",
+   "phrase": "grinder",
+   "parts": [
+    [
+     "subject",
+     "grinder"
+    ]
+   ],
+   "also": [
+    "coffee addicts"
+   ],
+   "groups": [
+    "coffee addicts",
+    "grinder"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Can Windows XP run Stardew Valley?",
+   "phrase": "windows xp stardew valley",
+   "parts": [
+    [
+     "subject",
+     "windows xp"
+    ],
+    [
+     "object",
+     "stardew valley"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "windows xp",
+    "stardew valley"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How RAM works",
+   "phrase": "ram",
+   "parts": [
+    [
+     "subject",
+     "ram"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "ram"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Why Steam changed Linux gaming forever",
+   "phrase": "steam linux gaming",
+   "parts": [
+    [
+     "subject",
+     "steam"
+    ],
+    [
+     "object",
+     "linux gaming"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam",
+    "linux gaming"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Windows laptops can't compete - MacBook Pro M5 review",
+   "phrase": "macbook pro m5",
+   "parts": [
+    [
+     "subject",
+     "macbook pro m5"
+    ]
+   ],
+   "also": [
+    "windows laptops"
+   ],
+   "groups": [
+    "windows laptops",
+    "macbook pro m5"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Dune Part Three | Official Trailer | Warner Bros",
+   "phrase": "dune",
+   "parts": [
+    [
+     "subject",
+     "dune"
+    ]
+   ],
+   "also": [
+    "warner bros"
+   ],
+   "groups": [
+    "dune",
+    "warner bros"
+   ],
+   "format": [
+    "trailer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Absolute Justice (Official Music Video)",
+   "phrase": "absolute justice",
+   "parts": [
+    [
+     "subject",
+     "absolute justice"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "absolute justice"
+   ],
+   "format": [
+    "music video"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "how to grow tomatoes from seed",
+   "phrase": "seed tomatoes",
+   "parts": [
+    [
+     "subject",
+     "tomatoes"
+    ],
+    [
+     "source",
+     "seed"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "tomatoes",
+    "seed"
+   ],
+   "format": [
+    "how-to"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "10 Tips and Tricks for the Steam Deck OLED",
+   "phrase": "steam deck oled",
+   "parts": [
+    [
+     "subject",
+     "steam deck oled"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam deck oled"
+   ],
+   "format": [
+    "tips"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Day 31 of learning Rust",
+   "phrase": "learning rust",
+   "parts": [
+    [
+     "subject",
+     "learning rust"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "learning rust"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "ep.5 the kitchen renovation",
+   "phrase": "kitchen renovation",
+   "parts": [
+    [
+     "subject",
+     "kitchen renovation"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "kitchen renovation"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Is the iPhone 17 Air worth it?",
+   "phrase": "iphone 17 air",
+   "parts": [
+    [
+     "subject",
+     "iphone 17 air"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "iphone 17 air"
+   ],
+   "format": [
+    "worth it"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "This is the perfect laptop for students",
+   "phrase": "student laptop",
+   "parts": [
+    [
+     "subject",
+     "laptop"
+    ],
+    [
+     "purpose",
+     "students"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "laptop",
+    "students"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Millions of smartphones are about to change",
+   "phrase": "smartphones",
+   "parts": [
+    [
+     "subject",
+     "smartphones"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "smartphones"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The truth about electric cars",
+   "phrase": "electric cars",
+   "parts": [
+    [
+     "subject",
+     "electric cars"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "electric cars"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Lo-fi hip hop beats to study to",
+   "phrase": "study lo-fi hip hop",
+   "parts": [
+    [
+     "subject",
+     "lo-fi hip hop"
+    ],
+    [
+     "target",
+     "study"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "lo-fi hip hop",
+    "study"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Legend of Zelda: Tears of the Kingdom walkthrough",
+   "phrase": "legend of zelda",
+   "parts": [
+    [
+     "subject",
+     "legend of zelda"
+    ]
+   ],
+   "also": [
+    "tears",
+    "kingdom"
+   ],
+   "groups": [
+    "legend of zelda",
+    "tears",
+    "kingdom"
+   ],
+   "format": [
+    "walkthrough"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "State of the art noise cancelling headphones under $300",
+   "phrase": "state of the art noise cancelling headphones",
+   "parts": [
+    [
+     "subject",
+     "state of the art noise cancelling headphones"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "state of the art noise cancelling headphones"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "US vs China: the chip war explained",
+   "phrase": "us vs china",
+   "parts": [
+    [
+     "subject",
+     "us"
+    ],
+    [
+     "versus",
+     "china"
+    ]
+   ],
+   "also": [
+    "chip war"
+   ],
+   "groups": [
+    "us",
+    "china",
+    "chip war"
+   ],
+   "format": [
+    "explainer",
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "IT WILL BLOW YOUR MIND!!! GALAXY S26 ULTRA",
+   "phrase": "galaxy s26 ultra",
+   "parts": [
+    [
+     "subject",
+     "galaxy s26 ultra"
+    ]
+   ],
+   "also": [
+    "blow",
+    "mind"
+   ],
+   "groups": [
+    "blow",
+    "mind",
+    "galaxy s26 ultra"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Samsung Galaxy S26 Ultra vs iPhone 17 Pro Max camera test",
+   "phrase": "samsung galaxy s26 ultra vs iphone 17 pro max camera test",
+   "parts": [
+    [
+     "subject",
+     "samsung galaxy s26 ultra"
+    ],
+    [
+     "versus",
+     "iphone 17 pro max camera test"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "samsung galaxy s26 ultra",
+    "iphone 17 pro max camera test"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Galaxy Z Fold 8 hands-on: first impressions",
+   "phrase": "galaxy z fold 8",
+   "parts": [
+    [
+     "subject",
+     "galaxy z fold 8"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "galaxy z fold 8"
+   ],
+   "format": [
+    "hands-on",
+    "impressions"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "He built a house in the forest with his bare hands",
+   "phrase": "forest bare hand house",
+   "parts": [
+    [
+     "subject",
+     "house"
+    ],
+    [
+     "place",
+     "forest"
+    ],
+    [
+     "feature",
+     "bare hands"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "house",
+    "forest",
+    "bare hands"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "She finally beat the world record after 10 years",
+   "phrase": "world record",
+   "parts": [
+    [
+     "subject",
+     "world record"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "world record"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Gaming PC build guide for beginners (2026)",
+   "phrase": "gaming pc build",
+   "parts": [
+    [
+     "subject",
+     "gaming pc build"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "gaming pc build"
+   ],
+   "format": [
+    "for beginners",
+    "guide"
+   ],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "40°C heatwave survival guide",
+   "phrase": "c heatwave survival",
+   "parts": [
+    [
+     "subject",
+     "c heatwave survival"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "c heatwave survival"
+   ],
+   "format": [
+    "guide"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Top 10 mistakes new programmers make",
+   "phrase": "mistakes programmers make",
+   "parts": [
+    [
+     "subject",
+     "mistakes programmers make"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "mistakes programmers make"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [
+    "top"
+   ],
+   "action": []
+  },
+  {
+   "title": "My honest thoughts on the Nintendo Switch 2",
+   "phrase": "nintendo switch 2",
+   "parts": [
+    [
+     "subject",
+     "nintendo switch 2"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "nintendo switch 2"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Tesla Model Y 5x faster charging test",
+   "phrase": "tesla model y charging test",
+   "parts": [
+    [
+     "subject",
+     "tesla model y charging test"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "tesla model y charging test"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "\"The Bear\" season 4 ending explained",
+   "phrase": "bear",
+   "parts": [
+    [
+     "subject",
+     "bear"
+    ]
+   ],
+   "also": [
+    "ending"
+   ],
+   "groups": [
+    "bear",
+    "ending"
+   ],
+   "format": [
+    "explainer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Reseña del nuevo teléfono plegable: lo bueno y lo malo de este año",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Обзор нового смартфона",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "¿Por qué los coches eléctricos son el futuro de la ciudad?",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Der neue Kombi im Test: Ist er das Geld wert oder nicht?",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "新型スマートフォン レビュー",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Rust in 100 Seconds",
+   "phrase": "rust",
+   "parts": [
+    [
+     "subject",
+     "rust"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rust"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Open source tools that replaced my paid apps",
+   "phrase": "open source tools",
+   "parts": [
+    [
+     "subject",
+     "open source tools"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "open source tools"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "R&B mix 2026 🎵 chill vibes",
+   "phrase": "r&b mix",
+   "parts": [
+    [
+     "subject",
+     "r&b mix"
+    ]
+   ],
+   "also": [
+    "chill vibes"
+   ],
+   "groups": [
+    "r&b mix",
+    "chill vibes"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "C++ tutorial #12 - pointers and references",
+   "phrase": "c++ pointers references",
+   "parts": [
+    [
+     "subject",
+     "c++"
+    ],
+    [
+     "title",
+     "pointers references"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "c++",
+    "pointers references"
+   ],
+   "format": [
+    "tutorial"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "@somechannel reacts to the new Pixel",
+   "phrase": "pixel reacts",
+   "parts": [
+    [
+     "subject",
+     "reacts"
+    ],
+    [
+     "target",
+     "pixel"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "reacts",
+    "pixel"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Feat. a guest - new album out now",
+   "phrase": "feat guest",
+   "parts": [
+    [
+     "subject",
+     "feat"
+    ],
+    [
+     "next",
+     "guest"
+    ]
+   ],
+   "also": [
+    "album"
+   ],
+   "groups": [
+    "feat",
+    "guest",
+    "album"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Mr. Robot season 1 recap",
+   "phrase": "mr robot",
+   "parts": [
+    [
+     "subject",
+     "mr robot"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "mr robot"
+   ],
+   "format": [
+    "recap"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "No. 1 ranked player loses to an AI",
+   "phrase": "no 1 ai player",
+   "parts": [
+    [
+     "subject",
+     "no 1"
+    ],
+    [
+     "object",
+     "player"
+    ],
+    [
+     "target",
+     "ai"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "no 1",
+    "player",
+    "ai"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "What's inside a $1 vs $1000 keyboard?",
+   "phrase": "keyboard",
+   "parts": [
+    [
+     "subject",
+     "keyboard"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "keyboard"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "You're using your air fryer wrong",
+   "phrase": "air fryer",
+   "parts": [
+    [
+     "subject",
+     "air fryer"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "air fryer"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Draw this in your style challenge",
+   "phrase": "style challenge",
+   "parts": [
+    [
+     "subject",
+     "style challenge"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "style challenge"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Using a 20 year old ThinkPad in 2026",
+   "phrase": "old thinkpad",
+   "parts": [
+    [
+     "subject",
+     "old thinkpad"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "old thinkpad"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Living 180 days in a camper van",
+   "phrase": "camper van living",
+   "parts": [
+    [
+     "subject",
+     "living"
+    ],
+    [
+     "place",
+     "camper van"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "living",
+    "camper van"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Game of the year contenders ranked",
+   "phrase": "game of the year contenders",
+   "parts": [
+    [
+     "subject",
+     "game of the year contenders"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "game of the year contenders"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Camera comparison: Pixel 10 Pro vs Galaxy S26 Ultra",
+   "phrase": "camera pixel 10 pro vs galaxy s26 ultra",
+   "parts": [
+    [
+     "subject",
+     "camera"
+    ],
+    [
+     "title",
+     "pixel 10 pro"
+    ],
+    [
+     "versus",
+     "galaxy s26 ultra"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "camera",
+    "pixel 10 pro",
+    "galaxy s26 ultra"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "unboxing the Steam Deck 2",
+   "phrase": "steam deck 2",
+   "parts": [
+    [
+     "subject",
+     "steam deck 2"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam deck 2"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Vision headset teardown - what changed inside",
+   "phrase": "vision headset",
+   "parts": [
+    [
+     "subject",
+     "vision headset"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "vision headset"
+   ],
+   "format": [
+    "teardown"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "One year later: is the Framework Laptop 16 still good?",
+   "phrase": "framework laptop 16",
+   "parts": [
+    [
+     "subject",
+     "framework laptop 16"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "framework laptop 16"
+   ],
+   "format": [
+    "long-term"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A rover built by NASA engineers",
+   "phrase": "nasa engineer rover",
+   "parts": [
+    [
+     "subject",
+     "rover"
+    ],
+    [
+     "maker",
+     "nasa engineers"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rover",
+    "nasa engineers"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A stadium destroyed by millions of fans",
+   "phrase": "fans none stadium",
+   "parts": [
+    [
+     "subject",
+     "stadium"
+    ],
+    [
+     "agent",
+     "fans"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "stadium",
+    "fans"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Better than 99% of people at chess after 30 days",
+   "phrase": "chess people",
+   "parts": [
+    [
+     "subject",
+     "people"
+    ],
+    [
+     "place",
+     "chess"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "people",
+    "chess"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Harder than cycling: my first triathlon",
+   "phrase": "cycling",
+   "parts": [
+    [
+     "subject",
+     "cycling"
+    ]
+   ],
+   "also": [
+    "first triathlon"
+   ],
+   "groups": [
+    "cycling",
+    "first triathlon"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Bigger than expected",
+   "phrase": "expected",
+   "parts": [
+    [
+     "subject",
+     "expected"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "expected"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Phones + tablets + laptops I use daily",
+   "phrase": "phones tablets laptops daily",
+   "parts": [
+    [
+     "subject",
+     "phones tablets laptops"
+    ],
+    [
+     "next",
+     "daily"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "phones tablets laptops",
+    "daily"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Tier list of every Mario Kart track",
+   "phrase": "mario kart track",
+   "parts": [
+    [
+     "subject",
+     "mario kart track"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "mario kart track"
+   ],
+   "format": [
+    "tier list"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "PS5 Pro vs Xbox Series X - which is faster?",
+   "phrase": "ps5 pro vs xbox series x",
+   "parts": [
+    [
+     "subject",
+     "ps5 pro"
+    ],
+    [
+     "versus",
+     "xbox series x"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "ps5 pro",
+    "xbox series x"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Call of Duty Black Ops 7 gameplay reveal",
+   "phrase": "call of duty black ops 7 reveal",
+   "parts": [
+    [
+     "subject",
+     "call of duty black ops 7"
+    ],
+    [
+     "next",
+     "reveal"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "call of duty black ops 7",
+    "reveal"
+   ],
+   "format": [
+    "gameplay"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "\"Quoted name\" «guillemets» 【brackets】 mixed together",
+   "phrase": "quoted name",
+   "parts": [
+    [
+     "subject",
+     "quoted name"
+    ]
+   ],
+   "also": [
+    "guillemets",
+    "brackets",
+    "mixed"
+   ],
+   "groups": [
+    "quoted name",
+    "guillemets",
+    "brackets",
+    "mixed"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A.I. is changing everything",
+   "phrase": "a.i",
+   "parts": [
+    [
+     "subject",
+     "a.i"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "a.i"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Wi-Fi 7 routers explained...in 5 minutes",
+   "phrase": "wi-fi 7 routers",
+   "parts": [
+    [
+     "subject",
+     "wi-fi 7 routers"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "wi-fi 7 routers"
+   ],
+   "format": [
+    "explainer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "e-bike conversion kit install // full guide",
+   "phrase": "e-bike conversion kit install",
+   "parts": [
+    [
+     "subject",
+     "e-bike conversion kit install"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "e-bike conversion kit install"
+   ],
+   "format": [
+    "guide"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "I can't believe this $50 tablet runs Linux",
+   "phrase": "tablet runs linux",
+   "parts": [
+    [
+     "subject",
+     "tablet runs linux"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "tablet runs linux"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "they said it couldn't be done",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "we need to talk about the new MacBook Air",
+   "phrase": "macbook air",
+   "parts": [
+    [
+     "subject",
+     "macbook air"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "macbook air"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Stop buying expensive HDMI cables",
+   "phrase": "hdmi cables",
+   "parts": [
+    [
+     "subject",
+     "hdmi cables"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "hdmi cables"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Meet the engineer who fixes vintage synthesizers",
+   "phrase": "engineer",
+   "parts": [
+    [
+     "subject",
+     "engineer"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "engineer"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Introducing the Framework Desktop",
+   "phrase": "framework desktop",
+   "parts": [
+    [
+     "subject",
+     "framework desktop"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "framework desktop"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The heart of the city: a walking tour of Lisbon",
+   "phrase": "city",
+   "parts": [
+    [
+     "subject",
+     "city"
+    ]
+   ],
+   "also": [
+    "walking tour",
+    "lisbon"
+   ],
+   "groups": [
+    "city",
+    "walking tour",
+    "lisbon"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Why does everyone hate the new Windows update?",
+   "phrase": "windows update",
+   "parts": [
+    [
+     "subject",
+     "windows update"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "windows update"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Don't buy a new GPU until you watch this",
+   "phrase": "gpu",
+   "parts": [
+    [
+     "subject",
+     "gpu"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "gpu"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Watch before you buy: Kindle Scribe 2",
+   "phrase": "kindle scribe 2",
+   "parts": [
+    [
+     "subject",
+     "kindle scribe 2"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "kindle scribe 2"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "İstanbul street food tour",
+   "phrase": "i̇stanbul street food tour",
+   "parts": [
+    [
+     "subject",
+     "i̇stanbul street food tour"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "i̇stanbul street food tour"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "naïve café déjà vu",
+   "phrase": "naïve café déjà vu",
+   "parts": [
+    [
+     "subject",
+     "naïve café déjà vu"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "naïve café déjà vu"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "ＦＵＬＬＷＩＤＴＨ ｔｉｔｌｅ ２０２６",
+   "phrase": "fullwidth title",
+   "parts": [
+    [
+     "subject",
+     "fullwidth title"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "fullwidth title"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "rockets 🚀 fire 🔥 and other words",
+   "phrase": "rockets",
+   "parts": [
+    [
+     "subject",
+     "rockets"
+    ]
+   ],
+   "also": [
+    "fire",
+    "words"
+   ],
+   "groups": [
+    "rockets",
+    "fire",
+    "words"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "trailing dots... and ?! marks",
+   "phrase": "trailing dots",
+   "parts": [
+    [
+     "subject",
+     "trailing dots"
+    ]
+   ],
+   "also": [
+    "marks"
+   ],
+   "groups": [
+    "trailing dots",
+    "marks"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "5 reasons the Pixel 9a beats the iPhone 16e",
+   "phrase": "pixel 9a iphone 16e",
+   "parts": [
+    [
+     "subject",
+     "pixel 9a"
+    ],
+    [
+     "object",
+     "iphone 16e"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pixel 9a",
+    "iphone 16e"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Elden Ring Nightreign - Official Gameplay Trailer",
+   "phrase": "elden ring nightreign",
+   "parts": [
+    [
+     "subject",
+     "elden ring nightreign"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "elden ring nightreign"
+   ],
+   "format": [
+    "gameplay",
+    "trailer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Some Artist - Some Song (Official Audio)",
+   "phrase": "artist",
+   "parts": [
+    [
+     "subject",
+     "artist"
+    ]
+   ],
+   "also": [
+    "song"
+   ],
+   "groups": [
+    "artist",
+    "song"
+   ],
+   "format": [
+    "audio"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Another Artist – Morning Coffee (Lyric Video)",
+   "phrase": "artist",
+   "parts": [
+    [
+     "subject",
+     "artist"
+    ]
+   ],
+   "also": [
+    "morning coffee"
+   ],
+   "groups": [
+    "artist",
+    "morning coffee"
+   ],
+   "format": [
+    "music video"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "full episode: The Great Pottery Throw Down S09E03",
+   "phrase": "great pottery throw s09e03",
+   "parts": [
+    [
+     "subject",
+     "great pottery throw s09e03"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "great pottery throw s09e03"
+   ],
+   "format": [
+    "episode"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Minecraft but every block is random",
+   "phrase": "minecraft",
+   "parts": [
+    [
+     "subject",
+     "minecraft"
+    ],
+    [
+     "context",
+     "block"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "minecraft",
+    "block"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Building a mechanical keyboard from scratch",
+   "phrase": "mechanical keyboard",
+   "parts": [
+    [
+     "subject",
+     "mechanical keyboard"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "mechanical keyboard"
+   ],
+   "format": [
+    "from scratch"
+   ],
+   "year": [],
+   "intent": [],
+   "action": [
+    "building"
+   ]
+  },
+  {
+   "title": "Top 5 best wireless earbuds under $100 in 2026",
+   "phrase": "wireless earbuds",
+   "parts": [
+    [
+     "subject",
+     "wireless earbuds"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "wireless earbuds"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [
+    "best",
+    "top"
+   ],
+   "action": []
+  },
+  {
+   "title": "The M5 MacBook Pro is here and it's faster than ever",
+   "phrase": "m5 macbook pro",
+   "parts": [
+    [
+     "subject",
+     "m5 macbook pro"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "m5 macbook pro"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Sony WH-1000XM6 vs Bose QC Ultra 2: noise cancelling test",
+   "phrase": "sony wh-1000xm6 vs bose qc ultra 2",
+   "parts": [
+    [
+     "subject",
+     "sony wh-1000xm6"
+    ],
+    [
+     "versus",
+     "bose qc ultra 2"
+    ]
+   ],
+   "also": [
+    "noise cancelling test"
+   ],
+   "groups": [
+    "sony wh-1000xm6",
+    "bose qc ultra 2",
+    "noise cancelling test"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Day in the life of a software engineer in Tokyo",
+   "phrase": "tokyo software engineer day in the life",
+   "parts": [
+    [
+     "subject",
+     "day in the life"
+    ],
+    [
+     "whole",
+     "software engineer"
+    ],
+    [
+     "place",
+     "tokyo"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "day in the life",
+    "software engineer",
+    "tokyo"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Text to video AI is getting scary good",
+   "phrase": "text to video ai",
+   "parts": [
+    [
+     "subject",
+     "text to video ai"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "text to video ai"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Free to play games that respect your time",
+   "phrase": "free to play games",
+   "parts": [
+    [
+     "subject",
+     "free to play games"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "free to play games"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "\"Hands on\" with the new folding phone",
+   "phrase": "folding phone",
+   "parts": [
+    [
+     "subject",
+     "folding phone"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "folding phone"
+   ],
+   "format": [
+    "hands-on"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Why every YouTuber is switching to this camera",
+   "phrase": "camera youtuber",
+   "parts": [
+    [
+     "subject",
+     "youtuber"
+    ],
+    [
+     "target",
+     "camera"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "youtuber",
+    "camera"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Linus reacts to the fastest gaming PC ever built",
+   "phrase": "gaming pc linus",
+   "parts": [
+    [
+     "subject",
+     "linus"
+    ],
+    [
+     "target",
+     "gaming pc"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "linus",
+    "gaming pc"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The 2026 Toyota Supra is not what you think",
+   "phrase": "toyota supra",
+   "parts": [
+    [
+     "subject",
+     "toyota supra"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "toyota supra"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "2026 Honda Civic Type R review",
+   "phrase": "honda civic type r",
+   "parts": [
+    [
+     "subject",
+     "honda civic type r"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "honda civic type r"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "$100 vs $1,000 gaming chair",
+   "phrase": "000 gaming chair",
+   "parts": [
+    [
+     "subject",
+     "000 gaming chair"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "000 gaming chair"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Speedrunning Mario 64 with a steering wheel",
+   "phrase": "steering wheel speedrunning mario 64",
+   "parts": [
+    [
+     "subject",
+     "speedrunning mario 64"
+    ],
+    [
+     "feature",
+     "steering wheel"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "speedrunning mario 64",
+    "steering wheel"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A beginner's guide to sourdough bread",
+   "phrase": "sourdough bread beginner",
+   "parts": [
+    [
+     "subject",
+     "beginner"
+    ],
+    [
+     "target",
+     "sourdough bread"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "beginner",
+    "sourdough bread"
+   ],
+   "format": [
+    "guide"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "What happens if you never change your oil?",
+   "phrase": "oil",
+   "parts": [
+    [
+     "subject",
+     "oil"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "oil"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "RTX 6090 benchmarks leaked",
+   "phrase": "rtx 6090 benchmarks",
+   "parts": [
+    [
+     "subject",
+     "rtx 6090 benchmarks"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rtx 6090 benchmarks"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Ryzen 9 9950X3D2 review: still the gaming king?",
+   "phrase": "ryzen 9 9950x3d2",
+   "parts": [
+    [
+     "subject",
+     "ryzen 9 9950x3d2"
+    ]
+   ],
+   "also": [
+    "gaming king"
+   ],
+   "groups": [
+    "ryzen 9 9950x3d2",
+    "gaming king"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The problem with modern smartphones",
+   "phrase": "modern smartphones",
+   "parts": [
+    [
+     "subject",
+     "modern smartphones"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "modern smartphones"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Something went wrong with my Tesla",
+   "phrase": "tesla",
+   "parts": [
+    [
+     "subject",
+     "tesla"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "tesla"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "3D printing a working jet engine",
+   "phrase": "3d printing working jet engine",
+   "parts": [
+    [
+     "subject",
+     "3d printing"
+    ],
+    [
+     "next",
+     "working jet engine"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "3d printing",
+    "working jet engine"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "4K 120fps drone footage of Iceland",
+   "phrase": "iceland 4k 120fps drone footage",
+   "parts": [
+    [
+     "subject",
+     "4k 120fps drone footage"
+    ],
+    [
+     "whole",
+     "iceland"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "4k 120fps drone footage",
+    "iceland"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "F1 2026 season preview: new rules, new cars",
+   "phrase": "f1 season preview",
+   "parts": [
+    [
+     "subject",
+     "f1"
+    ],
+    [
+     "next",
+     "season preview"
+    ]
+   ],
+   "also": [
+    "rules",
+    "cars"
+   ],
+   "groups": [
+    "f1",
+    "season preview",
+    "rules",
+    "cars"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "DJ set at sunset | melodic house mix",
+   "phrase": "sunset dj set",
+   "parts": [
+    [
+     "subject",
+     "dj set"
+    ],
+    [
+     "place",
+     "sunset"
+    ]
+   ],
+   "also": [
+    "melodic house mix"
+   ],
+   "groups": [
+    "dj set",
+    "sunset",
+    "melodic house mix"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "UI/UX design trends for 2026",
+   "phrase": "ui ux design trends",
+   "parts": [
+    [
+     "subject",
+     "ui ux design trends"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "ui ux design trends"
+   ],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "vol.2 lofi beats",
+   "phrase": "lofi",
+   "parts": [
+    [
+     "subject",
+     "lofi"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "lofi"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Part 2 - installing the turbo",
+   "phrase": "turbo",
+   "parts": [
+    [
+     "subject",
+     "turbo"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "turbo"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": [
+    "installing"
+   ]
+  },
+  {
+   "title": "OnePlus 15R long-term review after 6 months",
+   "phrase": "oneplus 15r",
+   "parts": [
+    [
+     "subject",
+     "oneplus 15r"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "oneplus 15r"
+   ],
+   "format": [
+    "long-term",
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "10 hours of rain sounds for sleeping",
+   "phrase": "sleeping rain sounds",
+   "parts": [
+    [
+     "subject",
+     "rain sounds"
+    ],
+    [
+     "purpose",
+     "sleeping"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rain sounds",
+    "sleeping"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "React vs Vue vs Svelte in 2026",
+   "phrase": "react vs vue vs svelte",
+   "parts": [
+    [
+     "subject",
+     "react"
+    ],
+    [
+     "versus",
+     "vue"
+    ],
+    [
+     "versus",
+     "svelte"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "react",
+    "vue",
+    "svelte"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Next.js 16 crash course",
+   "phrase": "next.js 16 crash course",
+   "parts": [
+    [
+     "subject",
+     "next.js 16 crash course"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "next.js 16 crash course"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "asp.net core tutorial for beginners",
+   "phrase": "asp.net core",
+   "parts": [
+    [
+     "subject",
+     "asp.net core"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "asp.net core"
+   ],
+   "format": [
+    "for beginners",
+    "tutorial"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The story of the man who sold the Eiffel Tower twice",
+   "phrase": "man story",
+   "parts": [
+    [
+     "subject",
+     "story"
+    ],
+    [
+     "whole",
+     "man"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "story",
+    "man"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "People who think they're smarter than everyone",
+   "phrase": "people",
+   "parts": [
+    [
+     "subject",
+     "people"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "people"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "cats and dogs living together",
+   "phrase": "cats dogs living",
+   "parts": [
+    [
+     "subject",
+     "cats"
+    ],
+    [
+     "and",
+     "dogs living"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "cats",
+    "dogs living"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "me trying to cook for the first time",
+   "phrase": "first",
+   "parts": [
+    [
+     "subject",
+     "first"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "first"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "BEST OF 2025 COMPILATION",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [
+    "compilation"
+   ],
+   "year": [
+    "2025"
+   ],
+   "intent": [
+    "best"
+   ],
+   "action": []
+  },
+  {
+   "title": "This changes everything.",
+   "phrase": "changes",
+   "parts": [
+    [
+     "subject",
+     "changes"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "changes"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Wait... what?",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "!!!",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "2026",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [
+    "2026"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "and vs or",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "St. Louis barbecue tour pt. 3",
+   "phrase": "st louis barbecue tour",
+   "parts": [
+    [
+     "subject",
+     "st louis barbecue tour"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "st louis barbecue tour"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Dr. Stone season 4 trailer reaction",
+   "phrase": "dr stone",
+   "parts": [
+    [
+     "subject",
+     "dr stone"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "dr stone"
+   ],
+   "format": [
+    "reaction",
+    "trailer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Roman Empire (Ⅷ) documentary",
+   "phrase": "roman empire",
+   "parts": [
+    [
+     "subject",
+     "roman empire"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "roman empire"
+   ],
+   "format": [
+    "documentary"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Pixel 10 Pro (2025) camera review",
+   "phrase": "pixel 10 pro camera",
+   "parts": [
+    [
+     "subject",
+     "pixel 10 pro"
+    ],
+    [
+     "next",
+     "camera"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pixel 10 pro",
+    "camera"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [
+    "2025"
+   ],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Galaxy S26 [Exynos] battery test",
+   "phrase": "galaxy s26 battery test",
+   "parts": [
+    [
+     "subject",
+     "galaxy s26 battery test"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "galaxy s26 battery test"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "rock 'n' roll guitar lesson",
+   "phrase": "rock and roll guitar lesson",
+   "parts": [
+    [
+     "subject",
+     "rock and roll guitar lesson"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rock and roll guitar lesson"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "drum & bass mix for coding",
+   "phrase": "coding drum bass mix",
+   "parts": [
+    [
+     "subject",
+     "drum bass mix"
+    ],
+    [
+     "purpose",
+     "coding"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "drum bass mix",
+    "coding"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "k-pop dance practice compilation",
+   "phrase": "k-pop dance practice",
+   "parts": [
+    [
+     "subject",
+     "k-pop dance practice"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "k-pop dance practice"
+   ],
+   "format": [
+    "compilation"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Tom's guide to buying a used car",
+   "phrase": "tom used car",
+   "parts": [
+    [
+     "subject",
+     "tom"
+    ],
+    [
+     "next",
+     "used car"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "tom",
+    "used car"
+   ],
+   "format": [
+    "guide"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "it's finally here",
+   "phrase": "",
+   "parts": [],
+   "also": [],
+   "groups": [],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "that's why the internet broke today",
+   "phrase": "internet",
+   "parts": [
+    [
+     "subject",
+     "internet"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "internet"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "let's build a treehouse",
+   "phrase": "treehouse",
+   "parts": [
+    [
+     "subject",
+     "treehouse"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "treehouse"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Should you upgrade to Wi-Fi 7?",
+   "phrase": "wi-fi 7",
+   "parts": [
+    [
+     "subject",
+     "wi-fi 7"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "wi-fi 7"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Does the Steam Deck need a dock?",
+   "phrase": "steam deck dock",
+   "parts": [
+    [
+     "subject",
+     "steam deck"
+    ],
+    [
+     "object",
+     "dock"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam deck",
+    "dock"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A phone like the Fairphone without the compromises",
+   "phrase": "phone like fairphone without compromises",
+   "parts": [
+    [
+     "subject",
+     "phone"
+    ],
+    [
+     "like",
+     "fairphone"
+    ],
+    [
+     "without",
+     "compromises"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "phone",
+    "fairphone",
+    "compromises"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Hiking in the Alps with a 10kg pack",
+   "phrase": "alp 10kg pack hiking",
+   "parts": [
+    [
+     "subject",
+     "hiking"
+    ],
+    [
+     "place",
+     "alps"
+    ],
+    [
+     "feature",
+     "10kg pack"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "hiking",
+    "alps",
+    "10kg pack"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A laptop made for developers by developers",
+   "phrase": "developer developer laptop",
+   "parts": [
+    [
+     "subject",
+     "laptop"
+    ],
+    [
+     "purpose",
+     "developers"
+    ],
+    [
+     "maker",
+     "developers"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "laptop",
+    "developers",
+    "developers"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The engine designed by Honda for the new NSX",
+   "phrase": "honda nsx engine",
+   "parts": [
+    [
+     "subject",
+     "engine"
+    ],
+    [
+     "maker",
+     "honda"
+    ],
+    [
+     "purpose",
+     "nsx"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "engine",
+    "honda",
+    "nsx"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "the camera that shoots in the dark",
+   "phrase": "camera",
+   "parts": [
+    [
+     "subject",
+     "camera"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "camera"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Playing chess against the strongest engine ever made",
+   "phrase": "playing chess vs engine",
+   "parts": [
+    [
+     "subject",
+     "playing chess"
+    ],
+    [
+     "versus",
+     "engine"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "playing chess",
+    "engine"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Galaxy S26 Ultra review: the camera king",
+   "phrase": "galaxy s26 ultra",
+   "parts": [
+    [
+     "subject",
+     "galaxy s26 ultra"
+    ]
+   ],
+   "also": [
+    "camera king"
+   ],
+   "groups": [
+    "galaxy s26 ultra",
+    "camera king"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Samsung Galaxy S26 Ultra review after one month",
+   "phrase": "samsung galaxy s26 ultra",
+   "parts": [
+    [
+     "subject",
+     "samsung galaxy s26 ultra"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "samsung galaxy s26 ultra"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Galaxy S26 Ultra review - is it worth the upgrade?",
+   "phrase": "galaxy s26 ultra",
+   "parts": [
+    [
+     "subject",
+     "galaxy s26 ultra"
+    ]
+   ],
+   "also": [
+    "worth",
+    "upgrade"
+   ],
+   "groups": [
+    "galaxy s26 ultra",
+    "worth",
+    "upgrade"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The Galaxy S26 Ultra is almost perfect",
+   "phrase": "galaxy s26 ultra",
+   "parts": [
+    [
+     "subject",
+     "galaxy s26 ultra"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "galaxy s26 ultra"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Pixel 10 Pro unboxing and first look",
+   "phrase": "pixel 10 pro",
+   "parts": [
+    [
+     "subject",
+     "pixel 10 pro"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pixel 10 pro"
+   ],
+   "format": [
+    "first look",
+    "unboxing"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Unboxing the Pixel 10 Pro in every colour",
+   "phrase": "colour pixel 10 pro",
+   "parts": [
+    [
+     "subject",
+     "pixel 10 pro"
+    ],
+    [
+     "place",
+     "colour"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "pixel 10 pro",
+    "colour"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Pixel 10 Pro unboxing: what's in the box?",
+   "phrase": "pixel 10 pro",
+   "parts": [
+    [
+     "subject",
+     "pixel 10 pro"
+    ]
+   ],
+   "also": [
+    "box"
+   ],
+   "groups": [
+    "pixel 10 pro",
+    "box"
+   ],
+   "format": [
+    "unboxing"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How to solder surface mount parts",
+   "phrase": "surface mount parts",
+   "parts": [
+    [
+     "subject",
+     "surface mount parts"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "surface mount parts"
+   ],
+   "format": [
+    "how-to"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "How to solder surface mount parts with a hot plate",
+   "phrase": "hot plate surface mount parts",
+   "parts": [
+    [
+     "subject",
+     "surface mount parts"
+    ],
+    [
+     "feature",
+     "hot plate"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "surface mount parts",
+    "hot plate"
+   ],
+   "format": [
+    "how-to"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Steam Deck OLED long-term review",
+   "phrase": "steam deck oled",
+   "parts": [
+    [
+     "subject",
+     "steam deck oled"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam deck oled"
+   ],
+   "format": [
+    "long-term",
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Is the Steam Deck OLED still worth buying?",
+   "phrase": "steam deck oled",
+   "parts": [
+    [
+     "subject",
+     "steam deck oled"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam deck oled"
+   ],
+   "format": [
+    "worth it"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Steam Deck OLED vs ROG Ally X",
+   "phrase": "steam deck oled vs rog ally x",
+   "parts": [
+    [
+     "subject",
+     "steam deck oled"
+    ],
+    [
+     "versus",
+     "rog ally x"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "steam deck oled",
+    "rog ally x"
+   ],
+   "format": [
+    "versus"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Building a gaming PC for the first time",
+   "phrase": "first gaming pc",
+   "parts": [
+    [
+     "subject",
+     "gaming pc"
+    ],
+    [
+     "purpose",
+     "first"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "gaming pc",
+    "first"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": [
+    "building"
+   ]
+  },
+  {
+   "title": "Gaming PC build guide for beginners",
+   "phrase": "gaming pc build",
+   "parts": [
+    [
+     "subject",
+     "gaming pc build"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "gaming pc build"
+   ],
+   "format": [
+    "for beginners",
+    "guide"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "My first gaming PC build went wrong",
+   "phrase": "first gaming pc build",
+   "parts": [
+    [
+     "subject",
+     "first gaming pc build"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "first gaming pc build"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Mechanical keyboard switches explained",
+   "phrase": "mechanical keyboard switches",
+   "parts": [
+    [
+     "subject",
+     "mechanical keyboard switches"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "mechanical keyboard switches"
+   ],
+   "format": [
+    "explainer"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Lubing mechanical keyboard switches at home",
+   "phrase": "home lubing mechanical keyboard switches",
+   "parts": [
+    [
+     "subject",
+     "lubing mechanical keyboard switches"
+    ],
+    [
+     "place",
+     "home"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "lubing mechanical keyboard switches",
+    "home"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "A walking tour of Lisbon at night",
+   "phrase": "night lisbon walking tour",
+   "parts": [
+    [
+     "subject",
+     "walking tour"
+    ],
+    [
+     "whole",
+     "lisbon"
+    ],
+    [
+     "place",
+     "night"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "walking tour",
+    "lisbon",
+    "night"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Framework Laptop 16 review",
+   "phrase": "framework laptop 16",
+   "parts": [
+    [
+     "subject",
+     "framework laptop 16"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "framework laptop 16"
+   ],
+   "format": [
+    "review"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Framework Laptop 16 one year later",
+   "phrase": "framework laptop 16",
+   "parts": [
+    [
+     "subject",
+     "framework laptop 16"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "framework laptop 16"
+   ],
+   "format": [
+    "long-term"
+   ],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "The weather today",
+   "phrase": "weather",
+   "parts": [
+    [
+     "subject",
+     "weather"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "weather"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  },
+  {
+   "title": "Random thoughts on a rainy afternoon",
+   "phrase": "rainy afternoon",
+   "parts": [
+    [
+     "subject",
+     "rainy afternoon"
+    ]
+   ],
+   "also": [],
+   "groups": [
+    "rainy afternoon"
+   ],
+   "format": [],
+   "year": [],
+   "intent": [],
+   "action": []
+  }
+ ],
+ "history": {
+  "titles": [
+   "Galaxy S26 Ultra review: the camera king",
+   "Samsung Galaxy S26 Ultra review after one month",
+   "Galaxy S26 Ultra review - is it worth the upgrade?",
+   "The Galaxy S26 Ultra is almost perfect",
+   "Pixel 10 Pro unboxing and first look",
+   "Unboxing the Pixel 10 Pro in every colour",
+   "Pixel 10 Pro unboxing: what's in the box?",
+   "How to solder surface mount parts",
+   "How to solder surface mount parts with a hot plate",
+   "Steam Deck OLED long-term review",
+   "Is the Steam Deck OLED still worth buying?",
+   "Steam Deck OLED vs ROG Ally X",
+   "Building a gaming PC for the first time",
+   "Gaming PC build guide for beginners",
+   "My first gaming PC build went wrong",
+   "Mechanical keyboard switches explained",
+   "Lubing mechanical keyboard switches at home",
+   "A walking tour of Lisbon at night",
+   "Framework Laptop 16 review",
+   "Framework Laptop 16 one year later",
+   "The weather today",
+   "Random thoughts on a rainy afternoon"
+  ],
+  "limit": 10,
+  "queries": [
+   "galaxy s26 ultra review",
+   "steam deck oled",
+   "pixel 10 pro unboxing",
+   "surface mount parts how to",
+   "mechanical keyboard switches",
+   "gaming pc build",
+   "framework laptop 16"
+  ]
+ }
+}

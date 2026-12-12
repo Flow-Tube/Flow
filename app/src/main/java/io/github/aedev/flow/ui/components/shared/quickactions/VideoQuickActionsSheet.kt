@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.QueuePlayNext
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.Visibility
@@ -293,6 +294,11 @@ private fun feedRows(
         actionRow("not_interested", Icons.Outlined.ThumbDown, stringResource(R.string.not_interested)) {
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
             viewModel.markNotInterested(video)
+            onDismiss()
+        },
+        actionRow("mark_as_repetitive", Icons.Outlined.Timelapse, stringResource(R.string.mark_as_repetitive)) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            viewModel.markRepetitive(video)
             onDismiss()
         },
         QuickActionRow("watched") { shape ->
