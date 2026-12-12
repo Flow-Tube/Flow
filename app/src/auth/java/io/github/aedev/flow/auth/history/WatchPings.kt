@@ -1,0 +1,62 @@
+package io.github.aedev.flow.auth.history
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.Locale
+import kotlin.random.Random
+
+/** The two stats requests that put a watch in the account's history, built from the account's own player answer. */
+internal object WatchPings {
+    private val AllowedHosts = setOf("s.youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com")
+    private const val CPN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    private const val CPN_LENGTH = 16
+
+    data class Tracking(
+        val playbackUrl: String,
+        val watchtimeUrl: String,
+    )
+
+    fun tracking(player: JsonObject): Tracking? {
+        val tracking = player["playbackTracking"] as? JsonObject ?: return null
+
+        fun base(key: String) = ((tracking[key] as? JsonObject)?.get("baseUrl") as? JsonPrimitive)?.contentOrNull
+        return Tracking(base("videostatsPlaybackUrl") ?: return null, base("videostatsWatchtimeUrl") ?: return null)
+    }
+
+    /** A client playback nonce: one per watch, shared by its pings. */
+    fun cpn(random: Random = Random.Default): String = String(CharArray(CPN_LENGTH) { CPN_ALPHABET[random.nextInt(CPN_ALPHABET.length)] })
+
+    fun playback(
+        baseUrl: String,
+        cpn: String,
+    ): HttpUrl? =
+        allowed(baseUrl)
+            ?.newBuilder()
+            ?.setQueryParameter("ver", "2")
+            ?.setQueryParameter("cpn", cpn)
+            ?.setQueryParameter("cmt", "0")
+            ?.build()
+
+    fun watchtime(
+        baseUrl: String,
+        cpn: String,
+        watchedSeconds: Double,
+    ): HttpUrl? {
+        val seconds = String.format(Locale.ROOT, "%.3f", watchedSeconds)
+        return allowed(baseUrl)
+            ?.newBuilder()
+            ?.setQueryParameter("ver", "2")
+            ?.setQueryParameter("cpn", cpn)
+            ?.setQueryParameter("st", "0")
+            ?.setQueryParameter("et", seconds)
+            ?.setQueryParameter("cmt", seconds)
+            ?.setQueryParameter("state", "playing")
+            ?.build()
+    }
+
+    /** Only https stats URLs on YouTube's own hosts ever get the account's cookies. */
+    private fun allowed(url: String): HttpUrl? = url.toHttpUrlOrNull()?.takeIf { it.isHttps && it.host in AllowedHosts }
+}

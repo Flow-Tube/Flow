@@ -22,4 +22,11 @@ interface AccountActions {
         channelId: String,
         subscribed: Boolean,
     )
+
+    /** The viewer has watched [videoId] up to [positionMs]; called every few seconds while it plays. */
+    fun onWatchProgress(
+        videoId: String,
+        positionMs: Long,
+        durationMs: Long,
+    )
 }

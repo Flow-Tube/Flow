@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Card
@@ -73,6 +74,17 @@ internal fun YouTubeAccountScreen(
                     checked = mirror,
                     onCheckedChange = viewModel::setMirrorActions,
                     leadingIcon = Icons.Outlined.Sync,
+                    shape = shape,
+                )
+            }
+            row("auth.account.history") { shape ->
+                val report by viewModel.reportHistory.collectAsStateWithLifecycle()
+                FlowSwitchRow(
+                    title = stringResource(R.string.auth_history_title),
+                    supportingText = stringResource(R.string.auth_history_summary),
+                    checked = report,
+                    onCheckedChange = viewModel::setReportHistory,
+                    leadingIcon = Icons.Outlined.History,
                     shape = shape,
                 )
             }

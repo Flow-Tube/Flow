@@ -16,6 +16,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -97,6 +98,24 @@ class SignedWebRequests
                         SignedResult.Ok(json, response.headers("Set-Cookie"))
                     }
                 }.getOrElse { SignedResult.Failed(null) }
+            }
+
+        /** A GET to a stats URL the caller has checked, with the session's cookies and nothing else of it. */
+        suspend fun ping(
+            session: AccountSession,
+            url: HttpUrl,
+            videoId: String,
+        ): Boolean =
+            withContext(PerformanceDispatcher.networkIO) {
+                val request =
+                    Request
+                        .Builder()
+                        .url(url)
+                        .header("Cookie", session.cookies.header())
+                        .header("User-Agent", YouTubeClient.WEB.userAgent)
+                        .header("Referer", "https://www.youtube.com/watch?v=$videoId")
+                        .build()
+                runCatching { noRedirects.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
             }
 
         private companion object {

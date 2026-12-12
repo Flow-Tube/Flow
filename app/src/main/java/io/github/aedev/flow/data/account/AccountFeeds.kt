@@ -3,7 +3,7 @@ package io.github.aedev.flow.data.account
 import androidx.annotation.StringRes
 import io.github.aedev.flow.innertube.pages.HomePage
 import io.github.aedev.flow.innertube.pages.WebGridPage
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 
 /** Where Home or Music home takes its content from: Flow's own, or the signed-in account's. */
 enum class HomeSource {
@@ -20,8 +20,14 @@ interface AccountFeeds {
 
     @get:StringRes val musicHomeLabel: Int
 
-    /** Changes whenever the account the feeds belong to does; null while nobody is signed in. */
-    val accountKey: StateFlow<String?>
+    /**
+     * The account the feeds belong to, null while nobody is signed in. It first emits once the stored sign-in has been
+     * read, so a change after that is a real one.
+     */
+    val accountKey: Flow<String?>
+
+    /** The account now, after the stored sign-in has been read. */
+    suspend fun currentAccountKey(): String?
 
     suspend fun homePage(continuation: String?): Result<WebGridPage>
 

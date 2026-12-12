@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.sync
 
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.history.WatchHistoryReporter
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.di.ApplicationScope
@@ -31,6 +32,7 @@ class YouTubeAccountActions
     constructor(
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
+        private val history: WatchHistoryReporter,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
@@ -49,6 +51,12 @@ class YouTubeAccountActions
             val endpoint = if (subscribed) "subscription/subscribe" else "subscription/unsubscribe"
             accounts.call(endpoint, buildJsonObject { putJsonArray("channelIds") { add(channelId) } })
         }
+
+        override fun onWatchProgress(
+            videoId: String,
+            positionMs: Long,
+            durationMs: Long,
+        ) = history.onProgress(videoId, positionMs)
 
         private fun settle(
             key: String,

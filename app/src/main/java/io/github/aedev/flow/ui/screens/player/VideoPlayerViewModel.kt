@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.engagement.HiddenPositions
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val QUEUE_SAVE_DEBOUNCE_MS = 1_000L
@@ -90,7 +92,10 @@ class VideoPlayerViewModel
         private val feedback: VideoFeedbackUseCase,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        accountActions: Optional<AccountActions> = Optional.empty(),
     ) : ViewModel() {
+        private val accountActions: AccountActions? = accountActions.orElse(null)
+
         private val _uiState = MutableStateFlow(VideoPlayerUiState())
         val uiState: StateFlow<VideoPlayerUiState> = _uiState.asStateFlow()
 
@@ -377,6 +382,7 @@ class VideoPlayerViewModel
                 isShort = isShort,
                 isLocal = LocalMediaIds.isLocal(videoId),
             )
+            if (!isShort && !LocalMediaIds.isLocal(videoId)) accountActions?.onWatchProgress(videoId, position, duration)
             viewModelScope.launch { watchLaterCleanup.onProgress(videoId, position, duration) }
         }
 

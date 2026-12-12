@@ -23,6 +23,13 @@ class AccountSettings
         /** Likes, dislikes and subscription changes made in Flow also go to the account. */
         val mirrorActions: Flow<Boolean> = context.youtubeAccountStore.data.map { it[MIRROR_ACTIONS] ?: true }
 
+        /** What the viewer watches in Flow is added to the account's YouTube history. */
+        val reportHistory: Flow<Boolean> = context.youtubeAccountStore.data.map { it[REPORT_HISTORY] ?: true }
+
+        suspend fun setReportHistory(enabled: Boolean) {
+            context.youtubeAccountStore.edit { it[REPORT_HISTORY] = enabled }
+        }
+
         suspend fun setMirrorActions(enabled: Boolean) {
             context.youtubeAccountStore.edit { it[MIRROR_ACTIONS] = enabled }
         }
@@ -33,5 +40,6 @@ class AccountSettings
 
         private companion object {
             val MIRROR_ACTIONS = booleanPreferencesKey("mirror_actions")
+            val REPORT_HISTORY = booleanPreferencesKey("report_history")
         }
     }

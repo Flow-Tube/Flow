@@ -29,7 +29,7 @@ internal class MusicAccountHome(
 
     val isOffered: Boolean get() = feeds != null
 
-    suspend fun isChosen(): Boolean = feeds != null && feeds.accountKey.value != null && source.first() == HomeSource.ACCOUNT
+    suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
     /** The account's first page, or null when Flow's own home should show instead. */
     suspend fun firstPageIfChosen(): Pair<List<MusicSection>, String?>? {

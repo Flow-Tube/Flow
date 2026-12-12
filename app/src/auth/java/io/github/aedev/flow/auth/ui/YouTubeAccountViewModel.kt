@@ -32,6 +32,13 @@ class YouTubeAccountViewModel
         val mirrorActions: StateFlow<Boolean> =
             settings.mirrorActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+        val reportHistory: StateFlow<Boolean> =
+            settings.reportHistory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+        fun setReportHistory(enabled: Boolean) {
+            viewModelScope.launch { settings.setReportHistory(enabled) }
+        }
+
         private val _importing = MutableStateFlow(false)
         val importing: StateFlow<Boolean> = _importing.asStateFlow()
 

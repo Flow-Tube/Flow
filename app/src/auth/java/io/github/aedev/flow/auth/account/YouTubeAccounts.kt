@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import okhttp3.HttpUrl
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -93,6 +94,15 @@ class YouTubeAccounts
                 else -> Unit
             }
             return result
+        }
+
+        /** A stats ping with the account's cookies, for a watch of [videoId]; no retry. */
+        suspend fun ping(
+            url: HttpUrl,
+            videoId: String,
+        ) {
+            val session = current ?: return
+            requests.ping(session, url, videoId)
         }
 
         /** Notes that YouTube no longer accepts the session [generation] belonged to. */

@@ -6,15 +6,14 @@ import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.data.account.AccountFeedUnavailable
 import io.github.aedev.flow.data.account.AccountFeeds
-import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.HomePage
 import io.github.aedev.flow.innertube.pages.WebGridPage
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,15 +23,20 @@ class YouTubeAccountFeeds
     @Inject
     constructor(
         private val accounts: YouTubeAccounts,
-        @ApplicationScope scope: CoroutineScope,
     ) : AccountFeeds {
         override val homeLabel: Int = R.string.auth_source_youtube
         override val musicHomeLabel: Int = R.string.auth_source_youtube_music
 
-        override val accountKey: StateFlow<String?> =
-            accounts.state
-                .map { state -> (state as? SessionState.Active)?.session?.let { "${it.authUser}|${it.identity.dataSyncId}" } }
-                .stateIn(scope, SharingStarted.Eagerly, null)
+        override val accountKey: Flow<String?> =
+            flow {
+                accounts.awaitRestored()
+                emitAll(accounts.state.map(::keyOf))
+            }.distinctUntilChanged()
+
+        override suspend fun currentAccountKey(): String? {
+            accounts.awaitRestored()
+            return keyOf(accounts.state.value)
+        }
 
         override suspend fun homePage(continuation: String?): Result<WebGridPage> {
             val generation = activeGeneration() ?: return unavailable()
@@ -62,6 +66,11 @@ class YouTubeAccountFeeds
             val message = if (accounts.state.value is SessionState.Expired) R.string.auth_feed_expired else R.string.auth_feed_signed_out
             return Result.failure(AccountFeedUnavailable(message))
         }
+
+        private fun keyOf(state: SessionState): String? =
+            (state as? SessionState.Active)?.session?.let {
+                "${it.authUser}|${it.identity.dataSyncId}"
+            }
 
         private fun <T> failed(): Result<T> = Result.failure(AccountFeedUnavailable(R.string.auth_feed_failed))
 
