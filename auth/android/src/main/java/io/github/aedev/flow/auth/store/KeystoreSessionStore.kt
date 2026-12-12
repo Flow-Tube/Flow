@@ -8,6 +8,7 @@ import io.github.aedev.flow.auth.session.StoredSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -30,12 +31,15 @@ class KeystoreSessionStore(
             val sealed = atomicFile.readFully()
             if (sealed.size <= IV_BYTES) return@withContext null
             val key = existingKey() ?: return@withContext null
-            val cipher =
-                Cipher
-                    .getInstance(
-                        TRANSFORMATION,
-                    ).apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES)) }
-            StoredSession.decode(String(cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES), Charsets.UTF_8))
+            try {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
+                StoredSession.decode(String(cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES), Charsets.UTF_8))
+            } catch (_: GeneralSecurityException) {
+                // A key the Keystore invalidated (lock screen removed, restore to a new device) can never open this again.
+                clear()
+                null
+            }
         }
 
     override suspend fun write(session: StoredSession) =

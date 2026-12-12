@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,10 +35,7 @@ class YouTubeAccountActivity : ComponentActivity() {
             FlowTheme(settings) {
                 val scope = rememberCoroutineScope()
                 val state = accounts.state.collectAsStateWithLifecycle().value
-                if (state == SessionState.SignedOut) {
-                    finish()
-                    return@FlowTheme
-                }
+                LaunchedEffect(state) { if (state == SessionState.SignedOut) finish() }
                 YouTubeAccountScreen(
                     state = state,
                     onBack = ::finish,
