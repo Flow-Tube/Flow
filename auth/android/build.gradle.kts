@@ -28,6 +28,7 @@ kotlin {
 
 dependencies {
     api(project(":auth:core"))
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
 }

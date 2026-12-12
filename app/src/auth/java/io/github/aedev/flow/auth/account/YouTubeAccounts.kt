@@ -1,0 +1,112 @@
+package io.github.aedev.flow.auth.account
+
+import android.webkit.CookieManager
+import android.webkit.WebStorage
+import io.github.aedev.flow.auth.cookies.CookieJar
+import io.github.aedev.flow.auth.session.AccountSession
+import io.github.aedev.flow.auth.session.ExpiryReason
+import io.github.aedev.flow.auth.session.Identity
+import io.github.aedev.flow.auth.session.SessionManager
+import io.github.aedev.flow.auth.session.SessionState
+import io.github.aedev.flow.auth.session.activeSession
+import io.github.aedev.flow.di.ApplicationScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** What a finished Google login in the WebView handed over, before YouTube has confirmed it. */
+class CapturedLogin(
+    val cookies: CookieJar,
+    val authUser: Int,
+    val visitorData: String,
+    val dataSyncId: String,
+) {
+    override fun toString(): String = "CapturedLogin(cookies=$cookies, authUser=$authUser)"
+}
+
+enum class SignInOutcome { SIGNED_IN, REJECTED, FAILED }
+
+/** The signed-in YouTube account of this Flow profile: restoring it, signing in, and signing out. */
+@Singleton
+class YouTubeAccounts
+    @Inject
+    constructor(
+        private val sessions: SessionManager,
+        private val requests: SignedWebRequests,
+        @ApplicationScope private val scope: CoroutineScope,
+    ) {
+        private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
+
+        val state: StateFlow<SessionState> get() = sessions.state
+
+        /** Starts reading the stored session if nothing has yet. Never waits. */
+        fun ensureRestoring() {
+            restored.start()
+        }
+
+        suspend fun awaitRestored() = restored.await()
+
+        suspend fun signIn(login: CapturedLogin): SignInOutcome {
+            if (login.cookies.sapisid() == null) return SignInOutcome.REJECTED
+            val provisional =
+                AccountSession(
+                    generation = 0,
+                    cookies = login.cookies,
+                    authUser = login.authUser,
+                    visitorData = login.visitorData,
+                    identity = Identity(login.dataSyncId),
+                    createdAtEpochSeconds = 0,
+                )
+            val menu = requests.post(provisional, WEB_HOST, "account/account_menu")
+            val display =
+                when (menu) {
+                    is SignedResult.Ok -> parseAccountMenu(menu.body) ?: return SignInOutcome.REJECTED
+                    is SignedResult.Expired, SignedResult.NotSigned -> return SignInOutcome.REJECTED
+                    is SignedResult.Failed -> return SignInOutcome.FAILED
+                }
+            sessions.signIn(login.cookies, login.authUser, login.visitorData, Identity(login.dataSyncId), display)
+            return SignInOutcome.SIGNED_IN
+        }
+
+        /** Notes that YouTube no longer accepts the session [generation] belonged to. */
+        fun expire(
+            generation: Long,
+            reason: ExpiryReason,
+        ) {
+            scope.launch { sessions.expire(generation, reason) }
+        }
+
+        fun refreshCookies(
+            generation: Long,
+            setCookies: List<String>,
+        ) {
+            if (setCookies.isEmpty()) return
+            scope.launch { sessions.refreshCookies(generation, setCookies) }
+        }
+
+        /** Forgets the account here and in the login WebView. Flow's own likes, history and feed stay. */
+        suspend fun signOut() {
+            sessions.signOut()
+            clearLoginWebView()
+        }
+
+        val current: AccountSession? get() = sessions.state.value.activeSession
+
+        /** The login WebView keeps nothing once a session is captured, so its page can never rotate the cookies away. */
+        suspend fun clearLoginWebView() =
+            withContext(Dispatchers.Main) {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                WebStorage.getInstance().deleteAllData()
+            }
+
+        companion object {
+            const val WEB_HOST = "www.youtube.com"
+        }
+    }

@@ -1,0 +1,42 @@
+package io.github.aedev.flow.auth.di
+
+import android.content.Context
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.aedev.flow.auth.account.AuthRequestSigner
+import io.github.aedev.flow.auth.session.SessionManager
+import io.github.aedev.flow.auth.store.KeystoreSessionStore
+import io.github.aedev.flow.auth.ui.YouTubeProfileEntry
+import io.github.aedev.flow.data.profile.ActiveProfile
+import io.github.aedev.flow.data.profile.ProfileFiles
+import io.github.aedev.flow.innertube.RequestSigner
+import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
+import java.io.File
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class AuthModule {
+    @Binds
+    abstract fun requestSigner(signer: AuthRequestSigner): RequestSigner
+
+    @Binds
+    abstract fun profileSheetEntry(entry: YouTubeProfileEntry): ProfileSheetEntry
+
+    companion object {
+        /** One session per Flow profile, in that profile's never-backed-up folder, under a key only it uses. */
+        @Provides
+        @Singleton
+        fun sessionManager(
+            @ApplicationContext context: Context,
+        ): SessionManager {
+            val profile = ActiveProfile.get(context).id
+            val store = KeystoreSessionStore(File(ProfileFiles.noBackupRoot(context), "youtube_session.bin"), "flow_yt_session_v1_$profile")
+            return SessionManager(store, epochSeconds = { System.currentTimeMillis() / 1000 })
+        }
+    }
+}

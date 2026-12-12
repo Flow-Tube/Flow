@@ -208,10 +208,10 @@ android {
 
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
-        // auth ships github's updater and Discord as they are, rather than a copy of them.
+        // auth ships github's updater and Discord as they are, rather than a copy of them. Its manifest repeats
+        // github's entries for them; AuthManifestTest keeps the two in step.
         getByName("auth") {
             kotlin.directories.add("$projectDir/src/github/java")
-            manifest.srcFile("$projectDir/src/github/AndroidManifest.xml")
         }
         getByName("testAuth").kotlin.directories.add("$projectDir/src/testGithub/java")
     }

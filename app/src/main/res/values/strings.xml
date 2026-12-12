@@ -5833,4 +5833,19 @@
     <string name="search_instead_for">Search instead for %1$s</string>
     <string name="search_did_you_mean">Did you mean %1$s</string>
     <string name="search_age_check_music_results">YouTube asks to sign in for this search. Showing results from YouTube Music.</string>
+    <!-- Signed-in YouTube, used only by the auth build -->
+    <string name="auth_sign_in_title">Sign in with YouTube</string>
+    <string name="auth_sign_in_summary">For your YouTube home, likes and history</string>
+    <string name="auth_account_title">YouTube account</string>
+    <string name="auth_account_handle">YouTube · %1$s</string>
+    <string name="auth_account_signed_out_by_youtube">Signed out by YouTube</string>
+    <string name="auth_account_sign_in_again">Sign in again</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_risk_title">Use a secondary account</string>
+    <string name="auth_risk_body">YouTube may limit or suspend accounts used in apps it does not make. Flow cannot undo that.</string>
+    <string name="auth_risk_storage">Your sign-in stays on this device, encrypted, and is never backed up or synced.</string>
+    <string name="auth_risk_continue">Continue</string>
+    <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
+    <string name="auth_login_not_supported">This account can\'t be used here.</string>
+    <string name="auth_session_memory_only">Couldn\'t save the sign-in on this device. It lasts until Flow closes.</string>
 </resources>
