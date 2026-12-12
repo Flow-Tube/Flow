@@ -359,7 +359,7 @@
     <string name="lyrics_share_image_failed">Impossible de créer l\'image</string>
     <string name="lyrics_copied">Paroles copiées</string>
     <string name="lyrics_alignment">Alignement</string>
-    <string name="lyrics_align_left">Aligner à gauche</string>
+    <string name="lyrics_align_left">Aligner pour démarrer</string>
     <string name="lyrics_align_center">Centrer</string>
     <string name="lyrics_align_right">Aligner à droite</string>
     <string name="lyrics_align_short_left">Gauche</string>
@@ -5928,4 +5928,5 @@
     <string name="playlist_cover_image">Choisissez une image</string>
     <string name="playlist_cover_image_supporting">Depuis votre appareil</string>
     <string name="playlist_cover_image_failed">Impossible d\'utiliser cette image</string>
+    <string name="local_on_device">Sur cet appareil</string>
 </resources>
