@@ -25,7 +25,9 @@ import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
+import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleBoxShape
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleEdgeType
+import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleFont
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.DateContextMode
@@ -135,6 +137,11 @@ class PlayerPreferences(
         val SUBTITLE_BOTTOM_PADDING = floatPreferencesKey("subtitle_bottom_padding")
         val SUBTITLE_FULLSCREEN_BOTTOM_PADDING = floatPreferencesKey("subtitle_fullscreen_bottom_padding")
         val SUBTITLE_VERTICAL_FULLSCREEN_BOTTOM_PADDING = floatPreferencesKey("subtitle_vertical_fullscreen_bottom_padding")
+        val SUBTITLE_BOX_SHAPE = stringPreferencesKey("subtitle_box_shape")
+        val SUBTITLE_CORNER_RADIUS = floatPreferencesKey("subtitle_corner_radius")
+        val SUBTITLE_BORDER_WIDTH = floatPreferencesKey("subtitle_border_width")
+        val SUBTITLE_BORDER_COLOR = intPreferencesKey("subtitle_border_color")
+        val SUBTITLE_FONT = stringPreferencesKey("subtitle_font")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val SLEEP_TIMER_CLOSE_APP_ON_EXPIRY = booleanPreferencesKey("sleep_timer_close_app_on_expiry")
         val ORIGINAL_TITLES = booleanPreferencesKey("original_titles")
@@ -3339,6 +3346,17 @@ class PlayerPreferences(
                     fullscreenBottomPadding = fullscreenBottomPadding,
                     verticalFullscreenBottomPadding =
                         preferences[Keys.SUBTITLE_VERTICAL_FULLSCREEN_BOTTOM_PADDING] ?: fullscreenBottomPadding,
+                    boxShape =
+                        preferences[Keys.SUBTITLE_BOX_SHAPE]
+                            ?.let { stored -> SubtitleBoxShape.entries.firstOrNull { it.name == stored } }
+                            ?: SubtitleBoxShape.LINES,
+                    cornerRadius = preferences[Keys.SUBTITLE_CORNER_RADIUS] ?: 0f,
+                    borderWidth = preferences[Keys.SUBTITLE_BORDER_WIDTH] ?: 0f,
+                    borderColor = preferences[Keys.SUBTITLE_BORDER_COLOR]?.let(::Color) ?: Color.White,
+                    font =
+                        preferences[Keys.SUBTITLE_FONT]
+                            ?.let { stored -> SubtitleFont.entries.firstOrNull { it.name == stored } }
+                            ?: SubtitleFont.APP,
                 )
             }
 
@@ -3354,6 +3372,11 @@ class PlayerPreferences(
             preferences[Keys.SUBTITLE_BOTTOM_PADDING] = style.bottomPadding
             preferences[Keys.SUBTITLE_FULLSCREEN_BOTTOM_PADDING] = style.fullscreenBottomPadding
             preferences[Keys.SUBTITLE_VERTICAL_FULLSCREEN_BOTTOM_PADDING] = style.verticalFullscreenBottomPadding
+            preferences[Keys.SUBTITLE_BOX_SHAPE] = style.boxShape.name
+            preferences[Keys.SUBTITLE_CORNER_RADIUS] = style.cornerRadius
+            preferences[Keys.SUBTITLE_BORDER_WIDTH] = style.borderWidth
+            preferences[Keys.SUBTITLE_BORDER_COLOR] = style.borderColor.toArgb()
+            preferences[Keys.SUBTITLE_FONT] = style.font.name
         }
     }
 
