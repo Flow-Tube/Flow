@@ -97,6 +97,12 @@ class VideoFeedbackUseCase
             return FeedbackUndo(video, brain = brain, ledger = LedgerAction.NOT_INTERESTED, returnsToFeeds = true)
         }
 
+        suspend fun markSeenEnough(video: Video): FeedbackUndo {
+            val brain = FlowNeuroEngine.markSeenEnough(context, video)
+            FeedInvalidationBus.emit(FeedInvalidationBus.Event.SeenEnough(video.id))
+            return FeedbackUndo(video, brain = brain, returnsToFeeds = true)
+        }
+
         suspend fun markInterested(video: Video): FeedbackUndo {
             val brain = FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.LIKED, percentWatched = 0f)
             return FeedbackUndo(video, brain = brain)

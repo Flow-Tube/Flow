@@ -72,6 +72,7 @@ internal fun undo(
         topicEvidence = map { topicEvidence },
         recentRelatedSeeds = map { recentRelatedSeeds },
         staleQueries = map { staleQueries },
+        cooledSubjects = map { cooledSubjects },
         clusterRotation = map { clusterRotation },
         tagAffinities = map { tagAffinities },
         recentShortsSeeds = map { recentShortsSeeds },
@@ -88,7 +89,7 @@ internal fun undo(
 }
 
 /** The [UserBrain] fields [undo] carries over; a new field must be added there and counted here. */
-internal const val UNDONE_BRAIN_FIELDS = 40
+internal const val UNDONE_BRAIN_FIELDS = 41
 
 private fun undoVector(
     was: ContentVector,
