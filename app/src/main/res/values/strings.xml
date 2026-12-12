@@ -5867,6 +5867,19 @@
     <string name="auth_channel_title">Switch channel</string>
     <string name="auth_studio_manage_videos">Manage videos</string>
     <string name="auth_studio_edit_video">Edit video</string>
+    <string name="auth_comment_heart">Heart</string>
+    <string name="auth_comment_unheart">Remove heart</string>
+    <string name="auth_comment_action_failed">YouTube didn\'t accept that</string>
+    <string name="auth_comment_add_time">Add the current time</string>
+    <string-array name="auth_comment_quick_emoji" translatable="false">
+        <item>❤️</item>
+        <item>😂</item>
+        <item>🎉</item>
+        <item>😢</item>
+        <item>😮</item>
+        <item>😅</item>
+        <item>😊</item>
+    </string-array>
     <string name="auth_channel_failed">Couldn\'t load your channels</string>
     <string name="auth_channel_only_one">This Google account has one channel</string>
     <string name="auth_import_title">Import YouTube subscriptions</string>

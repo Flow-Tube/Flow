@@ -103,6 +103,7 @@ internal fun PlayerBottomSheetsContainer(
             threadState = screenState.commentThreads,
             isDisabled = commentsUiState.isDisabled,
             videoId = video.id,
+            positionMs = { screenState.currentPosition },
         )
     }
 

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.shared
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -71,6 +74,7 @@ fun FlowCommentsBottomSheet(
     threadState: CommentThreadState? = null,
     isDisabled: Boolean = false,
     videoId: String? = null,
+    positionMs: (() -> Long)? = null,
     accountViewModel: CommentAccountViewModel = hiltViewModel(),
 ) {
     val sheetState = rememberFlowBottomSheetState()
@@ -80,8 +84,21 @@ fun FlowCommentsBottomSheet(
     var replyTo by remember(videoId) { mutableStateOf<Comment?>(null) }
     val actions =
         remember(accountViewModel, canComment) {
-            CommentActions(setLiked = accountViewModel::setLiked, reply = { replyTo = it }).takeIf { canComment }
+            CommentActions(
+                setLiked = accountViewModel::setLiked,
+                reply = { replyTo = it },
+                setHearted = accountViewModel::setHearted,
+                runMenu = accountViewModel::runMenu,
+            ).takeIf { canComment }
         }
+    val edits by accountViewModel.edits.collectAsStateWithLifecycle()
+    val shownComments = remember(comments, edits) { comments.withEdits(edits) }
+    val context = LocalContext.current
+    LaunchedEffect(accountViewModel) {
+        accountViewModel.refused.collect {
+            Toast.makeText(context, R.string.auth_comment_action_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     FlowBottomSheet(
         onDismiss = onDismiss,
@@ -111,7 +128,7 @@ fun FlowCommentsBottomSheet(
     ) {
         CompositionLocalProvider(LocalCommentActions provides actions) {
             FlowCommentsList(
-                comments = comments,
+                comments = shownComments,
                 isLoading = isLoading,
                 listState = listState,
                 selectedFilter = selectedFilter,
@@ -138,6 +155,7 @@ fun FlowCommentsBottomSheet(
                 videoId = videoId,
                 replyTo = replyTo,
                 onClearReply = { replyTo = null },
+                positionMs = positionMs,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

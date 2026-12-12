@@ -37,13 +37,16 @@ class YouTubeCommentAccount
             return comments.perform(action)
         }
 
+        override suspend fun perform(action: String): Boolean = comments.perform(action)
+
         @Composable
         override fun Composer(
             videoId: String,
             replyTo: Comment?,
             onClearReply: () -> Unit,
+            positionMs: (() -> Long)?,
             modifier: Modifier,
-        ) = CommentComposer(videoId = videoId, replyTo = replyTo, onClearReply = onClearReply, modifier = modifier)
+        ) = CommentComposer(videoId = videoId, replyTo = replyTo, onClearReply = onClearReply, positionMs = positionMs, modifier = modifier)
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L

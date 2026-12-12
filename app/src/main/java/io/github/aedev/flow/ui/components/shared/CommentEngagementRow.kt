@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
@@ -54,6 +55,8 @@ internal fun CommentEngagementRow(
     val actions = LocalCommentActions.current
     val canLike = actions != null && comment.likeAction != null && comment.unlikeAction != null
     var liked by remember(comment.id, comment.isLiked) { mutableStateOf(comment.isLiked) }
+    val canHeart = actions != null && comment.heartAction != null && comment.unheartAction != null
+    var hearted by remember(comment.id, comment.isHearted) { mutableStateOf(comment.isHearted) }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (canLike) {
             IconToggleButton(
@@ -87,7 +90,30 @@ internal fun CommentEngagementRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (comment.isHearted) {
+        if (canHeart) {
+            Spacer(modifier = Modifier.width(6.dp))
+            IconToggleButton(
+                checked = hearted,
+                onCheckedChange = { wanted ->
+                    hearted = wanted
+                    actions.setHearted(comment, wanted)
+                },
+                modifier = Modifier.size(LikeButtonSize),
+            ) {
+                if (hearted) {
+                    CreatorHeart(
+                        avatarUrl = comment.creatorHeartThumbnail ?: creatorAvatar,
+                        description = stringResource(R.string.auth_comment_unheart),
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.FavoriteBorder,
+                        contentDescription = stringResource(R.string.auth_comment_heart),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        } else if (comment.isHearted) {
             Spacer(modifier = Modifier.width(14.dp))
             CreatorHeart(
                 avatarUrl = comment.creatorHeartThumbnail ?: creatorAvatar,
@@ -99,6 +125,9 @@ internal fun CommentEngagementRow(
             TextButton(onClick = { actions.reply(comment) }) {
                 Text(text = stringResource(R.string.reply), style = MaterialTheme.typography.labelMedium)
             }
+        }
+        if (actions != null && comment.menuActions.isNotEmpty()) {
+            CommentMenuButton(comment = comment, onRun = { actions.runMenu(comment, it) })
         }
     }
 }

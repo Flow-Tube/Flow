@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 
-private const val HEART_STATE_HEARTED = "TOOLBAR_HEART_STATE_HEARTED"
+private val HeartedStates = setOf("TOOLBAR_HEART_STATE_HEARTED", "TOOLBAR_HEART_STATE_HEARTED_EDITABLE")
 private const val LIKE_STATE_LIKED = "TOOLBAR_LIKE_STATE_LIKED"
 
 /**
@@ -94,6 +94,13 @@ internal fun JsonObject.toModernComment(
             ?: properties["pinnedText"].youtubeText()?.takeIf(String::isNotBlank)
     val likeCountText = toolbar?.get("likeCountNotliked").youtubeText().orEmpty()
     val creatorReply = repliesRenderer?.creatorReplyAvatar()
+    val commentSurface =
+        this["commentSurfaceKey"]
+            .stringOrNull()
+            ?.let { mutations[it] }
+            .objectOrNull()
+            ?.get("commentSurfaceEntityPayload")
+            .objectOrNull()
     val surface =
         this["toolbarSurfaceKey"]
             .stringOrNull()
@@ -124,7 +131,7 @@ internal fun JsonObject.toModernComment(
         richText = richText,
         likeCountText = likeCountText,
         pinnedByText = resolvedPinnedText,
-        isHearted = toolbarState?.get("heartState").stringOrNull() == HEART_STATE_HEARTED,
+        isHearted = toolbarState?.get("heartState").stringOrNull() in HeartedStates,
         heartedByText = toolbar?.get("heartActiveTooltip").stringOrNull(),
         creatorHeartThumbnail =
             toolbar
@@ -137,19 +144,15 @@ internal fun JsonObject.toModernComment(
         isVerified = author?.get("isVerified").booleanOrFalse(),
         isCreator = author?.get("isCreator").booleanOrFalse(),
         isArtist = author?.get("isArtist").booleanOrFalse(),
-        image =
-            this["commentSurfaceKey"]
-                .stringOrNull()
-                ?.let { mutations[it] }
-                .objectOrNull()
-                ?.get("commentSurfaceEntityPayload")
-                .objectOrNull()
-                ?.get("imageAttachmentViewModel")
-                .toCommentImage(),
+        image = commentSurface?.get("imageAttachmentViewModel").toCommentImage(),
         likeAction = surface?.commentAction("likeCommand"),
         unlikeAction = surface?.commentAction("unlikeCommand"),
         isLiked = toolbarState?.get("likeState").stringOrNull() == LIKE_STATE_LIKED,
         replyParams = surface?.get("replyCommand")?.findFirstRenderer("createReplyParams").stringOrNull(),
+        heartAction = surface?.heartToolbarAction(unheart = false),
+        unheartAction = surface?.heartToolbarAction(unheart = true),
+        menuActions = (commentSurface ?: entity).commentMenuActions(),
+        isOwn = author?.get("isCurrentUser").booleanOrFalse(),
     )
 }
 
@@ -193,6 +196,7 @@ private fun JsonObject.creatorReplyAvatar(): CreatorReply? {
 internal fun JsonObject.toLegacyComment(repliesRenderer: JsonObject?): Comment? {
     val id = this["commentId"].stringOrNull()?.takeIf(String::isNotBlank) ?: return null
     val creatorReply = repliesRenderer?.creatorReplyAvatar()
+    val creatorHeart = findFirstRenderer("creatorHeartRenderer").objectOrNull()
     return Comment(
         id = id,
         author = this["authorText"].youtubeText().orEmpty(),
@@ -216,6 +220,10 @@ internal fun JsonObject.toLegacyComment(repliesRenderer: JsonObject?): Comment? 
         image = this["imageAttachmentViewModel"].toCommentImage(),
         creatorReplyThumbnail = creatorReply?.avatarUrl,
         creatorReplyName = creatorReply?.name,
+        isHearted = creatorHeart?.get("isHearted").booleanOrFalse(),
+        heartAction = creatorHeart?.get("heartEndpoint")?.findFirstRenderer("performCommentActionEndpoint").commentActionToken(),
+        unheartAction = creatorHeart?.get("unheartEndpoint")?.findFirstRenderer("performCommentActionEndpoint").commentActionToken(),
+        menuActions = this["actionMenu"].commentMenuActions(),
     )
 }
 
@@ -470,3 +478,5 @@ private fun JsonObject.commentAction(command: String): String? =
         ?.get("action")
         .stringOrNull()
         ?.takeIf(String::isNotBlank)
+
+private fun JsonElement?.commentActionToken(): String? = objectOrNull()?.get("action").stringOrNull()?.takeIf(String::isNotBlank)

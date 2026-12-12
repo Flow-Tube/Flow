@@ -115,6 +115,36 @@ data class Comment(
     val isLiked: Boolean = false,
     /** What a signed-in reply to this comment is sent with; null when read signed out. */
     val replyParams: String? = null,
+    /** The tokens the video's creator hearts or unhearts this comment with; null for everyone else. */
+    val heartAction: String? = null,
+    val unheartAction: String? = null,
+    /** What YouTube's menu on this comment lets the signed-in viewer do, such as pin or delete. */
+    val menuActions: List<CommentMenuAction> = emptyList(),
+    /** Written by the signed-in viewer. */
+    val isOwn: Boolean = false,
+)
+
+/** What a [CommentMenuAction] does to the comment, so the list can show it at once. */
+enum class CommentMenuKind {
+    PIN,
+    UNPIN,
+    DELETE,
+    HIDE_AUTHOR,
+    OTHER,
+}
+
+/** One entry of YouTube's menu on a comment, in YouTube's words, with the question it asks first if any. */
+data class CommentMenuAction(
+    val label: String,
+    val kind: CommentMenuKind,
+    val action: String,
+    val confirm: CommentMenuConfirm? = null,
+)
+
+data class CommentMenuConfirm(
+    val title: String?,
+    val message: String?,
+    val confirmLabel: String?,
 )
 
 /** A GIF or picture attached to a comment, with the size YouTube gives for it. */
