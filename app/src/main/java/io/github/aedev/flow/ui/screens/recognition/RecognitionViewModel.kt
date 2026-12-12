@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.recognition
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -90,6 +91,11 @@ class RecognitionViewModel
         fun startRecognition() {
             if (recognitionJob?.isActive == true) return
             recognitionJob = viewModelScope.launch { recognitionRepository.recognize() }
+        }
+
+        fun recognizeFile(uri: Uri) {
+            if (recognitionJob?.isActive == true) return
+            recognitionJob = viewModelScope.launch { recognitionRepository.recognizeFile(uri) }
         }
 
         fun cancel() {

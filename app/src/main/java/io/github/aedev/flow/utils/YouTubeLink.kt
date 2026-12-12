@@ -241,3 +241,11 @@ private fun playlist(
     id: String,
     isMusic: Boolean,
 ): YouTubeLink? = id.takeIf(PLAYLIST_ID::matches)?.let { YouTubeLink.Playlist(it, isMusic || it.startsWith("OLAK5uy_")) }
+
+/** The link as music search opens it: a video or playlist plays in the music player. */
+fun YouTubeLink.asMusic(): YouTubeLink =
+    when (this) {
+        is YouTubeLink.Video -> copy(isMusic = true)
+        is YouTubeLink.Playlist -> copy(isMusic = true)
+        else -> this
+    }

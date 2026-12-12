@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.music
 
 import android.app.Activity
 import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -31,9 +32,13 @@ import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
+import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.music.search.MusicSearchBar
+import io.github.aedev.flow.utils.YouTubeLink
+import io.github.aedev.flow.utils.asMusic
 import io.github.aedev.flow.utils.canVoiceSearch
 import io.github.aedev.flow.utils.launchVoiceSearch
+import io.github.aedev.flow.utils.parseYouTubeLink
 import kotlinx.coroutines.delay
 
 private const val FOCUS_DELAY_MS = 100L
@@ -59,6 +64,7 @@ fun MusicSearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
+    val mediaNavigator = LocalMediaNavigator.current
 
     // When opened with a preset query (e.g. from music recognition), run the search instead of auto-focusing.
     LaunchedEffect(Unit) {
@@ -100,7 +106,21 @@ fun MusicSearchScreen(
                 query = query,
                 onQueryChange = viewModel::onQueryChange,
                 onSearch = {
-                    viewModel.performSearch()
+                    val link = parseYouTubeLink(query.trim())
+                    when {
+                        link == null -> {
+                            viewModel.performSearch()
+                        }
+
+                        link is YouTubeLink.Search -> {
+                            viewModel.onQueryChange(link.query)
+                            viewModel.performSearch(link.query)
+                        }
+
+                        !mediaNavigator.openLink(link.asMusic()) -> {
+                            Toast.makeText(context, R.string.link_not_supported, Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     focusManager.clearFocus(force = true)
                 },
                 onBackClick = onBackClick,

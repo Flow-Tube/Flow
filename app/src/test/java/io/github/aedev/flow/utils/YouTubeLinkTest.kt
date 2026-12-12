@@ -195,4 +195,10 @@ class YouTubeLinkTest {
             "https://youtu.be/",
         )
     }
+
+    @Test
+    fun `music search plays a pasted video or playlist as music`() {
+        assertThat(parseYouTubeLink("https://youtu.be/$video")?.asMusic()).isEqualTo(Video(video, isMusic = true))
+        assertThat(parseYouTubeLink("https://www.youtube.com/playlist?list=PL123")?.asMusic()).isEqualTo(Playlist("PL123", isMusic = true))
+    }
 }
