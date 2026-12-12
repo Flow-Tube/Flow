@@ -3,6 +3,8 @@ package io.github.aedev.flow.ui.components.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountPlaylistChoice
+import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val SHARING_TIMEOUT_MS = 5_000L
@@ -24,7 +27,22 @@ class SaveVideoViewModel
     @Inject
     constructor(
         private val repository: PlaylistRepository,
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
+        /** The account's YouTube playlists for the video: still loading, unreadable, or read. */
+        data class AccountChoices(
+            val isLoading: Boolean = true,
+            val failed: Boolean = false,
+            val choices: List<AccountPlaylistChoice> = emptyList(),
+        )
+
+        val account: AccountPlaylists? = accountPlaylists.orElse(null)
+
+        private val _accountChoices = MutableStateFlow<AccountChoices?>(null)
+
+        /** Null on a build without an account, or while nobody is signed in. */
+        val accountChoices: StateFlow<AccountChoices?> = _accountChoices.asStateFlow()
+
         private val _savedIds = MutableStateFlow<Set<String>>(emptySet())
         val savedIds: StateFlow<Set<String>> = _savedIds.asStateFlow()
 
@@ -62,6 +80,39 @@ class SaveVideoViewModel
                 _savedIds.value = repository.getPlaylistIdsForVideo(videoId).toSet()
                 _membershipLoaded.value = true
             }
+            loadAccountChoices(videoId)
+        }
+
+        private fun loadAccountChoices(videoId: String) {
+            val account = account ?: return
+            _accountChoices.value = AccountChoices()
+            viewModelScope.launch {
+                _accountChoices.value =
+                    account.choicesFor(videoId)?.fold(
+                        { AccountChoices(isLoading = false, choices = it) },
+                        { AccountChoices(isLoading = false, failed = true) },
+                    )
+            }
+        }
+
+        fun toggleOnAccount(
+            videoId: String,
+            playlistId: String,
+        ) {
+            val account = account ?: return
+            val choice = _accountChoices.value?.choices?.firstOrNull { it.id == playlistId } ?: return
+            val saved = !choice.containsVideo
+            setAccountChoice(playlistId, saved)
+            viewModelScope.launch {
+                if (!account.setSaved(playlistId, videoId, saved)) setAccountChoice(playlistId, !saved)
+            }
+        }
+
+        private fun setAccountChoice(
+            playlistId: String,
+            saved: Boolean,
+        ) = _accountChoices.update { state ->
+            state?.copy(choices = state.choices.map { if (it.id == playlistId) it.copy(containsVideo = saved) else it })
         }
 
         fun toggle(

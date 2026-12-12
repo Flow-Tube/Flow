@@ -5862,6 +5862,11 @@
     <string name="auth_library_failed">Couldn\'t load your YouTube library</string>
     <string name="auth_library_signed_out">Sign in with YouTube from your profile to see your library</string>
     <string name="auth_library_expired">YouTube signed you out. Sign in again from your profile.</string>
+    <string name="auth_playlists_group">On YouTube</string>
+    <string name="auth_playlists_failed">Couldn\'t load your YouTube playlists</string>
+    <string name="auth_playlist_public">Public</string>
+    <string name="auth_playlist_unlisted">Unlisted</string>
+    <string name="auth_playlist_private">Private</string>
     <string name="auth_import_title">Import YouTube subscriptions</string>
     <string name="auth_import_summary">Adds the channels you follow on YouTube to Flow</string>
     <string name="auth_import_failed">Couldn\'t read your YouTube subscriptions</string>

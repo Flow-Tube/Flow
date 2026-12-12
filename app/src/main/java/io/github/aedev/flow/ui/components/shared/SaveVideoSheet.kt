@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.Video
 
@@ -26,6 +27,7 @@ fun SaveVideoSheet(
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val watchLaterVideos by viewModel.watchLaterVideos.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.accountChoices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(video.id) { viewModel.loadMembership(video.id) }
@@ -69,6 +71,8 @@ fun SaveVideoSheet(
         onToggle = { entry -> viewModel.toggle(video, entry.id) },
         onCreateNew = { showCreateDialog = true },
         onDismiss = onDismiss,
+        group = accountChoices?.let { choices -> viewModel.account?.let { accountGroup(it, choices) } },
+        onGroupToggle = { entry -> viewModel.toggleOnAccount(video.id, entry.id) },
     )
 
     if (showCreateDialog) {
@@ -84,3 +88,24 @@ fun SaveVideoSheet(
         )
     }
 }
+
+@Composable
+private fun accountGroup(
+    account: AccountPlaylists,
+    state: SaveVideoViewModel.AccountChoices,
+): CollectionSheetGroup =
+    CollectionSheetGroup(
+        title = stringResource(account.groupLabel),
+        entries =
+            state.choices.map { choice ->
+                CollectionSheetEntry(
+                    id = choice.id,
+                    name = choice.title,
+                    supporting = choice.privacy?.let { stringResource(account.privacyLabel(it)) }.orEmpty(),
+                    thumbnailUrl = "",
+                    isSaved = choice.containsVideo,
+                )
+            },
+        isLoading = state.isLoading,
+        message = if (state.failed) stringResource(account.failedLabel) else null,
+    )
