@@ -103,7 +103,7 @@ internal class HomeFeedLoader(
                 HomeFeedCache.update(videos, state.shorts)
                 state.copy(
                     videos = videos,
-                    origins = state.origins + originsOfLanes(cachedCards.associate { it.video.id to it.source }),
+                    origins = state.origins + originsOfSaved(cachedCards),
                     isFlowFeed = true,
                     error = null,
                     lastRefreshTime = System.currentTimeMillis(),
@@ -119,7 +119,7 @@ internal class HomeFeedLoader(
                 }
             }
             enricher.enrichVisibleChannelMetadata(hydratedCached)?.let {
-                persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames())
+                persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins)
             }
         }
     }
@@ -377,7 +377,7 @@ internal class HomeFeedLoader(
                             neighbourPointerTexts(
                                 neighbours,
                             ) { a, b -> appContext.getString(R.string.home_origin_neighbour_pair, a, b) },
-                        )
+                        ).entered(HomeCardOrigin.Entry.FIRST_PAGE)
                     val reserveCandidates =
                         cacheRelatedCandidates(lanes.bestRelated, lanes.relatedMetadata, renderedIds) +
                             cacheCandidates(FeedSource.DISCOVERY, lanes.bestDiscovery, renderedIds)
@@ -401,7 +401,7 @@ internal class HomeFeedLoader(
                         }
                     }
                     HomeFeedCache.update(visibleFeed, rankedShorts ?: uiState.value.shorts)
-                    persistentHomeFeedCache.saveLastFeed(spacedMix, origins.laneNames())
+                    persistentHomeFeedCache.saveLastFeed(spacedMix, origins)
                     persistentHomeFeedCache.saveReserve(reserveCandidates)
                     if (trace != null) {
                         snapshotRecorder.record(
@@ -422,7 +422,7 @@ internal class HomeFeedLoader(
                     visibleMetadataJob =
                         scope.launch(PerformanceDispatcher.networkIO) {
                             enricher.enrichVisibleChannelMetadata(spacedMix)?.let {
-                                persistentHomeFeedCache.saveLastFeed(it, (origins + uiState.value.origins).laneNames())
+                                persistentHomeFeedCache.saveLastFeed(it, origins + uiState.value.origins)
                             }
                         }
 

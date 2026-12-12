@@ -57,9 +57,11 @@ class HomeFeedCacheRepository(
         )
     }
 
+    /** A last-feed row has no seed of its own: its seed column carries the seed title or search [foundByOf] names. */
     suspend fun saveLastFeed(
         videos: List<Video>,
         laneOf: (String) -> String? = { null },
+        foundByOf: (String) -> String? = { null },
         now: Long = System.currentTimeMillis(),
     ) {
         dao.clearBucket(BUCKET_LAST_FEED)
@@ -68,7 +70,7 @@ class HomeFeedCacheRepository(
                 video.toEntity(
                     bucket = BUCKET_LAST_FEED,
                     source = laneOf(video.id) ?: SOURCE_LAST_FEED,
-                    relatedSeedId = null,
+                    relatedSeedId = foundByOf(video.id),
                     orderIndex = index,
                     cachedAt = now,
                     expiresAt = now + LAST_FEED_TTL_MS,

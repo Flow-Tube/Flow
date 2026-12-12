@@ -78,26 +78,26 @@ internal class HomeLoadMorePages(
 
             val searchLaneIds = HashSet<String>()
 
+            val backlogIds = HashSet<String>()
+
+            val memoryIds = HashSet<String>()
+
             fun origins() =
-                pageOrigins(
-                    page,
-                    {
-                        when (it) {
-                            in session.relatedPickIds -> FeedSource.RELATED
-                            in searchLaneIds -> FeedSource.DISCOVERY
-                            else -> null
-                        }
-                    },
-                    relatedTo,
-                    queries,
-                    userSubs,
-                ) + held?.origins.orEmpty()
+                (
+                    pageOrigins(
+                        page,
+                        { loadMoreLane(it, session.relatedPickIds, searchLaneIds, backlogIds, memoryIds) },
+                        relatedTo,
+                        queries,
+                        userSubs,
+                    ) + held?.origins.orEmpty()
+                ).entered(HomeCardOrigin.Entry.LATER)
 
             suspend fun finish(): PrefetchAttempt =
                 when (val outcome = loadMoreOutcome(page.size, lastAttempt, requestFailed.get())) {
                     LoadMoreOutcome.APPENDED -> {
                         val appended = appendLoadMorePage(page, generation, origins())
-                        appended?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames()) }
+                        appended?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins) }
                         PrefetchAttempt(if (appended != null) LoadMoreOutcome.APPENDED else LoadMoreOutcome.EXHAUSTED)
                     }
 
@@ -110,7 +110,7 @@ internal class HomeLoadMorePages(
                     }
                 }
 
-            sources.fillPageFromChannelMemory(page, channelCounts, pageIds, userSubs, now)
+            sources.fillPageFromChannelMemory(page, channelCounts, pageIds, userSubs, now)?.let(memoryIds::add)
 
             val reserveAdded = sources.fillPageFromReserve(page, channelCounts, pageIds, userSubs, now, searchLaneIds, subjects)
             searchLaneIds.forEach { id -> session.searchPages.queryOf(id)?.let { queries[id] = it } }
@@ -238,6 +238,7 @@ internal class HomeLoadMorePages(
                     session.subsBacklog.filterNot {
                         exclusions.hidesFromRecommendations(it) || NeuroScoring.isRecentlySeen(brain.feedHistory[it.id], now)
                     }
+                val backlogStart = page.size
                 addUniquePageVideos(
                     candidates = session.subsBacklog,
                     targetList = page,
@@ -245,6 +246,7 @@ internal class HomeLoadMorePages(
                     usedVideoIds = pageIds,
                     targetSize = HOME_LOAD_MORE_PAGE_SIZE,
                 )
+                page.drop(backlogStart).mapTo(backlogIds) { it.id }
                 session.subsBacklog = session.subsBacklog.filterNot { pageIds.contains(it.id) }
             }
 
@@ -325,11 +327,11 @@ internal class HomeLoadMorePages(
                     )
             updatedSnapshot = updated
             HomeFeedCache.update(updated, state.shorts)
-            val appendedIds = appendedPage.mapTo(HashSet()) { it.id }
+            val onScreen = updated.mapTo(HashSet()) { it.id }
             state.copy(
                 videos = updated,
                 hasMorePages = true,
-                origins = state.origins + origins.filterKeys { it in appendedIds },
+                origins = (state.origins + origins).filterKeys { it in onScreen },
             )
         }
         if (appendedPage.isEmpty()) return null
