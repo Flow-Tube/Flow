@@ -1,5 +1,11 @@
 package io.github.aedev.flow.data.account
 
+/** What kind of watch a progress report is about. */
+enum class WatchKind {
+    VIDEO,
+    SHORT,
+}
+
 /** How the viewer rated a video, as a change to mirror. */
 enum class VideoRating {
     LIKE,
@@ -28,5 +34,12 @@ interface AccountActions {
         videoId: String,
         positionMs: Long,
         durationMs: Long,
+        kind: WatchKind = WatchKind.VIDEO,
+    )
+
+    /** A song started; [positionOf] reads how far into it the player is, or null once another one plays. */
+    fun onSongStarted(
+        videoId: String,
+        positionOf: () -> Long?,
     )
 }

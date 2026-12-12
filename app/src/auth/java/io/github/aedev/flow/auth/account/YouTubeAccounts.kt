@@ -11,6 +11,7 @@ import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.session.activeSession
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.di.ApplicationScope
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -83,11 +84,13 @@ class YouTubeAccounts
             endpoint: String,
             fields: JsonObject,
             purpose: CallPurpose = CallPurpose.DEFAULT,
+            client: YouTubeClient = YouTubeClient.WEB,
+            host: String = WEB_HOST,
         ): SignedResult {
             ensureRestoring()
             awaitRestored()
             val session = current ?: return SignedResult.NotSigned
-            val result = requests.post(session, WEB_HOST, endpoint, fields = fields, purpose = purpose)
+            val result = requests.post(session, host, endpoint, client, fields, purpose)
             when (result) {
                 is SignedResult.Ok -> refreshCookies(session.generation, result.setCookies)
                 is SignedResult.Expired -> expire(session.generation, result.reason)
@@ -140,5 +143,6 @@ class YouTubeAccounts
 
         companion object {
             const val WEB_HOST = "www.youtube.com"
+            const val MUSIC_HOST = "music.youtube.com"
         }
     }

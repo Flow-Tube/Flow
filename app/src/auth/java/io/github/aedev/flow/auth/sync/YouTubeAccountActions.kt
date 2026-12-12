@@ -5,6 +5,7 @@ import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.history.WatchHistoryReporter
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.VideoRating
+import io.github.aedev.flow.data.account.WatchKind
 import io.github.aedev.flow.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -56,7 +57,13 @@ class YouTubeAccountActions
             videoId: String,
             positionMs: Long,
             durationMs: Long,
-        ) = history.onProgress(videoId, positionMs)
+            kind: WatchKind,
+        ) = history.onProgress(videoId, positionMs, kind)
+
+        override fun onSongStarted(
+            videoId: String,
+            positionOf: () -> Long?,
+        ) = history.onSongStarted(videoId, positionOf)
 
         private fun settle(
             key: String,

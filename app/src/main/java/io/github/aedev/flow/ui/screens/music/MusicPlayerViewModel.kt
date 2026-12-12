@@ -88,7 +88,8 @@ class MusicPlayerViewModel
         private var loadTrackJob: kotlinx.coroutines.Job? = null
         private val seekGuard = MusicSeekGuard()
         private val radioSwitch = MusicRadioSwitch(viewModelScope, _uiState, playerPreferences)
-        private val playStart = MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository)
+        private val playStart =
+            MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository, accountActions.orElse(null))
         private val lyrics =
             MusicPlayerLyrics(
                 context,

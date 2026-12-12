@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.comments.CommentsPager
 import io.github.aedev.flow.data.comments.VideoCommentsSource
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 @HiltViewModel
@@ -70,6 +72,7 @@ class ShortsViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoStats: VideoStatsRecorder,
         private val feedback: VideoFeedbackUseCase,
+        accountActions: Optional<AccountActions> = Optional.empty(),
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ShortsUiState())
         val uiState: StateFlow<ShortsUiState> = _uiState.asStateFlow()
@@ -113,7 +116,7 @@ class ShortsViewModel
                 publishQueue = ::publishQueue,
             )
 
-        private val watchSignals = ShortsWatchSignals(viewModelScope, watchHistory, videoStats)
+        private val watchSignals = ShortsWatchSignals(viewModelScope, watchHistory, videoStats, accountActions.orElse(null))
 
         private val engagementState = ShortsEngagementState(viewModelScope, engagement, playlistRepository)
 

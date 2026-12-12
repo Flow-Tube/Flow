@@ -5855,7 +5855,7 @@
     <string name="auth_mirror_title">Send likes and subscriptions</string>
     <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
     <string name="auth_history_title">Add to YouTube history</string>
-    <string name="auth_history_summary">Videos you watch in Flow show up in your YouTube history</string>
+    <string name="auth_history_summary">Videos, Shorts and songs you play in Flow show up in your YouTube history</string>
     <string name="auth_import_title">Import YouTube subscriptions</string>
     <string name="auth_import_summary">Adds the channels you follow on YouTube to Flow</string>
     <string name="auth_import_failed">Couldn\'t read your YouTube subscriptions</string>
