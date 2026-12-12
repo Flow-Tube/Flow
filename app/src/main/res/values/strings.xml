@@ -378,12 +378,12 @@
     <string name="lyrics_share_image_failed">Could not create the image</string>
     <string name="lyrics_copied">Lyrics copied</string>
     <string name="lyrics_alignment">Alignment</string>
-    <string name="lyrics_align_left">Align left</string>
+    <string name="lyrics_align_left">Align to start</string>
     <string name="lyrics_align_center">Align center</string>
-    <string name="lyrics_align_right">Align right</string>
-    <string name="lyrics_align_short_left">Left</string>
+    <string name="lyrics_align_right">Align to end</string>
+    <string name="lyrics_align_short_left">Start</string>
     <string name="lyrics_align_short_center">Centre</string>
-    <string name="lyrics_align_short_right">Right</string>
+    <string name="lyrics_align_short_right">End</string>
     <string name="settings_section_lyrics">Lyrics</string>
     <string name="lyrics_adjust_sync">Adjust sync offset</string>
     <string name="lyrics_sync_offset_value">%1$ss</string>

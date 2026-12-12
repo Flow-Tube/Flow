@@ -70,7 +70,16 @@ import io.github.aedev.flow.ui.components.PlayingWaveform
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
 import kotlinx.coroutines.delay
 
+/** The stored "left" and "right" mean the start and end of each line, so right-to-left lyrics line up on the right. */
 internal fun lyricsTextAlignFor(pref: String): TextAlign =
+    when (pref) {
+        LYRICS_ALIGN_LEFT -> TextAlign.Start
+        LYRICS_ALIGN_RIGHT -> TextAlign.End
+        else -> TextAlign.Center
+    }
+
+/** The share card's own alignment choices are fixed sides. */
+internal fun lyricsShareAlignFor(pref: String): TextAlign =
     when (pref) {
         LYRICS_ALIGN_LEFT -> TextAlign.Left
         LYRICS_ALIGN_RIGHT -> TextAlign.Right
