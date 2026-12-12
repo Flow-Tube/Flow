@@ -122,8 +122,22 @@ class MusicViewModel
             MusicHomeChipFeed(
                 scope = viewModelScope,
                 dispatcher = PerformanceDispatcher.networkIO,
-                loadPage = { chip -> musicRecommendationAlgorithm.loadHomeChipPage(requireNotNull(chip.endpoint)) },
-                loadMorePage = musicRecommendationAlgorithm::loadHomeContinuation,
+                loadPage = { chip ->
+                    if (accountHome.isActive) {
+                        accountHome.chipPage(chip)
+                    } else {
+                        musicRecommendationAlgorithm.loadHomeChipPage(requireNotNull(chip.endpoint))
+                    }
+                },
+                loadMorePage = { continuation ->
+                    if (accountHome.isActive) {
+                        accountHome.nextPage(
+                            continuation,
+                        )
+                    } else {
+                        musicRecommendationAlgorithm.loadHomeContinuation(continuation)
+                    }
+                },
                 prepareSections = { sections -> sections.rankSongShelves { musicBrain.rankTracks(it, "quick_picks") } },
             )
 
@@ -745,10 +759,11 @@ class MusicViewModel
 
                 // Fetch Chips — ordered by learned genre/mood affinity so the
                 // moods the user actually plays lead the row (stable otherwise).
-                val homeChips = musicRecommendationAlgorithm.getHomeChips()
+                val accountChips = accountHome.chips.takeIf { accountPage != null && it.isNotEmpty() }
+                val homeChips = accountChips ?: musicRecommendationAlgorithm.getHomeChips()
                 val genreAffinity = musicBrain.genreAffinitySnapshot()
                 val orderedChips =
-                    if (genreAffinity.isEmpty()) {
+                    if (accountChips != null || genreAffinity.isEmpty()) {
                         homeChips
                     } else {
                         homeChips.sortedByDescending { genreAffinity[it.title.trim().lowercase()] ?: 0.0 }

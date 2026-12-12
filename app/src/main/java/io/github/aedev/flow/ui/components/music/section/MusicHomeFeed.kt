@@ -254,7 +254,7 @@ fun LazyListScope.musicHomeFeed(
             }
 
             HomeSectionType.DYNAMIC_HOME -> {
-                dynamicHome(uiState, downloaded, onSongClick, onAlbumClick, onTrackMenu, ::trackCollectionMenu)
+                dynamicHome(uiState, downloaded, onSongClick, onAlbumClick, onTrackMenu, ::trackCollectionMenu, onArtistClick)
             }
 
             HomeSectionType.TOP_ALBUMS -> {

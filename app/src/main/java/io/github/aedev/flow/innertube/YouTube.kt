@@ -1754,7 +1754,7 @@ object YouTube {
                     ?.contents!!
                     .mapNotNull { it.musicCarouselShelfRenderer }
                     .mapNotNull {
-                        HomePage.Section.fromMusicCarouselShelfRenderer(it, chipPage = params != null)
+                        HomePage.Section.fromMusicCarouselShelfRenderer(it, chipPage = params != null, complete = personal)
                     }.toMutableList()
             val chips =
                 sectionListRender.header
@@ -1783,7 +1783,7 @@ object YouTube {
                     ?.contents
                     ?.mapNotNull { it.musicCarouselShelfRenderer }
                     ?.mapNotNull {
-                        HomePage.Section.fromMusicCarouselShelfRenderer(it)
+                        HomePage.Section.fromMusicCarouselShelfRenderer(it, complete = personal)
                     }.orEmpty(),
                 continuation,
             )

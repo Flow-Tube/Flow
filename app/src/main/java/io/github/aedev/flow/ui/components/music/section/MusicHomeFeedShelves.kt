@@ -345,6 +345,7 @@ internal fun LazyListScope.dynamicHome(
     onAlbumClick: (String) -> Unit,
     onTrackMenu: (MusicTrack) -> Unit,
     onCollectionMenu: (MusicTrack) -> Unit,
+    onArtistClick: (String) -> Unit = {},
 ) {
     val sections = uiState.dynamicSections.filterNot { it.title.isDuplicateOfADedicatedShelf() }
     val keys = uniqueItemKeys(sections.map { "dynamic:${it.title}" })
@@ -354,11 +355,14 @@ internal fun LazyListScope.dynamicHome(
                 title = section.title,
                 tracks = section.tracks,
                 keyNamespace = "dynamic_${index}_${section.title}",
+                subtitle = section.label,
+                leading = section.thumbnailUrl?.let { url -> { MusicSeedThumbnail(url = url, isArtist = false) } },
                 downloadedTrackIds = downloaded,
                 onTrackClick = { onSongClick(it, section.tracks, section.title) },
                 onTrackMenu = onTrackMenu,
-                onCollectionClick = { onAlbumClick(it.videoId) },
-                onCollectionMenu = onCollectionMenu,
+                onCollectionClick = { if (it.itemType == MusicItemType.ARTIST) onArtistClick(it.videoId) else onAlbumClick(it.videoId) },
+                onCollectionMenu = { if (it.itemType != MusicItemType.ARTIST) onCollectionMenu(it) },
+                trackSubtitle = { if (it.itemType == MusicItemType.ARTIST) stringResource(R.string.artist) else it.artist },
             )
         }
     }

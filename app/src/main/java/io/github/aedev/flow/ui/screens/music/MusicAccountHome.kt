@@ -4,6 +4,7 @@ import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.account.HomeSource
 import io.github.aedev.flow.data.recommendation.MusicRecommendationAlgorithm
 import io.github.aedev.flow.data.recommendation.MusicSection
+import io.github.aedev.flow.innertube.pages.HomePage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,25 +30,47 @@ internal class MusicAccountHome(
 
     val isOffered: Boolean get() = feeds != null
 
+    /** The chips the account's home offered with its first page, which filter the account's home, not Flow's. */
+    @Volatile
+    var chips: List<HomePage.Chip> = emptyList()
+        private set
+
     suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
-    /** The account's first page, or null when Flow's own home should show instead. */
+    /**
+     * The account's first page with the [PRELOADED_PAGES] after it, as YouTube Music's own app opens with more than
+     * the handful of shelves one page holds; null when Flow's own home should show instead.
+     */
     suspend fun firstPageIfChosen(): Pair<List<MusicSection>, String?>? {
-        val page =
-            if (isChosen()) {
-                feeds?.musicHome(continuation = null)?.getOrNull()?.let { algorithm.parseHomeSections(it) to it.continuation }
-            } else {
-                null
-            }
-        isActive = !page?.first.isNullOrEmpty()
-        return page?.takeIf { isActive }
+        val home = if (isChosen()) feeds?.musicHome(continuation = null)?.getOrNull() else null
+        chips = home?.chips.orEmpty().filter { it.endpoint?.params != null }
+        val first = home?.let { algorithm.parseHomeSections(it, withArtists = true) to it.continuation }
+        isActive = !first?.first.isNullOrEmpty()
+        if (first == null || !isActive) return null
+        var sections = first.first
+        var continuation = first.second
+        repeat(PRELOADED_PAGES) {
+            val next = continuation ?: return@repeat
+            val (more, after) = nextPage(next)
+            sections = sections + more
+            continuation = after
+        }
+        return sections to continuation
     }
+
+    /** The account's home filtered by one of its [chips]. */
+    suspend fun chipPage(chip: HomePage.Chip): Pair<List<MusicSection>, String?> =
+        feeds
+            ?.musicHome(continuation = null, params = chip.endpoint?.params)
+            ?.getOrNull()
+            ?.let { algorithm.parseHomeSections(it, withArtists = true) to it.continuation }
+            ?: (emptyList<MusicSection>() to null)
 
     suspend fun nextPage(continuation: String): Pair<List<MusicSection>, String?> =
         feeds
             ?.musicHome(continuation)
             ?.getOrNull()
-            ?.let { algorithm.parseHomeSections(it) to it.continuation }
+            ?.let { algorithm.parseHomeSections(it, withArtists = true) to it.continuation }
             ?: (emptyList<MusicSection>() to null)
 
     /** Each change of the viewer's choice or of the account, after the first. */
@@ -56,3 +79,5 @@ internal class MusicAccountHome(
         return combine(source, feeds.accountKey, ::Pair).distinctUntilChanged().drop(1).map { }
     }
 }
+
+private const val PRELOADED_PAGES = 2
