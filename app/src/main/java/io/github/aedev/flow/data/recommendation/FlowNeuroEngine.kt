@@ -231,6 +231,8 @@ class FlowNeuroEngine internal constructor(
 
         suspend fun clusterKeys(videos: List<Video>): Map<String, String> = requireInstance().clusterKeys(videos)
 
+        suspend fun primaryTopics(videos: List<Video>): Map<String, String> = requireInstance().primaryTopics(videos)
+
         suspend fun shareByInterest(ranked: List<Video>): List<Video> = requireInstance().shareByInterest(ranked)
 
         fun getPersona(brain: UserBrain): FlowPersona = requireInstance().getPersona(brain)
@@ -857,6 +859,20 @@ class FlowNeuroEngine internal constructor(
                         .orEmpty()
                 video.id to (communityOf[primary] ?: primary.ifEmpty { video.channelId })
             }
+        }
+
+    /** Each video's strongest topic, the one the diversity pass counts; a title that yields no topic has none. */
+    suspend fun primaryTopics(videos: List<Video>): Map<String, String> =
+        withContext(Dispatchers.Default) {
+            val idf = takeIdfSnapshotSafe()
+            videos
+                .mapNotNull { video ->
+                    getOrExtractFeatures(video, idf)
+                        .topics
+                        .maxByOrNull { it.value }
+                        ?.key
+                        ?.let { video.id to NeuroScoring.stripDomainTag(it) }
+                }.toMap()
         }
 
     /** [ranked] with its places shared between the viewer's lasting interests ([NeuroInterestShare]). */

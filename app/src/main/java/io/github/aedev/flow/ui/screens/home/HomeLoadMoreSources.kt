@@ -70,6 +70,7 @@ internal class HomeLoadMoreSources(
         userSubs: Set<String>,
         now: Long,
         searchIds: MutableSet<String>,
+        subjects: PageSubjects,
     ): Int {
         val reserveRows =
             try {
@@ -108,6 +109,11 @@ internal class HomeLoadMoreSources(
                 ),
             )
         val start = page.size
+        val searchOf =
+            reserveVideos
+                .filterNot { it.id in relatedIds }
+                .mapNotNull { video -> session.searchPages.queryOf(video.id)?.let { video.id to it } }
+                .toMap()
         val reserveAdded =
             addUniquePageVideos(
                 candidates = reserveVideos,
@@ -115,6 +121,7 @@ internal class HomeLoadMoreSources(
                 channelCounts = channelCounts,
                 usedVideoIds = pageIds,
                 targetSize = HOME_LOAD_MORE_PAGE_SIZE,
+                subjects = subjects.Lane(FeedSource.DISCOVERY) { video -> searchOf[video.id]?.let(::searchSubject) },
             )
         // Channel memory may already be on the page, so the served rows are the ones added here.
         val served = page.drop(start).map { it.id }
@@ -139,6 +146,7 @@ internal class HomeLoadMoreSources(
         taste: FeedTasteProfile,
         brain: UserBrain,
         relatedTo: MutableMap<String, String>,
+        subjects: PageSubjects,
     ): Int {
         val seedInputs = loadMoreSeedInputs()
         val longTermInputs = feedSources.longTermSeedInputs()
@@ -174,10 +182,11 @@ internal class HomeLoadMoreSources(
             channelCounts = channelCounts,
             usedVideoIds = pageIds,
             targetSize = HOME_LOAD_MORE_PAGE_SIZE,
+            subjects = subjects.Lane(FeedSource.RELATED) { video -> graphMetadata[video.id]?.seedId?.let(::seedSubject) },
         )
         val graphAdded = page.drop(graphStartIndex).mapTo(HashSet()) { it.id }
         session.relatedPickIds += graphAdded
-        relatedTo += relatedSeedTitles(graphCandidates, graphFetch.seedInputs, graphAdded)
+        relatedTo += relatedSeedTitles(graphCandidates, graphFetch.seedInputs, graphAdded + subjects.waiting().map { it.id })
         persistentHomeFeedCache.saveReserve(
             cacheRelatedCandidates(graphRanked, graphMetadata, pageIds),
         )

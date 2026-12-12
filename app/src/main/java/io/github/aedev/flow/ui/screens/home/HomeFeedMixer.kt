@@ -94,12 +94,18 @@ internal fun addUniquePageVideos(
     usedVideoIds: MutableSet<String>,
     targetSize: Int,
     maxPerChannel: Int = 1,
+    subjects: PageSubjects.Lane? = null,
 ): Int {
     var added = 0
     for (candidate in candidates) {
         if (targetList.size >= targetSize) break
+        if (subjects != null && !subjects.admits(candidate)) {
+            subjects.hold(candidate)
+            continue
+        }
         if (addUniqueVideo(candidate, targetList, channelCounts, usedVideoIds, maxPerChannel)) {
             added++
+            subjects?.placed(candidate)
         }
     }
     return added
