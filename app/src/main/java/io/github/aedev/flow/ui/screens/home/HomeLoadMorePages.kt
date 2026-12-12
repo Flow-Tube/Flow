@@ -71,7 +71,7 @@ internal class HomeLoadMorePages(
             val relatedTo = HashMap<String, String>()
             val queries = HashMap<String, String>()
             val requestFailed = AtomicBoolean(false)
-            val subjects = PageSubjects()
+            val subjects = PageSubjects(cooled = FlowNeuroEngine.cooledSubjects())
             held?.origins?.values?.forEach { origin ->
                 if (origin.kind == HomeCardOrigin.Kind.SEARCH) origin.detail?.let { subjects.placed(searchSubject(it)) }
             }

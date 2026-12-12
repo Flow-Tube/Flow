@@ -309,6 +309,16 @@ class HomeViewModel
                             shortsRepository.clearCaches()
                         }
 
+                        is FeedInvalidationBus.Event.SeenEnough -> {
+                            val origin = _uiState.value.origins[event.videoId]
+                            viewModelScope.launch { restedSearches.onTurnedDown(event.videoId, origin) }
+                            HomeFeedCache.filterOut(videoId = event.videoId)
+                            viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                                persistentHomeFeedCache.deleteVideo(event.videoId)
+                            }
+                            hideFromFeed(event.videoId)
+                        }
+
                         is FeedInvalidationBus.Event.MarkedWatched -> {
                             HomeFeedCache.filterOut(videoId = event.videoId)
                             viewModelScope.launch(PerformanceDispatcher.networkIO) {

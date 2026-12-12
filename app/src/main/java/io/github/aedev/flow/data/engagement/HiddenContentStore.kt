@@ -37,6 +37,10 @@ data class HiddenContent(
                 copy(videoIds = videoIds + event.videoId)
             }
 
+            is FeedInvalidationBus.Event.SeenEnough -> {
+                copy(videoIds = videoIds + event.videoId)
+            }
+
             is FeedInvalidationBus.Event.ChannelBlocked -> {
                 copy(
                     videoIds = if (event.videoId.isBlank()) videoIds else videoIds + event.videoId,

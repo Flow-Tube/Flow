@@ -22,6 +22,11 @@ object FeedInvalidationBus {
             val channelId: String,
         ) : Event()
 
+        /** The viewer has seen enough of this card's subject for now; only the card itself leaves. */
+        data class SeenEnough(
+            val videoId: String,
+        ) : Event()
+
         data class MarkedWatched(
             val videoId: String,
         ) : Event()

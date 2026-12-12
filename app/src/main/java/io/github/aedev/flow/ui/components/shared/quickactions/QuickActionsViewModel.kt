@@ -204,6 +204,14 @@ class QuickActionsViewModel
             }
         }
 
+        fun markSeenEnough(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    emit(R.string.seen_enough_toast, undo = QuickActionUndo.Feedback(feedback.markSeenEnough(video)))
+                }
+            }
+        }
+
         fun markAsWatched(video: Video) {
             viewModelScope.launch {
                 runAction {
