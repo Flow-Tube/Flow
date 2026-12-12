@@ -20,6 +20,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -27,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
@@ -63,9 +70,18 @@ fun FlowCommentsBottomSheet(
     listState: LazyListState = rememberLazyListState(),
     threadState: CommentThreadState? = null,
     isDisabled: Boolean = false,
+    videoId: String? = null,
+    accountViewModel: CommentAccountViewModel = hiltViewModel(),
 ) {
     val sheetState = rememberFlowBottomSheetState()
     val tint = rememberMediaArtworkTint(artworkUrl)
+    val account = accountViewModel.account
+    val canComment = account?.canComment?.collectAsStateWithLifecycle()?.value == true
+    var replyTo by remember(videoId) { mutableStateOf<Comment?>(null) }
+    val actions =
+        remember(accountViewModel, canComment) {
+            CommentActions(setLiked = accountViewModel::setLiked, reply = { replyTo = it }).takeIf { canComment }
+        }
 
     FlowBottomSheet(
         onDismiss = onDismiss,
@@ -93,28 +109,38 @@ fun FlowCommentsBottomSheet(
             )
         },
     ) {
-        FlowCommentsList(
-            comments = comments,
-            isLoading = isLoading,
-            listState = listState,
-            selectedFilter = selectedFilter,
-            onSeekMs = onSeekMs,
-            onLoadReplies = onLoadReplies,
-            onLoadMoreReplies = onLoadMoreReplies,
-            onAuthorClick = onAuthorClick,
-            onAvatarClick = onAvatarClick,
-            isLoadingMore = isLoadingMore,
-            onLoadMore = onLoadMore,
-            hasMore = hasMore,
-            tint = tint,
-            timedFollow = timedFollow,
-            threadState = threadState,
-            isDisabled = isDisabled,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-        )
+        CompositionLocalProvider(LocalCommentActions provides actions) {
+            FlowCommentsList(
+                comments = comments,
+                isLoading = isLoading,
+                listState = listState,
+                selectedFilter = selectedFilter,
+                onSeekMs = onSeekMs,
+                onLoadReplies = onLoadReplies,
+                onLoadMoreReplies = onLoadMoreReplies,
+                onAuthorClick = onAuthorClick,
+                onAvatarClick = onAvatarClick,
+                isLoadingMore = isLoadingMore,
+                onLoadMore = onLoadMore,
+                hasMore = hasMore,
+                tint = tint,
+                timedFollow = timedFollow,
+                threadState = threadState,
+                isDisabled = isDisabled,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+            )
+        }
+        if (canComment && account != null && videoId != null && !isDisabled) {
+            account.Composer(
+                videoId = videoId,
+                replyTo = replyTo,
+                onClearReply = { replyTo = null },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

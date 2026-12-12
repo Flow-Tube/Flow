@@ -8,6 +8,7 @@ import io.github.aedev.flow.data.model.RichTextHighlight
 import io.github.aedev.flow.data.model.RichTextSpan
 import io.github.aedev.flow.data.model.RichTextStyle
 import io.github.aedev.flow.data.model.RichTextTarget
+import io.github.aedev.flow.innertube.pages.channel.findFirstRenderer
 import io.github.aedev.flow.utils.YouTubeLink
 import io.github.aedev.flow.utils.youTubeBrowseLink
 import kotlinx.serialization.json.JsonElement
@@ -17,6 +18,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 
 private const val HEART_STATE_HEARTED = "TOOLBAR_HEART_STATE_HEARTED"
+private const val LIKE_STATE_LIKED = "TOOLBAR_LIKE_STATE_LIKED"
 
 /**
  * Entity payloads keyed by the key a `commentViewModel` points at.
@@ -92,6 +94,13 @@ internal fun JsonObject.toModernComment(
             ?: properties["pinnedText"].youtubeText()?.takeIf(String::isNotBlank)
     val likeCountText = toolbar?.get("likeCountNotliked").youtubeText().orEmpty()
     val creatorReply = repliesRenderer?.creatorReplyAvatar()
+    val surface =
+        this["toolbarSurfaceKey"]
+            .stringOrNull()
+            ?.let { mutations[it] }
+            .objectOrNull()
+            ?.get("engagementToolbarSurfaceEntityPayload")
+            .objectOrNull()
     return Comment(
         id = id,
         author = author?.get("displayName").stringOrNull().orEmpty(),
@@ -137,6 +146,10 @@ internal fun JsonObject.toModernComment(
                 .objectOrNull()
                 ?.get("imageAttachmentViewModel")
                 .toCommentImage(),
+        likeAction = surface?.commentAction("likeCommand"),
+        unlikeAction = surface?.commentAction("unlikeCommand"),
+        isLiked = toolbarState?.get("likeState").stringOrNull() == LIKE_STATE_LIKED,
+        replyParams = surface?.get("replyCommand")?.findFirstRenderer("createReplyParams").stringOrNull(),
     )
 }
 
@@ -448,3 +461,12 @@ private fun JsonElement?.intOrNull(): Int? = (this as? JsonPrimitive)?.intOrNull
 private fun JsonElement?.longOrNull(): Long? = (this as? JsonPrimitive)?.longOrNull
 
 internal fun JsonElement?.booleanOrFalse(): Boolean = (this as? JsonPrimitive)?.content?.toBoolean() == true
+
+/** The `perform_comment_action` token behind one of a comment's toolbar commands, however deep YouTube nests it. */
+private fun JsonObject.commentAction(command: String): String? =
+    this[command]
+        ?.findFirstRenderer("performCommentActionEndpoint")
+        .objectOrNull()
+        ?.get("action")
+        .stringOrNull()
+        ?.takeIf(String::isNotBlank)

@@ -107,6 +107,12 @@ data class Comment(
     /** Set when the creator answered somewhere in this comment's replies. */
     val creatorReplyThumbnail: String? = null,
     val creatorReplyName: String? = null,
+    /** The opaque tokens a signed-in viewer sends to like or unlike this comment; null when read signed out. */
+    val likeAction: String? = null,
+    val unlikeAction: String? = null,
+    val isLiked: Boolean = false,
+    /** What a signed-in reply to this comment is sent with; null when read signed out. */
+    val replyParams: String? = null,
 )
 
 /** A GIF or picture attached to a comment, with the size YouTube gives for it. */

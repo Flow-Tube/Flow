@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.innertube.RequestSigner
 import io.github.aedev.flow.ui.components.library.AccountLibraryEntry
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
+import io.github.aedev.flow.ui.components.shared.CommentAccount
 
 /** Hooks a build with sign-in fills. Every other build binds none of them, and each caller treats that as absent. */
 @Module
@@ -32,4 +33,7 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun accountPlaylists(): AccountPlaylists
+
+    @BindsOptionalOf
+    abstract fun commentAccount(): CommentAccount
 }

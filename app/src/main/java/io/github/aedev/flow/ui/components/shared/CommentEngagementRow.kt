@@ -8,11 +8,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,12 +34,14 @@ import io.github.aedev.flow.utils.formatLikeCount
 
 private val CreatorHeartAvatarSize = 18.dp
 private val CreatorHeartBadgeSize = 10.dp
+private val LikeButtonSize = 32.dp
+private const val EXACT_COUNT_LIMIT = 1_000
 
 /**
  * The like count, and the heart the creator left on this comment.
  *
- * Thumbs-down and reply stay out: neither has an action this app can perform without a signed-in
- * session, so showing them would only be decoration.
+ * A signed-in session that sent the comment's own tokens ([LocalCommentActions]) turns the thumb into a like
+ * toggle and adds Reply; otherwise thumbs-down and reply stay out, as decoration with no action.
  *
  * [creatorAvatar] stands in when YouTube sent no avatar with this heart, which it does for replies.
  */
@@ -42,14 +51,34 @@ internal fun CommentEngagementRow(
     modifier: Modifier = Modifier,
     creatorAvatar: String? = null,
 ) {
+    val actions = LocalCommentActions.current
+    val canLike = actions != null && comment.likeAction != null && comment.unlikeAction != null
+    var liked by remember(comment.id, comment.isLiked) { mutableStateOf(comment.isLiked) }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = Icons.Outlined.ThumbUp,
-            contentDescription = stringResource(R.string.like),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(14.dp),
-        )
-        val likeText = comment.likeCountText.takeIf { it.isNotBlank() } ?: comment.likeCount.takeIf { it > 0 }?.let(::formatLikeCount)
+        if (canLike) {
+            IconToggleButton(
+                checked = liked,
+                onCheckedChange = { wanted ->
+                    liked = wanted
+                    actions.setLiked(comment, wanted) { done -> if (!done) liked = !wanted }
+                },
+                modifier = Modifier.size(LikeButtonSize),
+            ) {
+                Icon(
+                    imageVector = if (liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                    contentDescription = stringResource(if (liked) R.string.unlike else R.string.like),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        } else {
+            Icon(
+                imageVector = Icons.Outlined.ThumbUp,
+                contentDescription = stringResource(R.string.like),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        val likeText = likeCountShown(comment, liked)
         if (likeText != null) {
             Spacer(modifier = Modifier.width(6.dp))
             Text(
@@ -65,7 +94,26 @@ internal fun CommentEngagementRow(
                 description = comment.heartedByText ?: stringResource(R.string.comment_hearted_by_creator),
             )
         }
+        if (actions != null && comment.replyParams != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(onClick = { actions.reply(comment) }) {
+                Text(text = stringResource(R.string.reply), style = MaterialTheme.typography.labelMedium)
+            }
+        }
     }
+}
+
+/**
+ * The like count, moved by one while the viewer's own like differs from what YouTube sent. A shortened count
+ * such as "1.2K" stays as it is: one like does not change it.
+ */
+private fun likeCountShown(
+    comment: Comment,
+    liked: Boolean,
+): String? {
+    val sent = comment.likeCountText.takeIf { it.isNotBlank() } ?: comment.likeCount.takeIf { it > 0 }?.let(::formatLikeCount)
+    if (liked == comment.isLiked || comment.likeCount >= EXACT_COUNT_LIMIT) return sent
+    return (comment.likeCount + if (liked) 1 else -1).takeIf { it > 0 }?.let(::formatLikeCount)
 }
 
 /** The creator's avatar with a heart on its corner, or the heart alone when no avatar is known. */
