@@ -80,18 +80,13 @@ internal class HomeLoadMorePages(
 
             val backlogIds = HashSet<String>()
 
+            val memoryIds = HashSet<String>()
+
             fun origins() =
                 (
                     pageOrigins(
                         page,
-                        {
-                            when (it) {
-                                in session.relatedPickIds -> FeedSource.RELATED
-                                in searchLaneIds -> FeedSource.DISCOVERY
-                                in backlogIds -> FeedSource.SUBS
-                                else -> null
-                            }
-                        },
+                        { loadMoreLane(it, session.relatedPickIds, searchLaneIds, backlogIds, memoryIds) },
                         relatedTo,
                         queries,
                         userSubs,
@@ -115,7 +110,7 @@ internal class HomeLoadMorePages(
                     }
                 }
 
-            sources.fillPageFromChannelMemory(page, channelCounts, pageIds, userSubs, now)
+            sources.fillPageFromChannelMemory(page, channelCounts, pageIds, userSubs, now)?.let(memoryIds::add)
 
             val reserveAdded = sources.fillPageFromReserve(page, channelCounts, pageIds, userSubs, now, searchLaneIds, subjects)
             searchLaneIds.forEach { id -> session.searchPages.queryOf(id)?.let { queries[id] = it } }
