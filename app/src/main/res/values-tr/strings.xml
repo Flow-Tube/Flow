@@ -5660,4 +5660,21 @@
     <string name="quality_codec_av1_no_hardware">%1$s. Burada donanımsal AV1 yok, bu yüzden başka bir kodek oynatılıyor</string>
     <string name="music_download_location_summary">Şarkılar ve yalnızca ses indirmeleri</string>
     <string name="linked_tried_no_device">%1$s denendi, bu ağda hiçbir cihaz yok</string>
+    <string name="shorts_playback_mode">Oynatma modu</string>
+    <string name="settings_resume_rewind_title">Devam ettiğinde geri sar</string>
+    <string name="settings_resume_rewind_summary">Duraklatılmış bir video tekrar oynatıldığında geri sar</string>
+    <string name="settings_resume_rewind_min_pause_title">Minimum duraklama</string>
+    <string name="settings_resume_rewind_min_pause_summary">Yalnızca bu kadar uzun bir duraklamadan sonra geri sar</string>
+    <string name="settings_resume_rewind_any_pause">Her duraklama</string>
+    <string name="duration_minutes_seconds">%1$d dk %2$d sn</string>
+    <string name="playlist_cover">Çalma listesi kapağı</string>
+    <string name="playlist_cover_automatic">Otomatik</string>
+    <string name="playlist_cover_first_song">İlk şarkının kapağı</string>
+    <string name="playlist_cover_first_video">İlk videonun küçük resmi</string>
+    <string name="playlist_cover_from_song">Bir şarkının kapağını kullan</string>
+    <string name="playlist_cover_from_video">Bir videonun küçük resmini kullan</string>
+    <string name="playlist_cover_from_playlist">Bu çalma listesinden birini seç</string>
+    <string name="playlist_cover_image">Bir görsel seç</string>
+    <string name="playlist_cover_image_supporting">Cihazınızdan</string>
+    <string name="playlist_cover_image_failed">O görsel kullanılamadı</string>
 </resources>
