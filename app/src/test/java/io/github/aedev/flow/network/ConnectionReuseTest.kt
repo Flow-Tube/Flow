@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.sun.net.httpserver.HttpServer
 import io.github.aedev.flow.di.NetworkModule
 import io.github.aedev.flow.innertube.InnerTube
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
@@ -58,10 +59,10 @@ class ConnectionReuseTest {
         val innerTube = InnerTube()
         val playerJs = ProxyAwareClient()
 
-        runBlocking { innerTube.registerPlayback(url, cpn = "cpn", playlistId = null) }
+        runBlocking { innerTube.player(YouTubeClient.WEB, "id", null, null, apiUrl = url) }
         playerJs.get().fetch()
         ProxyAwareClient().get().fetch()
-        runBlocking { innerTube.registerPlayback(url, cpn = "cpn", playlistId = null) }
+        runBlocking { innerTube.player(YouTubeClient.WEB, "id", null, null, apiUrl = url) }
 
         assertThat(connections).hasSize(4)
         assertThat(connections.toSet()).hasSize(1)

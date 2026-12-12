@@ -13,8 +13,6 @@ import io.github.aedev.flow.innertube.models.body.*
 import io.github.aedev.flow.innertube.models.normalizeYouTubeHostLanguage
 import io.github.aedev.flow.innertube.models.response.NextResponse
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
-import io.github.aedev.flow.innertube.utils.parseCookieString
-import io.github.aedev.flow.innertube.utils.sha1
 import io.github.aedev.flow.network.FlowRequestLog
 import io.github.aedev.flow.network.SharedConnectionPool
 import io.ktor.client.*
@@ -78,13 +76,6 @@ class InnerTube {
 
     /** Every change of identity, including a refused one dropped to null, so it can be persisted. */
     var onVisitorDataChanged: ((String?) -> Unit)? = null
-    var dataSyncId: String? = null
-    var cookie: String? = null
-        set(value) {
-            field = value
-            cookieMap = if (value == null) emptyMap() else parseCookieString(value)
-        }
-    private var cookieMap = emptyMap<String, String>()
 
     var proxy: Proxy? = null
         set(value) {
@@ -101,8 +92,6 @@ class InnerTube {
             httpClient.close()
             httpClient = createClient()
         }
-
-    var useLoginForBrowse: Boolean = false
 
     internal var webClients = WebClients(fetchServiceWorker = ::getServiceWorker)
 
@@ -218,7 +207,6 @@ class InnerTube {
 
     private fun HttpRequestBuilder.ytClient(
         client: YouTubeClient,
-        setLogin: Boolean = false,
         apiUrl: String? = null,
     ) {
         val useMainSite = apiUrl != null && apiUrl != YouTubeClient.API_URL_YOUTUBE_MUSIC
@@ -232,15 +220,6 @@ class InnerTube {
             append("X-Origin", origin)
             append("Referer", referer)
             visitorData?.let { append("X-Goog-Visitor-Id", it) }
-            if (setLogin && client.loginSupported) {
-                cookie?.let { cookie ->
-                    append("cookie", cookie)
-                    if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = System.currentTimeMillis() / 1000
-                    val sapisidHash = sha1("$currentTime ${cookieMap["SAPISID"]} $origin")
-                    append("Authorization", "SAPISIDHASH ${currentTime}_$sapisidHash")
-                }
-            }
         }
         userAgent(client.userAgent)
         parameter("prettyPrint", false)
@@ -253,15 +232,10 @@ class InnerTube {
         continuation: String? = null,
     ) = withRetry {
         httpClient.post("search") {
-            ytClient(client, setLogin = useLoginForBrowse)
+            ytClient(client)
             setBody(
                 SearchBody(
-                    context =
-                        client.toContext(
-                            locale,
-                            visitorData,
-                            if (useLoginForBrowse) dataSyncId else null,
-                        ),
+                    context = client.toContext(locale, visitorData, null),
                     query = query,
                     params = params,
                 ),
@@ -480,7 +454,7 @@ class InnerTube {
                 header("X-Goog-FieldMask", "miniPlayerByline,playabilityStatus.status")
                 setBody(
                     PlayerBody(
-                        context = YouTubeClient.IOS.toContext(locale, visitorData, dataSyncId),
+                        context = YouTubeClient.IOS.toContext(locale, visitorData, null),
                         videoId = videoId,
                         playlistId = null,
                     ),
@@ -499,12 +473,12 @@ class InnerTube {
         fieldMask: String? = null,
     ) = withRetry {
         httpClient.post(apiUrl?.let { "${it}player" } ?: "player") {
-            ytClient(client, setLogin = true, apiUrl = apiUrl)
+            ytClient(client, apiUrl = apiUrl)
             fieldMask?.let { header("X-Goog-FieldMask", it) }
             setBody(
                 PlayerBody(
                     context =
-                        client.toContext(localeOverride ?: locale, visitorData, dataSyncId).let {
+                        client.toContext(localeOverride ?: locale, visitorData, null).let {
                             if (client.isEmbedded) {
                                 it.copy(
                                     thirdParty =
@@ -601,41 +575,18 @@ class InnerTube {
         }
     }
 
-    suspend fun registerPlayback(
-        url: String,
-        cpn: String,
-        playlistId: String?,
-        client: YouTubeClient = YouTubeClient.WEB_REMIX,
-    ) = httpClient.get(url) {
-        ytClient(client, true)
-        parameter("ver", "2")
-        parameter("c", client.clientName)
-        parameter("cpn", cpn)
-
-        if (playlistId != null) {
-            parameter("list", playlistId)
-            parameter("referrer", "https://music.youtube.com/playlist?list=$playlistId")
-        }
-    }
-
     suspend fun browse(
         client: YouTubeClient,
         browseId: String? = null,
         params: String? = null,
         continuation: String? = null,
-        setLogin: Boolean = false,
         formData: BrowseBody.FormData? = null,
     ) = withRetry {
         httpClient.post("browse") {
-            ytClient(client, setLogin = setLogin || useLoginForBrowse)
+            ytClient(client)
             setBody(
                 BrowseBody(
-                    context =
-                        client.toContext(
-                            locale,
-                            visitorData,
-                            if (setLogin || useLoginForBrowse) dataSyncId else null,
-                        ),
+                    context = client.toContext(locale, visitorData, null),
                     browseId = browseId,
                     params = params,
                     continuation = continuation,
@@ -683,10 +634,10 @@ class InnerTube {
         continuation: String? = null,
     ) = withRetry {
         httpClient.post("next") {
-            ytClient(client, setLogin = true)
+            ytClient(client)
             setBody(
                 NextBody(
-                    context = client.toContext(locale, visitorData, dataSyncId),
+                    context = client.toContext(locale, visitorData, null),
                     videoId = videoId,
                     playlistId = playlistId,
                     playlistSetVideoId = playlistSetVideoId,
@@ -928,284 +879,6 @@ class InnerTube {
                 header("Referer", origin)
                 userAgent(userAgent)
             }.bodyAsText()
-
-    suspend fun accountMenu(client: YouTubeClient) =
-        httpClient.post("account/account_menu") {
-            ytClient(client, setLogin = true)
-            setBody(AccountMenuBody(client.toContext(locale, visitorData, dataSyncId)))
-        }
-
-    suspend fun likeVideo(
-        client: YouTubeClient,
-        videoId: String,
-    ) = httpClient.post("like/like") {
-        ytClient(client, setLogin = true)
-        setBody(
-            LikeBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                target = LikeBody.Target.VideoTarget(videoId),
-            ),
-        )
-    }
-
-    suspend fun unlikeVideo(
-        client: YouTubeClient,
-        videoId: String,
-    ) = httpClient.post("like/removelike") {
-        ytClient(client, setLogin = true)
-        setBody(
-            LikeBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                target = LikeBody.Target.VideoTarget(videoId),
-            ),
-        )
-    }
-
-    suspend fun subscribeChannel(
-        client: YouTubeClient,
-        channelId: String,
-    ) = httpClient.post("subscription/subscribe") {
-        ytClient(client, setLogin = true)
-        setBody(
-            SubscribeBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                channelIds = listOf(channelId),
-            ),
-        )
-    }
-
-    suspend fun unsubscribeChannel(
-        client: YouTubeClient,
-        channelId: String,
-    ) = httpClient.post("subscription/unsubscribe") {
-        ytClient(client, setLogin = true)
-        setBody(
-            SubscribeBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                channelIds = listOf(channelId),
-            ),
-        )
-    }
-
-    suspend fun likePlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-    ) = httpClient.post("like/like") {
-        ytClient(client, setLogin = true)
-        setBody(
-            LikeBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                target = LikeBody.Target.PlaylistTarget(playlistId),
-            ),
-        )
-    }
-
-    suspend fun unlikePlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-    ) = httpClient.post("like/removelike") {
-        ytClient(client, setLogin = true)
-        setBody(
-            LikeBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                target = LikeBody.Target.PlaylistTarget(playlistId),
-            ),
-        )
-    }
-
-    suspend fun addToPlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-        videoId: String,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId.removePrefix("VL"),
-                actions =
-                    listOf(
-                        Action.AddVideoAction(addedVideoId = videoId),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun addPlaylistToPlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-        addPlaylistId: String,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId.removePrefix("VL"),
-                actions =
-                    listOf(
-                        Action.AddPlaylistAction(addedFullListId = addPlaylistId),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun removeFromPlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-        videoId: String,
-        setVideoId: String,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId.removePrefix("VL"),
-                actions =
-                    listOf(
-                        Action.RemoveVideoAction(
-                            removedVideoId = videoId,
-                            setVideoId = setVideoId,
-                        ),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun moveSongPlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-        setVideoId: String,
-        successorSetVideoId: String?,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId,
-                actions =
-                    listOf(
-                        Action.MoveVideoAction(
-                            movedSetVideoIdSuccessor = successorSetVideoId,
-                            setVideoId = setVideoId,
-                        ),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun createPlaylist(
-        client: YouTubeClient,
-        title: String,
-    ) = httpClient.post("playlist/create") {
-        ytClient(client, true)
-        setBody(
-            CreatePlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                title = title,
-            ),
-        )
-    }
-
-    suspend fun renamePlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-        name: String,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId,
-                actions =
-                    listOf(
-                        Action.RenamePlaylistAction(
-                            playlistName = name,
-                        ),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun getUploadCustomThumbnailLink(
-        client: YouTubeClient,
-        contentLength: Int,
-    ) = httpClient.post("https://music.youtube.com/playlist_image_upload/playlist_custom_thumbnail") {
-        ytClient(client, setLogin = true)
-        headers {
-            append("X-Goog-Upload-Command", "start")
-            append("X-Goog-Upload-Protocol", "resumable")
-            append("X-Goog-Upload-Header-Content-Length", contentLength.toString())
-        }
-    }
-
-    suspend fun uploadCustomThumbnail(
-        client: YouTubeClient,
-        uploadId: String,
-        image: ByteArray,
-    ) = httpClient.post("https://music.youtube.com/playlist_image_upload/playlist_custom_thumbnail") {
-        ytClient(client, setLogin = true)
-        parameter("upload_id", uploadId)
-        parameter("upload_protocol", "resumable")
-        headers {
-            append("X-Goog-Upload-Command", "upload, finalize")
-            append("X-Goog-Upload-Offset", "0")
-        }
-        setBody(image)
-    }
-
-    suspend fun setThumbnailPlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-        blobId: String,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId,
-                actions =
-                    listOf(
-                        Action.SetCustomThumbnailAction(
-                            addedCustomThumbnail =
-                                Action.SetCustomThumbnailAction.AddedCustomThumbnail(
-                                    playlistScottyEncryptedBlobId = blobId,
-                                ),
-                        ),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun removeThumbnailPlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-    ) = httpClient.post("browse/edit_playlist") {
-        ytClient(client, setLogin = true)
-        setBody(
-            EditPlaylistBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId,
-                actions =
-                    listOf(
-                        Action.RemoveCustomThumbnailAction(),
-                    ),
-            ),
-        )
-    }
-
-    suspend fun deletePlaylist(
-        client: YouTubeClient,
-        playlistId: String,
-    ) = httpClient.post("playlist/delete") {
-        println("deleting $playlistId")
-        ytClient(client, setLogin = true)
-        setBody(
-            PlaylistDeleteBody(
-                context = client.toContext(locale, visitorData, dataSyncId),
-                playlistId = playlistId,
-            ),
-        )
-    }
 
     suspend fun returnYouTubeDislike(videoId: String) =
         httpClient.get("https://returnyoutubedislikeapi.com/Votes?videoId=$videoId") {
