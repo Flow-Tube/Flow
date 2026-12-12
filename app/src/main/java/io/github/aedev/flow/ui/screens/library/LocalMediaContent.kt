@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -84,7 +85,10 @@ internal fun LocalMediaContent(
 ) {
     val isVideos = state.selection.kind == MediaKind.Videos
     val filters = state.selection.filters
-    val gridState = rememberLazyGridState()
+    val listState = rememberLazyGridState()
+    val openId = state.openFolder?.id
+    val openState = remember(openId) { LazyGridState() }
+    val gridState = if (openId == null) listState else openState
     if (scrollToTopRoute != null) OnTabReselected(scrollToTopRoute) { gridState.animateScrollToItem(0) }
     FlowPullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -126,7 +130,7 @@ internal fun LocalMediaContent(
                                     },
                             ),
                         ) {
-                            LocalFolderRow(folder, index, state.folders.size, isVideos, selected = false) {
+                            LocalFolderRow(folder, index, state.folders.size, isVideos, selected = false, view = state.selection.view) {
                                 actions.onOpenFolder(folder.id)
                             }
                         }

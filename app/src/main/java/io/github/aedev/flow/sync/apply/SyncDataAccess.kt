@@ -261,8 +261,8 @@ class SyncDataAccess
                 val mergedRefs = PlaylistMapper.toCrossRefs(cp, targetId)
                 val mergedVids = mergedRefs.map { it.videoId }.toSet()
                 // Remove refs no longer present, then upsert the merged set (positions updated).
-                for (ref in allRefs[targetId].orEmpty()) {
-                    if (ref.videoId !in mergedVids) playlistDao.removeVideoFromPlaylist(targetId, ref.videoId)
+                for (ref in PlaylistMapper.staleRefs(allRefs[targetId].orEmpty(), mergedVids)) {
+                    playlistDao.removeVideoFromPlaylist(targetId, ref.videoId)
                 }
                 for (ref in mergedRefs) playlistDao.insertPlaylistVideoCrossRef(ref)
             }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -32,8 +33,16 @@ private const val SHARING_TIMEOUT_MS = 5_000L
 // stateIn drops it instead of recomposing the grid.
 private fun stateClockMs(): Long = Instant.now().truncatedTo(ChronoUnit.MINUTES).toEpochMilli()
 
-/** Whether a tab lists every file or its folders. */
-enum class LocalView { ALL, FOLDERS }
+/** Whether a tab lists every file or groups them: folders on both tabs, albums and artists on Music. */
+enum class LocalView {
+    ALL,
+    FOLDERS,
+    ALBUMS,
+    ARTISTS,
+    ;
+
+    val musicOnly: Boolean get() = this == ALBUMS || this == ARTISTS
+}
 
 /** What the viewer has chosen to look at, as opposed to what the device holds. */
 data class LocalMediaSelection(
@@ -89,15 +98,31 @@ class LocalMediaViewModel
 
         val isRefreshing: StateFlow<Boolean> = repository.refreshing
 
+        init {
+            viewModelScope.launch {
+                val saved = preferences.savedFilters.first()
+                selection.update { it.copy(filters = it.filters.restoring(saved)) }
+            }
+        }
+
         fun refresh() = repository.refresh()
 
-        fun selectKind(kind: MediaKind) = selection.update { it.copy(kind = kind, openFolderId = null) }
+        fun selectKind(kind: MediaKind) =
+            selection.update {
+                val view = if (kind == MediaKind.Videos && it.view.musicOnly) LocalView.ALL else it.view
+                it.copy(kind = kind, view = view, openFolderId = null)
+            }
 
         fun selectView(view: LocalView) = selection.update { it.copy(view = view, openFolderId = null) }
 
         fun openFolder(folderId: String?) = selection.update { it.copy(openFolderId = folderId) }
 
-        fun updateFilters(change: (LocalFilters) -> LocalFilters) = selection.update { it.copy(filters = change(it.filters)) }
+        fun updateFilters(change: (LocalFilters) -> LocalFilters) {
+            val before = selection.value.filters
+            selection.update { it.copy(filters = change(it.filters)) }
+            val after = selection.value.filters
+            if (after.toSaved() != before.toSaved()) viewModelScope.launch { preferences.saveFilters(after.toSaved()) }
+        }
 
         fun hideFolder(folderId: String) {
             viewModelScope.launch { preferences.setFolderHidden(folderId, hidden = true) }
@@ -119,7 +144,12 @@ internal fun buildState(
 ): LocalMediaUiState {
     val all = if (selection.kind == MediaKind.Videos) library.videos else library.music
     val (hidden, shown) = all.partition { it.hiddenReason(settings) != null }
-    val folders = shown.folders()
+    val folders =
+        when (selection.view) {
+            LocalView.ALBUMS -> shown.albums()
+            LocalView.ARTISTS -> shown.artists()
+            else -> shown.folders()
+        }
     val openFolder = selection.openFolderId?.let { id -> folders.firstOrNull { it.id == id } }
     val source = openFolder?.items ?: shown
     return LocalMediaUiState(
@@ -127,11 +157,11 @@ internal fun buildState(
         failed = library.failed,
         selection = selection,
         settings = settings,
-        items = source.applyLocalFilters(selection.filters, playback, nowMs),
+        items = source.applyLocalFilters(selection.filters, playback, nowMs, keepOrder = isAlbumGroup(openFolder?.id)),
         totalCount = shown.size,
         folders = folders,
         openFolder = openFolder,
-        listsFolders = selection.view == LocalView.FOLDERS && openFolder == null && selection.filters.query.isBlank(),
+        listsFolders = selection.view != LocalView.ALL && openFolder == null && selection.filters.query.isBlank(),
         continueWatching = if (selection.kind == MediaKind.Videos) shown.continueWatching(playback, nowMs) else emptyList(),
         hiddenCount = hidden.size,
         playback = playback,

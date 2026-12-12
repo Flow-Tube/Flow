@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.MiniBarButton
 import io.github.aedev.flow.data.local.MiniCoverTap
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.SYNCED_LINE_UNSUNG_ALPHA
@@ -243,7 +244,7 @@ internal fun MiniPlayerContent(
             ) {
                 if (elsewhere != null) PlayOnButton()
                 MiniBarButtons(
-                    buttons = barButtons(look.buttons, showPrevious),
+                    buttons = barButtons(look.buttons, showPrevious, deviceFile = LocalMediaIds.isLocal(track.videoId)),
                     isPlaying = playerState.isPlaying,
                     isBuffering = playerState.isBuffering && animationsEnabled,
                     actions = actions,
@@ -290,4 +291,9 @@ internal fun ringStepGlides(
 internal fun barButtons(
     chosen: List<MiniBarButton>,
     showPrevious: Boolean,
-): List<MiniBarButton> = if (showPrevious && MiniBarButton.PREVIOUS !in chosen) listOf(MiniBarButton.PREVIOUS) + chosen else chosen
+    deviceFile: Boolean = false,
+): List<MiniBarButton> {
+    // A file on this device can't be liked, as the full player's row already leaves it out.
+    val shown = if (deviceFile) chosen - MiniBarButton.LIKE else chosen
+    return if (showPrevious && MiniBarButton.PREVIOUS !in shown) listOf(MiniBarButton.PREVIOUS) + shown else shown
+}

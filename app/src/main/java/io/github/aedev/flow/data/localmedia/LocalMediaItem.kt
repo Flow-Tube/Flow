@@ -27,6 +27,11 @@ data class LocalMediaItem(
     val artist: String = "",
     val album: String = "",
     val artworkUri: String? = null,
+    /** MediaStore's album id; 0 when the file has none. */
+    val albumId: Long = 0L,
+    val albumArtist: String = "",
+    /** MediaStore's track column: the disc times 1000 plus the track number, 0 when untagged. */
+    val track: Int = 0,
 ) {
     val mediaId: String get() = LocalMediaIds.of(id)
 
