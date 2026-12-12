@@ -343,18 +343,26 @@ internal class HomeFeedLoader(
                     )
 
                     val sourceById = mix.sourceMix.items.associate { it.video.id to it.source }
+                    val seedTitles = relatedSeedTitles(lanes.relatedCandidates, relatedFetch.seedInputs, session.relatedPickIds)
+                    val searches = queriesById(discoveryPairs)
+                    val laidOut =
+                        rhythmBySource(
+                            finalMix,
+                            isSubscribed = { it.channelId in userSubs },
+                            sourceOf = { sourceById[it.id] },
+                            keepTop = mix.freshAdded,
+                            deferExtra = true,
+                            minSize = FIRST_PAGE_MIN_SIZE,
+                        )
+                    val subjectOrigins = pageOrigins(laidOut, sourceById::get, seedTitles, searches, userSubs)
+                    val topics = FlowNeuroEngine.primaryTopics(laidOut)
                     val spacedMix =
                         repository.enrichLikelyCollabAvatarStacks(
-                            spaceByChannel(
-                                rhythmBySource(
-                                    finalMix,
-                                    isSubscribed = { it.channelId in userSubs },
-                                    sourceOf = { sourceById[it.id] },
-                                    keepTop = mix.freshAdded,
-                                    deferExtra = true,
-                                    minSize = FIRST_PAGE_MIN_SIZE,
-                                ),
+                            spaceBySubject(
+                                laidOut,
+                                { subjectKeys(subjectOrigins[it.id], topics[it.id]) },
                                 gap = CHANNEL_GAP,
+                                exemptTop = mix.freshAdded,
                             ),
                             limit = 8,
                         )
@@ -363,8 +371,8 @@ internal class HomeFeedLoader(
                         pageOrigins(
                             spacedMix,
                             sourceById::get,
-                            relatedSeedTitles(lanes.relatedCandidates, relatedFetch.seedInputs, session.relatedPickIds),
-                            queriesById(discoveryPairs),
+                            seedTitles,
+                            searches,
                             userSubs,
                             neighbourPointerTexts(
                                 neighbours,

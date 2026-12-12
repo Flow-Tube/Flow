@@ -63,6 +63,7 @@ internal class HomeWave2Discovery(
                                 .let { FlowNeuroEngine.splitLive(it).live }
                         if (wave2Valid.isEmpty()) return@wave2
 
+                        val wave2Searches = queriesById(wave2Raw)
                         val wave2Ranked =
                             FlowNeuroEngine
                                 .shareByInterest(
@@ -75,10 +76,11 @@ internal class HomeWave2Discovery(
                                         ),
                                         taste,
                                     ),
-                                ).take(15)
+                                ).let { spreadAcrossSearches(it, wave2Searches::get, WAVE2_SLOTS) }
 
                         if (wave2Ranked.isNotEmpty()) {
                             var updatedSnapshot: List<Video>? = null
+                            val topics = FlowNeuroEngine.primaryTopics(wave2Ranked + uiState.value.videos.takeLast(CHANNEL_GAP))
                             uiState.update { state ->
                                 val currentIds = state.videos.map { it.id }.toHashSet()
                                 val uniqueNew =
@@ -88,14 +90,23 @@ internal class HomeWave2Discovery(
                                         .filterNot { video -> state.videos.any { it.channelId == video.channelId } }
                                         .distinctBy { it.channelId }
                                 if (uniqueNew.isEmpty()) return@update state
-                                val updated = state.videos + uniqueNew
+                                val newOrigins = pageOrigins(uniqueNew, { null }, emptyMap(), wave2Searches, userSubs)
+                                val tail = state.videos.takeLast(CHANNEL_GAP)
+                                val keysOf = { video: Video ->
+                                    subjectKeys(newOrigins[video.id] ?: state.origins[video.id], topics[video.id])
+                                }
+                                val updated =
+                                    state.videos +
+                                        spaceBySubject(
+                                            uniqueNew,
+                                            keysOf,
+                                            gap = CHANNEL_GAP,
+                                            recentChannels = tail.map { it.channelId },
+                                            recentSubjects = tail.map(keysOf),
+                                        )
                                 updatedSnapshot = updated
                                 HomeFeedCache.update(updated, state.shorts)
-                                state.copy(
-                                    videos = updated,
-                                    origins =
-                                        state.origins + pageOrigins(uniqueNew, { null }, emptyMap(), queriesById(wave2Raw), userSubs),
-                                )
+                                state.copy(videos = updated, origins = state.origins + newOrigins)
                             }
                             updatedSnapshot?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames()) }
                             Log.d(HOME_LOG_TAG, "Wave 2 merged ${wave2Ranked.size} extra candidates")
@@ -114,6 +125,7 @@ internal class HomeWave2Discovery(
 }
 
 private const val WAVE2_QUERY_TIMEOUT_MS = 6_000L
+private const val WAVE2_SLOTS = 15
 
 /**
  * Asks each of [queries] once, [roundSize] at a time so a round's pages are parsed and dropped before
