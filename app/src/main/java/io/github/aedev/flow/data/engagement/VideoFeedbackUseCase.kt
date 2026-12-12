@@ -108,10 +108,16 @@ class VideoFeedbackUseCase
             return FeedbackUndo(video, brain = brain)
         }
 
-        /** Records [video] as watched to the end, so every card shows it full and the engine learns from it. */
+        /**
+         * Records [video] as watched to the end, so every card shows it full. The engine learns only
+         * the part that was played: the action also dismisses videos nobody watched.
+         */
         suspend fun markWatched(video: Video): FeedbackUndo {
             val history = HistoryBefore(viewHistory.getEntries(listOf(video.id)).firstOrNull())
-            val brain = FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.WATCHED, percentWatched = 1.0f)
+            val brain =
+                playedFraction(history.entry?.position, history.entry?.duration)?.let { played ->
+                    FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.WATCHED, percentWatched = played)
+                }
             val durationMs = if (video.duration > 0) video.duration * 1000L else 1000L
             viewHistory.savePlaybackPosition(
                 videoId = video.id,
