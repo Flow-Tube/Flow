@@ -8,7 +8,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.update.AppRelease
 import io.github.aedev.flow.data.update.ReleaseNotes
-import io.github.aedev.flow.data.update.UpdateFailure
 import io.github.aedev.flow.data.update.UpdateRepository
 import io.github.aedev.flow.data.update.parseReleaseNotes
 import io.github.aedev.flow.updater.AppUpdateInstaller
@@ -80,8 +79,8 @@ class UpdateViewModel
             val release = current.release ?: return
             when (val stage = current.stage) {
                 UpdateStage.Available -> installer.download(release)
-                is UpdateStage.Failed -> if (stage.reason == UpdateFailure.INSTALL) install(release) else installer.download(release)
-                UpdateStage.Ready -> install(release)
+                is UpdateStage.Failed -> if (stage.retriesInstall) install(release) else installer.download(release)
+                UpdateStage.Ready, UpdateStage.Confirming -> install(release)
                 else -> Unit
             }
         }
@@ -89,6 +88,9 @@ class UpdateViewModel
         fun cancelDownload() = installer.cancel()
 
         fun installPermissionIntent(): Intent = installer.installPermissionIntent()
+
+        /** Android's confirmation for the waiting install, or null if there is none to show again. */
+        fun confirmationIntent(): Intent? = installer.confirmationIntent()
 
         fun skip() {
             val release = state.value.release ?: return

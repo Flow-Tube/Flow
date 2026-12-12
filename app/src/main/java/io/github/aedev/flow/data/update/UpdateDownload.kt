@@ -18,4 +18,4 @@ sealed interface UpdateDownload {
     ) : UpdateDownload
 }
 
-enum class UpdateFailure { NETWORK, STORAGE, CHECKSUM, PACKAGE, INSTALL }
+enum class UpdateFailure { NETWORK, STORAGE, CHECKSUM, PACKAGE, SIGNATURE, INSTALL, CONFLICT, INCOMPATIBLE, BLOCKED }
