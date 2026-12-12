@@ -28,6 +28,7 @@ data class InnerTubeCall(
 object CredentialPolicy {
     private val SignableClients = setOf("WEB", "MWEB", "WEB_REMIX")
     private val SignableHosts = setOf("www.youtube.com", "m.youtube.com", "music.youtube.com")
+    private val WatchPageClients = setOf("WEB", "MWEB")
 
     private val PersonalBrowseIds =
         setOf(
@@ -52,7 +53,7 @@ object CredentialPolicy {
             call.purpose == CallPurpose.PERSONAL -> true
             call.endpoint == "player" -> call.purpose == CallPurpose.AGE_GATE
             call.endpoint == "browse" -> call.browseId?.let(::isPersonalBrowse) == true
-            call.endpoint == "next" -> true
+            call.endpoint == "next" -> call.clientName in WatchPageClients
             call.endpoint in ActionEndpoints -> true
             else -> ActionPrefixes.any(call.endpoint::startsWith)
         }

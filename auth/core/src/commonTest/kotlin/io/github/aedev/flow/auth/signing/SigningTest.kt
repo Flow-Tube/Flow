@@ -108,6 +108,7 @@ class SigningTest {
                 InnerTubeCall("WEB", "www.youtube.com", "live_chat/get_live_chat"),
                 InnerTubeCall("ANDROID", "www.youtube.com", "like/like"),
                 InnerTubeCall("IOS", "www.youtube.com", "next"),
+                InnerTubeCall("WEB_REMIX", "music.youtube.com", "next"),
                 InnerTubeCall("ANDROID_VR", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
                 InnerTubeCall("TVHTML5", "www.youtube.com", "browse", "FEwhat_to_watch", CallPurpose.PERSONAL),
                 InnerTubeCall("WEB", "youtubei.googleapis.com", "like/like"),

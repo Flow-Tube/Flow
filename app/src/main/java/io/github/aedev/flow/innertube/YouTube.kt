@@ -188,6 +188,11 @@ object YouTube {
         set(value) {
             innerTube.onVisitorDataChanged = value
         }
+    var requestSigner: RequestSigner?
+        get() = innerTube.requestSigner
+        set(value) {
+            innerTube.requestSigner = value
+        }
     var proxy: Proxy?
         get() = innerTube.proxy
         set(value) {
