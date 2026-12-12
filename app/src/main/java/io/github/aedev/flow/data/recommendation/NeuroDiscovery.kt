@@ -306,13 +306,7 @@ internal class NeuroDiscovery(
             brain.topicEvidence[base] ?: brain.topicEvidence[topic]
                 ?: return false
 
-        return evidence.explicitSignals > 0 ||
-            evidence.watchSignals >= 2 ||
-            evidence.videoIds.size >= 2 ||
-            evidence.positiveScore >= 1.2 ||
-            // Modest but repeated engagement: enough to earn scheduled rotation
-            // slots for weak-tail interests (probation still damps their scores).
-            (evidence.positiveSignals >= 2 && evidence.positiveScore >= 0.5)
+        return NeuroQueryEvidence.earnsSearch(base, evidence, NeuroQueryEvidence.isMature(brain))
     }
 
     // ═══════════════════════════════════════════════
@@ -547,7 +541,7 @@ internal class NeuroDiscovery(
         val persona = personaProvider(brain)
         val blocked = brain.blockedTopics
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
-        val isMatureBrain = brain.totalInteractions > 50
+        val isMatureBrain = NeuroQueryEvidence.isMature(brain)
 
         // Step 1: Analyze topic maturity
         val bucket = TimeBucket.current()
@@ -1080,10 +1074,17 @@ internal class NeuroDiscovery(
         // verb names nothing: "build" went out as "build knife", "test" brought cricket Test matches (#907).
         fun namesSubject(topic: String) =
             ' ' in topic || (topic !in ambiguousQueryWords && topic !in tokenizer.polysemousWords && topic !in genericTitleVerbs)
+        val matureBrain = NeuroQueryEvidence.isMature(brain)
+
+        fun earned(topic: String): Boolean {
+            val base = NeuroScoring.stripDomainTag(topic)
+            return NeuroQueryEvidence.earnsExploration(base, brain.topicEvidence[base] ?: brain.topicEvidence[topic], matureBrain)
+        }
         val picks =
             adjacentWeights.entries
                 .filter { (topic, _) ->
                     namesSubject(topic) &&
+                        earned(topic) &&
                         !blocked.any { b -> topic.contains(b) || tokenizer.keyOf(topic).contains(b) } &&
                         tokenizer.keyOf(topic) !in blockedPhraseWords &&
                         !tokenizer.isNoiseTopic(topic)
