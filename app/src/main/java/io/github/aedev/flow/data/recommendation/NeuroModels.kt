@@ -125,6 +125,8 @@ data class UserBrain(
     val recentRelatedSeeds: Map<String, Long> = emptyMap(),
     /** Discovery queries whose RESULTS were mostly already-shown (staleKey → markedAt). */
     val staleQueries: Map<String, Long> = emptyMap(),
+    /** Subjects the viewer marked as repetitive (word keys → cooledAt); see [NeuroCooldown]. */
+    val cooledSubjects: Map<String, Long> = emptyMap(),
     /** Interest-cluster rotation state (cluster representative → lastServedAt). */
     val clusterRotation: Map<String, Long> = emptyMap(),
     /** Tag co-occurrence edges from opened videos ("a|b" → weight), for clustering. */

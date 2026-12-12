@@ -9,7 +9,6 @@ import io.github.aedev.flow.data.recommendation.GraphSeedInput
 import io.github.aedev.flow.data.recommendation.NeuroScoring
 import io.github.aedev.flow.data.recommendation.UserBrain
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.update
 
 internal class HomeLoadMoreSources(
     private val session: HomeFeedSession,
@@ -30,14 +29,17 @@ internal class HomeLoadMoreSources(
 
     private val uiState = session.uiState
 
-    /** One upload from a remembered channel per load-more page, so the lane outlives the first screen. */
+    /**
+     * One upload from a remembered channel per load-more page, so the lane outlives the first screen.
+     * Returns the id of the card it added, for the page to name its lane.
+     */
     suspend fun fillPageFromChannelMemory(
         page: MutableList<Video>,
         channelCounts: MutableMap<String, Int>,
         pageIds: MutableSet<String>,
         userSubs: Set<String>,
         now: Long,
-    ) {
+    ): String? {
         val brain = FlowNeuroEngine.getBrainSnapshot()
         val exclusions = session.feedExclusions()
         val candidates =
@@ -46,17 +48,15 @@ internal class HomeLoadMoreSources(
                 .filterValid()
                 .filterWatched(session.watchedVideoIds.value)
                 .filterNot { exclusions.hidesFromRecommendations(it) || NeuroScoring.isRecentlySeen(brain.feedHistory[it.id], now) }
-        if (candidates.isEmpty()) return
+        if (candidates.isEmpty()) return null
         val pick =
             channelMemoryPicks(
                 ranked = FlowNeuroEngine.rank(candidates, userSubs),
                 onScreenIds = pageIds,
                 onScreenMemoryChannels = page.mapTo(HashSet()) { it.channelId },
                 room = 1,
-            ).firstOrNull() ?: return
-        if (addUniqueVideo(pick, page, channelCounts, pageIds, maxPerChannel = 1)) {
-            uiState.update { it.copy(origins = it.origins + (pick.id to HomeCardOrigin.channelMemory)) }
-        }
+            ).firstOrNull() ?: return null
+        return pick.id.takeIf { addUniqueVideo(pick, page, channelCounts, pageIds, maxPerChannel = 1) }
     }
 
     /**
@@ -70,6 +70,7 @@ internal class HomeLoadMoreSources(
         userSubs: Set<String>,
         now: Long,
         searchIds: MutableSet<String>,
+        subjects: PageSubjects,
     ): Int {
         val reserveRows =
             try {
@@ -89,11 +90,17 @@ internal class HomeLoadMoreSources(
             reserveRows
                 .filter { it.source == HomeFeedCacheRepository.SOURCE_RELATED }
                 .mapTo(HashSet()) { it.video.id }
+        val passedSearchIds =
+            FlowNeuroEngine
+                .splitLive(reserveRows.map { it.video }.filterNot { it.id in relatedIds })
+                .passed
+                .mapTo(HashSet()) { it.id }
         val reserveVideos =
             FlowNeuroEngine.shareByInterest(
                 FlowNeuroEngine.rank(
                     reserveRows
                         .map { it.video }
+                        .filterNot { it.id in passedSearchIds }
                         .filterValid()
                         .filterRecentHomeSuggestion(now),
                     userSubs,
@@ -102,6 +109,11 @@ internal class HomeLoadMoreSources(
                 ),
             )
         val start = page.size
+        val searchOf =
+            reserveVideos
+                .filterNot { it.id in relatedIds }
+                .mapNotNull { video -> session.searchPages.queryOf(video.id)?.let { video.id to it } }
+                .toMap()
         val reserveAdded =
             addUniquePageVideos(
                 candidates = reserveVideos,
@@ -109,6 +121,7 @@ internal class HomeLoadMoreSources(
                 channelCounts = channelCounts,
                 usedVideoIds = pageIds,
                 targetSize = HOME_LOAD_MORE_PAGE_SIZE,
+                subjects = subjects.Lane(FeedSource.DISCOVERY) { video -> searchOf[video.id]?.let(::searchSubject) },
             )
         // Channel memory may already be on the page, so the served rows are the ones added here.
         val served = page.drop(start).map { it.id }
@@ -133,6 +146,7 @@ internal class HomeLoadMoreSources(
         taste: FeedTasteProfile,
         brain: UserBrain,
         relatedTo: MutableMap<String, String>,
+        subjects: PageSubjects,
     ): Int {
         val seedInputs = loadMoreSeedInputs()
         val longTermInputs = feedSources.longTermSeedInputs()
@@ -168,10 +182,11 @@ internal class HomeLoadMoreSources(
             channelCounts = channelCounts,
             usedVideoIds = pageIds,
             targetSize = HOME_LOAD_MORE_PAGE_SIZE,
+            subjects = subjects.Lane(FeedSource.RELATED) { video -> graphMetadata[video.id]?.seedId?.let(::seedSubject) },
         )
         val graphAdded = page.drop(graphStartIndex).mapTo(HashSet()) { it.id }
         session.relatedPickIds += graphAdded
-        relatedTo += relatedSeedTitles(graphCandidates, graphFetch.seedInputs, graphAdded)
+        relatedTo += relatedSeedTitles(graphCandidates, graphFetch.seedInputs, graphAdded + subjects.waiting().map { it.id })
         persistentHomeFeedCache.saveReserve(
             cacheRelatedCandidates(graphRanked, graphMetadata, pageIds),
         )

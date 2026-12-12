@@ -645,6 +645,11 @@ class EnhancedPlayerManager private constructor() {
     private val _autoAdvanceEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val autoAdvanceEvent: SharedFlow<Unit> = _autoAdvanceEvent.asSharedFlow()
 
+    private val selfStarted = SelfStartedVideo()
+
+    /** Whether the player started [videoId] with nobody asking for it; see [SelfStartedVideo]. */
+    fun startedByItself(videoId: String): Boolean = selfStarted.startedByItself(videoId)
+
     /** Emitted when a video plays to its end, before looping or autoplay replaces it. */
     private val _playbackCompletedEvent = MutableSharedFlow<PlaybackCompletion>(extraBufferCapacity = 4)
     val playbackCompletedEvent: SharedFlow<PlaybackCompletion> = _playbackCompletedEvent.asSharedFlow()
@@ -1158,8 +1163,10 @@ class EnhancedPlayerManager private constructor() {
                         reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
                     ) {
                         val idx = player?.currentMediaItemIndex ?: 0
-                        if (idx >= 1 && preload.preloaded != null) {
+                        val preloaded = preload.preloaded
+                        if (idx >= 1 && preloaded != null) {
                             releaseAdvanceWakeLock()
+                            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) selfStarted.mark(preloaded.data.enrichedVideo.id)
                             promotePreloadedItem()
                         }
                     }
@@ -2226,10 +2233,12 @@ class EnhancedPlayerManager private constructor() {
             }
             autoNextLog("auto-advance queue playNext")
             _autoAdvanceEvent.tryEmit(Unit)
+            selfStarted.mark(queue.nextIndex()?.let(queue::videoAt)?.id)
             playNext(loadStreamsInPlayer = true)
         } else {
             autoNextLog("auto-advance related-autoplay")
-            if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit)
+            selfStarted.mark(autoplayCandidates.firstOrNull()?.id)
+            if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit) else selfStarted.mark(null)
         }
     }
 

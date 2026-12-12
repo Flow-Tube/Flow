@@ -49,6 +49,14 @@ internal object DiagnosticsIndex {
             R.string.settings_diagnostics_export_snapshot_summary,
         )
 
+    val titlePhrases =
+        entry(
+            "title_phrases",
+            R.string.diagnostics_title_phrases,
+            R.string.settings_section_home_snapshots,
+            R.string.settings_diagnostics_title_phrases_summary,
+        )
+
     val all =
         listOf(
             model,
@@ -59,5 +67,6 @@ internal object DiagnosticsIndex {
             resetSession,
             recordSnapshots,
             exportSnapshot,
+            titlePhrases,
         )
 }

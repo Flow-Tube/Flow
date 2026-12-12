@@ -30,7 +30,8 @@ import javax.inject.Singleton
 
 /**
  * What Home knows about each neighbour channel ([NeighbourChannels]): its latest uploads, when they
- * were fetched, and how often it was shown without a watch. Device-local, never synced or backed up.
+ * were fetched, and how often it was shown without a watch. It also keeps how many Home cards of each
+ * lane, and of each live-interest tier, were shown and opened ([LaneCounts]). Device-local, never synced or backed up.
  */
 @Singleton
 class NeuroNeighbourStore
@@ -63,9 +64,18 @@ class NeuroNeighbourStore
             val dropped: Boolean = false,
         )
 
+        /** Two numbers per Home lane, by lane name: cards shown and cards opened. No video or channel. */
+        @Serializable
+        data class LaneCounts(
+            val shown: Map<String, Double> = emptyMap(),
+            val opened: Map<String, Double> = emptyMap(),
+        )
+
         @Serializable
         data class Index(
             val channels: Map<String, Entry> = emptyMap(),
+            val homeLanes: LaneCounts = LaneCounts(),
+            val homeTiers: LaneCounts = LaneCounts(),
         )
 
         private object IndexSerializer : Serializer<Index> {
@@ -109,19 +119,45 @@ class NeuroNeighbourStore
                 runCatching {
                     neighbourDataStore.updateData { index ->
                         val updated = transform(index.channels)
-                        Index(
-                            if (updated.size <= MAX_CHANNELS) {
-                                updated
-                            } else {
-                                updated.entries
-                                    .sortedByDescending { it.value.fetchedAt }
-                                    .take(MAX_CHANNELS)
-                                    .associate { it.key to it.value }
-                            },
+                        index.copy(
+                            channels =
+                                if (updated.size <= MAX_CHANNELS) {
+                                    updated
+                                } else {
+                                    updated.entries
+                                        .sortedByDescending { it.value.fetchedAt }
+                                        .take(MAX_CHANNELS)
+                                        .associate { it.key to it.value }
+                                },
                         )
                     }
                 }.onFailure { Log.e(TAG, "Failed to update neighbour index", it) }
             }
 
-        suspend fun clear() = update { emptyMap() }
+        suspend fun homeLanes(): LaneCounts =
+            withContext(Dispatchers.IO) { runCatching { neighbourDataStore.data.first().homeLanes }.getOrDefault(LaneCounts()) }
+
+        suspend fun updateHomeLanes(transform: (LaneCounts) -> LaneCounts) {
+            withContext(Dispatchers.IO) {
+                runCatching { neighbourDataStore.updateData { it.copy(homeLanes = transform(it.homeLanes)) } }
+                    .onFailure { Log.e(TAG, "Failed to update lane counts", it) }
+            }
+        }
+
+        /** The same two numbers per [LiveTier] name, for subscription and search cards. */
+        suspend fun homeTiers(): LaneCounts =
+            withContext(Dispatchers.IO) { runCatching { neighbourDataStore.data.first().homeTiers }.getOrDefault(LaneCounts()) }
+
+        suspend fun updateHomeTiers(transform: (LaneCounts) -> LaneCounts) {
+            withContext(Dispatchers.IO) {
+                runCatching { neighbourDataStore.updateData { it.copy(homeTiers = transform(it.homeTiers)) } }
+                    .onFailure { Log.e(TAG, "Failed to update tier counts", it) }
+            }
+        }
+
+        suspend fun clear() {
+            withContext(Dispatchers.IO) {
+                runCatching { neighbourDataStore.updateData { Index() } }.onFailure { Log.e(TAG, "Failed to clear neighbour index", it) }
+            }
+        }
     }

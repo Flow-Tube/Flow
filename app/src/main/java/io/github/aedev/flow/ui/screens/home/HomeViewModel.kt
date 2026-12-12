@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.recommendation.LiveTitlePlay
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
 import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -63,6 +64,7 @@ class HomeViewModel
         private val chipFeeds: HomeChipFeeds,
         private val snapshotRecorder: HomeSnapshotRecorder,
         private val neighbourChannels: NeighbourChannelsRepository,
+        private val laneYield: HomeLaneYieldRecorder,
         private val memoryGauges: MemoryGauges,
         deviceTier: DeviceTier,
         savedStateHandle: SavedStateHandle,
@@ -76,6 +78,9 @@ class HomeViewModel
         companion object {
             private const val UI_STATE_SUBSCRIPTION_TIMEOUT_MS = 5_000L
             private const val HOME_FEED_GAUGE = "home"
+
+            /** Twice what the live test keeps, as imported rows without a length are left out. */
+            private const val LIVE_BACKFILL_ROWS = 800
         }
 
         private val session =
@@ -137,6 +142,13 @@ class HomeViewModel
                 persistentHomeFeedCache = persistentHomeFeedCache,
                 channelMemory = channelMemory,
                 neighbourChannels = neighbourChannels,
+                laneYield = laneYield,
+                recentPlays = {
+                    viewHistory
+                        .getRecentVideoHistory(LIVE_BACKFILL_ROWS, includeShorts = false)
+                        .filter { it.duration > 0 }
+                        .map { LiveTitlePlay(it.videoId, it.title, it.timestamp) }
+                },
                 chipFeeds = chipFeeds,
                 snapshotRecorder = snapshotRecorder,
                 enricher = enricher,
@@ -196,6 +208,9 @@ class HomeViewModel
                 context = ChipFeedContext(session::cacheFilters, session::feedExclusions) { session.watchedVideoIds.value },
             )
             viewModelScope.launch {
+                playerPreferences.homeTitlePhrases.distinctUntilChanged().collect { on -> _uiState.update { it.copy(readsTitles = on) } }
+            }
+            viewModelScope.launch {
                 // Turning chips off drops the selection too, so a chip's feed stops loading behind the main one.
                 playerPreferences.homeChipsEnabled.distinctUntilChanged().collect { enabled ->
                     if (!enabled && !chipFeeds.state.value.isAll) chipFeeds.select(HomeChip.All.key)
@@ -206,6 +221,7 @@ class HomeViewModel
                     it.copy(
                         videos = HomeFeedCache.videos,
                         shorts = HomeFeedCache.shorts,
+                        origins = HomeFeedCache.origins,
                         isLoading = false,
                         isFlowFeed = true,
                         lastRefreshTime = HomeFeedCache.timestamp,
@@ -248,10 +264,10 @@ class HomeViewModel
                         }
                     result to orderContinueWatching(result.continueWatchingIds, entries)
                 }.collect { (result, continueWatching) ->
-                    session.watchedVideoIds.value = result.watchedVideoIds
+                    session.watchedVideoIds.value = result.hiddenFromFeedIds
                     session.watchedShortIds.value = result.watchedShortIds
                     _uiState.update { state ->
-                        val videos = state.videos.filterWatched(result.watchedVideoIds)
+                        val videos = state.videos.filterWatched(result.hiddenFromFeedIds)
                         val shorts = state.shorts.filterWatched(result.watchedShortIds)
                         if (videos != state.videos || shorts != state.shorts) {
                             HomeFeedCache.update(videos, shorts)
@@ -281,6 +297,8 @@ class HomeViewModel
                         }
 
                         is FeedInvalidationBus.Event.NotInterested -> {
+                            val origin = _uiState.value.origins[event.videoId]
+                            viewModelScope.launch { restedSearches.onTurnedDown(event.videoId, origin) }
                             HomeFeedCache.filterOut(videoId = event.videoId)
                             session.subsBacklog = session.subsBacklog.filter { it.id != event.videoId && it.channelId != event.channelId }
                             viewModelScope.launch(PerformanceDispatcher.networkIO) {
@@ -289,6 +307,16 @@ class HomeViewModel
                             hideFromFeed(event.videoId)
                             // Full clear — topic signals changed, discovery queries will differ
                             shortsRepository.clearCaches()
+                        }
+
+                        is FeedInvalidationBus.Event.Repetitive -> {
+                            val origin = _uiState.value.origins[event.videoId]
+                            viewModelScope.launch { restedSearches.onTurnedDown(event.videoId, origin) }
+                            HomeFeedCache.filterOut(videoId = event.videoId)
+                            viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                                persistentHomeFeedCache.deleteVideo(event.videoId)
+                            }
+                            hideFromFeed(event.videoId)
                         }
 
                         is FeedInvalidationBus.Event.MarkedWatched -> {
@@ -300,6 +328,7 @@ class HomeViewModel
                         }
 
                         is FeedInvalidationBus.Event.Restored -> {
+                            viewModelScope.launch { restedSearches.onRestored(event.video.id) }
                             _uiState.update { state ->
                                 state.copy(
                                     videos = hiddenVideos.restore(state.videos, event.video),
@@ -363,6 +392,7 @@ class HomeViewModel
 
         private val hiddenVideos = HiddenPositions()
         private val hiddenShorts = HiddenPositions()
+        private val restedSearches = HomeRestedSearches(session.searchPages::forget, FlowNeuroEngine::setQueryStale)
 
         private fun hideFromFeed(videoId: String) {
             _uiState.update { state ->
@@ -438,7 +468,8 @@ class HomeViewModel
             session.cachedOnScreenIds = null
             val videos = settled ?: return
             HomeFeedCache.update(videos, _uiState.value.shorts)
-            viewModelScope.launch(PerformanceDispatcher.diskIO) { persistentHomeFeedCache.saveLastFeed(videos) }
+            val origins = _uiState.value.origins
+            viewModelScope.launch(PerformanceDispatcher.diskIO) { persistentHomeFeedCache.saveLastFeed(videos, origins) }
         }
 
         /** Starts over, replacing a load already running: a changed setting must apply to the next feed. */
@@ -475,6 +506,9 @@ class HomeViewModel
             if (ids.isEmpty()) return
             viewModelScope.launch { FlowNeuroEngine.recordFeedImpressions(ids) }
             val state = _uiState.value
+            viewModelScope.launch {
+                laneYield.noteShown(ids, state.origins) { asked -> FlowNeuroEngine.liveTiers(state.videos.filter { it.id in asked }) }
+            }
             val neighbourChannelIds =
                 ids
                     .filter { state.origins[it]?.kind == HomeCardOrigin.Kind.NEIGHBOUR && shownNeighbourCards.add(it) }
@@ -482,7 +516,13 @@ class HomeViewModel
             if (neighbourChannelIds.isNotEmpty()) viewModelScope.launch { neighbourChannels.noteShown(neighbourChannelIds) }
         }
 
+        fun noteOpened(videoId: String) {
+            val origin = _uiState.value.origins[videoId] ?: return
+            viewModelScope.launch { laneYield.noteOpened(videoId, origin) }
+        }
+
         override fun onCleared() {
+            HomeFeedCache.origins = _uiState.value.origins
             memoryGauges.unregister(HOME_FEED_GAUGE, feedSizeGauge)
         }
     }
