@@ -37,7 +37,7 @@ data class HiddenContent(
                 copy(videoIds = videoIds + event.videoId)
             }
 
-            is FeedInvalidationBus.Event.SeenEnough -> {
+            is FeedInvalidationBus.Event.Repetitive -> {
                 copy(videoIds = videoIds + event.videoId)
             }
 

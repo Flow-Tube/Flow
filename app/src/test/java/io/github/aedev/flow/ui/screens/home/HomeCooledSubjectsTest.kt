@@ -12,7 +12,7 @@ import io.github.aedev.flow.data.recommendation.CooledSubjects
 import io.github.aedev.flow.data.recommendation.NeuroCooldown
 import org.junit.Test
 
-/** What Home does with a subject the viewer has seen enough of (#1388). */
+/** What Home does with a subject the viewer marked as repetitive (#1388). */
 class HomeCooledSubjectsTest {
     private val now = 1_800_000_000_000L
     private val day = 24L * 60L * 60L * 1000L

@@ -309,7 +309,7 @@ class HomeViewModel
                             shortsRepository.clearCaches()
                         }
 
-                        is FeedInvalidationBus.Event.SeenEnough -> {
+                        is FeedInvalidationBus.Event.Repetitive -> {
                             val origin = _uiState.value.origins[event.videoId]
                             viewModelScope.launch { restedSearches.onTurnedDown(event.videoId, origin) }
                             HomeFeedCache.filterOut(videoId = event.videoId)
