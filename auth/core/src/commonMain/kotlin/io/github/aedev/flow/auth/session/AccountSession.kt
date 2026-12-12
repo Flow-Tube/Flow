@@ -29,6 +29,8 @@ data class AccountDisplay(
     val handle: String? = null,
     val email: String? = null,
     val avatarUrl: String? = null,
+    /** The `UC…` id of the channel the account acts as; null for an account without a channel. */
+    val channelId: String? = null,
 ) {
     override fun toString(): String = "AccountDisplay(hasName=${name.isNotEmpty()})"
 }

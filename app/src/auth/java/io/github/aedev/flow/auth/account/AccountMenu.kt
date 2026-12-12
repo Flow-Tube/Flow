@@ -9,10 +9,8 @@ import kotlinx.serialization.json.contentOrNull
 
 /** The signed-in account as `account/account_menu` names it, or null when the response has no active account. */
 internal fun parseAccountMenu(response: JsonObject): AccountDisplay? {
-    val header =
-        response
-            .path("actions", 0, "openPopupAction", "popup", "multiPageMenuRenderer", "header", "activeAccountHeaderRenderer")
-            as? JsonObject ?: return null
+    val popup = response.path("actions", 0, "openPopupAction", "popup", "multiPageMenuRenderer") as? JsonObject ?: return null
+    val header = popup.path("header", "activeAccountHeaderRenderer") as? JsonObject ?: return null
     val name = header.runsText("accountName") ?: return null
     return AccountDisplay(
         name = name,
@@ -23,8 +21,29 @@ internal fun parseAccountMenu(response: JsonObject): AccountDisplay? {
                 ?.lastOrNull()
                 ?.let { (it as? JsonObject)?.get("url") as? JsonPrimitive }
                 ?.contentOrNull,
+        channelId = popup.ownChannelLink(),
     )
 }
+
+/**
+ * The menu's "Your channel" link, the one entry that opens a `UC…` channel; an account without a channel has "Create a
+ * channel" there instead, which opens none.
+ */
+private fun JsonElement.ownChannelLink(): String? =
+    when (this) {
+        is JsonObject -> {
+            ((path("browseEndpoint", "browseId") as? JsonPrimitive)?.contentOrNull?.takeIf { it.startsWith("UC") })
+                ?: values.firstNotNullOfOrNull { it.ownChannelLink() }
+        }
+
+        is JsonArray -> {
+            firstNotNullOfOrNull { it.ownChannelLink() }
+        }
+
+        else -> {
+            null
+        }
+    }
 
 private fun JsonObject.runsText(key: String): String? {
     val value = this[key] as? JsonObject ?: return null

@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.auth.account.AuthRequestSigner
+import io.github.aedev.flow.auth.account.YouTubeAccountIdentity
 import io.github.aedev.flow.auth.comments.YouTubeCommentAccount
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
 import io.github.aedev.flow.auth.library.YouTubeLibrary
@@ -18,6 +19,7 @@ import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.auth.ui.YouTubeProfileEntry
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountFeeds
+import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.profile.ActiveProfile
@@ -64,4 +66,7 @@ abstract class AuthModule {
             return SessionManager(store, epochSeconds = { System.currentTimeMillis() / 1000 })
         }
     }
+
+    @Binds
+    abstract fun accountIdentity(identity: YouTubeAccountIdentity): AccountIdentity
 }

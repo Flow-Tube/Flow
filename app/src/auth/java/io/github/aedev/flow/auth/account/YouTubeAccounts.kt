@@ -148,6 +148,15 @@ class YouTubeAccounts
             val display = AccountDisplay(channel.name, channel.handle, session.display.email, channel.avatarUrl)
             sessions.switchIdentity(session.generation, channel.identity, display)
             playlistCache.trimMemory()
+            refreshDisplay()
+        }
+
+        /** Reads the account menu again as the channel in use, for the name, picture and channel id it shows now. */
+        suspend fun refreshDisplay() {
+            val session = current ?: return
+            val menu = call("account/account_menu", JsonObject(emptyMap()), CallPurpose.PERSONAL) as? SignedResult.Ok ?: return
+            val display = parseAccountMenu(menu.body) ?: return
+            sessions.markValidated(session.generation, display.copy(email = display.email ?: session.display.email))
         }
 
         /** Forgets the account here and in the login WebView. Flow's own likes, history and feed stay. */

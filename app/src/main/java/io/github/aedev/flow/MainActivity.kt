@@ -16,12 +16,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.applock.AppLock
 import io.github.aedev.flow.applock.hideFromRecentsWhenAsked
+import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.AppFontPreferences
 import io.github.aedev.flow.data.local.LocalDataManager
@@ -47,6 +50,7 @@ import io.github.aedev.flow.ui.IncomingIntents
 import io.github.aedev.flow.ui.IncomingLinks
 import io.github.aedev.flow.ui.components.shared.HardwareKeyboardState
 import io.github.aedev.flow.ui.components.shared.LocalHardwareKeyboard
+import io.github.aedev.flow.ui.components.shared.LocalOwnChannelId
 import io.github.aedev.flow.ui.components.shared.LocalTextTranslator
 import io.github.aedev.flow.ui.startup.FlowRoot
 import io.github.aedev.flow.ui.startup.SplashController
@@ -59,7 +63,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val PORTRAIT_REEL_ASPECT_RATIO = 9f / 16f
@@ -107,6 +113,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var widgetContentSync: dagger.Lazy<io.github.aedev.flow.widget.core.refresh.WidgetContentSync>
+
+    @Inject
+    lateinit var accountIdentity: Optional<AccountIdentity>
 
     @Inject
     lateinit var nowPlayingWidgetPublisher: dagger.Lazy<io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher>
@@ -219,8 +228,14 @@ class MainActivity : ComponentActivity() {
         val storedTheme = MutableStateFlow<ThemeSettings?>(null)
         lifecycleScope.launch { dataManager.themeSettings(appFontPreferences).collect { storedTheme.value = it } }
 
+        val ownChannelId = accountIdentity.orElse(null)?.ownChannelId ?: flowOf(null)
         setContent {
-            CompositionLocalProvider(LocalHardwareKeyboard provides hardwareKeyboard, LocalTextTranslator provides textTranslator) {
+            val ownChannel by ownChannelId.collectAsStateWithLifecycle(initialValue = null)
+            CompositionLocalProvider(
+                LocalHardwareKeyboard provides hardwareKeyboard,
+                LocalTextTranslator provides textTranslator,
+                LocalOwnChannelId provides ownChannel,
+            ) {
                 FlowRoot(
                     storedTheme = storedTheme,
                     links = links,

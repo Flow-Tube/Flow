@@ -29,4 +29,41 @@ class AccountMenuTest {
         assertThat(parseAccountMenu(Json.parseToJsonElement("""{"actions":[]}""").jsonObject)).isNull()
         assertThat(parseAccountMenu(Json.parseToJsonElement("""{"responseContext":{}}""").jsonObject)).isNull()
     }
+
+    @Test
+    fun `reads the channel the account acts as from the Your channel link`() {
+        val response =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"actions":[{"openPopupAction":{"popup":{"multiPageMenuRenderer":{
+                      "header":{"activeAccountHeaderRenderer":{"accountName":{"simpleText":"Sam Test"}}},
+                      "sections":[{"multiPageMenuSectionRenderer":{"items":[
+                        {"compactLinkRenderer":{"icon":{"iconType":"ACCOUNT_BOX"},"title":{"simpleText":"Your channel"},
+                          "navigationEndpoint":{"browseEndpoint":{"browseId":"UCsamtest"}}}},
+                        {"compactLinkRenderer":{"icon":{"iconType":"SETTINGS"},
+                          "navigationEndpoint":{"browseEndpoint":{"browseId":"SPaccount_overview"}}}}
+                      ]}}]}}}}]}
+                    """.trimIndent(),
+                ).jsonObject
+
+        assertThat(parseAccountMenu(response)?.channelId).isEqualTo("UCsamtest")
+    }
+
+    @Test
+    fun `an account without a channel has no channel id`() {
+        val response =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"actions":[{"openPopupAction":{"popup":{"multiPageMenuRenderer":{
+                      "header":{"activeAccountHeaderRenderer":{"accountName":{"simpleText":"Sam Test"}}},
+                      "sections":[{"multiPageMenuSectionRenderer":{"items":[
+                        {"compactLinkRenderer":{"title":{"simpleText":"Create a channel"},"navigationEndpoint":{"createChannelEndpoint":{}}}}
+                      ]}}]}}}}]}
+                    """.trimIndent(),
+                ).jsonObject
+
+        assertThat(parseAccountMenu(response)?.channelId).isNull()
+    }
 }

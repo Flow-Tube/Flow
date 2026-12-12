@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountFeeds
+import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.innertube.RequestSigner
@@ -36,4 +37,7 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun commentAccount(): CommentAccount
+
+    @BindsOptionalOf
+    abstract fun accountIdentity(): AccountIdentity
 }
