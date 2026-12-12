@@ -419,14 +419,15 @@ class InnerTube {
      * Browse a YouTube channel tab through the YouTube.com WEB /browse endpoint.
      *
      * Initial calls pass [channelId] and [params]; continuation calls pass only
-     * [continuation].
+     * [continuation], and [continuationOf] names the page it continues so a private one can be signed.
      */
     suspend fun channelBrowse(
         client: YouTubeClient,
         channelId: String? = null,
         params: String? = null,
         continuation: String? = null,
-    ) = webBrowse(client, browseId = if (continuation == null) channelId else null) { requestVisitorData ->
+        continuationOf: String? = null,
+    ) = webBrowse(client, browseId = if (continuation == null) channelId else continuationOf) { requestVisitorData ->
         BrowseBody(
             context = client.toContext(locale, requestVisitorData, null),
             browseId = if (continuation == null) channelId else null,

@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
+import io.github.aedev.flow.auth.library.YouTubeLibraryEntry
 import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.store.KeystoreSessionStore
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
@@ -18,6 +19,7 @@ import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.innertube.RequestSigner
+import io.github.aedev.flow.ui.components.library.AccountLibraryEntry
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import java.io.File
 import javax.inject.Singleton
@@ -36,6 +38,9 @@ abstract class AuthModule {
 
     @Binds
     abstract fun accountActions(actions: YouTubeAccountActions): AccountActions
+
+    @Binds
+    abstract fun accountLibraryEntry(entry: YouTubeLibraryEntry): AccountLibraryEntry
 
     companion object {
         /** One session per Flow profile, in that profile's never-backed-up folder, under a key only it uses. */

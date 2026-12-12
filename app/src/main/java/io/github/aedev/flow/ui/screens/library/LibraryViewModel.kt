@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.stats.RecapPeriod
 import io.github.aedev.flow.data.stats.RecapReadiness
 import io.github.aedev.flow.data.video.VideoDownloadManager
+import io.github.aedev.flow.ui.components.library.AccountLibraryEntry
 import io.github.aedev.flow.ui.components.library.LIBRARY_SHELF_ITEM_LIMIT
 import io.github.aedev.flow.ui.components.library.LibraryMediaItem
 import io.github.aedev.flow.ui.components.library.LibrarySection
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 import io.github.aedev.flow.data.music.DownloadManager as MusicDownloadManager
 
@@ -70,7 +72,10 @@ class LibraryViewModel
         playerPreferences: PlayerPreferences,
         private val recapReadiness: RecapReadiness,
         notesRepository: NotesRepository,
+        accountLibrary: Optional<AccountLibraryEntry> = Optional.empty(),
     ) : ViewModel() {
+        internal val accountLibrary: AccountLibraryEntry? = accountLibrary.orElse(null)
+
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
 
         /** Null while notes are turned off in Content settings, which hides the Notes row. */

@@ -10,6 +10,7 @@ import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.session.activeSession
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,7 @@ class YouTubeAccounts
         private val sessions: SessionManager,
         private val requests: SignedWebRequests,
         private val settings: AccountSettings,
+        private val playlistCache: YouTubePlaylistRepository,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
@@ -76,6 +78,7 @@ class YouTubeAccounts
                     is SignedResult.Failed -> return SignInOutcome.FAILED
                 }
             sessions.signIn(login.cookies, login.authUser, login.visitorData, Identity(login.dataSyncId), display)
+            playlistCache.trimMemory()
             return SignInOutcome.SIGNED_IN
         }
 
@@ -128,6 +131,7 @@ class YouTubeAccounts
         suspend fun signOut() {
             sessions.signOut()
             settings.clear()
+            playlistCache.trimMemory()
             clearLoginWebView()
         }
 
@@ -146,3 +150,6 @@ class YouTubeAccounts
             const val MUSIC_HOST = "music.youtube.com"
         }
     }
+
+/** Which account a session is: the signed-in slot and the identity behind it. */
+internal val AccountSession.accountKey: String get() = "$authUser|${identity.dataSyncId}"

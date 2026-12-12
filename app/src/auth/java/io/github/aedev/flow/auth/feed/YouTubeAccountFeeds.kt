@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.feed
 
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.data.account.AccountFeedUnavailable
@@ -67,10 +68,7 @@ class YouTubeAccountFeeds
             return Result.failure(AccountFeedUnavailable(message))
         }
 
-        private fun keyOf(state: SessionState): String? =
-            (state as? SessionState.Active)?.session?.let {
-                "${it.authUser}|${it.identity.dataSyncId}"
-            }
+        private fun keyOf(state: SessionState): String? = (state as? SessionState.Active)?.session?.accountKey
 
         private fun <T> failed(): Result<T> = Result.failure(AccountFeedUnavailable(R.string.auth_feed_failed))
 

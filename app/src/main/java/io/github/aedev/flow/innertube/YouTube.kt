@@ -861,6 +861,7 @@ object YouTube {
                     channelId = "VL$playlistId".takeIf { continuation == null },
                     params = params.takeIf { continuation == null },
                     continuation = continuation,
+                    continuationOf = "VL$playlistId",
                 )
             response.parsedJson().toVideoPlaylistPage()
         }

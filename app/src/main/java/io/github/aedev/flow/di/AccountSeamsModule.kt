@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.innertube.RequestSigner
+import io.github.aedev.flow.ui.components.library.AccountLibraryEntry
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 
 /** Hooks a build with sign-in fills. Every other build binds none of them, and each caller treats that as absent. */
@@ -24,4 +25,7 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun accountActions(): AccountActions
+
+    @BindsOptionalOf
+    abstract fun accountLibraryEntry(): AccountLibraryEntry
 }

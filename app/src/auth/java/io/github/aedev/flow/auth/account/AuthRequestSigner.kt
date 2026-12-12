@@ -17,9 +17,31 @@ class AuthRequestSigner
     constructor(
         private val accounts: YouTubeAccounts,
     ) : RequestSigner {
+        private class OwnPlaylists(
+            val account: String,
+            val browseIds: Set<String>,
+        )
+
+        @Volatile
+        private var ownPlaylists: OwnPlaylists? = null
+
+        /**
+         * The account's own playlists, which are read with it: a private one is empty or refused signed out. Only the
+         * account that listed them has them signed.
+         */
+        fun rememberPlaylists(
+            account: String,
+            playlistIds: Collection<String>,
+        ) {
+            val known = ownPlaylists?.takeIf { it.account == account }?.browseIds.orEmpty()
+            ownPlaylists = OwnPlaylists(account, known + playlistIds.map { "VL$it" })
+        }
+
         override fun sign(call: SignableCall): RequestCredentials? {
             accounts.ensureRestoring()
             val session = accounts.current ?: return null
+            val personal =
+                call.personal || ownPlaylists?.takeIf { it.account == session.accountKey }?.browseIds?.contains(call.browseId) == true
             val signed =
                 signCall(
                     session,
@@ -28,7 +50,7 @@ class AuthRequestSigner
                         call.host,
                         call.endpoint,
                         call.browseId,
-                        if (call.personal) CallPurpose.PERSONAL else CallPurpose.DEFAULT,
+                        if (personal) CallPurpose.PERSONAL else CallPurpose.DEFAULT,
                     ),
                     System.currentTimeMillis() / 1000,
                 ) ?: return null

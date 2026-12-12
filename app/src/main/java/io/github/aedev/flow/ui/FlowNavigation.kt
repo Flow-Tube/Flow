@@ -30,6 +30,8 @@ import io.github.aedev.flow.ui.screens.equalizer.EqualizerScreen
 import io.github.aedev.flow.ui.screens.history.HistoryScreen
 import io.github.aedev.flow.ui.screens.home.HomeScreen
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
+import io.github.aedev.flow.ui.screens.library.ACCOUNT_LIBRARY_ROUTE
+import io.github.aedev.flow.ui.screens.library.AccountLibraryRoute
 import io.github.aedev.flow.ui.screens.library.LibraryScreen
 import io.github.aedev.flow.ui.screens.music.sharedMusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.notifications.NotificationScreen
@@ -248,6 +250,7 @@ fun NavGraphBuilder.flowAppGraph(
             onMusicPlaylistClick = { playlistId ->
                 mediaNavigator.openMusicPlaylist(playlistId)
             },
+            onNavigateToAccountLibrary = { navController.navigate(ACCOUNT_LIBRARY_ROUTE) },
             onDownloadedVideoClick = { videos, index ->
                 val videoList = videos.map { it.video }
                 playerViewModel.playPlaylist(videoList, index, downloadsSourceName)
@@ -464,6 +467,13 @@ fun NavGraphBuilder.flowAppGraph(
                 onMusicStarted()
             },
             onBackClick = { navController.popBackStack() },
+        )
+    }
+
+    page(ACCOUNT_LIBRARY_ROUTE) {
+        AccountLibraryRoute(
+            onOpenPlaylist = { playlistId -> navController.navigate("playlist/$playlistId") },
+            onBack = { navController.popBackStack() },
         )
     }
 

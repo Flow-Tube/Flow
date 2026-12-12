@@ -47,6 +47,22 @@ class WebGridPageTest {
     }
 
     @Test
+    fun `a playlists page reads its playlist lockups`() {
+        val json =
+            """
+            {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[
+              {"richItemRenderer":{"content":{"lockupViewModel":{"contentId":"PLmine","contentType":"LOCKUP_CONTENT_TYPE_PLAYLIST",
+                "metadata":{"lockupMetadataViewModel":{"title":{"content":"Road trip"}}}}}}}
+            ]}}}}]}}}
+            """.trimIndent()
+
+        val page = Json.parseToJsonElement(json).toWebGridPage()
+
+        assertThat(page.items.map { (it as FeedItem.PlaylistItem).playlist.id to it.playlist.name })
+            .containsExactly("PLmine" to "Road trip")
+    }
+
+    @Test
     fun `an answer for nobody is marked logged out`() {
         val json = """{"responseContext":{"mainAppWebResponseContext":{"loggedOut":true}}}"""
 
