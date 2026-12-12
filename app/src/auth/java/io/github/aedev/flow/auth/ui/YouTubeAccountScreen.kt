@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.SwitchAccount
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +34,8 @@ import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.ui.components.settings.SettingsPage
+import io.github.aedev.flow.ui.components.shared.FlowChoice
+import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 
@@ -62,9 +65,37 @@ internal fun YouTubeAccountScreen(
             snackbarHostState.showSnackbar(message)
         }
     }
+    LaunchedEffect(viewModel) {
+        viewModel.channelMessages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
+    }
+    val channels by viewModel.channels.collectAsStateWithLifecycle()
+    channels?.let { list ->
+        FlowChoiceDialog(
+            title = stringResource(R.string.auth_channel_title),
+            options = list.map { FlowChoice(it.identity.dataSyncId, it.name, it.handle) },
+            selected = list.firstOrNull { it.isSelected }?.identity?.dataSyncId,
+            onSelect = viewModel::switchChannel,
+            onDismiss = viewModel::dismissChannels,
+        )
+    }
     val active = state is SessionState.Active
     SettingsPage(title = stringResource(R.string.auth_account_title), onBack = onBack, snackbarHostState = snackbarHostState) {
         item("auth.account.card") { AccountCard(session, expired = !active) }
+        group(key = "auth.account.channel") {
+            row("auth.account.channel") { shape ->
+                val loading by viewModel.loadingChannels.collectAsStateWithLifecycle()
+                FlowNavRow(
+                    title = stringResource(R.string.auth_channel_title),
+                    supportingText = stringResource(R.string.auth_channel_summary),
+                    leadingIcon = Icons.Outlined.SwitchAccount,
+                    showChevron = false,
+                    enabled = active && !loading,
+                    trailingContent = if (loading) ({ CircularProgressIndicator(modifier = Modifier.size(ProgressSize)) }) else null,
+                    shape = shape,
+                    onClick = viewModel::loadChannels,
+                )
+            }
+        }
         group(key = "auth.account.sync", header = R.string.auth_sync_header) {
             row("auth.account.mirror") { shape ->
                 val mirror by viewModel.mirrorActions.collectAsStateWithLifecycle()

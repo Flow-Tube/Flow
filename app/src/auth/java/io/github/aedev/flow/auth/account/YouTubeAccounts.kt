@@ -3,6 +3,7 @@ package io.github.aedev.flow.auth.account
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import io.github.aedev.flow.auth.cookies.CookieJar
+import io.github.aedev.flow.auth.session.AccountDisplay
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.session.Identity
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -89,11 +92,12 @@ class YouTubeAccounts
             purpose: CallPurpose = CallPurpose.DEFAULT,
             client: YouTubeClient = YouTubeClient.WEB,
             host: String = WEB_HOST,
+            asChannel: Boolean = true,
         ): SignedResult {
             ensureRestoring()
             awaitRestored()
             val session = current ?: return SignedResult.NotSigned
-            val result = requests.post(session, host, endpoint, client, fields, purpose)
+            val result = requests.post(session, host, endpoint, client, fields, purpose, asChannel)
             when (result) {
                 is SignedResult.Ok -> refreshCookies(session.generation, result.setCookies)
                 is SignedResult.Expired -> expire(session.generation, result.reason)
@@ -125,6 +129,25 @@ class YouTubeAccounts
         ) {
             if (setCookies.isEmpty()) return
             scope.launch { sessions.refreshCookies(generation, setCookies) }
+        }
+
+        /** The channels of the signed-in Google account; the call itself acts as the account, not as a channel. */
+        suspend fun channels(): List<ChannelChoice>? {
+            val fields =
+                buildJsonObject {
+                    put("requestType", "ACCOUNTS_LIST_REQUEST_TYPE_CHANNEL_SWITCHER")
+                    put("callCircumstance", "SWITCHING_USERS_FULL")
+                }
+            val result = call("account/accounts_list", fields, CallPurpose.PERSONAL, asChannel = false)
+            return (result as? SignedResult.Ok)?.body?.let(::parseChannelSwitcher)
+        }
+
+        /** Acts as [channel] from now on, with the same sign-in. */
+        suspend fun switchChannel(channel: ChannelChoice) {
+            val session = current ?: return
+            val display = AccountDisplay(channel.name, channel.handle, session.display.email, channel.avatarUrl)
+            sessions.switchIdentity(session.generation, channel.identity, display)
+            playlistCache.trimMemory()
         }
 
         /** Forgets the account here and in the login WebView. Flow's own likes, history and feed stay. */

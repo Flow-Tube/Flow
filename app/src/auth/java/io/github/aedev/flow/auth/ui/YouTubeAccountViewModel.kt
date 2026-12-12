@@ -3,7 +3,9 @@ package io.github.aedev.flow.auth.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountSettings
+import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
@@ -56,6 +58,42 @@ class YouTubeAccountViewModel
                 importResults.send(subscriptionImport.run())
                 _importing.value = false
             }
+        }
+
+        private val _channels = MutableStateFlow<List<ChannelChoice>?>(null)
+
+        /** The account's channels once asked for; null until then and after a switch. */
+        val channels: StateFlow<List<ChannelChoice>?> = _channels.asStateFlow()
+
+        private val _loadingChannels = MutableStateFlow(false)
+        val loadingChannels: StateFlow<Boolean> = _loadingChannels.asStateFlow()
+
+        private val channelErrors = Channel<Int>(Channel.BUFFERED)
+        val channelMessages: Flow<Int> = channelErrors.receiveAsFlow()
+
+        fun loadChannels() {
+            if (_loadingChannels.value) return
+            _loadingChannels.value = true
+            viewModelScope.launch {
+                val channels = accounts.channels()
+                _loadingChannels.value = false
+                when {
+                    channels == null -> channelErrors.send(R.string.auth_channel_failed)
+                    channels.size < 2 -> channelErrors.send(R.string.auth_channel_only_one)
+                    else -> _channels.value = channels
+                }
+            }
+        }
+
+        fun dismissChannels() {
+            _channels.value = null
+        }
+
+        fun switchChannel(dataSyncId: String) {
+            val channel = _channels.value?.firstOrNull { it.identity.dataSyncId == dataSyncId } ?: return
+            _channels.value = null
+            if (channel.isSelected) return
+            viewModelScope.launch { accounts.switchChannel(channel) }
         }
 
         fun signOut() {

@@ -63,6 +63,7 @@ class SignedWebRequests
             client: YouTubeClient = YouTubeClient.WEB,
             fields: JsonObject = JsonObject(emptyMap()),
             purpose: CallPurpose = CallPurpose.DEFAULT,
+            asChannel: Boolean = true,
         ): SignedResult =
             withContext(PerformanceDispatcher.networkIO) {
                 val signed =
@@ -72,7 +73,7 @@ class SignedWebRequests
                         System.currentTimeMillis() / 1000,
                     )
                         ?: return@withContext SignedResult.NotSigned
-                val context = client.toContext(YouTube.locale, signed.visitorData, signed.onBehalfOfUser)
+                val context = client.toContext(YouTube.locale, signed.visitorData, signed.onBehalfOfUser.takeIf { asChannel })
                 val body =
                     buildJsonObject {
                         put("context", BodyJson.encodeToJsonElement(context))
@@ -87,8 +88,9 @@ class SignedWebRequests
                         .header("X-YouTube-Client-Version", client.clientVersion)
                         .header("User-Agent", client.userAgent)
                         .header("Referer", "https://$host/")
-                        .apply { signed.headers.forEach { (name, value) -> header(name, value) } }
-                        .build()
+                        .apply {
+                            signed.headers.forEach { (name, value) -> if (asChannel || name != PAGE_ID_HEADER) header(name, value) }
+                        }.build()
                 runCatching {
                     noRedirects.newCall(request).execute().use { response ->
                         ExpiryDetector.fromStatus(response.code)?.let { return@use SignedResult.Expired(it) }
@@ -119,6 +121,7 @@ class SignedWebRequests
             }
 
         private companion object {
+            const val PAGE_ID_HEADER = "X-Goog-PageId"
             val JSON = "application/json".toMediaType()
             val BodyJson =
                 Json {
