@@ -35,9 +35,13 @@ internal data class HomeSnapshot(
     val memory: List<SnapshotVideo>,
     val page: List<SnapshotCard>,
     val shown: List<SnapshotShown> = emptyList(),
+    /** What made this load: [VARIANT_CURRENT], or [VARIANT_PHRASES] with title reading switched on. */
+    val variant: String = VARIANT_CURRENT,
 ) {
     companion object {
         const val FORMAT = "flow-home-snapshot/1"
+        const val VARIANT_CURRENT = "current"
+        const val VARIANT_PHRASES = "phrases"
     }
 }
 

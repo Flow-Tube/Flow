@@ -93,7 +93,7 @@ internal class HomeLoadMorePages(
                 when (val outcome = loadMoreOutcome(page.size, lastAttempt, requestFailed.get())) {
                     LoadMoreOutcome.APPENDED -> {
                         val appended = appendLoadMorePage(page, generation, origins())
-                        appended?.let { persistentHomeFeedCache.saveLastFeed(it) }
+                        appended?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins.laneNames()) }
                         PrefetchAttempt(if (appended != null) LoadMoreOutcome.APPENDED else LoadMoreOutcome.EXHAUSTED)
                     }
 
@@ -181,6 +181,7 @@ internal class HomeLoadMorePages(
                         .filterValid()
                         .filterWatched(session.watchedVideoIds.value)
                         .filterRecentHomeSuggestion(now)
+                        .let { FlowNeuroEngine.splitLive(it).live }
                 if (newVideos.isEmpty()) return
                 val rankedDiscovery =
                     FlowNeuroEngine
