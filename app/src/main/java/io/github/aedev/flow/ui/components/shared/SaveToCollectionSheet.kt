@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -39,15 +38,6 @@ private val CreateButtonPadding = PaddingValues(horizontal = 16.dp, vertical = 1
 private val SaveIndicatorSize = 28.dp
 private const val SHEET_MAX_HEIGHT_FRACTION = 0.65f
 
-/** A second set of collections under its own heading, such as the account's playlists on YouTube. */
-@Immutable
-data class CollectionSheetGroup(
-    val title: String,
-    val entries: List<CollectionSheetEntry>,
-    val isLoading: Boolean = false,
-    val message: String? = null,
-)
-
 @Immutable
 data class CollectionSheetEntry(
     val id: String,
@@ -68,23 +58,11 @@ fun SaveToCollectionSheet(
     onToggle: (CollectionSheetEntry) -> Unit,
     onCreateNew: () -> Unit,
     onDismiss: () -> Unit,
-    group: CollectionSheetGroup? = null,
-    onGroupToggle: (CollectionSheetEntry) -> Unit = {},
 ) {
     val presenter = LocalFlowSheetPresenter.current
     if (presenter != null) {
         presenter.Present(onDismiss = onDismiss, onBack = null) {
-            CollectionSheetContent(
-                title,
-                entries,
-                placeholderIcon,
-                createLabel,
-                emptyLabel,
-                onToggle,
-                onCreateNew,
-                group = group,
-                onGroupToggle = onGroupToggle,
-            )
+            CollectionSheetContent(title, entries, placeholderIcon, createLabel, emptyLabel, onToggle, onCreateNew)
         }
         return
     }
@@ -109,8 +87,6 @@ fun SaveToCollectionSheet(
                 Modifier
                     .heightIn(max = maxHeight)
                     .navigationBarsPadding(),
-            group = group,
-            onGroupToggle = onGroupToggle,
         )
     }
 }
@@ -126,8 +102,6 @@ private fun CollectionSheetContent(
     onToggle: (CollectionSheetEntry) -> Unit,
     onCreateNew: () -> Unit,
     modifier: Modifier = Modifier,
-    group: CollectionSheetGroup? = null,
-    onGroupToggle: (CollectionSheetEntry) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -160,7 +134,35 @@ private fun CollectionSheetContent(
                     key = CollectionSheetEntry::id,
                     contentType = { "collection" },
                 ) { entry ->
-                    CollectionRow(entry, placeholderIcon) { onToggle(entry) }
+                    MediaRow(
+                        title = entry.name,
+                        subtitle = entry.supporting,
+                        titleMaxLines = 1,
+                        onClick = { onToggle(entry) },
+                        trailing = {
+                            Icon(
+                                imageVector =
+                                    if (entry.isSaved) {
+                                        Icons.Filled.Bookmark
+                                    } else {
+                                        Icons.Outlined.BookmarkBorder
+                                    },
+                                contentDescription = null,
+                                tint =
+                                    if (entry.isSaved) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                modifier = Modifier.size(SaveIndicatorSize),
+                            )
+                        },
+                    ) {
+                        CollectionThumbnail(
+                            thumbnailUrl = entry.thumbnailUrl,
+                            placeholder = placeholderIcon,
+                        )
+                    }
                 }
             }
 
@@ -188,81 +190,6 @@ private fun CollectionSheetContent(
                     )
                 }
             }
-            group?.let { collectionGroup(it, placeholderIcon, onGroupToggle) }
         }
-    }
-}
-
-private fun LazyListScope.collectionGroup(
-    group: CollectionSheetGroup,
-    placeholderIcon: ImageVector,
-    onToggle: (CollectionSheetEntry) -> Unit,
-) {
-    item(key = "group-title", contentType = "group-title") {
-        Text(
-            text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(SheetTitlePadding),
-        )
-    }
-    when {
-        group.isLoading -> {
-            item(key = "group-loading", contentType = "group-loading") { FlowFeedProgress() }
-        }
-
-        group.message != null -> {
-            item(key = "group-message", contentType = "group-message") {
-                Text(
-                    text = group.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(SheetTitlePadding),
-                )
-            }
-        }
-
-        else -> {
-            items(items = group.entries, key = { "group-${it.id}" }, contentType = { "collection" }) { entry ->
-                CollectionRow(entry, placeholderIcon) { onToggle(entry) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CollectionRow(
-    entry: CollectionSheetEntry,
-    placeholderIcon: ImageVector,
-    onClick: () -> Unit,
-) {
-    MediaRow(
-        title = entry.name,
-        subtitle = entry.supporting,
-        titleMaxLines = 1,
-        onClick = onClick,
-        trailing = {
-            Icon(
-                imageVector =
-                    if (entry.isSaved) {
-                        Icons.Filled.Bookmark
-                    } else {
-                        Icons.Outlined.BookmarkBorder
-                    },
-                contentDescription = null,
-                tint =
-                    if (entry.isSaved) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                modifier = Modifier.size(SaveIndicatorSize),
-            )
-        },
-    ) {
-        CollectionThumbnail(
-            thumbnailUrl = entry.thumbnailUrl,
-            placeholder = placeholderIcon,
-        )
     }
 }

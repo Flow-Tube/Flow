@@ -18,7 +18,7 @@ data class WebGridPage(
 
 /** Reads a first page (`richGridRenderer` in a tab) or a continuation (`appendContinuationItemsAction`). */
 internal fun JsonElement.toWebGridPage(): WebGridPage {
-    val entries = gridEntries()
+    val entries = gridEntries().flatMap { it.sectionContents() ?: listOf(it) }
     val items = mutableListOf<FeedItem>()
     var continuation: String? = null
     for (entry in entries) {
@@ -34,6 +34,7 @@ internal fun JsonElement.toWebGridPage(): WebGridPage {
                 .objectOrNull()
                 ?.let { it["richShelfRenderer"] ?: it["reelShelfRenderer"] }
                 .objectOrNull()
+                ?: node["reelShelfRenderer"].objectOrNull()
         if (shelf != null) {
             (shelf["contents"] ?: shelf["items"]).arrayOrNull().orEmpty().mapNotNullTo(items) { it.toFeedItem(FeedItemOwner()) }
             continue
@@ -80,11 +81,20 @@ private fun JsonElement.gridEntries(): List<JsonElement> {
             .objectOrNull()
             ?.get("content")
             .objectOrNull()
-            ?.get("richGridRenderer")
-            .objectOrNull()
-            ?.get("contents") as? JsonArray
+            ?.let { content ->
+                content["richGridRenderer"].objectOrNull()?.get("contents")
+                    ?: content["sectionListRenderer"].objectOrNull()?.get("contents")
+            } as? JsonArray
     } ?: emptyList()
 }
+
+/** An `itemSectionRenderer`'s own entries: a section-list feed such as history groups its items by day this way. */
+private fun JsonElement.sectionContents(): List<JsonElement>? =
+    objectOrNull()
+        ?.get("itemSectionRenderer")
+        .objectOrNull()
+        ?.get("contents")
+        .arrayOrNull()
 
 private fun JsonObject.gridContinuationToken(): String? =
     this["continuationItemRenderer"]

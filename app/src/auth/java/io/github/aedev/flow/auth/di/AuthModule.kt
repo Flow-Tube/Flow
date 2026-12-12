@@ -10,7 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.comments.YouTubeCommentAccount
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
-import io.github.aedev.flow.auth.library.YouTubeLibraryEntry
+import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.playlists.YouTubePlaylistEditor
 import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.store.KeystoreSessionStore
@@ -18,11 +18,11 @@ import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.auth.ui.YouTubeProfileEntry
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountFeeds
+import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.innertube.RequestSigner
-import io.github.aedev.flow.ui.components.library.AccountLibraryEntry
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.shared.CommentAccount
 import java.io.File
@@ -44,7 +44,7 @@ abstract class AuthModule {
     abstract fun accountActions(actions: YouTubeAccountActions): AccountActions
 
     @Binds
-    abstract fun accountLibraryEntry(entry: YouTubeLibraryEntry): AccountLibraryEntry
+    abstract fun accountLibrary(library: YouTubeLibrary): AccountLibrary
 
     @Binds
     abstract fun accountPlaylists(editor: YouTubePlaylistEditor): AccountPlaylists

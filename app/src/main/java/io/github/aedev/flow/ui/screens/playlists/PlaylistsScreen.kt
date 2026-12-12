@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.backup.ExportKind
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.playlist.PlaylistImport
@@ -90,9 +91,19 @@ fun PlaylistsScreen(
 
     val ownedPlaylists = if (contentKind == MediaKind.Music) musicState.playlists else videoState.playlists
     val savedPlaylists = if (contentKind == MediaKind.Music) musicState.savedPlaylists else videoState.savedPlaylists
+    val accountVideoPlaylists by viewModel.accountVideoPlaylists.collectAsStateWithLifecycle()
+    val accountMusicPlaylists by viewModel.accountMusicPlaylists.collectAsStateWithLifecycle()
+    val accountPlaylists = if (contentKind == MediaKind.Music) accountMusicPlaylists else accountVideoPlaylists
+    val accountIds = remember(accountPlaylists) { accountPlaylists.mapTo(HashSet()) { it.playlist.id } }
     val visiblePlaylists =
-        remember(ownedPlaylists, savedPlaylists, ownershipFilter, listOrder) {
-            orderedPlaylists(ownedPlaylists, savedPlaylists, ownershipFilter, listOrder)
+        remember(ownedPlaylists, savedPlaylists, accountPlaylists, ownershipFilter, listOrder) {
+            val (own, saved) = accountPlaylists.partition { it.isOwn }
+            orderedPlaylists(
+                ownedPlaylists.withAccountItems(own.map { it.playlist }, PlaylistInfo::id),
+                savedPlaylists.withAccountItems(saved.map { it.playlist }, PlaylistInfo::id),
+                ownershipFilter,
+                listOrder,
+            )
         }
     val ownedMusicPlaylistIds =
         remember(musicState.playlists) {
@@ -240,6 +251,7 @@ fun PlaylistsScreen(
                                 kind = contentKind,
                                 playlists = visiblePlaylists,
                                 ownedMusicIds = ownedMusicPlaylistIds,
+                                accountIds = accountIds,
                                 compact = compact,
                                 actions =
                                     remember(onVideoPlaylistClick, onMusicPlaylistClick) {

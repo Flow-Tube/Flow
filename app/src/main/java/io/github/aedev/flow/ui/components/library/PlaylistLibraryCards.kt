@@ -29,9 +29,10 @@ internal fun MusicPlaylistLibraryCard(
     onClick: () -> Unit,
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val hasActions = onDownload != null || onRename != null || onDelete != null
 
     Box(modifier = Modifier.fillMaxWidth()) {
         MusicCollectionCard(
@@ -39,7 +40,7 @@ internal fun MusicPlaylistLibraryCard(
             subtitle = stringResource(R.string.tracks_count_template, playlist.videoCount),
             thumbnailUrl = playlist.thumbnailUrl,
             onClick = onClick,
-            onLongClick = { showMenu = true },
+            onLongClick = if (hasActions) ({ showMenu = true }) else null,
             fillMaxWidth = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -62,7 +63,7 @@ internal fun PlaylistActionsMenu(
     onDismiss: () -> Unit,
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     DropdownMenu(
@@ -90,13 +91,15 @@ internal fun PlaylistActionsMenu(
                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
             )
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_delete)) },
-            onClick = {
-                onDismiss()
-                onDelete()
-            },
-            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-        )
+        if (onDelete != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete)) },
+                onClick = {
+                    onDismiss()
+                    onDelete()
+                },
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+            )
+        }
     }
 }

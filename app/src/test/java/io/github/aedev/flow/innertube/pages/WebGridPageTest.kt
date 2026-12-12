@@ -71,4 +71,33 @@ class WebGridPageTest {
         assertThat(page.loggedOut).isTrue()
         assertThat(page.items).isEmpty()
     }
+
+    @Test
+    fun `reads a section-list feed such as history, Shorts shelves included`() {
+        val page =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+                      {"itemSectionRenderer":{"contents":[
+                        {"videoRenderer":{"videoId":"aaaaaaaaaaa","title":{"runs":[{"text":"Today's video"}]}}},
+                        {"reelShelfRenderer":{"items":[{"reelItemRenderer":{"videoId":"bbbbbbbbbbb","headline":{"simpleText":"A short"}}}]}}
+                      ]}},
+                      {"itemSectionRenderer":{"contents":[{"videoRenderer":{"videoId":"ccccccccccc","title":{"runs":[{"text":"Yesterday's"}]}}}]}},
+                      {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"MORE"}}}}
+                    ]}}}}]}}}
+                    """.trimIndent(),
+                ).toWebGridPage()
+
+        val ids =
+            page.items.map {
+                when (it) {
+                    is FeedItem.VideoItem -> it.video.id
+                    is FeedItem.ShortItem -> it.video.id
+                    else -> null
+                }
+            }
+        assertThat(ids).containsExactly("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc").inOrder()
+        assertThat(page.continuation).isEqualTo("MORE")
+    }
 }

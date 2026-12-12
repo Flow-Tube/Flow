@@ -8,6 +8,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -47,12 +50,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val SHARING_TIMEOUT_MS = 5_000L
@@ -76,7 +81,15 @@ class PlaylistDetailViewModel
         savedPlaylistChecks: SavedPlaylistSyncStore,
         private val queueSources: PlaylistQueueSources,
         savedStateHandle: SavedStateHandle,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
+        private val account = accountLibrary.orElse(null)
+
+        /** Ids shown from the account's own list on YouTube, which only YouTube can take them out of. */
+        private var accountOnlyIds: Set<String> = emptySet()
+
+        private fun accountVideos(list: AccountList): Flow<List<Video>> = account?.videos(list) ?: flowOf(emptyList())
+
         val playlistId: String = checkNotNull(savedStateHandle["playlistId"])
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS)
 
@@ -236,6 +249,11 @@ class PlaylistDetailViewModel
 
         fun removeVideos(videoIds: Set<String>) {
             if (videoIds.isEmpty()) return
+            val onAccount = videoIds intersect accountOnlyIds
+            if (onAccount.isNotEmpty()) {
+                val list = if (_uiState.value.isLikes) AccountList.LIKED_VIDEOS else AccountList.WATCH_LATER
+                viewModelScope.launch { account?.remove(list, onAccount) }
+            }
             if (_uiState.value.isLikes) {
                 unlikeVideos(videoIds)
                 return
@@ -409,11 +427,14 @@ class PlaylistDetailViewModel
                 )
             }
             var migrationStarted = false
-            repository.getVideoOnlyWatchLaterFlow().collect { videos ->
+            val watchLater = combine(repository.getVideoOnlyWatchLaterFlow(), accountVideos(AccountList.WATCH_LATER), ::Pair)
+            watchLater.collect { (videos, onAccount) ->
+                val shown = videos.withAccountItems(onAccount, Video::id)
+                accountOnlyIds = shown.drop(videos.size).mapTo(HashSet(), Video::id)
                 _uiState.update {
                     it.copy(
-                        videos = videos,
-                        thumbnailUrl = videos.firstOrNull()?.thumbnailUrl.orEmpty(),
+                        videos = shown,
+                        thumbnailUrl = shown.firstOrNull()?.thumbnailUrl.orEmpty(),
                     )
                 }
                 if (!migrationStarted && videos.isNotEmpty()) {
@@ -438,8 +459,10 @@ class PlaylistDetailViewModel
                     errorMessage = null,
                 )
             }
-            likedVideos.getLikedVideosFlow().collect { likes ->
-                val videos = likes.map { it.toPlaylistVideo() }
+            combine(likedVideos.getLikedVideosFlow(), accountVideos(AccountList.LIKED_VIDEOS), ::Pair).collect { (likes, onAccount) ->
+                val own = likes.map { it.toPlaylistVideo() }
+                val videos = own.withAccountItems(onAccount, Video::id)
+                accountOnlyIds = videos.drop(own.size).mapTo(HashSet(), Video::id)
                 _uiState.update { it.copy(videos = videos, thumbnailUrl = videos.firstOrNull()?.thumbnailUrl.orEmpty()) }
                 stubEnrichment.completeLikeDetails(likes)
             }

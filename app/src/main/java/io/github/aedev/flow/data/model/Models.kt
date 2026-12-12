@@ -77,6 +77,8 @@ data class Playlist(
     val videos: List<Video> = emptyList(),
     val isLocal: Boolean = true,
     val isCourse: Boolean = false,
+    /** The channel that made it, when the listing names one. */
+    val ownerId: String? = null,
 )
 
 data class Comment(

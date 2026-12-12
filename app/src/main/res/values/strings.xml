@@ -5856,14 +5856,6 @@
     <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
     <string name="auth_history_title">Add to YouTube history</string>
     <string name="auth_history_summary">Videos, Shorts and songs you play in Flow show up in your YouTube history</string>
-    <string name="auth_library_title">YouTube library</string>
-    <string name="auth_library_playlists">Playlists</string>
-    <string name="auth_library_empty">No playlists on YouTube yet</string>
-    <string name="auth_library_failed">Couldn\'t load your YouTube library</string>
-    <string name="auth_library_signed_out">Sign in with YouTube from your profile to see your library</string>
-    <string name="auth_library_expired">YouTube signed you out. Sign in again from your profile.</string>
-    <string name="auth_playlists_group">On YouTube</string>
-    <string name="auth_playlists_failed">Couldn\'t load your YouTube playlists</string>
     <string name="auth_playlist_public">Public</string>
     <string name="auth_playlist_unlisted">Unlisted</string>
     <string name="auth_playlist_private">Private</string>

@@ -3,10 +3,13 @@ package io.github.aedev.flow.ui.screens.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.ViewHistory
+import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.toVideo
 import io.github.aedev.flow.data.notes.NotesRepository
 import io.github.aedev.flow.data.playlist.sortedFor
@@ -14,7 +17,6 @@ import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.stats.RecapPeriod
 import io.github.aedev.flow.data.stats.RecapReadiness
 import io.github.aedev.flow.data.video.VideoDownloadManager
-import io.github.aedev.flow.ui.components.library.AccountLibraryEntry
 import io.github.aedev.flow.ui.components.library.LIBRARY_SHELF_ITEM_LIMIT
 import io.github.aedev.flow.ui.components.library.LibraryMediaItem
 import io.github.aedev.flow.ui.components.library.LibrarySection
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -72,9 +75,12 @@ class LibraryViewModel
         playerPreferences: PlayerPreferences,
         private val recapReadiness: RecapReadiness,
         notesRepository: NotesRepository,
-        accountLibrary: Optional<AccountLibraryEntry> = Optional.empty(),
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
-        internal val accountLibrary: AccountLibraryEntry? = accountLibrary.orElse(null)
+        private val account = accountLibrary.orElse(null)
+
+        private fun accountPlaylists(music: Boolean): Flow<List<PlaylistInfo>> =
+            account?.playlists(music)?.map { list -> list.map { it.playlist } } ?: flowOf(emptyList())
 
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
 
@@ -111,11 +117,13 @@ class LibraryViewModel
         private val allLikes = likedVideosRepository.getAllLikedVideos().shared()
         private val playlistOrder = playerPreferences.playlistListOrder
         private val allVideoPlaylists =
-            combine(playlistRepository.getAllPlaylistsFlow(), playlistOrder) { playlists, order -> playlists.sortedFor(order) }
-                .shared()
+            combine(playlistRepository.getAllPlaylistsFlow(), playlistOrder, accountPlaylists(music = false)) { playlists, order, own ->
+                playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
+            }.shared()
         private val allMusicPlaylists =
-            combine(playlistRepository.getMusicPlaylistsFlow(), playlistOrder) { playlists, order -> playlists.sortedFor(order) }
-                .shared()
+            combine(playlistRepository.getMusicPlaylistsFlow(), playlistOrder, accountPlaylists(music = true)) { playlists, order, own ->
+                playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
+            }.shared()
         private val allWatchLater = playlistRepository.getVideoOnlyWatchLaterFlow().shared()
         private val allSavedShorts = playlistRepository.getVideoOnlySavedShortsFlow().shared()
 

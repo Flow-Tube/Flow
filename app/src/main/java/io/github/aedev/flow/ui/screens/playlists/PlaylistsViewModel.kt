@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -14,9 +16,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 @HiltViewModel
@@ -26,7 +30,10 @@ class PlaylistsViewModel
         private val repository: PlaylistRepository,
         private val transfer: PlaylistTransfer,
         private val preferences: PlayerPreferences,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
+        private val account = accountLibrary.orElse(null)
+
         private val _uiState = MutableStateFlow(PlaylistsUiState(isLoading = true))
         val uiState: StateFlow<PlaylistsUiState> = _uiState.asStateFlow()
 
@@ -36,6 +43,14 @@ class PlaylistsViewModel
             preferences.playlistListOrder.stateIn(viewModelScope, sharing, PlaylistListOrder.NEWEST)
 
         val compactLayout: StateFlow<Boolean> = preferences.playlistsCompactLayout.stateIn(viewModelScope, sharing, false)
+
+        /** The account's YouTube playlists, listed with Flow's own; empty without an account. */
+        val accountVideoPlaylists: StateFlow<List<AccountLibraryPlaylist>> = accountPlaylists(music = false)
+
+        val accountMusicPlaylists: StateFlow<List<AccountLibraryPlaylist>> = accountPlaylists(music = true)
+
+        private fun accountPlaylists(music: Boolean): StateFlow<List<AccountLibraryPlaylist>> =
+            (account?.playlists(music) ?: flowOf(emptyList())).stateIn(viewModelScope, sharing, emptyList())
 
         /** Null until read, so the page never flashes Videos before switching to a remembered Music. */
         val showMusic: StateFlow<Boolean?> = preferences.playlistsShowMusic.stateIn(viewModelScope, sharing, null)

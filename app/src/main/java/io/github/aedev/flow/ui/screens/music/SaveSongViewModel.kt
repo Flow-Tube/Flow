@@ -3,6 +3,8 @@ package io.github.aedev.flow.ui.screens.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountSaveChoices
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import java.util.UUID
 import javax.inject.Inject
 
@@ -26,7 +29,11 @@ class SaveSongViewModel
     @Inject
     constructor(
         private val repository: PlaylistRepository,
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
+        /** The account's YouTube playlists for the song, listed with Flow's own; empty without an account. */
+        val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope)
+
         val playlists: StateFlow<List<PlaylistInfo>> =
             repository
                 .getMusicPlaylistsFlow()
@@ -39,6 +46,7 @@ class SaveSongViewModel
         private val membershipLoaded = MutableStateFlow(false)
 
         fun loadMembership(videoId: String) {
+            account.load(videoId)
             membershipLoaded.value = false
             _savedIds.value = emptySet()
             viewModelScope.launch {
@@ -51,6 +59,10 @@ class SaveSongViewModel
             track: MusicTrack,
             playlistId: String,
         ) {
+            if (account.has(playlistId)) {
+                account.set(track.videoId, playlistId, saved = !account.isSaved(playlistId))
+                return
+            }
             if (!membershipLoaded.value) return
             val wasSaved = playlistId in _savedIds.value
             _savedIds.update { if (wasSaved) it - playlistId else it + playlistId }

@@ -3,8 +3,8 @@ package io.github.aedev.flow.ui.components.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.aedev.flow.data.account.AccountPlaylistChoice
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountSaveChoices
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
@@ -29,19 +29,8 @@ class SaveVideoViewModel
         private val repository: PlaylistRepository,
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
-        /** The account's YouTube playlists for the video: still loading, unreadable, or read. */
-        data class AccountChoices(
-            val isLoading: Boolean = true,
-            val failed: Boolean = false,
-            val choices: List<AccountPlaylistChoice> = emptyList(),
-        )
-
-        val account: AccountPlaylists? = accountPlaylists.orElse(null)
-
-        private val _accountChoices = MutableStateFlow<AccountChoices?>(null)
-
-        /** Null on a build without an account, or while nobody is signed in. */
-        val accountChoices: StateFlow<AccountChoices?> = _accountChoices.asStateFlow()
+        /** The account's YouTube playlists for the video, listed with Flow's own; empty without an account. */
+        val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope)
 
         private val _savedIds = MutableStateFlow<Set<String>>(emptySet())
         val savedIds: StateFlow<Set<String>> = _savedIds.asStateFlow()
@@ -80,47 +69,43 @@ class SaveVideoViewModel
                 _savedIds.value = repository.getPlaylistIdsForVideo(videoId).toSet()
                 _membershipLoaded.value = true
             }
-            loadAccountChoices(videoId)
+            account.load(videoId)
         }
 
-        private fun loadAccountChoices(videoId: String) {
-            val account = account ?: return
-            _accountChoices.value = AccountChoices()
-            viewModelScope.launch {
-                _accountChoices.value =
-                    account.choicesFor(videoId)?.fold(
-                        { AccountChoices(isLoading = false, choices = it) },
-                        { AccountChoices(isLoading = false, failed = true) },
-                    )
-            }
-        }
-
-        fun toggleOnAccount(
-            videoId: String,
-            playlistId: String,
-        ) {
-            val account = account ?: return
-            val choice = _accountChoices.value?.choices?.firstOrNull { it.id == playlistId } ?: return
-            val saved = !choice.containsVideo
-            setAccountChoice(playlistId, saved)
-            viewModelScope.launch {
-                if (!account.setSaved(playlistId, videoId, saved)) setAccountChoice(playlistId, !saved)
-            }
-        }
-
-        private fun setAccountChoice(
-            playlistId: String,
-            saved: Boolean,
-        ) = _accountChoices.update { state ->
-            state?.copy(choices = state.choices.map { if (it.id == playlistId) it.copy(containsVideo = saved) else it })
-        }
+        /** Whether the video is in Watch later, in Flow's or on the account's. */
+        fun isInWatchLater(savedIds: Set<String>): Boolean =
+            PlaylistRepository.WATCH_LATER_ID in savedIds || account.isSaved(AccountSaveChoices.WATCH_LATER_ID)
 
         fun toggle(
             video: Video,
             collectionId: String,
         ) {
+            if (collectionId != PlaylistRepository.WATCH_LATER_ID && account.has(collectionId)) {
+                account.set(video.id, collectionId, saved = !account.isSaved(collectionId))
+                return
+            }
             if (!_membershipLoaded.value) return
-            val wasSaved = collectionId in _savedIds.value
+            val wasSaved =
+                if (collectionId ==
+                    PlaylistRepository.WATCH_LATER_ID
+                ) {
+                    isInWatchLater(_savedIds.value)
+                } else {
+                    collectionId in _savedIds.value
+                }
+            if (collectionId == PlaylistRepository.WATCH_LATER_ID && account.has(AccountSaveChoices.WATCH_LATER_ID)) {
+                if (account.isSaved(AccountSaveChoices.WATCH_LATER_ID) == wasSaved) {
+                    account.set(video.id, AccountSaveChoices.WATCH_LATER_ID, saved = !wasSaved)
+                }
+            }
+            if ((collectionId in _savedIds.value) == wasSaved) setLocal(video, collectionId, wasSaved)
+        }
+
+        private fun setLocal(
+            video: Video,
+            collectionId: String,
+            wasSaved: Boolean,
+        ) {
             _savedIds.update { if (wasSaved) it - collectionId else it + collectionId }
             viewModelScope.launch {
                 runCatching {

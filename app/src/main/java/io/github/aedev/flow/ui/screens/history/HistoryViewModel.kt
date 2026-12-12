@@ -3,6 +3,8 @@ package io.github.aedev.flow.ui.screens.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.engagement.HiddenContent
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.VideoHistoryEntry
@@ -26,12 +28,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -75,7 +79,10 @@ class HistoryViewModel
         private val shortsContentFilter: ShortsContentFilter,
         private val shortsQueueHandoff: ShortsQueueHandoff,
         hiddenContent: HiddenContentStore,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
+        private val accountHistory = accountLibrary.orElse(null)?.videos(AccountList.HISTORY) ?: flowOf(emptyList())
+
         private val isEnriching = AtomicBoolean(false)
         private val attemptedEnrichment = HashSet<String>()
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
@@ -150,6 +157,7 @@ class HistoryViewModel
                 _uiState.update { it.copy(isLoading = true) }
                 viewHistory
                     .getAllHistory()
+                    .combine(accountHistory) { history, account -> withAccountHistory(history, account, System.currentTimeMillis()) }
                     .combine(shortsContentFilter.enabled) { history, shortsEnabled ->
                         if (shortsEnabled) history else history.filterNot { it.isShort }
                     }.collect { history ->

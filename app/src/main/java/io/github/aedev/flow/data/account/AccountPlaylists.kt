@@ -19,14 +19,6 @@ data class AccountPlaylistChoice(
 
 /** The signed-in account's own playlists, for builds that can sign in. */
 interface AccountPlaylists {
-    /** The heading the playlists go under. */
-    @get:StringRes
-    val groupLabel: Int
-
-    /** Shown in their place when they could not be read. */
-    @get:StringRes
-    val failedLabel: Int
-
     @StringRes
     fun privacyLabel(privacy: PlaylistPrivacy): Int
 

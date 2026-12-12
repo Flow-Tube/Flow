@@ -51,6 +51,7 @@ internal fun JsonObject.toLockupItem(owner: FeedItemOwner): FeedItem? {
                     videoCount = badges.firstNotNullOfOrNull { it.leadingCount() } ?: 0,
                     isLocal = false,
                     isCourse = contentType == LOCKUP_CONTENT_TYPE_COURSE,
+                    ownerId = byline?.id,
                 ),
             )
         }

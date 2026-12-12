@@ -69,7 +69,6 @@ fun LibraryScreen(
     onDownloadedMusicClick: (List<DownloadedTrack>, Int) -> Unit,
     onSavedShortClick: (Video) -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToAccountLibrary: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val shortsEnabled by viewModel.shortsEnabled.collectAsStateWithLifecycle()
@@ -134,11 +133,6 @@ fun LibraryScreen(
                     onDismiss = viewModel::onRecapHandled,
                     modifier = Modifier.padding(horizontal = RecapCardPadding),
                 )
-            }
-            viewModel.accountLibrary?.let { entry ->
-                item(key = "account-library", contentType = "account-library") {
-                    entry.Row(onOpen = onNavigateToAccountLibrary)
-                }
             }
             val hidden = hiddenSections ?: return@LazyColumn
             val contentSections = visibleContentSections(hidden, separatePlaylistKinds, shortsEnabled)

@@ -9,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -18,6 +21,7 @@ import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
 import io.github.aedev.flow.data.recommendation.music.DailyMixStore
@@ -38,12 +42,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Optional
 import javax.inject.Inject
 import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 
@@ -74,7 +80,10 @@ class MusicCollectionViewModel
         private val queuer: BackgroundDownloadQueuer,
         private val collections: DownloadedCollections,
         private val syncState: SavedPlaylistSyncStore,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
+        private val account = accountLibrary.orElse(null)
+
         val collectionId: String = checkNotNull(savedStateHandle[MUSIC_COLLECTION_ARG])
 
         private val _state = MutableStateFlow(MusicCollectionUiState())
@@ -403,8 +412,10 @@ class MusicCollectionViewModel
         /** Liked music, live: newest like first, with the details the favorites store kept. */
         private suspend fun observeLiked() {
             val title = context.getString(R.string.liked_music_playlist)
-            combine(likes.getLikedMusicFlow(), musicLibrary.favorites) { liked, favorites ->
-                val tracks = likedMusicTracks(liked, favorites)
+            val onAccount = account?.videos(AccountList.LIKED_MUSIC) ?: flowOf(emptyList())
+            combine(likes.getLikedMusicFlow(), musicLibrary.favorites, onAccount) { liked, favorites, accountLikes ->
+                val tracks =
+                    likedMusicTracks(liked, favorites).withAccountItems(accountLikes.map { it.toMusicTrack() }, MusicTrack::videoId)
                 PlaylistDetails(
                     id = collectionId,
                     title = title,
