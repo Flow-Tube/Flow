@@ -102,17 +102,20 @@ android {
             dimension = "version"
             isDefault = true
             buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
         create("foss") {
             dimension = "version"
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow-foss\"")
         }
         // Signed-in YouTube. Installs beside github and foss, and is the only flavor that links the auth modules.
         create("auth") {
             dimension = "version"
             applicationIdSuffix = ".auth"
             buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow-auth\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
     }
