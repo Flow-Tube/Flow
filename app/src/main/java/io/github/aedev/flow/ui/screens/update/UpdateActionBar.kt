@@ -109,6 +109,10 @@ private fun UpdateStage.action(): StageAction =
             StageAction(R.string.update_action_install, Icons.Outlined.InstallMobile)
         }
 
+        UpdateStage.Confirming -> {
+            StageAction(R.string.update_action_finish, Icons.Outlined.InstallMobile)
+        }
+
         is UpdateStage.Installing -> {
             StageAction(R.string.update_action_installing, null, enabled = false)
         }
