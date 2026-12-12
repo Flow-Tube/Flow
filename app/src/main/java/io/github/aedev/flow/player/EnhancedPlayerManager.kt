@@ -48,6 +48,9 @@ import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
 import io.github.aedev.flow.player.audio.VideoMutePause
 import io.github.aedev.flow.player.audio.VideoResumeRewind
 import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
+import io.github.aedev.flow.player.buffer.RamBufferEntryPoint
+import io.github.aedev.flow.player.buffer.RamBufferManager
+import io.github.aedev.flow.player.buffer.RetainingMediaSource
 import io.github.aedev.flow.player.cache.DiskReadAhead
 import io.github.aedev.flow.player.cache.PlayerCacheManager
 import io.github.aedev.flow.player.config.PlayerConfig
@@ -620,6 +623,10 @@ class EnhancedPlayerManager private constructor() {
     private val playerFactory = PlayerFactory()
     private val backgroundServiceManager = BackgroundServiceManager()
     private var cacheManager: PlayerCacheManager? = null
+
+    // Set when the player is built: the opt-in RAM buffer then owns loading and retention, and the
+    // disk cache is bypassed. Switching the setting takes effect the next time the player is built.
+    private var ramBuffer: RamBufferManager? = null
     private var diskReadAhead: DiskReadAhead? = null
     private var qualityManager: QualityManager? = null
     private var surfaceManager: SurfaceManager? = null
@@ -700,14 +707,18 @@ class EnhancedPlayerManager private constructor() {
         scope.launch(Dispatchers.IO) { VideoDecoderSupport.prewarm(applicationContext) }
         withContext(Dispatchers.IO) {
             playerFactory.preloadPreferences(applicationContext)
+            ramBufferManager(applicationContext).preload()
             PlayerCacheManager.preload(applicationContext)
         }
         withContext(Dispatchers.Main) { initialize(applicationContext) }
     }
 
+    private fun ramBufferManager(context: Context): RamBufferManager =
+        EntryPointAccessors.fromApplication(context.applicationContext, RamBufferEntryPoint::class.java).ramBufferManager()
+
     private fun initializeComponents(context: Context) {
-        // Initialize cache manager
-        cacheManager = PlayerCacheManager(context) { currentVideoId }.also { it.initialize() }
+        ramBuffer = ramBufferManager(context).takeIf { it.currentConfig().enabled }
+        cacheManager = PlayerCacheManager(context, bypassDiskCache = ramBuffer != null) { currentVideoId }.also { it.initialize() }
 
         // Initialize surface manager
         surfaceManager = SurfaceManager()
@@ -736,7 +747,13 @@ class EnhancedPlayerManager private constructor() {
 
         // Initialize media loader
         mediaLoader =
-            MediaLoader(context.applicationContext, _playerState, cacheManager, surfaceManager).also { loader ->
+            MediaLoader(
+                context.applicationContext,
+                _playerState,
+                cacheManager,
+                surfaceManager,
+                retainInRam = ramBuffer?.let { manager -> { source -> RetainingMediaSource(source, manager) } } ?: { it },
+            ).also { loader ->
                 loader.onSabrFallbackNeeded = {
                     scope.launch {
                         Log.w(TAG, "SABR fallback triggered — requesting full re-extraction")
@@ -868,7 +885,7 @@ class EnhancedPlayerManager private constructor() {
             audioEffects ?: EntryPointAccessors
                 .fromApplication(context.applicationContext, AudioEffectsEntryPoint::class.java)
                 .also { audioEffects = it }
-        val loadControl = playerFactory.createLoadControl(context)
+        val loadControl = playerFactory.createLoadControl(context, ramBuffer)
         // Fresh processor per player instance — a sink must never share one with a live player.
         val equalizer =
             EqualizerAudioProcessor().also {
@@ -894,7 +911,7 @@ class EnhancedPlayerManager private constructor() {
             )
         analyticsLogger = PlaybackAnalyticsLogger(TAG) { currentVideoId }.also { player?.addAnalyticsListener(it) }
         diskReadAhead =
-            player?.let { built ->
+            player?.takeIf { ramBuffer == null }?.let { built ->
                 cacheManager?.let { cache ->
                     DiskReadAhead(context.applicationContext, built, cache, PlayerPreferences(context), scope)
                         .also(built::addAnalyticsListener)
@@ -3901,6 +3918,8 @@ class EnhancedPlayerManager private constructor() {
         appContext = null
         cacheManager?.release()
         cacheManager = null
+        ramBuffer?.detach()
+        ramBuffer = null
         _playerState.value = EnhancedPlayerState()
         Log.d(TAG, "Player released")
     }

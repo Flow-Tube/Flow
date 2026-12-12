@@ -31,6 +31,7 @@ enum class SettingsDestination(
     WIDGETS("widgets", R.string.settings_widgets_title),
     PLAYBACK("playback", R.string.settings_playback_title),
     BUFFER("buffer", R.string.buffer_settings_title, PLAYBACK),
+    RAM_BUFFER("ram_buffer", R.string.ram_buffer_title, PLAYBACK),
     EQUALIZER("equalizer", R.string.equalizer, PLAYBACK),
     QUALITY("quality", R.string.quality),
     CONTENT("content", R.string.settings_content_title),

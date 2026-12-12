@@ -53,6 +53,7 @@ class MediaLoader(
     private val stateFlow: MutableStateFlow<EnhancedPlayerState>,
     private val cacheManager: PlayerCacheManager?,
     private val surfaceManager: SurfaceManager?,
+    private val retainInRam: (MediaSource) -> MediaSource = { it },
 ) {
     // Android 13 and older have no platform Cronet, and bundling one adds ~6 MB to each APK.
     private val platformCaptions =
@@ -197,7 +198,7 @@ class MediaLoader(
                     )
 
                 if (mediaSource != null) {
-                    exoPlayer.setMediaSource(mediaSource)
+                    exoPlayer.setMediaSource(retainInRam(mediaSource))
                     exoPlayer.prepare()
                     VideoStartupTrace.onPrepared(mediaId.ifBlank { null })
                     stateFlow.value = stateFlow.value.copy(isPrepared = true)
@@ -258,7 +259,7 @@ class MediaLoader(
                 mediaId = mediaId,
                 mediaMetadata = mediaMetadata,
                 adaptiveLadder = adaptiveLadder,
-            )
+            )?.let(retainInRam)
         } catch (e: Exception) {
             Log.w(TAG, "buildPreloadMediaSource failed", e)
             null

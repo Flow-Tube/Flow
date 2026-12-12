@@ -8,9 +8,9 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
@@ -24,6 +24,7 @@ import io.github.aedev.flow.player.PlaybackPriority
 import io.github.aedev.flow.player.analytics.DedupingAnalyticsCollector
 import io.github.aedev.flow.player.analytics.PlaybackSessionStats
 import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
+import io.github.aedev.flow.player.buffer.RamBufferManager
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.config.VideoSizeCap
 import io.github.aedev.flow.player.quality.ViewportTrackSelection
@@ -131,8 +132,22 @@ class PlayerFactory {
         }
     }
 
-    fun createLoadControl(context: Context): DefaultLoadControl {
+    /** The stock video load control, or with [ramBuffer] the opt-in RAM buffering one bound to it. */
+    fun createLoadControl(
+        context: Context,
+        ramBuffer: RamBufferManager? = null,
+    ): LoadControl {
         val prefs = ensurePrefs(context)
+        if (ramBuffer != null) {
+            return LoadControlFactory.forVideoInRam(
+                context = context,
+                minMs = prefs.minBufferMs,
+                maxMs = prefs.maxBufferMs,
+                playbackMs = prefs.bufferForPlaybackMs,
+                rebufferMs = prefs.bufferRebufferMs,
+                manager = ramBuffer,
+            )
+        }
         return LoadControlFactory.forVideo(
             context = context,
             minMs = prefs.minBufferMs,
@@ -155,7 +170,7 @@ class PlayerFactory {
     fun createPlayer(
         context: Context,
         trackSelector: DefaultTrackSelector,
-        loadControl: DefaultLoadControl,
+        loadControl: LoadControl,
         renderersFactory: DefaultRenderersFactory,
         bandwidthMeter: BandwidthMeter,
         dataSourceFactory: DataSource.Factory?,

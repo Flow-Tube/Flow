@@ -20,6 +20,7 @@ internal object SettingsIndex {
             PlaybackIndex.all +
             EqualizerIndex.all +
             BufferIndex.all +
+            RamBufferIndex.all +
             QualityIndex.all +
             ContentIndex.all +
             MusicHomeIndex.all +

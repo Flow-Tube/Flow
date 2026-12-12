@@ -33,6 +33,8 @@ import kotlinx.coroutines.withContext
 @UnstableApi
 class PlayerCacheManager(
     private val context: Context,
+    // RAM buffering mode: the player keeps downloaded media in memory and nothing is written here.
+    private val bypassDiskCache: Boolean = false,
     currentVideoId: () -> String?,
 ) {
     companion object {
@@ -124,6 +126,20 @@ class PlayerCacheManager(
         val legacyHttpFactory = YouTubeHttpDataSource.Factory()
         val upstream = DefaultDataSource.Factory(context, legacyHttpFactory)
 
+        val useUpstreamOnly = {
+            sharedDataSourceFactory = upstream
+            sharedDashDataSourceFactory = dashUpstream
+            sharedProgressiveDataSourceFactory = progressiveUpstream
+            sharedHlsDataSourceFactory = hlsUpstream
+            sharedLiveDashDataSourceFactory = liveDashUpstream
+            sharedLiveHlsDataSourceFactory = liveHlsUpstream
+        }
+        if (bypassDiskCache) {
+            Log.d(TAG, "RAM buffering is on; video media is not written to the disk cache")
+            useUpstreamOnly()
+            return false
+        }
+
         try {
             cache = SharedPlayerCacheProvider.getOrCreate(context, maxCacheSizeBytes = configuredLimits(context).videoBytes)
 
@@ -165,12 +181,7 @@ class PlayerCacheManager(
             return true
         } catch (e: Exception) {
             Log.w(TAG, "Cache not available, using upstream only", e)
-            sharedDataSourceFactory = upstream
-            sharedDashDataSourceFactory = dashUpstream
-            sharedProgressiveDataSourceFactory = progressiveUpstream
-            sharedHlsDataSourceFactory = hlsUpstream
-            sharedLiveDashDataSourceFactory = liveDashUpstream
-            sharedLiveHlsDataSourceFactory = liveHlsUpstream
+            useUpstreamOnly()
             return false
         }
     }

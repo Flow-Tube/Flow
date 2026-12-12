@@ -5804,4 +5804,113 @@
     <string name="search_instead_for">Search instead for %1$s</string>
     <string name="search_did_you_mean">Did you mean %1$s</string>
     <string name="search_age_check_music_results">YouTube asks to sign in for this search. Showing results from YouTube Music.</string>
+    <!-- Buffering and RAM cache (opt-in RAM sliding buffer for the video player) -->
+    <string name="ram_buffer_title">Buffering &amp; RAM cache</string>
+    <string name="ram_buffer_summary">Keep played video in memory for instant rewinds</string>
+    <string name="ram_buffer_enabled">RAM buffering</string>
+    <string name="ram_buffer_enabled_summary">Buffer videos in memory with a sliding window instead of the disk cache</string>
+    <string name="ram_buffer_master_footer">Off by default. Turning it on or off applies the next time the video player starts, so restart Flow to switch now. The values below apply to a running player as soon as you tap Apply.</string>
+    <string name="ram_buffer_pending_on">RAM buffering is saved as on, but the running video player was started without it. Restart Flow to use it.</string>
+    <string name="ram_buffer_pending_off">RAM buffering is saved as off, but the running video player still uses it until Flow restarts.</string>
+    <string name="ram_buffer_unsaved">You have changes that are not applied yet.</string>
+    <string name="ram_buffer_apply">Apply settings</string>
+    <string name="ram_buffer_apply_summary">Save these values and hand them to the video player</string>
+    <string name="ram_buffer_restore_defaults">Restore default buffering settings</string>
+    <string name="ram_buffer_restore_defaults_summary">180 s ahead, refill at 20 s, dynamic back buffer, suggested memory size. Tap Apply to keep them</string>
+
+    <string name="ram_buffer_section_forward">Forward buffer</string>
+    <string name="ram_buffer_section_refill">Refill &amp; hysteresis</string>
+    <string name="ram_buffer_section_backward">Backward buffer</string>
+    <string name="ram_buffer_section_donation">Buffer donation</string>
+    <string name="ram_buffer_section_memory">RAM memory management</string>
+    <string name="ram_buffer_section_disk">Disk cache</string>
+    <string name="ram_buffer_section_monitor">Live buffer monitor</string>
+    <string name="ram_buffer_section_monitor_summary">What the video player holds right now</string>
+
+    <string name="ram_buffer_forward_enabled">Forward buffer management</string>
+    <string name="ram_buffer_forward_enabled_summary">Off uses the min and max buffer from the Buffer page instead</string>
+    <string name="ram_buffer_forward_target">Forward buffer target</string>
+    <string name="ram_buffer_forward_target_summary">How far ahead of playback the player downloads</string>
+    <string name="ram_buffer_forward_current">Forward buffered now</string>
+
+    <string name="ram_buffer_refill_enabled">Automatic refill management</string>
+    <string name="ram_buffer_refill_enabled_summary">Off keeps topping the buffer up continuously instead</string>
+    <string name="ram_buffer_refill_threshold">Refill threshold</string>
+    <string name="ram_buffer_refill_threshold_summary">Once the buffer is full, downloading pauses. It starts again when only this much is left ahead and continues until the target is reached</string>
+    <string name="ram_buffer_refill_status">Refill status</string>
+
+    <string name="ram_buffer_backward_enabled">Keep played video</string>
+    <string name="ram_buffer_backward_enabled_summary">Played video stays in memory so seeking back needs no download</string>
+    <string name="ram_buffer_backward_mode">Retention mode</string>
+    <string name="ram_buffer_backward_mode_summary">Dynamic keeps everything played for as long as memory allows (recommended)</string>
+    <string name="ram_buffer_mode_dynamic">Dynamic</string>
+    <string name="ram_buffer_mode_fixed">Fixed</string>
+    <string name="ram_buffer_fixed_backward">Fixed back buffer</string>
+    <string name="ram_buffer_fixed_backward_summary">Seconds kept behind playback in Fixed mode</string>
+    <string name="ram_buffer_backward_current">Backward buffered now</string>
+
+    <string name="ram_buffer_donation">Enable buffer donation</string>
+    <string name="ram_buffer_donation_summary">Reuse available RAM allocations for forward buffering while preserving previously downloaded media whenever possible.</string>
+    <string name="ram_buffer_strategy">When memory is full</string>
+    <string name="ram_buffer_strategy_summary">Which side gives way once the memory target is reached</string>
+    <string name="ram_buffer_strategy_backward">Backward</string>
+    <string name="ram_buffer_strategy_balanced">Balanced</string>
+    <string name="ram_buffer_strategy_forward">Forward</string>
+    <string name="ram_buffer_reclaim_pressure">Reclaim old media under memory pressure</string>
+    <string name="ram_buffer_reclaim_pressure_summary">When Android reports low memory, the oldest played media is released first</string>
+
+    <string name="ram_buffer_ram_management">RAM buffer management</string>
+    <string name="ram_buffer_ram_management_summary">Keep buffered media within the memory target below</string>
+    <string name="ram_buffer_use_suggested">Use suggested size</string>
+    <string name="ram_buffer_use_suggested_summary">%1$s, of the %2$s of memory Android lets Flow use on this device</string>
+    <string name="ram_buffer_allocator_target">Memory target</string>
+    <string name="ram_buffer_allocator_target_summary">A target for buffered media, not a hard limit on Flow\'s total memory use</string>
+    <string name="ram_buffer_allocator_current">Memory in use now</string>
+    <string name="ram_buffer_memory_pressure">Android memory pressure</string>
+
+    <string name="ram_buffer_disk_status">Disk cache for videos</string>
+    <string name="ram_buffer_disk_disabled">Disabled. Media buffering uses RAM. Persistent ExoCache disk storage is not used for videos</string>
+    <string name="ram_buffer_disk_in_use">In use, as before. Turn on RAM buffering to stop writing videos to the disk cache</string>
+    <string name="ram_buffer_disk_scope">Shorts, feed previews and songs keep their own caches either way.</string>
+
+    <string name="ram_buffer_issue_refill">The refill threshold must be at least %1$d s below the forward target. It is lowered when you apply.</string>
+    <string name="ram_buffer_issue_dynamic">A dynamic back buffer needs RAM buffer management to stay bounded, so it works as a fixed back buffer until management is on.</string>
+    <string name="ram_buffer_issue_above_suggested">Above the suggested %1$s. Buffered video is kept in the memory Android gives Flow, %2$s on this device, and if that runs out Flow crashes. Lower the target if videos crash the app.</string>
+    <string name="ram_buffer_issue_above_ceiling">%1$s is the most this device can take before Flow would crash, so %1$s is used instead.</string>
+
+    <string name="ram_buffer_inactive">No video is playing in RAM buffering mode</string>
+    <string name="ram_buffer_monitor_position">Playback position</string>
+    <string name="ram_buffer_monitor_forward">Forward buffer</string>
+    <string name="ram_buffer_monitor_backward">Backward buffer</string>
+    <string name="ram_buffer_monitor_total">Total retained</string>
+    <string name="ram_buffer_monitor_target">Memory target (effective)</string>
+    <string name="ram_buffer_monitor_usage">Allocator usage</string>
+    <string name="ram_buffer_monitor_pool">Pooled for reuse</string>
+    <string name="ram_buffer_monitor_released">Returned to the pool</string>
+    <string name="ram_buffer_monitor_reclaims">Memory reclaim steps</string>
+    <string name="ram_buffer_monitor_refill">Buffer refill</string>
+    <string name="ram_buffer_monitor_loading">Network loading</string>
+    <string name="ram_buffer_monitor_donation">Buffer donation</string>
+    <string name="ram_buffer_monitor_disk">Disk cache</string>
+    <string name="ram_buffer_monitor_pressure">Memory pressure</string>
+    <string name="ram_buffer_monitor_timeline">Retained window</string>
+    <string name="ram_buffer_monitor_timeline_values">Backward: %1$s · Forward: %2$s · Total: %3$s</string>
+    <string name="ram_buffer_monitor_footnote">Backward is measured from where the player last discarded media, so after a quality switch it can be slightly more than is really held.</string>
+    <string name="ram_buffer_legend_backward">Backward</string>
+    <string name="ram_buffer_legend_position">Playback</string>
+    <string name="ram_buffer_legend_forward">Forward</string>
+    <string name="ram_buffer_legend_missing">Not in memory</string>
+
+    <string name="ram_buffer_state_active">Active</string>
+    <string name="ram_buffer_state_idle">Idle</string>
+    <string name="ram_buffer_state_requested">Requested</string>
+    <string name="ram_buffer_state_paused">Paused</string>
+    <string name="ram_buffer_state_paused_memory">Paused: memory target reached</string>
+    <string name="ram_buffer_state_enabled">Enabled</string>
+    <string name="ram_buffer_state_disabled">Disabled</string>
+    <string name="ram_buffer_pressure_normal">Normal</string>
+    <string name="ram_buffer_pressure_moderate">Moderate</string>
+    <string name="ram_buffer_pressure_critical">Critical</string>
+    <string name="ram_buffer_pressure_system_low">%1$s · Android reports low memory</string>
+    <string name="ram_buffer_megabytes">%1$d MB</string>
 </resources>
