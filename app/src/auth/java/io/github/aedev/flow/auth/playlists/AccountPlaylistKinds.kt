@@ -124,12 +124,16 @@ class AccountPlaylistKinds
         }
     }
 
+/** The song kinds YouTube Music marks a music item with; a plain upload carries none, or a user-video one. */
+private val MusicTypes =
+    setOf(MUSIC_VIDEO_TYPE_ATV, MUSIC_VIDEO_TYPE_OMV, "MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC", "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK")
+
 /**
- * A playlist is a music playlist when at least half its first songs are songs or official music videos; null for an
- * empty one, which says nothing yet.
+ * A playlist is a music playlist when at least half its first songs are songs, official music videos or uploaded
+ * tracks; null for an empty one, which says nothing yet.
  */
 internal fun isMusic(songs: List<SongItem>): Boolean? {
     if (songs.isEmpty()) return null
-    val music = songs.count { it.musicVideoType == MUSIC_VIDEO_TYPE_ATV || it.musicVideoType == MUSIC_VIDEO_TYPE_OMV }
+    val music = songs.count { it.musicVideoType in MusicTypes }
     return music * 2 >= songs.size
 }

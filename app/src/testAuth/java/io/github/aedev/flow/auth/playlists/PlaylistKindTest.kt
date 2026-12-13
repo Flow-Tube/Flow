@@ -22,6 +22,17 @@ class PlaylistKindTest {
     }
 
     @Test
+    fun `official-source songs count as music, as in a playlist read live`() {
+        val live =
+            List(13) { item("MUSIC_VIDEO_TYPE_OMV") } + item("MUSIC_VIDEO_TYPE_ATV") +
+                List(7) { item("MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC") } + item(null)
+        val recaps = List(35) { item(null) } + item("MUSIC_VIDEO_TYPE_UGC")
+
+        assertThat(isMusic(live)).isTrue()
+        assertThat(isMusic(recaps)).isFalse()
+    }
+
+    @Test
     fun `an empty playlist is not judged`() {
         assertThat(isMusic(emptyList())).isNull()
     }
