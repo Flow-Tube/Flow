@@ -1,5 +1,6 @@
 package io.github.aedev.flow.auth.history
 
+import android.os.SystemClock
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
@@ -12,6 +13,7 @@ import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -25,8 +27,8 @@ import javax.inject.Singleton
 /**
  * Puts what the viewer watches in Flow into the account's history: videos and songs once they have played for
  * [THRESHOLD_MS], Shorts after [SHORT_THRESHOLD_MS]. One account read of the player answer gives the tracking URLs, then
- * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. Each item is reported
- * once per app run, and never while the viewer has history reporting off.
+ * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. A video is reported
+ * once per app run, a song on every play, and neither while the viewer has history reporting off.
  */
 @Singleton
 class WatchHistoryReporter
@@ -51,18 +53,46 @@ class WatchHistoryReporter
             scope.launch(PerformanceDispatcher.networkIO) { report(videoId, positionMs, music = false) }
         }
 
-        /** A song counts once it has played [THRESHOLD_MS]; it is checked then, not before. */
+        @Volatile
+        private var song: Job? = null
+        private val songPlays = HashMap<String, Long>()
+
+        /**
+         * A song counts once it has played [THRESHOLD_MS]: from then on its position is checked as often as it could
+         * have got there, so a slow start or a pause only delays the report. It is dropped when another song starts,
+         * when this one stops being the current song, or after [MAX_WAIT_MS]. Every play counts, so a song played
+         * again goes back to the top of YouTube Music's history; only a second report of the same play is dropped.
+         */
         fun onSongStarted(
             videoId: String,
             positionOf: () -> Long?,
         ) {
-            scope.launch {
-                delay(THRESHOLD_MS)
-                val position = withContext(Dispatchers.Main) { positionOf() } ?: return@launch
-                if (position < THRESHOLD_MS || !claim(videoId)) return@launch
-                withContext(PerformanceDispatcher.networkIO) { report(videoId, position, music = true) }
-            }
+            song?.cancel()
+            song =
+                scope.launch {
+                    var waited = 0L
+                    var position = 0L
+                    while (position < THRESHOLD_MS) {
+                        if (waited >= MAX_WAIT_MS) return@launch
+                        val step = (THRESHOLD_MS - position).coerceIn(MIN_CHECK_MS, THRESHOLD_MS)
+                        delay(step)
+                        waited += step
+                        position = withContext(Dispatchers.Main) { positionOf() } ?: return@launch
+                    }
+                    if (!claimPlay(videoId)) return@launch
+                    withContext(PerformanceDispatcher.networkIO) { report(videoId, position, music = true) }
+                }
         }
+
+        private fun claimPlay(videoId: String): Boolean =
+            synchronized(songPlays) {
+                val now = SystemClock.elapsedRealtime()
+                val last = songPlays[videoId]
+                if (last != null && now - last < SAME_PLAY_MS) return false
+                songPlays[videoId] = now
+                if (songPlays.size > REMEMBERED) songPlays.entries.removeAll { now - it.value >= SAME_PLAY_MS }
+                true
+            }
 
         private suspend fun report(
             videoId: String,
@@ -105,5 +135,8 @@ class WatchHistoryReporter
             const val THRESHOLD_MS = 10_000L
             const val SHORT_THRESHOLD_MS = 3_000L
             const val REMEMBERED = 500
+            const val MIN_CHECK_MS = 1_000L
+            const val MAX_WAIT_MS = 30 * 60_000L
+            const val SAME_PLAY_MS = 60_000L
         }
     }
