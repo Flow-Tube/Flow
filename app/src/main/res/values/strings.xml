@@ -5579,6 +5579,9 @@
     <string name="playlists_show_grid">Show as grid</string>
     <string name="settings_separate_playlists_title">Separate video and music playlists</string>
     <string name="settings_separate_playlists_summary">Show them as two entries in Library</string>
+    <string name="settings_playlist_cards_title">Playlist cards</string>
+    <string name="settings_playlist_cards_summary">Show compact playlists as cards</string>
+    <string name="settings_playlist_cards_keywords">playlist, card, compact, list, play, rows</string>
     <string name="music_home_your_playlists">Your playlists</string>
     <string name="settings_music_normal_speed_title">Play music at normal speed</string>
     <string name="settings_music_normal_speed_summary">Music videos start at 1x</string>

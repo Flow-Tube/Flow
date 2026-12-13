@@ -75,10 +75,11 @@ internal fun NavGraphBuilder.widgetPlaybackRoutes(
                 val start = videos.indexOfFirst { it.id == startVideoId }.coerceAtLeast(0)
                 // A tapped row decides the player, as on the playlist page: Watch later mixes songs and videos.
                 val music = if (startVideoId != null) videos[start].isMusic else playlist.isMusic
-                if (music) {
+                val tracks = videos.filter { it.isMusic }.map { it.toMusicTrack() }.let { if (shuffle) it.shuffled() else it }
+                val first = if (startVideoId != null) videos[start].toMusicTrack() else tracks.firstOrNull()
+                // A music playlist can hold only videos, after a move between libraries; those play as videos.
+                if (music && first != null) {
                     if (playerViewModel.uiState.value.cachedVideo != null) GlobalPlayerState.requestDismiss()
-                    val tracks = videos.filter { it.isMusic }.map { it.toMusicTrack() }.let { if (shuffle) it.shuffled() else it }
-                    val first = if (startVideoId != null) videos[start].toMusicTrack() else tracks.first()
                     musicPlayerViewModel.loadAndPlayTrack(first, tracks, playlist.name)
                     onMusicStarted()
                 } else {

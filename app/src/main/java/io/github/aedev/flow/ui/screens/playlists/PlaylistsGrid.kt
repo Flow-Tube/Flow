@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.playlists
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -33,6 +34,7 @@ private val CompactCellMinWidth = 360.dp
 private val GridSpacing = 16.dp
 private val GridSidePadding = 16.dp
 private val GridTopPadding = 8.dp
+private val CardSpacing = 8.dp
 
 internal class PlaylistsGridActions(
     val onVideoClick: (PlaylistInfo) -> Unit,
@@ -41,6 +43,7 @@ internal class PlaylistsGridActions(
     val onMusicDownload: (PlaylistInfo) -> Unit,
     val onMusicRename: (PlaylistInfo) -> Unit,
     val onMusicDelete: (PlaylistInfo) -> Unit,
+    val onPlay: ((PlaylistInfo) -> Unit)? = null,
 )
 
 @Composable
@@ -50,12 +53,15 @@ internal fun PlaylistsGrid(
     ownedMusicIds: Set<String>,
     compact: Boolean,
     actions: PlaylistsGridActions,
+    compactCards: Boolean = false,
 ) {
+    val cards = compact && compactCards
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val videoGrid = remember(maxWidth) { libraryGridLayoutFor(maxWidth) }
         val videoCards = !compact && kind == MediaKind.Videos && videoGrid.isGrid
         val sidePadding =
             when {
+                cards -> GridSidePadding
                 compact -> 0.dp
                 videoCards -> videoGrid.padding
                 else -> GridSidePadding
@@ -76,12 +82,26 @@ internal fun PlaylistsGrid(
                     end = sidePadding,
                     bottom = flowBottomContentPadding(),
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else GridSpacing),
-            horizontalArrangement = Arrangement.spacedBy(if (videoCards) videoGrid.spacing else GridSpacing),
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    when {
+                        cards -> CardSpacing
+                        compact -> 0.dp
+                        else -> GridSpacing
+                    },
+                ),
+            horizontalArrangement =
+                Arrangement.spacedBy(
+                    when {
+                        cards -> CardSpacing
+                        videoCards -> videoGrid.spacing
+                        else -> GridSpacing
+                    },
+                ),
         ) {
             when {
                 playlists.isEmpty() -> emptyPlaylists(kind)
-                compact -> compactPlaylists(kind, playlists, ownedMusicIds, actions)
+                compact -> compactPlaylists(kind, playlists, ownedMusicIds, actions, cards)
                 kind == MediaKind.Videos -> videoPlaylistCards(playlists, videoCards, partialRows, actions)
                 else -> musicPlaylistCards(playlists, ownedMusicIds, actions)
             }
@@ -114,26 +134,39 @@ private fun LazyGridScope.compactPlaylists(
     playlists: List<PlaylistInfo>,
     ownedMusicIds: Set<String>,
     actions: PlaylistsGridActions,
+    cards: Boolean,
 ) {
     val isMusic = kind == MediaKind.Music
     items(
         items = playlists,
         key = { "${kind.name}-compact-${it.id}" },
-        contentType = { "compact-playlist" },
+        contentType = { if (cards) "card-playlist" else "compact-playlist" },
     ) { playlist ->
         val isOwned = playlist.id in ownedMusicIds
-        PlaylistCompactRow(
-            playlist = playlist,
-            isMusic = isMusic,
-            onClick = { if (isMusic) actions.onMusicClick(playlist) else actions.onVideoClick(playlist) },
-            trailing = {
-                PlaylistRowMenuButton(
-                    onDownload = if (isMusic && isOwned) ({ actions.onMusicDownload(playlist) }) else null,
-                    onRename = if (isMusic && isOwned) ({ actions.onMusicRename(playlist) }) else null,
-                    onDelete = { if (isMusic) actions.onMusicDelete(playlist) else actions.onVideoDelete(playlist) },
-                )
-            },
-        )
+        val onClick = { if (isMusic) actions.onMusicClick(playlist) else actions.onVideoClick(playlist) }
+        val menu: @Composable RowScope.() -> Unit = {
+            PlaylistRowMenuButton(
+                onDownload = if (isMusic && isOwned) ({ actions.onMusicDownload(playlist) }) else null,
+                onRename = if (isMusic && isOwned) ({ actions.onMusicRename(playlist) }) else null,
+                onDelete = { if (isMusic) actions.onMusicDelete(playlist) else actions.onVideoDelete(playlist) },
+            )
+        }
+        if (cards) {
+            PlaylistCardRow(
+                playlist = playlist,
+                isMusic = isMusic,
+                onClick = onClick,
+                onPlay = actions.onPlay?.let { play -> { play(playlist) } },
+                trailing = menu,
+            )
+        } else {
+            PlaylistCompactRow(
+                playlist = playlist,
+                isMusic = isMusic,
+                onClick = onClick,
+                trailing = menu,
+            )
+        }
     }
 }
 

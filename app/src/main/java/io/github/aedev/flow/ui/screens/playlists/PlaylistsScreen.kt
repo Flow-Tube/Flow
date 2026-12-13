@@ -70,6 +70,7 @@ fun PlaylistsScreen(
     onVideoPlaylistClick: (PlaylistInfo) -> Unit,
     onMusicPlaylistClick: (PlaylistInfo) -> Unit,
     modifier: Modifier = Modifier,
+    onPlayPlaylist: ((PlaylistInfo) -> Unit)? = null,
     fixedKind: MediaKind? = null,
     viewModel: PlaylistsViewModel = hiltViewModel(),
     musicViewModel: MusicPlaylistsViewModel = hiltViewModel(),
@@ -78,6 +79,7 @@ fun PlaylistsScreen(
     val musicState by musicViewModel.uiState.collectAsStateWithLifecycle()
     val listOrder by viewModel.listOrder.collectAsStateWithLifecycle()
     val compact by viewModel.compactLayout.collectAsStateWithLifecycle()
+    val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
     val rememberedShowMusic by viewModel.showMusic.collectAsStateWithLifecycle()
     val contentKind: MediaKind? =
         fixedKind ?: rememberedShowMusic?.let { showMusic -> if (showMusic) MediaKind.Music else MediaKind.Videos }
@@ -241,8 +243,9 @@ fun PlaylistsScreen(
                                 playlists = visiblePlaylists,
                                 ownedMusicIds = ownedMusicPlaylistIds,
                                 compact = compact,
+                                compactCards = compactCards,
                                 actions =
-                                    remember(onVideoPlaylistClick, onMusicPlaylistClick) {
+                                    remember(onVideoPlaylistClick, onMusicPlaylistClick, onPlayPlaylist) {
                                         PlaylistsGridActions(
                                             onVideoClick = onVideoPlaylistClick,
                                             onMusicClick = onMusicPlaylistClick,
@@ -250,6 +253,7 @@ fun PlaylistsScreen(
                                             onMusicDownload = musicViewModel::downloadPlaylist,
                                             onMusicRename = { musicToRename = it },
                                             onMusicDelete = { musicToDelete = it },
+                                            onPlay = onPlayPlaylist,
                                         )
                                     },
                             )

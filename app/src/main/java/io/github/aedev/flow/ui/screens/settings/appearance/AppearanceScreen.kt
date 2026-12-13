@@ -73,6 +73,7 @@ internal fun AppearanceScreen(
     val gridItemSize by viewModel.gridItemSize.collectAsStateWithLifecycle()
     val libraryPreviews by viewModel.libraryPreviews.collectAsStateWithLifecycle()
     val separatePlaylists by viewModel.separatePlaylists.collectAsStateWithLifecycle()
+    val playlistCards by viewModel.playlistCards.collectAsStateWithLifecycle()
     val appLogo by viewModel.appLogo.collectAsStateWithLifecycle()
     val topBarProfile by viewModel.topBarProfile.collectAsStateWithLifecycle()
     val topBarHideOnScroll by viewModel.topBarHideOnScroll.collectAsStateWithLifecycle()
@@ -214,6 +215,7 @@ internal fun AppearanceScreen(
             toggleGroup(AppearanceIndex.musicArtworkSize, artworkOptions, gridItemSize, viewModel::setGridItemSize)
             switch(AppearanceIndex.libraryPreviews, libraryPreviews, viewModel::setLibraryPreviews)
             switch(AppearanceIndex.separatePlaylists, separatePlaylists, viewModel::setSeparatePlaylists)
+            switch(AppearanceIndex.playlistCards, playlistCards, viewModel::setPlaylistCards)
             switch(AppearanceIndex.appLogo, appLogo, viewModel::setAppLogo)
             switch(AppearanceIndex.topBarProfile, topBarProfile, viewModel::setTopBarProfile)
             switch(

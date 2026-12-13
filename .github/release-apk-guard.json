@@ -896,6 +896,7 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.playerScrollAwayEnabled",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.playlistListOrder",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.playlistSwipeActions",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.playlistsCompactCards",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.playlistsCompactLayout",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.playlistsShowMusic",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.portraitSeekbarCustomPaddingDp",
