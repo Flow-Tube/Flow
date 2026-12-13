@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -77,6 +78,7 @@ fun PlaylistCard(
     layout: PlaylistCardLayout = PlaylistCardLayout.LIST,
     modifier: Modifier = Modifier,
     useInternalPadding: Boolean = true,
+    onMoveToAccount: (() -> Unit)? = null,
 ) {
     PlaylistCardContent(
         title = playlist.name,
@@ -85,6 +87,7 @@ fun PlaylistCard(
         videoCount = playlist.videoCount,
         onClick = onClick,
         onDeleteClick = onDeleteClick,
+        onMoveToAccount = onMoveToAccount,
         layout = layout,
         modifier = modifier,
         useInternalPadding = useInternalPadding,
@@ -125,6 +128,7 @@ private fun PlaylistCardContent(
     modifier: Modifier,
     useInternalPadding: Boolean,
     isCourse: Boolean = false,
+    onMoveToAccount: (() -> Unit)? = null,
 ) {
     val metadata =
         videoCount?.let {
@@ -159,7 +163,7 @@ private fun PlaylistCardContent(
                     modifier = Modifier.weight(1f),
                 )
                 if (onDeleteClick != null) {
-                    PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick)
+                    PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onMoveToAccount = onMoveToAccount)
                 }
             }
         }
@@ -197,7 +201,7 @@ private fun PlaylistCardContent(
         )
 
         if (onDeleteClick != null) {
-            PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick)
+            PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onMoveToAccount = onMoveToAccount)
         }
     }
 }
@@ -206,6 +210,7 @@ private fun PlaylistCardContent(
 private fun PlaylistCardMenu(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
+    onMoveToAccount: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Box {
@@ -228,6 +233,16 @@ private fun PlaylistCardMenu(
                 },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
             )
+            if (onMoveToAccount != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.auth_playlist_move_video)) },
+                    onClick = {
+                        showMenu = false
+                        onMoveToAccount()
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.CloudUpload, null) },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete)) },
                 onClick = {

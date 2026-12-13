@@ -41,6 +41,7 @@ internal class PlaylistsGridActions(
     val onMusicDownload: (PlaylistInfo) -> Unit,
     val onMusicRename: (PlaylistInfo) -> Unit,
     val onMusicDelete: (PlaylistInfo) -> Unit,
+    val onMoveToAccount: (PlaylistInfo) -> Unit = {},
 )
 
 @Composable
@@ -52,6 +53,7 @@ internal fun PlaylistsGrid(
     actions: PlaylistsGridActions,
     /** The account's own YouTube playlists, which can be renamed like Flow's. */
     accountOwnIds: Set<String> = emptySet(),
+    movableIds: Set<String> = emptySet(),
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val videoGrid = remember(maxWidth) { libraryGridLayoutFor(maxWidth) }
@@ -83,9 +85,9 @@ internal fun PlaylistsGrid(
         ) {
             when {
                 playlists.isEmpty() -> emptyPlaylists(kind)
-                compact -> compactPlaylists(kind, playlists, ownedMusicIds, accountOwnIds, actions)
-                kind == MediaKind.Videos -> videoPlaylistCards(playlists, videoCards, partialRows, actions)
-                else -> musicPlaylistCards(playlists, ownedMusicIds, accountOwnIds, actions)
+                compact -> compactPlaylists(kind, playlists, ownedMusicIds, accountOwnIds, movableIds, actions)
+                kind == MediaKind.Videos -> videoPlaylistCards(playlists, videoCards, partialRows, movableIds, actions)
+                else -> musicPlaylistCards(playlists, ownedMusicIds, accountOwnIds, movableIds, actions)
             }
         }
     }
@@ -116,6 +118,7 @@ private fun LazyGridScope.compactPlaylists(
     playlists: List<PlaylistInfo>,
     ownedMusicIds: Set<String>,
     accountOwnIds: Set<String>,
+    movableIds: Set<String>,
     actions: PlaylistsGridActions,
 ) {
     val isMusic = kind == MediaKind.Music
@@ -134,6 +137,8 @@ private fun LazyGridScope.compactPlaylists(
                     onDownload = if (isMusic && isOwned) ({ actions.onMusicDownload(playlist) }) else null,
                     onRename = if (isMusic && (isOwned || playlist.id in accountOwnIds)) ({ actions.onMusicRename(playlist) }) else null,
                     onDelete = { if (isMusic) actions.onMusicDelete(playlist) else actions.onVideoDelete(playlist) },
+                    onMoveToAccount = if (playlist.id in movableIds) ({ actions.onMoveToAccount(playlist) }) else null,
+                    moveLabel = if (isMusic) R.string.auth_playlist_move_music else R.string.auth_playlist_move_video,
                 )
             },
         )
@@ -144,6 +149,7 @@ private fun LazyGridScope.videoPlaylistCards(
     playlists: List<PlaylistInfo>,
     videoCards: Boolean,
     partialRows: Collection<Int>,
+    movableIds: Set<String>,
     actions: PlaylistsGridActions,
 ) {
     itemsIndexed(
@@ -158,6 +164,7 @@ private fun LazyGridScope.videoPlaylistCards(
             playlist = playlist,
             onClick = { actions.onVideoClick(playlist) },
             onDeleteClick = { actions.onVideoDelete(playlist) },
+            onMoveToAccount = if (playlist.id in movableIds) ({ actions.onMoveToAccount(playlist) }) else null,
             layout =
                 if (videoCards && index !in partialRows) {
                     PlaylistCardLayout.SHELF
@@ -173,6 +180,7 @@ private fun LazyGridScope.musicPlaylistCards(
     playlists: List<PlaylistInfo>,
     ownedMusicIds: Set<String>,
     accountOwnIds: Set<String>,
+    movableIds: Set<String>,
     actions: PlaylistsGridActions,
 ) {
     items(
@@ -187,6 +195,7 @@ private fun LazyGridScope.musicPlaylistCards(
             onDownload = if (isOwned) ({ actions.onMusicDownload(playlist) }) else null,
             onRename = if (isOwned || playlist.id in accountOwnIds) ({ actions.onMusicRename(playlist) }) else null,
             onDelete = { actions.onMusicDelete(playlist) },
+            onMoveToAccount = if (playlist.id in movableIds) ({ actions.onMoveToAccount(playlist) }) else null,
         )
     }
 }

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.playlists
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
@@ -75,6 +76,8 @@ internal fun PlaylistRowMenuButton(
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
     onDelete: () -> Unit,
+    onMoveToAccount: (() -> Unit)? = null,
+    @StringRes moveLabel: Int = R.string.auth_playlist_move_music,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -89,6 +92,8 @@ internal fun PlaylistRowMenuButton(
             onDownload = onDownload,
             onRename = onRename,
             onDelete = onDelete,
+            onMoveToAccount = onMoveToAccount,
+            moveLabel = moveLabel,
         )
     }
 }

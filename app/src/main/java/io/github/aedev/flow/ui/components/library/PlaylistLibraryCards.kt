@@ -1,11 +1,13 @@
 package io.github.aedev.flow.ui.components.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -30,9 +32,10 @@ internal fun MusicPlaylistLibraryCard(
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    onMoveToAccount: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val hasActions = onDownload != null || onRename != null || onDelete != null
+    val hasActions = onDownload != null || onRename != null || onDelete != null || onMoveToAccount != null
 
     Box(modifier = Modifier.fillMaxWidth()) {
         MusicCollectionCard(
@@ -51,12 +54,13 @@ internal fun MusicPlaylistLibraryCard(
             onDownload = onDownload,
             onRename = onRename,
             onDelete = onDelete,
+            onMoveToAccount = onMoveToAccount,
             modifier = Modifier.align(Alignment.TopEnd),
         )
     }
 }
 
-/** Download, rename and delete for a playlist in the library, offering only what is passed. */
+/** Download, rename, moving to the signed-in account and delete for a playlist in the library, offering only what is passed. */
 @Composable
 internal fun PlaylistActionsMenu(
     expanded: Boolean,
@@ -65,6 +69,8 @@ internal fun PlaylistActionsMenu(
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onMoveToAccount: (() -> Unit)? = null,
+    @StringRes moveLabel: Int = R.string.auth_playlist_move_music,
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -89,6 +95,16 @@ internal fun PlaylistActionsMenu(
                     onRename()
                 },
                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+            )
+        }
+        if (onMoveToAccount != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(moveLabel)) },
+                onClick = {
+                    onDismiss()
+                    onMoveToAccount()
+                },
+                leadingIcon = { Icon(Icons.Outlined.CloudUpload, contentDescription = null) },
             )
         }
         if (onDelete != null) {

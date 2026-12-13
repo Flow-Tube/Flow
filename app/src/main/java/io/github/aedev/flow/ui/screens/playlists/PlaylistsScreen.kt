@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.playlists
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.backup.ExportKind
+import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.playlist.PlaylistImport
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
@@ -96,6 +98,20 @@ fun PlaylistsScreen(
     val accountPlaylists = if (contentKind == MediaKind.Music) accountMusicPlaylists else accountVideoPlaylists
     val accountIds = remember(accountPlaylists) { accountPlaylists.mapTo(HashSet()) { it.playlist.id } }
     val accountOwnIds = remember(accountPlaylists) { accountPlaylists.filter { it.isOwn }.mapTo(HashSet()) { it.playlist.id } }
+    val movableIds =
+        remember(ownedPlaylists, accountIds) {
+            if (accountIds.isEmpty()) {
+                emptySet()
+            } else {
+                ownedPlaylists.mapNotNullTo(HashSet()) {
+                    it.id.takeIf { id ->
+                        id !in accountIds &&
+                            id != PlaylistRepository.WATCH_LATER_ID &&
+                            id != PlaylistRepository.SAVED_SHORTS_ID
+                    }
+                }
+            }
+        }
     val visiblePlaylists =
         remember(ownedPlaylists, savedPlaylists, accountPlaylists, ownershipFilter, listOrder) {
             val (own, saved) = accountPlaylists.partition { it.isOwn }
@@ -253,6 +269,7 @@ fun PlaylistsScreen(
                                 playlists = visiblePlaylists,
                                 ownedMusicIds = ownedMusicPlaylistIds,
                                 accountOwnIds = accountOwnIds,
+                                movableIds = movableIds,
                                 compact = compact,
                                 actions =
                                     remember(onVideoPlaylistClick, onMusicPlaylistClick) {
@@ -263,6 +280,17 @@ fun PlaylistsScreen(
                                             onMusicDownload = musicViewModel::downloadPlaylist,
                                             onMusicRename = { musicToRename = it },
                                             onMusicDelete = { musicToDelete = it },
+                                            onMoveToAccount = { playlist ->
+                                                viewModel.moveToAccount(playlist, music = contentKind == MediaKind.Music) { moved ->
+                                                    val message =
+                                                        if (moved) {
+                                                            context.getString(R.string.auth_playlist_moved, playlist.name)
+                                                        } else {
+                                                            context.getString(R.string.auth_playlist_change_refused)
+                                                        }
+                                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                         )
                                     },
                             )
