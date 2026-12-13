@@ -34,6 +34,33 @@ class WebGridPageTest {
     }
 
     @Test
+    fun `a video lockup keeps the channel picture beside its title`() {
+        val json =
+            """
+            {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[
+              {"richItemRenderer":{"content":{"lockupViewModel":{"contentId":"ddddddddddd","contentType":"LOCKUP_CONTENT_TYPE_VIDEO",
+                "metadata":{"lockupMetadataViewModel":{"title":{"content":"A video"},
+                  "image":{"decoratedAvatarViewModel":{"avatar":{"avatarViewModel":{"image":{"sources":[
+                    {"url":"https://yt3.ggpht.test/avatar=s68","width":68,"height":68}]}}}}},
+                  "metadata":{"contentMetadataViewModel":{"metadataRows":[{"metadataParts":[{"text":{"content":"Chan",
+                    "commandRuns":[{"onTap":{"innertubeCommand":{"browseEndpoint":{"browseId":"UCchan"}}}}]}}]}]}}}}}}}}
+            ]}}}}]}}}
+            """.trimIndent()
+
+        val video =
+            (
+                Json
+                    .parseToJsonElement(json)
+                    .toWebGridPage()
+                    .items
+                    .single() as FeedItem.VideoItem
+            ).video
+
+        assertThat(video.channelId).isEqualTo("UCchan")
+        assertThat(video.channelThumbnailUrl).contains("yt3.ggpht.test/avatar")
+    }
+
+    @Test
     fun `a continuation page reads the appended items`() {
         val json =
             """

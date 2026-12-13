@@ -2,6 +2,7 @@ package io.github.aedev.flow.innertube.pages
 
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
+import io.github.aedev.flow.innertube.pages.renderer.largestImageUrl
 import io.github.aedev.flow.innertube.pages.renderer.toFeedItem
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -36,10 +37,10 @@ internal fun JsonElement.toWebGridPage(): WebGridPage {
                 .objectOrNull()
                 ?: node["reelShelfRenderer"].objectOrNull()
         if (shelf != null) {
-            (shelf["contents"] ?: shelf["items"]).arrayOrNull().orEmpty().mapNotNullTo(items) { it.toFeedItem(FeedItemOwner()) }
+            (shelf["contents"] ?: shelf["items"]).arrayOrNull().orEmpty().mapNotNullTo(items) { it.toGridItem() }
             continue
         }
-        node.toFeedItem(FeedItemOwner())?.let(items::add)
+        node.toGridItem()?.let(items::add)
     }
     val loggedOut =
         objectOrNull()
@@ -51,6 +52,34 @@ internal fun JsonElement.toWebGridPage(): WebGridPage {
             ?.let { (it as? JsonPrimitive)?.content == "true" } == true
     return WebGridPage(items, continuation, loggedOut)
 }
+
+/** A grid entry, with the channel picture its video lockup carries beside the title when the parser left none. */
+private fun JsonElement.toGridItem(): FeedItem? {
+    val item = toFeedItem(FeedItemOwner())
+    if (item !is FeedItem.VideoItem || item.video.channelThumbnailUrl.isNotEmpty()) return item
+    val avatar = lockupAvatarUrl() ?: return item
+    return item.copy(video = item.video.copy(channelThumbnailUrl = avatar))
+}
+
+private fun JsonElement.lockupAvatarUrl(): String? =
+    objectOrNull()
+        ?.let { it["richItemRenderer"].objectOrNull()?.get("content").objectOrNull() ?: it }
+        ?.get("lockupViewModel")
+        .objectOrNull()
+        ?.get("metadata")
+        .objectOrNull()
+        ?.get("lockupMetadataViewModel")
+        .objectOrNull()
+        ?.get("image")
+        .objectOrNull()
+        ?.get("decoratedAvatarViewModel")
+        .objectOrNull()
+        ?.get("avatar")
+        .objectOrNull()
+        ?.get("avatarViewModel")
+        .objectOrNull()
+        ?.get("image")
+        .largestImageUrl()
 
 private fun JsonElement.gridEntries(): List<JsonElement> {
     val root = objectOrNull() ?: return emptyList()
