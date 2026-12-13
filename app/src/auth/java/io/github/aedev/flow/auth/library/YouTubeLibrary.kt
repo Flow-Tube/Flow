@@ -1,5 +1,9 @@
 package io.github.aedev.flow.auth.library
 
+import android.os.SystemClock
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
@@ -20,6 +24,7 @@ import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +47,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -90,6 +96,40 @@ class YouTubeLibrary
         private val lists = ConcurrentHashMap<AccountList, MutableStateFlow<ListRead?>>()
         private val listLoads = ConcurrentHashMap<AccountList, Job>()
         private val changes = MutableStateFlow(0)
+        private val watchingForeground = AtomicBoolean(false)
+
+        /**
+         * Changes made in YouTube's own apps reach Flow when it comes back after [AWAY_MS] or more: every list is read
+         * again, the screens collecting one at once and the rest when next opened. Starts with the first read.
+         */
+        private val foreground =
+            object : DefaultLifecycleObserver {
+                private var stoppedAtMs = 0L
+
+                override fun onStop(owner: LifecycleOwner) {
+                    stoppedAtMs = SystemClock.elapsedRealtime()
+                }
+
+                override fun onStart(owner: LifecycleOwner) {
+                    if (stoppedAtMs != 0L && SystemClock.elapsedRealtime() - stoppedAtMs >= AWAY_MS) forgetAll()
+                }
+            }
+
+        private fun watchForeground() {
+            if (watchingForeground.compareAndSet(false, true)) {
+                scope.launch(Dispatchers.Main) { ProcessLifecycleOwner.get().lifecycle.addObserver(foreground) }
+            }
+        }
+
+        private fun forgetAll() {
+            reads.clear()
+            playlistPages.trimMemory()
+            lists.keys.forEach { list ->
+                listLoads.remove(list)?.cancel()
+                listState(list).update { it?.copy(atMs = 0L) }
+            }
+            changes.update { it + 1 }
+        }
 
         override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> =
             cached(if (music) MUSIC_PLAYLISTS else VIDEO_PLAYLISTS, emptyList()) { account ->
@@ -110,7 +150,7 @@ class YouTubeLibrary
         }
 
         private fun listRead(list: AccountList): Flow<AccountListRead> =
-            combine(feeds.accountKey, changes) { account, _ -> account }
+            combine(feeds.accountKey, changes) { account, _ -> account.also { watchForeground() } }
                 .flatMapLatest { account ->
                     if (account == null) {
                         flowOf(AccountListRead())
@@ -227,7 +267,7 @@ class YouTubeLibrary
             empty: T,
             load: suspend (String) -> T?,
         ): Flow<T> =
-            combine(feeds.accountKey, changes) { account, _ -> account }
+            combine(feeds.accountKey, changes) { account, _ -> account.also { watchForeground() } }
                 .mapLatest { account -> account?.let { cachedOrLoad(it, key, load) } ?: empty }
                 .distinctUntilChanged()
 
@@ -362,6 +402,7 @@ class YouTubeLibrary
 
         private companion object {
             const val KEEP_MS = 10 * 60_000L
+            const val AWAY_MS = 30_000L
             const val MUSIC_FILTER_CAP = 1_000
             const val MAX_PLAYLIST_PAGES = 5
             const val VIDEO_PLAYLISTS = "playlists"
