@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.historyDay
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
@@ -36,6 +37,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -70,12 +72,14 @@ class YouTubeLibrary
             val total: Int?,
             val next: String?,
             val atMs: Long,
+            val days: Map<String, LocalDate> = emptyMap(),
         )
 
         private class ListPage(
             val videos: List<Video>,
             val next: String?,
             val total: Int?,
+            val days: Map<String, LocalDate> = emptyMap(),
         )
 
         private val reads = ConcurrentHashMap<String, Read>()
@@ -97,7 +101,7 @@ class YouTubeLibrary
                     } else {
                         startLoading(account, list)
                         listState(list).map { read ->
-                            read?.takeIf { it.account == account }?.let { AccountListRead(it.videos, it.total, it.next != null) }
+                            read?.takeIf { it.account == account }?.let { AccountListRead(it.videos, it.total, it.next != null, it.days) }
                                 ?: AccountListRead()
                         }
                     }
@@ -141,6 +145,7 @@ class YouTubeLibrary
                     current?.takeIf { it.account == read.account && it.next == token }?.copy(
                         videos = (current.videos + page.videos).distinctBy { it.id },
                         next = page.next,
+                        days = page.days + current.days,
                     ) ?: current
                 }
             }
@@ -155,7 +160,7 @@ class YouTubeLibrary
             launchLoad(list) {
                 val startedMs = System.currentTimeMillis()
                 val page = pageOf(list, null) ?: return@launchLoad
-                listState(list).value = ListRead(account, page.videos.distinctBy { it.id }, page.total, page.next, startedMs)
+                listState(list).value = ListRead(account, page.videos.distinctBy { it.id }, page.total, page.next, startedMs, page.days)
             }
         }
 
@@ -276,15 +281,23 @@ class YouTubeLibrary
         private suspend fun historyPage(token: String?): ListPage? {
             val grid = YouTube.webGridBrowse(HISTORY_BROWSE_ID, token, personal = true).getOrNull() ?: return null
             if (grid.loggedOut) return expired()
+            val today = LocalDate.now()
+            val days = HashMap<String, LocalDate>()
             val videos =
-                grid.items.mapNotNull { item ->
-                    when (item) {
-                        is FeedItem.VideoItem -> item.video
-                        is FeedItem.ShortItem -> item.video.copy(isShort = true)
-                        else -> null
-                    }
+                grid.items.mapIndexedNotNull { index, item ->
+                    val video =
+                        when (item) {
+                            is FeedItem.VideoItem -> item.video
+                            is FeedItem.ShortItem -> item.video.copy(isShort = true)
+                            else -> null
+                        } ?: return@mapIndexedNotNull null
+                    grid.sections
+                        .getOrNull(index)
+                        ?.let { historyDay(it, today) }
+                        ?.let { days.putIfAbsent(video.id, it) }
+                    video
                 }
-            return ListPage(videos, grid.continuation, null)
+            return ListPage(videos, grid.continuation, null, days)
         }
 
         private suspend fun unlike(videoId: String): Boolean {

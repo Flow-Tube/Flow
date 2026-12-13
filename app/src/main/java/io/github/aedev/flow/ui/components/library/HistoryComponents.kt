@@ -45,6 +45,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.shared.FastScrollbar
 import io.github.aedev.flow.ui.components.shared.FlowFilterChip
+import io.github.aedev.flow.ui.components.shared.LoadMoreNearEnd
 import io.github.aedev.flow.ui.components.shared.MediaRowAction
 import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.MediaThumbnailDefaults
@@ -163,6 +164,9 @@ internal fun HistoryList(
     onShortClick: (row: List<Video>, tapped: Video) -> Unit,
     onMusicClick: (MusicTrack, List<MusicTrack>) -> Unit,
     onRemove: (VideoHistoryEntry) -> Unit,
+    onNearEnd: (() -> Unit)? = null,
+    /** Every entry loaded, filtered out or not: a page the filter hides entirely still asks for the next. */
+    loadedCount: Int = entries.size,
 ) {
     val groupedEntries =
         remember(entries) {
@@ -174,6 +178,7 @@ internal fun HistoryList(
         }
     val today = remember(entries) { startOfDay(System.currentTimeMillis()) }
     val listState = rememberLazyListState()
+    if (onNearEnd != null) LoadMoreNearEnd(listState, loadedCount, canLoad = true, onLoadMore = onNearEnd)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val thumbnailWidth = remember(maxWidth) { libraryListThumbnailWidth(maxWidth) }

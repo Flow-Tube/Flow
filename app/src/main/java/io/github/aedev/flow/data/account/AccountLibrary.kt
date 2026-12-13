@@ -5,6 +5,7 @@ import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 /** One of the account's lists on YouTube that Flow shows inside its own list of the same name. */
 enum class AccountList {
@@ -27,6 +28,8 @@ data class AccountListRead(
     /** YouTube's own count, unavailable videos included; null when it does not give one. */
     val total: Int? = null,
     val hasMore: Boolean = false,
+    /** History only: the day YouTube lists each video under, by video id, where it named one. */
+    val days: Map<String, LocalDate> = emptyMap(),
 )
 
 /**

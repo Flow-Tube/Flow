@@ -197,6 +197,8 @@ fun HistoryScreen(
                         onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
                         onMusicClick = onMusicClick,
                         onRemove = onRemove,
+                        onNearEnd = if (uiState.hasMoreFromAccount) viewModel::loadMore else null,
+                        loadedCount = uiState.historyEntries.size,
                     )
                 }
             }

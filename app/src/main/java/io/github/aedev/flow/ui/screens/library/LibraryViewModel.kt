@@ -135,7 +135,7 @@ class LibraryViewModel
             }.shared()
         private val allWatchLater =
             combine(playlistRepository.getVideoOnlyWatchLaterFlow(), accountList(AccountList.WATCH_LATER), ::mergedVideos).shared()
-        private val accountHistory = accountList(AccountList.HISTORY).map { it.videos }
+        private val accountHistory = accountList(AccountList.HISTORY)
         private val allSavedShorts = playlistRepository.getVideoOnlySavedShortsFlow().shared()
 
         private val allDownloads =
@@ -156,7 +156,8 @@ class LibraryViewModel
 
         /** The account's history entries Flow has none of, for the count. */
         private val accountOnlyHistory =
-            accountHistory.map { videos ->
+            accountHistory.map { onAccount ->
+                val videos = onAccount.videos
                 if (videos.isEmpty()) 0 else videos.size - viewHistory.getEntries(videos.map { it.id }).size
             }
 

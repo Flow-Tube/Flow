@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.withAccountHistory
 import io.github.aedev.flow.data.engagement.HiddenContent
 import io.github.aedev.flow.data.engagement.HiddenContentStore
@@ -82,7 +83,8 @@ class HistoryViewModel
         hiddenContent: HiddenContentStore,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
-        private val accountHistory = accountLibrary.orElse(null)?.videos(AccountList.HISTORY) ?: flowOf(emptyList())
+        private val account = accountLibrary.orElse(null)
+        private val accountHistory = account?.read(AccountList.HISTORY) ?: flowOf(AccountListRead())
 
         private val isEnriching = AtomicBoolean(false)
         private val attemptedEnrichment = HashSet<String>()
@@ -158,10 +160,11 @@ class HistoryViewModel
                 _uiState.update { it.copy(isLoading = true) }
                 viewHistory
                     .getAllHistory()
-                    .combine(accountHistory) { history, account -> withAccountHistory(history, account, System.currentTimeMillis()) }
-                    .combine(shortsContentFilter.enabled) { history, shortsEnabled ->
-                        if (shortsEnabled) history else history.filterNot { it.isShort }
-                    }.collect { history ->
+                    .combine(accountHistory) { history, onAccount ->
+                        withAccountHistory(history, onAccount.videos, System.currentTimeMillis(), onAccount.days) to onAccount.hasMore
+                    }.combine(shortsContentFilter.enabled) { (history, hasMore), shortsEnabled ->
+                        (if (shortsEnabled) history else history.filterNot { it.isShort }) to hasMore
+                    }.collect { (history, hasMore) ->
                         val enriched = enrichFromDatabase(history)
                         val shortVideos = loadShortVideos(enriched)
 
@@ -170,6 +173,7 @@ class HistoryViewModel
                                 historyEntries = enriched,
                                 shortVideos = shortVideos,
                                 isLoading = false,
+                                hasMoreFromAccount = hasMore,
                             )
                         }
 
@@ -192,6 +196,11 @@ class HistoryViewModel
                         }
                     }
             }
+        }
+
+        /** The account's next page of history, as the list nears its end. */
+        fun loadMore() {
+            account?.loadMore(AccountList.HISTORY)
         }
 
         fun setSearchQuery(query: String) {
@@ -361,6 +370,7 @@ data class HistoryUiState(
     val shortVideos: Map<String, Video> = emptyMap(),
     val isLoading: Boolean = false,
     val shortsEnabled: Boolean = true,
+    val hasMoreFromAccount: Boolean = false,
 )
 
 /** History without what the viewer marked "Not interested" or blocked since the screen loaded it. */

@@ -127,4 +127,22 @@ class WebGridPageTest {
         assertThat(ids).containsExactly("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc").inOrder()
         assertThat(page.continuation).isEqualTo("MORE")
     }
+
+    @Test
+    fun `history keeps the day each item sat under`() {
+        val json =
+            """
+            {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+              {"itemSectionRenderer":{"header":{"itemSectionHeaderRenderer":{"title":{"runs":[{"text":"Today"}]}}},
+                "contents":[${video("aaaaaaaaaaa")},${video("bbbbbbbbbbb")}]}},
+              {"itemSectionRenderer":{"header":{"itemSectionHeaderRenderer":{"title":{"simpleText":"Dec 6"}}},
+                "contents":[${video("ccccccccccc")}]}}
+            ]}}}}]}}}
+            """.trimIndent()
+
+        val page = Json.parseToJsonElement(json).toWebGridPage()
+
+        assertThat(page.items).hasSize(3)
+        assertThat(page.sections).containsExactly("Today", "Today", "Dec 6").inOrder()
+    }
 }

@@ -35,14 +35,14 @@ class LibraryAccountMergeTest {
     fun `history without account entries is left exactly as it was`() {
         val recent = listOf(entry("b", 1_000), entry("a", 5_000))
 
-        assertThat(mergedRecentHistory(recent, emptyList(), limit = 10, nowMs = 9_000)).isSameInstanceAs(recent)
+        assertThat(mergedRecentHistory(recent, AccountListRead(), limit = 10, nowMs = 9_000)).isSameInstanceAs(recent)
     }
 
     @Test
     fun `account history joins the recent shelf newest first and keeps its limit`() {
         val recent = listOf(entry("a", 5_000), entry("b", 1_000))
 
-        val merged = mergedRecentHistory(recent, listOf(video("x"), video("a")), limit = 2, nowMs = 9_000)
+        val merged = mergedRecentHistory(recent, AccountListRead(listOf(video("x"), video("a"))), limit = 2, nowMs = 9_000)
 
         assertThat(merged.map { it.videoId }).containsExactly("x", "a").inOrder()
     }

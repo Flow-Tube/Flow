@@ -15,14 +15,21 @@ data class WebGridPage(
     val continuation: String?,
     /** The site answered as to nobody, whoever the request named. */
     val loggedOut: Boolean = false,
+    /** Beside each of [items], the title of the section it sat under, such as history's "Today"; empty when none had one. */
+    val sections: List<String?> = emptyList(),
 )
 
 /** Reads a first page (`richGridRenderer` in a tab) or a continuation (`appendContinuationItemsAction`). */
 internal fun JsonElement.toWebGridPage(): WebGridPage {
-    val entries = gridEntries().flatMap { it.sectionContents() ?: listOf(it) }
+    val entries =
+        gridEntries().flatMap { entry ->
+            val title = entry.sectionTitle()
+            (entry.sectionContents() ?: listOf(entry)).map { it to title }
+        }
     val items = mutableListOf<FeedItem>()
+    val sections = mutableListOf<String?>()
     var continuation: String? = null
-    for (entry in entries) {
+    for ((entry, section) in entries) {
         val node = entry.objectOrNull() ?: continue
         node.gridContinuationToken()?.let {
             continuation = it
@@ -36,11 +43,14 @@ internal fun JsonElement.toWebGridPage(): WebGridPage {
                 ?.let { it["richShelfRenderer"] ?: it["reelShelfRenderer"] }
                 .objectOrNull()
                 ?: node["reelShelfRenderer"].objectOrNull()
-        if (shelf != null) {
-            (shelf["contents"] ?: shelf["items"]).arrayOrNull().orEmpty().mapNotNullTo(items) { it.toGridItem() }
-            continue
-        }
-        node.toGridItem()?.let(items::add)
+        val found =
+            if (shelf != null) {
+                (shelf["contents"] ?: shelf["items"]).arrayOrNull().orEmpty().mapNotNull { it.toGridItem() }
+            } else {
+                listOfNotNull(node.toGridItem())
+            }
+        items += found
+        repeat(found.size) { sections += section }
     }
     val loggedOut =
         objectOrNull()
@@ -50,7 +60,7 @@ internal fun JsonElement.toWebGridPage(): WebGridPage {
             .objectOrNull()
             ?.get("loggedOut")
             ?.let { (it as? JsonPrimitive)?.content == "true" } == true
-    return WebGridPage(items, continuation, loggedOut)
+    return WebGridPage(items, continuation, loggedOut, sections.takeIf { titles -> titles.any { it != null } }.orEmpty())
 }
 
 /** A grid entry, with the channel picture its video lockup carries beside the title when the parser left none. */
@@ -124,6 +134,18 @@ private fun JsonElement.sectionContents(): List<JsonElement>? =
         .objectOrNull()
         ?.get("contents")
         .arrayOrNull()
+
+private fun JsonElement.sectionTitle(): String? =
+    objectOrNull()
+        ?.get("itemSectionRenderer")
+        .objectOrNull()
+        ?.get("header")
+        .objectOrNull()
+        ?.get("itemSectionHeaderRenderer")
+        .objectOrNull()
+        ?.get("title")
+        .youtubeText()
+        ?.takeIf(String::isNotBlank)
 
 private fun JsonObject.gridContinuationToken(): String? =
     this["continuationItemRenderer"]

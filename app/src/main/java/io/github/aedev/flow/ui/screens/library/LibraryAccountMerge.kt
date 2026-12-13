@@ -43,10 +43,10 @@ internal fun mergedLikedMusic(
 /** Flow's recent history with the account's, newest first, as the Library shelf shows it. */
 internal fun mergedRecentHistory(
     recent: List<VideoHistoryEntry>,
-    account: List<Video>,
+    account: AccountListRead,
     limit: Int,
     nowMs: Long,
 ): List<VideoHistoryEntry> {
-    if (account.isEmpty()) return recent
-    return withAccountHistory(recent, account, nowMs).sortedByDescending { it.timestamp }.take(limit)
+    if (account.videos.isEmpty()) return recent
+    return withAccountHistory(recent, account.videos, nowMs, account.days).sortedByDescending { it.timestamp }.take(limit)
 }
