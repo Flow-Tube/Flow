@@ -329,6 +329,7 @@ object InnertubeMusicService {
             ArtistDetails(
                 name = artistItem.title,
                 channelId = artistItem.id,
+                subscribeChannelId = artistItem.channelId,
                 thumbnailUrl = artistItem.thumbnail ?: "",
                 subscriberCount = parseCount(page.subscriberCountText),
                 monthlyListenersText = page.monthlyListenersText,

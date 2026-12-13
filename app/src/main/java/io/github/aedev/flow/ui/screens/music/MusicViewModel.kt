@@ -1453,7 +1453,7 @@ class MusicViewModel
                         ),
                     )
                 }
-                accountActions?.onSubscriptionChanged(artist.channelId, !artist.isSubscribed)
+                accountActions?.onSubscriptionChanged(artist.subscribeChannelId ?: artist.channelId, !artist.isSubscribed, music = true)
 
                 // Update UI state
                 val currentDetails = _uiState.value.artistDetails

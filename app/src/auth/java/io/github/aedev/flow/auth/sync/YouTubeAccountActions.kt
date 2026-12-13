@@ -3,10 +3,12 @@ package io.github.aedev.flow.auth.sync
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.history.WatchHistoryReporter
+import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.account.WatchKind
 import io.github.aedev.flow.di.ApplicationScope
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -41,16 +43,31 @@ class YouTubeAccountActions
         override fun onVideoRated(
             videoId: String,
             rating: VideoRating,
+            music: Boolean,
         ) = settle("v:$videoId") {
-            accounts.call(rateEndpoint(rating), videoTarget(videoId))
+            send(rateEndpoint(rating), videoTarget(videoId), music)
         }
 
         override fun onSubscriptionChanged(
             channelId: String,
             subscribed: Boolean,
+            music: Boolean,
         ) = settle("c:$channelId") {
             val endpoint = if (subscribed) "subscription/subscribe" else "subscription/unsubscribe"
-            accounts.call(endpoint, buildJsonObject { putJsonArray("channelIds") { add(channelId) } })
+            send(endpoint, buildJsonObject { putJsonArray("channelIds") { add(channelId) } }, music)
+        }
+
+        /** A music action goes to YouTube Music as its own web player sends it; the rest go to YouTube. */
+        private suspend fun send(
+            endpoint: String,
+            fields: JsonObject,
+            music: Boolean,
+        ) {
+            if (music) {
+                accounts.call(endpoint, fields, CallPurpose.DEFAULT, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+            } else {
+                accounts.call(endpoint, fields)
+            }
         }
 
         override fun onWatchProgress(

@@ -46,7 +46,7 @@ internal class MusicPlayerTrackActions(
         val like = !uiState.value.isLiked
         uiState.update { it.copy(isLiked = like) }
         scrobbler.onLikeChanged(currentTrack, like)
-        accountActions?.onVideoRated(currentTrack.videoId, if (like) VideoRating.LIKE else VideoRating.NONE)
+        accountActions?.onVideoRated(currentTrack.videoId, if (like) VideoRating.LIKE else VideoRating.NONE, music = true)
         scope.launch(PerformanceDispatcher.diskIO) {
             if (like) {
                 playlistRepository.addToFavorites(currentTrack)

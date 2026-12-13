@@ -172,6 +172,8 @@ data class ArtistDetails(
     val latestRelease: ArtistRelease? = null,
     val totalViewsText: String? = null,
     val isSubscribed: Boolean = false,
+    /** The channel the artist page's own Subscribe button names, which can differ from the page's browse id. */
+    val subscribeChannelId: String? = null,
     val albumsBrowseId: String? = null,
     val albumsParams: String? = null,
     val singlesBrowseId: String? = null,

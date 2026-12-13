@@ -19,14 +19,18 @@ enum class VideoRating {
  * bulk. Every other build binds none.
  */
 interface AccountActions {
+    /** [music] is a song rated in Flow's music player, which goes to the account's YouTube Music. */
     fun onVideoRated(
         videoId: String,
         rating: VideoRating,
+        music: Boolean = false,
     )
 
+    /** [music] is an artist followed from Flow's music pages, which goes to the account's YouTube Music. */
     fun onSubscriptionChanged(
         channelId: String,
         subscribed: Boolean,
+        music: Boolean = false,
     )
 
     /** The viewer has watched [videoId] up to [positionMs]; called every few seconds while it plays. */
