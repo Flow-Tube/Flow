@@ -159,7 +159,10 @@ private fun JsonElement.playlistItems(): Pair<List<JsonElement>, Boolean> {
     return list to isGrid
 }
 
-/** The next-page token, from the older `continuationItemRenderer` or the `continuationItemViewModel` that replaced it. */
+/**
+ * The next-page token, from the older `continuationItemRenderer` or the `continuationItemViewModel` that replaced it.
+ * A playlist the account can edit wraps it in a command list beside a "Reload for updates" popup.
+ */
 private fun JsonElement?.continuationToken(): String? {
     val item = objectOrNull() ?: return null
     val command =
@@ -169,13 +172,24 @@ private fun JsonElement?.continuationToken(): String? {
                 ?.get("continuationCommand")
                 .objectOrNull()
                 ?.get("innertubeCommand")
-    return command
-        .objectOrNull()
-        ?.get("continuationCommand")
-        .objectOrNull()
-        ?.get("token")
-        .stringOrNull()
-        ?.takeIf(String::isNotBlank)
+    val commands =
+        listOf(command) +
+            command
+                .objectOrNull()
+                ?.get("commandExecutorCommand")
+                .objectOrNull()
+                ?.get("commands")
+                .arrayOrNull()
+                .orEmpty()
+    return commands.firstNotNullOfOrNull { candidate ->
+        candidate
+            .objectOrNull()
+            ?.get("continuationCommand")
+            .objectOrNull()
+            ?.get("token")
+            .stringOrNull()
+            ?.takeIf(String::isNotBlank)
+    }
 }
 
 private fun JsonObject.legacyOwner(): FeedItemOwner? {

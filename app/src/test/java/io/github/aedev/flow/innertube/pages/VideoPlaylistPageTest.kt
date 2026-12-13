@@ -145,6 +145,25 @@ class VideoPlaylistPageTest {
         assertThat(page.title).isNull()
     }
 
+    @Test
+    fun `an editable playlist's next token sits in a command list beside the reload popup`() {
+        val page =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"onResponseReceivedActions": [{"appendContinuationItemsAction": {"continuationItems": [
+                      ${lockup("vid4", "Watch later item", "Foundry Friday", "UCfoundry")},
+                      {"continuationItemRenderer": {"continuationEndpoint": {"commandExecutorCommand": {"commands": [
+                        {"playlistVotingRefreshPopupCommand": {"command": {"openPopupAction": {}}}},
+                        {"continuationCommand": {"token": "WL_NEXT", "request": "CONTINUATION_REQUEST_TYPE_BROWSE"}}
+                      ]}}}}
+                    ]}}]}
+                    """,
+                ).toVideoPlaylistPage()
+
+        assertThat(page.continuation).isEqualTo("WL_NEXT")
+    }
+
     private fun shortsLockup(
         id: String,
         title: String,
