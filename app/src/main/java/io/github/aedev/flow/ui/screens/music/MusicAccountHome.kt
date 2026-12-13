@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Music home from the signed-in account's own home instead of Flow's, when the build offers it and the viewer chose
@@ -42,27 +44,36 @@ internal class MusicAccountHome(
 
     suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
-    /**
-     * The account's first page with the [PRELOADED_PAGES] after it, as YouTube Music's own app opens with more than
-     * the handful of shelves one page holds; null when Flow's own home should show instead.
-     */
-    suspend fun firstPageIfChosen(): Pair<List<MusicSection>, String?>? {
+    /** The next page of the account's home, null once it has no more. */
+    @Volatile
+    var cursor: String? = null
+        private set
+
+    /** The account's first page, alone so a slow later page never costs it; null when Flow's own home should show. */
+    suspend fun firstPageIfChosen(): List<MusicSection>? {
         val home = if (isChosen()) feeds?.musicHome(continuation = null)?.getOrNull() else null
         chips = home?.chips.orEmpty().filter { it.endpoint?.params != null }
-        val first = home?.let { algorithm.parseHomeSections(it, withArtists = true) to it.continuation }
-        isActive = !first?.first.isNullOrEmpty()
-        if (first == null || !isActive) return null
-        var sections = first.first
+        val sections = home?.let { algorithm.parseHomeSections(it, withArtists = true) }.orEmpty()
+        isActive = sections.isNotEmpty()
+        if (!isActive) return null
         lead = sections.size
-        var continuation = first.second
-        repeat(PRELOADED_PAGES) {
-            val next = continuation ?: return@repeat
-            val (more, after) = nextPage(next)
-            sections = sections + more
-            continuation = after
-        }
-        return sections to continuation
+        cursor = home?.continuation
+        return sections
     }
+
+    private val walk = Mutex()
+
+    /**
+     * The shelves after those on screen, empty once the home has no more; null when [expected] is no longer the
+     * cursor, as a second ask for the same page finds once the first has fetched it.
+     */
+    suspend fun more(expected: String): List<MusicSection>? =
+        walk.withLock {
+            val next = cursor?.takeIf { it == expected } ?: return@withLock null
+            val (sections, after) = nextPage(next)
+            cursor = after
+            sections
+        }
 
     /** The account's home filtered by one of its [chips]. */
     suspend fun chipPage(chip: HomePage.Chip): Pair<List<MusicSection>, String?> =
@@ -85,5 +96,3 @@ internal class MusicAccountHome(
         return combine(source, feeds.accountKey, ::Pair).distinctUntilChanged().drop(1).map { }
     }
 }
-
-private const val PRELOADED_PAGES = 2

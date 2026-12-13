@@ -738,7 +738,7 @@ class MusicViewModel
                 // A chosen account home that failed skipped Flow's cached pass, so Flow's home is fetched outright.
                 val flowForced = force || (accountPage == null && accountHome.isChosen())
                 val homeResult =
-                    accountPage ?: withTimeoutOrNull(10_000L) {
+                    accountPage?.let { it to accountHome.cursor } ?: withTimeoutOrNull(10_000L) {
                         // Reduced timeout
                         try {
                             if (flowForced) {
@@ -773,6 +773,8 @@ class MusicViewModel
                 if (homeSections.isNotEmpty()) {
                     processHomeSections(homeSections, accountPage?.let { accountHome.lead })
                     _uiState.update { it.copy(homeContinuation = homeContinuation) }
+                    // The account's home opens with its next page too, as YouTube Music's own app does.
+                    if (accountPage != null) loadMoreHomeContent()
                 } else if (!skippedFreshCache && !quickPicksComposed &&
                     _uiState.value.forYouTracks.isEmpty() && _uiState.value.dynamicSections.isEmpty()
                 ) {
@@ -1471,7 +1473,7 @@ class MusicViewModel
                 try {
                     val result =
                         if (accountHome.isActive) {
-                            accountHome.nextPage(currentContinuation)
+                            (accountHome.more(currentContinuation) ?: return@launch) to accountHome.cursor
                         } else {
                             musicRecommendationAlgorithm.loadHomeContinuation(currentContinuation)
                         }
