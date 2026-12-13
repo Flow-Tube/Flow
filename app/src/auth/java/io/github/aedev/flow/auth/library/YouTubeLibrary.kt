@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -152,6 +154,7 @@ class YouTubeLibrary
         fun forgetPlaylists() {
             reads.remove(VIDEO_PLAYLISTS)
             reads.remove(MUSIC_PLAYLISTS)
+            reads.remove(MUSIC_ALBUMS)
             changes.update { it + 1 }
         }
 
@@ -271,20 +274,46 @@ class YouTubeLibrary
         }
 
         private suspend fun musicPlaylists(account: String): List<AccountLibraryPlaylist>? {
-            val fields = buildJsonObject { put("browseId", MUSIC_PLAYLISTS_BROWSE_ID) }
-            val body =
-                (
-                    accounts.call(
-                        "browse",
-                        fields,
-                        CallPurpose.PERSONAL,
-                        YouTubeClient.WEB_REMIX,
-                        YouTubeAccounts.MUSIC_HOST,
-                    ) as? SignedResult.Ok
-                )?.body ?: return null
-            val playlists = parseMusicLibraryPlaylists(body)
+            val playlists = musicLibraryPages(MUSIC_PLAYLISTS_BROWSE_ID)?.flatMap(::parseMusicLibraryPlaylists) ?: return null
             signer.rememberPlaylists(account, playlists.map { it.playlist.id })
-            return playlists
+            return playlists.distinctBy { it.playlist.id }
+        }
+
+        /** The albums in the account's YouTube Music library, by browse id and playlist id; empty without an account. */
+        suspend fun albumIds(): Set<String> {
+            val account = feeds.accountKey.first() ?: return emptySet()
+            return cachedOrLoad(
+                account,
+                MUSIC_ALBUMS,
+            ) { musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMapTo(HashSet(), ::parseMusicLibraryAlbumIds) }
+                .orEmpty()
+        }
+
+        /** Reads the albums in the account's library again, after Flow added or removed one. */
+        fun forgetAlbums() {
+            reads.remove(MUSIC_ALBUMS)
+        }
+
+        /** A YouTube Music library page and the pages after it, as far as [MAX_PLAYLIST_PAGES]; null when the first failed. */
+        private suspend fun musicLibraryPages(browseId: String): List<JsonObject>? {
+            val pages = mutableListOf<JsonObject>()
+            var fields = buildJsonObject { put("browseId", browseId) }
+            repeat(MAX_PLAYLIST_PAGES) {
+                val body =
+                    (
+                        accounts.call(
+                            "browse",
+                            fields,
+                            CallPurpose.PERSONAL,
+                            YouTubeClient.WEB_REMIX,
+                            YouTubeAccounts.MUSIC_HOST,
+                        ) as? SignedResult.Ok
+                    )?.body ?: return pages.takeIf { it.isNotEmpty() }
+                pages += body
+                val next = libraryContinuation(body) ?: return pages
+                fields = buildJsonObject { put("continuation", next) }
+            }
+            return pages
         }
 
         private suspend fun playlistPage(
@@ -337,6 +366,8 @@ class YouTubeLibrary
             const val MAX_PLAYLIST_PAGES = 5
             const val VIDEO_PLAYLISTS = "playlists"
             const val MUSIC_PLAYLISTS = "music_playlists"
+            const val MUSIC_ALBUMS = "music_albums"
+            const val MUSIC_ALBUMS_BROWSE_ID = "FEmusic_liked_albums"
             const val PLAYLISTS_BROWSE_ID = "FEplaylist_aggregation"
             const val MUSIC_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
             const val HISTORY_BROWSE_ID = "FEhistory"

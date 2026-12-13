@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.account.AccountPlaylistChoice
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
+import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.coroutines.async
@@ -21,6 +22,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -124,7 +126,121 @@ class YouTubePlaylistEditor
             return true
         }
 
+        override suspend fun owns(playlistId: String): Boolean {
+            if (!isEditable(playlistId)) return false
+            return ownPlaylists().any { it.playlist.id == playlistId }
+        }
+
+        override suspend fun edit(
+            playlistId: String,
+            title: String,
+            description: String,
+        ): Boolean =
+            changed(
+                accounts.editPlaylist(
+                    playlistId,
+                    listOf(
+                        playlistAction("ACTION_SET_PLAYLIST_NAME", "playlistName" to title),
+                        playlistAction("ACTION_SET_PLAYLIST_DESCRIPTION", "playlistDescription" to description),
+                    ),
+                ),
+            )
+
+        override suspend fun delete(playlistId: String): Boolean {
+            if (!isEditable(playlistId)) return false
+            val fields = buildJsonObject { put("playlistId", playlistId) }
+            return changed(accounts.call("playlist/delete", fields, CallPurpose.PERSONAL) is SignedResult.Ok)
+        }
+
+        override suspend fun remove(
+            playlistId: String,
+            videoIds: Set<String>,
+        ): Boolean =
+            changed(
+                accounts.editPlaylist(
+                    playlistId,
+                    videoIds.map { playlistAction("ACTION_REMOVE_VIDEO_BY_VIDEO_ID", "removedVideoId" to it) },
+                ),
+            )
+
+        override suspend fun reorder(
+            playlistId: String,
+            order: List<String>,
+        ): Boolean {
+            val entries = entriesOf(playlistId) ?: return false
+            val moves =
+                playlistMoves(entries, order).map { move ->
+                    val values = listOfNotNull("setVideoId" to move.setVideoId, move.successor?.let { "movedSetVideoIdSuccessor" to it })
+                    playlistAction("ACTION_MOVE_VIDEO_BEFORE", *values.toTypedArray())
+                }
+            return changed(moves.chunked(MAX_ACTIONS).all { accounts.editPlaylist(playlistId, it, music = true) })
+        }
+
+        override suspend fun isInLibrary(id: String): Boolean? {
+            if (accounts.current == null) return null
+            if (id.startsWith(ALBUM_PREFIX) || id.startsWith(ALBUM_PLAYLIST_PREFIX)) return id in library.albumIds()
+            val playlists = library.playlists(music = true).first() + library.playlists(music = false).first()
+            return playlists.any { it.playlist.id == id }
+        }
+
+        override suspend fun setInLibrary(
+            playlistId: String,
+            saved: Boolean,
+        ): Boolean {
+            val fields = buildJsonObject { putJsonObject("target") { put("playlistId", playlistId) } }
+            val endpoint = if (saved) "like/like" else "like/removelike"
+            val done =
+                accounts.call(
+                    endpoint,
+                    fields,
+                    CallPurpose.PERSONAL,
+                    YouTubeClient.WEB_REMIX,
+                    YouTubeAccounts.MUSIC_HOST,
+                ) is SignedResult.Ok
+            return changed(done)
+        }
+
+        private suspend fun ownPlaylists() =
+            (library.playlists(music = false).first() + library.playlists(music = true).first()).filter { it.isOwn }
+
+        /** Each video id of the account's [playlistId] with its entry id, read through YouTube Music; null when it could not be. */
+        private suspend fun entriesOf(playlistId: String): List<Pair<String, String>>? {
+            val account = accounts.current?.accountKey ?: return null
+            signer.rememberPlaylists(account, listOf(playlistId))
+            val first = YouTube.playlist(playlistId).getOrNull() ?: return null
+            val songs = first.songs.toMutableList()
+            var token = first.songsContinuation
+            var pages = 1
+            while (token != null && pages < MAX_PAGES) {
+                val page = YouTube.playlistContinuation(token, playlistId).getOrNull() ?: return null
+                songs += page.songs
+                token = page.continuation
+                pages++
+            }
+            if (token != null) return null
+            return songs.mapNotNull { song -> song.setVideoId?.let { song.id to it } }
+        }
+
+        /** After an edit YouTube accepted, the lists Flow keeps are read again, so every screen shows the change. */
+        private fun changed(done: Boolean): Boolean {
+            if (done) {
+                playlistCache.trimMemory()
+                library.forgetPlaylists()
+            }
+            return done
+        }
+
         private companion object {
             const val WATCH_LATER_ID = "WL"
+            const val ALBUM_PREFIX = "MPRE"
+            const val ALBUM_PLAYLIST_PREFIX = "OLAK5uy_"
+            const val MAX_ACTIONS = 100
+            const val MAX_PAGES = 50
+
+            /** YouTube's own lists, mixes, albums and podcasts, which no account can rename, delete or reorder. */
+            private val FixedIds = setOf("LL", "WL", "LM", "SE")
+            private val FixedPrefixes = listOf("RD", "OLAK", "MPRE", "FE", "MPSP", "LP", "UU")
+
+            fun isEditable(playlistId: String): Boolean = playlistId !in FixedIds && FixedPrefixes.none(playlistId::startsWith)
         }
     }

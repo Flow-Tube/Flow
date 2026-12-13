@@ -46,4 +46,41 @@ interface AccountPlaylists {
         videoId: String,
         saved: Boolean,
     ): Boolean
+
+    /** Whether the account made [playlistId], so Flow can change it on YouTube. */
+    suspend fun owns(playlistId: String): Boolean = false
+
+    /** Renames the account's [playlistId] and sets its description; false when YouTube refused. */
+    suspend fun edit(
+        playlistId: String,
+        title: String,
+        description: String,
+    ): Boolean = false
+
+    /** Deletes the account's [playlistId] on YouTube; false when YouTube refused. */
+    suspend fun delete(playlistId: String): Boolean = false
+
+    /** Takes [videoIds] out of the account's [playlistId]; false when YouTube refused. */
+    suspend fun remove(
+        playlistId: String,
+        videoIds: Set<String>,
+    ): Boolean = false
+
+    /** Puts the account's [playlistId] in [order], by video id; false when YouTube refused. */
+    suspend fun reorder(
+        playlistId: String,
+        order: List<String>,
+    ): Boolean = false
+
+    /**
+     * Whether a playlist or album the account did not make is in its library, by [id]: a playlist id, or an album's
+     * browse id; null when it cannot tell.
+     */
+    suspend fun isInLibrary(id: String): Boolean? = null
+
+    /** Adds someone else's playlist, or an album by its [playlistId], to the account's library or takes it out. */
+    suspend fun setInLibrary(
+        playlistId: String,
+        saved: Boolean,
+    ): Boolean = false
 }

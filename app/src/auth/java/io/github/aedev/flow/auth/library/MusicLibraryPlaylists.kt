@@ -90,6 +90,34 @@ private fun JsonObject.toLibraryPlaylist(): AccountLibraryPlaylist? {
     )
 }
 
+/**
+ * The albums in the account's YouTube Music library, from `FEmusic_liked_albums`, each by both its browse id and its
+ * playlist id, so either finds it.
+ */
+internal fun parseMusicLibraryAlbumIds(body: JsonElement): Set<String> {
+    val ids = HashSet<String>()
+    body.collect("musicTwoRowItemRenderer") { renderer ->
+        val browseId =
+            renderer["navigationEndpoint"]
+                .objectOrNull()
+                ?.get("browseEndpoint")
+                .objectOrNull()
+                ?.get("browseId")
+                .stringOrNull()
+                ?.takeIf { it.startsWith("MPRE") } ?: return@collect
+        ids += browseId
+        renderer.collect("watchPlaylistEndpoint") { endpoint -> endpoint["playlistId"].stringOrNull()?.let(ids::add) }
+    }
+    return ids
+}
+
+/** The token for a YouTube Music library page's next page, if it has one. */
+internal fun libraryContinuation(body: JsonElement): String? {
+    var token: String? = null
+    body.collect("nextContinuationData") { data -> if (token == null) token = data["continuation"].stringOrNull() }
+    return token
+}
+
 private val AccountLists = setOf("LM", "LL", "WL", "SE")
 
 private fun JsonElement?.runsText(): String? =
