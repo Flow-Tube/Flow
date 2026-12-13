@@ -6,8 +6,10 @@ import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.account.WatchKind
 import io.github.aedev.flow.di.ApplicationScope
+import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -16,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -67,21 +70,28 @@ class WatchHistoryReporter
             music: Boolean,
         ) {
             if (!settings.reportHistory.first()) return
+            // YouTube Music's player answers "The page needs to be reloaded", with no tracking, unless the request
+            // names the player script's signature timestamp.
+            val timestamp = if (music) CipherDeobfuscator.ensureSignatureTimestamp() ?: return else null
             val fields =
                 buildJsonObject {
                     put("videoId", videoId)
                     put("contentCheckOk", true)
                     put("racyCheckOk", true)
+                    timestamp?.let { sts ->
+                        putJsonObject("playbackContext") { putJsonObject("contentPlaybackContext") { put("signatureTimestamp", sts) } }
+                    }
                 }
+            val musicClient = if (music) YouTube.liveWebClient(YouTubeClient.WEB_REMIX) else null
             val result =
-                if (music) {
-                    accounts.call("player", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+                if (musicClient != null) {
+                    accounts.call("player", fields, CallPurpose.PERSONAL, musicClient, YouTubeAccounts.MUSIC_HOST)
                 } else {
                     accounts.call("player", fields, CallPurpose.PERSONAL)
                 }
             val tracking = (result as? SignedResult.Ok)?.body?.let(WatchPings::tracking) ?: return
             val cpn = WatchPings.cpn()
-            val client = YouTubeClient.WEB_REMIX.takeIf { music }
+            val client = musicClient
             WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { accounts.ping(it, videoId, music) }
             WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client)?.let { accounts.ping(it, videoId, music) }
         }
