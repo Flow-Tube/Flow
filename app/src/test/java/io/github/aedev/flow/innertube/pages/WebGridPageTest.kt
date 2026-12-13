@@ -145,4 +145,32 @@ class WebGridPageTest {
         assertThat(page.items).hasSize(3)
         assertThat(page.sections).containsExactly("Today", "Today", "Dec 6").inOrder()
     }
+
+    @Test
+    fun `a first page offers the topic chips besides the one shown, each with its token`() {
+        fun chip(
+            title: String,
+            token: String?,
+            selected: Boolean = false,
+        ): String {
+            val endpoint = token?.let { ""","navigationEndpoint":{"continuationCommand":{"token":"$it"}}""" }.orEmpty()
+            return """{"chipCloudChipRenderer":{"text":{"runs":[{"text":"$title"}]},"isSelected":$selected$endpoint}}"""
+        }
+        val json =
+            """
+            {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{
+              "header":{"feedFilterChipBarRenderer":{"contents":[
+                ${chip(
+                "All",
+                null,
+                selected = true,
+            )},${chip("Gaming", "CHIP-GAMING")},${chip("Mixes", "CHIP-MIXES")},${chip("Explore", null)}
+              ]}},
+              "contents":[${video("aaaaaaaaaaa")}]}}}}]}}}
+            """.trimIndent()
+
+        val page = Json.parseToJsonElement(json).toWebGridPage()
+
+        assertThat(page.chips).containsExactly(WebChip("Gaming", "CHIP-GAMING"), WebChip("Mixes", "CHIP-MIXES")).inOrder()
+    }
 }

@@ -17,6 +17,14 @@ data class WebGridPage(
     val loggedOut: Boolean = false,
     /** Beside each of [items], the title of the section it sat under, such as history's "Today"; empty when none had one. */
     val sections: List<String?> = emptyList(),
+    /** The topics a first page offers above its grid besides the one shown, each opening its own feed by token. */
+    val chips: List<WebChip> = emptyList(),
+)
+
+/** A topic chip of a main-site feed: its [token] is a continuation that answers with the topic's own feed. */
+data class WebChip(
+    val title: String,
+    val token: String,
 )
 
 /** Reads a first page (`richGridRenderer` in a tab) or a continuation (`appendContinuationItemsAction`). */
@@ -60,7 +68,7 @@ internal fun JsonElement.toWebGridPage(): WebGridPage {
             .objectOrNull()
             ?.get("loggedOut")
             ?.let { (it as? JsonPrimitive)?.content == "true" } == true
-    return WebGridPage(items, continuation, loggedOut, sections.takeIf { titles -> titles.any { it != null } }.orEmpty())
+    return WebGridPage(items, continuation, loggedOut, sections.takeIf { titles -> titles.any { it != null } }.orEmpty(), gridChips())
 }
 
 /** A grid entry, with the channel picture its video lockup carries beside the title when the parser left none. */
@@ -156,3 +164,41 @@ private fun JsonObject.gridContinuationToken(): String? =
         .objectOrNull()
         ?.get("token")
         .stringOrNull()
+
+private fun JsonElement.gridChips(): List<WebChip> =
+    objectOrNull()
+        ?.get("contents")
+        .objectOrNull()
+        ?.get("twoColumnBrowseResultsRenderer")
+        .objectOrNull()
+        ?.get("tabs")
+        .arrayOrNull()
+        .orEmpty()
+        .firstNotNullOfOrNull { tab ->
+            tab
+                .objectOrNull()
+                ?.get("tabRenderer")
+                .objectOrNull()
+                ?.get("content")
+                .objectOrNull()
+                ?.get("richGridRenderer")
+                .objectOrNull()
+                ?.get("header")
+                .objectOrNull()
+                ?.get("feedFilterChipBarRenderer")
+                .objectOrNull()
+                ?.get("contents")
+                .arrayOrNull()
+        }.orEmpty()
+        .mapNotNull { entry ->
+            val chip = entry.objectOrNull()?.get("chipCloudChipRenderer").objectOrNull() ?: return@mapNotNull null
+            if ((chip["isSelected"] as? JsonPrimitive)?.content == "true") return@mapNotNull null
+            val token =
+                chip["navigationEndpoint"]
+                    .objectOrNull()
+                    ?.get("continuationCommand")
+                    .objectOrNull()
+                    ?.get("token")
+                    .stringOrNull() ?: return@mapNotNull null
+            WebChip(chip["text"].youtubeText()?.takeIf(String::isNotBlank) ?: return@mapNotNull null, token)
+        }
