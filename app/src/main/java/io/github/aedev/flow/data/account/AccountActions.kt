@@ -26,11 +26,15 @@ interface AccountActions {
         music: Boolean = false,
     )
 
-    /** [music] is an artist followed from Flow's music pages, which goes to the account's YouTube Music. */
+    /**
+     * [music] is an artist followed from Flow's music pages, which goes to the account's YouTube Music. [flowChannelId] is
+     * the channel Flow keeps the follow under, when the artist page names another one ([channelId]) to subscribe to.
+     */
     fun onSubscriptionChanged(
         channelId: String,
         subscribed: Boolean,
         music: Boolean = false,
+        flowChannelId: String = channelId,
     )
 
     /** The viewer has watched [videoId] up to [positionMs]; called every few seconds while it plays. */

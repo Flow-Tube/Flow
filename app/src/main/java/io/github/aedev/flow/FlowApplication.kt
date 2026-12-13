@@ -10,6 +10,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.aedev.flow.applock.AppLock
+import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -87,6 +88,9 @@ class FlowApplication :
 
     @Inject
     lateinit var requestSigner: Optional<RequestSigner>
+
+    @Inject
+    lateinit var accountSync: Optional<AccountSync>
 
     @Inject
     lateinit var okHttpClient: OkHttpClient
@@ -177,6 +181,7 @@ class FlowApplication :
         dailyLimitGuard.install()
         appLock.install()
         playlistDownloadFollower.install()
+        accountSync.ifPresent(AccountSync::install)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             // Left by the InnerTube HTTP cache of older builds; nothing writes to it any more.
             cacheDir.resolve("innertube_http_cache").deleteRecursively()

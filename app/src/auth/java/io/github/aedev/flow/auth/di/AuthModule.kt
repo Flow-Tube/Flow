@@ -16,12 +16,14 @@ import io.github.aedev.flow.auth.playlists.YouTubePlaylistEditor
 import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.store.KeystoreSessionStore
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
+import io.github.aedev.flow.auth.sync.YouTubeAccountSync
 import io.github.aedev.flow.auth.ui.YouTubeProfileEntry
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.innertube.RequestSigner
@@ -69,4 +71,7 @@ abstract class AuthModule {
 
     @Binds
     abstract fun accountIdentity(identity: YouTubeAccountIdentity): AccountIdentity
+
+    @Binds
+    abstract fun accountSync(sync: YouTubeAccountSync): AccountSync
 }

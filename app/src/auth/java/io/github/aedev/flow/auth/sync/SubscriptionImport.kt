@@ -31,8 +31,8 @@ sealed interface ImportResult {
 }
 
 /**
- * Copies the account's subscriptions into Flow's, once, when the viewer asks. It only ever adds channels Flow does not
- * follow yet, and never sends anything back to the account.
+ * Copies the account's subscriptions into Flow's when the viewer asks. It only ever adds channels Flow does not follow
+ * yet, and never sends anything back to the account; [SubscriptionSync] keeps them in step from then on.
  */
 @Singleton
 class SubscriptionImport
@@ -41,22 +41,39 @@ class SubscriptionImport
         private val accounts: YouTubeAccounts,
         private val subscriptions: SubscriptionRepository,
     ) {
-        suspend fun run(): ImportResult {
+        suspend fun run(): ImportResult =
+            when (val read = read()) {
+                is ChannelsRead.Complete -> add(read.channels)
+                is ChannelsRead.Partial -> add(read.channels)
+                ChannelsRead.SignedOut -> ImportResult.SignedOut
+                ChannelsRead.Failed -> ImportResult.Failed
+            }
+
+        /** Every channel the account follows, page by page; [ChannelsRead.Complete] only when the last page was reached. */
+        internal suspend fun read(): ChannelsRead {
             val channels = LinkedHashMap<String, Channel>()
             var fields = buildJsonObject { put("browseId", CHANNELS_BROWSE_ID) }
             repeat(MAX_PAGES) {
                 val body =
                     when (val result = accounts.call("browse", fields, CallPurpose.PERSONAL)) {
                         is SignedResult.Ok -> result.body
-                        SignedResult.NotSigned, is SignedResult.Expired -> return ImportResult.SignedOut
-                        is SignedResult.Failed -> return if (channels.isEmpty()) ImportResult.Failed else add(channels.values)
+
+                        SignedResult.NotSigned, is SignedResult.Expired -> return ChannelsRead.SignedOut
+
+                        is SignedResult.Failed -> return if (channels.isEmpty()) {
+                            ChannelsRead.Failed
+                        } else {
+                            ChannelsRead.Partial(
+                                channels.values.toList(),
+                            )
+                        }
                     }
                 val page = subscribedChannels(body)
                 page.channels.forEach { channels.putIfAbsent(it.id, it) }
-                val next = page.continuation ?: return add(channels.values)
-                fields = buildJsonObject { put("continuation", next) }
+                if (page.continuation == null) return ChannelsRead.Complete(channels.values.toList())
+                fields = buildJsonObject { put("continuation", page.continuation) }
             }
-            return add(channels.values)
+            return ChannelsRead.Partial(channels.values.toList())
         }
 
         private suspend fun add(found: Collection<Channel>): ImportResult {
@@ -82,6 +99,20 @@ class SubscriptionImport
             const val MAX_PAGES = 40
         }
     }
+
+internal sealed interface ChannelsRead {
+    class Complete(
+        val channels: List<Channel>,
+    ) : ChannelsRead
+
+    class Partial(
+        val channels: List<Channel>,
+    ) : ChannelsRead
+
+    data object SignedOut : ChannelsRead
+
+    data object Failed : ChannelsRead
+}
 
 internal class ChannelsPage(
     val channels: List<Channel>,

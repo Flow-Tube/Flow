@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.sync
 
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.history.WatchHistoryReporter
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.account.AccountActions
@@ -36,6 +37,7 @@ class YouTubeAccountActions
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
         private val history: WatchHistoryReporter,
+        private val syncState: SubscriptionSyncState,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
@@ -52,7 +54,9 @@ class YouTubeAccountActions
             channelId: String,
             subscribed: Boolean,
             music: Boolean,
+            flowChannelId: String,
         ) = settle("c:$channelId") {
+            accounts.current?.accountKey?.let { syncState.alias(it, channelId, flowChannelId) }
             val endpoint = if (subscribed) "subscription/subscribe" else "subscription/unsubscribe"
             send(endpoint, buildJsonObject { putJsonArray("channelIds") { add(channelId) } }, music)
         }
