@@ -517,7 +517,7 @@ class MusicCollectionViewModel
                 .getOrNull()
 
         private suspend fun loadRemote() {
-            val remote = fetchRemote() ?: collections.offline(collectionId)?.toPlaylistDetails()
+            val remote = (fetchRemote() ?: collections.offline(collectionId)?.toPlaylistDetails())?.withWholeCount()
             if (remote == null) {
                 _state.update { it.copy(isLoading = false, failed = true) }
                 return
@@ -527,6 +527,13 @@ class MusicCollectionViewModel
             }
             recordInGraph(remote)
         }
+
+        /**
+         * With an account, the header counts the whole playlist from its first page, as a signed-in library's long lists
+         * (Liked Music) otherwise read 100 until scrolled.
+         */
+        private fun PlaylistDetails.withWholeCount(): PlaylistDetails =
+            if (account == null) this else copy(trackCount = maxOf(trackCount, totalTrackCount ?: 0))
 
         private fun loadDailyMix() {
             val index = collectionId.removePrefix(MusicViewModel.DAILY_MIX_ID_PREFIX).toIntOrNull()
