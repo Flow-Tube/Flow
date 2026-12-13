@@ -35,10 +35,14 @@ class ProfileSwitchViewModel
     ) : ViewModel() {
         val state: StateFlow<ProfileRegistryState?> = profiles.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-        /** Whether the top bars show the avatar and whether its menu holds Settings; null until read. */
+        /** Whether the top bars show the avatar, whether its menu holds Settings, and whether they show the bell; null until read. */
         val topBarAccount: StateFlow<TopBarAccountSettings?> =
-            combine(preferences.showProfileInTopBar, preferences.settingsInProfileMenu, ::TopBarAccountSettings)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            combine(
+                preferences.showProfileInTopBar,
+                preferences.settingsInProfileMenu,
+                preferences.showNotificationsInTopBar,
+                ::TopBarAccountSettings,
+            ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         val runningId: String = ActiveProfile.get(context).id
 

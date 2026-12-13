@@ -116,6 +116,16 @@ internal object AppearanceIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val topBarNotifications =
+        SettingEntry(
+            key = "appearance.top_bar_notifications",
+            title = R.string.settings_top_bar_notifications_title,
+            summary = R.string.settings_top_bar_notifications_summary,
+            keywords = R.string.settings_top_bar_notifications_keywords,
+            section = R.string.settings_section_layout,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val groupBadges =
         SettingEntry(
             key = "appearance.group_badges",
@@ -241,6 +251,7 @@ internal object AppearanceIndex {
             appLogo,
             topBarProfile,
             settingsInProfileMenu,
+            topBarNotifications,
             topBarHideOnScroll,
             videoCardStyle,
             groupBadges,
