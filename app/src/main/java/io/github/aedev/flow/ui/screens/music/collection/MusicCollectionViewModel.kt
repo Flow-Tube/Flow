@@ -11,6 +11,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
@@ -56,6 +58,9 @@ import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 private const val REMOTE_TIMEOUT_MS = 12_000L
 private const val TAG = "MusicCollectionVM"
 private const val MAX_PAGES = 60
+
+// Liked music's next page is the account's, which the account library reads; YouTube Music has no token for it here.
+private const val ACCOUNT_LIKES_CONTINUATION = "account-likes"
 private const val SHARING_TIMEOUT_MS = 5_000L
 
 /**
@@ -156,6 +161,10 @@ class MusicCollectionViewModel
         fun loadMore() {
             val details = _state.value.details ?: return
             val token = details.continuation ?: return
+            if (token == ACCOUNT_LIKES_CONTINUATION) {
+                account?.loadMore(AccountList.LIKED_MUSIC)
+                return
+            }
             if (moreJob?.isActive == true) return
             moreJob =
                 viewModelScope.launch(PerformanceDispatcher.networkIO) {
@@ -177,7 +186,7 @@ class MusicCollectionViewModel
             moreJob?.join()
             var details = _state.value.details ?: return null
             var pages = 0
-            while (details.continuation != null && pages < MAX_PAGES) {
+            while (details.continuation.let { it != null && it != ACCOUNT_LIKES_CONTINUATION } && pages < MAX_PAGES) {
                 val (tracks, next) = YouTubeMusicService.fetchPlaylistContinuation(details.id, details.continuation.orEmpty())
                 if (tracks.isEmpty() && next == null) break
                 details = details.appending(tracks, next)
@@ -412,17 +421,18 @@ class MusicCollectionViewModel
         /** Liked music, live: newest like first, with the details the favorites store kept. */
         private suspend fun observeLiked() {
             val title = context.getString(R.string.liked_music_playlist)
-            val onAccount = account?.videos(AccountList.LIKED_MUSIC) ?: flowOf(emptyList())
+            val onAccount = account?.read(AccountList.LIKED_MUSIC) ?: flowOf(AccountListRead())
             combine(likes.getLikedMusicFlow(), musicLibrary.favorites, onAccount) { liked, favorites, accountLikes ->
                 val tracks =
-                    likedMusicTracks(liked, favorites).withAccountItems(accountLikes.map { it.toMusicTrack() }, MusicTrack::videoId)
+                    likedMusicTracks(liked, favorites).withAccountItems(accountLikes.videos.map { it.toMusicTrack() }, MusicTrack::videoId)
                 PlaylistDetails(
                     id = collectionId,
                     title = title,
                     thumbnailUrl = tracks.firstOrNull()?.thumbnailUrl.orEmpty(),
                     author = "",
-                    trackCount = tracks.size,
+                    trackCount = mergedCount(tracks.size, accountLikes),
                     tracks = tracks,
+                    continuation = ACCOUNT_LIKES_CONTINUATION.takeIf { accountLikes.hasMore },
                 ) to liked.associate { it.videoId to it.likedAt }
             }.collect { (details, likedAt) ->
                 _state.update { it.copy(kind = MusicCollectionKind.LIKED, details = details, addedAt = likedAt, isLoading = false) }

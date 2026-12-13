@@ -24,7 +24,7 @@ fun SaveVideoSheet(
     viewModel: SaveVideoViewModel = hiltViewModel(),
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    val watchLaterVideos by viewModel.watchLaterVideos.collectAsStateWithLifecycle()
+    val watchLater by viewModel.watchLater.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
     val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -38,10 +38,10 @@ fun SaveVideoSheet(
             supporting =
                 pluralStringResource(
                     R.plurals.videos_count_template,
-                    watchLaterVideos.size,
-                    watchLaterVideos.size,
+                    watchLater.count,
+                    watchLater.count,
                 ),
-            thumbnailUrl = watchLaterVideos.firstOrNull()?.thumbnailUrl.orEmpty(),
+            thumbnailUrl = watchLater.thumbnailUrl,
             isSaved = remember(savedIds, accountChoices) { viewModel.isInWatchLater(savedIds) },
         )
     val accountEntries = accountSaveEntries(viewModel.account, accountChoices)

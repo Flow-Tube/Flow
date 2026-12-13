@@ -3,8 +3,13 @@ package io.github.aedev.flow.ui.components.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.AccountSaveChoices
+import io.github.aedev.flow.data.account.mergedCount
+import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
@@ -12,7 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -22,12 +29,18 @@ import javax.inject.Inject
 
 private const val SHARING_TIMEOUT_MS = 5_000L
 
+data class WatchLaterSummary(
+    val count: Int,
+    val thumbnailUrl: String,
+)
+
 @HiltViewModel
 class SaveVideoViewModel
     @Inject
     constructor(
         private val repository: PlaylistRepository,
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
         /** The account's YouTube playlists for the video, listed with Flow's own; empty without an account. */
         val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope)
@@ -51,14 +64,19 @@ class SaveVideoViewModel
                     emptyList(),
                 )
 
-        val watchLaterVideos: StateFlow<List<Video>> =
-            repository
-                .getWatchLaterVideosFlow()
-                .distinctUntilChanged()
+        /** Watch later as its row shows it: Flow's videos and then the account's, counted in all. */
+        val watchLater: StateFlow<WatchLaterSummary> =
+            combine(
+                repository.getWatchLaterVideosFlow(),
+                accountLibrary.orElse(null)?.read(AccountList.WATCH_LATER) ?: flowOf(AccountListRead()),
+            ) { own, onAccount ->
+                val videos = own.withAccountItems(onAccount.videos, Video::id)
+                WatchLaterSummary(mergedCount(videos.size, onAccount), videos.firstOrNull()?.thumbnailUrl.orEmpty())
+            }.distinctUntilChanged()
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS),
-                    emptyList(),
+                    WatchLaterSummary(0, ""),
                 )
 
         fun loadMembership(videoId: String) {

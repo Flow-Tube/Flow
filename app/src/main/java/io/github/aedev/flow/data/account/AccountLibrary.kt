@@ -3,6 +3,8 @@ package io.github.aedev.flow.data.account
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** One of the account's lists on YouTube that Flow shows inside its own list of the same name. */
 enum class AccountList {
@@ -19,6 +21,14 @@ data class AccountLibraryPlaylist(
     val isOwn: Boolean,
 )
 
+/** One of the account's lists as read so far. */
+data class AccountListRead(
+    val videos: List<Video> = emptyList(),
+    /** YouTube's own count, unavailable videos included; null when it does not give one. */
+    val total: Int? = null,
+    val hasMore: Boolean = false,
+)
+
 /**
  * The signed-in account's YouTube library, shown inside Flow's own library screens. Builds without sign-in bind none,
  * and while nobody is signed in every flow is empty, so the screens show only Flow's own library.
@@ -27,8 +37,14 @@ interface AccountLibrary {
     /** The account's YouTube playlists, or with [music] its YouTube Music library's; read when first collected. */
     fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>>
 
-    /** The videos in one of the account's lists, newest first. */
-    fun videos(list: AccountList): Flow<List<Video>>
+    /** One of the account's lists, newest first, from its first page; [loadMore] adds the next. */
+    fun read(list: AccountList): Flow<AccountListRead>
+
+    /** The videos of [read] alone. */
+    fun videos(list: AccountList): Flow<List<Video>> = read(list).map { it.videos }.distinctUntilChanged()
+
+    /** Reads the next page of [list], when there is one and none is on its way. */
+    fun loadMore(list: AccountList)
 
     /** Takes [videoIds] out of [list] on YouTube; for the liked lists that unlikes them. */
     suspend fun remove(
@@ -46,3 +62,12 @@ fun <T> List<T>.withAccountItems(
     val own = mapTo(HashSet(), id)
     return this + account.filterNot { id(it) in own }
 }
+
+/**
+ * The size of a list merged with [withAccountItems], counting the [account]'s videos not read yet. YouTube's count
+ * includes videos it no longer shows, so this can be a little high.
+ */
+fun mergedCount(
+    mergedSize: Int,
+    account: AccountListRead,
+): Int = mergedSize + ((account.total ?: 0) - account.videos.size).coerceAtLeast(0)

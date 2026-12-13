@@ -1,4 +1,4 @@
-package io.github.aedev.flow.ui.screens.history
+package io.github.aedev.flow.data.account
 
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.model.Video
@@ -9,7 +9,7 @@ import io.github.aedev.flow.data.model.Video
  * does have, a millisecond older per step; the ones above every shared video sit just newer than the first shared one,
  * or at [nowMs] when nothing is shared.
  */
-internal fun withAccountHistory(
+fun withAccountHistory(
     local: List<VideoHistoryEntry>,
     account: List<Video>,
     nowMs: Long,

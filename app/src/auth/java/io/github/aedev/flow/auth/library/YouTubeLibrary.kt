@@ -10,19 +10,27 @@ import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
+import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
@@ -34,8 +42,9 @@ import javax.inject.Singleton
 
 /**
  * The account's YouTube library for Flow's own library screens: its playlists, Watch later, liked videos and music,
- * and history. Each list is read once per account and kept for [KEEP_MS], so opening a screen again costs nothing; a
- * list that could not be read comes back empty rather than failing the screen it is merged into.
+ * and history. Each list is read once per account and kept for [KEEP_MS], so opening a screen again costs nothing. A
+ * list shows from its first page while the rest arrive in the background, one load per list however many screens
+ * collect it; a list that could not be read comes back empty rather than failing the screen it is merged into.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -46,6 +55,7 @@ class YouTubeLibrary
         private val feeds: YouTubeAccountFeeds,
         private val signer: AuthRequestSigner,
         private val playlistPages: YouTubePlaylistRepository,
+        @ApplicationScope private val scope: CoroutineScope,
     ) : AccountLibrary {
         private class Read(
             val account: String,
@@ -53,16 +63,45 @@ class YouTubeLibrary
             val atMs: Long,
         )
 
+        /** One account list as read so far: [total] is YouTube's own count, unavailable videos included. */
+        private data class ListRead(
+            val account: String,
+            val videos: List<Video>,
+            val total: Int?,
+            val next: String?,
+            val atMs: Long,
+        )
+
+        private class ListPage(
+            val videos: List<Video>,
+            val next: String?,
+            val total: Int?,
+        )
+
         private val reads = ConcurrentHashMap<String, Read>()
         private val locks = ConcurrentHashMap<String, Mutex>()
+        private val lists = ConcurrentHashMap<AccountList, MutableStateFlow<ListRead?>>()
+        private val listLoads = ConcurrentHashMap<AccountList, Job>()
         private val changes = MutableStateFlow(0)
 
         override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> =
-            read(if (music) MUSIC_PLAYLISTS else VIDEO_PLAYLISTS, emptyList()) { account ->
+            cached(if (music) MUSIC_PLAYLISTS else VIDEO_PLAYLISTS, emptyList()) { account ->
                 if (music) musicPlaylists(account) else videoPlaylists(account)
             }
 
-        override fun videos(list: AccountList): Flow<List<Video>> = read(list.name, emptyList()) { videosOf(list) }
+        override fun read(list: AccountList): Flow<AccountListRead> =
+            combine(feeds.accountKey, changes) { account, _ -> account }
+                .flatMapLatest { account ->
+                    if (account == null) {
+                        flowOf(AccountListRead())
+                    } else {
+                        startLoading(account, list)
+                        listState(list).map { read ->
+                            read?.takeIf { it.account == account }?.let { AccountListRead(it.videos, it.total, it.next != null) }
+                                ?: AccountListRead()
+                        }
+                    }
+                }.distinctUntilChanged()
 
         override suspend fun remove(
             list: AccountList,
@@ -79,20 +118,82 @@ class YouTubeLibrary
                 }
             if (removed.isEmpty()) return
             playlistPages.trimMemory()
-            reads.computeIfPresent(list.name) { _, read ->
-                @Suppress("UNCHECKED_CAST")
-                Read(read.account, (read.value as List<Video>).filterNot { it.id in removed }, read.atMs)
+            listState(list).update { read ->
+                read?.copy(videos = read.videos.filterNot { it.id in removed }, total = read.total?.minus(removed.size)?.coerceAtLeast(0))
             }
-            changes.update { it + 1 }
         }
 
-        /** Reads [list] again next time it is shown, after Flow changed it on YouTube. */
+        /** Reads [list] again, after Flow changed it on YouTube; what was read stays shown until the new read arrives. */
         fun forget(list: AccountList) {
-            reads.remove(list.name)
+            listLoads.remove(list)?.cancel()
+            listState(list).update { it?.copy(atMs = 0L) }
             changes.update { it + 1 }
         }
 
-        private fun <T : Any> read(
+        private fun listState(list: AccountList) = lists.getOrPut(list) { MutableStateFlow(null) }
+
+        override fun loadMore(list: AccountList) {
+            val read = listState(list).value ?: return
+            val token = read.next ?: return
+            launchLoad(list) {
+                val page = pageOf(list, token) ?: return@launchLoad
+                listState(list).update { current ->
+                    current?.takeIf { it.account == read.account && it.next == token }?.copy(
+                        videos = (current.videos + page.videos).distinctBy { it.id },
+                        next = page.next,
+                    ) ?: current
+                }
+            }
+        }
+
+        private fun startLoading(
+            account: String,
+            list: AccountList,
+        ) {
+            val read = listState(list).value
+            if (read != null && read.account == account && System.currentTimeMillis() - read.atMs < KEEP_MS) return
+            launchLoad(list) {
+                val startedMs = System.currentTimeMillis()
+                val page = pageOf(list, null) ?: return@launchLoad
+                listState(list).value = ListRead(account, page.videos.distinctBy { it.id }, page.total, page.next, startedMs)
+            }
+        }
+
+        /** One load per list at a time: a second screen collecting the list, or a second scroll, waits for the first. */
+        @Synchronized
+        private fun launchLoad(
+            list: AccountList,
+            block: suspend () -> Unit,
+        ) {
+            if (listLoads[list]?.isActive == true) return
+            listLoads[list] = scope.launch { runCatching { block() } }
+        }
+
+        private suspend fun pageOf(
+            list: AccountList,
+            token: String?,
+        ): ListPage? =
+            when (list) {
+                AccountList.WATCH_LATER -> {
+                    playlistPage(WATCH_LATER_ID, token)
+                }
+
+                AccountList.LIKED_VIDEOS -> {
+                    playlistPage(LIKED_ID, token)
+                }
+
+                AccountList.LIKED_MUSIC -> {
+                    playlistPage(LIKED_MUSIC_ID, token)?.let { page ->
+                        ListPage(page.videos.map { it.copy(isMusic = true) }, page.next, page.total)
+                    }
+                }
+
+                AccountList.HISTORY -> {
+                    historyPage(token)
+                }
+            }
+
+        private fun <T : Any> cached(
             key: String,
             empty: T,
             load: suspend (String) -> T?,
@@ -160,44 +261,30 @@ class YouTubeLibrary
             return playlists
         }
 
-        private suspend fun videosOf(list: AccountList): List<Video>? =
-            when (list) {
-                AccountList.WATCH_LATER -> playlistVideos(WATCH_LATER_ID)
-                AccountList.LIKED_VIDEOS -> playlistVideos(LIKED_ID)
-                AccountList.LIKED_MUSIC -> playlistVideos(LIKED_MUSIC_ID)?.map { it.copy(isMusic = true) }
-                AccountList.HISTORY -> history()
+        private suspend fun playlistPage(
+            playlistId: String,
+            token: String?,
+        ): ListPage? {
+            if (token == null) {
+                val first = playlistPages.firstPage(playlistId) ?: return null
+                return ListPage(first.videos, first.continuation, first.videoCount)
             }
-
-        private suspend fun playlistVideos(playlistId: String): List<Video>? {
-            val first = playlistPages.firstPage(playlistId) ?: return null
-            val videos = first.videos.toMutableList()
-            var continuation = first.continuation
-            repeat(MAX_LIST_PAGES - 1) {
-                val token = continuation ?: return@repeat
-                val (more, next) = playlistPages.nextPage(playlistId, token) ?: return@repeat
-                videos += more
-                continuation = next
-            }
-            return videos.distinctBy { it.id }
+            val (videos, next) = playlistPages.nextPage(playlistId, token) ?: return null
+            return ListPage(videos, next, null)
         }
 
-        private suspend fun history(): List<Video>? {
-            val videos = mutableListOf<Video>()
-            var continuation: String? = null
-            repeat(MAX_HISTORY_PAGES) { page ->
-                if (page > 0 && continuation == null) return@repeat
-                val grid = YouTube.webGridBrowse(HISTORY_BROWSE_ID, continuation, personal = true).getOrNull() ?: return null
-                if (grid.loggedOut) return expired()
-                grid.items.mapNotNullTo(videos) { item ->
+        private suspend fun historyPage(token: String?): ListPage? {
+            val grid = YouTube.webGridBrowse(HISTORY_BROWSE_ID, token, personal = true).getOrNull() ?: return null
+            if (grid.loggedOut) return expired()
+            val videos =
+                grid.items.mapNotNull { item ->
                     when (item) {
                         is FeedItem.VideoItem -> item.video
                         is FeedItem.ShortItem -> item.video.copy(isShort = true)
                         else -> null
                     }
                 }
-                continuation = grid.continuation
-            }
-            return videos.distinctBy { it.id }
+            return ListPage(videos, grid.continuation, null)
         }
 
         private suspend fun unlike(videoId: String): Boolean {
@@ -213,8 +300,6 @@ class YouTubeLibrary
         private companion object {
             const val KEEP_MS = 10 * 60_000L
             const val MAX_PLAYLIST_PAGES = 5
-            const val MAX_LIST_PAGES = 5
-            const val MAX_HISTORY_PAGES = 3
             const val VIDEO_PLAYLISTS = "playlists"
             const val MUSIC_PLAYLISTS = "music_playlists"
             const val PLAYLISTS_BROWSE_ID = "FEplaylist_aggregation"
