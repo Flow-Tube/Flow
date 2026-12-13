@@ -50,11 +50,11 @@ interface AccountPlaylists {
     /** Whether the account made [playlistId], so Flow can change it on YouTube. */
     suspend fun owns(playlistId: String): Boolean = false
 
-    /** Renames the account's [playlistId] and sets its description; false when YouTube refused. */
+    /** Renames the account's [playlistId] and sets its description, unless that is null; false when YouTube refused. */
     suspend fun edit(
         playlistId: String,
         title: String,
-        description: String,
+        description: String?,
     ): Boolean = false
 
     /** Deletes the account's [playlistId] on YouTube; false when YouTube refused. */

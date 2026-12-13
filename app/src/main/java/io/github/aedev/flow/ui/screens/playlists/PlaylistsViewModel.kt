@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
+import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -31,8 +32,10 @@ class PlaylistsViewModel
         private val transfer: PlaylistTransfer,
         private val preferences: PlayerPreferences,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
         private val account = accountLibrary.orElse(null)
+        private val accountEdits = accountPlaylists.orElse(null)
 
         private val _uiState = MutableStateFlow(PlaylistsUiState(isLoading = true))
         val uiState: StateFlow<PlaylistsUiState> = _uiState.asStateFlow()
@@ -111,6 +114,34 @@ class PlaylistsViewModel
 
         fun reorderPlaylists(orderedIds: List<String>) {
             viewModelScope.launch { repository.reorderPlaylists(orderedIds) }
+        }
+
+        /** Makes the playlist on the account when there is one; [inFlow] makes it in Flow without one, or if YouTube refused. */
+        fun createOnAccount(
+            name: String,
+            description: String,
+            music: Boolean,
+            inFlow: () -> Unit,
+        ) {
+            val account = accountEdits ?: return inFlow()
+            viewModelScope.launch { if (account.create(name, description, music, emptyList()) == null) inFlow() }
+        }
+
+        /** Deletes the account's own playlist on YouTube, or takes one it saved out of its library. */
+        fun removeFromAccount(
+            playlistId: String,
+            own: Boolean,
+        ) {
+            val account = accountEdits ?: return
+            viewModelScope.launch { if (own) account.delete(playlistId) else account.setInLibrary(playlistId, saved = false) }
+        }
+
+        fun renameOnAccount(
+            playlistId: String,
+            name: String,
+        ) {
+            val account = accountEdits ?: return
+            viewModelScope.launch { account.edit(playlistId, name, description = null) }
         }
 
         fun deletePlaylist(playlistId: String) {

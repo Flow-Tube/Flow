@@ -24,6 +24,8 @@ data class PlaylistDetailUiState(
     val customCover: String? = null,
     val isLocalPlaylist: Boolean = false,
     val isSaved: Boolean = false,
+    /** A YouTube playlist the signed-in account made, which Flow changes on YouTube. */
+    val isAccountOwn: Boolean = false,
     val isWatchLater: Boolean = false,
     /** Liked videos: read from the likes, where removing a video unlikes it. */
     val isLikes: Boolean = false,

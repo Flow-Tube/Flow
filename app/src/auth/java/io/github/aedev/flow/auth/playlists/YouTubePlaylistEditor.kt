@@ -134,14 +134,14 @@ class YouTubePlaylistEditor
         override suspend fun edit(
             playlistId: String,
             title: String,
-            description: String,
+            description: String?,
         ): Boolean =
             changed(
                 accounts.editPlaylist(
                     playlistId,
-                    listOf(
+                    listOfNotNull(
                         playlistAction("ACTION_SET_PLAYLIST_NAME", "playlistName" to title),
-                        playlistAction("ACTION_SET_PLAYLIST_DESCRIPTION", "playlistDescription" to description),
+                        description?.let { playlistAction("ACTION_SET_PLAYLIST_DESCRIPTION", "playlistDescription" to it) },
                     ),
                 ),
             )

@@ -95,6 +95,7 @@ fun PlaylistsScreen(
     val accountMusicPlaylists by viewModel.accountMusicPlaylists.collectAsStateWithLifecycle()
     val accountPlaylists = if (contentKind == MediaKind.Music) accountMusicPlaylists else accountVideoPlaylists
     val accountIds = remember(accountPlaylists) { accountPlaylists.mapTo(HashSet()) { it.playlist.id } }
+    val accountOwnIds = remember(accountPlaylists) { accountPlaylists.filter { it.isOwn }.mapTo(HashSet()) { it.playlist.id } }
     val visiblePlaylists =
         remember(ownedPlaylists, savedPlaylists, accountPlaylists, ownershipFilter, listOrder) {
             val (own, saved) = accountPlaylists.partition { it.isOwn }
@@ -251,7 +252,7 @@ fun PlaylistsScreen(
                                 kind = contentKind,
                                 playlists = visiblePlaylists,
                                 ownedMusicIds = ownedMusicPlaylistIds,
-                                accountIds = accountIds,
+                                accountOwnIds = accountOwnIds,
                                 compact = compact,
                                 actions =
                                     remember(onVideoPlaylistClick, onMusicPlaylistClick) {
@@ -297,10 +298,12 @@ fun PlaylistsScreen(
             icon = if (isVideo) Icons.Default.VideoLibrary else Icons.Default.MusicNote,
             onDismiss = { creationTarget = null },
             onConfirm = { name, description ->
-                if (isVideo) {
-                    viewModel.createPlaylist(name, description)
-                } else {
-                    musicViewModel.createPlaylist(name, description)
+                viewModel.createOnAccount(name, description, music = !isVideo) {
+                    if (isVideo) {
+                        viewModel.createPlaylist(name, description)
+                    } else {
+                        musicViewModel.createPlaylist(name, description)
+                    }
                 }
                 creationTarget = null
             },
@@ -312,7 +315,13 @@ fun PlaylistsScreen(
             collectionName = playlist.name,
             onDismiss = { videoToDelete = null },
             onConfirm = {
-                viewModel.deletePlaylist(playlist.id)
+                if (playlist.id in
+                    accountIds
+                ) {
+                    viewModel.removeFromAccount(playlist.id, playlist.id in accountOwnIds)
+                } else {
+                    viewModel.deletePlaylist(playlist.id)
+                }
                 videoToDelete = null
             },
         )
@@ -323,7 +332,11 @@ fun PlaylistsScreen(
             collectionName = playlist.name,
             onDismiss = { musicToDelete = null },
             onConfirm = {
-                musicViewModel.deletePlaylist(playlist.id)
+                if (playlist.id in accountIds) {
+                    viewModel.removeFromAccount(playlist.id, playlist.id in accountOwnIds)
+                } else {
+                    musicViewModel.deletePlaylist(playlist.id)
+                }
                 musicToDelete = null
             },
         )
@@ -337,7 +350,13 @@ fun PlaylistsScreen(
             showDescription = false,
             onDismiss = { musicToRename = null },
             onConfirm = { name, _ ->
-                musicViewModel.renamePlaylist(playlist.id, name)
+                if (playlist.id in
+                    accountOwnIds
+                ) {
+                    viewModel.renameOnAccount(playlist.id, name)
+                } else {
+                    musicViewModel.renamePlaylist(playlist.id, name)
+                }
                 musicToRename = null
             },
         )

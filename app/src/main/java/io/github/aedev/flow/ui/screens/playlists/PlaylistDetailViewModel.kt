@@ -10,6 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -22,6 +23,7 @@ import io.github.aedev.flow.data.migration.WatchLaterMetadataMigrator
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.YouTubeMusicService
+import io.github.aedev.flow.data.music.model.toVideo
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
 import io.github.aedev.flow.data.repository.PlaylistQueueSources
@@ -80,6 +82,7 @@ class PlaylistDetailViewModel
         private val queueSources: PlaylistQueueSources,
         savedStateHandle: SavedStateHandle,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
         private val accountItems = PlaylistAccountItems(accountLibrary.orElse(null), viewModelScope)
 
@@ -121,6 +124,8 @@ class PlaylistDetailViewModel
                 .stateIn(viewModelScope, sharing, emptyList())
 
         private val remote = RemotePlaylistSession(viewModelScope, playlistId, playlistRepository, _uiState)
+        private val accountEdits =
+            PlaylistAccountEdits(accountPlaylists.orElse(null), playlistId, viewModelScope, _uiState, remote::edited) { _messages.send(it) }
 
         private val downloads =
             PlaylistDownloads(
@@ -243,7 +248,7 @@ class PlaylistDetailViewModel
         fun removeVideo(videoId: String) = removeVideos(setOf(videoId))
 
         fun removeVideos(videoIds: Set<String>) {
-            if (videoIds.isEmpty()) return
+            if (videoIds.isEmpty() || accountEdits.remove(videoIds)) return
             accountItems.removeFromAccount(videoIds)
             if (_uiState.value.isLikes) {
                 unlikeVideos(videoIds)
@@ -279,6 +284,7 @@ class PlaylistDetailViewModel
         }
 
         fun reorderVideos(orderedVideoIds: List<String>) {
+            if (accountEdits.reorder(orderedVideoIds)) return
             viewModelScope.launch {
                 repository.reorderVideosInPlaylist(playlistId, orderedVideoIds)
             }
@@ -288,6 +294,7 @@ class PlaylistDetailViewModel
             name: String,
             description: String,
         ) {
+            if (accountEdits.edit(name, description)) return
             viewModelScope.launch {
                 repository.updatePlaylistMetadata(playlistId, name, description, _uiState.value.isPrivate)
                 _uiState.update { it.copy(playlistName = name, description = description) }
@@ -295,6 +302,7 @@ class PlaylistDetailViewModel
         }
 
         fun deletePlaylist() {
+            if (accountEdits.delete()) return
             viewModelScope.launch {
                 repository.deletePlaylist(playlistId)
             }
@@ -517,6 +525,7 @@ class PlaylistDetailViewModel
             val page = first.getOrNull()
             if (page != null) {
                 remote.start(page)
+                accountEdits.check()
                 val sorted =
                     PlaylistSortOrder.fromStorageValue(playerPreferences.playlistSortOrder(playlistId).first()) != PlaylistSortOrder.MANUAL
                 if (sorted || collections.collection(playlistId) != null) remote.loadAll()
@@ -531,7 +540,7 @@ class PlaylistDetailViewModel
                         ownerName = musicDetails.author.takeIf(String::isNotBlank),
                         description = musicDetails.description.orEmpty(),
                         isPrivate = false,
-                        videos = musicDetails.tracks.map { track -> track.toPlaylistVideo() },
+                        videos = musicDetails.tracks.map { track -> track.toVideo().copy(isMusic = true) },
                         thumbnailUrl = musicDetails.thumbnailUrl,
                         isLocalPlaylist = false,
                         isSaved = false,
@@ -587,16 +596,3 @@ class PlaylistDetailViewModel
             }
         }
     }
-
-private fun io.github.aedev.flow.data.music.model.MusicTrack.toPlaylistVideo(): Video =
-    Video(
-        id = videoId,
-        title = title,
-        channelName = artist,
-        channelId = channelId,
-        thumbnailUrl = thumbnailUrl,
-        duration = duration,
-        viewCount = views,
-        uploadDate = "",
-        isMusic = true,
-    )
