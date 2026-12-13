@@ -4,7 +4,9 @@ import io.github.aedev.flow.auth.expiry.ExpiryDetector
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.signing.CredentialPolicy
 import io.github.aedev.flow.auth.signing.InnerTubeCall
+import io.github.aedev.flow.auth.signing.sapisidHash
 import io.github.aedev.flow.auth.signing.signCall
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -102,21 +104,37 @@ class SignedWebRequests
                 }.getOrElse { SignedResult.Failed(null) }
             }
 
-        /** A GET to a stats URL the caller has checked, with the session's cookies and nothing else of it. */
+        /**
+         * A GET to a stats URL the caller has checked, with the session's cookies. A [music] play is sent as YouTube
+         * Music's web player sends it, signed for music.youtube.com, so it lands in YouTube Music's history.
+         */
         suspend fun ping(
             session: AccountSession,
             url: HttpUrl,
             videoId: String,
+            music: Boolean = false,
         ): Boolean =
             withContext(PerformanceDispatcher.networkIO) {
-                val request =
+                val builder =
                     Request
                         .Builder()
                         .url(url)
                         .header("Cookie", session.cookies.header())
+                if (music) {
+                    val origin = CredentialPolicy.originFor(YouTubeAccounts.MUSIC_HOST)
+                    builder
+                        .header("User-Agent", YouTubeClient.WEB_REMIX.userAgent)
+                        .header("Referer", "$origin/")
+                        .header("Origin", origin)
+                        .header("X-Goog-AuthUser", session.authUser.toString())
+                        .header("X-Goog-Visitor-Id", session.visitorData)
+                    sapisidHash(session.cookies, origin, System.currentTimeMillis() / 1000)?.let { builder.header("Authorization", it) }
+                } else {
+                    builder
                         .header("User-Agent", YouTubeClient.WEB.userAgent)
                         .header("Referer", "https://www.youtube.com/watch?v=$videoId")
-                        .build()
+                }
+                val request = builder.build()
                 runCatching { noRedirects.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
             }
 

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.auth.history
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
@@ -50,5 +51,19 @@ class WatchPingsTest {
 
         assertThat(cpn).hasLength(16)
         assertThat(cpn).matches("[A-Za-z0-9_-]{16}")
+    }
+
+    @Test
+    fun `a song's pings name YouTube Music's web player, a video's name no client`() {
+        val base = "https://s.youtube.com/api/stats/playback?docid=abc&c=WEB"
+
+        val song = WatchPings.playback(base, "nonce", YouTubeClient.WEB_REMIX)
+        val video = WatchPings.playback(base, "nonce")
+
+        assertThat(song?.queryParameter("c")).isEqualTo("WEB_REMIX")
+        assertThat(song?.queryParameter("cver")).isEqualTo(YouTubeClient.WEB_REMIX.clientVersion)
+        assertThat(song?.queryParameterValues("c")).hasSize(1)
+        assertThat(video?.queryParameter("c")).isEqualTo("WEB")
+        assertThat(video?.queryParameter("cver")).isNull()
     }
 }

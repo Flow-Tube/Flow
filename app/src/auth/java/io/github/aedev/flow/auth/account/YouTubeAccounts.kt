@@ -108,13 +108,14 @@ class YouTubeAccounts
             return result
         }
 
-        /** A stats ping with the account's cookies, for a watch of [videoId]; no retry. */
+        /** A stats ping with the account's cookies, for a watch of [videoId], or a play of a song in YouTube Music; no retry. */
         suspend fun ping(
             url: HttpUrl,
             videoId: String,
+            music: Boolean = false,
         ) {
             val session = current ?: return
-            requests.ping(session, url, videoId)
+            requests.ping(session, url, videoId, music)
         }
 
         /** Notes that YouTube no longer accepts the session [generation] belonged to. */

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.auth.history
 
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -32,9 +33,11 @@ internal object WatchPings {
     fun playback(
         baseUrl: String,
         cpn: String,
+        client: YouTubeClient? = null,
     ): HttpUrl? =
         allowed(baseUrl)
             ?.newBuilder()
+            ?.naming(client)
             ?.setQueryParameter("ver", "2")
             ?.setQueryParameter("cpn", cpn)
             ?.setQueryParameter("cmt", "0")
@@ -44,10 +47,12 @@ internal object WatchPings {
         baseUrl: String,
         cpn: String,
         watchedSeconds: Double,
+        client: YouTubeClient? = null,
     ): HttpUrl? {
         val seconds = String.format(Locale.ROOT, "%.3f", watchedSeconds)
         return allowed(baseUrl)
             ?.newBuilder()
+            ?.naming(client)
             ?.setQueryParameter("ver", "2")
             ?.setQueryParameter("cpn", cpn)
             ?.setQueryParameter("st", "0")
@@ -56,6 +61,14 @@ internal object WatchPings {
             ?.setQueryParameter("state", "playing")
             ?.build()
     }
+
+    /** Names the [client] the watch was played as, so YouTube Music's own history gets a song's play. */
+    private fun HttpUrl.Builder.naming(client: YouTubeClient?): HttpUrl.Builder =
+        if (client == null) {
+            this
+        } else {
+            setQueryParameter("c", client.clientName).setQueryParameter("cver", client.clientVersion)
+        }
 
     /** Only https stats URLs on YouTube's own hosts ever get the account's cookies. */
     private fun allowed(url: String): HttpUrl? = url.toHttpUrlOrNull()?.takeIf { it.isHttps && it.host in AllowedHosts }

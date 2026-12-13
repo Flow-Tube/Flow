@@ -81,8 +81,9 @@ class WatchHistoryReporter
                 }
             val tracking = (result as? SignedResult.Ok)?.body?.let(WatchPings::tracking) ?: return
             val cpn = WatchPings.cpn()
-            WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
-            WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0)?.let { accounts.ping(it, videoId) }
+            val client = YouTubeClient.WEB_REMIX.takeIf { music }
+            WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { accounts.ping(it, videoId, music) }
+            WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client)?.let { accounts.ping(it, videoId, music) }
         }
 
         private fun claim(videoId: String): Boolean =
