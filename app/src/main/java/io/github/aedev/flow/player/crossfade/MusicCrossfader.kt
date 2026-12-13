@@ -187,7 +187,7 @@ internal class MusicCrossfader(
 
     fun attach() {
         session.addListener(listener)
-        unwatchSession = CrossfadeTrace.watchUnderruns(session, "session") { settings.fadeMs > 0L }
+        unwatchSession = CrossfadeTrace.watchAudio(session, "session") { settings.fadeMs > 0L }
     }
 
     fun setSettings(chosen: CrossfadePolicy.Settings) {
@@ -529,7 +529,7 @@ internal class MusicCrossfader(
         buildTail(skipOverlapMs).apply {
             playbackParameters = session.playbackParameters
             addListener(tailListener)
-            CrossfadeTrace.watchUnderruns(this, "tail") { true }
+            CrossfadeTrace.watchAudio(this, "tail") { true }
         }
 
     private inner class SkipHost : CrossfadeSkip.Host {
