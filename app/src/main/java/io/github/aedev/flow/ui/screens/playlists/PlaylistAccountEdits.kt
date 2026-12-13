@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.playlists
 
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -87,5 +88,17 @@ internal class PlaylistAccountEdits(
             }
         }
         return true
+    }
+
+    /** Makes a playlist on the account holding [videos]: what to tell, or null without an account or when YouTube refused. */
+    suspend fun copyToNew(
+        name: String,
+        description: String,
+        videos: List<Video>,
+    ): PlaylistUiMessage? {
+        val account = account ?: return null
+        val videoIds = videos.map { it.id }.filterNot(LocalMediaIds::isLocal)
+        account.create(name, description, music = false, videoIds = videoIds) ?: return null
+        return PlaylistUiMessage(pluralRes = R.plurals.merge_playlist_success, count = videoIds.size, args = listOf(videoIds.size, name))
     }
 }

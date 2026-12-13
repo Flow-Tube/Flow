@@ -320,7 +320,10 @@ class PlaylistDetailViewModel
             description: String,
         ) {
             viewModelScope.launch {
-                _messages.send(createVideoPlaylistAndMerge(repository, _uiState.value.videos, name, description))
+                val videos = _uiState.value.videos
+                _messages.send(
+                    accountEdits.copyToNew(name, description, videos) ?: createVideoPlaylistAndMerge(repository, videos, name, description),
+                )
             }
         }
 

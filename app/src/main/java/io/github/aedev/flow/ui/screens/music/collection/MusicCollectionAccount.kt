@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.music.collection
 
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -106,6 +107,18 @@ internal class MusicCollectionAccount(
         val id = state.value.details?.audioPlaylistId ?: playlistId
         state.update { it.copy(inAccountLibrary = saved) }
         launchOrUndo({ state.update { it.copy(inAccountLibrary = !saved) } }) { account.setInLibrary(id, saved) }
+    }
+
+    /** Makes a playlist on the account holding [tracks]: what to tell, or null without an account or when YouTube refused. */
+    suspend fun copyToNew(
+        name: String,
+        description: String,
+        tracks: List<MusicTrack>,
+    ): CollectionMessage? {
+        val account = account ?: return null
+        val videoIds = tracks.map { it.videoId }.filterNot(LocalMediaIds::isLocal)
+        account.create(name, description, music = true, videoIds = videoIds) ?: return null
+        return CollectionMessage(pluralRes = R.plurals.merge_playlist_success, count = videoIds.size, args = listOf(videoIds.size, name))
     }
 
     private fun launchOrUndo(

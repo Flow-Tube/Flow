@@ -404,12 +404,13 @@ class MusicCollectionViewModel
             songs: List<MusicTrack>? = null,
         ) {
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                val tracks = songs ?: loadAll()?.tracks.orEmpty()
+                onAccount.copyToNew(name, description, tracks)?.let { return@launch _messages.send(it) }
                 val target = createMusicPlaylist(playlists, name, description)
                 if (target == null) {
                     _messages.send(CollectionMessage(stringRes = R.string.toast_failed_to_merge_playlist))
                     return@launch
                 }
-                val tracks = songs ?: loadAll()?.tracks.orEmpty()
                 copyTracksToPlaylist(playlists, target, tracks)?.let { _messages.send(it) }
             }
         }
