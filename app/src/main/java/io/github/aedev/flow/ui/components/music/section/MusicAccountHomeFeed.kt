@@ -10,13 +10,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.recommendation.MusicSection
 import io.github.aedev.flow.ui.components.shared.FlowFeedProgress
 import io.github.aedev.flow.ui.screens.music.MusicUiState
 
 /**
  * The signed-in account's music home: its first [lead] shelves as YouTube Music sent them, then the four shelves
  * Flow's music brain builds from the viewer's own plays, then every later shelf. The next page is asked for each
- * time the end comes into view with a new cursor, so a page that adds little never stalls the walk.
+ * time the end comes into view with a new cursor, so a page that adds little never stalls the walk. A shelf with a
+ * page of its own behind YouTube Music's "More" grows from that page once it is scrolled to its end.
  */
 @Suppress("LongParameterList")
 internal fun LazyListScope.musicAccountHomeFeed(
@@ -29,11 +31,12 @@ internal fun LazyListScope.musicAccountHomeFeed(
     onTrackMenu: (MusicTrack) -> Unit,
     onCollectionMenu: (MusicTrack) -> Unit,
     onLoadMore: () -> Unit,
+    onShelfEnd: (MusicSection) -> Unit,
 ) {
     val downloaded = uiState.downloadedTrackIds
     val sections = uiState.dynamicSections
     val split = lead.coerceIn(0, sections.size)
-    dynamicShelves(sections, 0 until split, downloaded, onSongClick, onAlbumClick, onTrackMenu, onCollectionMenu, onArtistClick)
+    dynamicShelves(sections, 0 until split, downloaded, onSongClick, onAlbumClick, onTrackMenu, onCollectionMenu, onArtistClick, onShelfEnd)
 
     if (shown(MusicHomeShelf.ON_REPEAT)) {
         brainShelf("on_repeat", { stringResource(R.string.section_on_repeat) }, uiState.onRepeatTracks, onSongClick, onTrackMenu)
@@ -48,7 +51,17 @@ internal fun LazyListScope.musicAccountHomeFeed(
         dailyDiscover(uiState.dailyDiscover, downloaded, onSongClick, onTrackMenu)
     }
 
-    dynamicShelves(sections, split until sections.size, downloaded, onSongClick, onAlbumClick, onTrackMenu, onCollectionMenu, onArtistClick)
+    dynamicShelves(
+        sections,
+        split until sections.size,
+        downloaded,
+        onSongClick,
+        onAlbumClick,
+        onTrackMenu,
+        onCollectionMenu,
+        onArtistClick,
+        onShelfEnd,
+    )
 
     val cursor = uiState.homeContinuation ?: return
     item(key = "home_continuation", contentType = MusicShelfContentType.Continuation) {

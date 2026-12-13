@@ -58,6 +58,14 @@ class MusicAccountHomeTest {
                 return Result.success(pages.getValue(key))
             }
 
+            override suspend fun musicBrowse(
+                browseId: String,
+                params: String?,
+            ): Result<HomePage> {
+                requests += "$browseId/$params"
+                return Result.success(page("Mixed for you", "More mixes"))
+            }
+
             override suspend fun savedMusicHome() = stored
 
             override suspend fun saveMusicHome(snapshot: String) {
@@ -137,5 +145,24 @@ class MusicAccountHomeTest {
             assertThat(saved?.sections?.get(3)?.label).isEqualTo("Relax")
             reopened.firstPageIfChosen()
             assertThat(reopened.saved()).isNull()
+        }
+
+    @Test
+    fun `a shelf grows from the page behind its More, keeping what it held and adding only the new`() =
+        runTest {
+            val shelf =
+                MusicSection(
+                    "Mixed for you",
+                    tracks = listOf(track("Mixed for you"), track("Supermix")),
+                    moreBrowseId = "FEmusic_mixed_for_you",
+                    moreParams = "p",
+                )
+
+            val grown = home.grown(shelf)
+
+            assertThat(grown?.tracks?.map { it.videoId }).containsExactly("Mixed for you", "Supermix", "More mixes").inOrder()
+            assertThat(grown?.moreBrowseId).isNull()
+            assertThat(requests).containsExactly("FEmusic_mixed_for_you/p")
+            assertThat(home.grown(shelf.copy(moreBrowseId = null))).isNull()
         }
 }

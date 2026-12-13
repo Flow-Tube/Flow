@@ -362,6 +362,7 @@ internal fun LazyListScope.dynamicShelves(
     onTrackMenu: (MusicTrack) -> Unit,
     onCollectionMenu: (MusicTrack) -> Unit,
     onArtistClick: (String) -> Unit,
+    onShelfEnd: ((MusicSection) -> Unit)? = null,
 ) {
     val keys = uniqueItemKeys(sections.map { "dynamic:${it.title}" })
     for (index in range) {
@@ -379,6 +380,7 @@ internal fun LazyListScope.dynamicShelves(
                 onCollectionClick = { if (it.itemType == MusicItemType.ARTIST) onArtistClick(it.videoId) else onAlbumClick(it.videoId) },
                 onCollectionMenu = { if (it.itemType != MusicItemType.ARTIST) onCollectionMenu(it) },
                 trackSubtitle = { if (it.itemType == MusicItemType.ARTIST) stringResource(R.string.artist) else it.artist },
+                onNearEnd = onShelfEnd?.takeIf { section.moreBrowseId != null }?.let { grow -> { grow(section) } },
             )
         }
     }

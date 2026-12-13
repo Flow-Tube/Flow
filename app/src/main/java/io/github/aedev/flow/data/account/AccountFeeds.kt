@@ -41,6 +41,12 @@ interface AccountFeeds {
         params: String? = null,
     ): Result<HomePage>
 
+    /** A YouTube Music page a home shelf links to as its "More", read as the account. */
+    suspend fun musicBrowse(
+        browseId: String,
+        params: String?,
+    ): Result<HomePage> = Result.failure(UnsupportedOperationException())
+
     /** The account's music home as Flow last showed it here, null when none was kept for this account. */
     suspend fun savedMusicHome(): String? = null
 

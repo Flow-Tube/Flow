@@ -35,6 +35,9 @@ data class MusicSection(
     val seedId: String? = null,
     val isArtistSeed: Boolean = false,
     val tracks: List<MusicTrack>,
+    /** The page behind the shelf's "More" on the signed-in account's home, which holds more of the same. */
+    val moreBrowseId: String? = null,
+    val moreParams: String? = null,
 )
 
 /**
@@ -372,6 +375,8 @@ class MusicRecommendationAlgorithm
                         label = section.label.takeIf { withArtists },
                         thumbnailUrl = section.thumbnail.takeIf { withArtists },
                         tracks = tracks,
+                        moreBrowseId = section.endpoint?.browseId?.takeIf { withArtists },
+                        moreParams = section.endpoint?.params?.takeIf { withArtists },
                     )
                 } else {
                     null

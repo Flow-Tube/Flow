@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.music
 
 import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.account.HomeSource
+import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.recommendation.MusicSection
 import io.github.aedev.flow.innertube.pages.HomePage
 import kotlinx.coroutines.flow.Flow
@@ -105,6 +106,18 @@ internal class MusicAccountHome(
             ?.let { parse(it) to it.continuation }
             ?: (emptyList<MusicSection>() to null)
 
+    /**
+     * [section] with the items of the page behind its "More" that it does not hold yet, and no "More" left to follow;
+     * null when that page could not be read.
+     */
+    suspend fun grown(section: MusicSection): MusicSection? {
+        val browseId = section.moreBrowseId ?: return null
+        val page = feeds?.musicBrowse(browseId, section.moreParams)?.getOrNull() ?: return null
+        val held = section.tracks.mapTo(HashSet()) { it.homeItemKey() }
+        val more = parse(page).flatMap { it.tracks }.filter { held.add(it.homeItemKey()) }
+        return section.copy(tracks = section.tracks + more, moreBrowseId = null, moreParams = null)
+    }
+
     /** Each change of the viewer's choice or of the account, after the first. */
     fun changes(): Flow<Unit> {
         val feeds = feeds ?: return emptyFlow()
@@ -134,10 +147,12 @@ internal class MusicAccountHome(
 /** These shelves without anything already in [seen], which then holds it too; a shelf left with nothing is dropped. */
 internal fun List<MusicSection>.unseenBy(seen: MutableSet<String>): List<MusicSection> =
     mapNotNull { section ->
-        val fresh = section.tracks.filter { seen.add("${it.itemType}:${it.videoId.removePrefix("VL")}") }
+        val fresh = section.tracks.filter { seen.add(it.homeItemKey()) }
         when {
             fresh.isEmpty() -> null
             fresh.size == section.tracks.size -> section
             else -> section.copy(tracks = fresh)
         }
     }
+
+private fun MusicTrack.homeItemKey(): String = "$itemType:${videoId.removePrefix("VL")}"

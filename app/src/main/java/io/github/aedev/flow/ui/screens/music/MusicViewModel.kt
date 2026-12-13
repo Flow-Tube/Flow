@@ -778,7 +778,10 @@ class MusicViewModel
                 _uiState.update { it.copy(homeChips = orderedChips) }
 
                 // The account's saved home must not land over its fresh first page.
-                if (accountPage != null) cachedPass.join()
+                if (accountPage != null) {
+                    cachedPass.join()
+                    grownShelves.clear()
+                }
                 if (homeSections.isNotEmpty()) {
                     processHomeSections(homeSections, accountPage?.let { accountHome.lead })
                     _uiState.update { it.copy(homeContinuation = homeContinuation) }
@@ -1470,6 +1473,22 @@ class MusicViewModel
                     artistInsights = null,
                     knownRelatedArtistIds = emptySet(),
                 )
+        }
+
+        private val grownShelves = ConcurrentHashMap.newKeySet<String>()
+
+        /** Fills a shelf of the signed-in account's home from the page behind its "More", once it is scrolled to its end. */
+        fun growHomeShelf(section: MusicSection) {
+            val browseId = section.moreBrowseId ?: return
+            val key = "${section.title}|$browseId|${section.moreParams}"
+            if (!accountHome.isActive || !grownShelves.add(key)) return
+
+            fun MusicSection.isIt() = title == section.title && moreBrowseId == browseId && moreParams == section.moreParams
+            viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                val original = _uiState.value.dynamicSections.firstOrNull { it.isIt() } ?: return@launch
+                val grown = accountHome.grown(original) ?: return@launch run { grownShelves.remove(key) }
+                _uiState.update { state -> state.copy(dynamicSections = state.dynamicSections.map { if (it.isIt()) grown else it }) }
+            }
         }
 
         fun loadMoreHomeContent() {

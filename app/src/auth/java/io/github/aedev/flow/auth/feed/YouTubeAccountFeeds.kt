@@ -64,6 +64,14 @@ class YouTubeAccountFeeds
             return YouTube.home(continuation = continuation, params = params, personal = true).fold({ Result.success(it) }, { failed() })
         }
 
+        override suspend fun musicBrowse(
+            browseId: String,
+            params: String?,
+        ): Result<HomePage> {
+            activeGeneration() ?: return unavailable()
+            return YouTube.home(browseId = browseId, params = params, personal = true).fold({ Result.success(it) }, { failed() })
+        }
+
         override suspend fun savedMusicHome(): String? = currentAccountKey()?.let { snapshots.read(it) }
 
         override suspend fun saveMusicHome(snapshot: String) {

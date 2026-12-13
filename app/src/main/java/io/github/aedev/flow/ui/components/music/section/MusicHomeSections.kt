@@ -102,6 +102,7 @@ fun MusicTrackCardShelf(
     onCollectionClick: ((MusicTrack) -> Unit)? = null,
     onCollectionMenu: ((MusicTrack) -> Unit)? = null,
     trackSubtitle: @Composable (MusicTrack) -> String = { it.artist },
+    onNearEnd: (() -> Unit)? = null,
 ) {
     val key: (MusicTrack) -> Any = { "$keyNamespace:${it.videoId}" }
 
@@ -117,6 +118,7 @@ fun MusicTrackCardShelf(
                 subtitle = subtitle,
                 leading = leading,
                 action = action,
+                onNearEnd = onNearEnd,
             ) { track ->
                 val isArtist = track.itemType == MusicItemType.ARTIST
                 MusicCollectionCard(

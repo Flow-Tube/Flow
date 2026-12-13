@@ -280,6 +280,7 @@ fun EnhancedMusicScreen(
                                 onLoadMore = { viewModel.loadMoreHomeContent() },
                                 onChipRetry = { viewModel.retryHomeChip() },
                                 onChipLoadMore = { viewModel.loadMoreHomeChip() },
+                                onShelfEnd = viewModel::growHomeShelf,
                             )
                         }
                     }
