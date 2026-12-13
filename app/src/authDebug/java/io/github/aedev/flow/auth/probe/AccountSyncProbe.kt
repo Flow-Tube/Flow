@@ -4,9 +4,13 @@ import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.history.WatchPings
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.ChannelsRead
+import io.github.aedev.flow.auth.sync.SubscriptionImport
+import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -193,6 +197,31 @@ internal class AccountSyncProbe(
             artist?.subscribeChannelId?.startsWith("UC") == true,
             "${artist?.name}: page ${artist?.channelId}, follow ${artist?.subscribeChannelId}",
         )
+        return result()
+    }
+
+    /**
+     * The follow sync as Flow runs it when it comes to the front: the account's follows next to Flow's before and after.
+     * Adds and drops what the sync decides, as the app itself would.
+     */
+    suspend fun subscriptionsRun(
+        sync: SubscriptionSync,
+        reader: SubscriptionImport,
+        subscriptions: SubscriptionRepository,
+    ): String {
+        val read = reader.read()
+        val onAccount = (read as? ChannelsRead.Complete)?.channels?.mapTo(HashSet()) { it.id }
+        step("account read", onAccount != null, "${read::class.simpleName} ${onAccount?.size}")
+        if (onAccount == null) return result()
+        val before = subscriptions.getAllSubscriptions().first().mapTo(HashSet()) { it.channelId }
+        sync.run()
+        val after = subscriptions.getAllSubscriptions().first().mapTo(HashSet()) { it.channelId }
+        step(
+            "flow follows",
+            true,
+            "before ${before.size}, after ${after.size}, added ${(after - before).size}, dropped ${(before - after).size}",
+        )
+        step("account follows all in Flow", (onAccount - after).isEmpty(), "missing ${(onAccount - after).take(5)}")
         return result()
     }
 

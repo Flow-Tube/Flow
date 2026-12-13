@@ -8,10 +8,13 @@ import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.sapisidHash
+import io.github.aedev.flow.auth.sync.SubscriptionImport
+import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -49,6 +52,12 @@ class SignedProbeReceiver : BroadcastReceiver() {
     @Inject lateinit var library: AccountLibrary
 
     @Inject lateinit var playlists: AccountPlaylists
+
+    @Inject lateinit var subscriptionSync: SubscriptionSync
+
+    @Inject lateinit var subscriptionReader: SubscriptionImport
+
+    @Inject lateinit var subscriptions: SubscriptionRepository
 
     override fun onReceive(
         context: Context,
@@ -132,6 +141,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "musiclike" -> probe.musicLikeRun()
             "history" -> probe.historyRun(arg)
             "artist" -> probe.artistRun(arg)
+            "subs" -> probe.subscriptionsRun(subscriptionSync, subscriptionReader, subscriptions)
             else -> """[{"step":"unknown test $test"}]"""
         }
     }
