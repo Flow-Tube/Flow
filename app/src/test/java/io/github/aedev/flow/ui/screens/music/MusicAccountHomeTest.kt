@@ -32,7 +32,7 @@ class MusicAccountHomeTest {
             "first" to page("Song mixes", "Covers", next = "c1", chips = listOf(chip("Relax"), chip("Energize"))),
             "c1" to page("Forgotten favorites"),
             "p-Relax" to page("Calm songs", "Chill mixes", next = "r1"),
-            "r1" to page("Rainy day"),
+            "r1" to page("Rainy day", "Covers"),
             "p-Energize" to page("Workout"),
         )
 
@@ -95,4 +95,20 @@ class MusicAccountHomeTest {
             assertThat(home.more("c1")).isNull()
             assertThat(requests.count { it == "c1" }).isEqualTo(1)
         }
+
+    @Test
+    fun `an item already on the home is not shown again, and a shelf left with nothing goes`() {
+        val seen = HashSet<String>()
+        val first = listOf(MusicSection("Mixes", tracks = listOf(track("a"), track("b"))))
+        val later =
+            listOf(
+                MusicSection("Again", tracks = listOf(track("b"), track("c"))),
+                MusicSection("Same", tracks = listOf(track("a"), track("VLc"))),
+            )
+
+        assertThat(first.unseenBy(seen)).isEqualTo(first)
+        val shown = later.unseenBy(seen)
+        assertThat(shown.map { it.title }).containsExactly("Again")
+        assertThat(shown.single().tracks.map { it.videoId }).containsExactly("c")
+    }
 }

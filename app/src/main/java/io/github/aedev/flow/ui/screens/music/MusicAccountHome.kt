@@ -49,6 +49,7 @@ internal class MusicAccountHome(
 
     private val walk = Mutex()
     private val chipsLeft = ArrayDeque<HomePage.Chip>()
+    private val seen = HashSet<String>()
 
     suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
@@ -57,7 +58,8 @@ internal class MusicAccountHome(
         walk.withLock {
             val home = if (isChosen()) feeds?.musicHome(continuation = null)?.getOrNull() else null
             chips = home?.chips.orEmpty().filter { it.endpoint?.params != null }
-            val sections = home?.let(parse).orEmpty()
+            seen.clear()
+            val sections = home?.let(parse).orEmpty().unseenBy(seen)
             isActive = sections.isNotEmpty()
             if (!isActive) return@withLock null
             lead = sections.size
@@ -75,9 +77,10 @@ internal class MusicAccountHome(
         walk.withLock {
             val next = cursor?.takeIf { it == expected } ?: return@withLock null
             val chip = if (next.startsWith(CHIP_TURN)) chipsLeft.removeFirstOrNull() else null
-            val (sections, after) = if (chip != null) labelled(chip) else nextPage(next)
+            val (sections, after) = if (chip != null) chipPage(chip) else nextPage(next)
             cursor = after ?: chipTurn()
-            sections
+            val fresh = sections.unseenBy(seen)
+            if (chip != null) fresh.labelledWith(chip) else fresh
         }
 
     /** The account's home filtered by one of its [chips]. */
@@ -101,11 +104,10 @@ internal class MusicAccountHome(
         return combine(source, feeds.accountKey, ::Pair).distinctUntilChanged().drop(1).map { }
     }
 
-    private suspend fun labelled(chip: HomePage.Chip): Pair<List<MusicSection>, String?> {
-        val (sections, after) = chipPage(chip)
-        val first = sections.firstOrNull() ?: return sections to after
+    private fun List<MusicSection>.labelledWith(chip: HomePage.Chip): List<MusicSection> {
+        val first = firstOrNull() ?: return this
         val label = listOfNotNull(chip.title, first.label).joinToString(LABEL_SEPARATOR)
-        return listOf(first.copy(label = label)) + sections.drop(1) to after
+        return listOf(first.copy(label = label)) + drop(1)
     }
 
     private fun chipTurn(): String? = chipsLeft.firstOrNull()?.let { CHIP_TURN + it.title }
@@ -115,3 +117,14 @@ internal class MusicAccountHome(
         const val LABEL_SEPARATOR = " · "
     }
 }
+
+/** These shelves without anything already in [seen], which then holds it too; a shelf left with nothing is dropped. */
+internal fun List<MusicSection>.unseenBy(seen: MutableSet<String>): List<MusicSection> =
+    mapNotNull { section ->
+        val fresh = section.tracks.filter { seen.add("${it.itemType}:${it.videoId.removePrefix("VL")}") }
+        when {
+            fresh.isEmpty() -> null
+            fresh.size == section.tracks.size -> section
+            else -> section.copy(tracks = fresh)
+        }
+    }
