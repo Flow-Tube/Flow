@@ -96,7 +96,7 @@ data class HomePage(
                 )
             }
 
-            private fun fromChipPageContent(
+            internal fun fromChipPageContent(
                 content: MusicCarouselShelfRenderer.Content,
                 complete: Boolean = false,
             ): YTItem? =

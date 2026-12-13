@@ -122,6 +122,7 @@ import io.github.aedev.flow.innertube.pages.stringOrNull
 import io.github.aedev.flow.innertube.pages.throwIfRefused
 import io.github.aedev.flow.innertube.pages.timedLyricLines
 import io.github.aedev.flow.innertube.pages.toCommentRepliesPage
+import io.github.aedev.flow.innertube.pages.toHomeSection
 import io.github.aedev.flow.innertube.pages.toLiveMetadataUpdate
 import io.github.aedev.flow.innertube.pages.toMixPlaylistPage
 import io.github.aedev.flow.innertube.pages.toTimedComments
@@ -1756,10 +1757,8 @@ object YouTube {
             val sections =
                 sectionListRender
                     ?.contents!!
-                    .mapNotNull { it.musicCarouselShelfRenderer }
-                    .mapNotNull {
-                        HomePage.Section.fromMusicCarouselShelfRenderer(it, chipPage = params != null, complete = personal)
-                    }.toMutableList()
+                    .mapNotNull { it.toHomeSection(chipPage = params != null, complete = personal) }
+                    .toMutableList()
             val chips =
                 sectionListRender.header
                     ?.chipCloudRenderer
@@ -1785,10 +1784,8 @@ object YouTube {
                 response.continuationContents
                     ?.sectionListContinuation
                     ?.contents
-                    ?.mapNotNull { it.musicCarouselShelfRenderer }
-                    ?.mapNotNull {
-                        HomePage.Section.fromMusicCarouselShelfRenderer(it, complete = personal)
-                    }.orEmpty(),
+                    ?.mapNotNull { it.toHomeSection(complete = personal) }
+                    .orEmpty(),
                 continuation,
             )
         }
