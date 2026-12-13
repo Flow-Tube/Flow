@@ -90,6 +90,21 @@ fun LazyListScope.musicHomeFeed(
 
     yourLibrary(library, onArtistClick)
 
+    uiState.accountHomeLead?.let { lead ->
+        musicAccountHomeFeed(
+            uiState,
+            lead,
+            ::shown,
+            onSongClick,
+            onAlbumClick,
+            onArtistClick,
+            onTrackMenu,
+            ::trackCollectionMenu,
+            onLoadMore,
+        )
+        return
+    }
+
     if (shown(MusicHomeShelf.LISTEN_AGAIN) && uiState.listenAgain.isNotEmpty()) {
         item(key = "listen_again", contentType = MusicShelfContentType.TrackCards) {
             MusicTrackCardShelf(
@@ -103,16 +118,8 @@ fun LazyListScope.musicHomeFeed(
         }
     }
 
-    if (shown(MusicHomeShelf.ON_REPEAT) && uiState.onRepeatTracks.isNotEmpty()) {
-        item(key = "on_repeat", contentType = MusicShelfContentType.BrainTracks) {
-            BrainShelf(
-                title = stringResource(R.string.section_on_repeat),
-                tracks = uiState.onRepeatTracks,
-                playFrom = "on_repeat",
-                onSongClick = onSongClick,
-                onTrackMenu = onTrackMenu,
-            )
-        }
+    if (shown(MusicHomeShelf.ON_REPEAT)) {
+        brainShelf("on_repeat", { stringResource(R.string.section_on_repeat) }, uiState.onRepeatTracks, onSongClick, onTrackMenu)
     }
 
     val rotationBucket = uiState.rotationBucket
@@ -139,28 +146,12 @@ fun LazyListScope.musicHomeFeed(
         }
     }
 
-    if (shown(MusicHomeShelf.REDISCOVER) && uiState.rediscoverTracks.isNotEmpty()) {
-        item(key = "rediscover", contentType = MusicShelfContentType.BrainTracks) {
-            BrainShelf(
-                title = stringResource(R.string.section_rediscover),
-                tracks = uiState.rediscoverTracks,
-                playFrom = "rediscover",
-                onSongClick = onSongClick,
-                onTrackMenu = onTrackMenu,
-            )
-        }
+    if (shown(MusicHomeShelf.REDISCOVER)) {
+        brainShelf("rediscover", { stringResource(R.string.section_rediscover) }, uiState.rediscoverTracks, onSongClick, onTrackMenu)
     }
 
-    if (shown(MusicHomeShelf.DEEP_CUTS) && uiState.deepCutTracks.isNotEmpty()) {
-        item(key = "deep_cuts", contentType = MusicShelfContentType.BrainTracks) {
-            BrainShelf(
-                title = stringResource(R.string.section_deep_cuts),
-                tracks = uiState.deepCutTracks,
-                playFrom = "deep_cuts",
-                onSongClick = onSongClick,
-                onTrackMenu = onTrackMenu,
-            )
-        }
+    if (shown(MusicHomeShelf.DEEP_CUTS)) {
+        brainShelf("deep_cuts", { stringResource(R.string.section_deep_cuts) }, uiState.deepCutTracks, onSongClick, onTrackMenu)
     }
 
     if (shown(MusicHomeShelf.ARTISTS_FOR_YOU) && uiState.artistsForYou.isNotEmpty()) {

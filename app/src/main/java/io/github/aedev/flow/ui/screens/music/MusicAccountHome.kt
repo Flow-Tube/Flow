@@ -35,6 +35,11 @@ internal class MusicAccountHome(
     var chips: List<HomePage.Chip> = emptyList()
         private set
 
+    /** How many shelves the account's first page held, which lead its home. */
+    @Volatile
+    var lead = 0
+        private set
+
     suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
     /**
@@ -48,6 +53,7 @@ internal class MusicAccountHome(
         isActive = !first?.first.isNullOrEmpty()
         if (first == null || !isActive) return null
         var sections = first.first
+        lead = sections.size
         var continuation = first.second
         repeat(PRELOADED_PAGES) {
             val next = continuation ?: return@repeat

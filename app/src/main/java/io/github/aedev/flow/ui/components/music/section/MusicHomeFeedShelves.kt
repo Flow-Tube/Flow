@@ -348,8 +348,24 @@ internal fun LazyListScope.dynamicHome(
     onArtistClick: (String) -> Unit = {},
 ) {
     val sections = uiState.dynamicSections.filterNot { it.title.isDuplicateOfADedicatedShelf() }
+    dynamicShelves(sections, sections.indices, downloaded, onSongClick, onAlbumClick, onTrackMenu, onCollectionMenu, onArtistClick)
+}
+
+/** The [range] of [sections] as YouTube Music sent them, keyed by their place among all of [sections]. */
+@Suppress("LongParameterList")
+internal fun LazyListScope.dynamicShelves(
+    sections: List<MusicSection>,
+    range: IntRange,
+    downloaded: Set<String>,
+    onSongClick: (MusicTrack, List<MusicTrack>, String?) -> Unit,
+    onAlbumClick: (String) -> Unit,
+    onTrackMenu: (MusicTrack) -> Unit,
+    onCollectionMenu: (MusicTrack) -> Unit,
+    onArtistClick: (String) -> Unit,
+) {
     val keys = uniqueItemKeys(sections.map { "dynamic:${it.title}" })
-    sections.forEachIndexed { index, section ->
+    for (index in range) {
+        val section = sections[index]
         item(key = keys[index], contentType = MusicShelfContentType.TrackCards) {
             MusicTrackCardShelf(
                 title = section.title,

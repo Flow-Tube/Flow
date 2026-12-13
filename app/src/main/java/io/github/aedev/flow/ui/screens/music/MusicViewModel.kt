@@ -771,7 +771,7 @@ class MusicViewModel
                 _uiState.update { it.copy(homeChips = orderedChips) }
 
                 if (homeSections.isNotEmpty()) {
-                    processHomeSections(homeSections)
+                    processHomeSections(homeSections, accountPage?.let { accountHome.lead })
                     _uiState.update { it.copy(homeContinuation = homeContinuation) }
                 } else if (!skippedFreshCache && !quickPicksComposed &&
                     _uiState.value.forYouTracks.isEmpty() && _uiState.value.dynamicSections.isEmpty()
@@ -1254,7 +1254,10 @@ class MusicViewModel
         }
 
         // Helper to process sections to avoid code duplication
-        private suspend fun processHomeSections(sections: List<MusicSection>) {
+        private suspend fun processHomeSections(
+            sections: List<MusicSection>,
+            accountLead: Int? = null,
+        ) {
             val quickPicks =
                 sections
                     .find {
@@ -1330,6 +1333,7 @@ class MusicViewModel
                     livePerformances = livePerformances,
                     longListens = rankedLongListens,
                     dynamicSections = sections,
+                    accountHomeLead = accountLead,
                 )
             }
         }
@@ -1596,6 +1600,8 @@ data class MusicUiState(
     val isMoreLoading: Boolean = false,
     val searchResultsArtists: List<ArtistDetails> = emptyList(),
     val homeContinuation: String? = null,
+    /** How many of [dynamicSections] lead the signed-in account's home; null while the home is Flow's own. */
+    val accountHomeLead: Int? = null,
     val artistItemsPage: io.github.aedev.flow.innertube.pages.ArtistItemsPage? = null,
     val isArtistItemsLoading: Boolean = false,
     val similarToSections: List<MusicSection> = emptyList(),
