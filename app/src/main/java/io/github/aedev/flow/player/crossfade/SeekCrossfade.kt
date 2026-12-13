@@ -16,8 +16,8 @@ internal object SeekCrossfadePolicy {
     const val DEFAULT_MS = 500L
     val DURATIONS_MS: List<Long> = listOf(150L, 250L, 500L, 750L, 1_000L)
 
-    /** How long a seek waits for the old position to be heard on its tail before it goes through plainly. */
-    const val HOLD_MS = 500L
+    /** How long a seek waits to hear the old position on its tail before going through plainly; some streams take over a second. */
+    const val HOLD_MS = 1_500L
 
     /** The tail takes the old position over from the session this gradually, so two copies a little apart blend. */
     const val SWAP_MS = 60L
