@@ -87,6 +87,7 @@ import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.MusicCrossfader
 import io.github.aedev.flow.player.crossfade.PauseFade
+import io.github.aedev.flow.player.crossfade.SeekCrossfadePolicy
 import io.github.aedev.flow.player.crossfade.TrackGap
 import io.github.aedev.flow.player.crossfade.TrackGapPolicy
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
@@ -652,6 +653,14 @@ class Media3MusicService : MediaLibraryService() {
         lifecycleScope.launch {
             combine(prefs.musicPauseFadeEnabled, prefs.musicPauseFadeMs) { enabled, ms -> enabled to ms.toLong() }
                 .collect { (enabled, ms) -> pauseFade?.let { it.settings = it.settings.copy(enabled = enabled, fadeMs = ms) } }
+        }
+        lifecycleScope.launch {
+            combine(prefs.musicSeekCrossfadeEnabled, prefs.musicSeekCrossfadeMs, crossfadePause.paused) { enabled, ms, paused ->
+                SeekCrossfadePolicy.Settings(enabled = enabled && !paused, fadeMs = ms.toLong())
+            }.collect { settings ->
+                crossfader?.seekSettings = settings
+                updateOffload { it.copy(seekCrossfade = settings.enabled) }
+            }
         }
         lifecycleScope.launch {
             combine(
@@ -1544,6 +1553,7 @@ class Media3MusicService : MediaLibraryService() {
             { mediaLibrarySession.controllerForCurrentRequest },
             onSkip = { index, mediaId -> crossfader?.skipTo(index, mediaId) != null },
             pauseFade = { pauseFade },
+            seekFade = { positionMs, seek -> crossfader?.seekWithin(positionMs, seek) },
         ) {
             updateOffload { it.copy(pausedLong = false) }
         }.also {

@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
+import com.google.common.util.concurrent.ListenableFuture
 
 /**
  * Blends the end of a song into the next one (#1675). Media3 plays one item at a time, so the last
@@ -30,7 +31,8 @@ import androidx.media3.exoplayer.PlayerMessage
  * outgoing song fades until it ends and the incoming one over the chosen length, each on its own clock,
  * so a next song that is slow to start still gets its whole fade.
  *
- * A skip has no tail waiting, so [CrossfadeSkip] builds one from where the song is; the fade then runs here.
+ * A skip has no tail waiting, so [CrossfadeSkip] builds one from where the song is, and [SeekCrossfade] does the
+ * same for a seek inside the song; the fade then runs here.
  *
  * Every step is driven by the players: [PlayerMessage]s at a position, their listeners for readiness,
  * seeks, skips and pauses. The only timed loops run while a song is changing hands: [TailAligner]'s
@@ -73,6 +75,7 @@ internal class MusicCrossfader(
             onGaveUp = ::fadeThrough,
         )
     private val skip = CrossfadeSkip(session, handler, moment, SkipHost())
+    private val seekFade = SeekCrossfade(session, handler, SkipHost(), ::quietly)
 
     /** What the session player's own volume is multiplied by: below 1 only while the next song fades in. */
     var sessionScale = 1f
@@ -171,20 +174,11 @@ internal class MusicCrossfader(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val reason = "the tail failed: ${error.errorCodeName}"
                 when (stage) {
-                    CrossfadeStage.IDLE -> {
-                        Unit
-                    }
-
-                    CrossfadeStage.PREPARED, CrossfadeStage.WAITING_FOR_TAIL, CrossfadeStage.ALIGNING -> {
-                        fadeThrough(
-                            "the tail failed: ${error.errorCodeName}",
-                        )
-                    }
-
-                    else -> {
-                        abort("the tail failed: ${error.errorCodeName}")
-                    }
+                    CrossfadeStage.IDLE -> Unit
+                    CrossfadeStage.PREPARED, CrossfadeStage.WAITING_FOR_TAIL, CrossfadeStage.ALIGNING -> fadeThrough(reason)
+                    else -> abort(reason)
                 }
             }
         }
@@ -219,6 +213,14 @@ internal class MusicCrossfader(
         mediaId: String,
     ) = skip.skipTo(index, mediaId)
 
+    /** A seek inside the song, which [seek] makes; see [SeekCrossfade]. The result completes once the session has moved. */
+    fun seekWithin(
+        positionMs: Long,
+        seek: () -> Unit,
+    ): ListenableFuture<*> = seekFade.seek(positionMs, seek)
+
+    var seekSettings: SeekCrossfadePolicy.Settings by seekFade::settings
+
     /** A song picked from a list is about to replace the queue; [answer] is true once the old song plays on, on a tail. */
     fun holdForNewQueue(answer: (Boolean) -> Unit) = skip.holdForNewQueue(answer)
 
@@ -239,7 +241,7 @@ internal class MusicCrossfader(
             inElapsedMs = (fadeProgress * inClockMs).toLong()
             inRunningSinceMs = now
         }
-        traceStart(if (late) "skip late" else "skip")
+        traceStart((if (seekFade.carries(tail)) "seek" else "skip") + if (late) " late" else "")
         handler.post(fadeStep)
     }
 
@@ -262,10 +264,13 @@ internal class MusicCrossfader(
     private fun incomingProgress(nowMs: Long): Float =
         CrossfadePolicy.progress(inElapsedMs + (inRunningSinceMs?.let { nowMs - it } ?: 0L), inClockMs)
 
-    private fun seekSession(index: Int) {
+    private fun seekSession(index: Int) = quietly { session.seekTo(index, 0L) }
+
+    /** Runs [move] on the session without its listener taking the seek for the listener's own. */
+    private fun quietly(move: () -> Unit) {
         handingOff = true
         try {
-            session.seekTo(index, 0L)
+            move()
         } finally {
             handingOff = false
         }
@@ -302,11 +307,7 @@ internal class MusicCrossfader(
         alignMessage = message(index, alignAt) { beginAlign(item.mediaId) }
         deadlineMessage =
             message(index, latest) {
-                if (stage == CrossfadeStage.PREPARED ||
-                    stage == CrossfadeStage.WAITING_FOR_TAIL
-                ) {
-                    fadeThrough("the tail was not ready in time")
-                }
+                if (stage == CrossfadeStage.PREPARED || stage == CrossfadeStage.WAITING_FOR_TAIL) fadeThrough("the tail was late")
             }
     }
 
@@ -489,6 +490,7 @@ internal class MusicCrossfader(
         aligner.cancel()
         handler.removeCallbacks(fadeStep)
         skip.cancelSteps()
+        seekFade.flush()
         tail?.release()
         tail = null
         fadeProgress = 0f

@@ -9,6 +9,7 @@ import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
 import io.github.aedev.flow.data.local.DEFAULT_CROSSFADE_MS
 import io.github.aedev.flow.data.local.DEFAULT_KEEP_PLAYING_AFTER_SWIPE
 import io.github.aedev.flow.data.local.DEFAULT_PAUSE_FADE_MS
+import io.github.aedev.flow.data.local.DEFAULT_SEEK_CROSSFADE_MS
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
@@ -182,6 +183,13 @@ class PlaybackSettingsViewModel
         fun setPauseFadeEnabled(enabled: Boolean) = write { preferences.setMusicPauseFadeEnabled(enabled) }
 
         fun setPauseFadeMs(ms: Long) = write { preferences.setMusicPauseFadeMs(ms.toInt()) }
+
+        val seekCrossfadeEnabled = preferences.musicSeekCrossfadeEnabled.asState(false)
+        val seekCrossfadeMs = preferences.musicSeekCrossfadeMs.asState(DEFAULT_SEEK_CROSSFADE_MS)
+
+        fun setSeekCrossfadeEnabled(enabled: Boolean) = write { preferences.setMusicSeekCrossfadeEnabled(enabled) }
+
+        fun setSeekCrossfadeMs(ms: Long) = write { preferences.setMusicSeekCrossfadeMs(ms.toInt()) }
 
         val trackGapMs = preferences.musicTrackGapMs.asState(0)
         val trackGapKeepAlbums = preferences.musicTrackGapKeepAlbums.asState(true)

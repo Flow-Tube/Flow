@@ -4950,6 +4950,10 @@
     <string name="settings_pause_fade_summary">Fade out when you pause, fade in when you play</string>
     <string name="settings_pause_fade_duration_title">Pause fade length</string>
     <string name="settings_keywords_pause_fade">fade, pause, resume, play, smooth, volume</string>
+    <string name="settings_seek_crossfade_title">Crossfade on seek</string>
+    <string name="settings_seek_crossfade_summary">Blend into the new spot when you seek in a song</string>
+    <string name="settings_seek_crossfade_duration_title">Seek crossfade length</string>
+    <string name="settings_keywords_seek_crossfade">seek, crossfade, fade, jump, skip ahead, rewind, smooth, gap</string>
     <string name="crossfade_chart_outgoing">Current song</string>
     <string name="crossfade_chart_incoming">Next song</string>
     <string name="crossfade_pause">Pause crossfade</string>
