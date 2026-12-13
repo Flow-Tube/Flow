@@ -5859,7 +5859,7 @@
     <string name="auth_playlist_public">Public</string>
     <string name="auth_playlist_unlisted">Unlisted</string>
     <string name="auth_playlist_private">Private</string>
-    <string name="auth_playlist_change_refused">YouTube didn't accept that change</string>
+    <string name="auth_playlist_change_refused">YouTube didn\'t accept that change</string>
     <string name="auth_comment_hint">Add a comment</string>
     <string name="auth_comment_replying_to">Replying to %1$s</string>
     <string name="auth_comment_send">Send</string>
