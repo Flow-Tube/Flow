@@ -30,8 +30,18 @@ data class MusicCollectionUiState(
     /** Your own playlist's first-song cover, and the one you chose over it. */
     val automaticCover: String = "",
     val customCover: String? = null,
+    /** A YouTube playlist the signed-in account made, which Flow changes on YouTube. */
+    val isAccountOwn: Boolean = false,
+    /** Whether the signed-in account keeps this album or playlist in its library; null without an account. */
+    val inAccountLibrary: Boolean? = null,
 ) {
     val isOwn: Boolean get() = kind == MusicCollectionKind.OWN
+
+    /** Your playlist, in Flow or on the account, whose songs, name and order can change. */
+    val canEdit: Boolean get() = isOwn || isAccountOwn
+
+    /** Saved in Flow, or kept in the signed-in account's library. */
+    val isKept: Boolean get() = isSaved || inAccountLibrary == true
 
     /** Your own playlist or Liked music, where songs can be taken out. */
     val canRemove: Boolean get() = kind == MusicCollectionKind.OWN || kind == MusicCollectionKind.LIKED

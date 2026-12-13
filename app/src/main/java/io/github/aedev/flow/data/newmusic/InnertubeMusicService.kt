@@ -226,6 +226,7 @@ object InnertubeMusicService {
                     continuation = null,
                     durationText = page.durationText,
                     otherVersions = page.otherVersions.map { convertAlbumToPlaylist(it) },
+                    audioPlaylistId = page.album.playlistId.takeIf(String::isNotBlank),
                 )
             } catch (e: Exception) {
                 e.printStackTrace()

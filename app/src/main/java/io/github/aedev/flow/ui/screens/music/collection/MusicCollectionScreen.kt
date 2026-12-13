@@ -149,7 +149,7 @@ private fun CollectionContent(
     val sorted =
         remember(details.tracks, sortOrder, state.addedAt) { details.tracks.sortedForCollection(sortOrder, state.addedAt).withStableKeys() }
     var ordered by remember { mutableStateOf(sorted) }
-    val canReorder = state.isOwn && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
+    val canReorder = state.canEdit && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
     val haptics = LocalHapticFeedback.current
     var dragMoved by remember { mutableStateOf(false) }
     var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
@@ -332,7 +332,7 @@ private fun CollectionContent(
                                 onRefresh = viewModel::refreshSuggestions,
                                 onPlay = { callbacks.onTrackClick(it, suggestionState.tracks, details.title) },
                                 onMenu = musicMenus::openSong,
-                                onAdd = if (state.isOwn) viewModel::addTrack else null,
+                                onAdd = if (state.canEdit) viewModel::addTrack else null,
                             ).takeIf { state.showsSuggestions && !isSearching && selected == null },
                         onReachedEnd = { if (state.showsSuggestions && !isSearching) viewModel.requestSuggestions() },
                     )

@@ -12,6 +12,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
@@ -86,6 +87,7 @@ class MusicCollectionViewModel
         private val collections: DownloadedCollections,
         private val syncState: SavedPlaylistSyncStore,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
         private val account = accountLibrary.orElse(null)
 
@@ -95,6 +97,8 @@ class MusicCollectionViewModel
         val state: StateFlow<MusicCollectionUiState> = _state.asStateFlow()
 
         private val _messages = Channel<CollectionMessage>(Channel.BUFFERED)
+        private val onAccount =
+            MusicCollectionAccount(accountPlaylists.orElse(null), collectionId, viewModelScope, _state) { _messages.send(it) }
 
         /** Confirmations for the snackbar. */
         val messages: Flow<CollectionMessage> = _messages.receiveAsFlow()
@@ -199,10 +203,11 @@ class MusicCollectionViewModel
         /** Saves the whole collection to the library, or takes a saved one out. Your own are never saved. */
         fun toggleSaved() {
             val state = _state.value
-            if (state.isOwn || state.kind == MusicCollectionKind.DAILY_MIX || state.kind == MusicCollectionKind.LIKED) return
+            if (state.canEdit || state.kind == MusicCollectionKind.DAILY_MIX || state.kind == MusicCollectionKind.LIKED) return
+            onAccount.setInLibrary(!state.isKept)
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 runCatching {
-                    if (state.isSaved) {
+                    if (state.isKept) {
                         playlists.unsaveExternalPlaylist(collectionId)
                         _state.update { it.copy(isSaved = false, kind = remoteKind(collectionId)) }
                         R.string.toast_removed_playlist_from_library
@@ -228,7 +233,7 @@ class MusicCollectionViewModel
 
         /** Takes songs out of your playlist, or unlikes them from Liked music, with an Undo. */
         fun removeTracks(videoIds: Set<String>) {
-            if (videoIds.isEmpty()) return
+            if (videoIds.isEmpty() || onAccount.remove(videoIds)) return
             val kind = _state.value.kind
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val message =
@@ -267,7 +272,10 @@ class MusicCollectionViewModel
             name: String,
             description: String,
         ) {
-            if (!_state.value.isOwn) return
+            if (!_state.value.isOwn) {
+                onAccount.edit(name, description)
+                return
+            }
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val isPrivate = playlists.getPlaylistEntity(collectionId)?.isPrivate ?: true
                 playlists.updatePlaylistMetadata(collectionId, name, description, isPrivate)
@@ -300,7 +308,7 @@ class MusicCollectionViewModel
 
         /** Deletes your playlist; the page closes itself once it is gone. */
         fun delete() {
-            if (!_state.value.isOwn) return
+            if (onAccount.delete() || !_state.value.isOwn) return
             _state.update { it.copy(isDeleted = true) }
             loadJob?.cancel()
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
@@ -362,13 +370,13 @@ class MusicCollectionViewModel
             details.tracks.map { track -> track.toStoredVideo().copy(addedAtInPlaylist = _state.value.addedAt[track.videoId]) }
 
         fun reorder(orderedVideoIds: List<String>) {
-            if (!_state.value.isOwn) return
+            if (onAccount.reorder(orderedVideoIds) || !_state.value.isOwn) return
             viewModelScope.launch(PerformanceDispatcher.diskIO) { playlists.reorderVideosInPlaylist(collectionId, orderedVideoIds) }
         }
 
         /** Adds a song found in the catalogue to your playlist; the list shows it as the database does. */
         fun addTrack(track: MusicTrack) {
-            if (!_state.value.isOwn) return
+            if (onAccount.add(track) || !_state.value.isOwn) return
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val added = runCatching { playlists.addVideoToPlaylist(collectionId, track.toStoredVideo()) }.isSuccess
                 if (added) suggestions.drop(track.videoId)
@@ -525,6 +533,7 @@ class MusicCollectionViewModel
             _state.update {
                 it.copy(kind = remoteKind(collectionId), details = remote, isLoading = false, failed = false)
             }
+            onAccount.check()
             recordInGraph(remote)
         }
 
