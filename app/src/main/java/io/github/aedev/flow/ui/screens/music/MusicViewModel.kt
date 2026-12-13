@@ -636,45 +636,50 @@ class MusicViewModel
          *  Each section loads independently to show content as fast as possible
          */
         private fun loadMusicContent(force: Boolean = false) {
-            viewModelScope.launch(PerformanceDispatcher.diskIO) {
-                // A pull to refresh keeps the shelves on screen until the network answers.
-                if (force) return@launch
-                // Flow's cached home is not the account's: the account's own first page replaces the loading state.
-                if (accountHome.isChosen()) return@launch _uiState.update { it.copy(isLoading = true, error = null) }
-                val cachedTrending = MusicCache.getTrendingMusic(100)
-                val cachedResult =
-                    try {
-                        musicRecommendationAlgorithm.loadMusicHome()
-                    } catch (e: Exception) {
-                        emptyList<MusicSection>() to null
+            val cachedPass =
+                viewModelScope.launch(PerformanceDispatcher.diskIO) {
+                    // A pull to refresh keeps the shelves on screen until the network answers.
+                    if (force) return@launch
+                    // Flow's cached home is not the account's: the account's own first page replaces the loading state.
+                    if (accountHome.isChosen()) {
+                        val saved = accountHome.saved() ?: return@launch _uiState.update { it.copy(isLoading = true, error = null) }
+                        withContext(PerformanceDispatcher.parsing) { processHomeSections(saved.sections, saved.lead) }
+                        return@launch _uiState.update { it.copy(isLoading = false, error = null, homeContinuation = null) }
                     }
-
-                val cachedSections = cachedResult.first
-
-                if (cachedTrending != null || cachedSections.isNotEmpty()) {
-                    withContext(PerformanceDispatcher.parsing) {
-                        // Apply cached data immediately
-                        if (cachedSections.isNotEmpty()) {
-                            processHomeSections(cachedSections)
-                            cachedResult.second?.let { continuation ->
-                                _uiState.update { it.copy(homeContinuation = continuation) }
-                            }
+                    val cachedTrending = MusicCache.getTrendingMusic(100)
+                    val cachedResult =
+                        try {
+                            musicRecommendationAlgorithm.loadMusicHome()
+                        } catch (e: Exception) {
+                            emptyList<MusicSection>() to null
                         }
 
-                        cachedTrending?.let { trend ->
-                            _uiState.update {
-                                it.copy(
-                                    trendingSongs = trend,
-                                )
-                            }
-                        }
+                    val cachedSections = cachedResult.first
 
-                        _uiState.update { it.copy(isLoading = false) }
+                    if (cachedTrending != null || cachedSections.isNotEmpty()) {
+                        withContext(PerformanceDispatcher.parsing) {
+                            // Apply cached data immediately
+                            if (cachedSections.isNotEmpty()) {
+                                processHomeSections(cachedSections)
+                                cachedResult.second?.let { continuation ->
+                                    _uiState.update { it.copy(homeContinuation = continuation) }
+                                }
+                            }
+
+                            cachedTrending?.let { trend ->
+                                _uiState.update {
+                                    it.copy(
+                                        trendingSongs = trend,
+                                    )
+                                }
+                            }
+
+                            _uiState.update { it.copy(isLoading = false) }
+                        }
+                    } else {
+                        _uiState.update { it.copy(isLoading = true, error = null) }
                     }
-                } else {
-                    _uiState.update { it.copy(isLoading = true, error = null) }
                 }
-            }
 
             // On Repeat — served entirely from the local music brain, zero network.
             // Watch history holds one row per track, so backfill cannot seed relistens;
@@ -772,6 +777,8 @@ class MusicViewModel
                     }
                 _uiState.update { it.copy(homeChips = orderedChips) }
 
+                // The account's saved home must not land over its fresh first page.
+                if (accountPage != null) cachedPass.join()
                 if (homeSections.isNotEmpty()) {
                     processHomeSections(homeSections, accountPage?.let { accountHome.lead })
                     _uiState.update { it.copy(homeContinuation = homeContinuation) }

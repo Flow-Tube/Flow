@@ -18,6 +18,7 @@ import org.junit.Test
 
 class MusicAccountHomeTest {
     private val requests = mutableListOf<String>()
+    private var stored: String? = null
 
     private fun page(
         vararg shelves: String,
@@ -55,6 +56,12 @@ class MusicAccountHomeTest {
                 val key = continuation ?: params ?: "first"
                 requests += key
                 return Result.success(pages.getValue(key))
+            }
+
+            override suspend fun savedMusicHome() = stored
+
+            override suspend fun saveMusicHome(snapshot: String) {
+                stored = snapshot
             }
         }
 
@@ -111,4 +118,24 @@ class MusicAccountHomeTest {
         assertThat(shown.map { it.title }).containsExactly("Again")
         assertThat(shown.single().tracks.map { it.videoId }).containsExactly("c")
     }
+
+    @Test
+    fun `the next open draws the shelves last shown, until its own first page is in`() =
+        runTest {
+            home.firstPageIfChosen()
+            walkToTheEnd()
+            val reopened =
+                MusicAccountHome(feeds, MutableStateFlow(HomeSource.ACCOUNT)) { page ->
+                    page.sections.map { MusicSection(it.title, label = it.label, tracks = listOf(track(it.title))) }
+                }
+
+            val saved = reopened.saved()
+            assertThat(saved?.lead).isEqualTo(2)
+            assertThat(saved?.sections?.map { it.title })
+                .containsExactly("Song mixes", "Covers", "Forgotten favorites", "Calm songs", "Chill mixes", "Rainy day", "Workout")
+                .inOrder()
+            assertThat(saved?.sections?.get(3)?.label).isEqualTo("Relax")
+            reopened.firstPageIfChosen()
+            assertThat(reopened.saved()).isNull()
+        }
 }

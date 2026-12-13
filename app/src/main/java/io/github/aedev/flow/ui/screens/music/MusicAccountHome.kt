@@ -50,6 +50,11 @@ internal class MusicAccountHome(
     private val walk = Mutex()
     private val chipsLeft = ArrayDeque<HomePage.Chip>()
     private val seen = HashSet<String>()
+    private var kept = emptyList<MusicSection>()
+
+    /** The account's home as last shown here, to draw before its first page arrives; null once that page is in. */
+    suspend fun saved(): MusicAccountHomeSnapshot? =
+        if (isActive || !isChosen()) null else feeds?.savedMusicHome()?.let(MusicAccountHomeSnapshot::decode)
 
     suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
@@ -66,6 +71,8 @@ internal class MusicAccountHome(
             chipsLeft.clear()
             chipsLeft.addAll(chips)
             cursor = home?.continuation ?: chipTurn()
+            kept = emptyList()
+            keep(sections)
             sections
         }
 
@@ -80,7 +87,7 @@ internal class MusicAccountHome(
             val (sections, after) = if (chip != null) chipPage(chip) else nextPage(next)
             cursor = after ?: chipTurn()
             val fresh = sections.unseenBy(seen)
-            if (chip != null) fresh.labelledWith(chip) else fresh
+            (if (chip != null) fresh.labelledWith(chip) else fresh).also { keep(it) }
         }
 
     /** The account's home filtered by one of its [chips]. */
@@ -102,6 +109,12 @@ internal class MusicAccountHome(
     fun changes(): Flow<Unit> {
         val feeds = feeds ?: return emptyFlow()
         return combine(source, feeds.accountKey, ::Pair).distinctUntilChanged().drop(1).map { }
+    }
+
+    private suspend fun keep(sections: List<MusicSection>) {
+        if (sections.isEmpty() || kept.size >= MusicAccountHomeSnapshot.SHELVES) return
+        kept = kept + sections
+        feeds?.saveMusicHome(MusicAccountHomeSnapshot.of(kept, lead).encode())
     }
 
     private fun List<MusicSection>.labelledWith(chip: HomePage.Chip): List<MusicSection> {

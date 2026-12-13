@@ -25,6 +25,7 @@ class YouTubeAccountFeeds
     @Inject
     constructor(
         private val accounts: YouTubeAccounts,
+        private val snapshots: AccountHomeSnapshots,
     ) : AccountFeeds {
         override val homeLabel: Int = R.string.auth_source_youtube
         override val musicHomeLabel: Int = R.string.auth_source_youtube_music
@@ -61,6 +62,12 @@ class YouTubeAccountFeeds
         ): Result<HomePage> {
             activeGeneration() ?: return unavailable()
             return YouTube.home(continuation = continuation, params = params, personal = true).fold({ Result.success(it) }, { failed() })
+        }
+
+        override suspend fun savedMusicHome(): String? = currentAccountKey()?.let { snapshots.read(it) }
+
+        override suspend fun saveMusicHome(snapshot: String) {
+            currentAccountKey()?.let { snapshots.write(it, snapshot) }
         }
 
         private suspend fun activeGeneration(): Long? {

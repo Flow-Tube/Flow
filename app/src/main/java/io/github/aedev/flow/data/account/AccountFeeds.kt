@@ -40,6 +40,12 @@ interface AccountFeeds {
         continuation: String?,
         params: String? = null,
     ): Result<HomePage>
+
+    /** The account's music home as Flow last showed it here, null when none was kept for this account. */
+    suspend fun savedMusicHome(): String? = null
+
+    /** Keeps [snapshot] as the account's music home, in place of any other account's; signing out forgets it. */
+    suspend fun saveMusicHome(snapshot: String) = Unit
 }
 
 /** Why an account feed could not be shown, as the message the fallback to Flow's own feed carries. */
