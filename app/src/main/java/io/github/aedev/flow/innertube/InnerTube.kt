@@ -686,8 +686,10 @@ class InnerTube {
         continuation: String? = null,
         formData: BrowseBody.FormData? = null,
         personal: Boolean = false,
+        // A continuation names no browse id, so the signer judges it by the page it continues.
+        continuationOf: String? = null,
     ) = withRetry {
-        val credentials = credentialsFor(client, MUSIC_HOST, "browse", browseId, personal)
+        val credentials = credentialsFor(client, MUSIC_HOST, "browse", continuationOf ?: browseId, personal)
         reportingTo(credentials) {
             httpClient.post("browse") {
                 ytClient(client)

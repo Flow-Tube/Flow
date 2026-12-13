@@ -433,7 +433,7 @@ object InnertubeMusicService {
     ): Pair<List<MusicTrack>, String?> =
         withContext(Dispatchers.IO) {
             try {
-                val result = YouTube.playlistContinuation(continuation)
+                val result = YouTube.playlistContinuation(continuation, playlistId)
                 val page = result.getOrNull() ?: return@withContext emptyList<MusicTrack>() to null
 
                 val tracks = page.songs.mapNotNull { convertToMusicTrack(it) }

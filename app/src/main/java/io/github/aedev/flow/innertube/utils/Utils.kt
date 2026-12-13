@@ -21,7 +21,7 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> =
             seenContinuations.add(continuation)
             requestCount++
 
-            val continuationPage = YouTube.playlistContinuation(continuation).getOrThrow()
+            val continuationPage = YouTube.playlistContinuation(continuation, page.playlist.id).getOrThrow()
             songs += continuationPage.songs
             continuation = continuationPage.continuation
         }

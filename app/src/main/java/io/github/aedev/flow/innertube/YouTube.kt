@@ -1656,7 +1656,10 @@ object YouTube {
             )
         }
 
-    suspend fun playlistContinuation(continuation: String): Result<PlaylistContinuationPage> =
+    suspend fun playlistContinuation(
+        continuation: String,
+        playlistId: String? = null,
+    ): Result<PlaylistContinuationPage> =
         runCatching {
             val response =
                 innerTube
@@ -1664,6 +1667,7 @@ object YouTube {
                         client = currentMusicClient(),
                         continuation = continuation,
                         browseId = "",
+                        continuationOf = playlistId?.let { "VL$it" },
                     ).parsedBody<BrowseResponse>()
 
             val mainContents =
