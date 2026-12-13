@@ -44,4 +44,24 @@ class HomeShelvesTest {
         assertEquals(emptyList<String>(), page.mapNotNull { it.toHomeSection() }.map { it.title })
         assertEquals(listOf("Song mixes"), page.mapNotNull { it.toHomeSection(chipPage = true) }.map { it.title })
     }
+
+    @Test
+    fun `a full-width shelf is read like any carousel, keeping the page around it`() {
+        val immersive =
+            """{"musicImmersiveCarouselShelfRenderer":{"header":{"musicImmersiveCarouselShelfBasicHeaderRenderer":
+            |{"title":{"runs":[{"text":"Mixed for you"}]}}},"itemSize":"COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+            |"contents":[${twoRow("VLPLmix", PLAYLIST, "My Mix", listOf(run("Playlist")))}]}}
+            """.trimMargin()
+        val sections =
+            InnerTubeJson
+                .browse(listOf(immersive, carousel("Song mixes", listOf(song))))
+                .contents
+                ?.sectionListRenderer
+                ?.contents
+                .orEmpty()
+                .mapNotNull { it.toHomeSection(complete = true) }
+
+        assertEquals(listOf("Mixed for you", "Song mixes"), sections.map { it.title })
+        assertEquals(listOf("PLmix"), sections[0].items.map { it.id })
+    }
 }
