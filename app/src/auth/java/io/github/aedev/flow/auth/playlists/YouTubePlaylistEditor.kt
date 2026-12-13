@@ -128,7 +128,9 @@ class YouTubePlaylistEditor
 
         override suspend fun owns(playlistId: String): Boolean {
             if (!isEditable(playlistId)) return false
-            return ownPlaylists().any { it.playlist.id == playlistId }
+            val account = accounts.current?.accountKey ?: return false
+            // A playlist just made takes a while to appear in the library lists.
+            return kinds.knows(account, playlistId) || ownPlaylists().any { it.playlist.id == playlistId }
         }
 
         override suspend fun edit(
@@ -149,7 +151,9 @@ class YouTubePlaylistEditor
         override suspend fun delete(playlistId: String): Boolean {
             if (!isEditable(playlistId)) return false
             val fields = buildJsonObject { put("playlistId", playlistId) }
-            return changed(accounts.call("playlist/delete", fields, CallPurpose.PERSONAL) is SignedResult.Ok)
+            val deleted = accounts.call("playlist/delete", fields, CallPurpose.PERSONAL) is SignedResult.Ok
+            if (deleted) accounts.current?.accountKey?.let { kinds.forget(it, playlistId) }
+            return changed(deleted)
         }
 
         override suspend fun remove(

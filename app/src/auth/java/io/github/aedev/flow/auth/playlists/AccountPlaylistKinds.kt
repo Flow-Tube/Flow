@@ -69,6 +69,23 @@ class AccountPlaylistKinds
             write(account, map)
         }
 
+        /**
+         * Whether [playlistId] is known as one of the account's own: made in Flow, or listed among those a video can be
+         * saved to, which YouTube offers only for playlists the account made.
+         */
+        suspend fun knows(
+            account: String,
+            playlistId: String,
+        ): Boolean = playlistId in kinds(account)
+
+        suspend fun forget(
+            account: String,
+            playlistId: String,
+        ) = lock.withLock {
+            val map = loadedFor(account)
+            if (map.remove(playlistId) != null) write(account, map)
+        }
+
         suspend fun clear() =
             lock.withLock {
                 loaded = null
