@@ -269,8 +269,10 @@ internal fun VideoStage(
                     .clipToBounds()
                     .graphicsLayer {
                         if (!isMinimized) {
-                            scaleX = screenState.zoomScale
-                            scaleY = screenState.zoomScale
+                            // A picture pinched smaller than the view would sit shrunken in the PiP window.
+                            val zoom = if (localIsInPipMode) maxOf(1f, screenState.zoomScale) else screenState.zoomScale
+                            scaleX = zoom
+                            scaleY = zoom
                             translationX = screenState.zoomOffsetX
                             translationY = screenState.zoomOffsetY
                         }
