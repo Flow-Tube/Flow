@@ -29,8 +29,8 @@ internal class PlaylistAccountItems(
 
     private var list: AccountList? = null
 
-    /** Ids shown from the account's own list on YouTube, which only YouTube can take them out of. */
-    private var accountOnlyIds: Set<String> = emptySet()
+    /** Ids in the account's own list on YouTube, whether or not Flow's list has them too. */
+    private var accountIds: Set<String> = emptySet()
 
     /** Each value of [own] with the account's [list] after its videos, again whenever either changes. */
     fun <T> merged(
@@ -43,7 +43,7 @@ internal class PlaylistAccountItems(
         return combine(own, read) { value, onAccount ->
             val ownVideos = videosOf(value)
             val shown = ownVideos.withAccountItems(onAccount.videos, Video::id)
-            accountOnlyIds = shown.drop(ownVideos.size).mapTo(HashSet(), Video::id)
+            accountIds = onAccount.videos.mapTo(HashSet(), Video::id)
             value to Merged(shown, onAccount.hasMore, onAccount.total?.let { mergedCount(shown.size, onAccount) })
         }
     }
@@ -55,10 +55,10 @@ internal class PlaylistAccountItems(
         return true
     }
 
-    /** Takes the account's videos among [videoIds] out of its list on YouTube. */
+    /** Takes [videoIds] out of the account's list on YouTube too, where it has them. */
     fun removeFromAccount(videoIds: Set<String>) {
         val list = list ?: return
-        val onAccount = videoIds intersect accountOnlyIds
+        val onAccount = videoIds intersect accountIds
         if (onAccount.isNotEmpty()) scope.launch { account?.remove(list, onAccount) }
     }
 }
