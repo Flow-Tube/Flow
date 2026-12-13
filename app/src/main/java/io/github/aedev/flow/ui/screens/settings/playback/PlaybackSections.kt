@@ -264,6 +264,13 @@ internal fun SettingsListScope.playbackSections(
                 pauseFadeDurationLabel(ms.toLong())
             }
         }
+        switch(PlaybackCrossfadeIndex.seekCrossfade, viewModel.seekCrossfadeEnabled, viewModel::setSeekCrossfadeEnabled)
+        if (state.seekCrossfadeEnabled) {
+            choice(PlaybackCrossfadeIndex.seekCrossfadeDuration, onClick = { openDialog(PlaybackDialog.SEEK_CROSSFADE_DURATION) }) {
+                val ms by viewModel.seekCrossfadeMs.collectAsStateWithLifecycle()
+                pauseFadeDurationLabel(ms.toLong())
+            }
+        }
         switch(PlaybackIndex.musicResume, viewModel.musicResume, viewModel::setMusicResume)
         switch(PlaybackIndex.resumeFromHeadphones, viewModel.resumeFromHeadphones, viewModel::setResumeFromHeadphones)
         switch(PlaybackIndex.musicSpeedSwipe, viewModel.musicSpeedSwipe, viewModel::setMusicSpeedSwipe)

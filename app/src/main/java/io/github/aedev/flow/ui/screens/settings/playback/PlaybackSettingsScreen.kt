@@ -33,6 +33,7 @@ internal enum class PlaybackDialog {
     CROSSFADE_DURATION,
     CROSSFADE_CURVE,
     PAUSE_FADE_DURATION,
+    SEEK_CROSSFADE_DURATION,
     TRACK_GAP,
     AUDIO_BAR_TAP,
 }
@@ -62,6 +63,7 @@ internal fun PlaybackSettingsScreen(
     val disableShortsPlayer by viewModel.disableShortsPlayer.collectAsStateWithLifecycle()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsStateWithLifecycle()
     val pauseFadeEnabled by viewModel.pauseFadeEnabled.collectAsStateWithLifecycle()
+    val seekCrossfadeEnabled by viewModel.seekCrossfadeEnabled.collectAsStateWithLifecycle()
     val trackGapMs by viewModel.trackGapMs.collectAsStateWithLifecycle()
     val lyricsOnLockScreen by viewModel.lyricsOnLockScreen.collectAsStateWithLifecycle()
     val lyricsOnLockScreenDelayMs by viewModel.lyricsOnLockScreenDelayMs.collectAsStateWithLifecycle()
@@ -96,6 +98,7 @@ internal fun PlaybackSettingsScreen(
                     backgroundRestricted = !backgroundAllowed,
                     crossfadeEnabled = crossfadeEnabled,
                     pauseFadeEnabled = pauseFadeEnabled,
+                    seekCrossfadeEnabled = seekCrossfadeEnabled,
                     trackGapOn = trackGapMs > 0,
                     lyricsOnLockScreen = lyricsOnLockScreen,
                     lyricsOnLockScreenDelayMs = lyricsOnLockScreenDelayMs,
@@ -130,6 +133,7 @@ internal data class PlaybackStructure(
     val backgroundRestricted: Boolean,
     val crossfadeEnabled: Boolean,
     val pauseFadeEnabled: Boolean,
+    val seekCrossfadeEnabled: Boolean,
     val trackGapOn: Boolean,
     val lyricsOnLockScreen: Boolean,
     val lyricsOnLockScreenDelayMs: Int,

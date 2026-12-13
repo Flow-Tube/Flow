@@ -1,0 +1,239 @@
+package io.github.aedev.flow.player.crossfade
+
+import android.os.Handler
+import android.os.SystemClock
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+
+/** When a seek inside a song crossfades, and over how long (#2775). */
+internal object SeekCrossfadePolicy {
+    const val DEFAULT_MS = 500L
+    val DURATIONS_MS: List<Long> = listOf(150L, 250L, 500L, 750L, 1_000L)
+
+    /** How long a seek waits for the old position to be heard on its tail before it goes through plainly. */
+    const val HOLD_MS = 500L
+
+    /** The tail takes the old position over from the session this gradually, so two copies a little apart blend. */
+    const val SWAP_MS = 60L
+
+    /** A seek this close to the end, with the song's own crossfade still to come, keeps the end clear for it. */
+    private const val END_MARGIN_MS = 1_000L
+
+    /** Room the old position needs after the press for its tail to start and be heard. */
+    private const val MIN_TAIL_ROOM_MS = 1_000L
+
+    data class Settings(
+        val enabled: Boolean = false,
+        val fadeMs: Long = DEFAULT_MS,
+    )
+
+    /** What a seek finds: [crossfaderFree] is false while a song crossfade or a skip has a tail of its own. */
+    data class Moment(
+        val playing: Boolean,
+        val crossfaderFree: Boolean,
+        val live: Boolean,
+        val positionMs: Long,
+        val targetMs: Long,
+        val durationMs: Long,
+        val speed: Float,
+        val songFadeMs: Long,
+        val leadMs: Long,
+    )
+
+    fun fades(
+        settings: Settings,
+        moment: Moment,
+    ): Boolean {
+        if (!settings.enabled || settings.fadeMs <= 0L) return false
+        if (!moment.playing || !moment.crossfaderFree || moment.live) return false
+        if (moment.durationMs == C.TIME_UNSET || moment.durationMs <= 0L) return true
+        val speed = moment.speed.coerceAtLeast(0.1f)
+        val songEnd = if (moment.songFadeMs > 0L) moment.songFadeMs + CrossfadePolicy.ALIGN_WINDOW_MS else 0L
+        val endWindowMs = ((settings.fadeMs + songEnd + END_MARGIN_MS) * speed).toLong()
+        val tailRoomMs = ((moment.leadMs + MIN_TAIL_ROOM_MS) * speed).toLong()
+        return moment.durationMs - moment.targetMs > endWindowMs && moment.durationMs - moment.positionMs > tailRoomMs
+    }
+}
+
+/**
+ * A seek inside a song plays the old position on, on a tail, and fades it out under the new one (#2775).
+ * Media3 drops the audio it has queued when the session seeks, so the old sound stops before the new one
+ * starts; only a second player already sounding covers that. The session therefore keeps playing until
+ * the tail is heard, while the result of [seek] stays pending, which the media session reports as the new
+ * position at once. The tail then takes over over [SeekCrossfadePolicy.SWAP_MS], the session takes the seek
+ * muted, and the fade runs on the [MusicCrossfader] that owns this, as a skip's does.
+ */
+@OptIn(UnstableApi::class)
+internal class SeekCrossfade(
+    private val session: ExoPlayer,
+    private val handler: Handler,
+    private val host: CrossfadeSkip.Host,
+    private val quietly: (move: () -> Unit) -> Unit,
+) {
+    var settings = SeekCrossfadePolicy.Settings()
+
+    private var pendingSeek: (() -> Unit)? = null
+    private var pendingDone: SettableFuture<Unit>? = null
+    private var ourTail: ExoPlayer? = null
+    private var gain = 1f
+    private var tailStartMs = 0L
+    private var pressedAtMs = 0L
+    private var playoutAtMs: Long? = null
+    private var swapBeganAtMs = 0L
+    private var leadMs = CrossfadePolicy.DEFAULT_SKIP_LEAD_MS
+    private var sessionAnchor = PositionAnchor()
+
+    private val tailListener =
+        object : AnalyticsListener {
+            override fun onAudioPositionAdvancing(
+                eventTime: AnalyticsListener.EventTime,
+                playoutStartSystemTimeMs: Long,
+            ) {
+                if (pendingSeek != null && playoutAtMs == null) playoutAtMs = playoutStartSystemTimeMs
+            }
+        }
+    private val holdStep = Runnable { hold() }
+    private val swapStep = Runnable { swap() }
+    private val lateStep = Runnable { nextLate() }
+
+    /** Moves the session to [positionMs] through [seek], with a fade when the settings and the moment allow. */
+    fun seek(
+        positionMs: Long,
+        seek: () -> Unit,
+    ): ListenableFuture<*> {
+        if (pendingSeek != null) {
+            pendingDone?.set(Unit)
+            pendingSeek = seek
+            return SettableFuture.create<Unit>().also { pendingDone = it }
+        }
+        val tail = host.tail
+        if (tail != null && tail === ourTail) {
+            // The old position already plays on its tail, so only the position under it moves.
+            quietly(seek)
+            return Futures.immediateVoidFuture()
+        }
+        val item = session.currentMediaItem
+        val moment =
+            SeekCrossfadePolicy.Moment(
+                playing = session.isPlaying,
+                crossfaderFree = host.stage == CrossfadeStage.IDLE || host.stage == CrossfadeStage.PREPARED,
+                live = session.isCurrentMediaItemLive,
+                positionMs = session.currentPosition,
+                targetMs = positionMs,
+                durationMs = session.duration,
+                speed = session.playbackParameters.speed,
+                songFadeMs = host.settings.fadeMs,
+                leadMs = leadMs,
+            )
+        if (item == null || !SeekCrossfadePolicy.fades(settings, moment)) {
+            seek()
+            return Futures.immediateVoidFuture()
+        }
+        gain = session.volume
+        host.abort(null)
+        pressedAtMs = SystemClock.elapsedRealtime()
+        playoutAtMs = null
+        sessionAnchor = PositionAnchor()
+        tailStartMs = moment.positionMs + (leadMs * moment.speed).toLong()
+        host.startSkipTail(item.mediaId, gain, settings.fadeMs) {
+            volume = 0f
+            addAnalyticsListener(tailListener)
+            setMediaItem(item, tailStartMs)
+            playWhenReady = true
+            prepare()
+        }
+        ourTail = host.tail
+        pendingSeek = seek
+        CrossfadeTrace.log("seek held", "id=${item.mediaId} from=${moment.positionMs}ms to=${positionMs}ms lead=${leadMs}ms")
+        handler.post(holdStep)
+        return SettableFuture.create<Unit>().also { pendingDone = it }
+    }
+
+    fun carries(player: ExoPlayer?): Boolean = player != null && player === ourTail
+
+    /** Drops the fade, not the seek: one still waiting for its tail goes through plainly. */
+    fun flush() {
+        handler.removeCallbacks(holdStep)
+        handler.removeCallbacks(swapStep)
+        handler.removeCallbacks(lateStep)
+        ourTail = null
+        val seek = pendingSeek ?: return
+        pendingSeek = null
+        quietly(seek)
+        pendingDone?.set(Unit)
+        pendingDone = null
+    }
+
+    private fun hold() {
+        if (pendingSeek == null || host.tail !== ourTail) return
+        val now = SystemClock.elapsedRealtime()
+        sessionAnchor.estimate(session.currentPosition, now, session.playbackParameters.speed)
+        val playoutAt = playoutAtMs
+        if (playoutAt != null && System.currentTimeMillis() >= playoutAt) {
+            beginSwap(playoutAt, now)
+            return
+        }
+        if (now - pressedAtMs >= SeekCrossfadePolicy.HOLD_MS) {
+            CrossfadeTrace.log("seek plain", "the tail was not heard after ${now - pressedAtMs}ms")
+            host.abort(null)
+            host.schedule()
+            return
+        }
+        handler.postDelayed(holdStep, FADE_STEP_MS)
+    }
+
+    private fun beginSwap(
+        playoutAt: Long,
+        now: Long,
+    ) {
+        val speed = session.playbackParameters.speed
+        val tailMs = tailStartMs + ((System.currentTimeMillis() - playoutAt) * speed).toLong()
+        val apartMs = tailMs - sessionAnchor.estimate(session.currentPosition, now, speed)
+        leadMs = CrossfadePolicy.learnedSkipLeadMs(leadMs, apartMs)
+        CrossfadeTrace.log("seek hand-off", "waited=${now - pressedAtMs}ms apart=${apartMs}ms nextLead=${leadMs}ms")
+        swapBeganAtMs = now
+        handler.post(swapStep)
+    }
+
+    private fun swap() {
+        val tail = host.tail
+        if (pendingSeek == null || tail == null || tail !== ourTail) return
+        val progress = CrossfadePolicy.progress(SystemClock.elapsedRealtime() - swapBeganAtMs, SeekCrossfadePolicy.SWAP_MS)
+        tail.volume = gain * progress
+        host.scaleSession(1f - progress)
+        if (progress < 1f) {
+            handler.postDelayed(swapStep, FADE_STEP_MS)
+            return
+        }
+        handOff()
+    }
+
+    private fun handOff() {
+        val seek = pendingSeek ?: return
+        pendingSeek = null
+        host.restoreTailGain()
+        host.scaleSession(0f)
+        quietly(seek)
+        pendingDone?.set(Unit)
+        pendingDone = null
+        if (session.isPlaying) {
+            host.startFade(late = false)
+        } else {
+            host.waitForNextSong()
+            handler.postDelayed(lateStep, CrossfadePolicy.LATE_NEXT_SONG_MS)
+        }
+    }
+
+    /** The new position is still loading, so the old one fades out anyway and the new one comes in quickly. */
+    private fun nextLate() {
+        if (host.tail === ourTail && host.stage == CrossfadeStage.WAITING_FOR_NEXT_SONG && !session.isPlaying) {
+            host.startFade(late = true)
+        }
+    }
+}

@@ -390,6 +390,8 @@ class PlayerPreferences(
         val MUSIC_CROSSFADE_MANUAL_SKIP = booleanPreferencesKey("music_crossfade_manual_skip")
         val FADE_PAUSE_RESUME = booleanPreferencesKey("fade_pause_resume")
         val FADE_PAUSE_RESUME_MS = intPreferencesKey("fade_pause_resume_ms")
+        val SEEK_CROSSFADE = booleanPreferencesKey("seek_crossfade")
+        val SEEK_CROSSFADE_MS = intPreferencesKey("seek_crossfade_ms")
         val MUSIC_TRACK_GAP_MS = intPreferencesKey("music_track_gap_ms")
         val MUSIC_TRACK_GAP_KEEP_ALBUMS = booleanPreferencesKey("music_track_gap_keep_albums")
         val RECAP_SOURCE = stringPreferencesKey("recap_source")
@@ -3733,6 +3735,29 @@ class PlayerPreferences(
         }
     }
 
+    /** Whether a seek inside a song crossfades from the old position to the new one (#2775). */
+    val musicSeekCrossfadeEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SEEK_CROSSFADE] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setMusicSeekCrossfadeEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SEEK_CROSSFADE] = enabled
+        }
+    }
+
+    val musicSeekCrossfadeMs: Flow<Int> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SEEK_CROSSFADE_MS] ?: DEFAULT_SEEK_CROSSFADE_MS }
+            .distinctUntilChanged()
+
+    suspend fun setMusicSeekCrossfadeMs(ms: Int) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SEEK_CROSSFADE_MS] = ms
+        }
+    }
+
     /** A pause between songs, 0 for none (#2291). */
     val musicTrackGapMs: Flow<Int> =
         context.playerPreferencesDataStore.data
@@ -6310,6 +6335,7 @@ enum class SponsorBlockAction {
 
 const val DEFAULT_CROSSFADE_MS = 3_000
 const val DEFAULT_PAUSE_FADE_MS = 400
+const val DEFAULT_SEEK_CROSSFADE_MS = 500
 private const val MS_PER_CROSSFADE_SECOND = 1_000
 
 /** How the two songs' volumes move during a crossfade, in the order settings list them. */

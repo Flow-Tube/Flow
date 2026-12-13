@@ -45,4 +45,9 @@ class MusicOffloadStateTest {
     fun `crossfade keeps offload off`() {
         assertThat(optedIn.copy(crossfade = true).allowed).isFalse()
     }
+
+    @Test
+    fun `seek crossfade keeps offload off`() {
+        assertThat(optedIn.copy(seekCrossfade = true).allowed).isFalse()
+    }
 }

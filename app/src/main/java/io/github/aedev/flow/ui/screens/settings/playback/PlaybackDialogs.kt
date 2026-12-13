@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.PauseFadePolicy
+import io.github.aedev.flow.player.crossfade.SeekCrossfadePolicy
 import io.github.aedev.flow.player.crossfade.TrackGapPolicy
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.FlowChoice
@@ -199,6 +200,18 @@ internal fun PlaybackDialogs(
                 options = PauseFadePolicy.DURATIONS_MS.map { FlowChoice(it, pauseFadeDurationLabel(it)) },
                 selected = ms.toLong(),
                 onSelect = viewModel::setPauseFadeMs,
+                onDismiss = onDismiss,
+                searchable = false,
+            )
+        }
+
+        PlaybackDialog.SEEK_CROSSFADE_DURATION -> {
+            val ms by viewModel.seekCrossfadeMs.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_seek_crossfade_duration_title),
+                options = SeekCrossfadePolicy.DURATIONS_MS.map { FlowChoice(it, pauseFadeDurationLabel(it)) },
+                selected = ms.toLong(),
+                onSelect = viewModel::setSeekCrossfadeMs,
                 onDismiss = onDismiss,
                 searchable = false,
             )

@@ -852,6 +852,8 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicPlayerFollowLightTheme",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicRepeatMode",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicResumeLongTracks",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSeekCrossfadeEnabled",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSeekCrossfadeMs",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSpeedSwipe",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicSplitTransport",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.musicTrackGapKeepAlbums",
