@@ -33,7 +33,15 @@ internal object SeekCrossfadePolicy {
         val fadeMs: Long = DEFAULT_MS,
     )
 
-    /** What a seek finds: [crossfaderFree] is false while a song crossfade or a skip has a tail of its own. */
+    /**
+     * Stages a seek may take over: nothing is under way, or the song's end is only lining up a muted tail,
+     * which a seek away from the end drops anyway. A fade or a skip already sounding keeps its tail.
+     */
+    private val FREE_STAGES = setOf(CrossfadeStage.IDLE, CrossfadeStage.PREPARED, CrossfadeStage.WAITING_FOR_TAIL, CrossfadeStage.ALIGNING)
+
+    fun crossfaderFree(stage: CrossfadeStage): Boolean = stage in FREE_STAGES
+
+    /** What a seek finds: [crossfaderFree] is false while a song crossfade or a skip sounds a tail of its own. */
     data class Moment(
         val playing: Boolean,
         val crossfaderFree: Boolean,
@@ -122,7 +130,7 @@ internal class SeekCrossfade(
         val moment =
             SeekCrossfadePolicy.Moment(
                 playing = session.isPlaying,
-                crossfaderFree = host.stage == CrossfadeStage.IDLE || host.stage == CrossfadeStage.PREPARED,
+                crossfaderFree = SeekCrossfadePolicy.crossfaderFree(host.stage),
                 live = session.isCurrentMediaItemLive,
                 positionMs = session.currentPosition,
                 targetMs = positionMs,

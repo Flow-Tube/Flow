@@ -65,4 +65,11 @@ class SeekCrossfadePolicyTest {
         assertThat(SeekCrossfadePolicy.fades(on, fast)).isTrue()
         assertThat(SeekCrossfadePolicy.fades(on, fast.copy(speed = 2f))).isFalse()
     }
+
+    @Test
+    fun `a seek takes over from a muted end tail but not from a fade that sounds`() {
+        val free = CrossfadeStage.entries.filter(SeekCrossfadePolicy::crossfaderFree)
+        assertThat(free)
+            .containsExactly(CrossfadeStage.IDLE, CrossfadeStage.PREPARED, CrossfadeStage.WAITING_FOR_TAIL, CrossfadeStage.ALIGNING)
+    }
 }
