@@ -196,6 +196,7 @@ class PlayerPreferences(
         val SEPARATE_PLAYLIST_KINDS = booleanPreferencesKey("separate_playlist_kinds")
         val PLAYLIST_LIST_ORDER = stringPreferencesKey("playlist_list_order")
         val PLAYLISTS_COMPACT_LAYOUT = booleanPreferencesKey("playlists_compact_layout")
+        val PLAYLISTS_COMPACT_CARDS = booleanPreferencesKey("playlists_compact_cards")
         val PLAYLISTS_SHOW_MUSIC = booleanPreferencesKey("playlists_show_music")
         val HOME_SHORTS_SHELF_ENABLED = booleanPreferencesKey("home_shorts_shelf_enabled")
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
@@ -1662,6 +1663,18 @@ class PlayerPreferences(
     suspend fun setPlaylistsCompactLayout(compact: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.PLAYLISTS_COMPACT_LAYOUT] = compact
+        }
+    }
+
+    /** Compact playlists drawn as cards with a Play button instead of plain rows. */
+    val playlistsCompactCards: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.PLAYLISTS_COMPACT_CARDS] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setPlaylistsCompactCards(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.PLAYLISTS_COMPACT_CARDS] = enabled
         }
     }
 

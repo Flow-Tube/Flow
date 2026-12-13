@@ -56,6 +56,7 @@ class AppearanceViewModel
                 .asState(GridItemSize.BIG)
         val libraryPreviews = preferences.libraryShelfPreviewsEnabled.asState(true)
         val separatePlaylists = preferences.separatePlaylistKinds.asState(false)
+        val playlistCards = preferences.playlistsCompactCards.asState(false)
         val appLogo = preferences.showAppLogoIcon.asState(true)
         val topBarProfile = preferences.showProfileInTopBar.asState(true)
         val topBarHideOnScroll = preferences.topBarHideOnScroll.asState(true)
@@ -142,6 +143,8 @@ class AppearanceViewModel
         fun setLibraryPreviews(enabled: Boolean) = write { preferences.setLibraryShelfPreviewsEnabled(enabled) }
 
         fun setSeparatePlaylists(enabled: Boolean) = write { preferences.setSeparatePlaylistKinds(enabled) }
+
+        fun setPlaylistCards(enabled: Boolean) = write { preferences.setPlaylistsCompactCards(enabled) }
 
         fun setAppLogo(enabled: Boolean) = write { preferences.setShowAppLogoIcon(enabled) }
 

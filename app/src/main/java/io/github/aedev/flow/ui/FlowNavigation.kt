@@ -493,6 +493,9 @@ fun NavGraphBuilder.flowAppGraph(
             onMusicPlaylistClick = { playlist ->
                 mediaNavigator.openMusicPlaylist(playlist.id)
             },
+            onPlayPlaylist = { playlist ->
+                navController.navigate(widgetPlaylistRoute(playlist.id, shuffle = false))
+            },
         )
     }
 
