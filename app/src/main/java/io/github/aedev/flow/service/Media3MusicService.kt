@@ -442,7 +442,11 @@ class Media3MusicService : MediaLibraryService() {
         }
     }
 
-    /** The player that plays the outgoing song's last seconds during a crossfade; see [MusicCrossfader]. */
+    /**
+     * The player that plays the outgoing song's last seconds during a crossfade; see [MusicCrossfader].
+     * It keeps the audio session Media3 gives it, so closing it as a fade ends can't disturb the
+     * session's own audio path or the effects attached to it (#2450).
+     */
     private fun buildCrossfadeTail(skipOverlapMs: Long?): ExoPlayer {
         val tailEqualizer = EqualizerAudioProcessor().apply { setSpec(equalizerRepository.processingSpec.value) }
         return ExoPlayer
@@ -459,7 +463,6 @@ class Media3MusicService : MediaLibraryService() {
                         .buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                         .build()
-                if (player.audioSessionId != C.AUDIO_SESSION_ID_UNSET) tail.setAudioSessionId(player.audioSessionId)
             }
     }
 
