@@ -94,7 +94,9 @@ class MusicViewModel
         private val accountActions: AccountActions? = accountActions.orElse(null)
 
         private val accountHome =
-            MusicAccountHome(accountFeeds.orElse(null), playerPreferences.musicHomeSource, musicRecommendationAlgorithm)
+            MusicAccountHome(accountFeeds.orElse(null), playerPreferences.musicHomeSource) {
+                musicRecommendationAlgorithm.parseHomeSections(it, withArtists = true)
+            }
 
         companion object {
             /** Route prefix for synthesized Daily Mix playlist pages. */
@@ -1490,7 +1492,8 @@ class MusicViewModel
                             )
                         }
                     } else {
-                        _uiState.update { it.copy(homeContinuation = null) }
+                        // The account's walk may still have a chip to go to after a page that brought nothing new.
+                        _uiState.update { it.copy(homeContinuation = nextContinuation.takeIf { accountHome.isActive }) }
                     }
                 } catch (e: Exception) {
                     Log.e("MusicViewModel", "Error loading more home content", e)

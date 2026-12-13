@@ -2,7 +2,6 @@ package io.github.aedev.flow.ui.screens.music
 
 import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.account.HomeSource
-import io.github.aedev.flow.data.recommendation.MusicRecommendationAlgorithm
 import io.github.aedev.flow.data.recommendation.MusicSection
 import io.github.aedev.flow.innertube.pages.HomePage
 import kotlinx.coroutines.flow.Flow
@@ -18,12 +17,13 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Music home from the signed-in account's own home instead of Flow's, when the build offers it and the viewer chose
  * it. It is parsed into the same sections, never written to Flow's music home cache, and its pages come from the
- * account too. When it cannot load, Flow's own home shows.
+ * account too. Once the home runs out it carries on through its chips in YouTube Music's order, each chip's first
+ * shelf labelled with the chip. When it cannot load, Flow's own home shows.
  */
 internal class MusicAccountHome(
     private val feeds: AccountFeeds?,
     private val source: Flow<HomeSource>,
-    private val algorithm: MusicRecommendationAlgorithm,
+    private val parse: (HomePage) -> List<MusicSection>,
 ) {
     /** The sections on screen came from the account, so their next page must too. */
     @Volatile
@@ -42,36 +42,41 @@ internal class MusicAccountHome(
     var lead = 0
         private set
 
-    suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
-
-    /** The next page of the account's home, null once it has no more. */
+    /** What comes after the shelves on screen: the next page, or the chip whose turn it is; null at the end. */
     @Volatile
     var cursor: String? = null
         private set
 
-    /** The account's first page, alone so a slow later page never costs it; null when Flow's own home should show. */
-    suspend fun firstPageIfChosen(): List<MusicSection>? {
-        val home = if (isChosen()) feeds?.musicHome(continuation = null)?.getOrNull() else null
-        chips = home?.chips.orEmpty().filter { it.endpoint?.params != null }
-        val sections = home?.let { algorithm.parseHomeSections(it, withArtists = true) }.orEmpty()
-        isActive = sections.isNotEmpty()
-        if (!isActive) return null
-        lead = sections.size
-        cursor = home?.continuation
-        return sections
-    }
-
     private val walk = Mutex()
+    private val chipsLeft = ArrayDeque<HomePage.Chip>()
+
+    suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
+
+    /** The account's first page, alone so a slow later page never costs it; null when Flow's own home should show. */
+    suspend fun firstPageIfChosen(): List<MusicSection>? =
+        walk.withLock {
+            val home = if (isChosen()) feeds?.musicHome(continuation = null)?.getOrNull() else null
+            chips = home?.chips.orEmpty().filter { it.endpoint?.params != null }
+            val sections = home?.let(parse).orEmpty()
+            isActive = sections.isNotEmpty()
+            if (!isActive) return@withLock null
+            lead = sections.size
+            chipsLeft.clear()
+            chipsLeft.addAll(chips)
+            cursor = home?.continuation ?: chipTurn()
+            sections
+        }
 
     /**
-     * The shelves after those on screen, empty once the home has no more; null when [expected] is no longer the
+     * The shelves after those on screen, empty once nothing more came; null when [expected] is no longer the
      * cursor, as a second ask for the same page finds once the first has fetched it.
      */
     suspend fun more(expected: String): List<MusicSection>? =
         walk.withLock {
             val next = cursor?.takeIf { it == expected } ?: return@withLock null
-            val (sections, after) = nextPage(next)
-            cursor = after
+            val chip = if (next.startsWith(CHIP_TURN)) chipsLeft.removeFirstOrNull() else null
+            val (sections, after) = if (chip != null) labelled(chip) else nextPage(next)
+            cursor = after ?: chipTurn()
             sections
         }
 
@@ -80,19 +85,33 @@ internal class MusicAccountHome(
         feeds
             ?.musicHome(continuation = null, params = chip.endpoint?.params)
             ?.getOrNull()
-            ?.let { algorithm.parseHomeSections(it, withArtists = true) to it.continuation }
+            ?.let { parse(it) to it.continuation }
             ?: (emptyList<MusicSection>() to null)
 
     suspend fun nextPage(continuation: String): Pair<List<MusicSection>, String?> =
         feeds
             ?.musicHome(continuation)
             ?.getOrNull()
-            ?.let { algorithm.parseHomeSections(it, withArtists = true) to it.continuation }
+            ?.let { parse(it) to it.continuation }
             ?: (emptyList<MusicSection>() to null)
 
     /** Each change of the viewer's choice or of the account, after the first. */
     fun changes(): Flow<Unit> {
         val feeds = feeds ?: return emptyFlow()
         return combine(source, feeds.accountKey, ::Pair).distinctUntilChanged().drop(1).map { }
+    }
+
+    private suspend fun labelled(chip: HomePage.Chip): Pair<List<MusicSection>, String?> {
+        val (sections, after) = chipPage(chip)
+        val first = sections.firstOrNull() ?: return sections to after
+        val label = listOfNotNull(chip.title, first.label).joinToString(LABEL_SEPARATOR)
+        return listOf(first.copy(label = label)) + sections.drop(1) to after
+    }
+
+    private fun chipTurn(): String? = chipsLeft.firstOrNull()?.let { CHIP_TURN + it.title }
+
+    private companion object {
+        const val CHIP_TURN = "chip:"
+        const val LABEL_SEPARATOR = " · "
     }
 }
