@@ -15,6 +15,7 @@ data class AccountPlaylistChoice(
     val title: String,
     val privacy: PlaylistPrivacy?,
     val containsVideo: Boolean,
+    val thumbnailUrl: String = "",
 )
 
 /** The signed-in account's own playlists, for builds that can sign in. */
@@ -24,9 +25,20 @@ interface AccountPlaylists {
 
     /**
      * The account's playlists a video can be saved to, each marked with whether [videoId] is in it; null while nobody
-     * is signed in.
+     * is signed in. A song's sheet ([music]) lists the music playlists, a video's the video ones.
      */
-    suspend fun choicesFor(videoId: String): Result<List<AccountPlaylistChoice>>?
+    suspend fun choicesFor(
+        videoId: String,
+        music: Boolean = false,
+    ): Result<List<AccountPlaylistChoice>>?
+
+    /** Makes a private playlist on the account holding [videoIds]: its id, or null when YouTube refused. */
+    suspend fun create(
+        title: String,
+        description: String,
+        music: Boolean,
+        videoIds: List<String>,
+    ): String? = null
 
     /** Adds [videoId] to [playlistId] or takes it out; false when YouTube refused. */
     suspend fun setSaved(

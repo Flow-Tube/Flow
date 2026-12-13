@@ -4,6 +4,7 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import io.github.aedev.flow.auth.cookies.CookieJar
 import io.github.aedev.flow.auth.feed.AccountHomeSnapshots
+import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.session.AccountDisplay
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.ExpiryReason
@@ -51,6 +52,7 @@ class YouTubeAccounts
         private val settings: AccountSettings,
         private val playlistCache: YouTubePlaylistRepository,
         private val homeSnapshots: AccountHomeSnapshots,
+        private val playlistKinds: AccountPlaylistKinds,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
@@ -167,6 +169,7 @@ class YouTubeAccounts
             sessions.signOut()
             settings.clear()
             homeSnapshots.clear()
+            playlistKinds.clear()
             playlistCache.trimMemory()
             clearLoginWebView()
         }

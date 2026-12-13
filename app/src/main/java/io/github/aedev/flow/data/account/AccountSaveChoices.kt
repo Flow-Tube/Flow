@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 class AccountSaveChoices(
     private val account: AccountPlaylists?,
     private val scope: CoroutineScope,
+    private val music: Boolean = false,
 ) {
     private val _choices = MutableStateFlow<List<AccountPlaylistChoice>>(emptyList())
     val choices: StateFlow<List<AccountPlaylistChoice>> = _choices.asStateFlow()
@@ -26,7 +27,24 @@ class AccountSaveChoices(
         if (loadedFor == videoId) return
         loadedFor = videoId
         _choices.value = emptyList()
-        scope.launch { _choices.value = account.choicesFor(videoId)?.getOrNull().orEmpty() }
+        scope.launch { _choices.value = account.choicesFor(videoId, music)?.getOrNull().orEmpty() }
+    }
+
+    /** Whether new playlists are made on the account rather than in Flow. */
+    val createsOnAccount: Boolean get() = account != null
+
+    /** Makes a playlist on the account holding [videoIds], listed at once; false when there is no account or YouTube refused. */
+    suspend fun create(
+        title: String,
+        description: String,
+        videoIds: List<String>,
+    ): Boolean {
+        val account = account ?: return false
+        val id = account.create(title, description, music, videoIds) ?: return false
+        _choices.update { choices ->
+            listOf(AccountPlaylistChoice(id, title, PlaylistPrivacy.PRIVATE, containsVideo = true)) + choices.filterNot { it.id == id }
+        }
+        return true
     }
 
     fun has(playlistId: String): Boolean = _choices.value.any { it.id == playlistId }

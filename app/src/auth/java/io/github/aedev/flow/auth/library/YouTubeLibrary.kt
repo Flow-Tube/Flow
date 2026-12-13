@@ -148,6 +148,13 @@ class YouTubeLibrary
             changes.update { it + 1 }
         }
 
+        /** Reads the account's playlists again, after Flow made, changed or removed one on YouTube. */
+        fun forgetPlaylists() {
+            reads.remove(VIDEO_PLAYLISTS)
+            reads.remove(MUSIC_PLAYLISTS)
+            changes.update { it + 1 }
+        }
+
         private fun listState(list: AccountList) = lists.getOrPut(list) { MutableStateFlow(null) }
 
         override fun loadMore(list: AccountList) {

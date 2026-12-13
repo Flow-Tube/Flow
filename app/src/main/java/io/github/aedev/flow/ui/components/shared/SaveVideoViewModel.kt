@@ -156,6 +156,7 @@ class SaveVideoViewModel
             description: String,
         ) {
             viewModelScope.launch {
+                if (account.create(name, description, listOf(video.id))) return@launch
                 val playlistId = System.currentTimeMillis().toString()
                 repository.createPlaylist(playlistId, name, description, true)
                 repository.addVideoToPlaylist(playlistId, video)

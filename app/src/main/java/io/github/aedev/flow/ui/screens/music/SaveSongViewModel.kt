@@ -32,7 +32,7 @@ class SaveSongViewModel
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
         /** The account's YouTube playlists for the song, listed with Flow's own; empty without an account. */
-        val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope)
+        val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope, music = true)
 
         val playlists: StateFlow<List<PlaylistInfo>> =
             repository
@@ -97,6 +97,7 @@ class SaveSongViewModel
             description: String,
         ) {
             viewModelScope.launch {
+                if (account.create(name, description, tracks.map { it.videoId })) return@launch
                 val playlistId = UUID.randomUUID().toString()
                 repository.createPlaylist(playlistId, name, description, isPrivate = false, isMusic = true)
                 val now = System.currentTimeMillis()
@@ -111,6 +112,7 @@ class SaveSongViewModel
             description: String,
         ) {
             viewModelScope.launch {
+                if (account.create(name, description, listOf(track.videoId))) return@launch
                 val playlistId = UUID.randomUUID().toString()
                 repository.createPlaylist(playlistId, name, description, isPrivate = false, isMusic = true)
                 repository.addVideoToPlaylist(playlistId, track.toPlaylistVideo(System.currentTimeMillis()))

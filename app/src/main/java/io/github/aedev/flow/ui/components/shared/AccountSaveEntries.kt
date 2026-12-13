@@ -22,7 +22,7 @@ fun accountSaveEntries(
                         ?.let(account::privacyLabel)
                         ?.let { stringResource(it) }
                         .orEmpty(),
-                thumbnailUrl = "",
+                thumbnailUrl = choice.thumbnailUrl,
                 isSaved = choice.containsVideo,
             )
         }
