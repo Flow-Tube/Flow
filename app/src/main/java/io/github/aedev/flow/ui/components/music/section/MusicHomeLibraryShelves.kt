@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.music.model.ArtistDetails
@@ -73,16 +75,25 @@ internal fun yourPlaylists(
     return listOfNotNull(card) + playlists
 }
 
-/** The Liked music card for [liked], newest first: its cover and song count, or null with no likes. The screen names it. */
-internal fun likedMusicCard(liked: List<LikedVideoInfo>): MusicPlaylist? =
-    liked.firstOrNull()?.let { newest ->
-        MusicPlaylist(
-            id = PlaylistRepository.LIKED_MUSIC_ID,
-            title = "",
-            thumbnailUrl = newest.thumbnail,
-            trackCount = liked.size,
-        )
-    }
+/**
+ * The Liked music card for [liked], newest first, with the signed-in account's liked songs Flow does not hold: its
+ * cover and song count, or null with no likes. The screen names it.
+ */
+internal fun likedMusicCard(
+    liked: List<LikedVideoInfo>,
+    account: AccountListRead = AccountListRead(),
+): MusicPlaylist? {
+    val own = liked.mapTo(HashSet()) { it.videoId }
+    val accountOnly = account.videos.filterNot { it.id in own }
+    val count = mergedCount(liked.size + accountOnly.size, account)
+    if (count == 0) return null
+    return MusicPlaylist(
+        id = PlaylistRepository.LIKED_MUSIC_ID,
+        title = "",
+        thumbnailUrl = liked.firstOrNull()?.thumbnail ?: accountOnly.firstOrNull()?.thumbnailUrl.orEmpty(),
+        trackCount = count,
+    )
+}
 
 /** Asks for its songs only once it is scrolled to, and draws nothing until they arrive. */
 internal fun LazyListScope.similarDiscovery(

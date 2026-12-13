@@ -1,8 +1,10 @@
 package io.github.aedev.flow.ui.components.music.section
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import org.junit.Test
 
@@ -48,5 +50,29 @@ class MusicHomeYourPlaylistsTest {
         assertThat(card?.id).isEqualTo(PlaylistRepository.LIKED_MUSIC_ID)
         assertThat(card?.thumbnailUrl).isEqualTo("https://i/new.jpg")
         assertThat(card?.trackCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `the signed-in account's liked songs count, with YouTube's total for those not read yet`() {
+        fun song(id: String) =
+            Video(
+                id = id,
+                title = id,
+                channelName = "",
+                channelId = "",
+                thumbnailUrl = "https://i/$id.jpg",
+                duration = 0,
+                viewCount = 0,
+                uploadDate = "",
+            )
+        val account = AccountListRead(videos = listOf(song("new"), song("a1"), song("a2")), total = 197, hasMore = true)
+
+        val card = likedMusicCard(listOf(like("new", "https://i/new-local.jpg")), account)
+        val accountOnly = likedMusicCard(emptyList(), account)
+
+        assertThat(card?.trackCount).isEqualTo(197)
+        assertThat(card?.thumbnailUrl).isEqualTo("https://i/new-local.jpg")
+        assertThat(accountOnly?.trackCount).isEqualTo(197)
+        assertThat(accountOnly?.thumbnailUrl).isEqualTo("https://i/new.jpg")
     }
 }
