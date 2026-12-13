@@ -11,6 +11,7 @@ import io.github.aedev.flow.auth.signing.sapisidHash
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -47,6 +48,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     @Inject lateinit var library: AccountLibrary
 
+    @Inject lateinit var playlists: AccountPlaylists
+
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -56,7 +59,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
             val name = intent.getStringExtra("name") ?: "probe"
             val out = File(context.filesDir, "probe").apply { mkdirs() }.resolve("$name.json")
             runCatching {
-                intent.getStringExtra("list")?.let { 200 to listProbe(AccountList.valueOf(it)) }
+                intent.getStringExtra("sync")?.let { 200 to syncProbe(it, intent.getStringExtra("arg").orEmpty()) }
+                    ?: intent.getStringExtra("list")?.let { 200 to listProbe(AccountList.valueOf(it)) }
                     ?: intent.getStringExtra("musicPlaylist")?.let { 200 to musicPlaylistProbe(it) }
                     ?: probe(intent)
             }.onSuccess { (status, body) ->
@@ -112,6 +116,24 @@ class SignedProbeReceiver : BroadcastReceiver() {
                     }
                 }.build()
         return http.newCall(request).execute().use { it.code to it.body.string() }
+    }
+
+    /** Runs one [AccountSyncProbe] check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist. */
+    private suspend fun syncProbe(
+        test: String,
+        arg: String,
+    ): String {
+        accounts.ensureRestoring()
+        accounts.awaitRestored()
+        val probe = AccountSyncProbe(accounts, playlists, library)
+        return when (test) {
+            "playlist" -> probe.playlistRun(arg.split(','))
+            "likes" -> probe.likesRun()
+            "musiclike" -> probe.musicLikeRun()
+            "history" -> probe.historyRun(arg)
+            "artist" -> probe.artistRun(arg)
+            else -> """[{"step":"unknown test $test"}]"""
+        }
     }
 
     /** Reads [list] the way Flow's screens do, then asks for [LIST_PAGES] more pages, and reports each step. */
