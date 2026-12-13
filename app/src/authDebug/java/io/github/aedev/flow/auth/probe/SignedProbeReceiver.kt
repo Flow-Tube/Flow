@@ -8,11 +8,17 @@ import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.sapisidHash
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -39,6 +45,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     @Inject lateinit var http: OkHttpClient
 
+    @Inject lateinit var library: AccountLibrary
+
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -47,14 +55,17 @@ class SignedProbeReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             val name = intent.getStringExtra("name") ?: "probe"
             val out = File(context.filesDir, "probe").apply { mkdirs() }.resolve("$name.json")
-            runCatching { probe(intent) }
-                .onSuccess { (status, body) ->
-                    out.writeText(body)
-                    Log.i(TAG, "$name -> HTTP $status, ${body.length} chars")
-                }.onFailure {
-                    out.writeText("""{"probeError":${Json.encodeToString(it.toString())}}""")
-                    Log.e(TAG, "$name failed", it)
-                }
+            runCatching {
+                intent.getStringExtra("list")?.let { 200 to listProbe(AccountList.valueOf(it)) }
+                    ?: intent.getStringExtra("musicPlaylist")?.let { 200 to musicPlaylistProbe(it) }
+                    ?: probe(intent)
+            }.onSuccess { (status, body) ->
+                out.writeText(body)
+                Log.i(TAG, "$name -> HTTP $status, ${body.length} chars")
+            }.onFailure {
+                out.writeText("""{"probeError":${Json.encodeToString(it.toString())}}""")
+                Log.e(TAG, "$name failed", it)
+            }
             pending.finish()
         }
     }
@@ -103,6 +114,55 @@ class SignedProbeReceiver : BroadcastReceiver() {
         return http.newCall(request).execute().use { it.code to it.body.string() }
     }
 
+    /** Reads [list] the way Flow's screens do, then asks for [LIST_PAGES] more pages, and reports each step. */
+    private suspend fun listProbe(list: AccountList): String {
+        accounts.ensureRestoring()
+        accounts.awaitRestored()
+        val steps = mutableListOf<String>()
+        var last = withTimeoutOrNull(LIST_WAIT_MS) { library.read(list).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+        steps += step("first", last)
+        repeat(LIST_PAGES) { page ->
+            if (!last.hasMore) return@repeat
+            val before = last.videos.size
+            library.loadMore(list)
+            last = withTimeoutOrNull(LIST_WAIT_MS) { library.read(list).first { it.videos.size != before || !it.hasMore } } ?: last
+            steps += step("more$page", last)
+        }
+        return steps.joinToString(",", "[", "]")
+    }
+
+    /** Opens a YouTube Music playlist the way its page does, then reads [LIST_PAGES] next pages. */
+    private suspend fun musicPlaylistProbe(playlistId: String): String {
+        accounts.ensureRestoring()
+        accounts.awaitRestored()
+        val first = YouTubeMusicService.fetchPlaylistDetails(playlistId) ?: return """[{"step":"first","failed":true}]"""
+        val steps =
+            mutableListOf(
+                """{"step":"first","tracks":${first.tracks.size},"trackCount":${first.trackCount},"next":${first.continuation != null}}""",
+            )
+        var token = first.continuation
+        var loaded = first.tracks.size
+        repeat(LIST_PAGES) { page ->
+            val next = token ?: return@repeat
+            val (tracks, after) = YouTubeMusicService.fetchPlaylistContinuation(playlistId, next)
+            loaded += tracks.size
+            token = after
+            steps += """{"step":"more$page","tracks":$loaded,"next":${after != null}}"""
+        }
+        return steps.joinToString(",", "[", "]")
+    }
+
+    private fun step(
+        name: String,
+        read: AccountListRead,
+    ): String {
+        val shorts = read.videos.count { it.isShort }
+        val dayRange = "${read.days.values.minOrNull()}..${read.days.values.maxOrNull()}"
+        val first = Json.encodeToString(read.videos.take(3).map { it.id + " " + it.title })
+        return """{"step":"$name","videos":${read.videos.size},"total":${read.total},"hasMore":${read.hasMore},""" +
+            """"shorts":$shorts,"days":${read.days.size},"dayRange":"$dayRange","first":$first}"""
+    }
+
     private fun clientNamed(name: String): YouTubeClient =
         when (name) {
             "MWEB" -> YouTubeClient.MWEB
@@ -114,6 +174,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "SignedProbe"
+        const val LIST_PAGES = 3
+        const val LIST_WAIT_MS = 30_000L
         val ContextJson =
             Json {
                 ignoreUnknownKeys = true
