@@ -374,6 +374,22 @@ class PlayerScreenStateTest {
     }
 
     @Test
+    fun `cycleResizeMode brings a picture shrunk below fit back to fit size`() {
+        val state =
+            PlayerScreenState().apply {
+                zoomScale = 0.6f
+                zoomOffsetX = 12f
+                zoomOffsetY = -8f
+            }
+
+        state.cycleResizeMode(PlayerResizeMode.FIT)
+
+        assertThat(state.zoomScale).isEqualTo(1f)
+        assertThat(state.zoomOffsetX).isEqualTo(0f)
+        assertThat(state.zoomOffsetY).isEqualTo(0f)
+    }
+
+    @Test
     fun `a pinch switch picks the mode, unzooms and names it`() {
         val state =
             PlayerScreenState().apply {

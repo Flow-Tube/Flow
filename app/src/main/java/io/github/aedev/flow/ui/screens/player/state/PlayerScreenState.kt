@@ -209,6 +209,12 @@ class PlayerScreenState {
     fun cycleResizeMode(current: Int) {
         val next = PlayerResizeMode.next(current)
         resizeModeOverride = next
+        // Only a fitted picture may sit smaller than the view; a zoom in is kept across modes.
+        if (zoomScale < 1f) {
+            zoomScale = 1f
+            zoomOffsetX = 0f
+            zoomOffsetY = 0f
+        }
         announceZoom(resizeModeLabel(next), fromButton = true)
     }
 
