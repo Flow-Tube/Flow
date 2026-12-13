@@ -953,6 +953,7 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.showAppLogoIcon",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.showChannelGroupBadges",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.showControlsWhileLoading",
+    "Lio/github/aedev/flow/data/local/PlayerPreferences;.showNotificationsInTopBar",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.showProfileInTopBar",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.showRelatedVideos",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.showRestoredMusicMiniPlayer",

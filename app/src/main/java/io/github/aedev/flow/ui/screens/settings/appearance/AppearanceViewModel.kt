@@ -61,6 +61,7 @@ class AppearanceViewModel
         val topBarHideOnScroll = preferences.topBarHideOnScroll.asState(true)
         val videoCardStyle = preferences.videoCardStyle.asState(VideoCardStyle.ROUNDED)
         val settingsInProfileMenu = preferences.settingsInProfileMenu.asState(false)
+        val topBarNotifications = preferences.showNotificationsInTopBar.asState(true)
         val groupBadges = preferences.showChannelGroupBadges.asState(false)
         val cardLikeButtons = preferences.videoCardActionsEnabled.asState(false)
         val cardMarkWatched = preferences.videoCardMarkWatchedEnabled.asState(false)
@@ -147,6 +148,8 @@ class AppearanceViewModel
         fun setTopBarProfile(enabled: Boolean) = write { preferences.setShowProfileInTopBar(enabled) }
 
         fun setSettingsInProfileMenu(enabled: Boolean) = write { preferences.setSettingsInProfileMenu(enabled) }
+
+        fun setTopBarNotifications(enabled: Boolean) = write { preferences.setShowNotificationsInTopBar(enabled) }
 
         fun setGroupBadges(enabled: Boolean) = write { preferences.setShowChannelGroupBadges(enabled) }
 

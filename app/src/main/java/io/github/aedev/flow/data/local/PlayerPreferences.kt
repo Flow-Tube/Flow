@@ -461,6 +461,7 @@ class PlayerPreferences(
         val SHOW_APP_LOGO_ICON = booleanPreferencesKey("show_app_logo_icon")
         val SHOW_PROFILE_IN_TOP_BAR = booleanPreferencesKey("show_profile_in_top_bar")
         val SETTINGS_IN_PROFILE_MENU = booleanPreferencesKey("settings_in_profile_menu")
+        val SHOW_NOTIFICATIONS_IN_TOP_BAR = booleanPreferencesKey("show_notifications_in_top_bar")
 
         // Player comments preview
         val COMMENTS_ENABLED = booleanPreferencesKey("comments_enabled")
@@ -5151,6 +5152,16 @@ class PlayerPreferences(
     suspend fun setSettingsInProfileMenu(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.SETTINGS_IN_PROFILE_MENU] = enabled
+        }
+    }
+
+    val showNotificationsInTopBar: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SHOW_NOTIFICATIONS_IN_TOP_BAR] ?: true }
+
+    suspend fun setShowNotificationsInTopBar(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SHOW_NOTIFICATIONS_IN_TOP_BAR] = enabled
         }
     }
 
