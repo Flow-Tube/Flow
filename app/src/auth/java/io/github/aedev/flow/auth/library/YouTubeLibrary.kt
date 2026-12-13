@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -93,7 +94,20 @@ class YouTubeLibrary
                 if (music) musicPlaylists(account) else videoPlaylists(account)
             }
 
-        override fun read(list: AccountList): Flow<AccountListRead> =
+        /**
+         * YouTube files every liked song under Liked videos as well, so Liked videos leaves out what Liked music holds,
+         * reading Liked music on as far as [MUSIC_FILTER_CAP] to know it.
+         */
+        override fun read(list: AccountList): Flow<AccountListRead> {
+            if (list != AccountList.LIKED_VIDEOS) return listRead(list)
+            val music =
+                listRead(AccountList.LIKED_MUSIC).onEach { read ->
+                    if (read.hasMore && read.videos.size < MUSIC_FILTER_CAP) loadMore(AccountList.LIKED_MUSIC)
+                }
+            return combine(listRead(list), music) { videos, songs -> videos.withoutMusic(songs) }.distinctUntilChanged()
+        }
+
+        private fun listRead(list: AccountList): Flow<AccountListRead> =
             combine(feeds.accountKey, changes) { account, _ -> account }
                 .flatMapLatest { account ->
                     if (account == null) {
@@ -312,6 +326,7 @@ class YouTubeLibrary
 
         private companion object {
             const val KEEP_MS = 10 * 60_000L
+            const val MUSIC_FILTER_CAP = 1_000
             const val MAX_PLAYLIST_PAGES = 5
             const val VIDEO_PLAYLISTS = "playlists"
             const val MUSIC_PLAYLISTS = "music_playlists"
@@ -324,3 +339,11 @@ class YouTubeLibrary
             val ACCOUNT_LISTS = setOf(LIKED_ID, WATCH_LATER_ID, LIKED_MUSIC_ID)
         }
     }
+
+/** Liked videos without the songs of [music], counted as YouTube's total less the songs it counts. */
+internal fun AccountListRead.withoutMusic(music: AccountListRead): AccountListRead {
+    if (music.videos.isEmpty()) return this
+    val songs = music.videos.mapTo(HashSet()) { it.id }
+    val kept = videos.filterNot { it.id in songs }
+    return copy(videos = kept, total = total?.let { all -> (all - (music.total ?: music.videos.size)).coerceAtLeast(kept.size) })
+}
