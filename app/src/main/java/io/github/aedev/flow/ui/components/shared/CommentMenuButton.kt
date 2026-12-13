@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -59,7 +58,7 @@ internal fun CommentMenuButton(
     }
     confirming?.let { action ->
         val confirm = action.confirm
-        AlertDialog(
+        FlowAlertDialog(
             onDismissRequest = { confirming = null },
             title = { Text(confirm?.title ?: action.label) },
             text = confirm?.message?.let { message -> { Text(message) } },

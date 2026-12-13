@@ -11,7 +11,6 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.collectAsState
@@ -28,6 +27,8 @@ import io.github.aedev.flow.auth.account.CapturedLogin
 import io.github.aedev.flow.auth.account.SignInOutcome
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.cookies.CookieJar
+import io.github.aedev.flow.auth.ui.AccountWindow
+import io.github.aedev.flow.auth.ui.edgeToEdgeLikeMain
 import io.github.aedev.flow.data.local.AppFontPreferences
 import io.github.aedev.flow.data.local.LocalDataManager
 import io.github.aedev.flow.ui.startup.FlowTheme
@@ -50,19 +51,21 @@ class GoogleLoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        enableEdgeToEdge()
+        edgeToEdgeLikeMain()
         val theme = LocalDataManager(applicationContext).themeSettings(appFontPreferences)
         setContent {
             val settings = theme.collectAsState(initial = null).value ?: return@setContent
             FlowTheme(settings) {
-                var accepted by rememberSaveable { mutableStateOf(false) }
-                if (accepted) {
-                    AndroidView(
-                        factory = { context -> loginWebView(context) },
-                        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-                    )
-                } else {
-                    SignInRiskDialog(onContinue = { accepted = true }, onCancel = ::finish)
+                AccountWindow {
+                    var accepted by rememberSaveable { mutableStateOf(false) }
+                    if (accepted) {
+                        AndroidView(
+                            factory = { context -> loginWebView(context) },
+                            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+                        )
+                    } else {
+                        SignInRiskDialog(onContinue = { accepted = true }, onCancel = ::finish)
+                    }
                 }
             }
         }

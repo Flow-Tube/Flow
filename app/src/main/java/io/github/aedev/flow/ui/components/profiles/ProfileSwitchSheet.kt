@@ -32,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.profile.Profile
 import io.github.aedev.flow.data.profile.ProfileRegistry
@@ -48,6 +46,7 @@ import io.github.aedev.flow.data.profile.displayName
 import io.github.aedev.flow.ui.components.layout.LocalFlowSnackbarHostState
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
+import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowRowGroup
 import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
@@ -102,10 +101,9 @@ fun ProfileTopBarAction(
     IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
         val accountAvatar = viewModel.sheetEntry?.avatarUrl()
         if (accountAvatar != null) {
-            AsyncImage(
-                model = accountAvatar,
+            ChannelAvatarImage(
+                url = accountAvatar,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
                 modifier = Modifier.size(TopBarAvatarSize).clip(CircleShape),
             )
         } else {

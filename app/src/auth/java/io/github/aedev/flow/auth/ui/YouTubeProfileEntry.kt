@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.YouTubeAccounts
@@ -57,7 +58,7 @@ class YouTubeProfileEntry
                 leadingIcon =
                     Icons.AutoMirrored.Outlined.Login
                         .takeIf { signedIn == null },
-                leadingContent = signedIn?.let { { AccountAvatar(it.session.display.avatarUrl, AvatarSize.Row) } },
+                leadingContent = signedIn?.let { { AccountAvatar(it.session.display.avatarUrl, RowAvatarSize) } },
                 showChevron = signedIn != null,
                 shape = shape,
                 onClick = {
@@ -82,3 +83,5 @@ class YouTubeProfileEntry
             return (state as? SessionState.Active)?.session?.display?.avatarUrl
         }
     }
+
+private val RowAvatarSize = 24.dp

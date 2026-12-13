@@ -36,7 +36,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.ui.AccountAvatar
-import io.github.aedev.flow.auth.ui.AvatarSize
 import io.github.aedev.flow.data.model.Comment
 
 private const val COMPOSER_MAX_LINES = 4
@@ -67,7 +66,7 @@ internal fun CommentComposer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AccountAvatar(avatarUrl, AvatarSize.Menu)
+            AccountAvatar(avatarUrl, AvatarSize)
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -187,3 +186,5 @@ internal fun commentTimestamp(positionMs: Long): String {
         String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)
     }
 }
+
+private val AvatarSize = 32.dp

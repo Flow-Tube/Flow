@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,22 +25,24 @@ class YouTubeAccountActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        edgeToEdgeLikeMain()
         val theme = LocalDataManager(applicationContext).themeSettings(appFontPreferences)
         setContent {
             val settings = theme.collectAsState(initial = null).value ?: return@setContent
             FlowTheme(settings) {
-                val state = viewModel.state.collectAsStateWithLifecycle().value
-                LaunchedEffect(state) { if (state == SessionState.SignedOut) finish() }
-                YouTubeAccountScreen(
-                    viewModel = viewModel,
-                    state = state,
-                    onBack = ::finish,
-                    onSignInAgain = {
-                        startActivity(Intent(this, GoogleLoginActivity::class.java))
-                        finish()
-                    },
-                )
+                AccountWindow {
+                    val state = viewModel.state.collectAsStateWithLifecycle().value
+                    LaunchedEffect(state) { if (state == SessionState.SignedOut) finish() }
+                    YouTubeAccountScreen(
+                        viewModel = viewModel,
+                        state = state,
+                        onBack = ::finish,
+                        onSignInAgain = {
+                            startActivity(Intent(this, GoogleLoginActivity::class.java))
+                            finish()
+                        },
+                    )
+                }
             }
         }
     }
