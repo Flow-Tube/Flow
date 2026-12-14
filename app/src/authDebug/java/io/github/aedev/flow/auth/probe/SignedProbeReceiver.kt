@@ -85,7 +85,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        val pending = goAsync()
+        // Probes run for minutes, past the broadcast timeout, so the broadcast is not held open: Flow is on screen while a
+        // probe runs, which keeps the process alive, and the result goes to a file the script waits for.
         CoroutineScope(Dispatchers.IO).launch {
             val name = intent.getStringExtra("name") ?: "probe"
             val out = File(context.filesDir, "probe").apply { mkdirs() }.resolve("$name.json")
@@ -101,7 +102,6 @@ class SignedProbeReceiver : BroadcastReceiver() {
                 out.writeText("""{"probeError":${Json.encodeToString(it.toString())}}""")
                 Log.e(TAG, "$name failed", it)
             }
-            pending.finish()
         }
     }
 
