@@ -1403,13 +1403,11 @@ class MusicViewModel
                             }
                         }
 
-                    val subscriptionDeferred =
-                        async(PerformanceDispatcher.diskIO) {
-                            subscriptionRepository.isSubscribed(channelId).firstOrNull() ?: false
-                        }
-
                     val details = detailsDeferred.await()
-                    val isSubscribed = subscriptionDeferred.await()
+                    val isSubscribed =
+                        withContext(PerformanceDispatcher.diskIO) {
+                            subscriptionRepository.followsAny(artistFollowIds(channelId, details?.subscribeChannelId))
+                        }
 
                     // The brain's history with this artist plus which of the
                     // "fans also like" row the user already listens to — local reads.
@@ -1441,18 +1439,7 @@ class MusicViewModel
 
         fun toggleFollowArtist(artist: ArtistDetails) {
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
-                if (artist.isSubscribed) {
-                    subscriptionRepository.unsubscribe(artist.channelId)
-                } else {
-                    subscriptionRepository.subscribe(
-                        io.github.aedev.flow.data.local.ChannelSubscription(
-                            channelId = artist.channelId,
-                            channelName = artist.name,
-                            channelThumbnail = artist.thumbnailUrl,
-                            isMusic = true,
-                        ),
-                    )
-                }
+                subscriptionRepository.setFollowsArtist(artist, follow = !artist.isSubscribed)
                 accountActions?.onSubscriptionChanged(
                     artist.subscribeChannelId ?: artist.channelId,
                     !artist.isSubscribed,
