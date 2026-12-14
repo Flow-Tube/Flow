@@ -142,11 +142,14 @@ fun List<LocalMediaItem>.applyLocalFilters(
         asSequence()
             .filter { item -> words.all { it in item.searchText } }
             .filter { filters.length.matches(it.durationMs) }
-            .filter { !it.isVideo || filters.quality.matches(it) }
-            .filter { !filters.portraitOnly || it.isPortrait }
             .filter { !filters.favouritesOnly || it.mediaId in favouriteIds }
+            // Quality, orientation and unwatched are Videos chips, but the filters are shared with Music, so songs skip them.
+            .filter { !it.isVideo || filters.quality.matches(it) }
+            .filter { !it.isVideo || !filters.portraitOnly || it.isPortrait }
             .filter { item ->
-                !filters.unwatchedOnly || item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
+                !item.isVideo ||
+                    !filters.unwatchedOnly ||
+                    item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
             }
     if (keepOrder) return filtered.toList()
     val sort = filters.sort.on(isVideos = any { it.isVideo })

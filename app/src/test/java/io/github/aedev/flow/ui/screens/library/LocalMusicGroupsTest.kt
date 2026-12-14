@@ -195,4 +195,13 @@ class LocalMusicGroupsTest {
         assertThat(LocalSort.offered(isVideos = true)).containsNoneOf(LocalSort.ALBUM, LocalSort.ARTIST)
         assertThat(LocalSort.offered(isVideos = false)).containsAtLeast(LocalSort.ALBUM, LocalSort.ARTIST)
     }
+
+    @Test
+    fun `the Videos-only filters leave songs alone`() {
+        val played = LocalPlayback(fraction = mapOf("local_1" to 1f), lastPlayedMs = mapOf("local_1" to 1L))
+        val videoFilters = LocalFilters(portraitOnly = true, unwatchedOnly = true)
+        val songs = listOf(song(1, "Played"), song(2, "Fresh"))
+
+        assertThat(songs.applyLocalFilters(videoFilters, played, nowMs = 0).map { it.title }).containsExactly("Played", "Fresh")
+    }
 }
