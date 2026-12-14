@@ -3612,8 +3612,8 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">Yerel medya</string>
-    <string name="settings_local_media_summary">Gizli klasörler ve kısa sesler</string>
-    <string name="settings_local_media_keywords">yerel, cihaz, dosyalar, çevrimdışı, gizli, klasörler, sesli notlar, kayıtlar</string>
+    <string name="settings_local_media_summary">Klasörler, videolar ve müzik, kısa ses</string>
+    <string name="settings_local_media_keywords">yerel, cihaz, dosyalar, çevrimdışı, gizli, klasörler, sesli notlar, kayıtlar, videolar, müzik, şarkılar</string>
     <string name="local_setting_hide_app_audio">Sesli notları ve kayıtları gizle</string>
     <string name="local_setting_hide_app_audio_desc">Sohbet uygulaması, ses kaydedici ve zil sesi klasörleri</string>
     <string name="local_setting_min_audio">Şundan daha kısa sesleri gizle</string>
@@ -5726,4 +5726,37 @@
     <string name="settings_playlist_cards_summary">Kompakt çalma listelerini kart olarak göster</string>
     <string name="settings_playlist_cards_keywords">çalma listesi, kart, kompakt, liste, oynat, sıralar</string>
     <string name="animated_artwork_wifi_only_toast">Hareketli görsel yalnızca Wi-Fi\'de oynatılır</string>
+    <string name="playlist_copy_youtube_link">YouTube bağlantısını kopyala</string>
+    <string name="playlist_youtube_link_first">Bağlantı ilk %1$d videoyu içerir</string>
+    <string name="local_sort_album">Albüm</string>
+    <string name="local_sort_artist">Sanatçı</string>
+    <string name="local_search_videos_hint">Videoları ara</string>
+    <string name="local_search_music_hint">Müzik ara</string>
+    <string name="local_menu_hide_file">Bu dosyayı gizle</string>
+    <string name="local_menu_add_favourite">Favorilere ekle</string>
+    <string name="local_menu_remove_favourite">Favorilerden kaldır</string>
+    <string name="local_menu_remove_continue">İzlemeye devam et bölümünden kaldır</string>
+    <string name="local_filter_favourites">Favoriler</string>
+    <string name="local_favourite_mark">Favori</string>
+    <string name="local_action_hide">Gizle</string>
+    <plurals name="local_files_hidden">
+        <item quantity="one">%1$d dosya gizlendi</item>
+        <item quantity="other">%1$d dosya gizlendi</item>
+    </plurals>
+    <string name="local_setting_show_videos">Videoları göster</string>
+    <string name="local_setting_show_music">Müziği göster</string>
+    <string name="local_setting_continue_watching">İzlemeye devam et</string>
+    <string name="local_setting_continue_watching_desc">Başladığınız videolar, listenin üstünde</string>
+    <string name="local_setting_folders">Klasörler</string>
+    <string name="local_setting_folders_desc">Bir klasörün dosyalarını gizlemek için klasörü kapatın</string>
+    <string name="local_setting_no_folders">Henüz video veya müzik içeren klasör yok</string>
+    <string name="local_setting_folder_unknown">Adsız klasör</string>
+    <string name="local_setting_folder_missing">Bu cihazda yok</string>
+    <string name="local_setting_remove_folder">Kaldır</string>
+    <plurals name="local_setting_folder_files">
+        <item quantity="one">%1$d dosya</item>
+        <item quantity="other">%1$d dosya</item>
+    </plurals>
+    <string name="local_setting_hidden_files">Gizli dosyalar</string>
+    <string name="local_setting_no_hidden_files">Gizli dosya yok</string>
 </resources>
