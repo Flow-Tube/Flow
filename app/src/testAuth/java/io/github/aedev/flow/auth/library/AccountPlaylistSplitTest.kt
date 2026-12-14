@@ -9,7 +9,8 @@ class AccountPlaylistSplitTest {
     private fun playlist(
         id: String,
         own: Boolean = true,
-    ) = AccountLibraryPlaylist(PlaylistInfo(id, id, "", 0, "", isPrivate = false, createdAt = 0L), isOwn = own)
+        count: Int = 1,
+    ) = AccountLibraryPlaylist(PlaylistInfo(id, id, "", count, "", isPrivate = false, createdAt = 0L), isOwn = own)
 
     private fun AccountPlaylistSplit.ids() = music.map { it.playlist.id } to videos.map { it.playlist.id }
 
@@ -51,5 +52,37 @@ class AccountPlaylistSplitTest {
 
         assertThat(split.music.map { it.isOwn }).isEqualTo(listOf(false, false))
         assertThat(split.videos).isEmpty()
+    }
+
+    @Test
+    fun `an empty playlist stays on the side it showed on while it held something, else goes under Videos`() {
+        val youtube =
+            listOf(
+                playlist("emptied music", count = 0),
+                playlist("emptied video", count = 0),
+                playlist("new and empty", count = 0),
+                playlist("flow music", count = 0),
+            )
+        // YouTube Music lists every empty playlist, whichever app made it.
+        val split =
+            splitAccountPlaylists(
+                youtube = youtube,
+                youtubeMusic = youtube,
+                madeAs = mapOf("flow music" to true),
+                shownAs = mapOf("emptied music" to true, "emptied video" to false),
+            )
+
+        assertThat(split.ids()).isEqualTo(listOf("emptied music", "flow music") to listOf("emptied video", "new and empty"))
+    }
+
+    @Test
+    fun `the side shown is kept only for the account's own playlists that hold something`() {
+        val shown =
+            playlistSidesShown(
+                youtube = listOf(playlist("music"), playlist("video"), playlist("empty", count = 0), playlist("saved", own = false)),
+                youtubeMusic = listOf(playlist("music"), playlist("empty", count = 0), playlist("saved", own = false)),
+            )
+
+        assertThat(shown).isEqualTo(mapOf("music" to true, "video" to false))
     }
 }

@@ -17,6 +17,7 @@ import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.auth.sync.SubscriptionImport
 import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
+import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
@@ -83,7 +84,9 @@ internal class LibrarySyncProbe(
 
     /**
      * Playlists made in YouTube Music and in the YouTube app, one with an item and one empty of each, must each show in
-     * exactly one of Flow's Library lists, Music for YouTube Music's, and stay there when the lists are read again.
+     * exactly one of Flow's Library lists and stay there when the lists are read again: one holding something under
+     * Music when made in YouTube Music, an empty one under Videos (nothing says which app made it). Then the two with an
+     * item are emptied, and each must stay where it was.
      */
     suspend fun kindsRun(
         songId: String,
@@ -92,46 +95,63 @@ internal class LibrarySyncProbe(
         val stamp = System.currentTimeMillis() % 100_000
         val made =
             listOf(
-                Triple("Flow kind test M $stamp", true, listOf(songId)),
-                Triple("Flow kind test V $stamp", false, listOf(videoId)),
-                Triple("Flow kind test M0 $stamp", true, emptyList()),
-                Triple("Flow kind test V0 $stamp", false, emptyList()),
-            ).mapNotNull { (title, music, items) -> makeAsOfficialApp(title, music, items)?.let { Triple(it, title, music) } }
-        step("create", made.size == 4, made.map { it.second })
-        try {
-            repeat(2) { round ->
-                var placed: Map<String, Pair<Boolean, Boolean>> = emptyMap()
-                for (attempt in 1..LIST_ATTEMPTS) {
-                    library.forgetPlaylists()
-                    val music =
-                        library
-                            .playlists(music = true)
-                            .first()
-                            .mapTo(HashSet()) { it.playlist.id }
-                    val videos =
-                        library
-                            .playlists(music = false)
-                            .first()
-                            .mapTo(HashSet()) { it.playlist.id }
-                    placed = made.associate { (id, _, _) -> id to ((id in music) to (id in videos)) }
-                    if (placed.values.all { (inMusic, inVideos) -> inMusic || inVideos }) break
-                    delay(LIST_WAIT_MS)
-                }
-                made.forEach { (id, title, music) ->
-                    val (inMusic, inVideos) = placed[id] ?: (false to false)
-                    val label = if (round == 0) "first read" else "read again"
-                    step(
-                        "$label: ${title.substringBefore(" $stamp")}",
-                        inMusic == music && inVideos == !music,
-                        "Music $inMusic, Videos $inVideos (expected ${if (music) "Music" else "Videos"} only)",
-                    )
+                KindCase("M", true, songId, expectMusic = true),
+                KindCase("V", false, videoId, expectMusic = false),
+                KindCase("M0", true, null, expectMusic = false),
+                KindCase("V0", false, null, expectMusic = false),
+            ).mapNotNull { case ->
+                makeAsOfficialApp("Flow kind test ${case.label} $stamp", case.music, listOfNotNull(case.item))?.let {
+                    it to
+                        case
                 }
             }
+        step("create", made.size == 4, made.map { it.second.label })
+        try {
+            repeat(2) { round -> checkPlaced(made, if (round == 0) "first read" else "read again") }
+            val filled = made.filter { it.second.item != null }
+            val emptied = filled.count { (id, case) -> playlists.remove(id, setOf(case.item!!)) }
+            step("empty M and V", emptied == filled.size, "emptied $emptied of ${filled.size}")
+            delay(LIST_SETTLE_MS)
+            checkPlaced(filled, "emptied") { lists -> filled.all { (id, _) -> lists[id]?.playlist?.videoCount == 0 } }
         } finally {
-            val deleted = made.count { (id, _, _) -> playlists.delete(id) }
+            val deleted = made.count { (id, _) -> playlists.delete(id) }
             step("delete", deleted == made.size, "deleted $deleted of ${made.size}")
         }
         return result()
+    }
+
+    private class KindCase(
+        val label: String,
+        val music: Boolean,
+        val item: String?,
+        val expectMusic: Boolean,
+    )
+
+    private suspend fun checkPlaced(
+        made: List<Pair<String, KindCase>>,
+        label: String,
+        ready: (Map<String, AccountLibraryPlaylist>) -> Boolean = { true },
+    ) {
+        var placed: Map<String, Pair<Boolean, Boolean>> = emptyMap()
+        for (attempt in 1..LIST_ATTEMPTS) {
+            library.forgetPlaylists()
+            val music = library.playlists(music = true).first()
+            val videos = library.playlists(music = false).first()
+            val musicIds = music.mapTo(HashSet()) { it.playlist.id }
+            val videoIds = videos.mapTo(HashSet()) { it.playlist.id }
+            placed = made.associate { (id, _) -> id to ((id in musicIds) to (id in videoIds)) }
+            val listed = (music + videos).associateBy { it.playlist.id }
+            if (placed.values.all { (inMusic, inVideos) -> inMusic || inVideos } && ready(listed)) break
+            delay(LIST_WAIT_MS)
+        }
+        made.forEach { (id, case) ->
+            val (inMusic, inVideos) = placed[id] ?: (false to false)
+            step(
+                "$label: ${case.label}",
+                inMusic == case.expectMusic && inVideos == !case.expectMusic,
+                "Music $inMusic, Videos $inVideos (expected ${if (case.expectMusic) "Music" else "Videos"} only)",
+            )
+        }
     }
 
     /**

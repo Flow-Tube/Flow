@@ -183,7 +183,10 @@ class YouTubeLibrary
                     if (lists === noPlaylists) {
                         AccountPlaylistSplit()
                     } else {
-                        splitAccountPlaylists(lists.youtube, lists.youtubeMusic, kinds.madeAs(lists.account))
+                        val before = kinds.shownAs(lists.account)
+                        val shown = playlistSidesShown(lists.youtube, lists.youtubeMusic)
+                        if (shown.any { (id, music) -> before[id] != music }) kinds.rememberShown(lists.account, shown)
+                        splitAccountPlaylists(lists.youtube, lists.youtubeMusic, kinds.madeAs(lists.account), before + shown)
                     }
                 }.distinctUntilChanged()
 
