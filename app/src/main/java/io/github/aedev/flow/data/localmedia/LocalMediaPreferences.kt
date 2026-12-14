@@ -31,6 +31,11 @@ data class LocalMediaSettings(
     val hiddenFileIds: Set<String> = emptySet(),
     val showVideos: Boolean = true,
     val showMusic: Boolean = true,
+    /** Files the viewer marked as favourites, by media id. */
+    val favouriteIds: Set<String> = emptySet(),
+    val showContinueWatching: Boolean = true,
+    /** When each file was taken off Continue watching; playing it again later brings it back. */
+    val continueDismissedAtMs: Map<String, Long> = emptyMap(),
     /** Null follows the window: a list on phones, a grid on wider windows. */
     val videosAsGrid: Boolean? = null,
 ) {
@@ -51,6 +56,7 @@ data class SavedLocalFilters(
     val quality: String? = null,
     val portraitOnly: Boolean = false,
     val unwatchedOnly: Boolean = false,
+    val favouritesOnly: Boolean = false,
 )
 
 @Singleton
@@ -67,12 +73,16 @@ class LocalMediaPreferences
             val HIDDEN_FILES = stringSetPreferencesKey("hidden_file_ids")
             val SHOW_VIDEOS = booleanPreferencesKey("show_videos")
             val SHOW_MUSIC = booleanPreferencesKey("show_music")
+            val FAVOURITES = stringSetPreferencesKey("favourite_ids")
+            val SHOW_CONTINUE_WATCHING = booleanPreferencesKey("show_continue_watching")
+            val CONTINUE_DISMISSED = stringSetPreferencesKey("continue_dismissed")
             val VIDEOS_AS_GRID = booleanPreferencesKey("videos_as_grid")
             val SORT = stringPreferencesKey("sort")
             val LENGTH = stringPreferencesKey("length_filter")
             val QUALITY = stringPreferencesKey("quality_filter")
             val PORTRAIT_ONLY = booleanPreferencesKey("portrait_only")
             val UNWATCHED_ONLY = booleanPreferencesKey("unwatched_only")
+            val FAVOURITES_ONLY = booleanPreferencesKey("favourites_only")
         }
 
         val savedFilters: Flow<SavedLocalFilters> =
@@ -84,6 +94,7 @@ class LocalMediaPreferences
                         quality = prefs[Keys.QUALITY],
                         portraitOnly = prefs[Keys.PORTRAIT_ONLY] ?: false,
                         unwatchedOnly = prefs[Keys.UNWATCHED_ONLY] ?: false,
+                        favouritesOnly = prefs[Keys.FAVOURITES_ONLY] ?: false,
                     )
                 }.distinctUntilChanged()
 
@@ -94,6 +105,7 @@ class LocalMediaPreferences
                 filters.quality?.let { value -> it[Keys.QUALITY] = value } ?: it.remove(Keys.QUALITY)
                 it[Keys.PORTRAIT_ONLY] = filters.portraitOnly
                 it[Keys.UNWATCHED_ONLY] = filters.unwatchedOnly
+                it[Keys.FAVOURITES_ONLY] = filters.favouritesOnly
             }
 
         val settings: Flow<LocalMediaSettings> =
@@ -103,10 +115,16 @@ class LocalMediaPreferences
                         hideAppAudio = prefs[Keys.HIDE_APP_AUDIO] ?: true,
                         minAudioSeconds = prefs[Keys.MIN_AUDIO_SECONDS] ?: LocalMediaSettings.DEFAULT_MIN_AUDIO_SECONDS,
                         hiddenFolderIds = prefs[Keys.HIDDEN_FOLDERS].orEmpty(),
-                        hiddenFolderNames = decodeFolderNames(prefs[Keys.HIDDEN_FOLDER_NAMES].orEmpty()),
+                        hiddenFolderNames = decodeKeyed(prefs[Keys.HIDDEN_FOLDER_NAMES].orEmpty()),
                         hiddenFileIds = prefs[Keys.HIDDEN_FILES].orEmpty(),
                         showVideos = prefs[Keys.SHOW_VIDEOS] ?: true,
                         showMusic = prefs[Keys.SHOW_MUSIC] ?: true,
+                        favouriteIds = prefs[Keys.FAVOURITES].orEmpty(),
+                        showContinueWatching = prefs[Keys.SHOW_CONTINUE_WATCHING] ?: true,
+                        continueDismissedAtMs =
+                            decodeKeyed(prefs[Keys.CONTINUE_DISMISSED].orEmpty())
+                                .mapNotNull { (id, at) -> at.toLongOrNull()?.let { id to it } }
+                                .toMap(),
                         videosAsGrid = prefs[Keys.VIDEOS_AS_GRID],
                     )
                 }.distinctUntilChanged()
@@ -123,9 +141,9 @@ class LocalMediaPreferences
         ) = context.localMediaStore.edit {
             val current = it[Keys.HIDDEN_FOLDERS].orEmpty()
             it[Keys.HIDDEN_FOLDERS] = if (hidden) current + folderId else current - folderId
-            val names = decodeFolderNames(it[Keys.HIDDEN_FOLDER_NAMES].orEmpty()) - folderId
+            val names = decodeKeyed(it[Keys.HIDDEN_FOLDER_NAMES].orEmpty()) - folderId
             val kept = if (hidden && folderName.isNotBlank()) names + (folderId to folderName) else names
-            it[Keys.HIDDEN_FOLDER_NAMES] = encodeFolderNames(kept)
+            it[Keys.HIDDEN_FOLDER_NAMES] = encodeKeyed(kept)
         }
 
         suspend fun setFilesHidden(
@@ -140,18 +158,35 @@ class LocalMediaPreferences
 
         suspend fun setShowMusic(show: Boolean) = context.localMediaStore.edit { it[Keys.SHOW_MUSIC] = show }
 
+        suspend fun setFavourite(
+            mediaIds: Collection<String>,
+            favourite: Boolean,
+        ) = context.localMediaStore.edit {
+            val current = it[Keys.FAVOURITES].orEmpty()
+            it[Keys.FAVOURITES] = if (favourite) current + mediaIds else current - mediaIds.toSet()
+        }
+
+        suspend fun setShowContinueWatching(show: Boolean) = context.localMediaStore.edit { it[Keys.SHOW_CONTINUE_WATCHING] = show }
+
+        suspend fun dismissFromContinueWatching(
+            mediaId: String,
+            atMs: Long,
+        ) = context.localMediaStore.edit {
+            val dismissed = decodeKeyed(it[Keys.CONTINUE_DISMISSED].orEmpty()) + (mediaId to atMs.toString())
+            it[Keys.CONTINUE_DISMISSED] = encodeKeyed(dismissed)
+        }
+
         suspend fun setVideosAsGrid(grid: Boolean) = context.localMediaStore.edit { it[Keys.VIDEOS_AS_GRID] = grid }
     }
 
-private const val FOLDER_NAME_SEPARATOR = '\t'
+private const val KEY_SEPARATOR = '\t'
 
-// A bucket id is a number, so a tab can't be part of one.
-internal fun decodeFolderNames(stored: Set<String>): Map<String, String> =
+// Bucket and media ids never hold a tab, so the first one ends the id and the value may hold more.
+internal fun decodeKeyed(stored: Set<String>): Map<String, String> =
     stored
         .mapNotNull { entry ->
-            val id = entry.substringBefore(FOLDER_NAME_SEPARATOR, missingDelimiterValue = "")
-            id.takeIf { it.isNotEmpty() }?.let { it to entry.substringAfter(FOLDER_NAME_SEPARATOR) }
+            val id = entry.substringBefore(KEY_SEPARATOR, missingDelimiterValue = "")
+            id.takeIf { it.isNotEmpty() }?.let { it to entry.substringAfter(KEY_SEPARATOR) }
         }.toMap()
 
-internal fun encodeFolderNames(names: Map<String, String>): Set<String> =
-    names.mapTo(HashSet()) { (id, name) -> "$id$FOLDER_NAME_SEPARATOR$name" }
+internal fun encodeKeyed(values: Map<String, String>): Set<String> = values.mapTo(HashSet()) { (id, value) -> "$id$KEY_SEPARATOR$value" }

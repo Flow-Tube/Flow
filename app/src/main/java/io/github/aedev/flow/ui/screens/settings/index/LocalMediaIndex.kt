@@ -22,10 +22,12 @@ internal object LocalMediaIndex {
 
     val showVideos = entry("show_videos", R.string.local_setting_show_videos)
     val showMusic = entry("show_music", R.string.local_setting_show_music)
+    val continueWatching =
+        entry("continue_watching", R.string.local_setting_continue_watching, R.string.local_setting_continue_watching_desc)
     val hideAppAudio = entry("hide_app_audio", R.string.local_setting_hide_app_audio, R.string.local_setting_hide_app_audio_desc)
     val minAudio = entry("min_audio", R.string.local_setting_min_audio)
     val folders = entry("folders", R.string.local_setting_folders, R.string.local_setting_folders_desc)
     val hiddenFiles = entry("hidden_files", R.string.local_setting_hidden_files)
 
-    val all = listOf(showVideos, showMusic, hideAppAudio, minAudio, folders, hiddenFiles)
+    val all = listOf(showVideos, showMusic, continueWatching, hideAppAudio, minAudio, folders, hiddenFiles)
 }

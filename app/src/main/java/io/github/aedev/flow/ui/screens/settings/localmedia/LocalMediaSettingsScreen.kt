@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.settings.localmedia
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOff
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Timer
@@ -65,6 +66,13 @@ internal fun LocalMediaSettingsScreen(
                 viewModel::setShowMusic,
                 enabled = !settings.readsMusic || settings.readsVideos,
                 icon = Icons.Outlined.LibraryMusic,
+            )
+            switch(
+                LocalMediaIndex.continueWatching,
+                settings.showContinueWatching,
+                viewModel::setShowContinueWatching,
+                enabled = settings.readsVideos,
+                icon = Icons.Outlined.History,
             )
         }
         group(key = "local_media.rules", header = R.string.settings_local_media_title) {

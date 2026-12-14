@@ -69,6 +69,10 @@ class LocalMediaSettingsViewModel
             }
         }
 
+        fun setShowContinueWatching(show: Boolean) {
+            viewModelScope.launch { preferences.setShowContinueWatching(show) }
+        }
+
         fun setFolderShown(
             folder: LocalFolderSetting,
             shown: Boolean,

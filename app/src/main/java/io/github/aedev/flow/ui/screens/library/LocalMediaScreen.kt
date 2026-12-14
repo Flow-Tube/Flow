@@ -161,6 +161,8 @@ fun LocalMediaScreen(
                 quickActions.announce(context.getString(R.string.local_folder_hidden, item.folderName))
             },
             onHideFiles = hideFiles,
+            onFavourite = { item, favourite -> viewModel.setFavourite(listOf(item), favourite) },
+            onRemoveFromContinueWatching = viewModel::removeFromContinueWatching,
             onDelete = deleteFiles,
             deleteMovesToTrash = deleteMovesToTrash,
         )
@@ -335,7 +337,15 @@ fun LocalMediaScreen(
         }
     }
 
-    menuItem?.let { item -> LocalFileMenu(item = item, actions = fileActions, onDismiss = { menuItem = null }) }
+    menuItem?.let { item ->
+        LocalFileMenu(
+            item = item,
+            actions = fileActions,
+            favourite = item.mediaId in state.settings.favouriteIds,
+            inContinueWatching = item in state.continueWatching,
+            onDismiss = { menuItem = null },
+        )
+    }
 }
 
 @Composable

@@ -146,9 +146,11 @@ class LocalMusicGroupsTest {
 
     @Test
     fun `saved filters come back, and an unknown name keeps the default`() {
-        val saved = LocalFilters(sort = LocalSort.SIZE, portraitOnly = true, query = "x").toSaved()
+        val saved = LocalFilters(sort = LocalSort.SIZE, portraitOnly = true, favouritesOnly = true, query = "x").toSaved()
 
-        assertThat(LocalFilters().restoring(saved)).isEqualTo(LocalFilters(sort = LocalSort.SIZE, portraitOnly = true))
+        assertThat(
+            LocalFilters().restoring(saved),
+        ).isEqualTo(LocalFilters(sort = LocalSort.SIZE, portraitOnly = true, favouritesOnly = true))
         assertThat(LocalFilters().restoring(SavedLocalFilters(sort = "GONE")).sort).isEqualTo(LocalSort.DATE_ADDED)
     }
 }
