@@ -48,6 +48,7 @@ internal object WatchPings {
         cpn: String,
         watchedSeconds: Double,
         client: YouTubeClient? = null,
+        fromSeconds: Double = 0.0,
     ): HttpUrl? {
         val seconds = String.format(Locale.ROOT, "%.3f", watchedSeconds)
         return allowed(baseUrl)
@@ -55,7 +56,7 @@ internal object WatchPings {
             ?.naming(client)
             ?.setQueryParameter("ver", "2")
             ?.setQueryParameter("cpn", cpn)
-            ?.setQueryParameter("st", "0")
+            ?.setQueryParameter("st", if (fromSeconds > 0.0) String.format(Locale.ROOT, "%.3f", fromSeconds) else "0")
             ?.setQueryParameter("et", seconds)
             ?.setQueryParameter("cmt", seconds)
             ?.setQueryParameter("state", "playing")

@@ -23,12 +23,14 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 /**
  * Puts what the viewer watches in Flow into the account's history: videos and songs once they have played for
  * [THRESHOLD_MS], Shorts after [SHORT_THRESHOLD_MS]. One account read of the player answer gives the tracking URLs, then
  * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. A video is reported
- * once per app run, a song on every play, and neither while the viewer has history reporting off.
+ * once per app run, a song on every play, and neither while the viewer has history reporting off. While the reported
+ * video plays on, a watchtime ping every [WATCHTIME_STEP_MS] of progress keeps the account's resume point with it.
  */
 @Singleton
 class WatchHistoryReporter
@@ -48,9 +50,36 @@ class WatchHistoryReporter
             positionMs: Long,
             kind: WatchKind,
         ) {
+            watching?.takeIf { it.videoId == videoId }?.let { watch ->
+                if (abs(positionMs - watch.pingedMs) < WATCHTIME_STEP_MS) return
+                val from = watch.pingedMs
+                watch.pingedMs = positionMs
+                scope.launch(PerformanceDispatcher.networkIO) { pingWatchtime(watch, from, positionMs) }
+                return
+            }
             val threshold = if (kind == WatchKind.SHORT) SHORT_THRESHOLD_MS else THRESHOLD_MS
             if (positionMs < threshold || !claim(videoId)) return
-            scope.launch(PerformanceDispatcher.networkIO) { report(videoId, positionMs, music = false) }
+            scope.launch(PerformanceDispatcher.networkIO) { report(videoId, positionMs, music = false, followOn = kind != WatchKind.SHORT) }
+        }
+
+        private class Watch(
+            val videoId: String,
+            val cpn: String,
+            val watchtimeUrl: String,
+            @Volatile var pingedMs: Long,
+        )
+
+        @Volatile
+        private var watching: Watch? = null
+
+        private suspend fun pingWatchtime(
+            watch: Watch,
+            fromMs: Long,
+            toMs: Long,
+        ) {
+            if (!settings.reportHistory.first()) return
+            val url = WatchPings.watchtime(watch.watchtimeUrl, watch.cpn, toMs / 1000.0, fromSeconds = (fromMs.coerceAtMost(toMs)) / 1000.0)
+            url?.let { accounts.ping(it, watch.videoId, music = false) }
         }
 
         @Volatile
@@ -98,6 +127,7 @@ class WatchHistoryReporter
             videoId: String,
             positionMs: Long,
             music: Boolean,
+            followOn: Boolean = false,
         ) {
             if (!settings.reportHistory.first()) return
             // YouTube Music's player answers "The page needs to be reloaded", with no tracking, unless the request
@@ -124,6 +154,7 @@ class WatchHistoryReporter
             val client = musicClient
             WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { accounts.ping(it, videoId, music) }
             WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client)?.let { accounts.ping(it, videoId, music) }
+            if (followOn) watching = Watch(videoId, cpn, tracking.watchtimeUrl, positionMs)
         }
 
         private fun claim(videoId: String): Boolean =
@@ -138,5 +169,6 @@ class WatchHistoryReporter
             const val MIN_CHECK_MS = 1_000L
             const val MAX_WAIT_MS = 30 * 60_000L
             const val SAME_PLAY_MS = 60_000L
+            const val WATCHTIME_STEP_MS = 30_000L
         }
     }

@@ -25,6 +25,7 @@ import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
+import io.github.aedev.flow.innertube.pages.toWebGridPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -230,7 +231,7 @@ class YouTubeLibrary
                     when (list) {
                         AccountList.WATCH_LATER -> accounts.editPlaylist(WATCH_LATER_ID, videoId, saved = false)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
-                        AccountList.HISTORY -> false
+                        AccountList.HISTORY -> removeFromHistory(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
                     }
                 }
@@ -423,9 +424,18 @@ class YouTubeLibrary
             return ListPage(videos, next, null)
         }
 
+        /** Remove tokens of the history read so far, by video id: YouTube takes a watch out only by its token. */
+        private val historyRemoveTokens = ConcurrentHashMap<String, String>()
+
+        internal fun hasHistoryRemoveToken(videoId: String) = historyRemoveTokens.containsKey(videoId)
+
         private suspend fun historyPage(token: String?): ListPage? {
-            val grid = YouTube.webGridBrowse(HISTORY_BROWSE_ID, token, personal = true).getOrNull() ?: return null
+            val fields = buildJsonObject { if (token == null) put("browseId", HISTORY_BROWSE_ID) else put("continuation", token) }
+            val result = accounts.call("browse", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB))
+            val body = (result as? SignedResult.Ok)?.body ?: return null
+            val grid = runCatching { body.toWebGridPage() }.getOrNull() ?: return null
             if (grid.loggedOut) return expired()
+            historyRemoveTokens.putAll(parseHistoryRemoveTokens(body))
             val today = LocalDate.now()
             val days = HashMap<String, LocalDate>()
             val videos =
@@ -463,6 +473,14 @@ class YouTubeLibrary
             val songs = parseLibrarySongs(body)
             songs.forEach { song -> song.removeToken?.let { libraryRemoveTokens[song.video.id] = it } }
             return ListPage(songs.map { it.video }, libraryContinuation(body), null)
+        }
+
+        private suspend fun removeFromHistory(videoId: String): Boolean {
+            val token = historyRemoveTokens[videoId] ?: return false
+            val fields = buildJsonObject { putJsonArray("feedbackTokens") { add(token) } }
+            val done = accounts.call("feedback", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB)) is SignedResult.Ok
+            if (done) historyRemoveTokens.remove(videoId)
+            return done
         }
 
         private suspend fun removeFromMusicLibrary(videoId: String): Boolean {

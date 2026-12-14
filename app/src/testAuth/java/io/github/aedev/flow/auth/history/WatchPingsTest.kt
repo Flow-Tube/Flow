@@ -39,6 +39,15 @@ class WatchPingsTest {
     }
 
     @Test
+    fun `a later watchtime ping covers only the span since the last one`() {
+        val watchtime = WatchPings.watchtime("https://s.youtube.com/api/stats/watchtime?docid=x", "CPN", 72.0, fromSeconds = 42.0)!!
+
+        assertThat(watchtime.queryParameter("st")).isEqualTo("42.000")
+        assertThat(watchtime.queryParameter("et")).isEqualTo("72.000")
+        assertThat(watchtime.queryParameter("cmt")).isEqualTo("72.000")
+    }
+
+    @Test
     fun `cookies only ever go to youtube stats hosts over https`() {
         assertThat(WatchPings.playback("http://s.youtube.com/api/stats/playback", "c")).isNull()
         assertThat(WatchPings.playback("https://evil.example/api/stats/playback", "c")).isNull()

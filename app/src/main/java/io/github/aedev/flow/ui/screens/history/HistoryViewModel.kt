@@ -350,10 +350,12 @@ class HistoryViewModel
             }
         }
 
+        /** Takes [videoId] out of Flow's history and, signed in, out of the account's; Undo brings back only Flow's. */
         fun removeFromHistory(videoId: String) {
             viewModelScope.launch {
                 viewHistory.clearVideoHistory(videoId)
             }
+            account?.let { viewModelScope.launch { it.remove(AccountList.HISTORY, setOf(videoId)) } }
         }
 
         fun restoreHistoryEntry(entry: VideoHistoryEntry) {

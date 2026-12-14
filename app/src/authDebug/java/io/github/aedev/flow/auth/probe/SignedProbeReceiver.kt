@@ -148,7 +148,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
-     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id).
+     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove).
      */
     private suspend fun syncProbe(
         test: String,
@@ -167,6 +167,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "kinds" -> librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
             "album" -> librarySync().albumRun(arg)
             "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
+            "historyremove" -> librarySync().historyRemoveRun(arg)
             "musiclib" -> librarySync().musicLibraryRun(subscriptionSync, subscriptions)
             "likesync" -> librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
             else -> """[{"step":"unknown test $test"}]"""

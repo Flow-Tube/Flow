@@ -13,6 +13,7 @@ import io.github.aedev.flow.auth.sync.LikeSyncState
 import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
@@ -24,6 +25,7 @@ import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -299,6 +301,28 @@ internal class LibrarySyncProbe(
         return result()
     }
 
+    /**
+     * The account's YouTube history as Flow reads it carries a remove token for each watch, and with [videoId] (a watch
+     * on the first page, made for the test) taking it out in Flow takes it out of the account's history too.
+     */
+    suspend fun historyRemoveRun(videoId: String?): String {
+        library.forget(AccountList.HISTORY)
+        val read =
+            withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+        val withToken = read.videos.count { library.hasHistoryRemoveToken(it.id) }
+        step("history read", read.videos.isNotEmpty(), "${read.videos.size} watches, $withToken with a remove token")
+        step("every watch removable", withToken == read.videos.size, null)
+        if (videoId.isNullOrBlank()) return result()
+        step("test watch listed", read.videos.any { it.id == videoId }, videoId)
+        library.remove(AccountList.HISTORY, setOf(videoId))
+        delay(SETTLE_MS)
+        library.forget(AccountList.HISTORY)
+        val after =
+            withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+        step("gone from the account's history", after.videos.none { it.id == videoId }, "${after.videos.size} watches now")
+        return result()
+    }
+
     private suspend fun musicLibraryIds(): Set<String> =
         library
             .playlists(music = true)
@@ -314,6 +338,7 @@ internal class LibrarySyncProbe(
             .orEmpty()
 
     private companion object {
+        const val READ_WAIT_MS = 30_000L
         const val SETTLE_MS = 3_000L
         const val LIST_ATTEMPTS = 6
         const val LIST_WAIT_MS = 5_000L
