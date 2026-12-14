@@ -200,6 +200,7 @@ fun VideoPlayerHost(
         playerSheetState = playerSheetState,
         uiState = playerUiState,
         viewModel = playerViewModel,
+        isInPipMode = localIsInPipMode,
         onMinimize = onMinimize,
     )
 

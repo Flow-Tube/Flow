@@ -245,6 +245,10 @@ class EnhancedPlayerManager private constructor() {
     private var sabrPreferred = false
 
     private val audioOnlyMode = AudioOnlyMode()
+    private val _soundOnlyHeld = MutableStateFlow(false)
+
+    /** The viewer's sound-only choice; a screen created over a held player reads it to show the same. */
+    val soundOnlyHeld: StateFlow<Boolean> = _soundOnlyHeld.asStateFlow()
     private var currentLocalFilePath: String? = null
     private val clearedMediaRecoveryState = ClearedMediaRecoveryState()
     private var pendingSurfaceFirstFrameStartedAtMs = 0L
@@ -3737,7 +3741,7 @@ class EnhancedPlayerManager private constructor() {
             )
         if (!audioOnlyMode.restore(canRestore)) {
             autoNextLog(
-                "restoreVideoOutput deferred interactive=$displayInteractive surfaceValid=$surfaceValid",
+                "restoreVideoOutput deferred held=${audioOnlyMode.held} interactive=$displayInteractive surfaceValid=$surfaceValid",
             )
             return
         }
@@ -3759,6 +3763,7 @@ class EnhancedPlayerManager private constructor() {
     fun holdSoundOnly(held: Boolean) {
         autoNextLog("holdSoundOnly $held")
         audioOnlyMode.hold(held)
+        _soundOnlyHeld.value = held
     }
 
     fun isVideoSurfaceRestorePending(): Boolean = audioOnlyMode.restorePending

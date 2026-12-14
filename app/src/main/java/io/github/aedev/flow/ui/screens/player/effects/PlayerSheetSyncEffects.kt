@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
@@ -226,15 +227,32 @@ internal fun PlayerSheetSessionEffects(
     playerSheetState: PlayerDraggableState,
     uiState: VideoPlayerUiState,
     viewModel: VideoPlayerViewModel,
+    isInPipMode: Boolean,
     onMinimize: () -> Unit,
 ) {
     var autoAdvancedInMiniPlayer by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.shouldDismissPlayer) {
-        if (uiState.shouldDismissPlayer) {
+    // The PiP window draws the whole app, so minimising inside it would show the page behind the player.
+    LaunchedEffect(uiState.shouldDismissPlayer, isInPipMode) {
+        if (uiState.shouldDismissPlayer && !isInPipMode) {
             onMinimize()
             viewModel.resetDismissState()
         }
+    }
+    // A dismiss held back for PiP lands once the window is gone: composition is paused while
+    // stopped, and waiting for the return would draw the expanded player for a frame first.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val minimize by rememberUpdatedState(onMinimize)
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP && viewModel.uiState.value.shouldDismissPlayer) {
+                    minimize()
+                    viewModel.resetDismissState()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {

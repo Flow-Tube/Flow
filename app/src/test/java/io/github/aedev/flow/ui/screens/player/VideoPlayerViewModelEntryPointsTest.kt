@@ -370,6 +370,30 @@ class VideoPlayerViewModelEntryPointsTest {
         }
 
     @Test
+    fun `a screen created over a player held to sound only shows sound only`() =
+        runTest {
+            harness.soundOnlyHeld.value = true
+
+            val viewModel = newViewModel()
+
+            assertThat(viewModel.uiState.value.isBackgroundPlaybackMode).isTrue()
+        }
+
+    @Test
+    fun `turning video back on from a recreated screen releases the hold`() =
+        runTest {
+            harness.soundOnlyHeld.value = true
+            val viewModel = newViewModel()
+
+            viewModel.showVideoPlayer()
+            advanceUntilIdle()
+
+            assertThat(harness.soundOnlyHeld.value).isFalse()
+            assertThat(viewModel.uiState.value.isBackgroundPlaybackMode).isFalse()
+            verify(exactly = 1) { harness.playerManager.restoreVideoOutput() }
+        }
+
+    @Test
     fun `a collapse to the audio bar plays sound only without asking to outlive the app`() =
         runTest {
             val viewModel = newViewModel()

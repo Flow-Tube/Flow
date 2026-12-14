@@ -159,10 +159,10 @@ internal fun SetupPipEffects(
     PipBroadcastReceiverEffect(
         context = context,
         onNext = { playerViewModel.playNext() },
-        // A PiP window can't be sent back; finishing closes it and onDestroy keeps the background audio.
+        // Sending the task back closes the window, as Close does; finish() left it open on HyperOS (#2785).
         onBackground = {
             playerViewModel.startBackgroundPlayback()
-            activity?.finish()
+            activity?.moveTaskToBack(false)
         },
         onRetry = { playerViewModel.retryLoadVideo() },
     )
