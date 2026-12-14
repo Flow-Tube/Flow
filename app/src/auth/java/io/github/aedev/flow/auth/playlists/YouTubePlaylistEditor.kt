@@ -187,7 +187,9 @@ class YouTubePlaylistEditor
             playlistId: String,
             saved: Boolean,
         ): Boolean {
-            val fields = buildJsonObject { putJsonObject("target") { put("playlistId", playlistId) } }
+            // The Library lists a saved album by its browse id; YouTube saves and unsaves it by its playlist id.
+            val target = if (playlistId.startsWith(ALBUM_PREFIX)) library.albumPlaylistId(playlistId) ?: return false else playlistId
+            val fields = buildJsonObject { putJsonObject("target") { put("playlistId", target) } }
             val endpoint = if (saved) "like/like" else "like/removelike"
             val done =
                 accounts.call(

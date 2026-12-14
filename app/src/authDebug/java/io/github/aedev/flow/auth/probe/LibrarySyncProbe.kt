@@ -181,6 +181,50 @@ internal class LibrarySyncProbe(
         return result()
     }
 
+    /**
+     * An album saved as YouTube Music saves it shows in Flow's music Library, and taking it out from there unsaves it on
+     * the account. Leaves the album unsaved, as it began.
+     */
+    suspend fun albumRun(browseId: String): String {
+        val playlistId =
+            YouTube
+                .album(browseId)
+                .getOrNull()
+                ?.album
+                ?.playlistId
+        step("album", playlistId != null, "$browseId plays as $playlistId")
+        if (playlistId == null) return result()
+        library.forgetPlaylists()
+        if (browseId in musicLibraryIds()) {
+            step("start", false, "already in the library; pick another album")
+            return result()
+        }
+        val target = buildJsonObject { putJsonObject("target") { put("playlistId", playlistId) } }
+        try {
+            accounts.call("like/like", target, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+            delay(SETTLE_MS)
+            library.forgetPlaylists()
+            step("saved in YouTube Music shows in Flow's music Library", browseId in musicLibraryIds(), "")
+            val removed = playlists.setInLibrary(browseId, saved = false)
+            delay(SETTLE_MS)
+            library.forgetPlaylists()
+            val gone = browseId !in musicLibraryIds()
+            step("taken out in Flow leaves the account's library", removed && gone, "accepted $removed, gone $gone")
+        } finally {
+            library.forgetPlaylists()
+            if (browseId in musicLibraryIds()) {
+                accounts.call("like/removelike", target, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+            }
+        }
+        return result()
+    }
+
+    private suspend fun musicLibraryIds(): Set<String> =
+        library
+            .playlists(music = true)
+            .first()
+            .mapTo(HashSet()) { it.playlist.id }
+
     private suspend fun readLiked(): Set<String> =
         YouTube
             .videoPlaylistPage("LL")

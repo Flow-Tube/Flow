@@ -62,20 +62,7 @@ private fun JsonObject.toLibraryPlaylist(): AccountLibraryPlaylist? {
                     ?.filter(Char::isDigit)
                     ?.toIntOrNull()
             } ?: 0
-    val thumbnail =
-        this["thumbnailRenderer"]
-            .objectOrNull()
-            ?.get("musicThumbnailRenderer")
-            .objectOrNull()
-            ?.get("thumbnail")
-            .objectOrNull()
-            ?.get("thumbnails")
-            .arrayOrNull()
-            ?.lastOrNull()
-            .objectOrNull()
-            ?.get("url")
-            .stringOrNull()
-            .orEmpty()
+    val thumbnail = largestThumbnail()
     return AccountLibraryPlaylist(
         PlaylistInfo(
             id = id,
@@ -90,12 +77,17 @@ private fun JsonObject.toLibraryPlaylist(): AccountLibraryPlaylist? {
     )
 }
 
-/**
- * The albums in the account's YouTube Music library, from `FEmusic_liked_albums`, each by both its browse id and its
- * playlist id, so either finds it.
- */
-internal fun parseMusicLibraryAlbumIds(body: JsonElement): Set<String> {
-    val ids = HashSet<String>()
+/** An album in the account's YouTube Music library: its browse id, the playlist id that saves it, and its card. */
+internal data class LibraryAlbum(
+    val browseId: String,
+    val playlistId: String?,
+    val title: String,
+    val thumbnailUrl: String,
+)
+
+/** The albums in the account's YouTube Music library, from `FEmusic_liked_albums`. */
+internal fun parseMusicLibraryAlbums(body: JsonElement): List<LibraryAlbum> {
+    val albums = mutableListOf<LibraryAlbum>()
     body.collect("musicTwoRowItemRenderer") { renderer ->
         val browseId =
             renderer["navigationEndpoint"]
@@ -105,11 +97,33 @@ internal fun parseMusicLibraryAlbumIds(body: JsonElement): Set<String> {
                 ?.get("browseId")
                 .stringOrNull()
                 ?.takeIf { it.startsWith("MPRE") } ?: return@collect
-        ids += browseId
-        renderer.collect("watchPlaylistEndpoint") { endpoint -> endpoint["playlistId"].stringOrNull()?.let(ids::add) }
+        var playlistId: String? = null
+        renderer.collect("watchPlaylistEndpoint") { endpoint -> playlistId = playlistId ?: endpoint["playlistId"].stringOrNull() }
+        albums +=
+            LibraryAlbum(
+                browseId = browseId,
+                playlistId = playlistId,
+                title = renderer["title"].runsText().orEmpty(),
+                thumbnailUrl = renderer.largestThumbnail(),
+            )
     }
-    return ids
+    return albums.distinctBy { it.browseId }
 }
+
+/** The album as one of the account's saved music playlists, opened by its browse id. */
+internal fun LibraryAlbum.asLibraryPlaylist(): AccountLibraryPlaylist =
+    AccountLibraryPlaylist(
+        PlaylistInfo(
+            id = browseId,
+            name = title,
+            description = "",
+            videoCount = 0,
+            thumbnailUrl = thumbnailUrl,
+            isPrivate = false,
+            createdAt = 0L,
+        ),
+        isOwn = false,
+    )
 
 /** The token for a YouTube Music library page's next page, if it has one. */
 internal fun libraryContinuation(body: JsonElement): String? {
@@ -117,6 +131,21 @@ internal fun libraryContinuation(body: JsonElement): String? {
     body.collect("nextContinuationData") { data -> if (token == null) token = data["continuation"].stringOrNull() }
     return token
 }
+
+private fun JsonObject.largestThumbnail(): String =
+    this["thumbnailRenderer"]
+        .objectOrNull()
+        ?.get("musicThumbnailRenderer")
+        .objectOrNull()
+        ?.get("thumbnail")
+        .objectOrNull()
+        ?.get("thumbnails")
+        .arrayOrNull()
+        ?.lastOrNull()
+        .objectOrNull()
+        ?.get("url")
+        .stringOrNull()
+        .orEmpty()
 
 private val AccountLists = setOf("LM", "LL", "WL", "SE")
 

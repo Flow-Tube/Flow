@@ -143,11 +143,17 @@ class YouTubeLibrary
         )
 
         /**
-         * Music lists what YouTube Music's library holds and Videos the rest of YouTube's playlists, each under one only,
-         * as [splitAccountPlaylists] decides; both lists are read together, and neither shows until both are read.
+         * Music lists what YouTube Music's library holds, its saved albums last, and Videos the rest of YouTube's
+         * playlists, each under one only, as [splitAccountPlaylists] decides; both playlist lists are read together, and
+         * neither shows until both are read.
          */
         override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> =
-            playlistSplit().map { if (music) it.music else it.videos }.distinctUntilChanged()
+            if (music) {
+                combine(playlistSplit(), albums()) { split, albums -> split.music + albums.map(LibraryAlbum::asLibraryPlaylist) }
+                    .distinctUntilChanged()
+            } else {
+                playlistSplit().map { it.videos }.distinctUntilChanged()
+            }
 
         internal fun playlistSplit(): Flow<AccountPlaylistSplit> =
             cached(PLAYLISTS, noPlaylists) { account -> playlistLists(account) }
@@ -351,20 +357,14 @@ class YouTubeLibrary
             return playlists.distinctBy { it.playlist.id }
         }
 
-        /** The albums in the account's YouTube Music library, by browse id and playlist id; empty without an account. */
-        suspend fun albumIds(): Set<String> {
-            val account = feeds.accountKey.first() ?: return emptySet()
-            return cachedOrLoad(
-                account,
-                MUSIC_ALBUMS,
-            ) { musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMapTo(HashSet(), ::parseMusicLibraryAlbumIds) }
-                .orEmpty()
-        }
+        private fun albums(): Flow<List<LibraryAlbum>> =
+            cached(MUSIC_ALBUMS, emptyList()) { musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums) }
 
-        /** Reads the albums in the account's library again, after Flow added or removed one. */
-        fun forgetAlbums() {
-            reads.remove(MUSIC_ALBUMS)
-        }
+        /** The albums in the account's YouTube Music library, by browse id and playlist id; empty without an account. */
+        suspend fun albumIds(): Set<String> = albums().first().flatMapTo(HashSet()) { listOfNotNull(it.browseId, it.playlistId) }
+
+        /** The playlist id that saves or unsaves the library album [browseId]; null when the library does not hold it. */
+        suspend fun albumPlaylistId(browseId: String): String? = albums().first().firstOrNull { it.browseId == browseId }?.playlistId
 
         /** A YouTube Music library page and the pages after it, as far as [MAX_PLAYLIST_PAGES]; null when the first failed. */
         private suspend fun musicLibraryPages(browseId: String): List<JsonObject>? {

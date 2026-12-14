@@ -36,4 +36,25 @@ class MusicLibraryPlaylistsTest {
         assertThat(playlists.first().playlist.videoCount).isEqualTo(12)
         assertThat(playlists.first().playlist.thumbnailUrl).isEqualTo("large")
     }
+
+    @Test
+    fun `reads saved albums with the playlist id that unsaves them`() {
+        val album =
+            """{"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Blue"}]},"subtitle":{"runs":[{"text":"Album"}]},
+            "navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb_blue"}},
+            "thumbnailRenderer":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"small"},{"url":"large"}]}}},
+            "thumbnailOverlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":
+            {"watchPlaylistEndpoint":{"playlistId":"OLAK5uy_blue"}}}}}}}}"""
+        val body = """{"contents":{"gridRenderer":{"items":[$album, ${item("VLPLmine", "Road trip", """{"text":"Playlist"}""")}]}}}"""
+
+        val albums = parseMusicLibraryAlbums(Json.parseToJsonElement(body))
+
+        assertThat(albums).containsExactly(LibraryAlbum("MPREb_blue", "OLAK5uy_blue", "Blue", "large"))
+        assertThat(
+            albums
+                .single()
+                .asLibraryPlaylist()
+                .playlist.id,
+        ).isEqualTo("MPREb_blue")
+    }
 }
