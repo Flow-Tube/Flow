@@ -5349,7 +5349,6 @@
     <string name="player_appearance_animated_artwork_source_title">动态封面来源</string>
     <string name="player_appearance_animated_artwork_source_subtitle">两者都尝试，先试一个，再试另一个</string>
     <string name="player_appearance_animated_artwork_first_title">优先尝试</string>
-    <string name="player_appearance_animated_artwork_source_apple"></string>
     <string name="player_appearance_animated_artwork_source_both">都</string>
     <string name="player_appearance_animated_artwork_quality_title">动态封面质量</string>
     <string name="player_appearance_animated_artwork_quality_subtitle">自动匹配封面在屏幕上的显示尺寸</string>
