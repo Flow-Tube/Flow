@@ -1,11 +1,6 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -22,10 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,14 +31,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -56,11 +44,9 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private const val SCRUB_SCALE = 1.035f
-private val BelowIndicatorTop = 4.dp
 
 /** One slot of the floating bar: a tab, or the "More" slot when [tab] is null. */
 private data class FloatingNavSlot(
@@ -109,9 +95,9 @@ internal fun FlowFloatingNavigationBar(
 
     val metrics = rememberFloatingNavMetrics()
     val density = LocalDensity.current
-    val sidePadding = FloatingToolbarDefaults.ContentPadding.calculateLeftPadding(LayoutDirection.Ltr)
+    val openNames = if (labels == NavBarLabels.ALWAYS) FloatingNavNames.BELOW else FloatingNavNames.NONE
     val windowWidth = LocalWindowInfo.current.containerSize.width
-    val maxRowWidth = with(density) { windowWidth - 2 * (MediaMiniBarDefaults.CompactMargin + sidePadding).toPx() }
+    val maxRowWidth = with(density) { windowWidth - 2 * (MediaMiniBarDefaults.CompactMargin + openNames.edgeGap).toPx() }
     val measurer = rememberTextMeasurer()
     val besideStyle = MaterialTheme.typography.labelLarge
     val belowStyle = MaterialTheme.typography.labelMedium
@@ -144,9 +130,9 @@ internal fun FlowFloatingNavigationBar(
             label = "navFold",
         )
 
-    var scrubbing by remember { mutableStateOf(false) }
+    val scrub = remember { NavScrubState() }
     val scrubScale by animateFloatAsState(
-        targetValue = if (scrubbing) SCRUB_SCALE else 1f,
+        targetValue = if (scrub.scrubbing) SCRUB_SCALE else 1f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "navScrubScale",
     )
@@ -165,7 +151,7 @@ internal fun FlowFloatingNavigationBar(
             expanded = true,
             colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
             // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
-            contentPadding = PaddingValues(horizontal = sidePadding),
+            contentPadding = PaddingValues(horizontal = geometry.names.edgeGap),
             modifier =
                 Modifier
                     .layout { measurable, constraints ->
@@ -187,10 +173,10 @@ internal fun FlowFloatingNavigationBar(
                 anchor = anchor,
                 geometry = geometry,
                 metrics = metrics,
-                scrub = look.scrub && !folded,
+                scrub = scrub,
+                scrubEnabled = look.scrub && !folded,
                 folded = folded,
                 pop = look.iconPop,
-                onScrubbing = { scrubbing = it },
                 onSelect = { index ->
                     val tab = slots.getOrNull(index)?.tab
                     when {
@@ -223,27 +209,25 @@ private fun FloatingNavRow(
     anchor: Int,
     geometry: FloatingNavGeometry,
     metrics: FloatingNavMetrics,
-    scrub: Boolean,
+    scrub: NavScrubState,
+    scrubEnabled: Boolean,
     folded: Boolean,
     pop: Boolean,
-    onScrubbing: (Boolean) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = ShortNavigationBarItemDefaults.colors()
-    val haptics = LocalHapticFeedback.current
-    var hover by remember { mutableIntStateOf(-1) }
-    val target = if (hover >= 0) geometry.indicatorSpan(hover, metrics) else geometry.indicatorStart..geometry.indicatorEnd
-    val indicatorStart = remember { Animatable(target.start) }
-    val indicatorEnd = remember { Animatable(target.endInclusive) }
-    LaunchedEffect(target.start, target.endInclusive) {
-        val forward = target.start > indicatorStart.value
-        launch { indicatorStart.animateTo(target.start, if (forward) motion.defaultSpatialSpec() else motion.fastSpatialSpec()) }
-        launch { indicatorEnd.animateTo(target.endInclusive, if (forward) motion.fastSpatialSpec() else motion.defaultSpatialSpec()) }
-    }
-    val currentGeometry by rememberUpdatedState(geometry)
-    val ltr by rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Ltr)
+    val hover = scrub.hover
+    val target = if (hover >= 0) geometry.indicatorSpan(hover) else geometry.indicatorStart..geometry.indicatorEnd
+    val indicator = rememberTravellingSpan(target.start, target.endInclusive)
     val currentSelect by rememberUpdatedState(onSelect)
+    val scrubModifier =
+        rememberNavScrubModifier(
+            state = scrub,
+            enabled = scrubEnabled,
+            itemAt = { x, _ -> geometry.itemAt(x) },
+            onSelect = onSelect,
+        )
     val indicatorColor = colors.selectedIndicatorColor
     val belowNames = geometry.names == FloatingNavNames.BELOW
 
@@ -278,10 +262,9 @@ private fun FloatingNavRow(
             Modifier
                 .drawBehind {
                     if (open < 0) return@drawBehind
-                    val height = if (belowNames) FloatingNavBelowIndicatorHeight.toPx() else size.height
-                    val top = if (belowNames) BelowIndicatorTop.toPx() else 0f
-                    var start = indicatorStart.value
-                    var end = maxOf(indicatorEnd.value, start + height)
+                    val height = size.height
+                    var start = indicator.start
+                    var end = maxOf(indicator.end, start + height)
                     if (layoutDirection == LayoutDirection.Rtl) {
                         val mirroredStart = size.width - end
                         end = size.width - start
@@ -289,41 +272,11 @@ private fun FloatingNavRow(
                     }
                     drawRoundRect(
                         color = indicatorColor,
-                        topLeft = Offset(start, top),
+                        topLeft = Offset(start, 0f),
                         size = Size(end - start, height),
                         cornerRadius = CornerRadius(height / 2f),
                     )
-                }.pointerInput(scrub) {
-                    if (!scrub) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val drag =
-                            awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-                                ?: return@awaitEachGesture
-
-                        fun hoverAt(x: Float) {
-                            val index = currentGeometry.itemAt(if (ltr) x else size.width - x)
-                            if (index != hover) {
-                                hover = index
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            }
-                        }
-                        onScrubbing(true)
-                        hoverAt(drag.position.x)
-                        val finished =
-                            horizontalDrag(drag.id) { change ->
-                                change.consume()
-                                hoverAt(change.position.x)
-                            }
-                        val chosen = hover
-                        hover = -1
-                        onScrubbing(false)
-                        if (finished && chosen >= 0) {
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                            currentSelect(chosen)
-                        }
-                    }
-                },
+                }.then(scrubModifier),
     ) { measurables, constraints ->
         val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)) }
         val starts = IntArray(placeables.size)

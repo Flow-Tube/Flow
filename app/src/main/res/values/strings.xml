@@ -4887,7 +4887,7 @@
     <string name="settings_nav_mini_beside_title">Mini player beside the bubble</string>
     <string name="settings_nav_mini_beside_summary">While the bar is shrunk, the mini player moves into its row</string>
     <string name="settings_nav_scrub_title">Drag to switch tabs</string>
-    <string name="settings_nav_scrub_summary">Slide along the floating bar to move between tabs</string>
+    <string name="settings_nav_scrub_summary">Slide along the bar to move between tabs</string>
     <string name="settings_nav_icon_pop_title">Icon pop</string>
     <string name="settings_nav_icon_pop_summary">The tab icon bounces when you open it</string>
     <string name="settings_apply">Apply</string>

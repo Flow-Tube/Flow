@@ -368,7 +368,6 @@ internal object NavigationBarIndex {
             keywords = R.string.settings_keywords_nav_style,
             section = R.string.settings_section_style,
             destination = page,
-            revealVia = style.key,
         )
     val iconPop =
         SettingEntry(

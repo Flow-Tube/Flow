@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.NavBarLabels
 import org.junit.Test
@@ -16,7 +17,6 @@ class FloatingNavGeometryTest {
             namedItemPadding = 16f,
             plainItem = 56f,
             gap = 2f,
-            belowIndicatorWidth = 56f,
         )
 
     private fun geometry(
@@ -62,14 +62,23 @@ class FloatingNavGeometryTest {
     }
 
     @Test
-    fun `names under the icons put a fixed width indicator over the open icon`() {
+    fun `names under the icons put the indicator over the whole open tab, name included`() {
         val g = geometry(open = 2, labels = NavBarLabels.ALWAYS, maxWidth = 400f)
 
         assertThat(g.names).isEqualTo(FloatingNavNames.BELOW)
         assertThat(g.widths).containsExactly(64f, 64f, 64f, 64f, 66f).inOrder()
-        val centre = g.starts[2] + g.widths[2] / 2f
-        assertThat(g.indicatorStart).isEqualTo(centre - 28f)
-        assertThat(g.indicatorEnd).isEqualTo(centre + 28f)
+        assertThat(g.indicatorStart).isEqualTo(g.starts[2])
+        assertThat(g.indicatorEnd).isEqualTo(g.starts[2] + g.widths[2])
+    }
+
+    @Test
+    fun `a squeezed bar with names under the icons still covers each whole tab`() {
+        val g = geometry(open = 4, labels = NavBarLabels.ALWAYS, maxWidth = 300f)
+
+        g.widths.indices.forEach { index ->
+            assertThat(g.indicatorSpan(index)).isEqualTo(g.starts[index]..(g.starts[index] + g.widths[index]))
+        }
+        assertThat(g.indicatorEnd - g.indicatorStart).isWithin(0.001f).of((300f - 8f) / 5f)
     }
 
     @Test
@@ -96,5 +105,12 @@ class FloatingNavGeometryTest {
         assertThat(g.itemAt(g.starts[2] + 10f)).isEqualTo(2)
         assertThat(g.itemAt(g.width + 100f)).isEqualTo(4)
         assertThat(geometry(open = 3, collapsed = true).itemAt(0f)).isEqualTo(3)
+    }
+
+    @Test
+    fun `the pill sits as far from the bar's ends as from its top and bottom`() {
+        assertThat(FloatingNavNames.BELOW.edgeGap).isEqualTo(4.dp)
+        assertThat(FloatingNavNames.NONE.edgeGap).isEqualTo(8.dp)
+        assertThat(FloatingNavNames.BESIDE_OPEN.edgeGap).isEqualTo(8.dp)
     }
 }

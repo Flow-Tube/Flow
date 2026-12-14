@@ -208,6 +208,7 @@ private fun BoxScope.NavigationBarSlot(
                     selectedTab = selectedTab,
                     onTabSelected = onTabSelected,
                     labels = look.labels,
+                    scrub = look.scrub,
                     modifier = barModifier,
                 )
             }

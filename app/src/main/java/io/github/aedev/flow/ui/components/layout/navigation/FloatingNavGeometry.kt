@@ -13,7 +13,6 @@ internal data class FloatingNavMetrics(
     val namedItemPadding: Float,
     val plainItem: Float,
     val gap: Float,
-    val belowIndicatorWidth: Float,
 )
 
 /** Where a tab's name sits. */
@@ -52,17 +51,8 @@ internal data class FloatingNavGeometry(
         return best
     }
 
-    /** The indicator's span when it sits on [index]. */
-    fun indicatorSpan(
-        index: Int,
-        metrics: FloatingNavMetrics,
-    ): ClosedFloatingPointRange<Float> {
-        val start = starts[index]
-        val width = widths[index]
-        if (names != FloatingNavNames.BELOW) return start..(start + width)
-        val centre = start + width / 2f
-        return (centre - metrics.belowIndicatorWidth / 2f)..(centre + metrics.belowIndicatorWidth / 2f)
-    }
+    /** The indicator's span when it sits on [index]: the whole item, so it matches the item's press ripple. */
+    fun indicatorSpan(index: Int): ClosedFloatingPointRange<Float> = starts[index]..(starts[index] + widths[index])
 }
 
 /**
@@ -94,7 +84,7 @@ internal fun floatingNavGeometry(
         if (index < count - 1 && width > 0f && widths.drop(index + 1).any { it > 0f }) x += metrics.gap
     }
     val geometry = FloatingNavGeometry(widths, starts, names, x, 0f, 0f)
-    val span = geometry.indicatorSpan(open.coerceIn(0, count - 1), metrics)
+    val span = geometry.indicatorSpan(open.coerceIn(0, count - 1))
     return geometry.copy(indicatorStart = span.start, indicatorEnd = span.endInclusive)
 }
 
