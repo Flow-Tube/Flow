@@ -30,9 +30,11 @@ import io.github.aedev.flow.ui.components.shared.dpadReadThrough
 import io.github.aedev.flow.ui.screens.sync.QrCodeImage
 import io.github.aedev.flow.ui.screens.sync.SyncActionRow
 import io.github.aedev.flow.ui.screens.sync.SyncCard
+import io.github.aedev.flow.ui.screens.sync.SyncCodeBeside
 import io.github.aedev.flow.ui.screens.sync.SyncRowGroup
 import io.github.aedev.flow.ui.screens.sync.SyncStepHeader
-import io.github.aedev.flow.ui.screens.sync.dpadQrPlate
+import io.github.aedev.flow.ui.screens.sync.codeBesideText
+import io.github.aedev.flow.ui.screens.sync.qrPlate
 
 /** How many words the user types back before the key counts as saved (spec/protocol.md, Recovery). */
 private const val CHECKED_WORDS = 2
@@ -47,19 +49,23 @@ internal fun LinkedRecoveryWords(
     val list = words.split(' ')
     var checking by rememberSaveable { mutableStateOf(false) }
     if (!checking) {
-        SyncStepHeader(
-            icon = Icons.Outlined.Key,
-            title = stringResource(R.string.linked_words_title),
-            body = stringResource(R.string.linked_words_body),
-        )
-        // On a remote, the words are a focus stop that Down reads through; nothing else in them takes
-        // focus, so without it the remote can't scroll back up to them from the button below.
-        SyncCard(modifier = Modifier.dpadReadThrough()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                list.withIndex().chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        pair.forEach { (i, word) ->
-                            Text("${i + 1}. $word", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        val header: @Composable () -> Unit = {
+            SyncStepHeader(
+                icon = Icons.Outlined.Key,
+                title = stringResource(R.string.linked_words_title),
+                body = stringResource(R.string.linked_words_body),
+            )
+        }
+        val wordList: @Composable () -> Unit = {
+            // On a remote, the words are a focus stop that Down reads through; nothing else in them takes
+            // focus, so without it the remote can't scroll back up to them from the button below.
+            SyncCard(modifier = Modifier.dpadReadThrough()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    list.withIndex().chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            pair.forEach { (i, word) ->
+                                Text("${i + 1}. $word", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            }
                         }
                     }
                 }
@@ -68,16 +74,29 @@ internal fun LinkedRecoveryWords(
         val saved: @Composable () -> Unit = {
             SyncActionRow(confirmLabel = stringResource(R.string.linked_words_saved), onConfirm = { checking = true })
         }
+        val plate: @Composable (Modifier) -> Unit = { modifier ->
+            SyncCard(modifier = modifier, containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                QrCodeImage(words, Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp))
+            }
+        }
+        if (codeBesideText()) {
+            SyncCodeBeside(
+                text = {
+                    header()
+                    wordList()
+                    saved()
+                },
+                code = plate,
+            )
+            return
+        }
+        header()
+        wordList()
         // A remote's next stop after the button is the section below; with the button above the code,
         // reaching it scrolls the whole code into view instead of pushing its top under the title.
         val dpad = LocalDpadNavigation.current
         if (dpad) saved()
-        SyncCard(
-            modifier = Modifier.dpadQrPlate(),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ) {
-            QrCodeImage(words, Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp))
-        }
+        plate(Modifier.qrPlate())
         if (!dpad) saved()
         return
     }
