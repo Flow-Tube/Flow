@@ -50,11 +50,12 @@ class YouTubeAccountActions
             rating: VideoRating,
             music: Boolean,
         ) {
-            scope.launch {
-                val account = accounts.current?.accountKey ?: return@launch
-                if (settings.mirrorActions.first()) likeState.vote(account, videoId, rating, music)
+            val atMs = System.currentTimeMillis()
+            val account = accounts.current?.accountKey
+            if (account != null) scope.launch { if (settings.mirrorActions.first()) likeState.vote(account, videoId, rating, music, atMs) }
+            settle("v:$videoId") {
+                if (sendRating(videoId, rating, music) && account != null) likeState.sent(account, mapOf(videoId to atMs))
             }
-            settle("v:$videoId") { sendRating(videoId, rating, music) }
         }
 
         /** Sends one rating as the account; false when YouTube did not take it. */

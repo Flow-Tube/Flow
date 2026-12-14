@@ -67,8 +67,9 @@ class LikeSync
             val plan = planLikeSync(read.likes, read.complete, read.top, local, record, now)
             apply(plan, local, now)
             val resent = plan.resend.filter { (id, vote) -> actions.sendRating(id, vote.rating, vote.music) }
+            val taken = plan.settled + resent.mapValues { it.value.atMs }
             state.write(account) { latest ->
-                val pending = latest?.pending.orEmpty().filterNot { (id, vote) -> plan.settled[id] == vote.atMs }
+                val pending = latest?.pending.orEmpty().filterNot { (id, vote) -> taken[id] == vote.atMs }
                 LikeSyncRecord(
                     seen = plan.seen,
                     absentOnce = plan.absentOnce,

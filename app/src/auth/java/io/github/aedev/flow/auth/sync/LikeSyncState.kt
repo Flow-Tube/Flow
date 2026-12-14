@@ -24,15 +24,28 @@ class LikeSyncState
             change: (LikeSyncRecord?) -> LikeSyncRecord,
         ) = store.write(account, change)
 
-        /** Keeps the viewer's latest rating of [videoId] until a read of the account shows it, so it survives a failed send. */
+        /** Keeps the viewer's latest rating of [videoId] until YouTube takes it, so it survives a failed send. */
         suspend fun vote(
             account: String,
             videoId: String,
             rating: VideoRating,
             music: Boolean,
+            atMs: Long,
         ) = write(account) { record ->
             val current = record ?: LikeSyncRecord()
-            current.copy(pending = current.pending + (videoId to PendingVote(rating, music, System.currentTimeMillis())))
+            current.copy(pending = current.pending + (videoId to PendingVote(rating, music, atMs)))
+        }
+
+        /** YouTube took the rating of [videoId] made at [atMs]; a newer one made meanwhile stays. */
+        suspend fun sent(
+            account: String,
+            votes: Map<String, Long>,
+        ) {
+            if (votes.isEmpty()) return
+            write(account) { record ->
+                val current = record ?: LikeSyncRecord()
+                current.copy(pending = current.pending.filterNot { (id, vote) -> votes[id] == vote.atMs })
+            }
         }
 
         suspend fun clear() = store.clear()

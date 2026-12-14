@@ -57,10 +57,11 @@ internal class LikeSyncPlan(
  *
  * - A like the account has is added to Flow, unless Flow made a rating of that video the account does not show yet:
  *   then Flow's is the newer choice, and it is sent again.
- * - A like Flow holds that the account had at the last read and has no longer is dropped once two complete reads agree,
- *   so one short answer never takes a like away. Likes the account never had stay: they were made in Flow.
- * - A pending rating is settled once a read shows it (a like listed; a removal or dislike gone from a complete read),
- *   and given up after [PENDING_MAX_MS].
+ * - A like Flow holds that the account had at the last read and has no longer is dropped once two reads agree (complete
+ *   reads, or first pages that show it gone, see [goneFromTop]), so one short answer never takes a like away. Likes the
+ *   account never had stay: they were made in Flow.
+ * - A rating is pending only until YouTube takes it; one whose send failed is settled once a read shows it (a like
+ *   listed; a removal or dislike gone from a complete read), and given up after [PENDING_MAX_MS].
  */
 internal fun planLikeSync(
     account: List<AccountLike>,
