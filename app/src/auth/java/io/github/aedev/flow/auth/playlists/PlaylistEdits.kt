@@ -13,12 +13,15 @@ import kotlinx.serialization.json.putJsonArray
 
 private const val STATUS_SUCCEEDED = "STATUS_SUCCEEDED"
 
-/** Adds [videoId] to one of the account's playlists, Watch later included, or takes it out; false when YouTube refused. */
+/**
+ * Adds [videoId] to one of the account's playlists, Watch later included, or takes it out; false when YouTube refused,
+ * null when the network did not get it there.
+ */
 internal suspend fun YouTubeAccounts.editPlaylist(
     playlistId: String,
     videoId: String,
     saved: Boolean,
-): Boolean {
+): Boolean? {
     val fields =
         buildJsonObject {
             put("playlistId", playlistId)
@@ -36,7 +39,12 @@ internal suspend fun YouTubeAccounts.editPlaylist(
                 )
             }
         }
-    val result = call("browse/edit_playlist", fields, CallPurpose.PERSONAL) as? SignedResult.Ok ?: return false
+    val result =
+        when (val sent = call("browse/edit_playlist", fields, CallPurpose.PERSONAL)) {
+            is SignedResult.Ok -> sent
+            is SignedResult.Failed -> return if (sent.status == null) null else false
+            else -> return false
+        }
     val status = result.body["status"].stringOrNull()
     return status == null || status == STATUS_SUCCEEDED
 }

@@ -105,7 +105,7 @@ class SignedWebRequests
             }
 
         /**
-         * A GET to a stats URL the caller has checked, with the session's cookies. A [music] play is sent as YouTube
+         * A GET to a stats URL the caller has checked, with the session's cookies; null when the network failed. A [music] play is sent as YouTube
          * Music's web player sends it, signed for music.youtube.com, so it lands in YouTube Music's history.
          */
         suspend fun ping(
@@ -113,7 +113,7 @@ class SignedWebRequests
             url: HttpUrl,
             videoId: String,
             music: Boolean = false,
-        ): Boolean =
+        ): Boolean? =
             withContext(PerformanceDispatcher.networkIO) {
                 val builder =
                     Request
@@ -135,7 +135,7 @@ class SignedWebRequests
                         .header("Referer", "https://www.youtube.com/watch?v=$videoId")
                 }
                 val request = builder.build()
-                runCatching { noRedirects.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+                runCatching { noRedirects.newCall(request).execute().use { it.isSuccessful } }.getOrNull()
             }
 
         private companion object {

@@ -5,6 +5,8 @@ import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.PendingWrite
+import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.data.account.WatchKind
 import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.innertube.YouTube
@@ -21,6 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
@@ -39,6 +42,7 @@ class WatchHistoryReporter
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
         @ApplicationScope private val scope: CoroutineScope,
+        private val pendingWrites: PendingWrites,
     ) {
         private val reported =
             object : LinkedHashMap<String, Unit>() {
@@ -79,7 +83,7 @@ class WatchHistoryReporter
         ) {
             if (!settings.reportHistory.first()) return
             val url = WatchPings.watchtime(watch.watchtimeUrl, watch.cpn, toMs / 1000.0, fromSeconds = (fromMs.coerceAtMost(toMs)) / 1000.0)
-            url?.let { accounts.ping(it, watch.videoId, music = false) }
+            url?.let { ping(it, watch.videoId, music = false) }
         }
 
         @Volatile
@@ -152,9 +156,20 @@ class WatchHistoryReporter
             val tracking = (result as? SignedResult.Ok)?.body?.let(WatchPings::tracking) ?: return
             val cpn = WatchPings.cpn()
             val client = musicClient
-            WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { accounts.ping(it, videoId, music) }
-            WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client)?.let { accounts.ping(it, videoId, music) }
+            WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { ping(it, videoId, music) }
+            WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client)?.let { ping(it, videoId, music) }
             if (followOn) watching = Watch(videoId, cpn, tracking.watchtimeUrl, positionMs)
+        }
+
+        /** Sends a stats ping, keeping it for later when the network did not take it. */
+        private suspend fun ping(
+            url: HttpUrl,
+            videoId: String,
+            music: Boolean,
+        ) {
+            if (accounts.ping(url, videoId, music) == null) {
+                pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), pingUrl = url.toString(), music = music))
+            }
         }
 
         private fun claim(videoId: String): Boolean =

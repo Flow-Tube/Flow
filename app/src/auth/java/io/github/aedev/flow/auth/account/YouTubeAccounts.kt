@@ -14,6 +14,7 @@ import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.session.activeSession
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.LikeSyncState
+import io.github.aedev.flow.auth.sync.PendingWritesState
 import io.github.aedev.flow.auth.sync.SubscriptionSyncState
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.di.ApplicationScope
@@ -57,6 +58,7 @@ class YouTubeAccounts
         private val playlistKinds: AccountPlaylistKinds,
         private val subscriptionSync: SubscriptionSyncState,
         private val likeSync: LikeSyncState,
+        private val pendingWrites: PendingWritesState,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
@@ -119,9 +121,9 @@ class YouTubeAccounts
             url: HttpUrl,
             videoId: String,
             music: Boolean = false,
-        ) {
-            val session = current ?: return
-            requests.ping(session, url, videoId, music)
+        ): Boolean? {
+            val session = current ?: return false
+            return requests.ping(session, url, videoId, music)
         }
 
         /** Notes that YouTube no longer accepts the session [generation] belonged to. */
@@ -176,6 +178,7 @@ class YouTubeAccounts
             playlistKinds.clear()
             subscriptionSync.clear()
             likeSync.clear()
+            pendingWrites.clear()
             playlistCache.trimMemory()
             clearLoginWebView()
         }

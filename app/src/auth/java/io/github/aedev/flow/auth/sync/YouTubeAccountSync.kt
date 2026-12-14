@@ -15,7 +15,8 @@ import javax.inject.Singleton
 
 /**
  * Reads the account's likes and follows again each time Flow comes to the front, at most every [EVERY_MS], so what
- * changed in YouTube's apps shows without the viewer asking. Nothing starts while Flow is in the background.
+ * changed in YouTube's apps shows without the viewer asking, and sends the writes the network turned away on every
+ * return to the front. Nothing starts while Flow is in the background.
  */
 @Singleton
 class YouTubeAccountSync
@@ -23,6 +24,7 @@ class YouTubeAccountSync
     constructor(
         private val likes: LikeSync,
         private val subscriptions: SubscriptionSync,
+        private val pendingWrites: PendingWrites,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountSync {
         private var lastRunMs = 0L
@@ -31,6 +33,7 @@ class YouTubeAccountSync
         private val foreground =
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
+                    if (started) scope.launch(PerformanceDispatcher.networkIO) { pendingWrites.drain() }
                     val now = SystemClock.elapsedRealtime()
                     if (lastRunMs != 0L && now - lastRunMs < EVERY_MS) return
                     lastRunMs = now
@@ -38,6 +41,7 @@ class YouTubeAccountSync
                     started = true
                     scope.launch(PerformanceDispatcher.networkIO) {
                         delay(wait)
+                        if (wait > 0L) pendingWrites.drain()
                         likes.run()
                         subscriptions.run()
                     }

@@ -7,6 +7,8 @@ import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.PendingWrite
+import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylistChoice
 import io.github.aedev.flow.data.account.AccountPlaylists
@@ -36,6 +38,7 @@ class YouTubePlaylistEditor
         private val library: YouTubeLibrary,
         private val kinds: AccountPlaylistKinds,
         private val signer: AuthRequestSigner,
+        private val pendingWrites: PendingWrites,
     ) : AccountPlaylists {
         override fun privacyLabel(privacy: PlaylistPrivacy): Int =
             when (privacy) {
@@ -116,7 +119,17 @@ class YouTubePlaylistEditor
             videoId: String,
             saved: Boolean,
         ): Boolean {
-            if (!accounts.editPlaylist(playlistId, videoId, saved)) return false
+            when (accounts.editPlaylist(playlistId, videoId, saved)) {
+                true -> {}
+
+                false -> {
+                    return false
+                }
+
+                null -> {
+                    pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), playlistId = playlistId, saved = saved))
+                }
+            }
             playlistCache.trimMemory()
             if (playlistId == WATCH_LATER_ID) library.forget(AccountList.WATCH_LATER)
             return true

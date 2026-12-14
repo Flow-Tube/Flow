@@ -10,6 +10,8 @@ import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.LikeSync
 import io.github.aedev.flow.auth.sync.LikeSyncState
+import io.github.aedev.flow.auth.sync.PendingWrite
+import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountList
@@ -323,6 +325,29 @@ internal class LibrarySyncProbe(
         return result()
     }
 
+    /**
+     * A Watch later add the network turned away goes once the queue drains: puts [videoId] in the queue as if offline,
+     * drains it, checks Watch later holds it, then takes it out again.
+     */
+    suspend fun pendingRun(
+        videoId: String,
+        pending: PendingWrites,
+    ): String {
+        pending.add(PendingWrite(videoId, System.currentTimeMillis(), playlistId = WATCH_LATER, saved = true))
+        val sent = pending.drain()
+        step("queue drained", sent == 1, "sent $sent")
+        try {
+            delay(SETTLE_MS)
+            library.forget(AccountList.WATCH_LATER)
+            val read = withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.WATCH_LATER).first { it.videos.isNotEmpty() } }
+            step("in Watch later", read?.videos?.any { it.id == videoId } == true, "${read?.videos?.size} videos")
+            step("queue empty after", pending.drain() == null, null)
+        } finally {
+            library.remove(AccountList.WATCH_LATER, setOf(videoId))
+        }
+        return result()
+    }
+
     private suspend fun musicLibraryIds(): Set<String> =
         library
             .playlists(music = true)
@@ -339,6 +364,7 @@ internal class LibrarySyncProbe(
 
     private companion object {
         const val READ_WAIT_MS = 30_000L
+        const val WATCH_LATER = "WL"
         const val SETTLE_MS = 3_000L
         const val LIST_ATTEMPTS = 6
         const val LIST_WAIT_MS = 5_000L

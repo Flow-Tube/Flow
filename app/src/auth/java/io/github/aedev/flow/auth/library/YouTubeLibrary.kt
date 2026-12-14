@@ -13,6 +13,8 @@ import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.PendingWrite
+import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
@@ -75,6 +77,7 @@ class YouTubeLibrary
         private val playlistPages: YouTubePlaylistRepository,
         private val kinds: AccountPlaylistKinds,
         @ApplicationScope private val scope: CoroutineScope,
+        private val pendingWrites: PendingWrites,
     ) : AccountLibrary {
         override val librarySongsTitle: Int = R.string.auth_library_songs
 
@@ -229,7 +232,7 @@ class YouTubeLibrary
             val removed =
                 videoIds.filter { videoId ->
                     when (list) {
-                        AccountList.WATCH_LATER -> accounts.editPlaylist(WATCH_LATER_ID, videoId, saved = false)
+                        AccountList.WATCH_LATER -> removeFromWatchLater(videoId)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
                         AccountList.HISTORY -> removeFromHistory(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
@@ -474,6 +477,13 @@ class YouTubeLibrary
             songs.forEach { song -> song.removeToken?.let { libraryRemoveTokens[song.video.id] = it } }
             return ListPage(songs.map { it.video }, libraryContinuation(body), null)
         }
+
+        private suspend fun removeFromWatchLater(videoId: String): Boolean =
+            when (accounts.editPlaylist(WATCH_LATER_ID, videoId, saved = false)) {
+                true -> true
+                false -> false
+                null -> true.also { pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), WATCH_LATER_ID, saved = false)) }
+            }
 
         private suspend fun removeFromHistory(videoId: String): Boolean {
             val token = historyRemoveTokens[videoId] ?: return false
