@@ -363,21 +363,30 @@ internal class LibrarySyncProbe(
             val cpn = WatchPings.cpn()
             WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
             WatchPings.watchtime(tracking.watchtimeUrl, cpn, WATCHED_S)?.let { accounts.ping(it, videoId) }
-            delay(HISTORY_WAIT_MS)
         }
-        library.forget(AccountList.HISTORY)
-        val read =
-            withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+        var read = AccountListRead()
+        // A new watch takes from seconds to over a minute to show in the history.
+        for (attempt in 1..HISTORY_ATTEMPTS) {
+            if (!videoId.isNullOrBlank()) delay(HISTORY_WAIT_MS)
+            library.forget(AccountList.HISTORY)
+            read =
+                withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+            if (videoId.isNullOrBlank() || read.videos.any { it.id == videoId }) break
+        }
         val withToken = read.videos.count { library.hasHistoryRemoveToken(it.id) }
         step("history read", read.videos.isNotEmpty(), "${read.videos.size} watches, $withToken with a remove token")
         step("every watch removable", withToken == read.videos.size, null)
         if (videoId.isNullOrBlank()) return result()
-        step("test watch listed", read.videos.any { it.id == videoId }, videoId)
+        step("test watch listed", read.videos.any { it.id == videoId }, "$videoId (if it shows later, remove it by hand)")
         library.remove(AccountList.HISTORY, setOf(videoId))
-        delay(SETTLE_MS)
-        library.forget(AccountList.HISTORY)
-        val after =
-            withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+        var after = AccountListRead()
+        for (attempt in 1..HISTORY_ATTEMPTS) {
+            delay(HISTORY_WAIT_MS)
+            library.forget(AccountList.HISTORY)
+            after =
+                withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+            if (after.videos.none { it.id == videoId }) break
+        }
         step("gone from the account's history", after.videos.none { it.id == videoId }, "${after.videos.size} watches now")
         return result()
     }
@@ -454,7 +463,8 @@ internal class LibrarySyncProbe(
         const val SETTLE_MS = 3_000L
         const val LIST_SETTLE_MS = 10_000L
         const val HISTORY_WAIT_MS = 15_000L
-        const val WATCHED_S = 30.0
+        const val HISTORY_ATTEMPTS = 6
+        const val WATCHED_S = 10.0
         const val LIST_ATTEMPTS = 6
         const val LIST_WAIT_MS = 5_000L
     }
