@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.ACCOUNT_LIBRARY_SONGS_ID
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
@@ -165,8 +166,8 @@ class MusicCollectionViewModel
         fun loadMore() {
             val details = _state.value.details ?: return
             val token = details.continuation ?: return
-            if (token == ACCOUNT_LIKES_CONTINUATION) {
-                account?.loadMore(AccountList.LIKED_MUSIC)
+            if (token == ACCOUNT_LIKES_CONTINUATION || token == ACCOUNT_SONGS_CONTINUATION) {
+                account?.loadMore(if (token == ACCOUNT_SONGS_CONTINUATION) AccountList.LIBRARY_SONGS else AccountList.LIKED_MUSIC)
                 return
             }
             if (moreJob?.isActive == true) return
@@ -234,6 +235,11 @@ class MusicCollectionViewModel
         /** Takes songs out of your playlist, or unlikes them from Liked music, with an Undo. */
         fun removeTracks(videoIds: Set<String>) {
             if (videoIds.isEmpty() || onAccount.remove(videoIds)) return
+            if (collectionId ==
+                ACCOUNT_LIBRARY_SONGS_ID
+            ) {
+                return run { viewModelScope.launch { account?.remove(AccountList.LIBRARY_SONGS, videoIds) } }
+            }
             val kind = _state.value.kind
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val message =
@@ -421,6 +427,7 @@ class MusicCollectionViewModel
                 viewModelScope.launch(PerformanceDispatcher.diskIO) {
                     when {
                         collectionId == PlaylistRepository.LIKED_MUSIC_ID -> observeLiked()
+                        collectionId == ACCOUNT_LIBRARY_SONGS_ID && account != null -> account.observeLibrarySongs(context, _state)
                         collectionId.startsWith(MusicViewModel.DAILY_MIX_ID_PREFIX) -> loadDailyMix()
                         else -> loadStoredOrRemote()
                     }

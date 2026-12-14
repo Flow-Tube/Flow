@@ -5869,6 +5869,7 @@
     </plurals>
     <string name="auth_move_offer_text">Music playlists go to YouTube Music and video playlists to YouTube, so the official apps show them too. Songs from this device stay in Flow.</string>
     <string name="auth_move_offer_confirm">Move</string>
+    <string name="auth_library_songs">Songs</string>
     <string name="auth_move_offer_decline">Keep in Flow</string>
     <plurals name="auth_move_offer_done">
         <item quantity="one">Moved %1$d playlist to your account</item>

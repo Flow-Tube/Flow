@@ -23,6 +23,12 @@ class MusicHomeYourPlaylistsTest {
     }
 
     @Test
+    fun `the account's Songs card sits right after Liked music`() {
+        val songs = MusicPlaylist(id = "FEmusic_liked_videos", title = "Songs", thumbnailUrl = "", trackCount = 3)
+        assertThat(yourPlaylists(liked, listOf(mix), emptySet(), songs)).containsExactly(liked, songs, mix).inOrder()
+    }
+
+    @Test
     fun `its own switch hides only the card`() {
         assertThat(yourPlaylists(liked, listOf(mix), setOf(MusicHomeShelf.LIKED_MUSIC))).containsExactly(mix)
     }

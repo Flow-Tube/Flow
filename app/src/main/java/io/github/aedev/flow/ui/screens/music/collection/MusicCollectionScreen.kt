@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.ACCOUNT_LIBRARY_SONGS_ID
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
@@ -301,7 +302,15 @@ private fun CollectionContent(
                 val list: @Composable (header: (@Composable () -> Unit)?) -> Unit = { header ->
                     MusicCollectionList(
                         tracks = shown,
-                        mode = CollectionListMode(state.kind, canReorder, selected, searchQuery.orEmpty(), positions),
+                        mode =
+                            CollectionListMode(
+                                state.kind,
+                                canReorder,
+                                selected,
+                                searchQuery.orEmpty(),
+                                positions,
+                                removesFromAccountLibrary = state.details?.id == ACCOUNT_LIBRARY_SONGS_ID,
+                            ),
                         footer =
                             CollectionFooter(
                                 songsSummary(tracks.size, details.durationText),

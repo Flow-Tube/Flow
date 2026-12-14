@@ -1,11 +1,14 @@
 package io.github.aedev.flow.ui.screens.music
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.librarySongsCard
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -50,6 +53,7 @@ class MusicHomeLibraryViewModel
         subscriptionRepository: SubscriptionRepository,
         preferences: PlayerPreferences,
         private val similarDiscovery: SimilarDiscovery,
+        @param:ApplicationContext private val context: Context,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
         private val sharing = SharingStarted.WhileSubscribed(5_000)
@@ -57,6 +61,13 @@ class MusicHomeLibraryViewModel
 
         private val accountPlaylists: Flow<List<PlaylistInfo>> =
             account?.playlists(music = true)?.map { list -> list.map { it.playlist } } ?: flowOf(emptyList())
+
+        /** The account's YouTube Music library songs, shown beside Liked music; null without an account or songs. */
+        val librarySongs: StateFlow<MusicPlaylist?> =
+            (account?.let { it.librarySongsCard(context.getString(it.librarySongsTitle)) } ?: flowOf(null))
+                .map { card ->
+                    card?.let { MusicPlaylist(id = it.id, title = it.name, thumbnailUrl = it.thumbnailUrl, trackCount = it.videoCount) }
+                }.stateIn(viewModelScope, sharing, null)
 
         private val accountLikedMusic: Flow<AccountListRead> = account?.read(AccountList.LIKED_MUSIC) ?: flowOf(AccountListRead())
 

@@ -58,6 +58,8 @@ internal class CollectionListMode(
     /** Set while a search narrows the list; each song keeps its number in the whole collection. */
     val searchQuery: String = "",
     val positions: Map<String, Int> = emptyMap(),
+    /** Songs can be taken out of the signed-in account's YouTube Music library from here. */
+    val removesFromAccountLibrary: Boolean = false,
 ) {
     val inSelection: Boolean get() = selectedKeys != null
 }
@@ -144,7 +146,17 @@ internal fun MusicCollectionList(
                             }
                         },
                     showMenu = false,
-                    trailingContent = if (mode.inSelection) null else removeButton(mode.kind, track, onRemove),
+                    trailingContent =
+                        if (mode.inSelection) {
+                            null
+                        } else {
+                            removeButton(
+                                mode.kind,
+                                track,
+                                onRemove,
+                                mode.removesFromAccountLibrary,
+                            )
+                        },
                 )
             }
         }
@@ -187,9 +199,18 @@ private fun removeButton(
     kind: MusicCollectionKind?,
     track: MusicTrack,
     onRemove: (MusicTrack) -> Unit,
+    fromAccountLibrary: Boolean,
 ): (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? =
-    when (kind) {
-        MusicCollectionKind.OWN -> {
+    when {
+        fromAccountLibrary -> {
+            {
+                IconButton(onClick = { onRemove(track) }) {
+                    Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = stringResource(R.string.ui_remove_from_library))
+                }
+            }
+        }
+
+        kind == MusicCollectionKind.OWN -> {
             {
                 IconButton(onClick = { onRemove(track) }) {
                     Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = stringResource(R.string.ui_delete_from_playlist))
@@ -197,7 +218,7 @@ private fun removeButton(
             }
         }
 
-        MusicCollectionKind.LIKED -> {
+        kind == MusicCollectionKind.LIKED -> {
             {
                 IconButton(onClick = { onRemove(track) }) {
                     Icon(

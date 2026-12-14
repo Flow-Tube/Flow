@@ -19,6 +19,8 @@ import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 class MusicHomeLibrary(
     val playlists: List<MusicPlaylist> = emptyList(),
     val likedMusic: MusicPlaylist? = null,
+    /** The signed-in account's YouTube Music library songs, beside Liked music. */
+    val librarySongs: MusicPlaylist? = null,
     val subscriptions: List<ArtistDetails> = emptyList(),
     val hidden: Set<MusicHomeShelf> = emptySet(),
     val onPlaylistClick: (String) -> Unit = {},
@@ -32,12 +34,13 @@ internal fun LazyListScope.yourLibrary(
     library: MusicHomeLibrary,
     onArtistClick: (String) -> Unit,
 ) {
-    if (yourPlaylists(library.likedMusic, library.playlists, library.hidden).isNotEmpty()) {
+    if (yourPlaylists(library.likedMusic, library.playlists, library.hidden, library.librarySongs).isNotEmpty()) {
         item(key = "your_playlists", contentType = MusicShelfContentType.Collections) {
             val likedTitle = stringResource(R.string.liked_music_playlist)
             MusicCollectionShelf(
                 title = stringResource(R.string.music_home_your_playlists),
-                collections = yourPlaylists(library.likedMusic?.copy(title = likedTitle), library.playlists, library.hidden),
+                collections =
+                    yourPlaylists(library.likedMusic?.copy(title = likedTitle), library.playlists, library.hidden, library.librarySongs),
                 keyNamespace = "your_playlists",
                 onCollectionClick = { library.onPlaylistClick(it.id) },
                 onCollectionMenu = { library.onPlaylistClick(it.id) },
@@ -69,10 +72,11 @@ internal fun yourPlaylists(
     likedMusic: MusicPlaylist?,
     playlists: List<MusicPlaylist>,
     hidden: Set<MusicHomeShelf>,
+    librarySongs: MusicPlaylist? = null,
 ): List<MusicPlaylist> {
     if (MusicHomeShelf.YOUR_PLAYLISTS in hidden) return emptyList()
     val card = likedMusic?.takeIf { MusicHomeShelf.LIKED_MUSIC !in hidden }
-    return listOfNotNull(card) + playlists
+    return listOfNotNull(card, librarySongs) + playlists
 }
 
 /**

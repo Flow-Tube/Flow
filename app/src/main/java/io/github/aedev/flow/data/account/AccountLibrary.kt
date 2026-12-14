@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.account
 
+import androidx.annotation.StringRes
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,13 @@ enum class AccountList {
     LIKED_VIDEOS,
     LIKED_MUSIC,
     HISTORY,
+
+    /** Songs added to the account's YouTube Music library, apart from its likes. */
+    LIBRARY_SONGS,
 }
+
+/** The music collection id Flow opens the account's [AccountList.LIBRARY_SONGS] under. */
+const val ACCOUNT_LIBRARY_SONGS_ID = "FEmusic_liked_videos"
 
 /** One of the account's YouTube playlists, as Flow's playlist screens list it. */
 data class AccountLibraryPlaylist(
@@ -37,6 +44,10 @@ data class AccountListRead(
  * and while nobody is signed in every flow is empty, so the screens show only Flow's own library.
  */
 interface AccountLibrary {
+    /** The name Flow shows the account's [AccountList.LIBRARY_SONGS] under. */
+    @get:StringRes
+    val librarySongsTitle: Int get() = 0
+
     /** The account's YouTube playlists, or with [music] its YouTube Music library's; read when first collected. */
     fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>>
 
@@ -74,3 +85,20 @@ fun mergedCount(
     mergedSize: Int,
     account: AccountListRead,
 ): Int = mergedSize + ((account.total ?: 0) - account.videos.size).coerceAtLeast(0)
+
+/** The account's library songs as one card for Flow's music playlist lists, named [title]; null while it has none. */
+fun AccountLibrary.librarySongsCard(title: String): Flow<PlaylistInfo?> =
+    read(AccountList.LIBRARY_SONGS)
+        .map { read ->
+            read.videos.firstOrNull()?.let { first ->
+                PlaylistInfo(
+                    id = ACCOUNT_LIBRARY_SONGS_ID,
+                    name = title,
+                    description = "",
+                    videoCount = mergedCount(read.videos.size, read),
+                    thumbnailUrl = first.thumbnailUrl,
+                    isPrivate = false,
+                    createdAt = 0L,
+                )
+            }
+        }.distinctUntilChanged()

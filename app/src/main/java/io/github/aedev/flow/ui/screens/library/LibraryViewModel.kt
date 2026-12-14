@@ -1,11 +1,14 @@
 package io.github.aedev.flow.ui.screens.library
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.librarySongsCard
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -76,6 +79,7 @@ class LibraryViewModel
         playerPreferences: PlayerPreferences,
         private val recapReadiness: RecapReadiness,
         notesRepository: NotesRepository,
+        @param:ApplicationContext private val context: Context,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
         private val account = accountLibrary.orElse(null)
@@ -129,9 +133,16 @@ class LibraryViewModel
             combine(playlistRepository.getAllPlaylistsFlow(), playlistOrder, accountPlaylists(music = false)) { playlists, order, own ->
                 playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
             }.shared()
+        private val accountSongs: Flow<PlaylistInfo?> =
+            account?.let { it.librarySongsCard(context.getString(it.librarySongsTitle)) } ?: flowOf(null)
         private val allMusicPlaylists =
-            combine(playlistRepository.getMusicPlaylistsFlow(), playlistOrder, accountPlaylists(music = true)) { playlists, order, own ->
-                playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
+            combine(playlistRepository.getMusicPlaylistsFlow(), playlistOrder, accountPlaylists(music = true), accountSongs) {
+                playlists,
+                order,
+                own,
+                songs,
+                ->
+                listOfNotNull(songs) + playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
             }.shared()
         private val allWatchLater =
             combine(playlistRepository.getVideoOnlyWatchLaterFlow(), accountList(AccountList.WATCH_LATER), ::mergedVideos).shared()

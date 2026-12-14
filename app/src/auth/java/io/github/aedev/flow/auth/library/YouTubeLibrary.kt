@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
@@ -45,8 +46,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
@@ -72,6 +75,8 @@ class YouTubeLibrary
         private val kinds: AccountPlaylistKinds,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountLibrary {
+        override val librarySongsTitle: Int = R.string.auth_library_songs
+
         private class Read(
             val account: String,
             val value: Any,
@@ -213,6 +218,7 @@ class YouTubeLibrary
                         AccountList.WATCH_LATER -> accounts.editPlaylist(WATCH_LATER_ID, videoId, saved = false)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
                         AccountList.HISTORY -> false
+                        AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
                     }
                 }
             if (removed.isEmpty()) return
@@ -297,6 +303,10 @@ class YouTubeLibrary
 
                 AccountList.HISTORY -> {
                     historyPage(token)
+                }
+
+                AccountList.LIBRARY_SONGS -> {
+                    librarySongsPage(token)
                 }
             }
 
@@ -422,6 +432,40 @@ class YouTubeLibrary
             return ListPage(videos, grid.continuation, null, days)
         }
 
+        /** Remove tokens of the library songs read so far, by video id: YouTube takes a song out only by its token. */
+        private val libraryRemoveTokens = ConcurrentHashMap<String, String>()
+
+        private suspend fun librarySongsPage(token: String?): ListPage? {
+            val fields = buildJsonObject { if (token == null) put("browseId", LIBRARY_SONGS_BROWSE_ID) else put("continuation", token) }
+            val body =
+                (
+                    accounts.call(
+                        "browse",
+                        fields,
+                        CallPurpose.PERSONAL,
+                        YouTubeClient.WEB_REMIX,
+                        YouTubeAccounts.MUSIC_HOST,
+                    ) as? SignedResult.Ok
+                )?.body ?: return null
+            val songs = parseLibrarySongs(body)
+            songs.forEach { song -> song.removeToken?.let { libraryRemoveTokens[song.video.id] = it } }
+            return ListPage(songs.map { it.video }, libraryContinuation(body), null)
+        }
+
+        private suspend fun removeFromMusicLibrary(videoId: String): Boolean {
+            val token = libraryRemoveTokens[videoId] ?: return false
+            val fields = buildJsonObject { putJsonArray("feedbackTokens") { add(token) } }
+            val done =
+                accounts.call("feedback", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST) is
+                    SignedResult.Ok
+            if (done) libraryRemoveTokens.remove(videoId)
+            return done
+        }
+
+        /** Every channel YouTube Music lists among the account's library artists; null when the first page failed. */
+        suspend fun libraryArtistIds(): Set<String>? =
+            musicLibraryPages(LIBRARY_ARTISTS_BROWSE_ID)?.flatMapTo(HashSet(), ::parseLibraryArtistIds)
+
         private suspend fun unlike(videoId: String): Boolean {
             val fields = buildJsonObject { putJsonObject("target") { put("videoId", videoId) } }
             return accounts.call("like/removelike", fields, CallPurpose.PERSONAL) is SignedResult.Ok
@@ -443,6 +487,8 @@ class YouTubeLibrary
             const val PLAYLISTS_BROWSE_ID = "FEplaylist_aggregation"
             const val MUSIC_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
             const val HISTORY_BROWSE_ID = "FEhistory"
+            const val LIBRARY_SONGS_BROWSE_ID = "FEmusic_liked_videos"
+            const val LIBRARY_ARTISTS_BROWSE_ID = "FEmusic_library_corpus_artists"
             const val LIKED_ID = "LL"
             const val WATCH_LATER_ID = "WL"
             const val LIKED_MUSIC_ID = "LM"

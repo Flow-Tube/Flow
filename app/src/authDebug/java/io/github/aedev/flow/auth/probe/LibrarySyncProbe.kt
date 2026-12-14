@@ -4,14 +4,18 @@ import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
+import io.github.aedev.flow.auth.library.parseLibrarySongs
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.LikeSync
 import io.github.aedev.flow.auth.sync.LikeSyncState
+import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.stringOrNull
@@ -216,6 +220,47 @@ internal class LibrarySyncProbe(
                 accounts.call("like/removelike", target, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
             }
         }
+        return result()
+    }
+
+    /**
+     * The account's YouTube Music library songs and artists as Flow reads them, and how many of Flow's follows of those
+     * artists sit under Music once the follow sync ran. Reads, and the follow sync's own changes, only.
+     */
+    suspend fun musicLibraryRun(
+        sync: SubscriptionSync,
+        subscriptions: SubscriptionRepository,
+    ): String {
+        val body =
+            (
+                accounts.call(
+                    "browse",
+                    buildJsonObject { put("browseId", "FEmusic_liked_videos") },
+                    CallPurpose.PERSONAL,
+                    YouTubeClient.WEB_REMIX,
+                    YouTubeAccounts.MUSIC_HOST,
+                ) as? SignedResult.Ok
+            )?.body
+        val songs = body?.let(::parseLibrarySongs).orEmpty()
+        step(
+            "library songs",
+            body != null,
+            "${songs.size} on the first page, ${songs.count { it.removeToken != null }} with a remove token; first: " +
+                songs.take(3).map { "${it.video.title} / ${it.video.channelName} / ${it.video.duration}s" },
+        )
+        val listed = library.read(AccountList.LIBRARY_SONGS).first { it.videos.isNotEmpty() || !it.hasMore }
+        step("Songs card list", listed.videos.size == songs.size, "${listed.videos.size} read, more ${listed.hasMore}")
+        val artists = library.libraryArtistIds()
+        step("library artists", artists != null, "${artists?.size} channel ids")
+        sync.run()
+        val follows = subscriptions.getAllSubscriptions().first()
+        val artistFollows = follows.filter { it.channelId in artists.orEmpty() }
+        step(
+            "followed artists under Music",
+            artistFollows.all { it.isMusic },
+            "${artistFollows.size} followed artists, ${artistFollows.count { it.isMusic }} under Music; " +
+                "Music subs ${follows.count { it.isMusic }} of ${follows.size}",
+        )
         return result()
     }
 
