@@ -5715,4 +5715,14 @@
     <string name="home_origin_entry_later">İlk sayfadan sonra eklendi</string>
     <string name="home_origin_entry_kept">Son ziyaretinizden kalanlar</string>
     <string name="home_origin_titles_on">İzlenen başlıkları oku açık</string>
+    <string name="settings_top_bar_notifications_title">Bildirimler butonu</string>
+    <string name="settings_top_bar_notifications_summary">Zili üst çubukta göster</string>
+    <string name="settings_top_bar_notifications_keywords">bildirimler, zil, gelen kutusu, üst çubuk, gizle</string>
+    <string name="settings_seek_crossfade_title">Sarma sırasında çapraz geçiş</string>
+    <string name="settings_seek_crossfade_summary">Bir şarkıda ileri/geri sardığınızda yeni konuma yumuşakça geçiş yap</string>
+    <string name="settings_seek_crossfade_duration_title">Sarma çapraz geçiş süresi</string>
+    <string name="settings_keywords_seek_crossfade">sarma, sarma geçiş, solma, atlama, ileri atlama, geri sarma, yumuşak, boşluk</string>
+    <string name="settings_playlist_cards_title">Çalma listesi kartları</string>
+    <string name="settings_playlist_cards_summary">Kompakt çalma listelerini kart olarak göster</string>
+    <string name="settings_playlist_cards_keywords">çalma listesi, kart, kompakt, liste, oynat, sıralar</string>
 </resources>
