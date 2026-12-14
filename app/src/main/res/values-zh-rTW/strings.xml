@@ -5657,4 +5657,14 @@
     <string name="home_origin_entry_later">在第一頁之後加入</string>
     <string name="home_origin_entry_kept">保留自上次瀏覽</string>
     <string name="home_origin_titles_on">「讀取已觀看影片的標題」已開啟</string>
+    <string name="settings_seek_crossfade_title">跳轉時淡入淡出</string>
+    <string name="settings_seek_crossfade_summary">在歌曲中跳轉進度時，聲音從舊位置淡出，並銜接新位置</string>
+    <string name="settings_seek_crossfade_duration_title">跳轉時的淡入淡出長度</string>
+    <string name="settings_keywords_seek_crossfade">跳轉、淡入淡出、淡入、淡出、快轉、倒轉、銜接、空檔</string>
+    <string name="settings_top_bar_notifications_title">通知按鈕</string>
+    <string name="settings_top_bar_notifications_summary">在頂端列顯示鈴鐺</string>
+    <string name="settings_top_bar_notifications_keywords">通知、鈴鐺、收件匣、頂端列、隱藏</string>
+    <string name="settings_playlist_cards_title">播放清單卡片</string>
+    <string name="settings_playlist_cards_summary">以卡片顯示精簡版播放清單</string>
+    <string name="settings_playlist_cards_keywords">播放清單、卡片、精簡、清單、播放、列</string>
 </resources>
