@@ -301,6 +301,9 @@ class Media3MusicService : MediaLibraryService() {
     lateinit var scrobbler: io.github.aedev.flow.data.scrobble.Scrobbler
 
     @Inject
+    lateinit var accountActions: java.util.Optional<io.github.aedev.flow.data.account.AccountActions>
+
+    @Inject
     lateinit var similarRadioSongs: SimilarRadioSongs
 
     @Inject
@@ -922,6 +925,12 @@ class Media3MusicService : MediaLibraryService() {
         learnAnnounced = true
         val durationMs = if (track.duration > 0) track.duration.toLong() * 1000 else learnDurationMs
         scrobbler.onNowPlaying(track, durationMs)
+        // Every listen passes here, however it started (a tap, the queue moving on, repeat, a notification skip).
+        if (!LocalMediaIds.isLocal(track.videoId)) {
+            accountActions.orElse(null)?.onSongStarted(track.videoId) {
+                player.currentPosition.takeIf { player.currentMediaItem?.mediaId?.let(videoSwitch::listenId) == track.videoId }
+            }
+        }
     }
 
     private fun closePlayingSegment() {

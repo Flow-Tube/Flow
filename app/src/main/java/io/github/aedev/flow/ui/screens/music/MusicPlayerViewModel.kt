@@ -89,7 +89,7 @@ class MusicPlayerViewModel
         private val seekGuard = MusicSeekGuard()
         private val radioSwitch = MusicRadioSwitch(viewModelScope, _uiState, playerPreferences)
         private val playStart =
-            MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository, accountActions.orElse(null))
+            MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository)
         private val lyrics =
             MusicPlayerLyrics(
                 context,

@@ -45,7 +45,7 @@ interface AccountActions {
         kind: WatchKind = WatchKind.VIDEO,
     )
 
-    /** A song started; [positionOf] reads how far into it the player is, or null once another one plays. */
+    /** A listen of a song began playing; [positionOf] reads how far into it the player is, or null once another one plays. */
     fun onSongStarted(
         videoId: String,
         positionOf: () -> Long?,
