@@ -4,6 +4,7 @@ import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
+import io.github.aedev.flow.auth.history.WatchPings
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.library.parseLibrarySongs
 import io.github.aedev.flow.auth.playlists.editPlaylist
@@ -320,6 +321,29 @@ internal class LibrarySyncProbe(
      * on the first page, made for the test) taking it out in Flow takes it out of the account's history too.
      */
     suspend fun historyRemoveRun(videoId: String?): String {
+        if (!videoId.isNullOrBlank()) {
+            library.forget(AccountList.HISTORY)
+            val before =
+                withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
+            if (before.videos.isEmpty() || before.videos.any { it.id == videoId }) {
+                step("test video not in history yet", false, "pick a video you have not watched; history read ${before.videos.size}")
+                return result()
+            }
+            val fields =
+                buildJsonObject {
+                    put("videoId", videoId)
+                    put("contentCheckOk", true)
+                    put("racyCheckOk", true)
+                }
+            val player = accounts.call("player", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB))
+            val tracking = (player as? SignedResult.Ok)?.body?.let(WatchPings::tracking)
+            step("test watch reported", tracking != null, videoId)
+            if (tracking == null) return result()
+            val cpn = WatchPings.cpn()
+            WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
+            WatchPings.watchtime(tracking.watchtimeUrl, cpn, WATCHED_S)?.let { accounts.ping(it, videoId) }
+            delay(HISTORY_WAIT_MS)
+        }
         library.forget(AccountList.HISTORY)
         val read =
             withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
@@ -379,6 +403,8 @@ internal class LibrarySyncProbe(
         const val WATCH_LATER = "WL"
         const val SETTLE_MS = 3_000L
         const val LIST_SETTLE_MS = 10_000L
+        const val HISTORY_WAIT_MS = 15_000L
+        const val WATCHED_S = 30.0
         const val LIST_ATTEMPTS = 6
         const val LIST_WAIT_MS = 5_000L
     }
