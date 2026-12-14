@@ -2149,9 +2149,9 @@
     <string name="lyrics_copy">Mahnı sözlərini kopyala</string>
     <string name="lyrics_copied">Mahnı sözləri kopyalandı</string>
     <string name="lyrics_alignment">Uyğunlaşdırma</string>
-    <string name="lyrics_align_left">Sola düz</string>
+    <string name="lyrics_align_left">Başlanğıca düz</string>
     <string name="lyrics_align_center">Mərkəzə düz</string>
-    <string name="lyrics_align_right">Sağa düz</string>
+    <string name="lyrics_align_right">Sona düz</string>
     <string name="lyrics_adjust_sync">Sinxronizasiya sürüşməsini tənzimlə</string>
     <string name="lyrics_sync_offset_value">%1$ss</string>
     <string name="lyrics_sync_reset">Mahnı sözlərinin vaxtını sıfırla</string>
@@ -4975,9 +4975,9 @@
     <string name="lyrics_glow_soft">Zəif</string>
     <string name="lyrics_glow_normal">Normal</string>
     <string name="lyrics_glow_bright">Parlaq</string>
-    <string name="lyrics_align_short_left">Sol</string>
+    <string name="lyrics_align_short_left">Başlanğıc</string>
     <string name="lyrics_align_short_center">Mərkəz</string>
-    <string name="lyrics_align_short_right">Sağ</string>
+    <string name="lyrics_align_short_right">Son</string>
     <string name="settings_section_lyrics">Mahnı sözləri</string>
     <string name="settings_section_music_mini_player">Kiçik musiqi səsləndirici</string>
     <string name="player_appearance_mini_cover_title">Kiçik səsləndirici örtüyü</string>
@@ -5718,4 +5718,15 @@
     <string name="settings_playlist_cards_title">Pleylist kartları</string>
     <string name="settings_playlist_cards_summary">Yığcam pleylistləri kart kimi göstər</string>
     <string name="settings_playlist_cards_keywords">pleylist, kart, yığcam, siyahı, oynat, sətirlər</string>
+    <string name="mark_as_repetitive">Təkrarlanan kimi işarələ</string>
+    <string name="mark_as_repetitive_toast">Aydındır. Bir həftəlik bundan az göstəriləcək.</string>
+    <string name="mark_as_repetitive_subject_toast">Bir həftəlik “%1$s” mövzusundan az göstəriləcək</string>
+    <string name="diagnostics_title_phrases">İzlənilən başlıqları oxu</string>
+    <string name="settings_diagnostics_title_phrases_summary">Əsas səhifə izlədiyiniz başlıqlara görə axtarır və sınaq üçün keçdiyiniz mövzuları kənarda saxlayır</string>
+    <string name="home_origin_entry_first_page">İlk səhifədə</string>
+    <string name="home_origin_entry_later">İlk səhifədən sonra əlavə edilib</string>
+    <string name="home_origin_entry_kept">Son girişinizdən saxlanılıb</string>
+    <string name="home_origin_titles_on">İzlənilən başlıqları oxu aktivdir</string>
+    <string name="local_on_device">Bu cihazda</string>
+    <string name="player_settings_wait_for_double_tap">İkiqat toxunuşu gözlə</string>
 </resources>
