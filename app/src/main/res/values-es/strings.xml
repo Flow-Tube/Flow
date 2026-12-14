@@ -3801,8 +3801,8 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">Archivos locales</string>
-    <string name="settings_local_media_summary">Carpetas ocultas y audio corto</string>
-    <string name="settings_local_media_keywords">local, dispositivo, archivos, sin conexión, ocultos, carpetas, notas de voz, grabaciones</string>
+    <string name="settings_local_media_summary">Carpetas, vídeos y música, audio corto</string>
+    <string name="settings_local_media_keywords">local, dispositivo, archivos, sin conexión, ocultos, carpetas, notas de voz, grabaciones, vídeos, música, canciones</string>
     <string name="local_setting_hide_app_audio">Ocultar notas de voz y grabaciones</string>
     <string name="local_setting_hide_app_audio_desc">Carpetas de aplicaciones de chat, grabadora y tonos de llamada</string>
     <string name="local_setting_min_audio">Ocultar audio de menos de</string>
@@ -5934,4 +5934,43 @@
     <string name="home_origin_entry_later">Añadido después de la primera página</string>
     <string name="home_origin_entry_kept">Guardado de tu última visita</string>
     <string name="home_origin_titles_on">«Leer títulos vistos» está activado</string>
+    <string name="settings_top_bar_notifications_title">Botón de notificaciones</string>
+    <string name="settings_top_bar_notifications_summary">Mostrar la campana en la barra superior</string>
+    <string name="settings_top_bar_notifications_keywords">notificaciones, campana, bandeja de entrada, barra superior, ocultar</string>
+    <string name="playlist_copy_youtube_link">Copiar enlace de YouTube</string>
+    <string name="playlist_youtube_link_first">El enlace contiene los primeros %1$d vídeos</string>
+    <string name="animated_artwork_wifi_only_toast">La carátula animada solo se reproduce con Wi-Fi</string>
+    <string name="local_sort_album">Álbum</string>
+    <string name="local_sort_artist">Artista</string>
+    <string name="local_search_videos_hint">Buscar vídeos</string>
+    <string name="local_search_music_hint">Buscar música</string>
+    <string name="local_menu_hide_file">Ocultar este archivo</string>
+    <string name="local_menu_add_favourite">Añadir a favoritos</string>
+    <string name="local_menu_remove_favourite">Quitar de favoritos</string>
+    <string name="local_menu_remove_continue">Quitar de «Seguir viendo»</string>
+    <string name="local_filter_favourites">Favoritos</string>
+    <string name="local_favourite_mark">Favorito</string>
+    <string name="local_action_hide">Ocultar</string>
+    <plurals name="local_files_hidden">
+        <item quantity="one">%1$d archivo ocultado</item>
+        <item quantity="many">%1$d archivos ocultados</item>
+        <item quantity="other">%1$d archivos ocultados</item>
+    </plurals>
+    <string name="local_setting_show_videos">Mostrar vídeos</string>
+    <string name="local_setting_show_music">Mostrar música</string>
+    <string name="local_setting_continue_watching">Seguir viendo</string>
+    <string name="local_setting_continue_watching_desc">Vídeos que empezaste, sobre la lista</string>
+    <string name="local_setting_folders">Carpetas</string>
+    <string name="local_setting_folders_desc">Desactiva una carpeta para ocultar sus archivos</string>
+    <string name="local_setting_no_folders">Aún no hay carpetas con vídeos o música</string>
+    <string name="local_setting_folder_unknown">Carpeta sin nombre</string>
+    <string name="local_setting_folder_missing">No está en este dispositivo</string>
+    <string name="local_setting_remove_folder">Eliminar</string>
+    <plurals name="local_setting_folder_files">
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="many">%1$d archivos</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
+    <string name="local_setting_hidden_files">Archivos ocultos</string>
+    <string name="local_setting_no_hidden_files">No hay archivos ocultos</string>
 </resources>
