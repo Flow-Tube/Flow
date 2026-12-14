@@ -5973,4 +5973,11 @@
     </plurals>
     <string name="local_setting_hidden_files">Archivos ocultos</string>
     <string name="local_setting_no_hidden_files">No hay archivos ocultos</string>
+    <string name="settings_seek_crossfade_summary">Hace un fundido hacia el nuevo punto al moverte por una canción</string>
+    <string name="settings_seek_crossfade_duration_title">Duración del fundido cruzado al cambiar de posición</string>
+    <string name="settings_keywords_seek_crossfade">desplazamiento, fundido cruzado, fundido, salto, adelantar, retroceder, suave, intervalo</string>
+    <string name="settings_playlist_cards_title">Tarjetas de listas</string>
+    <string name="settings_playlist_cards_summary">Mostrar las listas compactas como tarjetas</string>
+    <string name="settings_playlist_cards_keywords">lista, tarjeta, compacto, listado, reproducir, filas</string>
+    <string name="settings_seek_crossfade_title">Fundido cruzado al cambiar posición</string>
 </resources>
