@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.DownloadedTrack
 import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.music.model.toVideo
+import io.github.aedev.flow.data.shorts.queue.openAtVideoId
 import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
@@ -91,6 +92,7 @@ fun TvNavHost(
             TvSearchScreen(
                 viewModel = hiltViewModel<SearchViewModel>(activity),
                 onVideoClick = onPlayVideo,
+                onPlayVideoId = onPlayVideoId,
                 onChannelClick = { channel -> openChannel(channel.url.ifBlank { channel.id }) },
                 onPlaylistClick = { playlist -> navController.navigate(TvRoutes.playlist(playlist.id)) },
                 onPlayTrack = musicPlayerViewModel::loadAndPlayTrack,
@@ -138,7 +140,7 @@ fun TvNavHost(
                 HistoryScreen(
                     onVideoClick = { track -> onPlayVideo(track.toVideo()) },
                     onBackClick = { navController.popBackStack() },
-                    onShortsQueue = {},
+                    onShortsQueue = { source -> source.openAtVideoId?.let(onPlayVideoId) },
                     onMusicClick = { track, queue -> musicPlayerViewModel.loadAndPlayTrack(track, queue) },
                 )
             }
