@@ -25,6 +25,12 @@ data class LocalMediaSettings(
     val minAudioSeconds: Int = DEFAULT_MIN_AUDIO_SECONDS,
     /** Folders the viewer hid, by MediaStore bucket id. */
     val hiddenFolderIds: Set<String> = emptySet(),
+    /** The names those folders had when hidden, so one deleted since still reads as itself. */
+    val hiddenFolderNames: Map<String, String> = emptyMap(),
+    /** Single files the viewer hid, by media id. */
+    val hiddenFileIds: Set<String> = emptySet(),
+    val showVideos: Boolean = true,
+    val showMusic: Boolean = true,
     /** Null follows the window: a list on phones, a grid on wider windows. */
     val videosAsGrid: Boolean? = null,
 ) {
@@ -32,6 +38,10 @@ data class LocalMediaSettings(
         const val DEFAULT_MIN_AUDIO_SECONDS = 60
         val MIN_AUDIO_CHOICES = listOf(0, 10, 30, 60)
     }
+
+    // Both off can only come from an edited or restored store: an empty library helps nobody, so it shows both.
+    val readsVideos: Boolean get() = showVideos || !showMusic
+    val readsMusic: Boolean get() = showMusic || !showVideos
 }
 
 /** The sort and filters the viewer last chose, by name; null and false mean the defaults. */
@@ -53,6 +63,10 @@ class LocalMediaPreferences
             val HIDE_APP_AUDIO = booleanPreferencesKey("hide_app_audio")
             val MIN_AUDIO_SECONDS = intPreferencesKey("min_audio_seconds")
             val HIDDEN_FOLDERS = stringSetPreferencesKey("hidden_folder_ids")
+            val HIDDEN_FOLDER_NAMES = stringSetPreferencesKey("hidden_folder_names")
+            val HIDDEN_FILES = stringSetPreferencesKey("hidden_file_ids")
+            val SHOW_VIDEOS = booleanPreferencesKey("show_videos")
+            val SHOW_MUSIC = booleanPreferencesKey("show_music")
             val VIDEOS_AS_GRID = booleanPreferencesKey("videos_as_grid")
             val SORT = stringPreferencesKey("sort")
             val LENGTH = stringPreferencesKey("length_filter")
@@ -89,6 +103,10 @@ class LocalMediaPreferences
                         hideAppAudio = prefs[Keys.HIDE_APP_AUDIO] ?: true,
                         minAudioSeconds = prefs[Keys.MIN_AUDIO_SECONDS] ?: LocalMediaSettings.DEFAULT_MIN_AUDIO_SECONDS,
                         hiddenFolderIds = prefs[Keys.HIDDEN_FOLDERS].orEmpty(),
+                        hiddenFolderNames = decodeFolderNames(prefs[Keys.HIDDEN_FOLDER_NAMES].orEmpty()),
+                        hiddenFileIds = prefs[Keys.HIDDEN_FILES].orEmpty(),
+                        showVideos = prefs[Keys.SHOW_VIDEOS] ?: true,
+                        showMusic = prefs[Keys.SHOW_MUSIC] ?: true,
                         videosAsGrid = prefs[Keys.VIDEOS_AS_GRID],
                     )
                 }.distinctUntilChanged()
@@ -97,13 +115,43 @@ class LocalMediaPreferences
 
         suspend fun setMinAudioSeconds(seconds: Int) = context.localMediaStore.edit { it[Keys.MIN_AUDIO_SECONDS] = seconds }
 
+        /** [folderName] is kept beside a hidden folder, so the settings page can still name it once it is gone. */
         suspend fun setFolderHidden(
             folderId: String,
             hidden: Boolean,
+            folderName: String = "",
         ) = context.localMediaStore.edit {
             val current = it[Keys.HIDDEN_FOLDERS].orEmpty()
             it[Keys.HIDDEN_FOLDERS] = if (hidden) current + folderId else current - folderId
+            val names = decodeFolderNames(it[Keys.HIDDEN_FOLDER_NAMES].orEmpty()) - folderId
+            val kept = if (hidden && folderName.isNotBlank()) names + (folderId to folderName) else names
+            it[Keys.HIDDEN_FOLDER_NAMES] = encodeFolderNames(kept)
         }
+
+        suspend fun setFilesHidden(
+            mediaIds: Collection<String>,
+            hidden: Boolean,
+        ) = context.localMediaStore.edit {
+            val current = it[Keys.HIDDEN_FILES].orEmpty()
+            it[Keys.HIDDEN_FILES] = if (hidden) current + mediaIds else current - mediaIds.toSet()
+        }
+
+        suspend fun setShowVideos(show: Boolean) = context.localMediaStore.edit { it[Keys.SHOW_VIDEOS] = show }
+
+        suspend fun setShowMusic(show: Boolean) = context.localMediaStore.edit { it[Keys.SHOW_MUSIC] = show }
 
         suspend fun setVideosAsGrid(grid: Boolean) = context.localMediaStore.edit { it[Keys.VIDEOS_AS_GRID] = grid }
     }
+
+private const val FOLDER_NAME_SEPARATOR = '\t'
+
+// A bucket id is a number, so a tab can't be part of one.
+internal fun decodeFolderNames(stored: Set<String>): Map<String, String> =
+    stored
+        .mapNotNull { entry ->
+            val id = entry.substringBefore(FOLDER_NAME_SEPARATOR, missingDelimiterValue = "")
+            id.takeIf { it.isNotEmpty() }?.let { it to entry.substringAfter(FOLDER_NAME_SEPARATOR) }
+        }.toMap()
+
+internal fun encodeFolderNames(names: Map<String, String>): Set<String> =
+    names.mapTo(HashSet()) { (id, name) -> "$id$FOLDER_NAME_SEPARATOR$name" }
