@@ -51,6 +51,11 @@ sealed interface YouTubeLink {
     data class Post(
         val id: String,
     ) : YouTubeLink
+
+    /** A `watch_videos?video_ids=…` link: videos YouTube plays as an untitled list, in this order. */
+    data class VideoList(
+        val ids: List<String>,
+    ) : YouTubeLink
 }
 
 private val URL_IN_TEXT = Regex("""(?i)\bhttps?://\S+""")
@@ -63,6 +68,9 @@ private val HANDLE = Regex("""@[\p{L}\p{N}._-]{3,}""")
 private val CHANNEL_NAME = Regex("""[\p{L}\p{N}._-]+""")
 private const val TRAILING_PUNCTUATION = ".,;:!?)]}>\"'"
 
+/** YouTube builds an untitled list from at most this many videos and drops the rest. */
+const val WATCH_VIDEOS_LIMIT = 50
+
 private val YOUTUBE_DOMAINS = listOf("youtube.com", "youtube-nocookie.com")
 private val FRONT_END_DOMAINS = listOf("piped.video", "yewtu.be")
 private val MUSIC_HOSTS = setOf("music.youtube.com", "m.music.youtube.com")
@@ -73,7 +81,7 @@ private val CHANNEL_TABS = setOf("featured", "videos", "shorts", "streams", "pla
 // pathLink reads, so a malformed watch or shorts link is not mistaken for a channel.
 private val RESERVED_PATHS =
     VIDEO_PATHS +
-        setOf("watch", "playlist", "shorts", "channel", "browse", "c", "user", "results") +
+        setOf("watch", "watch_videos", "playlist", "shorts", "channel", "browse", "c", "user", "results") +
         setOf(
             "about",
             "account",
@@ -178,6 +186,16 @@ private fun pathLink(
             query["list"]?.let { playlist(it, isMusic) }
         }
 
+        first == "watch_videos" -> {
+            query["video_ids"]
+                ?.split(',')
+                ?.filter(VIDEO_ID::matches)
+                ?.distinct()
+                ?.take(WATCH_VIDEOS_LIMIT)
+                ?.takeIf { it.isNotEmpty() }
+                ?.let(YouTubeLink::VideoList)
+        }
+
         first == "shorts" -> {
             second?.takeIf(VIDEO_ID::matches)?.let(YouTubeLink::Short)
         }
@@ -249,3 +267,15 @@ fun YouTubeLink.asMusic(): YouTubeLink =
         is YouTubeLink.Playlist -> copy(isMusic = true)
         else -> this
     }
+
+/**
+ * A link YouTube opens as an untitled list of the YouTube videos among [videoIds], in order, up to
+ * [WATCH_VIDEOS_LIMIT]. Null when none of them is a YouTube video.
+ */
+fun watchVideosUrl(videoIds: List<String>): String? =
+    videoIds
+        .filter(VIDEO_ID::matches)
+        .distinct()
+        .take(WATCH_VIDEOS_LIMIT)
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(",", prefix = "https://www.youtube.com/watch_videos?video_ids=")
