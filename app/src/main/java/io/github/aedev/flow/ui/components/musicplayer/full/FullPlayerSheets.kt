@@ -48,6 +48,7 @@ internal class FullPlayerSheetState {
             PlayerRowButton.QUEUE,
             PlayerRowButton.LIKE,
             PlayerRowButton.DOWNLOAD,
+            PlayerRowButton.ANIMATED_ARTWORK,
             -> Unit
         }
     }

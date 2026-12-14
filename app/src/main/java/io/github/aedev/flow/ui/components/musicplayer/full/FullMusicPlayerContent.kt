@@ -53,6 +53,7 @@ import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanel
 import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanelRequestEffect
 import io.github.aedev.flow.ui.components.shared.MediaPalette
 import io.github.aedev.flow.ui.components.shared.SkipDirection
+import io.github.aedev.flow.ui.screens.music.AnimatedArtworkViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.music.MusicVideoSwitchViewModel
 import io.github.aedev.flow.ui.screens.music.sharedMusicPlayerViewModel
@@ -87,8 +88,10 @@ internal fun FullMusicPlayerContent(
     onPanelRequestHandled: () -> Unit = {},
     viewModel: MusicPlayerViewModel = sharedMusicPlayerViewModel(),
     videoSwitch: MusicVideoSwitchViewModel = hiltViewModel(),
+    artworkViewModel: AnimatedArtworkViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val animatedArtworkOn by artworkViewModel.isEnabled.collectAsState()
     val artistScope = rememberCoroutineScope()
     val positionState = viewModel.currentPositionMs.collectAsState()
     val density = LocalDensity.current
@@ -241,6 +244,7 @@ internal fun FullMusicPlayerContent(
                 tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look == ImmersiveArtworkLook.FILL,
                 shown = artworkDragPreview == null && previewDirection == null,
                 moveSignal = cover.open,
+                viewModel = artworkViewModel,
             )
 
         val onLyricsButton = {
@@ -312,8 +316,10 @@ internal fun FullMusicPlayerContent(
                         // Wide windows show lyrics and the queue in the side pane, so the buttons pick its tab.
                         lyricsActive = if (isWide) sidePaneTab == PlayerSidePaneTab.LYRICS else showLyricsSheet || lyricsInPlaceShown,
                         queueActive = isWide && sidePaneTab == PlayerSidePaneTab.UP_NEXT,
+                        animatedArtwork = animatedArtworkOn,
                         onLyricsClick = onLyricsButton,
                         onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
+                        onAnimatedArtworkClick = artworkViewModel::toggleFromPlayer,
                     ),
             )
 

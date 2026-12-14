@@ -40,4 +40,13 @@ class PlayerRowButtonPrefsTest {
                 PlayerRowButton.REPEAT,
             ).inOrder()
     }
+
+    @Test
+    fun `the animated artwork button stays out of every row until it is picked`() {
+        assertThat(parsePlayerRowButtons(null, sleepTimerButton = true)).doesNotContain(PlayerRowButton.ANIMATED_ARTWORK)
+        assertThat(parsePlayerRowButtons("LYRICS,QUEUE", sleepTimerButton = false)).doesNotContain(PlayerRowButton.ANIMATED_ARTWORK)
+        assertThat(parsePlayerRowButtons("LYRICS,ANIMATED_ARTWORK", sleepTimerButton = false))
+            .containsExactly(PlayerRowButton.LYRICS, PlayerRowButton.ANIMATED_ARTWORK)
+            .inOrder()
+    }
 }

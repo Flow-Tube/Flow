@@ -57,8 +57,10 @@ internal class NowPlayingActionSlot(
     val style: MusicButtonStyle,
     val lyricsActive: Boolean,
     val queueActive: Boolean,
+    val animatedArtwork: Boolean,
     val onLyricsClick: () -> Unit,
     val onQueueClick: () -> Unit,
+    val onAnimatedArtworkClick: () -> Unit,
 )
 
 internal fun nowPlayingSlots(
@@ -190,6 +192,7 @@ internal fun nowPlayingSlots(
                             sleepTimerActive = SleepTimerManager.isActive,
                             liked = uiState.isLiked,
                             downloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
+                            animatedArtwork = actions.animatedArtwork,
                         ),
                     onLyricsClick = actions.onLyricsClick,
                     onShuffleClick = { viewModel.toggleShuffle() },
@@ -200,6 +203,7 @@ internal fun nowPlayingSlots(
                     style = actions.style,
                     onLikeClick = { viewModel.toggleLike() },
                     onDownloadClick = { viewModel.downloadTrack() },
+                    onAnimatedArtworkClick = actions.onAnimatedArtworkClick,
                 )
             }
         },
