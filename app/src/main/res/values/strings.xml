@@ -4534,6 +4534,8 @@
     <string name="local_sort_length">Length</string>
     <string name="local_sort_size">Size</string>
     <string name="local_sort_recently_played">Recently played</string>
+    <string name="local_sort_album">Album</string>
+    <string name="local_sort_artist">Artist</string>
     <string name="local_filter_length_any">Any length</string>
     <string name="local_filter_length_short">Under 4 min</string>
     <string name="local_filter_length_medium">4 to 20 min</string>

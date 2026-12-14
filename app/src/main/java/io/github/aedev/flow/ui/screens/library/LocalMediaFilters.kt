@@ -14,12 +14,24 @@ private const val WATCHED_FRACTION = 0.9f
 
 enum class LocalSort(
     @param:StringRes val labelRes: Int,
+    /** Only songs carry an album and an artist, so the Videos tab neither offers nor applies this sort. */
+    val songsOnly: Boolean = false,
 ) {
     DATE_ADDED(R.string.local_sort_date_added),
     NAME(R.string.local_sort_name),
     LENGTH(R.string.local_sort_length),
     SIZE(R.string.local_sort_size),
     RECENTLY_PLAYED(R.string.local_sort_recently_played),
+    ALBUM(R.string.local_sort_album, songsOnly = true),
+    ARTIST(R.string.local_sort_artist, songsOnly = true),
+    ;
+
+    /** This sort on the tab for [isVideos], or the default where it doesn't apply. */
+    fun on(isVideos: Boolean): LocalSort = if (songsOnly && isVideos) DATE_ADDED else this
+
+    companion object {
+        fun offered(isVideos: Boolean): List<LocalSort> = entries.filter { !it.songsOnly || !isVideos }
+    }
 }
 
 /** YouTube search's length bands. */
@@ -137,9 +149,10 @@ fun List<LocalMediaItem>.applyLocalFilters(
                 !filters.unwatchedOnly || item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
             }
     if (keepOrder) return filtered.toList()
+    val sort = filters.sort.on(isVideos = any { it.isVideo })
     return filtered
         .sortedWith(
-            when (filters.sort) {
+            when (sort) {
                 LocalSort.DATE_ADDED -> {
                     compareByDescending { it.dateAddedMs }
                 }
@@ -160,6 +173,16 @@ fun List<LocalMediaItem>.applyLocalFilters(
                     compareByDescending<LocalMediaItem> {
                         playback.lastPlayedMs[it.mediaId] ?: 0L
                     }.thenByDescending { it.dateAddedMs }
+                }
+
+                LocalSort.ALBUM -> {
+                    albumOrder
+                }
+
+                LocalSort.ARTIST -> {
+                    compareBy<LocalMediaItem> { it.creditedArtist().isEmpty() }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.creditedArtist() }
+                        .then(albumOrder)
                 }
             },
         ).toList()

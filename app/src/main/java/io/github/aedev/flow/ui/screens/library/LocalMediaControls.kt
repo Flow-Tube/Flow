@@ -68,8 +68,8 @@ internal fun LocalMediaFilterBar(
         }
         item(key = "sort") {
             FlowSortChip(
-                options = LocalSort.entries,
-                selected = filters.sort,
+                options = LocalSort.offered(isVideos),
+                selected = filters.sort.on(isVideos),
                 default = LocalSort.DATE_ADDED,
                 label = { stringResource(it.labelRes) },
                 onSelected = { sort -> onFiltersChange { it.copy(sort = sort) } },
