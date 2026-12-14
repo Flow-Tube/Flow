@@ -24,7 +24,8 @@ internal class LikesRead(
 /**
  * Brings Flow's likes in step with the account's, both ways, as [planLikeSync] lays out: likes made in YouTube's apps
  * are added to Flow, ones removed there are removed in Flow, and a rating made in Flow the account does not show yet is
- * sent again. Runs only while the account page's sync switch is on.
+ * sent again. Likes are read in full every [FULL_LIKES_READ_MS] (removals need the whole list); runs in between read
+ * only the first page of each list, where new likes land. Runs only while the account page's sync switch is on.
  */
 @Singleton
 class LikeSync
@@ -39,31 +40,39 @@ class LikeSync
     ) {
         private val running = Mutex()
 
-        suspend fun run() {
+        /** Brings likes in step; [full] reads every page now instead of when [FULL_LIKES_READ_MS] has passed. */
+        suspend fun run(full: Boolean = false) {
             if (!running.tryLock()) return
             try {
-                sync()
+                sync(full)
             } finally {
                 running.unlock()
             }
         }
 
-        private suspend fun sync() {
+        private suspend fun sync(forceFull: Boolean) {
             if (!settings.mirrorActions.first()) return
             accounts.ensureRestoring()
             accounts.awaitRestored()
             val account = accounts.current?.accountKey ?: return
-            val read = read() ?: return
+            val record = state.read(account)
+            val now = System.currentTimeMillis()
+            val full = likesReadInFull(record, now, forceFull)
+            val read = read(if (full) MAX_PAGES else 1) ?: return
             val local =
                 likes.getAllLikedVideos().first().associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
                     likes.dislikedVideoIds().associateWith { LocalRating.DISLIKED }
-            val now = System.currentTimeMillis()
-            val plan = planLikeSync(read.likes, read.complete, local, state.read(account), now)
+            val plan = planLikeSync(read.likes, read.complete, local, record, now)
             apply(plan, local, now)
             val resent = plan.resend.filter { (id, vote) -> actions.sendRating(id, vote.rating, vote.music) }
             state.write(account) { latest ->
                 val pending = latest?.pending.orEmpty().filterNot { (id, vote) -> plan.settled[id] == vote.atMs }
-                LikeSyncRecord(seen = plan.seen, absentOnce = plan.absentOnce, scanAtMs = now, pending = pending)
+                LikeSyncRecord(
+                    seen = plan.seen,
+                    absentOnce = plan.absentOnce,
+                    scanAtMs = if (read.complete) now else latest?.scanAtMs ?: 0L,
+                    pending = pending,
+                )
             }
             lastRun = LikeSyncResult(read.likes.size, read.complete, plan.like.size, plan.drop.size, resent.size, plan.resend.size)
         }
@@ -89,24 +98,27 @@ class LikeSync
             }
         }
 
-        /** Liked videos (which holds every liked song as well) and Liked music, each as far as [MAX_PAGES]. */
-        private suspend fun read(): LikesRead? =
+        /** Liked videos (which holds every liked song as well) and Liked music, each as far as [pages] pages. */
+        private suspend fun read(pages: Int): LikesRead? =
             coroutineScope {
-                val songs = async { readAll(LIKED_MUSIC_ID) }
-                val videos = readAll(LIKED_ID) ?: return@coroutineScope null
+                val songs = async { readAll(LIKED_MUSIC_ID, pages) }
+                val videos = readAll(LIKED_ID, pages) ?: return@coroutineScope null
                 val music = songs.await() ?: return@coroutineScope null
                 val musicIds = music.first.mapTo(HashSet()) { it.id }
                 val all = (music.first + videos.first).distinctBy { it.id }
                 LikesRead(all.map { AccountLike(it, music = it.id in musicIds) }, complete = videos.second && music.second)
             }
 
-        /** Every video of [playlistId] up to [MAX_PAGES] pages, and whether that was all of it; null when the first failed. */
-        private suspend fun readAll(playlistId: String): Pair<List<Video>, Boolean>? {
+        /** Every video of [playlistId] up to [maxPages] pages, and whether that was all of it; null when the first failed. */
+        private suspend fun readAll(
+            playlistId: String,
+            maxPages: Int,
+        ): Pair<List<Video>, Boolean>? {
             val first = YouTube.videoPlaylistPage(playlistId).getOrNull() ?: return null
             val videos = first.videos.toMutableList()
             var next = first.continuation
             var pages = 1
-            while (next != null && pages < MAX_PAGES) {
+            while (next != null && pages < maxPages) {
                 val page = YouTube.videoPlaylistPage(playlistId, next).getOrNull() ?: return videos to false
                 videos += page.videos
                 next = page.continuation

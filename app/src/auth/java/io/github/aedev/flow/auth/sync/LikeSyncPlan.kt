@@ -17,6 +17,7 @@ internal data class PendingVote(
 internal data class LikeSyncRecord(
     val seen: Set<String> = emptySet(),
     val absentOnce: Set<String> = emptySet(),
+    /** When the account's likes were last read in full. */
     val scanAtMs: Long = 0L,
     val pending: Map<String, PendingVote> = emptyMap(),
 )
@@ -102,3 +103,13 @@ internal fun planLikeSync(
 }
 
 internal const val PENDING_MAX_MS = 7 * 24 * 60 * 60_000L
+
+/** Likes are read in full at most this often; in between only their first pages, where new likes land. */
+internal const val FULL_LIKES_READ_MS = 6 * 60 * 60_000L
+
+/** Whether this run reads the account's likes in full: first run, [forced], or the last full read is [FULL_LIKES_READ_MS] old. */
+internal fun likesReadInFull(
+    record: LikeSyncRecord?,
+    nowMs: Long,
+    forced: Boolean = false,
+): Boolean = forced || record == null || nowMs - record.scanAtMs >= FULL_LIKES_READ_MS

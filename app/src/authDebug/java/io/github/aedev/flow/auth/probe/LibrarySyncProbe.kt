@@ -147,8 +147,8 @@ internal class LibrarySyncProbe(
 
         suspend fun inFlow() = likes.getLikeState(videoId).first() == "LIKED"
 
-        suspend fun syncNow(): String {
-            sync.run()
+        suspend fun syncNow(full: Boolean = false): String {
+            sync.run(full)
             return sync.lastRun.toString()
         }
 
@@ -164,9 +164,9 @@ internal class LibrarySyncProbe(
             step("liked in the official app shows in Flow", inFlow(), added)
             accounts.call("like/removelike", target, CallPurpose.DEFAULT)
             delay(SETTLE_MS)
-            val once = syncNow()
+            val once = syncNow(full = true)
             val keptOnce = inFlow()
-            val twice = syncNow()
+            val twice = syncNow(full = true)
             step("unliked in the official app leaves Flow after two reads", keptOnce && !inFlow(), "$once / $twice")
             likes.likeVideo(LikedVideoInfo(videoId, "Flow like test", "", ""))
             actions.onVideoRated(videoId, VideoRating.LIKE)

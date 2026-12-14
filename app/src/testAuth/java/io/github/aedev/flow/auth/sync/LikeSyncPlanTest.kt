@@ -87,4 +87,14 @@ class LikeSyncPlanTest {
 
         assertThat(result.like.map { it.video.id }).containsExactly("x")
     }
+
+    @Test
+    fun `likes are read in full on the first run, when asked, and then only every six hours`() {
+        val record = LikeSyncRecord(scanAtMs = 1_000L)
+
+        assertThat(likesReadInFull(null, nowMs = 1_000L)).isTrue()
+        assertThat(likesReadInFull(record, nowMs = 1_000L + FULL_LIKES_READ_MS - 1)).isFalse()
+        assertThat(likesReadInFull(record, nowMs = 1_000L + FULL_LIKES_READ_MS)).isTrue()
+        assertThat(likesReadInFull(record, nowMs = 2_000L, forced = true)).isTrue()
+    }
 }
