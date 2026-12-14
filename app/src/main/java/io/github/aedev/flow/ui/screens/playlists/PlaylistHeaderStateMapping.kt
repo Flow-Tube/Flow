@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.video.DownloadBatch
 import io.github.aedev.flow.ui.components.library.PlaylistHeaderState
@@ -54,6 +55,7 @@ internal fun rememberPlaylistHeaderState(
         canAddAll = !isUserCreated,
         canEdit = isUserCreated && !uiState.isWatchLater && !uiState.isLikes,
         canExport = uiState.isLocalPlaylist,
+        canCopyYouTubeLink = isUserCreated && youTubeVideoIds(videos).isNotEmpty(),
         downloadProgress =
             downloadBatch?.takeUnless { it.isFinished }?.let {
                 if (it.total ==
@@ -70,3 +72,6 @@ internal fun rememberPlaylistHeaderState(
         newSinceDownload = newSinceDownload,
     )
 }
+
+/** The playlist's YouTube videos by id, in order; files from this device have no YouTube link. */
+internal fun youTubeVideoIds(videos: List<Video>): List<String> = videos.map { it.id }.filterNot(LocalMediaIds::isLocal)

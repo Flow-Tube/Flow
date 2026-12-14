@@ -2655,6 +2655,8 @@
     <string name="rename_playlist_title">Rename Playlist</string>
     <string name="action_rename">Rename</string>
     <string name="link_copied">Link copied</string>
+    <string name="playlist_copy_youtube_link">Copy YouTube link</string>
+    <string name="playlist_youtube_link_first">The link holds the first %1$d videos</string>
     <string name="link_cannot_open">No app on this device can open this link</string>
     <string name="copy_video_link">Copy video link</string>
     <string name="copy_channel_link">Copy channel link</string>
