@@ -3588,10 +3588,10 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">Mídia local</string>
-    <string name="settings_local_media_keywords">local, dispositivo, arquivos, offline, oculto, pastas, gravações de voz, gravações</string>
+    <string name="settings_local_media_keywords">local, dispositivo, arquivos, offline, oculto, pastas, gravações de voz, gravações, vídeos, música, canções</string>
     <string name="local_setting_hide_app_audio">Esconder gravações de voz e gravações</string>
     <string name="local_setting_min_audio">Esconder áudios menores que</string>
-    <string name="settings_local_media_summary">Pastas ocultas e áudios curtos</string>
+    <string name="settings_local_media_summary">Pastas, vídeos e música e áudios curtos ocultos</string>
     <string name="local_setting_min_audio_off">Mostrar todos os comprimentos</string>
     <plurals name="local_setting_seconds">
         <item quantity="one">%1$d segundo</item>
