@@ -1,10 +1,12 @@
 package io.github.aedev.flow.auth.probe
 
+import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.library.parseLibrarySongs
+import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.LikeSync
 import io.github.aedev.flow.auth.sync.LikeSyncState
@@ -16,6 +18,7 @@ import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.stringOrNull
@@ -261,6 +264,38 @@ internal class LibrarySyncProbe(
             "${artistFollows.size} followed artists, ${artistFollows.count { it.isMusic }} under Music; " +
                 "Music subs ${follows.count { it.isMusic }} of ${follows.size}",
         )
+        return result()
+    }
+
+    /**
+     * A playlist changed in the official app shows the change in Flow after Flow comes back to the front, and one Flow
+     * deletes stays out of the lists even when a read still holds it. Makes one private playlist and deletes it again.
+     */
+    suspend fun contentsRun(
+        firstVideo: String,
+        secondVideo: String,
+        pages: YouTubePlaylistRepository,
+        signer: AuthRequestSigner,
+    ): String {
+        val id = makeAsOfficialApp("Flow contents test ${System.currentTimeMillis() % 100_000}", music = false, listOf(firstVideo))
+        step("create", id != null, id)
+        if (id == null) return result()
+        // A private playlist reads only when signed, which the library lists arrange once they hold it.
+        accounts.current?.accountKey?.let { signer.rememberPlaylists(it, listOf(id)) }
+        try {
+            delay(SETTLE_MS)
+            val before = pages.firstPage(id)?.videos?.map { it.id }
+            step("Flow reads it", before == listOf(firstVideo), before)
+            accounts.editPlaylist(id, secondVideo, saved = true)
+            delay(SETTLE_MS)
+            library.forgetAll()
+            val after = pages.firstPage(id)?.videos?.map { it.id }
+            step("added in the official app shows after coming back", after == listOf(firstVideo, secondVideo), after)
+        } finally {
+            val deleted = playlists.delete(id)
+            val listed = library.playlists(music = false).first().any { it.playlist.id == id }
+            step("deleted in Flow stays out of the list", deleted && !listed, "accepted $deleted, listed $listed")
+        }
         return result()
     }
 

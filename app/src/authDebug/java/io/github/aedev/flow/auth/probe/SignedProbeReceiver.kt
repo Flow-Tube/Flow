@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Base64
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.sapisidHash
@@ -21,6 +22,7 @@ import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.YouTubeMusicService
+import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +67,10 @@ class SignedProbeReceiver : BroadcastReceiver() {
     @Inject lateinit var subscriptions: SubscriptionRepository
 
     @Inject lateinit var likeSync: LikeSync
+
+    @Inject lateinit var playlistPages: YouTubePlaylistRepository
+
+    @Inject lateinit var signer: AuthRequestSigner
 
     @Inject lateinit var likeSyncState: LikeSyncState
 
@@ -142,7 +148,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
-     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib.
+     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id).
      */
     private suspend fun syncProbe(
         test: String,
@@ -160,6 +166,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "subs" -> probe.subscriptionsRun(subscriptionSync, subscriptionReader, subscriptions)
             "kinds" -> librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
             "album" -> librarySync().albumRun(arg)
+            "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
             "musiclib" -> librarySync().musicLibraryRun(subscriptionSync, subscriptions)
             "likesync" -> librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
             else -> """[{"step":"unknown test $test"}]"""

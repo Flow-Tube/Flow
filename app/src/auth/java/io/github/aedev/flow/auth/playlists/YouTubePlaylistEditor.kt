@@ -148,7 +148,10 @@ class YouTubePlaylistEditor
             if (!isEditable(playlistId)) return false
             val fields = buildJsonObject { put("playlistId", playlistId) }
             val deleted = accounts.call("playlist/delete", fields, CallPurpose.PERSONAL) is SignedResult.Ok
-            if (deleted) accounts.current?.accountKey?.let { kinds.forget(it, playlistId) }
+            if (deleted) {
+                accounts.current?.accountKey?.let { kinds.forget(it, playlistId) }
+                library.markRemoved(playlistId)
+            }
             return changed(deleted)
         }
 
@@ -199,6 +202,9 @@ class YouTubePlaylistEditor
                     YouTubeClient.WEB_REMIX,
                     YouTubeAccounts.MUSIC_HOST,
                 ) is SignedResult.Ok
+            if (done) {
+                listOf(playlistId, target).forEach { if (saved) library.unmarkRemoved(it) else library.markRemoved(it) }
+            }
             return changed(done)
         }
 

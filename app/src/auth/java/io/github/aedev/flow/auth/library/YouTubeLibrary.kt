@@ -130,7 +130,8 @@ class YouTubeLibrary
             }
         }
 
-        private fun forgetAll() {
+        /** Reads every list again, as coming back to Flow after a while does. */
+        internal fun forgetAll() {
             reads.clear()
             playlistPages.trimMemory()
             lists.keys.forEach { list ->
@@ -152,13 +153,25 @@ class YouTubeLibrary
          * playlists, each under one only, as [splitAccountPlaylists] decides; both playlist lists are read together, and
          * neither shows until both are read.
          */
-        override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> =
-            if (music) {
-                combine(playlistSplit(), albums()) { split, albums -> split.music + albums.map(LibraryAlbum::asLibraryPlaylist) }
-                    .distinctUntilChanged()
-            } else {
-                playlistSplit().map { it.videos }.distinctUntilChanged()
-            }
+        override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> {
+            val listed =
+                if (music) {
+                    combine(playlistSplit(), albums()) { split, albums -> split.music + albums.map(LibraryAlbum::asLibraryPlaylist) }
+                } else {
+                    playlistSplit().map { it.videos }
+                }
+            return combine(listed, removed) { playlists, gone -> playlists.withoutRemoved(gone, System.currentTimeMillis()) }
+                .distinctUntilChanged()
+        }
+
+        /** Playlists Flow deleted or took out of the library, by when: a list read soon after can still hold them. */
+        private val removed = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+        /** Keeps [playlistId] out of the lists for a while, after Flow deleted it or took it out of the library. */
+        fun markRemoved(playlistId: String) = removed.update { it + (playlistId to System.currentTimeMillis()) }
+
+        /** Lets [playlistId] show again, after Flow saved it back. */
+        fun unmarkRemoved(playlistId: String) = removed.update { it - playlistId }
 
         internal fun playlistSplit(): Flow<AccountPlaylistSplit> =
             cached(PLAYLISTS, noPlaylists) { account -> playlistLists(account) }
@@ -503,3 +516,14 @@ internal fun AccountListRead.withoutMusic(music: AccountListRead): AccountListRe
     val kept = videos.filterNot { it.id in songs }
     return copy(videos = kept, total = total?.let { all -> (all - (music.total ?: music.videos.size)).coerceAtLeast(kept.size) })
 }
+
+/** [this] without the playlists Flow removed less than [REMOVED_KEEP_MS] before [nowMs]. */
+internal fun List<AccountLibraryPlaylist>.withoutRemoved(
+    removed: Map<String, Long>,
+    nowMs: Long,
+): List<AccountLibraryPlaylist> {
+    if (removed.isEmpty()) return this
+    return filterNot { playlist -> removed[playlist.playlist.id]?.let { nowMs - it < REMOVED_KEEP_MS } == true }
+}
+
+internal const val REMOVED_KEEP_MS = 10 * 60_000L
