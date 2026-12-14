@@ -218,7 +218,7 @@ class LinkedSync
                 LastSync(now, error, group?.let { lanMet.syncedAt(it) }).also { last.value = it }
             }
 
-        private suspend fun export(collections: List<String> = SyncCollection.ANDROID_SYNCABLE): Map<String, CollectionWire> =
+        private suspend fun export(collections: List<String> = SyncCollection.LINKED_SYNCABLE): Map<String, CollectionWire> =
             applier.exportPayload(collections, identity.hlcNode(), identity.newClock().now().encode())
 
         /** This device's own form of just the records [keys] names, by collection. */

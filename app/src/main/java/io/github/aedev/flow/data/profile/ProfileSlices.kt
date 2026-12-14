@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.BackupRepository
 import io.github.aedev.flow.data.recommendation.music.FavouriteArtistsStore
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.data.stats.RecapBackup
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.sync2.service.LinkedReset
@@ -33,6 +34,7 @@ class ProfileSlices
         private val repository: BackupRepository,
         private val musicBrain: MusicBrainEngine,
         private val videoStats: VideoStatsRecorder,
+        private val linkedWatchTime: LinkedWatchTime,
         private val favouriteArtists: FavouriteArtistsStore,
         private val linkedReset: LinkedReset,
     ) {
@@ -244,12 +246,15 @@ class ProfileSlices
             runCatching { ByteArrayOutputStream().also { musicBrain.exportBrainToStream(it) }.toByteArray() }.getOrNull()
 
         private suspend fun recapBytes(): ByteArray? =
-            runCatching { RecapBackup(video = videoStats.snapshot(), music = musicBrain.listeningStats()).encode() }.getOrNull()
+            runCatching {
+                RecapBackup(video = videoStats.snapshot(), music = musicBrain.listeningStats(), ledger = linkedWatchTime.ledger()).encode()
+            }.getOrNull()
 
         private suspend fun restoreRecap(bytes: ByteArray) {
             val backup = RecapBackup.decode(bytes) ?: return
             backup.video?.let { videoStats.restore(it) }
             backup.music?.let { musicBrain.restoreListeningStats(it) }
+            backup.ledger?.let { linkedWatchTime.restoreLedger(it) }
         }
 
         // History can be large; these lines are how a slice's cost is measured on a real data set.

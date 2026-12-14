@@ -11,7 +11,10 @@ import io.github.aedev.flow.data.local.entity.SyncLogEntity
 import io.github.aedev.flow.data.local.entity.SyncPeerEntity
 import io.github.aedev.flow.data.profile.ProfileSlices
 import io.github.aedev.flow.data.profile.RollbackPart
+import io.github.aedev.flow.data.stats.DeviceDayTime
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.di.ProfileDb
+import io.github.aedev.flow.sync.canonical.CanonicalWatchTime
 import io.github.aedev.flow.sync.identity.DeviceIdentity
 import io.github.aedev.flow.sync.merge.LikesMerger
 import io.github.aedev.flow.sync.merge.NotesMerger
@@ -63,6 +66,7 @@ class SyncApplier
         private val syncPeerDao: SyncPeerDao,
         private val deviceIdentity: DeviceIdentity,
         private val slices: ProfileSlices,
+        private val watchTime: LinkedWatchTime,
     ) {
         // --- sender ---
 
@@ -111,6 +115,11 @@ class SyncApplier
 
                         SyncCollection.NOTES -> {
                             SyncSerialization.encodeNotes(tracker.notes().keep(c) { it.id })
+                        }
+
+                        SyncCollection.WATCH_TIME -> {
+                            val days = watchTime.ownDays(deviceIdentity.deviceName(), hlc).map { it.toCanonical() }
+                            SyncSerialization.encodeWatchTime(days.keep(c) { it.id })
                         }
 
                         SyncCollection.FLOW_NEURO_BRAIN -> {
@@ -247,6 +256,15 @@ class SyncApplier
                     stats[SyncCollection.SETTINGS] = ApplyStats(updated = remote.size)
                 }
 
+                // Other devices' days only add to the recap, and merging one again changes nothing, so a
+                // rollback of the rest can leave them.
+                fresh[SyncCollection.WATCH_TIME]?.let { rc ->
+                    failedCollection = SyncCollection.WATCH_TIME
+                    val remote = SyncSerialization.decodeWatchTime(rc.lines)
+                    watchTime.receive(remote.map { it.toDeviceDay() })
+                    stats[SyncCollection.WATCH_TIME] = ApplyStats(updated = remote.size)
+                }
+
                 // Brain: stateful CRDT merge + engine reload.
                 fresh[SyncCollection.FLOW_NEURO_BRAIN]?.let { rc ->
                     failedCollection = SyncCollection.FLOW_NEURO_BRAIN
@@ -349,3 +367,7 @@ class SyncApplyException(
     message: String,
     cause: Throwable?,
 ) : Exception(message, cause)
+
+private fun DeviceDayTime.toCanonical() = CanonicalWatchTime(id, ledger, date, device, videoMs, musicMs, hlc)
+
+private fun CanonicalWatchTime.toDeviceDay() = DeviceDayTime(ledger, date, device, videoMs, musicMs, hlc)
