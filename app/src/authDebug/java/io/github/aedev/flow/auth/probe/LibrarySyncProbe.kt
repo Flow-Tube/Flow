@@ -8,10 +8,12 @@ import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.library.parseLibrarySongs
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.ChannelsRead
 import io.github.aedev.flow.auth.sync.LikeSync
 import io.github.aedev.flow.auth.sync.LikeSyncState
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
+import io.github.aedev.flow.auth.sync.SubscriptionImport
 import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountList
@@ -239,6 +241,7 @@ internal class LibrarySyncProbe(
     suspend fun musicLibraryRun(
         sync: SubscriptionSync,
         subscriptions: SubscriptionRepository,
+        reader: SubscriptionImport,
     ): String {
         val body =
             (
@@ -257,13 +260,20 @@ internal class LibrarySyncProbe(
             "${songs.size} on the first page, ${songs.count { it.removeToken != null }} with a remove token; first: " +
                 songs.take(3).map { "${it.video.title} / ${it.video.channelName} / ${it.video.duration}s" },
         )
-        val listed = library.read(AccountList.LIBRARY_SONGS).first { it.videos.isNotEmpty() || !it.hasMore }
-        step("Songs card list", listed.videos.size == songs.size, "${listed.videos.size} read, more ${listed.hasMore}")
-        val artists = library.libraryArtistIds()
-        step("library artists", artists != null, "${artists?.size} channel ids")
+        val listed =
+            withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.LIBRARY_SONGS).first { it.videos.isNotEmpty() } }
+                ?: AccountListRead()
+        step(
+            "Songs card list",
+            listed.videos.size >= songs.size && songs.isNotEmpty(),
+            "${listed.videos.size} read, more ${listed.hasMore}",
+        )
+        val channels = (reader.read() as? ChannelsRead.Complete)?.channels
+        val artists = channels.orEmpty().filter { it.isMusic }.mapTo(HashSet()) { it.id }
+        step("artist channels among follows", channels != null, "${artists.size} of ${channels?.size} followed channels are artists")
         sync.run()
         val follows = subscriptions.getAllSubscriptions().first()
-        val artistFollows = follows.filter { it.channelId in artists.orEmpty() }
+        val artistFollows = follows.filter { it.channelId in artists }
         step(
             "followed artists under Music",
             artistFollows.all { it.isMusic },

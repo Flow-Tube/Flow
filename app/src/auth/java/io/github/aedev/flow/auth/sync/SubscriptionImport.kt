@@ -88,6 +88,7 @@ class SubscriptionImport
                             channelName = it.name,
                             channelThumbnail = it.thumbnailUrl,
                             subscribedAt = now,
+                            isMusic = it.isMusic,
                         )
                     }
             subscriptions.subscribeAll(added)
@@ -128,7 +129,12 @@ internal fun subscribedChannels(response: JsonObject): ChannelsPage {
         when (node) {
             is JsonObject -> {
                 if ("channelRenderer" in node) {
-                    (node.toFeedItem(FeedItemOwner()) as? FeedItem.RelatedChannelItem)?.let { channels += it.channel }
+                    val artist = isArtistChannel(node["channelRenderer"])
+                    (
+                        node.toFeedItem(
+                            FeedItemOwner(),
+                        ) as? FeedItem.RelatedChannelItem
+                    )?.let { channels += it.channel.copy(isMusic = artist) }
                     return
                 }
                 val token = ((node["continuationCommand"] as? JsonObject)?.get("token") as? JsonPrimitive)?.contentOrNull
@@ -148,3 +154,12 @@ internal fun subscribedChannels(response: JsonObject): ChannelsPage {
     walk(response)
     return ChannelsPage(channels, continuation)
 }
+
+/** An official artist channel: YouTube marks it with the verified-artist badge, and Flow lists its follow under music. */
+internal fun isArtistChannel(renderer: JsonElement?): Boolean =
+    ((renderer as? JsonObject)?.get("ownerBadges") as? JsonArray).orEmpty().any { badge ->
+        val style = ((badge as? JsonObject)?.get("metadataBadgeRenderer") as? JsonObject)?.get("style") as? JsonPrimitive
+        style?.contentOrNull == ARTIST_BADGE
+    }
+
+private const val ARTIST_BADGE = "BADGE_STYLE_TYPE_VERIFIED_ARTIST"

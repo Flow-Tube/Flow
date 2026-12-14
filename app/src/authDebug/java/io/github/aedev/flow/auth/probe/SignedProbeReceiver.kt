@@ -172,7 +172,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
             "pending" -> librarySync().pendingRun(arg, pendingWrites)
             "historyremove" -> librarySync().historyRemoveRun(arg)
-            "musiclib" -> librarySync().musicLibraryRun(subscriptionSync, subscriptions)
+            "musiclib" -> librarySync().musicLibraryRun(subscriptionSync, subscriptions, subscriptionReader)
             "likesync" -> librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
             else -> """[{"step":"unknown test $test"}]"""
         }

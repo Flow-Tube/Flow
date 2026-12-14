@@ -503,10 +503,6 @@ class YouTubeLibrary
             return done
         }
 
-        /** Every channel YouTube Music lists among the account's library artists; null when the first page failed. */
-        suspend fun libraryArtistIds(): Set<String>? =
-            musicLibraryPages(LIBRARY_ARTISTS_BROWSE_ID)?.flatMapTo(HashSet(), ::parseLibraryArtistIds)
-
         private suspend fun unlike(videoId: String): Boolean {
             val fields = buildJsonObject { putJsonObject("target") { put("videoId", videoId) } }
             return accounts.call("like/removelike", fields, CallPurpose.PERSONAL) is SignedResult.Ok
@@ -529,7 +525,6 @@ class YouTubeLibrary
             const val MUSIC_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
             const val HISTORY_BROWSE_ID = "FEhistory"
             const val LIBRARY_SONGS_BROWSE_ID = "FEmusic_liked_videos"
-            const val LIBRARY_ARTISTS_BROWSE_ID = "FEmusic_library_corpus_artists"
             const val LIKED_ID = "LL"
             const val WATCH_LATER_ID = "WL"
             const val LIKED_MUSIC_ID = "LM"

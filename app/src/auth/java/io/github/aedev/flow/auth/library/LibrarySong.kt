@@ -21,18 +21,6 @@ internal fun parseLibrarySongs(body: JsonElement): List<LibrarySong> {
     return songs.distinctBy { it.video.id }
 }
 
-/**
- * Every channel id in a page of the account's YouTube Music library artists, from `FEmusic_library_corpus_artists`: each
- * artist's page id and any channel its item names to subscribe to.
- */
-internal fun parseLibraryArtistIds(body: JsonElement): Set<String> {
-    val ids = HashSet<String>()
-    body.each("musicResponsiveListItemRenderer") { item ->
-        item.eachString { key, value -> if ((key == "browseId" || key == "channelId") && value.startsWith("UC")) ids += value }
-    }
-    return ids
-}
-
 private fun JsonObject.toLibrarySong(): LibrarySong? {
     val videoId =
         this["playlistItemData"].objectOrNull()?.get("videoId").stringOrNull()
@@ -98,8 +86,8 @@ private fun JsonObject.removeToken(): String? {
         val defaultIcon = toggle["defaultIcon"].objectOrNull()?.get("iconType").stringOrNull()
         val endpoint =
             when (defaultIcon) {
-                "LIBRARY_ADD" -> "toggledServiceEndpoint"
-                "LIBRARY_SAVED", "LIBRARY_REMOVE" -> "defaultServiceEndpoint"
+                "LIBRARY_ADD", "BOOKMARK_BORDER" -> "toggledServiceEndpoint"
+                "LIBRARY_SAVED", "LIBRARY_REMOVE", "BOOKMARK" -> "defaultServiceEndpoint"
                 else -> return@each
             }
         token = token
@@ -115,7 +103,7 @@ private fun JsonObject.removeToken(): String? {
 
 private fun JsonElement.columnRuns(): List<JsonObject> =
     objectOrNull()
-        ?.get("musicResponsiveListItemFlexColumnRenderer")
+        ?.let { it["musicResponsiveListItemFlexColumnRenderer"] ?: it["musicResponsiveListItemFixedColumnRenderer"] }
         .objectOrNull()
         ?.get("text")
         .objectOrNull()

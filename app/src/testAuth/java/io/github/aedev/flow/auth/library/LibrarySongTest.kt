@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
-class MusicLibrarySongsTest {
+class LibrarySongTest {
     private fun toggle(
         defaultIcon: String,
         defaultToken: String,
@@ -23,14 +23,14 @@ class MusicLibrarySongsTest {
           {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[
             {"text":"Singer","navigationEndpoint":{"browseEndpoint":{"browseId":"UCsinger"}}},{"text":" • "},
             {"text":"Album","navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb_x"}}}]}}}],
-        "fixedColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"3:05"}]}}}],
+        "fixedColumns":[{"musicResponsiveListItemFixedColumnRenderer":{"text":{"runs":[{"text":"3:05"}]}}}],
         "menu":{"menuRenderer":{"items":[$menu]}}}}"""
 
     @Test
     fun `reads each song with the token that takes it out of the library`() {
         val body =
-            """{"contents":[${song("aaaaaaaaaaa", toggle("LIBRARY_SAVED", "remove-a", "add-a"))},
-            ${song("bbbbbbbbbbb", toggle("LIBRARY_ADD", "add-b", "remove-b"))}]}"""
+            """{"contents":[${song("aaaaaaaaaaa", toggle("BOOKMARK", "remove-a", "add-a"))},
+            ${song("bbbbbbbbbbb", toggle("BOOKMARK_BORDER", "add-b", "remove-b"))}]}"""
 
         val songs = parseLibrarySongs(Json.parseToJsonElement(body))
 
@@ -41,14 +41,5 @@ class MusicLibrarySongsTest {
             .inOrder()
         assertThat(first.duration).isEqualTo(185)
         assertThat(first.isMusic).isTrue()
-    }
-
-    @Test
-    fun `library artists give every channel id their items name`() {
-        val body =
-            """{"contents":[{"musicResponsiveListItemRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCpage"}},
-            "menu":{"subscribeButtonRenderer":{"channelId":"UCsubscribe"}}}}]}"""
-
-        assertThat(parseLibraryArtistIds(Json.parseToJsonElement(body))).containsExactly("UCpage", "UCsubscribe")
     }
 }

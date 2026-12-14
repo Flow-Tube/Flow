@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.sync
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.ChannelSubscription
+import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class ArtistFollowsTest {
@@ -19,5 +20,14 @@ class ArtistFollowsTest {
             )
 
         assertThat(moved).containsExactly(follow("UCartist", music = true))
+    }
+
+    @Test
+    fun `only a channel with the verified-artist badge counts as an artist`() {
+        fun renderer(style: String) = Json.parseToJsonElement("""{"ownerBadges":[{"metadataBadgeRenderer":{"style":"$style"}}]}""")
+
+        assertThat(isArtistChannel(renderer("BADGE_STYLE_TYPE_VERIFIED_ARTIST"))).isTrue()
+        assertThat(isArtistChannel(renderer("BADGE_STYLE_TYPE_VERIFIED"))).isFalse()
+        assertThat(isArtistChannel(Json.parseToJsonElement("{}"))).isFalse()
     }
 }
