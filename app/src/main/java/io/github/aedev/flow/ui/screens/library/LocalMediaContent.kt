@@ -191,6 +191,7 @@ internal fun LocalMediaContent(
                             LocalMediaRow(
                                 item = item,
                                 isNew = isNew,
+                                favourite = item.mediaId in state.settings.favouriteIds,
                                 selectionMode = selection.active,
                                 selected = item.mediaId in selection.ids,
                                 onClick = onClick,

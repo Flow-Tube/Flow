@@ -4576,6 +4576,11 @@
     </plurals>
     <string name="local_menu_hide_folder">Hide this folder</string>
     <string name="local_menu_hide_file">Hide this file</string>
+    <string name="local_menu_add_favourite">Add to favourites</string>
+    <string name="local_menu_remove_favourite">Remove from favourites</string>
+    <string name="local_menu_remove_continue">Remove from Continue watching</string>
+    <string name="local_filter_favourites">Favourites</string>
+    <string name="local_favourite_mark">Favourite</string>
     <string name="local_action_hide">Hide</string>
     <plurals name="local_files_hidden">
         <item quantity="one">Hid %1$d file</item>
@@ -4612,6 +4617,8 @@
     </plurals>
     <string name="local_setting_show_videos">Show videos</string>
     <string name="local_setting_show_music">Show music</string>
+    <string name="local_setting_continue_watching">Continue watching</string>
+    <string name="local_setting_continue_watching_desc">Videos you started, above the list</string>
     <string name="local_setting_folders">Folders</string>
     <string name="local_setting_folders_desc">Turn a folder off to hide its files</string>
     <string name="local_setting_no_folders">No folders with videos or music yet</string>

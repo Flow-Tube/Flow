@@ -115,4 +115,32 @@ class LocalMediaStateTest {
         assertThat(state.bothKinds).isTrue()
         assertThat(state.items).hasSize(3)
     }
+
+    @Test
+    fun `the favourites chip keeps only favourite files`() {
+        val favourites = LocalMediaSelection(filters = LocalFilters(favouritesOnly = true))
+        val state = buildState(library, LocalMediaSettings(favouriteIds = setOf("local_3")), LocalPlayback(), favourites, nowMs = 10)
+
+        assertThat(state.items.map { it.id }).containsExactly(3L)
+        assertThat(state.selection.filters.isFiltering).isTrue()
+    }
+
+    @Test
+    fun `a file taken off Continue watching comes back once played again`() {
+        val started = LocalPlayback(fraction = mapOf("local_1" to 0.5f), lastPlayedMs = mapOf("local_1" to 100L))
+        val dismissed = LocalMediaSettings(continueDismissedAtMs = mapOf("local_1" to 200L))
+
+        assertThat(buildState(library, LocalMediaSettings(), started, LocalMediaSelection(), nowMs = 300).continueWatching).hasSize(1)
+        assertThat(buildState(library, dismissed, started, LocalMediaSelection(), nowMs = 300).continueWatching).isEmpty()
+        val playedAgain = started.copy(lastPlayedMs = mapOf("local_1" to 250L))
+        assertThat(buildState(library, dismissed, playedAgain, LocalMediaSelection(), nowMs = 300).continueWatching).hasSize(1)
+    }
+
+    @Test
+    fun `Continue watching can be switched off`() {
+        val started = LocalPlayback(fraction = mapOf("local_1" to 0.5f), lastPlayedMs = mapOf("local_1" to 100L))
+        val off = LocalMediaSettings(showContinueWatching = false)
+
+        assertThat(buildState(library, off, started, LocalMediaSelection(), nowMs = 300).continueWatching).isEmpty()
+    }
 }

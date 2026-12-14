@@ -59,6 +59,13 @@ internal fun LocalMediaFilterBar(
                 )
             }
         }
+        item(key = "favourites") {
+            FlowFilterChip(
+                stringResource(R.string.local_filter_favourites),
+                selected = filters.favouritesOnly,
+                onClick = { onFiltersChange { it.copy(favouritesOnly = !it.favouritesOnly) } },
+            )
+        }
         item(key = "sort") {
             FlowSortChip(
                 options = LocalSort.entries,

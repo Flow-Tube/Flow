@@ -138,6 +138,17 @@ class LocalMediaViewModel
             viewModelScope.launch { preferences.setFilesHidden(items.map { it.mediaId }, hidden = true) }
         }
 
+        fun setFavourite(
+            items: List<LocalMediaItem>,
+            favourite: Boolean,
+        ) {
+            viewModelScope.launch { preferences.setFavourite(items.map { it.mediaId }, favourite) }
+        }
+
+        fun removeFromContinueWatching(item: LocalMediaItem) {
+            viewModelScope.launch { preferences.dismissFromContinueWatching(item.mediaId, System.currentTimeMillis()) }
+        }
+
         fun setVideosAsGrid(grid: Boolean) {
             viewModelScope.launch { preferences.setVideosAsGrid(grid) }
         }
@@ -168,12 +179,24 @@ internal fun buildState(
         failed = library.failed,
         selection = chosen,
         settings = settings,
-        items = source.applyLocalFilters(chosen.filters, playback, nowMs, keepOrder = isAlbumGroup(openFolder?.id)),
+        items =
+            source.applyLocalFilters(
+                chosen.filters,
+                playback,
+                nowMs,
+                keepOrder = isAlbumGroup(openFolder?.id),
+                favouriteIds = settings.favouriteIds,
+            ),
         totalCount = shown.size,
         folders = folders,
         openFolder = openFolder,
         listsFolders = chosen.view != LocalView.ALL && openFolder == null && chosen.filters.query.isBlank(),
-        continueWatching = if (kind == MediaKind.Videos) shown.continueWatching(playback, nowMs) else emptyList(),
+        continueWatching =
+            if (kind == MediaKind.Videos && settings.showContinueWatching) {
+                shown.continueWatching(playback, nowMs, settings.continueDismissedAtMs)
+            } else {
+                emptyList()
+            },
         hiddenCount = hidden.size,
         bothKinds = settings.readsVideos && settings.readsMusic,
         playback = playback,

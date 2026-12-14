@@ -4,8 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.localmedia.LocalLibrary
 import io.github.aedev.flow.data.localmedia.LocalMediaItem
 import io.github.aedev.flow.data.localmedia.LocalMediaSettings
-import io.github.aedev.flow.data.localmedia.decodeFolderNames
-import io.github.aedev.flow.data.localmedia.encodeFolderNames
+import io.github.aedev.flow.data.localmedia.decodeKeyed
+import io.github.aedev.flow.data.localmedia.encodeKeyed
 import org.junit.Test
 
 class LocalLibraryEntriesTest {
@@ -70,7 +70,7 @@ class LocalLibraryEntriesTest {
     fun `saved folder names survive a round trip, tabs and all`() {
         val names = mapOf("10" to "Camera", "20" to "A\tB")
 
-        assertThat(decodeFolderNames(encodeFolderNames(names))).isEqualTo(names)
-        assertThat(decodeFolderNames(setOf("no separator", "\tname"))).isEmpty()
+        assertThat(decodeKeyed(encodeKeyed(names))).isEqualTo(names)
+        assertThat(decodeKeyed(setOf("no separator", "\tname"))).isEmpty()
     }
 }

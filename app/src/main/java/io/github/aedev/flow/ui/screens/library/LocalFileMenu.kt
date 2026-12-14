@@ -7,8 +7,11 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FolderOff
+import androidx.compose.material.icons.outlined.HistoryToggleOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.QueuePlayNext
@@ -49,15 +52,22 @@ internal class LocalFileActions(
     val onShare: (List<LocalMediaItem>) -> Unit,
     val onHideFolder: (LocalMediaItem) -> Unit,
     val onHideFiles: (List<LocalMediaItem>) -> Unit,
+    val onFavourite: (item: LocalMediaItem, favourite: Boolean) -> Unit,
+    val onRemoveFromContinueWatching: (LocalMediaItem) -> Unit,
     val onDelete: (List<LocalMediaItem>) -> Unit,
     val deleteMovesToTrash: Boolean,
 )
 
-/** The long-press menu for a file: queue, share, details, hide it or its folder, or delete it. */
+/**
+ * The long-press menu for a file: queue, share, favourite it, take it off Continue watching when [inContinueWatching],
+ * details, hide it or its folder, or delete it.
+ */
 @Composable
 internal fun LocalFileMenu(
     item: LocalMediaItem,
     actions: LocalFileActions,
+    favourite: Boolean,
+    inContinueWatching: Boolean,
     onDismiss: () -> Unit,
 ) {
     var page by rememberSaveable(item.id) { mutableStateOf(LocalMenuPage.Actions) }
@@ -125,6 +135,18 @@ internal fun LocalFileMenu(
             title = null,
             rows =
                 listOfNotNull(
+                    actionRow(
+                        key = "favourite",
+                        icon = if (favourite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        title = stringResource(if (favourite) R.string.local_menu_remove_favourite else R.string.local_menu_add_favourite),
+                    ) { sheet.hideThen { actions.onFavourite(item, !favourite) } },
+                    if (inContinueWatching) {
+                        actionRow("continue", Icons.Outlined.HistoryToggleOff, stringResource(R.string.local_menu_remove_continue)) {
+                            sheet.hideThen { actions.onRemoveFromContinueWatching(item) }
+                        }
+                    } else {
+                        null
+                    },
                     actionRow("details", Icons.Outlined.Info, stringResource(R.string.details_metadata)) { page = LocalMenuPage.Details },
                     actionRow("hide_file", Icons.Outlined.VisibilityOff, stringResource(R.string.local_menu_hide_file)) {
                         sheet.hideThen { actions.onHideFiles(listOf(item)) }

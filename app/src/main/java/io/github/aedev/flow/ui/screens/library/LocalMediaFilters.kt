@@ -71,9 +71,10 @@ data class LocalFilters(
     val quality: QualityFilter = QualityFilter.ANY,
     val portraitOnly: Boolean = false,
     val unwatchedOnly: Boolean = false,
+    val favouritesOnly: Boolean = false,
 ) {
     val isFiltering: Boolean
-        get() = length != LengthFilter.ANY || quality != QualityFilter.ANY || portraitOnly || unwatchedOnly
+        get() = length != LengthFilter.ANY || quality != QualityFilter.ANY || portraitOnly || unwatchedOnly || favouritesOnly
 }
 
 /** The choices worth keeping between visits: everything but the search. */
@@ -84,6 +85,7 @@ fun LocalFilters.toSaved(): SavedLocalFilters =
         quality = quality.name,
         portraitOnly = portraitOnly,
         unwatchedOnly = unwatchedOnly,
+        favouritesOnly = favouritesOnly,
     )
 
 /** [saved] over these filters; a name this version doesn't know keeps the current choice. */
@@ -94,6 +96,7 @@ fun LocalFilters.restoring(saved: SavedLocalFilters): LocalFilters =
         quality = QualityFilter.entries.firstOrNull { it.name == saved.quality } ?: quality,
         portraitOnly = saved.portraitOnly,
         unwatchedOnly = saved.unwatchedOnly,
+        favouritesOnly = saved.favouritesOnly,
     )
 
 /** Progress and the last time each file was played, keyed by its `local_` id. */
@@ -120,6 +123,7 @@ fun List<LocalMediaItem>.applyLocalFilters(
     playback: LocalPlayback,
     nowMs: Long,
     keepOrder: Boolean = false,
+    favouriteIds: Set<String> = emptySet(),
 ): List<LocalMediaItem> {
     val words = filters.query.searchWords()
     val filtered =
@@ -128,6 +132,7 @@ fun List<LocalMediaItem>.applyLocalFilters(
             .filter { filters.length.matches(it.durationMs) }
             .filter { !it.isVideo || filters.quality.matches(it) }
             .filter { !filters.portraitOnly || it.isPortrait }
+            .filter { !filters.favouritesOnly || it.mediaId in favouriteIds }
             .filter { item ->
                 !filters.unwatchedOnly || item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
             }
@@ -176,10 +181,12 @@ fun List<LocalMediaItem>.folders(): List<LocalFolder> =
         .map { (id, items) -> LocalFolder(id = id, name = items.first().folderName, items = items.sortedByDescending { it.dateAddedMs }) }
         .sortedByDescending { folder -> folder.items.first().dateAddedMs }
 
-/** Files started and not finished, most recently played first. */
+/** Files started and not finished, most recently played first, but none taken off since it was last played. */
 fun List<LocalMediaItem>.continueWatching(
     playback: LocalPlayback,
     nowMs: Long,
+    dismissedAtMs: Map<String, Long> = emptyMap(),
 ): List<LocalMediaItem> =
     filter { it.watchState(playback, nowMs) == WatchState.IN_PROGRESS }
+        .filter { item -> dismissedAtMs[item.mediaId]?.let { at -> (playback.lastPlayedMs[item.mediaId] ?: 0L) > at } ?: true }
         .sortedByDescending { playback.lastPlayedMs[it.mediaId] ?: 0L }
