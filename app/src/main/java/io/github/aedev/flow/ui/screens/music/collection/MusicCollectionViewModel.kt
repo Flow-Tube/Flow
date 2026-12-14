@@ -235,10 +235,9 @@ class MusicCollectionViewModel
         /** Takes songs out of your playlist, or unlikes them from Liked music, with an Undo. */
         fun removeTracks(videoIds: Set<String>) {
             if (videoIds.isEmpty() || onAccount.remove(videoIds)) return
-            if (collectionId ==
-                ACCOUNT_LIBRARY_SONGS_ID
-            ) {
-                return run { viewModelScope.launch { account?.remove(AccountList.LIBRARY_SONGS, videoIds) } }
+            if (collectionId == ACCOUNT_LIBRARY_SONGS_ID) {
+                viewModelScope.launch { account?.remove(AccountList.LIBRARY_SONGS, videoIds) }
+                return
             }
             val kind = _state.value.kind
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
