@@ -257,6 +257,11 @@ class VideoPlayerViewModel
 
             recovery.collectPlayerEvents()
 
+            // The player outlives this screen; a recreated one must not show video it holds back (#2785).
+            playerManager.soundOnlyHeld
+                .onEach { held -> _uiState.update { it.withSoundOnlyHeld(held) } }
+                .launchIn(viewModelScope)
+
             playerManager.playerState
                 .onEach(requests::onPlayerStateChanged)
                 .launchIn(viewModelScope)

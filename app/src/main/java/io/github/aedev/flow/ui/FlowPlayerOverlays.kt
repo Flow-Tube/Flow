@@ -157,6 +157,8 @@ internal fun FlowPlayerSessionEffects(
             if (playerUiState.isBackgroundPlaybackMode) {
                 // The open player switched to sound only, or the next video kept it: it stays open.
                 if (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) return@LaunchedEffect
+                // A PiP window shows whatever is behind the player; the dismiss collapses it once PiP ends.
+                if (currentIsInPipMode) return@LaunchedEffect
                 playerSheetState.snapTo(PlayerSheetValue.Collapsed)
                 GlobalPlayerState.hideMiniPlayer()
                 playerVisible = false
