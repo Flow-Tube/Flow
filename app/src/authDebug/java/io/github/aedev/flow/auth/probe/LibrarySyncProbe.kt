@@ -159,14 +159,14 @@ internal class LibrarySyncProbe(
         val target = buildJsonObject { putJsonObject("target") { put("videoId", videoId) } }
         try {
             accounts.call("like/like", target, CallPurpose.DEFAULT)
-            delay(SETTLE_MS)
+            delay(LIST_SETTLE_MS)
             val added = syncNow()
             step("liked in the official app shows in Flow", inFlow(), added)
             accounts.call("like/removelike", target, CallPurpose.DEFAULT)
-            delay(SETTLE_MS)
-            val once = syncNow(full = true)
+            delay(LIST_SETTLE_MS)
+            val once = syncNow()
             val keptOnce = inFlow()
-            val twice = syncNow(full = true)
+            val twice = syncNow()
             step("unliked in the official app leaves Flow after two reads", keptOnce && !inFlow(), "$once / $twice")
             likes.likeVideo(LikedVideoInfo(videoId, "Flow like test", "", ""))
             actions.onVideoRated(videoId, VideoRating.LIKE)
@@ -185,6 +185,8 @@ internal class LibrarySyncProbe(
             val removed = !onAccount()
             val after = syncNow()
             step("unliked in Flow leaves the account and stays unliked", removed && !inFlow(), "gone from account $removed; $after")
+            syncNow(full = true)
+            step("a full read reaches the end of the likes", sync.lastRun?.complete == true, sync.lastRun.toString())
         } finally {
             if (onAccount()) accounts.call("like/removelike", target, CallPurpose.DEFAULT)
             if (inFlow()) likes.removeLikeState(videoId)
@@ -366,6 +368,7 @@ internal class LibrarySyncProbe(
         const val READ_WAIT_MS = 30_000L
         const val WATCH_LATER = "WL"
         const val SETTLE_MS = 3_000L
+        const val LIST_SETTLE_MS = 10_000L
         const val LIST_ATTEMPTS = 6
         const val LIST_WAIT_MS = 5_000L
     }

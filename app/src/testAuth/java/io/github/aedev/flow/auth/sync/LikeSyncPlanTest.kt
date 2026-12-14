@@ -18,7 +18,8 @@ class LikeSyncPlanTest {
         local: Map<String, LocalRating> = emptyMap(),
         record: LikeSyncRecord? = null,
         complete: Boolean = true,
-    ) = planLikeSync(account, complete, local, record, now)
+        top: List<String> = account.map { it.video.id },
+    ) = planLikeSync(account, complete, top, local, record, now)
 
     @Test
     fun `likes made in the official apps are added, and the first read takes nothing away`() {
@@ -96,5 +97,27 @@ class LikeSyncPlanTest {
         assertThat(likesReadInFull(record, nowMs = 1_000L + FULL_LIKES_READ_MS - 1)).isFalse()
         assertThat(likesReadInFull(record, nowMs = 1_000L + FULL_LIKES_READ_MS)).isTrue()
         assertThat(likesReadInFull(record, nowMs = 2_000L, forced = true)).isTrue()
+    }
+
+    @Test
+    fun `a like gone from the first page while one below it stays was taken away, a pushed-down one was not`() {
+        assertThat(goneFromTop(listOf("a", "b", "c", "d"), now = setOf("new", "a", "c"), onAccount = setOf("new", "a", "c")))
+            .containsExactly("b")
+        assertThat(goneFromTop(listOf("a", "b", "c"), now = setOf("x", "y", "a"), onAccount = setOf("x", "y", "a"))).isEmpty()
+    }
+
+    @Test
+    fun `an unlike seen on the first page twice leaves Flow without a full read`() {
+        val local = mapOf("a" to LocalRating.LIKED, "b" to LocalRating.LIKED, "c" to LocalRating.LIKED)
+        val lastRead = LikeSyncRecord(seen = setOf("a", "b", "c"), scanAtMs = 1L, top = listOf("a", "b", "c"))
+        val firstPage = listOf(like("a"), like("c"))
+
+        val once = plan(firstPage, local, lastRead, complete = false)
+        assertThat(once.drop).isEmpty()
+        assertThat(once.absentOnce).containsExactly("b")
+        assertThat(once.top).containsExactly("a", "b", "c").inOrder()
+
+        val twice = plan(firstPage, local, lastRead.copy(absentOnce = once.absentOnce, top = once.top), complete = false)
+        assertThat(twice.drop).containsExactly("b")
     }
 }

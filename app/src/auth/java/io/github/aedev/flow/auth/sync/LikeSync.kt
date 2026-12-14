@@ -19,6 +19,8 @@ import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 internal class LikesRead(
     val likes: List<AccountLike>,
     val complete: Boolean,
+    /** The ids of Liked videos' first page, newest first. */
+    val top: List<String>,
 )
 
 /**
@@ -62,7 +64,7 @@ class LikeSync
             val local =
                 likes.getAllLikedVideos().first().associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
                     likes.dislikedVideoIds().associateWith { LocalRating.DISLIKED }
-            val plan = planLikeSync(read.likes, read.complete, local, record, now)
+            val plan = planLikeSync(read.likes, read.complete, read.top, local, record, now)
             apply(plan, local, now)
             val resent = plan.resend.filter { (id, vote) -> actions.sendRating(id, vote.rating, vote.music) }
             state.write(account) { latest ->
@@ -72,6 +74,7 @@ class LikeSync
                     absentOnce = plan.absentOnce,
                     scanAtMs = if (read.complete) now else latest?.scanAtMs ?: 0L,
                     pending = pending,
+                    top = plan.top,
                 )
             }
             lastRun = LikeSyncResult(read.likes.size, read.complete, plan.like.size, plan.drop.size, resent.size, plan.resend.size)
@@ -106,25 +109,30 @@ class LikeSync
                 val music = songs.await() ?: return@coroutineScope null
                 val musicIds = music.first.mapTo(HashSet()) { it.id }
                 val all = (music.first + videos.first).distinctBy { it.id }
-                LikesRead(all.map { AccountLike(it, music = it.id in musicIds) }, complete = videos.second && music.second)
+                LikesRead(
+                    all.map { AccountLike(it, music = it.id in musicIds) },
+                    complete = videos.second && music.second,
+                    top = videos.first.take(videos.third).map { it.id },
+                )
             }
 
         /** Every video of [playlistId] up to [maxPages] pages, and whether that was all of it; null when the first failed. */
         private suspend fun readAll(
             playlistId: String,
             maxPages: Int,
-        ): Pair<List<Video>, Boolean>? {
+        ): Triple<List<Video>, Boolean, Int>? {
             val first = YouTube.videoPlaylistPage(playlistId).getOrNull() ?: return null
             val videos = first.videos.toMutableList()
+            val firstPage = videos.size
             var next = first.continuation
             var pages = 1
             while (next != null && pages < maxPages) {
-                val page = YouTube.videoPlaylistPage(playlistId, next).getOrNull() ?: return videos to false
+                val page = YouTube.videoPlaylistPage(playlistId, next).getOrNull() ?: return Triple(videos, false, firstPage)
                 videos += page.videos
                 next = page.continuation
                 pages++
             }
-            return videos to (next == null)
+            return Triple(videos, next == null, firstPage)
         }
 
         private fun AccountLike.toLikedInfo(likedAt: Long) =
@@ -142,7 +150,7 @@ class LikeSync
         private companion object {
             const val LIKED_ID = "LL"
             const val LIKED_MUSIC_ID = "LM"
-            const val MAX_PAGES = 30
+            const val MAX_PAGES = 100
         }
     }
 

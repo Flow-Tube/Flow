@@ -20,6 +20,8 @@ internal data class LikeSyncRecord(
     /** When the account's likes were last read in full. */
     val scanAtMs: Long = 0L,
     val pending: Map<String, PendingVote> = emptyMap(),
+    /** The first page of Liked videos as last read, newest first. */
+    val top: List<String> = emptyList(),
 )
 
 /** One of the account's likes: a song when it is in Liked music. */
@@ -45,6 +47,8 @@ internal class LikeSyncPlan(
     val settled: Map<String, Long>,
     val seen: Set<String>,
     val absentOnce: Set<String>,
+    /** The first page to remember, with likes missing once kept where they were, so the next read can confirm them. */
+    val top: List<String>,
 )
 
 /**
@@ -61,6 +65,7 @@ internal class LikeSyncPlan(
 internal fun planLikeSync(
     account: List<AccountLike>,
     complete: Boolean,
+    top: List<String>,
     local: Map<String, LocalRating>,
     record: LikeSyncRecord?,
     nowMs: Long,
@@ -84,13 +89,18 @@ internal fun planLikeSync(
     val waiting = live.mapTo(HashSet()) { it.key } - settled.keys
     val like = account.filter { it.video.id !in waiting && local[it.video.id] != LocalRating.LIKED }.distinctBy { it.video.id }
     val seenBefore = record?.seen.orEmpty()
+    val gone = if (complete) null else goneFromTop(record?.top.orEmpty(), top.toHashSet(), onAccount)
     val absent =
-        if (!complete || record == null) {
+        if (record == null) {
             emptySet()
         } else {
-            local.filter { (id, rating) -> rating == LocalRating.LIKED && id !in waiting && id in seenBefore && id !in onAccount }.keys
+            local
+                .filter { (id, rating) ->
+                    rating == LocalRating.LIKED && id !in waiting && id in seenBefore && id !in onAccount && (gone == null || id in gone)
+                }.keys
         }
     val drop = absent.filterTo(HashSet()) { it in record?.absentOnce.orEmpty() }
+    val stillAbsent = if (complete) emptySet() else record?.absentOnce.orEmpty().filterTo(HashSet()) { it !in onAccount && it !in drop }
     return LikeSyncPlan(
         like = like,
         drop = drop,
@@ -98,7 +108,8 @@ internal fun planLikeSync(
         settled = settled,
         // A like missing once is still counted as seen, so the next read can confirm it is gone.
         seen = (if (complete) onAccount else seenBefore + onAccount) + (absent - drop),
-        absentOnce = absent - drop,
+        absentOnce = stillAbsent + (absent - drop),
+        top = withMissing(top, record?.top.orEmpty(), stillAbsent + (absent - drop)),
     )
 }
 
@@ -113,3 +124,33 @@ internal fun likesReadInFull(
     nowMs: Long,
     forced: Boolean = false,
 ): Boolean = forced || record == null || nowMs - record.scanAtMs >= FULL_LIKES_READ_MS
+
+/**
+ * The likes of the last first page [before] that are gone from the account, judged from a first page only: a like
+ * pushed down by newer ones takes every like below it down too, so one missing while a like that sat below it is still
+ * on the new first page [now] was taken away.
+ */
+internal fun goneFromTop(
+    before: List<String>,
+    now: Set<String>,
+    onAccount: Set<String>,
+): Set<String> {
+    val lastKept = before.indexOfLast { it in now }
+    return before.take(lastKept.coerceAtLeast(0)).filterTo(HashSet()) { it !in onAccount }
+}
+
+/** [now] with each of [missing] put back where it sat in [before]: just ahead of the first like below it still listed. */
+internal fun withMissing(
+    now: List<String>,
+    before: List<String>,
+    missing: Set<String>,
+): List<String> {
+    if (missing.isEmpty()) return now
+    val result = now.toMutableList()
+    before.forEachIndexed { index, id ->
+        if (id !in missing || id in result) return@forEachIndexed
+        val below = before.drop(index + 1).firstOrNull { it in result } ?: return@forEachIndexed
+        result.add(result.indexOf(below), id)
+    }
+    return result
+}
