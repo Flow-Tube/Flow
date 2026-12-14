@@ -168,6 +168,16 @@ internal object AppearanceIndex {
             destination = page,
         )
 
+    val barBlur =
+        SettingEntry(
+            key = "appearance.bar_blur",
+            title = R.string.settings_bar_blur_title,
+            summary = R.string.settings_bar_blur_summary,
+            keywords = R.string.settings_bar_blur_keywords,
+            section = R.string.settings_section_style,
+            destination = page,
+            availability = SettingAvailability.MinSdk(android.os.Build.VERSION_CODES.S),
+        )
     val skeletonGradient =
         SettingEntry(
             key = "appearance.skeleton_gradient",
@@ -246,6 +256,7 @@ internal object AppearanceIndex {
             interfaceMode,
             skeletonGradient,
             loadingAnimation,
+            barBlur,
             marquee,
             classicLoadingIndicator,
             haptics,

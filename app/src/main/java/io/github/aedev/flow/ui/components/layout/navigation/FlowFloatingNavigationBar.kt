@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -44,6 +45,8 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
+import io.github.aedev.flow.ui.theme.bottomBarBlurTint
+import io.github.aedev.flow.ui.utils.backdropBlur
 import kotlin.math.roundToInt
 
 private const val SCRUB_SCALE = 1.035f
@@ -74,6 +77,7 @@ internal fun FlowFloatingNavigationBar(
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
     foldTab: FlowTab? = selectedTab,
+    blur: BarBackdrop? = null,
 ) {
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
     val moreName = stringResource(R.string.nav_more)
@@ -147,9 +151,13 @@ internal fun FlowFloatingNavigationBar(
                 .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
         contentAlignment = Alignment.BottomStart,
     ) {
+        val standardColors = FloatingToolbarDefaults.standardFloatingToolbarColors()
+        val container = standardColors.toolbarContainerColor
         HorizontalFloatingToolbar(
             expanded = true,
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+            colors = if (blur == null) standardColors else standardColors.copy(toolbarContainerColor = Color.Transparent),
+            // A shadow under a see-through toolbar shows through it as a dark ring.
+            expandedShadowElevation = if (blur == null) FloatingToolbarDefaults.ContainerExpandedElevation else 0.dp,
             // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
             contentPadding = PaddingValues(horizontal = geometry.names.edgeGap),
             modifier =
@@ -165,7 +173,19 @@ internal fun FlowFloatingNavigationBar(
                         scaleX = scrubScale
                         scaleY = scrubScale
                         transformOrigin = TransformOrigin(0.5f, 1f)
-                    },
+                    }.then(
+                        if (blur == null) {
+                            Modifier
+                        } else {
+                            Modifier.backdropBlur(
+                                backdrop = blur.backdrop,
+                                tint = bottomBarBlurTint(container),
+                                fallback = container,
+                                shape = FloatingToolbarDefaults.ContainerShape,
+                                blurred = blur.inSight,
+                            )
+                        },
+                    ),
         ) {
             FloatingNavRow(
                 slots = slots,
