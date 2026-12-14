@@ -9,12 +9,16 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.sapisidHash
+import io.github.aedev.flow.auth.sync.LikeSync
+import io.github.aedev.flow.auth.sync.LikeSyncState
 import io.github.aedev.flow.auth.sync.SubscriptionImport
 import io.github.aedev.flow.auth.sync.SubscriptionSync
+import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.innertube.YouTube
@@ -59,6 +63,14 @@ class SignedProbeReceiver : BroadcastReceiver() {
     @Inject lateinit var subscriptionReader: SubscriptionImport
 
     @Inject lateinit var subscriptions: SubscriptionRepository
+
+    @Inject lateinit var likeSync: LikeSync
+
+    @Inject lateinit var likeSyncState: LikeSyncState
+
+    @Inject lateinit var accountActions: YouTubeAccountActions
+
+    @Inject lateinit var likedVideos: LikedVideosRepository
 
     override fun onReceive(
         context: Context,
@@ -130,7 +142,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
-     * (arg = song id,video id).
+     * (arg = song id,video id), likesync (arg = a video neither side likes).
      */
     private suspend fun syncProbe(
         test: String,
@@ -147,6 +159,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "artist" -> probe.artistRun(arg)
             "subs" -> probe.subscriptionsRun(subscriptionSync, subscriptionReader, subscriptions)
             "kinds" -> librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
+            "likesync" -> librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
             else -> """[{"step":"unknown test $test"}]"""
         }
     }

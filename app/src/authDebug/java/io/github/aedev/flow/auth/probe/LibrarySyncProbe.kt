@@ -2,9 +2,17 @@ package io.github.aedev.flow.auth.probe
 
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.LikeSync
+import io.github.aedev.flow.auth.sync.LikeSyncState
+import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.VideoRating
+import io.github.aedev.flow.data.local.LikedVideoInfo
+import io.github.aedev.flow.data.local.LikedVideosRepository
+import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.coroutines.delay
@@ -14,6 +22,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * Debug builds only: checks the account library sync on a phone with Flow's real code, step by step. Anything a run
@@ -110,7 +119,78 @@ internal class LibrarySyncProbe(
         return result()
     }
 
+    /**
+     * Likes both ways with a video neither side likes: liked and then unliked as the official apps do, then as Flow does,
+     * with a sync after each. Leaves the video unliked on both sides, as it began.
+     */
+    suspend fun likeSyncRun(
+        videoId: String,
+        sync: LikeSync,
+        state: LikeSyncState,
+        actions: YouTubeAccountActions,
+        likes: LikedVideosRepository,
+    ): String {
+        val account = accounts.current?.accountKey ?: return result().also { step("account", false, "not signed in") }
+
+        suspend fun onAccount() = readLiked().contains(videoId)
+
+        suspend fun inFlow() = likes.getLikeState(videoId).first() == "LIKED"
+
+        suspend fun syncNow(): String {
+            sync.run()
+            return sync.lastRun.toString()
+        }
+
+        if (onAccount() || inFlow()) {
+            step("start", false, "already liked: on account ${onAccount()}, in Flow ${inFlow()}; pick another video")
+            return result()
+        }
+        val target = buildJsonObject { putJsonObject("target") { put("videoId", videoId) } }
+        try {
+            accounts.call("like/like", target, CallPurpose.DEFAULT)
+            delay(SETTLE_MS)
+            val added = syncNow()
+            step("liked in the official app shows in Flow", inFlow(), added)
+            accounts.call("like/removelike", target, CallPurpose.DEFAULT)
+            delay(SETTLE_MS)
+            val once = syncNow()
+            val keptOnce = inFlow()
+            val twice = syncNow()
+            step("unliked in the official app leaves Flow after two reads", keptOnce && !inFlow(), "$once / $twice")
+            likes.likeVideo(LikedVideoInfo(videoId, "Flow like test", "", ""))
+            actions.onVideoRated(videoId, VideoRating.LIKE)
+            delay(SETTLE_MS * 2)
+            val pushed = onAccount()
+            val settled = syncNow()
+            val pendingAfter = state.read(account)?.pending?.containsKey(videoId)
+            step(
+                "liked in Flow reaches the account",
+                pushed && pendingAfter == false,
+                "on account $pushed, pending $pendingAfter; $settled",
+            )
+            likes.removeLikeState(videoId)
+            actions.onVideoRated(videoId, VideoRating.NONE)
+            delay(SETTLE_MS * 2)
+            val removed = !onAccount()
+            val after = syncNow()
+            step("unliked in Flow leaves the account and stays unliked", removed && !inFlow(), "gone from account $removed; $after")
+        } finally {
+            if (onAccount()) accounts.call("like/removelike", target, CallPurpose.DEFAULT)
+            if (inFlow()) likes.removeLikeState(videoId)
+        }
+        return result()
+    }
+
+    private suspend fun readLiked(): Set<String> =
+        YouTube
+            .videoPlaylistPage("LL")
+            .getOrNull()
+            ?.videos
+            ?.mapTo(HashSet()) { it.id }
+            .orEmpty()
+
     private companion object {
+        const val SETTLE_MS = 3_000L
         const val LIST_ATTEMPTS = 6
         const val LIST_WAIT_MS = 5_000L
     }

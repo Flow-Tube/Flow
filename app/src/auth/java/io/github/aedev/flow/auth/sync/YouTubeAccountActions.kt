@@ -1,6 +1,7 @@
 package io.github.aedev.flow.auth.sync
 
 import io.github.aedev.flow.auth.account.AccountSettings
+import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.history.WatchHistoryReporter
@@ -27,8 +28,9 @@ import javax.inject.Singleton
 
 /**
  * Sends each like, dislike and subscription change the viewer makes in Flow to the account. Taps on the same video or
- * channel within [SETTLE_MS] collapse into the last one, so a quick undo sends nothing extra. No retries: a change
- * that fails stays in Flow only.
+ * channel within [SETTLE_MS] collapse into the last one, so a quick undo sends nothing extra. A rating is also kept
+ * until a read of the account shows it ([LikeSync] sends it again until then); a subscription change that fails stays in
+ * Flow until the next follow sync.
  */
 @Singleton
 class YouTubeAccountActions
@@ -38,6 +40,7 @@ class YouTubeAccountActions
         private val settings: AccountSettings,
         private val history: WatchHistoryReporter,
         private val syncState: SubscriptionSyncState,
+        private val likeState: LikeSyncState,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
@@ -46,9 +49,20 @@ class YouTubeAccountActions
             videoId: String,
             rating: VideoRating,
             music: Boolean,
-        ) = settle("v:$videoId") {
-            send(rateEndpoint(rating), videoTarget(videoId), music)
+        ) {
+            scope.launch {
+                val account = accounts.current?.accountKey ?: return@launch
+                if (settings.mirrorActions.first()) likeState.vote(account, videoId, rating, music)
+            }
+            settle("v:$videoId") { sendRating(videoId, rating, music) }
         }
+
+        /** Sends one rating as the account; false when YouTube did not take it. */
+        internal suspend fun sendRating(
+            videoId: String,
+            rating: VideoRating,
+            music: Boolean,
+        ): Boolean = send(rateEndpoint(rating), videoTarget(videoId), music)
 
         override fun onSubscriptionChanged(
             channelId: String,
@@ -66,12 +80,14 @@ class YouTubeAccountActions
             endpoint: String,
             fields: JsonObject,
             music: Boolean,
-        ) {
-            if (music) {
-                accounts.call(endpoint, fields, CallPurpose.DEFAULT, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
-            } else {
-                accounts.call(endpoint, fields)
-            }
+        ): Boolean {
+            val result =
+                if (music) {
+                    accounts.call(endpoint, fields, CallPurpose.DEFAULT, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+                } else {
+                    accounts.call(endpoint, fields)
+                }
+            return result is SignedResult.Ok
         }
 
         override fun onWatchProgress(

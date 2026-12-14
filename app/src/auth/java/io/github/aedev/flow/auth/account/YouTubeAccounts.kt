@@ -13,6 +13,7 @@ import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.session.activeSession
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.LikeSyncState
 import io.github.aedev.flow.auth.sync.SubscriptionSyncState
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.di.ApplicationScope
@@ -55,6 +56,7 @@ class YouTubeAccounts
         private val homeSnapshots: AccountHomeSnapshots,
         private val playlistKinds: AccountPlaylistKinds,
         private val subscriptionSync: SubscriptionSyncState,
+        private val likeSync: LikeSyncState,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
@@ -173,6 +175,7 @@ class YouTubeAccounts
             homeSnapshots.clear()
             playlistKinds.clear()
             subscriptionSync.clear()
+            likeSync.clear()
             playlistCache.trimMemory()
             clearLoginWebView()
         }

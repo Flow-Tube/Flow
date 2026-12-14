@@ -14,13 +14,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reads the account's follows again each time Flow comes to the front, at most every [EVERY_MS], so what changed in
- * YouTube's apps shows without the viewer asking. Nothing starts while Flow is in the background.
+ * Reads the account's likes and follows again each time Flow comes to the front, at most every [EVERY_MS], so what
+ * changed in YouTube's apps shows without the viewer asking. Nothing starts while Flow is in the background.
  */
 @Singleton
 class YouTubeAccountSync
     @Inject
     constructor(
+        private val likes: LikeSync,
         private val subscriptions: SubscriptionSync,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountSync {
@@ -37,6 +38,7 @@ class YouTubeAccountSync
                     started = true
                     scope.launch(PerformanceDispatcher.networkIO) {
                         delay(wait)
+                        likes.run()
                         subscriptions.run()
                     }
                 }
