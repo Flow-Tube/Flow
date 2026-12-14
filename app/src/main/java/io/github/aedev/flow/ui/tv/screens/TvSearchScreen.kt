@@ -189,6 +189,7 @@ fun TvSearchScreen(
                     },
                     onFill = text::setTextAndPlaceCursorAtEnd,
                     onDeleteHistoryItem = state::deleteHistoryItem,
+                    swipeToRemove = false,
                     onClearHistory = state::clearHistory,
                 )
             } else {
