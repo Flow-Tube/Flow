@@ -7,6 +7,7 @@ import android.util.Base64
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.sapisidHash
 import io.github.aedev.flow.auth.sync.SubscriptionImport
 import io.github.aedev.flow.auth.sync.SubscriptionSync
@@ -127,7 +128,10 @@ class SignedProbeReceiver : BroadcastReceiver() {
         return http.newCall(request).execute().use { it.code to it.body.string() }
     }
 
-    /** Runs one [AccountSyncProbe] check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist. */
+    /**
+     * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
+     * (arg = song id,video id).
+     */
     private suspend fun syncProbe(
         test: String,
         arg: String,
@@ -142,9 +146,12 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "history" -> probe.historyRun(arg)
             "artist" -> probe.artistRun(arg)
             "subs" -> probe.subscriptionsRun(subscriptionSync, subscriptionReader, subscriptions)
+            "kinds" -> librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
             else -> """[{"step":"unknown test $test"}]"""
         }
     }
+
+    private fun librarySync() = LibrarySyncProbe(accounts, playlists, library as YouTubeLibrary)
 
     /** Reads [list] the way Flow's screens do, then asks for [LIST_PAGES] more pages, and reports each step. */
     private suspend fun listProbe(list: AccountList): String {

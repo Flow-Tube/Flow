@@ -49,35 +49,31 @@ class YouTubePlaylistEditor
             music: Boolean,
         ): Result<List<AccountPlaylistChoice>>? =
             coroutineScope {
-                val covers = async { library.playlists(music = true).first() + library.playlists(music = false).first() }
+                val split = async { library.playlistSplit().first() }
                 val fields = buildJsonObject { putJsonArray("videoIds") { add(videoId) } }
                 when (val result = accounts.call("playlist/get_add_to_playlist", fields, CallPurpose.PERSONAL)) {
                     is SignedResult.Ok -> {
                         val choices = parseAddToPlaylist(result.body)
                         val account = accounts.current?.accountKey
-                        val kindOf =
-                            if (account == null) {
-                                emptyMap()
-                            } else {
-                                val unread = choices.map { it.id }.filterNot { it == WATCH_LATER_ID }
-                                signer.rememberPlaylists(account, unread)
-                                kinds.of(account, unread)
-                            }
-                        val thumbnails = covers.await().associate { it.playlist.id to it.playlist.thumbnailUrl }
+                        val madeAs = account?.let { kinds.madeAs(it) }.orEmpty()
+                        if (account != null) signer.rememberPlaylists(account, choices.map { it.id }.filterNot { it == WATCH_LATER_ID })
+                        val listed = split.await()
+                        val thumbnails = (listed.music + listed.videos).associate { it.playlist.id to it.playlist.thumbnailUrl }
+                        // One neither list shows yet nor Flow made is offered in both sheets rather than in neither.
                         Result.success(
                             choices
-                                .filter { it.id == WATCH_LATER_ID || (kindOf[it.id] ?: music) == music }
+                                .filter { it.id == WATCH_LATER_ID || (madeAs[it.id] ?: listed.isMusic(it.id) ?: music) == music }
                                 .map { it.copy(thumbnailUrl = thumbnails[it.id].orEmpty()) },
                         )
                     }
 
                     SignedResult.NotSigned -> {
-                        covers.cancel()
+                        split.cancel()
                         null
                     }
 
                     is SignedResult.Expired, is SignedResult.Failed -> {
-                        covers.cancel()
+                        split.cancel()
                         Result.failure(IllegalStateException("$result"))
                     }
                 }

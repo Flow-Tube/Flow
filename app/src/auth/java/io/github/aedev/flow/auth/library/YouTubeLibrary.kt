@@ -8,6 +8,7 @@ import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
+import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.signing.CallPurpose
@@ -27,6 +28,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -66,6 +69,7 @@ class YouTubeLibrary
         private val feeds: YouTubeAccountFeeds,
         private val signer: AuthRequestSigner,
         private val playlistPages: YouTubePlaylistRepository,
+        private val kinds: AccountPlaylistKinds,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountLibrary {
         private class Read(
@@ -131,9 +135,38 @@ class YouTubeLibrary
             changes.update { it + 1 }
         }
 
+        /** Both of the account's playlist lists, as read: YouTube's and YouTube Music's library. */
+        private class PlaylistLists(
+            val account: String,
+            val youtube: List<AccountLibraryPlaylist>,
+            val youtubeMusic: List<AccountLibraryPlaylist>,
+        )
+
+        /**
+         * Music lists what YouTube Music's library holds and Videos the rest of YouTube's playlists, each under one only,
+         * as [splitAccountPlaylists] decides; both lists are read together, and neither shows until both are read.
+         */
         override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> =
-            cached(if (music) MUSIC_PLAYLISTS else VIDEO_PLAYLISTS, emptyList()) { account ->
-                if (music) musicPlaylists(account) else videoPlaylists(account)
+            playlistSplit().map { if (music) it.music else it.videos }.distinctUntilChanged()
+
+        internal fun playlistSplit(): Flow<AccountPlaylistSplit> =
+            cached(PLAYLISTS, noPlaylists) { account -> playlistLists(account) }
+                .mapLatest { lists ->
+                    if (lists === noPlaylists) {
+                        AccountPlaylistSplit()
+                    } else {
+                        splitAccountPlaylists(lists.youtube, lists.youtubeMusic, kinds.madeAs(lists.account))
+                    }
+                }.distinctUntilChanged()
+
+        private val noPlaylists = PlaylistLists("", emptyList(), emptyList())
+
+        private suspend fun playlistLists(account: String): PlaylistLists? =
+            coroutineScope {
+                val youtubeMusic = async { musicPlaylists(account) }
+                val youtube = videoPlaylists(account)
+                val music = youtubeMusic.await()
+                if (youtube == null || music == null) null else PlaylistLists(account, youtube, music)
             }
 
         /**
@@ -192,8 +225,7 @@ class YouTubeLibrary
 
         /** Reads the account's playlists again, after Flow made, changed or removed one on YouTube. */
         fun forgetPlaylists() {
-            reads.remove(VIDEO_PLAYLISTS)
-            reads.remove(MUSIC_PLAYLISTS)
+            reads.remove(PLAYLISTS)
             reads.remove(MUSIC_ALBUMS)
             changes.update { it + 1 }
         }
@@ -405,8 +437,7 @@ class YouTubeLibrary
             const val AWAY_MS = 30_000L
             const val MUSIC_FILTER_CAP = 1_000
             const val MAX_PLAYLIST_PAGES = 5
-            const val VIDEO_PLAYLISTS = "playlists"
-            const val MUSIC_PLAYLISTS = "music_playlists"
+            const val PLAYLISTS = "playlists"
             const val MUSIC_ALBUMS = "music_albums"
             const val MUSIC_ALBUMS_BROWSE_ID = "FEmusic_liked_albums"
             const val PLAYLISTS_BROWSE_ID = "FEplaylist_aggregation"
