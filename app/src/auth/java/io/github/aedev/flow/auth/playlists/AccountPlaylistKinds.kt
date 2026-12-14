@@ -3,6 +3,7 @@ package io.github.aedev.flow.auth.playlists
 import android.content.Context
 import android.util.AtomicFile
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.auth.account.accountDigest
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
@@ -18,7 +19,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -131,10 +131,7 @@ class AccountPlaylistKinds
             }
         }
 
-        private fun file(account: String): AtomicFile {
-            val digest = MessageDigest.getInstance("SHA-256").digest(account.encodeToByteArray())
-            return AtomicFile(File(folder, digest.joinToString("") { "%02x".format(it) } + ".json"))
-        }
+        private fun file(account: String): AtomicFile = AtomicFile(File(folder, accountDigest(account) + ".json"))
 
         private companion object {
             const val FOLDER = "account_playlist_kinds"

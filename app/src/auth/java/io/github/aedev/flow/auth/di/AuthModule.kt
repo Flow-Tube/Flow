@@ -17,6 +17,7 @@ import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.store.KeystoreSessionStore
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.auth.sync.YouTubeAccountSync
+import io.github.aedev.flow.auth.ui.YouTubeAccountPrompts
 import io.github.aedev.flow.auth.ui.YouTubeProfileEntry
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountFeeds
@@ -27,6 +28,7 @@ import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.innertube.RequestSigner
+import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.shared.CommentAccount
 import java.io.File
@@ -74,4 +76,7 @@ abstract class AuthModule {
 
     @Binds
     abstract fun accountSync(sync: YouTubeAccountSync): AccountSync
+
+    @Binds
+    abstract fun accountPrompts(prompts: YouTubeAccountPrompts): AccountPrompts
 }

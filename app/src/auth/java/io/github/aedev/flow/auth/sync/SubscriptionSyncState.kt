@@ -3,6 +3,7 @@ package io.github.aedev.flow.auth.sync
 import android.content.Context
 import android.util.AtomicFile
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.auth.account.accountDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -10,7 +11,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -73,10 +73,7 @@ class SubscriptionSyncState
             }
         }
 
-        private fun file(account: String): AtomicFile {
-            val digest = MessageDigest.getInstance("SHA-256").digest(account.encodeToByteArray())
-            return AtomicFile(File(folder, digest.joinToString("") { "%02x".format(it) } + ".json"))
-        }
+        private fun file(account: String): AtomicFile = AtomicFile(File(folder, accountDigest(account) + ".json"))
 
         private companion object {
             const val FOLDER = "account_subscription_sync"

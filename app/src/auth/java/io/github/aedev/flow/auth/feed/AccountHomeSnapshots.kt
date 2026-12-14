@@ -3,11 +3,11 @@ package io.github.aedev.flow.auth.feed
 import android.content.Context
 import android.util.AtomicFile
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.auth.account.accountDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -62,8 +62,7 @@ class AccountHomeSnapshots
 
         private fun file(accountKey: String): AtomicFile {
             val name = "$accountKey|${Locale.getDefault().toLanguageTag()}"
-            val digest = MessageDigest.getInstance("SHA-256").digest(name.encodeToByteArray())
-            return AtomicFile(File(folder, digest.joinToString("") { "%02x".format(it) } + ".json"))
+            return AtomicFile(File(folder, accountDigest(name) + ".json"))
         }
 
         private companion object {

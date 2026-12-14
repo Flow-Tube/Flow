@@ -5863,6 +5863,21 @@
     <string name="auth_playlist_move_video">Move to YouTube</string>
     <string name="auth_playlist_moved">%1$s is now on your account</string>
     <string name="auth_playlist_change_refused">YouTube didn\'t accept that change</string>
+    <plurals name="auth_move_offer_title">
+        <item quantity="one">Move %1$d Flow playlist to your account?</item>
+        <item quantity="other">Move %1$d Flow playlists to your account?</item>
+    </plurals>
+    <string name="auth_move_offer_text">Music playlists go to YouTube Music and video playlists to YouTube, so the official apps show them too. Songs from this device stay in Flow.</string>
+    <string name="auth_move_offer_confirm">Move</string>
+    <string name="auth_move_offer_decline">Keep in Flow</string>
+    <plurals name="auth_move_offer_done">
+        <item quantity="one">Moved %1$d playlist to your account</item>
+        <item quantity="other">Moved %1$d playlists to your account</item>
+    </plurals>
+    <plurals name="auth_move_offer_refused">
+        <item quantity="one">%1$d playlist stayed in Flow: YouTube didn\'t accept it</item>
+        <item quantity="other">%1$d playlists stayed in Flow: YouTube didn\'t accept them</item>
+    </plurals>
     <string name="auth_comment_hint">Add a comment</string>
     <string name="auth_comment_replying_to">Replying to %1$s</string>
     <string name="auth_comment_send">Send</string>

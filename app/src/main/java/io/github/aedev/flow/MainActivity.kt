@@ -48,6 +48,7 @@ import io.github.aedev.flow.player.PipQueueNavigation
 import io.github.aedev.flow.sync2.service.LinkedSyncWorker
 import io.github.aedev.flow.ui.IncomingIntents
 import io.github.aedev.flow.ui.IncomingLinks
+import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.shared.HardwareKeyboardState
 import io.github.aedev.flow.ui.components.shared.LocalHardwareKeyboard
 import io.github.aedev.flow.ui.components.shared.LocalOwnChannelId
@@ -116,6 +117,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var accountIdentity: Optional<AccountIdentity>
+
+    @Inject
+    lateinit var accountPrompts: Optional<AccountPrompts>
 
     @Inject
     lateinit var nowPlayingWidgetPublisher: dagger.Lazy<io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher>
@@ -247,6 +251,7 @@ class MainActivity : ComponentActivity() {
                     appIconController = appIconController,
                     appLock = appLock,
                     onUiRoot = { cachedAppUiRoot = it },
+                    accountPrompts = accountPrompts.orElse(null),
                 )
             }
         }

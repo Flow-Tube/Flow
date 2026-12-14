@@ -7,9 +7,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.moveFromFlow
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
-import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.playlist.PlaylistImport
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -129,27 +128,14 @@ class PlaylistsViewModel
             viewModelScope.launch { if (account.create(name, description, music, emptyList()) == null) inFlow() }
         }
 
-        /**
-         * Makes [playlist] on the account with the same name, description and songs in their order, then deletes Flow's
-         * copy, which only happens once YouTube has made it. Songs from the device stay behind, as YouTube cannot hold them.
-         */
+        /** Moves Flow's [playlist] to the account, as [moveFromFlow] does. */
         fun moveToAccount(
             playlist: PlaylistInfo,
             music: Boolean,
             onDone: (moved: Boolean) -> Unit,
         ) {
             val account = accountEdits ?: return
-            viewModelScope.launch {
-                val videoIds =
-                    repository
-                        .getPlaylistVideosFlow(playlist.id)
-                        .first()
-                        .map { it.id }
-                        .filterNot(LocalMediaIds::isLocal)
-                val moved = account.create(playlist.name, playlist.description, music, videoIds) != null
-                if (moved) repository.deletePlaylist(playlist.id)
-                onDone(moved)
-            }
+            viewModelScope.launch { onDone(account.moveFromFlow(repository, playlist, music)) }
         }
 
         /** Deletes the account's own playlist on YouTube, or takes one it saved out of its library. */
