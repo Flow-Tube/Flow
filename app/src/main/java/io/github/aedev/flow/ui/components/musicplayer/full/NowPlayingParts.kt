@@ -172,6 +172,7 @@ internal fun PlayerActionRow(
     style: MusicButtonStyle = MusicButtonStyle.MODERN,
     onLikeClick: () -> Unit = {},
     onDownloadClick: () -> Unit = {},
+    onAnimatedArtworkClick: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val onClick = { button: PlayerRowButton ->
@@ -182,6 +183,7 @@ internal fun PlayerActionRow(
             PlayerRowButton.SHUFFLE -> onShuffleClick()
             PlayerRowButton.REPEAT -> onRepeatClick()
             PlayerRowButton.QUEUE -> onQueueClick()
+            PlayerRowButton.ANIMATED_ARTWORK -> onAnimatedArtworkClick()
             else -> sheets.open(button)
         }
     }

@@ -61,6 +61,7 @@ internal class PlayerRowState(
     val sleepTimerActive: Boolean,
     val liked: Boolean = false,
     val downloaded: Boolean = false,
+    val animatedArtwork: Boolean = false,
 )
 
 internal fun PlayerRowState.iconFor(button: PlayerRowButton): ImageVector = button.icon(repeatMode, sleepTimerActive, liked, downloaded)
@@ -111,6 +112,7 @@ internal fun PlayerRowState.isChecked(button: PlayerRowButton): Boolean =
         PlayerRowButton.SLEEP_TIMER -> sleepTimerActive
         PlayerRowButton.LIKE -> liked
         PlayerRowButton.DOWNLOAD -> downloaded
+        PlayerRowButton.ANIMATED_ARTWORK -> animatedArtwork
         PlayerRowButton.ADD_TO_PLAYLIST, PlayerRowButton.AUDIO_EFFECTS, PlayerRowButton.CAST -> false
     }
 

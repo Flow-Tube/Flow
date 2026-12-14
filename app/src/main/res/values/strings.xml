@@ -2777,6 +2777,7 @@
     <string name="player_appearance_animated_artwork_subtitle">Loop the song\'s motion artwork when it has one</string>
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
+    <string name="animated_artwork_wifi_only_toast">Animated artwork plays on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_source_title">Animated artwork source</string>
     <string name="player_appearance_animated_artwork_source_subtitle">Both tries one, then the other</string>
     <string name="player_appearance_animated_artwork_first_title">Try first</string>

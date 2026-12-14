@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Lyrics
+import androidx.compose.material.icons.outlined.MotionPhotosOn
 import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -70,6 +71,7 @@ internal fun PlayerRowButton.icon(
         PlayerRowButton.CAST -> Icons.Outlined.Cast
         PlayerRowButton.LIKE -> if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
         PlayerRowButton.DOWNLOAD -> if (downloaded) Icons.Rounded.OfflinePin else Icons.Outlined.Download
+        PlayerRowButton.ANIMATED_ARTWORK -> Icons.Outlined.MotionPhotosOn
     }
 
 @StringRes
@@ -85,6 +87,7 @@ internal fun PlayerRowButton.labelRes(): Int =
         PlayerRowButton.CAST -> R.string.cast_to_tv
         PlayerRowButton.LIKE -> R.string.like
         PlayerRowButton.DOWNLOAD -> R.string.download
+        PlayerRowButton.ANIMATED_ARTWORK -> R.string.player_appearance_animated_artwork_title
     }
 
 /** The Classic button style keeps shuffle and repeat in its transport, so its button row leaves them out. */

@@ -6628,6 +6628,7 @@ enum class PlayerRowButton {
     CAST,
     LIKE,
     DOWNLOAD,
+    ANIMATED_ARTWORK,
 }
 
 /** How many buttons the music player's action row shows at most, beside More. */

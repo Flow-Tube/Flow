@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.music
 
 import android.content.Context
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
@@ -10,6 +11,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
@@ -118,6 +120,17 @@ class AnimatedArtworkViewModel
             if (lookup?.isActive != true) return
             lookup?.cancel()
             forgetLoaded()
+        }
+
+        /** The player row's button: the same setting as in Settings, with a word when Wi-Fi only keeps it still. */
+        fun toggleFromPlayer() {
+            viewModelScope.launch {
+                val turnOn = !preferences.animatedArtwork.first()
+                preferences.setAnimatedArtwork(turnOn)
+                if (turnOn && preferences.animatedArtworkWifiOnly.first() && !NetworkState.isOnWifi(context)) {
+                    Toast.makeText(context, R.string.animated_artwork_wifi_only_toast, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         private suspend fun mayLookUp(): Boolean =
