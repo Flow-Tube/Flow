@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -381,6 +382,35 @@ internal class LibrarySyncProbe(
         } finally {
             library.remove(AccountList.WATCH_LATER, setOf(videoId))
         }
+        return result()
+    }
+
+    /** Which of YouTube Music's liked songs Flow's Liked music lacks, and why. Reads only. */
+    suspend fun likedMusicRun(likes: LikedVideosRepository): String {
+        val songs = mutableListOf<Video>()
+        var page = YouTube.videoPlaylistPage("LM").getOrNull()
+        songs += page?.videos.orEmpty()
+        var next = page?.continuation
+        var pages = 1
+        while (next != null && pages < 100) {
+            val more = YouTube.videoPlaylistPage("LM", next).getOrNull() ?: break
+            songs += more.videos
+            next = more.continuation
+            pages++
+        }
+        step("liked music read", songs.isNotEmpty() && next == null, "${songs.size} songs in $pages pages")
+        val liked = likes.getAllLikedVideos().first().associateBy { it.videoId }
+        val missing = songs.filter { liked[it.id]?.isMusic != true }
+        val asVideo = missing.filter { liked[it.id] != null }
+        val disliked = likes.dislikedVideoIds().toSet()
+        val notLiked = missing.filter { liked[it.id] == null }
+        step(
+            "every liked song is in Flow's Liked music",
+            missing.isEmpty(),
+            "missing ${missing.size}: ${asVideo.size} liked in Flow as videos, ${notLiked.count { it.id in disliked }} disliked in Flow, " +
+                "${notLiked.count { it.id !in disliked }} not liked in Flow; e.g. " +
+                missing.take(4).map { "${it.title} (${it.id})" },
+        )
         return result()
     }
 

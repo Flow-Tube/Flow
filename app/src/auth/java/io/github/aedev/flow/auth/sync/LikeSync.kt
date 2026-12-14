@@ -61,11 +61,13 @@ class LikeSync
             val now = System.currentTimeMillis()
             val full = likesReadInFull(record, now, forceFull)
             val read = read(if (full) MAX_PAGES else 1) ?: return
+            val liked = likes.getAllLikedVideos().first()
             val local =
-                likes.getAllLikedVideos().first().associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
+                liked.associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
                     likes.dislikedVideoIds().associateWith { LocalRating.DISLIKED }
             val plan = planLikeSync(read.likes, read.complete, read.top, local, record, now)
             apply(plan, local, now)
+            songsLikedAsVideos(read.likes, liked).forEach { likes.likeVideo(it) }
             val resent = plan.resend.filter { (id, vote) -> actions.sendRating(id, vote.rating, vote.music) }
             val taken = plan.settled + resent.mapValues { it.value.atMs }
             state.write(account) { latest ->

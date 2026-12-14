@@ -1,6 +1,7 @@
 package io.github.aedev.flow.auth.sync
 
 import io.github.aedev.flow.data.account.VideoRating
+import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.model.Video
 import kotlinx.serialization.Serializable
 
@@ -154,4 +155,16 @@ internal fun withMissing(
         result.add(result.indexOf(below), id)
     }
     return result
+}
+
+/**
+ * Flow's likes that YouTube Music lists among the account's liked songs but Flow keeps as video likes, so Flow's Liked
+ * music misses them: they become song likes, keeping their place.
+ */
+internal fun songsLikedAsVideos(
+    account: List<AccountLike>,
+    liked: List<LikedVideoInfo>,
+): List<LikedVideoInfo> {
+    val songs = account.filter { it.music }.mapTo(HashSet()) { it.video.id }
+    return liked.filter { !it.isMusic && it.videoId in songs }.map { it.copy(isMusic = true) }
 }

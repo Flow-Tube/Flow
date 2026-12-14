@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.sync
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.account.VideoRating
+import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.model.Video
 import org.junit.Test
 
@@ -119,5 +120,15 @@ class LikeSyncPlanTest {
 
         val twice = plan(firstPage, local, lastRead.copy(absentOnce = once.absentOnce, top = once.top), complete = false)
         assertThat(twice.drop).containsExactly("b")
+    }
+
+    @Test
+    fun `a song YouTube Music lists as liked but Flow keeps as a video like becomes a song like`() {
+        val asVideo = LikedVideoInfo("s", "s", "", "", likedAt = 5L, isMusic = false)
+        val video = LikedVideoInfo("v", "v", "", "", likedAt = 4L, isMusic = false)
+
+        val flipped = songsLikedAsVideos(listOf(like("s", music = true), like("v")), listOf(asVideo, video))
+
+        assertThat(flipped).containsExactly(asVideo.copy(isMusic = true))
     }
 }

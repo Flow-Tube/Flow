@@ -151,7 +151,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
-     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id).
+     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic.
      */
     private suspend fun syncProbe(
         test: String,
@@ -171,6 +171,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "album" -> librarySync().albumRun(arg)
             "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
             "pending" -> librarySync().pendingRun(arg, pendingWrites)
+            "likedmusic" -> librarySync().likedMusicRun(likedVideos)
             "historyremove" -> librarySync().historyRemoveRun(arg)
             "musiclib" -> librarySync().musicLibraryRun(subscriptionSync, subscriptions, subscriptionReader)
             "likesync" -> librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
