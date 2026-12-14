@@ -66,6 +66,8 @@ data class LocalMediaUiState(
     val listsFolders: Boolean = false,
     val continueWatching: List<LocalMediaItem> = emptyList(),
     val hiddenCount: Int = 0,
+    /** Videos and music are both on, so the screen offers the switch between them. */
+    val bothKinds: Boolean = true,
     val playback: LocalPlayback = LocalPlayback(),
     val nowMs: Long = 0L,
 )
@@ -124,9 +126,16 @@ class LocalMediaViewModel
             if (after.toSaved() != before.toSaved()) viewModelScope.launch { preferences.saveFilters(after.toSaved()) }
         }
 
-        fun hideFolder(folderId: String) {
-            viewModelScope.launch { preferences.setFolderHidden(folderId, hidden = true) }
+        fun hideFolder(
+            folderId: String,
+            folderName: String,
+        ) {
+            viewModelScope.launch { preferences.setFolderHidden(folderId, hidden = true, folderName = folderName) }
             selection.update { if (it.openFolderId == folderId) it.copy(openFolderId = null) else it }
+        }
+
+        fun hideFiles(items: List<LocalMediaItem>) {
+            viewModelScope.launch { preferences.setFilesHidden(items.map { it.mediaId }, hidden = true) }
         }
 
         fun setVideosAsGrid(grid: Boolean) {
@@ -142,29 +151,43 @@ internal fun buildState(
     selection: LocalMediaSelection,
     nowMs: Long,
 ): LocalMediaUiState {
-    val all = if (selection.kind == MediaKind.Videos) library.videos else library.music
+    val kind = shownKind(selection.kind, settings)
+    val chosen = if (kind == selection.kind) selection else selection.copy(kind = kind, view = LocalView.ALL, openFolderId = null)
+    val all = if (kind == MediaKind.Videos) library.videos else library.music
     val (hidden, shown) = all.partition { it.hiddenReason(settings) != null }
     val folders =
-        when (selection.view) {
+        when (chosen.view) {
             LocalView.ALBUMS -> shown.albums()
             LocalView.ARTISTS -> shown.artists()
             else -> shown.folders()
         }
-    val openFolder = selection.openFolderId?.let { id -> folders.firstOrNull { it.id == id } }
+    val openFolder = chosen.openFolderId?.let { id -> folders.firstOrNull { it.id == id } }
     val source = openFolder?.items ?: shown
     return LocalMediaUiState(
         isLoading = false,
         failed = library.failed,
-        selection = selection,
+        selection = chosen,
         settings = settings,
-        items = source.applyLocalFilters(selection.filters, playback, nowMs, keepOrder = isAlbumGroup(openFolder?.id)),
+        items = source.applyLocalFilters(chosen.filters, playback, nowMs, keepOrder = isAlbumGroup(openFolder?.id)),
         totalCount = shown.size,
         folders = folders,
         openFolder = openFolder,
-        listsFolders = selection.view != LocalView.ALL && openFolder == null && selection.filters.query.isBlank(),
-        continueWatching = if (selection.kind == MediaKind.Videos) shown.continueWatching(playback, nowMs) else emptyList(),
+        listsFolders = chosen.view != LocalView.ALL && openFolder == null && chosen.filters.query.isBlank(),
+        continueWatching = if (kind == MediaKind.Videos) shown.continueWatching(playback, nowMs) else emptyList(),
         hiddenCount = hidden.size,
+        bothKinds = settings.readsVideos && settings.readsMusic,
         playback = playback,
         nowMs = nowMs,
     )
 }
+
+/** The kind the screen shows: the one chosen, unless that kind is switched off in settings. */
+internal fun shownKind(
+    chosen: MediaKind,
+    settings: LocalMediaSettings,
+): MediaKind =
+    when {
+        chosen == MediaKind.Videos && !settings.readsVideos -> MediaKind.Music
+        chosen == MediaKind.Music && !settings.readsMusic -> MediaKind.Videos
+        else -> chosen
+    }

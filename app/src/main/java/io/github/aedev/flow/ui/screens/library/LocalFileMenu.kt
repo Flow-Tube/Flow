@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.QueuePlayNext
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,11 +48,12 @@ internal class LocalFileActions(
     val onAddToQueue: (LocalMediaItem) -> Unit,
     val onShare: (List<LocalMediaItem>) -> Unit,
     val onHideFolder: (LocalMediaItem) -> Unit,
+    val onHideFiles: (List<LocalMediaItem>) -> Unit,
     val onDelete: (List<LocalMediaItem>) -> Unit,
     val deleteMovesToTrash: Boolean,
 )
 
-/** The long-press menu for a file: queue, share, details, hide its folder or delete it. */
+/** The long-press menu for a file: queue, share, details, hide it or its folder, or delete it. */
 @Composable
 internal fun LocalFileMenu(
     item: LocalMediaItem,
@@ -124,6 +126,9 @@ internal fun LocalFileMenu(
             rows =
                 listOfNotNull(
                     actionRow("details", Icons.Outlined.Info, stringResource(R.string.details_metadata)) { page = LocalMenuPage.Details },
+                    actionRow("hide_file", Icons.Outlined.VisibilityOff, stringResource(R.string.local_menu_hide_file)) {
+                        sheet.hideThen { actions.onHideFiles(listOf(item)) }
+                    },
                     item.folderName.takeIf { it.isNotBlank() }?.let { folder ->
                         actionRow("hide_folder", Icons.Outlined.FolderOff, stringResource(R.string.local_menu_hide_folder), folder) {
                             sheet.hideThen { actions.onHideFolder(item) }

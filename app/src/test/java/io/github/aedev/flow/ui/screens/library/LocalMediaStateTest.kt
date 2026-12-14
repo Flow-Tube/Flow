@@ -79,4 +79,40 @@ class LocalMediaStateTest {
         assertThat(state.items).isEmpty()
         assertThat(state.totalCount).isEqualTo(0)
     }
+
+    @Test
+    fun `a hidden file leaves the list and is counted`() {
+        val state =
+            buildState(library, LocalMediaSettings(hiddenFileIds = setOf("local_2")), LocalPlayback(), LocalMediaSelection(), nowMs = 10)
+
+        assertThat(state.items.map { it.id }).containsExactly(3L, 1L).inOrder()
+        assertThat(state.hiddenCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `a kind switched off gives way to the other one`() {
+        val musicOnly = LocalMediaSettings(showVideos = false)
+        val state =
+            buildState(
+                library,
+                musicOnly,
+                LocalPlayback(),
+                LocalMediaSelection(view = LocalView.FOLDERS, openFolderId = "camera"),
+                nowMs = 10,
+            )
+
+        assertThat(state.selection.kind).isEqualTo(MediaKind.Music)
+        assertThat(state.selection.openFolderId).isNull()
+        assertThat(state.bothKinds).isFalse()
+    }
+
+    @Test
+    fun `both kinds switched off still shows both`() {
+        val neither = LocalMediaSettings(showVideos = false, showMusic = false)
+        val state = buildState(library, neither, LocalPlayback(), LocalMediaSelection(), nowMs = 10)
+
+        assertThat(state.selection.kind).isEqualTo(MediaKind.Videos)
+        assertThat(state.bothKinds).isTrue()
+        assertThat(state.items).hasSize(3)
+    }
 }
