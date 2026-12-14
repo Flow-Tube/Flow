@@ -1,5 +1,6 @@
 package io.github.aedev.flow.sync2.engine
 
+import android.util.Log
 import io.github.aedev.flow.sync.crypto.SyncBytes
 import io.github.aedev.flow.sync.protocol.CollectionWire
 import io.github.aedev.flow.sync.protocol.SyncSerialization
@@ -56,6 +57,9 @@ import io.github.aedev.flow.sync2.store.sealObject
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.security.MessageDigest
+
+// Under the service's tag, so one logcat filter shows why a sync read short.
+private const val TAG = "LinkedSync"
 
 private class ReadObject(
     val position: StreamPosition,
@@ -343,6 +347,7 @@ class Session private constructor(
         var held: Long? = null
         // The lowest seq of each sender left unread; nothing after it is read this time.
         val stopped = HashMap<String, Long>()
+        val discarded = HashMap<String, Long>()
         val acks = HashMap<String, Map<String, Long>>()
         val pastCut = ArrayList<String>()
         val manifests = ArrayList<Logged>()
@@ -390,7 +395,8 @@ class Session private constructor(
             while (waiting.isNotEmpty()) {
                 val still =
                     waiting.filter { (did, seq, path) ->
-                        val read = readObject(path, did, seq, positions[did]) ?: return@filter true
+                        val read =
+                            readObject(path, did, seq, positions[did]) { discarded.merge(did, seq, ::minOf) } ?: return@filter true
                         positions[did] = read.position
                         when (val content = read.content) {
                             is Content.Ack -> {
@@ -430,7 +436,21 @@ class Session private constructor(
         }
         if (sink != null && !buffer.isEmpty()) sink(buffer.drain())
         val batches = if (sink == null) buffer.drain() else emptyMap()
-        return Pulled(batches, positions, held ?: cursor, consumed, held != null, acks, manifests, named, reads, readsDone, login, pastCut)
+        return Pulled(
+            batches,
+            positions,
+            held ?: cursor,
+            consumed,
+            held != null,
+            acks,
+            manifests,
+            named,
+            reads,
+            readsDone,
+            login,
+            pastCut,
+            discarded,
+        )
     }
 
     /**
@@ -467,6 +487,7 @@ class Session private constructor(
         did: String,
         seq: Long,
         last: StreamPosition?,
+        onDiscard: () -> Unit = {},
     ): ReadObject? {
         val bytes = store.getObject(path) ?: return null
         return try {
@@ -474,7 +495,10 @@ class Session private constructor(
             val position = nextInStream(last, parsed)
             checkCutChain(did, parsed, last)
             ReadObject(position, openContent(parsed))
-        } catch (_: ProtocolException) {
+        } catch (e: ProtocolException) {
+            // Silent, this stopped a device's changes for good with nothing in a report to say why (#2789).
+            Log.w(TAG, "Discarded $did seq $seq: ${e.error.code}")
+            onDiscard()
             null
         }
     }

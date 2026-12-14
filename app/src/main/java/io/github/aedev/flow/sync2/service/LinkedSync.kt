@@ -66,6 +66,8 @@ data class LastSync(
     val error: LinkedError?,
     /** When this device last really synced, which a sync that reached nobody doesn't move (#936). */
     val syncedAtMs: Long? = null,
+    /** Devices whose changes this one can't read past one of their objects, sync after sync. */
+    val unreadable: Set<String> = emptySet(),
 )
 
 /** What one sync applied from one device. */
@@ -102,6 +104,9 @@ class LinkedSync
         /** Stands while a sync runs: still there at the next start means the process died in it. */
         private val unfinished by lazy { File(context.noBackupFilesDir, UNFINISHED_FILE) }
         private val last = MutableStateFlow<LastSync?>(null)
+        private val stuck = StuckSenders()
+
+        @Volatile private var unreadable: Set<String> = emptySet()
         private val active = MutableStateFlow(false)
         private val arrivals = MutableSharedFlow<Received>(extraBufferCapacity = 16)
 
@@ -215,7 +220,7 @@ class LinkedSync
                 val now = System.currentTimeMillis()
                 val group = db.groups().group()?.groupId
                 if (reachedStore && group != null) lanMet.storeSynced(group, now)
-                LastSync(now, error, group?.let { lanMet.syncedAt(it) }).also { last.value = it }
+                LastSync(now, error, group?.let { lanMet.syncedAt(it) }, unreadable).also { last.value = it }
             }
 
         private suspend fun export(collections: List<String> = SyncCollection.ANDROID_SYNCABLE): Map<String, CollectionWire> =
@@ -370,6 +375,7 @@ class LinkedSync
                     route(read)
                 }
             pulled.login?.let { credentials.savePending(it) }
+            unreadable = stuck.note(pulled.discarded)
             session.finish(pulled)
             // Finishing the pull is what drops the reads it completed.
             if (catchingUp.isNotEmpty() && started && db.profiles().reads().isEmpty()) leaving.caughtUp(catchingUp)

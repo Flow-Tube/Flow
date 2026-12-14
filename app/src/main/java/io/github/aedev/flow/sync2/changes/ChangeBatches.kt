@@ -1,5 +1,6 @@
 package io.github.aedev.flow.sync2.changes
 
+import android.util.Log
 import io.github.aedev.flow.sync.apply.ReceivedCollection
 import io.github.aedev.flow.sync.protocol.CollectionWire
 import io.github.aedev.flow.sync.protocol.SyncCollection
@@ -14,6 +15,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
+
+private const val TAG = "LinkedSync"
 
 /** FLOW-SYNC/1's chunk size; it keeps every batch well under the 4 MiB object limit. */
 private const val RECORDS_PER_BATCH = 1000
@@ -143,17 +146,34 @@ suspend fun markSent(
     outgoing: Outgoing,
 ) = sentDao.upsert(outgoing.sent)
 
-/** A batch whose header or a record the merges can't read is a payload error, which discards its object. */
-fun parseBatch(content: ByteArray): IncomingBatch =
+/**
+ * A batch whose header can't be read is a payload error, which discards its object. A record the merges can't
+ * read is left out and the rest still apply, as Flow Desktop does: discarding the object stopped every later
+ * change from its sender, for good (#2789).
+ */
+fun parseBatch(content: ByteArray): IncomingBatch {
+    val lines = content.toString(Charsets.UTF_8).split('\n')
+    val header =
+        try {
+            Json.decodeFromString(BatchHeader.serializer(), lines.first())
+        } catch (_: IllegalArgumentException) {
+            reject(ProtocolError.PAYLOAD)
+        }
+    val (records, unreadable) = lines.drop(1).filter { it.isNotEmpty() }.partition { readable(header.collection, it) }
+    if (unreadable.isNotEmpty()) Log.w(TAG, "Skipped ${unreadable.size} unreadable ${header.collection} records")
+    return IncomingBatch(header.collection, header.link, header.head, content.size, records)
+}
+
+private fun readable(
+    collection: String,
+    line: String,
+): Boolean =
     try {
-        val lines = content.toString(Charsets.UTF_8).split('\n')
-        val header = Json.decodeFromString(BatchHeader.serializer(), lines.first())
-        val records = lines.drop(1).filter { it.isNotEmpty() }
-        records.forEach { recordKey(header.collection, Json.parseToJsonElement(it).jsonObject) }
-        SyncSerialization.checkRecords(header.collection, records)
-        IncomingBatch(header.collection, header.link, header.head, content.size, records)
+        recordKey(collection, Json.parseToJsonElement(line).jsonObject)
+        SyncSerialization.checkRecords(collection, listOf(line))
+        true
     } catch (_: IllegalArgumentException) {
-        reject(ProtocolError.PAYLOAD)
+        false
     }
 
 /**
