@@ -5144,6 +5144,9 @@
     <string name="settings_sleep_window_summary">Sleep window: %1$s</string>
     <string name="settings_notification_permission_needed">Allow notifications to get reminders</string>
     <string name="settings_watch_time_average_and_week">Daily average %1$s · %2$s this week</string>
+    <string name="settings_watch_time_this_device">This device</string>
+    <string name="settings_watch_time_other_devices">Other devices</string>
+    <string name="settings_watch_time_device_legend">%1$s, %2$s</string>
     <string name="settings_section_this_device">This device</string>
     <string name="settings_section_report">Report</string>
     <string name="settings_diagnostics_model">Model</string>
@@ -5327,6 +5330,7 @@
     <string name="recap_source_video">Videos</string>
     <string name="recap_source_music">Music</string>
     <string name="recap_total_time">Time in Flow</string>
+    <string name="recap_other_devices_time">Includes %1$s from your other devices</string>
     <string name="recap_delta_up">%1$s more than the time before</string>
     <string name="recap_delta_down">%1$s less than the time before</string>
     <string name="recap_delta_same">About the same as the time before</string>
