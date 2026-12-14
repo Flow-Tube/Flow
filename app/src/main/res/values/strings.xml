@@ -4537,6 +4537,8 @@
     <string name="local_sort_length">Length</string>
     <string name="local_sort_size">Size</string>
     <string name="local_sort_recently_played">Recently played</string>
+    <string name="local_sort_album">Album</string>
+    <string name="local_sort_artist">Artist</string>
     <string name="local_filter_length_any">Any length</string>
     <string name="local_filter_length_short">Under 4 min</string>
     <string name="local_filter_length_medium">4 to 20 min</string>
@@ -4553,6 +4555,8 @@
     <string name="local_view_artists">Artists</string>
     <string name="local_view_folders">Folders</string>
     <string name="local_search_hint">Search videos and music</string>
+    <string name="local_search_videos_hint">Search videos</string>
+    <string name="local_search_music_hint">Search music</string>
     <string name="local_continue_watching">Continue watching</string>
     <string name="local_new_badge">New</string>
     <string name="local_grid_view">Show as grid</string>
@@ -4576,6 +4580,17 @@
         <item quantity="other">%1$d songs</item>
     </plurals>
     <string name="local_menu_hide_folder">Hide this folder</string>
+    <string name="local_menu_hide_file">Hide this file</string>
+    <string name="local_menu_add_favourite">Add to favourites</string>
+    <string name="local_menu_remove_favourite">Remove from favourites</string>
+    <string name="local_menu_remove_continue">Remove from Continue watching</string>
+    <string name="local_filter_favourites">Favourites</string>
+    <string name="local_favourite_mark">Favourite</string>
+    <string name="local_action_hide">Hide</string>
+    <plurals name="local_files_hidden">
+        <item quantity="one">Hid %1$d file</item>
+        <item quantity="other">Hid %1$d files</item>
+    </plurals>
     <string name="local_menu_delete_trash">Moves it to the trash for 30 days</string>
     <string name="local_menu_delete_permanent">Deletes it from this device</string>
     <plurals name="local_files_trashed">
@@ -4595,8 +4610,8 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">Local media</string>
-    <string name="settings_local_media_summary">Hidden folders and short audio</string>
-    <string name="settings_local_media_keywords">local, device, files, offline, hidden, folders, voice notes, recordings</string>
+    <string name="settings_local_media_summary">Folders, videos and music, short audio</string>
+    <string name="settings_local_media_keywords">local, device, files, offline, hidden, folders, voice notes, recordings, videos, music, songs</string>
     <string name="local_setting_hide_app_audio">Hide voice notes and recordings</string>
     <string name="local_setting_hide_app_audio_desc">Chat app, recorder and ringtone folders</string>
     <string name="local_setting_min_audio">Hide audio shorter than</string>
@@ -4605,8 +4620,22 @@
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
     </plurals>
-    <string name="local_setting_hidden_folders">Hidden folders</string>
-    <string name="local_setting_no_hidden_folders">No hidden folders</string>
+    <string name="local_setting_show_videos">Show videos</string>
+    <string name="local_setting_show_music">Show music</string>
+    <string name="local_setting_continue_watching">Continue watching</string>
+    <string name="local_setting_continue_watching_desc">Videos you started, above the list</string>
+    <string name="local_setting_folders">Folders</string>
+    <string name="local_setting_folders_desc">Turn a folder off to hide its files</string>
+    <string name="local_setting_no_folders">No folders with videos or music yet</string>
+    <string name="local_setting_folder_unknown">Unnamed folder</string>
+    <string name="local_setting_folder_missing">Not on this device</string>
+    <string name="local_setting_remove_folder">Remove</string>
+    <plurals name="local_setting_folder_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="local_setting_hidden_files">Hidden files</string>
+    <string name="local_setting_no_hidden_files">No hidden files</string>
     <string name="local_setting_show_folder">Show</string>
     <string name="local_section_library">Library</string>
     <string name="downloads_search_hint">Search downloads</string>
