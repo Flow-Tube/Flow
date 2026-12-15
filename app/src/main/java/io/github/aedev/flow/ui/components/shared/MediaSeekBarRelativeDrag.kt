@@ -56,7 +56,8 @@ internal fun Modifier.relativeSeekDrag(
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     lastMs = change.uptimeMillis
                     if (!change.pressed) {
-                        if (scrub != null) change.consume()
+                        // A tap on the bar is the bar's, so it neither seeks nor reaches the video's tap.
+                        change.consume()
                         break
                     }
                     // Fine scrubbing claims a pull up from the outer pass; the drag ends there.
