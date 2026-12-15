@@ -23,18 +23,23 @@ import androidx.compose.ui.zIndex
 import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
 import io.github.aedev.flow.data.model.SponsorBlockSegment
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.ui.components.videoplayer.fadedOutByCollapse
 import io.github.aedev.flow.ui.components.videoplayer.overlay.SponsorBlockSkipButton
-import io.github.aedev.flow.ui.components.videoplayer.placedWhen
 import kotlin.math.roundToInt
 
-/** The floating skip button, laid over the video area only and never over the body below it. */
+/**
+ * The floating skip button, laid over the video area only and never over the body below it. It
+ * follows the shown layout, not the requested one, so it turns with the video (#2254), and it fades
+ * out with the page over the start of a collapse instead of vanishing halfway.
+ */
 @Composable
 internal fun BoxScope.SponsorSkipLayer(
     session: VideoPlayerStageSession,
     sponsorSegments: List<SponsorBlockSegment>,
     expandedPlayerBottomPx: () -> Float,
     playerWidth: Dp,
-    expandedSurfacesPlaced: () -> Boolean,
+    fullscreenShown: Boolean,
+    collapseFraction: () -> Float,
     style: SponsorBlockSkipButtonStyle,
     bottomPadding: Dp,
 ) {
@@ -60,7 +65,7 @@ internal fun BoxScope.SponsorSkipLayer(
         Modifier.layout { measurable, constraints ->
             val bottom = expandedPlayerBottomPx().roundToInt()
             val height =
-                if (screenState.isFullscreen || bottom <= 0) constraints.maxHeight else bottom.coerceIn(0, constraints.maxHeight)
+                if (fullscreenShown || bottom <= 0) constraints.maxHeight else bottom.coerceIn(0, constraints.maxHeight)
             val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
@@ -71,7 +76,7 @@ internal fun BoxScope.SponsorSkipLayer(
                 .width(playerWidth)
                 .then(sponsorLayerModifier)
                 .zIndex(3f)
-                .placedWhen(expandedSurfacesPlaced),
+                .fadedOutByCollapse(collapseFraction),
     ) {
         SponsorBlockSkipButton(
             sponsorSegments = sponsorSegments,
