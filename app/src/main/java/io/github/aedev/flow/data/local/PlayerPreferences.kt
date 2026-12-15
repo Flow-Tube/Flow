@@ -613,6 +613,7 @@ class PlayerPreferences(
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
         val DOUBLE_TAP_SEEK_ZONE = device(stringPreferencesKey("double_tap_seek_zone"))
         val WAIT_FOR_DOUBLE_TAP = device(booleanPreferencesKey("wait_for_double_tap"))
+        val CONTROLS_SHOW_DELAY_MS = device(intPreferencesKey("controls_show_delay_ms"))
         val SEEK_INDICATOR_STYLE = device(stringPreferencesKey("seek_indicator_style"))
 
         // Notification preferences
@@ -2230,14 +2231,22 @@ class PlayerPreferences(
         }
     }
 
-    /** A tap shows the player controls only once it can no longer be the first of a double tap (#2751). */
-    val waitForDoubleTap: Flow<Boolean> =
+    /**
+     * How long a tap waits before it shows the player controls (#2254). Until it is set, the switch it
+     * replaced decides: on waited for the double-tap window (#2751), off showed them at once.
+     */
+    val controlsShowDelay: Flow<ControlsShowDelay> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] ?: true }
+            .map { preferences ->
+                ControlsShowDelay.resolve(
+                    storedMs = preferences[DeviceKeys.CONTROLS_SHOW_DELAY_MS],
+                    waitForDoubleTap = preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP],
+                )
+            }
 
-    suspend fun setWaitForDoubleTap(enabled: Boolean) {
+    suspend fun setControlsShowDelay(delay: ControlsShowDelay) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] = enabled
+            preferences[DeviceKeys.CONTROLS_SHOW_DELAY_MS] = delay.storedMs
         }
     }
 
@@ -6839,6 +6848,30 @@ enum class AudioBarTap {
 
     companion object {
         fun fromStored(stored: String?): AudioBarTap = entries.firstOrNull { it.name == stored } ?: SOUND_ONLY_PLAYER
+    }
+}
+
+/**
+ * How long a tap on the player waits before it shows the controls (#2254). [DOUBLE_TAP] waits for the
+ * double-tap window to close, so the first tap of a double tap never shows them; the fixed delays are
+ * shorter than that window, so a double tap that follows still seeks.
+ */
+enum class ControlsShowDelay(
+    val storedMs: Int,
+) {
+    INSTANT(0),
+    SHORT(100),
+    MEDIUM(200),
+    DOUBLE_TAP(-1),
+    ;
+
+    companion object {
+        fun resolve(
+            storedMs: Int?,
+            waitForDoubleTap: Boolean?,
+        ): ControlsShowDelay =
+            entries.firstOrNull { it.storedMs == storedMs }
+                ?: if (waitForDoubleTap ?: true) DOUBLE_TAP else INSTANT
     }
 }
 

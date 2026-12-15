@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SeekBarDrag
@@ -127,6 +128,19 @@ internal fun PlaybackDialogs(
                 stepSeconds = seconds,
                 onSelect = viewModel::setSeekZone,
                 onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.CONTROLS_SHOW_DELAY -> {
+            val delay by viewModel.controlsShowDelay.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_controls_show_delay),
+                description = stringResource(R.string.player_settings_controls_show_delay_dialog_body),
+                options = ControlsShowDelay.entries.map { FlowChoice(it, controlsShowDelayLabel(it)) },
+                selected = delay,
+                onSelect = viewModel::setControlsShowDelay,
+                onDismiss = onDismiss,
+                searchable = false,
             )
         }
 

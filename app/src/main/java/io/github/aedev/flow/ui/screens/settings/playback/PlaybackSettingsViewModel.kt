@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
 import io.github.aedev.flow.data.local.DEFAULT_CROSSFADE_MS
@@ -87,7 +88,7 @@ class PlaybackSettingsViewModel
         val speedSwipeStep = preferences.speedSwipeStep.asState(DEFAULT_SPEED_SWIPE_STEP)
         val twoFingerSpeedSwipe = preferences.twoFingerSpeedSwipe.asState(false)
         val holdSpeedSlide = preferences.holdSpeedSlide.asState(true)
-        val waitForDoubleTap = preferences.waitForDoubleTap.asState(true)
+        val controlsShowDelay = preferences.controlsShowDelay.asState(ControlsShowDelay.DOUBLE_TAP)
         val seekGesture = preferences.seekSwipeGesturesEnabled.asState(true)
         val moreVideosGesture = preferences.moreVideosSwipeEnabled.asState(true)
         val chapterSkipGesture = preferences.chapterSkipGestureEnabled.asState(true)
@@ -279,7 +280,7 @@ class PlaybackSettingsViewModel
 
         fun setHoldSpeedSlide(enabled: Boolean) = write { preferences.setHoldSpeedSlide(enabled) }
 
-        fun setWaitForDoubleTap(enabled: Boolean) = write { preferences.setWaitForDoubleTap(enabled) }
+        fun setControlsShowDelay(delay: ControlsShowDelay) = write { preferences.setControlsShowDelay(delay) }
 
         fun setBrightnessGesture(value: Boolean) = write { preferences.setBrightnessSwipeGesturesEnabled(value) }
 
