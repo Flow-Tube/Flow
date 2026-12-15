@@ -3334,8 +3334,8 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">本機媒體</string>
-    <string name="settings_local_media_summary">已隱藏的資料夾與短音訊</string>
-    <string name="settings_local_media_keywords">本機、裝置、檔案、離線、隱藏、資料夾、語音備忘錄、錄音</string>
+    <string name="settings_local_media_summary">資料夾、影片與音樂、短音訊</string>
+    <string name="settings_local_media_keywords">本機、裝置、檔案、離線、隱藏、資料夾、語音備忘錄、錄音、影片、音樂、歌曲</string>
     <string name="local_setting_hide_app_audio">隱藏語音備忘錄與錄音</string>
     <string name="local_setting_hide_app_audio_desc">通訊軟體、錄音機和鈴聲資料夾</string>
     <string name="local_setting_min_audio">隱藏短於以下長度的音訊</string>
@@ -5667,4 +5667,38 @@
     <string name="settings_playlist_cards_title">播放清單卡片</string>
     <string name="settings_playlist_cards_summary">以卡片顯示精簡版播放清單</string>
     <string name="settings_playlist_cards_keywords">播放清單、卡片、精簡、清單、播放、列</string>
+    <string name="animated_artwork_wifi_only_toast">動態封面僅會在 Wi-Fi 下播放</string>
+    <string name="playlist_copy_youtube_link">複製 YouTube 連結</string>
+    <string name="playlist_youtube_link_first">連結包含前 %1$d 部影片</string>
+    <string name="local_sort_album">專輯</string>
+    <string name="local_sort_artist">藝人</string>
+    <string name="local_search_videos_hint">搜尋影片</string>
+    <string name="local_search_music_hint">搜尋音樂</string>
+    <string name="local_menu_hide_file">隱藏這個檔案</string>
+    <string name="local_menu_add_favourite">加入最愛</string>
+    <string name="local_menu_remove_favourite">從最愛中移除</string>
+    <string name="local_menu_remove_continue">從「繼續觀看」中移除</string>
+    <string name="local_filter_favourites">最愛</string>
+    <string name="local_favourite_mark">最愛</string>
+    <string name="local_action_hide">隱藏</string>
+    <plurals name="local_files_hidden">
+        <item quantity="one">Hid %1$d file</item>
+        <item quantity="other">已隱藏 %1$d 個檔案</item>
+    </plurals>
+    <string name="local_setting_show_videos">顯示影片</string>
+    <string name="local_setting_show_music">顯示音樂</string>
+    <string name="local_setting_continue_watching">繼續觀看</string>
+    <string name="local_setting_continue_watching_desc">在清單上方顯示你已開始看的影片</string>
+    <string name="local_setting_folders">資料夾</string>
+    <string name="local_setting_folders_desc">關閉資料夾，即可隱藏其中的檔案</string>
+    <string name="local_setting_no_folders">還沒有含影片或音樂的資料夾</string>
+    <string name="local_setting_folder_unknown">未命名的資料夾</string>
+    <string name="local_setting_folder_missing">不在此裝置上</string>
+    <string name="local_setting_remove_folder">移除</string>
+    <plurals name="local_setting_folder_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d 個檔案</item>
+    </plurals>
+    <string name="local_setting_hidden_files">已隱藏的檔案</string>
+    <string name="local_setting_no_hidden_files">沒有已隱藏的檔案</string>
 </resources>
