@@ -497,6 +497,8 @@
     <string name="uploaded">Uploaded</string>
     <string name="description_premiered">Premiered</string>
     <string name="description_streamed">Streamed</string>
+    <string name="description_started_streaming">Started streaming</string>
+    <string name="live_watching_now">Watching now</string>
     <string name="itag">iTag</string>
     <string name="mime_type">Mime Type</string>
     <!-- Video Status & Metadata -->
@@ -910,6 +912,7 @@
     <string name="no_playlists_found">No playlists found</string>
     <string name="subscribers_count_template">%1$s subscribers</string>
     <string name="views_count_short_template">%1$s views</string>
+    <string name="live_watching_short_template">%1$s watching</string>
     <!-- Channel Search -->
     <string name="channel_search_hint">Search in channel</string>
     <string name="channel_search_open">Search in channel</string>

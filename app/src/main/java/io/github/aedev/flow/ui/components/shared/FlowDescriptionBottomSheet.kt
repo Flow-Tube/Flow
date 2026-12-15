@@ -57,6 +57,7 @@ fun FlowDescriptionBottomSheet(
     descriptionPage: VideoDescriptionPage? = null,
     tags: List<String> = emptyList(),
     showLikes: Boolean = true,
+    isLive: Boolean = false,
     chapterCount: Int = 0,
     onChaptersClick: (() -> Unit)? = null,
     onTranscriptClick: (() -> Unit)? = null,
@@ -231,7 +232,9 @@ fun FlowDescriptionBottomSheet(
                 )
             }
 
-            val stats = descriptionPage?.factoids?.takeIf { it.isNotEmpty() } ?: fallbackFactoids(video, descriptionPage, showLikes)
+            val stats =
+                descriptionPage?.factoids?.takeIf { it.isNotEmpty() && !isLive }
+                    ?: fallbackFactoids(video, descriptionPage, showLikes, isLive)
 
             Row(horizontalArrangement = Arrangement.spacedBy(CardSpacing)) {
                 stats.forEach { factoid ->

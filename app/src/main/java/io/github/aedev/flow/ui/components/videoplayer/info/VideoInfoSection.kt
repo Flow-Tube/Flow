@@ -56,6 +56,7 @@ internal fun VideoInfoSection(
     uploadDate: String?,
     description: String?,
     isUpcoming: Boolean = false,
+    isLive: Boolean = false,
     channelName: String,
     channelBadge: ChannelBadge? = null,
     channelAvatarUrl: String,
@@ -170,6 +171,7 @@ internal fun VideoInfoSection(
                         LocalMediaIds.isLocal(video.id) -> stringResource(R.string.local_on_device)
                         isUpcoming && viewCount > 0L -> stringResource(R.string.upcoming_waiting_count, formatViewCount(viewCount))
                         isUpcoming -> stringResource(R.string.upcoming_label)
+                        isLive -> stringResource(R.string.live_watching_short_template, formatViewCount(viewCount))
                         else -> stringResource(R.string.views_count_short_template, formatViewCount(viewCount))
                     }
                 Text(
