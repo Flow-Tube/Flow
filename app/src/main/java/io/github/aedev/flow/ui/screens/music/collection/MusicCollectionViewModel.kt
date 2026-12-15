@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
 import io.github.aedev.flow.data.recommendation.music.DailyMixStore
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -77,6 +79,7 @@ class MusicCollectionViewModel
     ) : ViewModel() {
         val collectionId: String = checkNotNull(savedStateHandle[MUSIC_COLLECTION_ARG])
 
+        private val detailsRequest = PlaylistDetailsRequest(context)
         private val _state = MutableStateFlow(MusicCollectionUiState())
         val state: StateFlow<MusicCollectionUiState> = _state.asStateFlow()
 
@@ -432,7 +435,7 @@ class MusicCollectionViewModel
         private suspend fun observeStored(kind: MusicCollectionKind) {
             combine(
                 playlists.observePlaylistEntity(collectionId),
-                playlists.getPlaylistVideosWithAddedAtFlow(collectionId),
+                playlists.getPlaylistVideosWithAddedAtFlow(collectionId).onEach { detailsRequest.onRows(collectionId, it) },
             ) { entity, videos -> entity?.let { storedCollection(it, videos, context.getString(R.string.you)) } }
                 .collect { collection ->
                     if (collection == null) {

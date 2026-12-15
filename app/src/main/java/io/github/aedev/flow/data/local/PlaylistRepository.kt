@@ -45,6 +45,10 @@ class PlaylistRepository
             videoDao.mergeMetadata(listOf(normalizedEntity(video)))
         }
 
+        suspend fun updateVideosMetadata(videos: List<Video>) {
+            if (videos.isNotEmpty()) videoDao.mergeMetadata(videos.map(::normalizedEntity))
+        }
+
         private fun normalizedEntity(video: Video): VideoEntity {
             val normalizedVideo =
                 RelativeUploadDateParser

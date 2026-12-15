@@ -2,8 +2,6 @@ package io.github.aedev.flow.ui.screens.playlists
 
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
-import io.github.aedev.flow.data.local.PlaylistRepository
-import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -15,11 +13,10 @@ private const val ENRICHMENT_STUB_LIMIT = 50
 private const val ENRICHMENT_CHUNK_SIZE = 5
 private const val ENRICHMENT_CHUNK_DELAY_MS = 300L
 
-/** Fills in, once each and one pass at a time, playlist rows saved without a title and likes saved without a channel. */
+/** Fills in, once each and one pass at a time, likes saved without a channel. */
 internal class PlaylistStubEnrichment(
     private val scope: CoroutineScope,
     private val youTubeRepository: YouTubeRepository,
-    private val repository: PlaylistRepository,
     private val likedVideos: LikedVideosRepository,
 ) {
     private val attempted = HashSet<String>()
@@ -39,34 +36,6 @@ internal class PlaylistStubEnrichment(
                     chunk.forEach { like ->
                         val video = runCatching { youTubeRepository.getVideo(like.videoId) }.getOrNull() ?: return@forEach
                         likedVideos.updateDetails(like.withDetailsOf(video))
-                    }
-                    delay(ENRICHMENT_CHUNK_DELAY_MS)
-                }
-            } finally {
-                semaphore.release()
-            }
-        }
-    }
-
-    fun enrichStubs(videos: List<Video>) {
-        val stubs =
-            videos
-                .asSequence()
-                .filter { it.title.isEmpty() && it.id !in attempted }
-                .take(ENRICHMENT_STUB_LIMIT)
-                .toList()
-        if (stubs.isEmpty()) return
-        if (!semaphore.tryAcquire()) return
-        attempted.addAll(stubs.map { it.id })
-        scope.launch(PerformanceDispatcher.networkIO) {
-            try {
-                stubs.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
-                    chunk.forEach { video ->
-                        try {
-                            val refreshed = youTubeRepository.getVideo(video.id) ?: return@forEach
-                            repository.updateVideoMetadata(refreshed)
-                        } catch (_: Exception) {
-                        }
                     }
                     delay(ENRICHMENT_CHUNK_DELAY_MS)
                 }
