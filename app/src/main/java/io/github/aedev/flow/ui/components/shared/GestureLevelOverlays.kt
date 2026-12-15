@@ -203,6 +203,10 @@ private fun GestureLevelHudContent(
         GestureOverlayStyle.MINIMAL -> {
             MinimalLevelHud(icon, valueLabel)
         }
+
+        GestureOverlayStyle.SLIM -> {
+            SlimLevelHud(icon, valueLabel, progress, indicatorColor)
+        }
     }
 }
 

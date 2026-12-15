@@ -63,6 +63,7 @@ internal fun gestureOverlayLabel(style: GestureOverlayStyle): Int =
         GestureOverlayStyle.VERTICAL -> R.string.gesture_overlay_style_vertical
         GestureOverlayStyle.HORIZONTAL -> R.string.gesture_overlay_style_horizontal
         GestureOverlayStyle.MINIMAL -> R.string.gesture_overlay_style_minimal
+        GestureOverlayStyle.SLIM -> R.string.gesture_overlay_style_slim
     }
 
 @StringRes

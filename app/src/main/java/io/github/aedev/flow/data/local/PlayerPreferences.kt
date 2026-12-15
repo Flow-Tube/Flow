@@ -6909,6 +6909,7 @@ enum class GestureOverlayStyle {
     VERTICAL,
     HORIZONTAL,
     MINIMAL,
+    SLIM,
 }
 
 enum class ShortsPlayerUiMode {

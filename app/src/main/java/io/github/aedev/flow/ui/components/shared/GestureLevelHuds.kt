@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,6 +41,8 @@ private val VerticalTrackLength = 168.dp
 private val VerticalHudWidth = 56.dp
 private val HorizontalTrackLength = 132.dp
 private val HudIconSize = 22.dp
+private val SlimTrackLength = 96.dp
+private val SlimIconSize = 18.dp
 
 /**
  * The ring stays a [CircularProgressIndicator]: it reports a level, not a wait, and the M3
@@ -199,15 +203,52 @@ internal fun MinimalLevelHud(
     }
 }
 
+/**
+ * Icon, a thin flat track and the value in a pill: the Bar's read-out at about half its size, for a
+ * swipe that should cover as little of the picture as it can (#2254).
+ */
+@Composable
+internal fun SlimLevelHud(
+    icon: ImageVector,
+    valueLabel: String,
+    progress: () -> Float,
+    indicatorColor: Color,
+) {
+    HudSurface(
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        shape = CircleShape,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = PlayerScrimContent,
+                modifier = Modifier.size(SlimIconSize),
+            )
+            LinearProgressIndicator(
+                progress = progress,
+                color = indicatorColor,
+                trackColor = PlayerScrimAffordance,
+                modifier = Modifier.width(SlimTrackLength),
+            )
+            LevelValue(valueLabel)
+        }
+    }
+}
+
 @Composable
 internal fun HudSurface(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.largeIncreased,
     content: @Composable () -> Unit,
 ) {
     Surface(
         color = PlayerScrimGestureHud,
-        shape = MaterialTheme.shapes.largeIncreased,
+        shape = shape,
         modifier = modifier,
     ) {
         Box(modifier = Modifier.padding(contentPadding)) {
