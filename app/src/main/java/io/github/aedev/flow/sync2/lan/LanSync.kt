@@ -64,6 +64,9 @@ private const val QUIET_MS = 3_000L
 private const val CONNECT_TIMEOUT_MS = 3_000L
 private const val ATTEMPT_MS = 30_000L
 
+/** How long after Sync now the sessions it started still count as asked for. */
+private const val ASKED_MS = ATTEMPT_MS
+
 /** A device that leaves meets the others this long at most, so they pull its `leave` (spec/live.md, LAN groups). */
 private const val FAREWELL_MS = 10_000L
 
@@ -99,6 +102,9 @@ class LanSync
 
         /** Asks the running session to dial every remembered member now, past the once-a-minute limit. */
         private val reachNow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /** When the user last tapped Sync now. */
+        @Volatile private var askedAt = 0L
 
         /** The mDNS names this device advertised, which it never dials. */
         private val names = ConcurrentHashMap.newKeySet<String>()
@@ -147,6 +153,18 @@ class LanSync
             running = null
             Log.i(TAG, "LAN sync stopped")
         }
+
+        /**
+         * Dials every member remembered on this network now, for a sync the user asked for. Sync now only merged
+         * what earlier sessions had pulled (#2789). The sessions it starts merge, even with automatic sync off.
+         */
+        @Synchronized
+        fun reachNow() {
+            askedAt = System.currentTimeMillis()
+            if (running?.isActive == true) reachNow.tryEmit(Unit) else scope.launch { attempt() }
+        }
+
+        private fun asked() = System.currentTimeMillis() - askedAt < ASKED_MS
 
         /** A short look for other members, for a periodic attempt on Wi-Fi. */
         suspend fun attempt() {
@@ -279,7 +297,7 @@ class LanSync
                     }
                     Log.i(TAG, "LAN sync serving")
                     // On networks that drop multicast, members are only found where they listened last.
-                    launch { reach(port) }
+                    launch { reach(port, now = asked()) }
                     // Something to send: a live message, or objects this device wrote.
                     launch { live.envelopes.collect { reach(port, it) } }
                     launch { reachNow.collect { reach(port, now = true) } }
@@ -433,8 +451,9 @@ class LanSync
             val at = System.currentTimeMillis()
             seen.update { it + (link.peer to at) }
             Log.i(TAG, said)
-            if (autoSync.allows(SyncTrigger.LAN_MEETING)) {
-                sync.syncNow()
+            val asked = asked()
+            if (asked || autoSync.allows(SyncTrigger.LAN_MEETING)) {
+                sync.syncNow(announce = asked)
                 group?.let { met.met(it, link.peer, at) }
             }
             return link
