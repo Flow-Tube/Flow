@@ -10,7 +10,9 @@ import io.github.aedev.flow.data.local.Duration
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PrivacyGate
 import io.github.aedev.flow.data.local.SearchFilter
+import io.github.aedev.flow.data.local.SearchHistoryItem
 import io.github.aedev.flow.data.local.SearchHistoryRepository
+import io.github.aedev.flow.data.local.SearchHistoryScope
 import io.github.aedev.flow.data.local.SortType
 import io.github.aedev.flow.data.local.UploadDate
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -113,6 +115,19 @@ class SearchViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { history.saveSearchQuery("world news", filters = filters) }
+        }
+
+    @Test
+    fun `an undone removal puts the same search back`() =
+        runTest(testDispatcher) {
+            val item = SearchHistoryItem(id = "a1", query = "world news", timestamp = 1_000L)
+            val viewModel = viewModel()
+            viewModel.deleteHistoryItem(item)
+            viewModel.restoreHistoryItem(item)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            coVerify(exactly = 1) { history.deleteSearchItem("a1") }
+            coVerify(exactly = 1) { history.importSearches(listOf(item), SearchHistoryScope.VIDEO) }
         }
 
     @Test
