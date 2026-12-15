@@ -1561,7 +1561,9 @@ class Media3MusicService : MediaLibraryService() {
             { mediaLibrarySession.controllerForCurrentRequest },
             onSkip = { index, mediaId -> crossfader?.skipTo(index, mediaId) != null },
             pauseFade = { pauseFade },
-            seekFade = { positionMs, seek -> crossfader?.seekWithin(positionMs, seek) },
+            seekFade = { positionMs, seek -> crossfader?.seekFade?.seek(positionMs, seek) != null },
+            heldSeekMs = { crossfader?.seekFade?.heldPositionMs() },
+            seekCovered = { crossfader?.seekFade?.covering() == true },
         ) {
             updateOffload { it.copy(pausedLong = false) }
         }.also {

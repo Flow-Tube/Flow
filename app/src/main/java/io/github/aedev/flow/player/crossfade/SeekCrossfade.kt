@@ -7,9 +7,6 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.SettableFuture
 
 /** When a seek inside a song crossfades, and over how long (#2775). */
 internal object SeekCrossfadePolicy {
@@ -73,9 +70,10 @@ internal object SeekCrossfadePolicy {
  * A seek inside a song plays the old position on, on a tail, and fades it out under the new one (#2775).
  * Media3 drops the audio it has queued when the session seeks, so the old sound stops before the new one
  * starts; only a second player already sounding covers that. The session therefore keeps playing until
- * the tail is heard, while the result of [seek] stays pending, which the media session reports as the new
- * position at once. The tail then takes over over [SeekCrossfadePolicy.SWAP_MS], the session takes the seek
- * muted, and the fade runs on the [MusicCrossfader] that owns this, as a skip's does.
+ * the tail is heard. Meanwhile [heldPositionMs] is where the seek will land, which the media session
+ * reports as playing there, not as Media3's buffering placeholder (#2790). The tail then takes over over
+ * [SeekCrossfadePolicy.SWAP_MS], the session takes the seek muted at that spot, and the fade runs on the
+ * [MusicCrossfader] that owns this, as a skip's does.
  */
 @OptIn(UnstableApi::class)
 internal class SeekCrossfade(
@@ -86,8 +84,8 @@ internal class SeekCrossfade(
 ) {
     var settings = SeekCrossfadePolicy.Settings()
 
-    private var pendingSeek: (() -> Unit)? = null
-    private var pendingDone: SettableFuture<Unit>? = null
+    private var pendingSeek: ((Long) -> Unit)? = null
+    private val landing = HeldSeekLanding()
     private var ourTail: ExoPlayer? = null
     private var gain = 1f
     private var tailStartMs = 0L
@@ -110,21 +108,24 @@ internal class SeekCrossfade(
     private val swapStep = Runnable { swap() }
     private val lateStep = Runnable { nextLate() }
 
-    /** Moves the session to [positionMs] through [seek], with a fade when the settings and the moment allow. */
+    /**
+     * Moves the session to [positionMs] through [seek], with a fade when the settings and the moment allow.
+     * A held seek lands later, where [heldPositionMs] says by then.
+     */
     fun seek(
         positionMs: Long,
-        seek: () -> Unit,
-    ): ListenableFuture<*> {
+        seek: (Long) -> Unit,
+    ) {
         if (pendingSeek != null) {
-            pendingDone?.set(Unit)
             pendingSeek = seek
-            return SettableFuture.create<Unit>().also { pendingDone = it }
+            landing.start(positionMs, SystemClock.elapsedRealtime())
+            return
         }
         val tail = host.tail
         if (tail != null && tail === ourTail) {
             // The old position already plays on its tail, so only the position under it moves.
-            quietly(seek)
-            return Futures.immediateVoidFuture()
+            quietly { seek(positionMs) }
+            return
         }
         val item = session.currentMediaItem
         val moment =
@@ -140,8 +141,8 @@ internal class SeekCrossfade(
                 leadMs = leadMs,
             )
         if (item == null || !SeekCrossfadePolicy.fades(settings, moment)) {
-            seek()
-            return Futures.immediateVoidFuture()
+            seek(positionMs)
+            return
         }
         gain = session.volume
         host.abort(null)
@@ -158,12 +159,22 @@ internal class SeekCrossfade(
         }
         ourTail = host.tail
         pendingSeek = seek
+        landing.start(positionMs, pressedAtMs)
         CrossfadeTrace.log("seek held", "id=${item.mediaId} from=${moment.positionMs}ms to=${positionMs}ms lead=${leadMs}ms")
         handler.post(holdStep)
-        return SettableFuture.create<Unit>().also { pendingDone = it }
+    }
+
+    /** Where a held seek lands if it goes through now, or null when no seek is held. */
+    fun heldPositionMs(): Long? {
+        if (pendingSeek == null) return null
+        val landsAt = landing.at(SystemClock.elapsedRealtime(), session.isPlaying, session.playbackParameters.speed)
+        return session.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.let { landsAt.coerceAtMost(it) } ?: landsAt
     }
 
     fun carries(player: ExoPlayer?): Boolean = player != null && player === ourTail
+
+    /** After the hand-off, the tail still sounds the old spot while the session loads the new one. */
+    fun covering(): Boolean = pendingSeek == null && carries(host.tail) && host.stage == CrossfadeStage.WAITING_FOR_NEXT_SONG
 
     /** Drops the fade, not the seek: one still waiting for its tail goes through plainly. */
     fun flush() {
@@ -171,11 +182,10 @@ internal class SeekCrossfade(
         handler.removeCallbacks(swapStep)
         handler.removeCallbacks(lateStep)
         ourTail = null
+        val at = heldPositionMs() ?: return
         val seek = pendingSeek ?: return
         pendingSeek = null
-        quietly(seek)
-        pendingDone?.set(Unit)
-        pendingDone = null
+        quietly { seek(at) }
     }
 
     private fun hold() {
@@ -223,13 +233,12 @@ internal class SeekCrossfade(
     }
 
     private fun handOff() {
+        val at = heldPositionMs() ?: return
         val seek = pendingSeek ?: return
         pendingSeek = null
         host.restoreTailGain()
         host.scaleSession(0f)
-        quietly(seek)
-        pendingDone?.set(Unit)
-        pendingDone = null
+        quietly { seek(at) }
         if (session.isPlaying) {
             host.startFade(late = false)
         } else {
@@ -243,5 +252,33 @@ internal class SeekCrossfade(
         if (host.tail === ourTail && host.stage == CrossfadeStage.WAITING_FOR_NEXT_SONG && !session.isPlaying) {
             host.startFade(late = true)
         }
+    }
+}
+
+/**
+ * Where a held seek lands: its target, moved on for as long as the old position plays while it waits.
+ * The media session reports the seek as playing from the moment it is pressed, so landing here keeps
+ * the seek bar from jumping back at the hand-off (#2790).
+ */
+internal class HeldSeekLanding {
+    private var positionMs = 0.0
+    private var atMs = 0L
+
+    fun start(
+        targetMs: Long,
+        nowMs: Long,
+    ) {
+        positionMs = targetMs.toDouble()
+        atMs = nowMs
+    }
+
+    fun at(
+        nowMs: Long,
+        playing: Boolean,
+        speed: Float,
+    ): Long {
+        if (playing && nowMs > atMs) positionMs += (nowMs - atMs) * speed.toDouble()
+        atMs = nowMs
+        return positionMs.toLong()
     }
 }
