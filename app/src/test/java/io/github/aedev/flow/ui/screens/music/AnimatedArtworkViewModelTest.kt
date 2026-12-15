@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.music
 
 import android.content.Context
+import androidx.media3.common.PlaybackException
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
@@ -205,5 +206,83 @@ class AnimatedArtworkViewModelTest {
 
         coVerify(exactly = 1) { repository.loopFor(song, ArtworkSource.APPLE_MUSIC) }
         coVerify(exactly = 1) { repository.loopFor(song, ArtworkSource.SPOTIFY_CANVAS) }
+    }
+
+    @Test
+    fun `turning it back on from the player asks again about a song that showed no loop`() {
+        coEvery { repository.loopFor(song) } returns null
+        val enabled = MutableStateFlow(true)
+        every { preferences.animatedArtwork } returns enabled
+        coEvery { preferences.setAnimatedArtwork(any()) } coAnswers { enabled.value = firstArg() }
+        val viewModel = viewModel()
+
+        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        advanceTo(0)
+        viewModel.toggleFromPlayer()
+        advanceTo(0)
+        viewModel.toggleFromPlayer()
+        advanceTo(0)
+        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        advanceTo(0)
+
+        coVerify(exactly = 1) { repository.forget(song) }
+        coVerify(exactly = 2) { repository.loopFor(song) }
+    }
+
+    @Test
+    fun `turning it back on keeps a loop that was showing`() {
+        coEvery { repository.loopFor(song) } returns found
+        val enabled = MutableStateFlow(true)
+        every { preferences.animatedArtwork } returns enabled
+        coEvery { preferences.setAnimatedArtwork(any()) } coAnswers { enabled.value = firstArg() }
+        val viewModel = viewModel()
+
+        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        advanceTo(0)
+        viewModel.toggleFromPlayer()
+        advanceTo(0)
+        viewModel.toggleFromPlayer()
+        advanceTo(0)
+        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        advanceTo(0)
+
+        coVerify(exactly = 0) { repository.forget(any()) }
+        coVerify(exactly = 1) { repository.loopFor(song) }
+        assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
+    }
+
+    @Test
+    fun `a loop cut off by the network plays again once after 10 s, then is dropped`() {
+        coEvery { repository.loopFor(song) } returns found
+        val viewModel = viewModel()
+        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        advanceTo(0)
+
+        viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
+        assertThat(viewModel.loop.value).isNull()
+        advanceTo(9_999)
+        assertThat(viewModel.loop.value).isNull()
+        advanceTo(10_000)
+        assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
+        coVerify(exactly = 0) { repository.forget(any()) }
+
+        viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+        advanceTo(60_000)
+        assertThat(viewModel.loop.value).isNull()
+        coVerify(exactly = 1) { repository.forget(song) }
+    }
+
+    @Test
+    fun `a loop the server refuses or that will not decode is dropped at once`() {
+        coEvery { repository.loopFor(song) } returns found
+        val viewModel = viewModel()
+        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        advanceTo(0)
+
+        viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+        advanceTo(60_000)
+
+        assertThat(viewModel.loop.value).isNull()
+        coVerify(exactly = 1) { repository.forget(song) }
     }
 }
