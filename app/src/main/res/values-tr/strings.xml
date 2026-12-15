@@ -5147,7 +5147,7 @@
     <string name="settings_nav_scroll_hide">Gizle</string>
     <string name="settings_nav_scroll_shrink">Küçült</string>
     <string name="settings_nav_scrub_title">Sekmeleri değiştirmek için sürükleyin</string>
-    <string name="settings_nav_scrub_summary">Sekmeler arasında geçmek için yüzen çubuk boyunca kaydırın</string>
+    <string name="settings_nav_scrub_summary">Sekmeler arasında geçmek için çubuk boyunca kaydırın</string>
     <string name="settings_nav_icon_pop_summary">Sekme simgesi açtığınızda zıplar</string>
     <string name="settings_translation_header">Çevir</string>
     <string name="settings_translate_with">Şununla çevir</string>
@@ -5759,4 +5759,13 @@
     </plurals>
     <string name="local_setting_hidden_files">Gizli dosyalar</string>
     <string name="local_setting_no_hidden_files">Gizli dosya yok</string>
+    <string name="search_history_removed">Arama kaldırıldı</string>
+    <string name="linked_device_unreadable">Değişikliklerini okuyamıyor. Her iki uygulamayı da güncelleyin.</string>
+    <string name="settings_bar_blur_title">Çubukların arkasında bulanıklık</string>
+    <string name="settings_bar_blur_summary">Üst ve alt çubukların içinden sayfayı görün</string>
+    <string name="settings_bar_blur_keywords">bulanıklık, cam, buzlu, yarı saydam, saydam, arkayı gösteren</string>
+    <string name="settings_watch_time_this_device">Bu cihaz</string>
+    <string name="settings_watch_time_other_devices">Diğer cihazlar</string>
+    <string name="settings_watch_time_device_legend">%1$s, %2$s</string>
+    <string name="recap_other_devices_time">Diğer cihazlarınızdan %1$s içerir</string>
 </resources>
