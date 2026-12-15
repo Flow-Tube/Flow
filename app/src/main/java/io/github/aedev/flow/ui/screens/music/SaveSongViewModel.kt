@@ -3,10 +3,12 @@ package io.github.aedev.flow.ui.screens.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.toPlaylistVideo
+import io.github.aedev.flow.data.playlist.inListOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,16 +22,18 @@ import javax.inject.Inject
 
 private const val SHARING_TIMEOUT_MS = 5_000L
 
-/** Which of your music playlists hold one song, and adding it to or removing it from them. */
+/** Which of your own music playlists hold one song, and adding it to or removing it from them. */
 @HiltViewModel
 class SaveSongViewModel
     @Inject
     constructor(
         private val repository: PlaylistRepository,
+        playerPreferences: PlayerPreferences,
     ) : ViewModel() {
         val playlists: StateFlow<List<PlaylistInfo>> =
             repository
-                .getMusicPlaylistsFlow()
+                .getUserCreatedMusicPlaylistsFlow()
+                .inListOrder(playerPreferences.playlistListOrder)
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_TIMEOUT_MS), emptyList())
 

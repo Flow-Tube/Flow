@@ -2,6 +2,12 @@ package io.github.aedev.flow.data.playlist
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.PlaylistInfo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class PlaylistListOrderTest {
@@ -52,4 +58,24 @@ class PlaylistListOrderTest {
         assertThat(PlaylistListOrder.fromStorageValue("bogus")).isEqualTo(PlaylistListOrder.NEWEST)
         assertThat(PlaylistListOrder.fromStorageValue("custom")).isEqualTo(PlaylistListOrder.CUSTOM)
     }
+
+    @Test
+    fun `a list kept in the Library order follows a change of order`() =
+        runTest {
+            val order = MutableStateFlow(PlaylistListOrder.NEWEST)
+            val seen = mutableListOf<List<String>>()
+            val job =
+                launch {
+                    flowOf(playlists)
+                        .inListOrder(order)
+                        .take(2)
+                        .toList()
+                        .mapTo(seen) { list -> list.map { it.id } }
+                }
+            testScheduler.runCurrent()
+            order.value = PlaylistListOrder.OLDEST
+            job.join()
+
+            assertThat(seen).containsExactly(listOf("b", "c", "a"), listOf("a", "c", "b")).inOrder()
+        }
 }
