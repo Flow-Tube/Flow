@@ -26,19 +26,20 @@ internal object RecapAggregates {
     private val ViewCountName = Regex("""^[\d.,]+\s?[KMBkmb]?\s+views?$""", RegexOption.IGNORE_CASE)
     private const val TRACK_ART_SIZE = 544
 
-    /** Every month either ledger holds, newest first. */
+    /** Every month either ledger holds, or that linked devices have [otherDays] in, newest first. */
     fun availableMonths(
         video: VideoStatsSnapshot,
         music: MusicStatsStorage.SerializableStats,
+        otherDays: Set<LocalDate> = emptySet(),
     ): List<YearMonth> =
-        (video.months.keys + music.months.keys)
-            .mapNotNull(LedgerTime::parseMonth)
+        ((video.months.keys + music.months.keys).mapNotNull(LedgerTime::parseMonth) + otherDays.map(YearMonth::from))
             .distinct()
             .sortedDescending()
 
     /**
      * [queriesSince] drops search texts from months before it, for the search history's own
-     * auto-delete; null keeps every stored query.
+     * auto-delete; null keeps every stored query. [otherDays] is linked devices' time per day, which adds
+     * to the total and the days only: channels, videos and hours stay this device's own (#2675).
      */
     fun summarize(
         period: RecapPeriod,
@@ -46,6 +47,7 @@ internal object RecapAggregates {
         music: MusicStatsStorage.SerializableStats,
         queriesSince: YearMonth? = null,
         trackAlbums: Map<String, TrackAlbum> = emptyMap(),
+        otherDays: Map<LocalDate, Long> = emptyMap(),
     ): RecapSummary {
         val videoMonths = video.months.inPeriod(period)
         val musicMonths = music.months.inPeriod(period)
@@ -54,12 +56,15 @@ internal object RecapAggregates {
 
         val videoRecap = videoRecap(videoMonths, previousVideo.orEmpty(), queriesSince)
         val musicRecap = musicRecap(musicMonths, trackAlbums)
-        val combined = combine(videoRecap.activity, musicRecap.activity)
+        val others = otherDays.filterKeys { period.contains(YearMonth.from(it)) }
+        val previousOthers = period.previous()?.let { previous -> otherDays.filterKeys { previous.contains(YearMonth.from(it)) } }.orEmpty()
+        val combined = combine(videoRecap.activity, musicRecap.activity).withOtherDevices(others)
         val previousTotal =
-            if (previousVideo.isNullOrEmpty() && previousMusic.isNullOrEmpty()) {
+            if (previousVideo.isNullOrEmpty() && previousMusic.isNullOrEmpty() && previousOthers.isEmpty()) {
                 null
             } else {
-                previousVideo.orEmpty().sumOf { it.second.watchedMs } + previousMusic.orEmpty().sumOf { it.second.listenedMs }
+                previousVideo.orEmpty().sumOf { it.second.watchedMs } + previousMusic.orEmpty().sumOf { it.second.listenedMs } +
+                    previousOthers.values.sum()
             }
         return RecapSummary(
             period = period,
@@ -68,6 +73,7 @@ internal object RecapAggregates {
             combined = combined,
             previousTotalMs = previousTotal,
             insights = insights(videoRecap, musicRecap, combined),
+            otherDevicesMs = others.values.sum(),
         )
     }
 
@@ -325,6 +331,13 @@ internal object RecapAggregates {
             hourCounts = video.hourCounts.zip(music.hourCounts, Int::plus),
             weekdayCounts = video.weekdayCounts.zip(music.weekdayCounts, Int::plus),
         )
+    }
+
+    private fun ActivityPattern.withOtherDevices(others: Map<LocalDate, Long>): ActivityPattern {
+        if (others.isEmpty()) return this
+        val days = HashMap(dayMs)
+        others.forEach { (day, ms) -> days[day] = (days[day] ?: 0L) + ms }
+        return copy(totalMs = totalMs + others.values.sum(), dayMs = days)
     }
 
     private fun insights(

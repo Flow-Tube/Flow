@@ -50,6 +50,9 @@ object SyncCollection {
     /** The user's own notes on channels and videos. */
     const val NOTES = "notes"
 
+    /** Linked devices only: FLOW-SYNC/1 has no such collection. */
+    const val WATCH_TIME = "watch_time"
+
     /** Subscription **groups** (the folders), not the channels themselves. */
     const val SUBSCRIPTIONS = "subscriptions"
 
@@ -71,6 +74,9 @@ object SyncCollection {
             SUBSCRIPTIONS,
             NOTES,
         )
+
+    /** Collections linked devices exchange: [ANDROID_SYNCABLE] and the FLOW-SYNC/2 additions. */
+    val LINKED_SYNCABLE = ANDROID_SYNCABLE + WATCH_TIME
 }
 
 // --- Control-frame payloads (JSON; gzip+sealed by SyncCodec) ---

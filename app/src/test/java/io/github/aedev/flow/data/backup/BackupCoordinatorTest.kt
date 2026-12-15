@@ -116,7 +116,16 @@ class BackupCoordinatorTest {
                 restore.captured(picks)
                 Result.success(Unit)
             }
-            val realSlices = ProfileSlices(context, repository, mockk(relaxed = true), mockk(relaxed = true), favourites, linkedReset)
+            val realSlices =
+                ProfileSlices(
+                    context,
+                    repository,
+                    mockk(relaxed = true),
+                    mockk(relaxed = true),
+                    mockk(relaxed = true),
+                    favourites,
+                    linkedReset,
+                )
 
             realSlices.export(first)
             realSlices.import(second)

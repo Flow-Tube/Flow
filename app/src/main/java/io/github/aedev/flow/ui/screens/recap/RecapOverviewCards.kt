@@ -58,6 +58,13 @@ internal fun OverviewCard(
             label = deltaLabel(activity.totalMs, summary.previousTotalMs),
             emphasized = true,
         )
+        if (summary.otherDevicesMs > 0L) {
+            Text(
+                text = stringResource(R.string.recap_other_devices_time, spentTimeLabel(summary.otherDevicesMs)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FigureSpacing), verticalArrangement = Arrangement.spacedBy(InsightSpacing)) {
             if (source != RecapSource.MUSIC) StatBigNumber(summary.video.views.toString(), stringResource(R.string.recap_views))
             if (source != RecapSource.VIDEO) StatBigNumber(summary.music.plays.toString(), stringResource(R.string.recap_plays))

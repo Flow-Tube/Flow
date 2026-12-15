@@ -73,19 +73,20 @@ private fun recordKey(
         SyncCollection.SUBSCRIPTIONS -> field("name")
         SyncCollection.SUBSCRIBED_CHANNELS -> field("channelId")
         SyncCollection.NOTES -> field("id")
+        SyncCollection.WATCH_TIME -> field("id")
         PROFILES -> field("link")
         in BRAINS -> ""
         else -> null
     }
 }
 
-/** A brain record carries the time it was exported, which says nothing about its content. */
+/** A brain or watch time record carries the time it was exported, which says nothing about its content. */
 private fun recordHash(
     collection: String,
     record: JsonObject,
     line: String,
 ): String =
-    if (collection in BRAINS) {
+    if (collection in BRAINS || collection == SyncCollection.WATCH_TIME) {
         SyncSerialization.sha256Hex(SyncSerialization.canonicalJson(JsonObject(record - "hlc")))
     } else {
         SyncSerialization.sha256Hex(line)

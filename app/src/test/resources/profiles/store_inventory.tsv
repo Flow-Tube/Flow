@@ -147,6 +147,7 @@ profile_file	flow_video_stats_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROF
 profile_file	flow_video_stats_hot_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROFILE	library	Monthly stats for recap; names live in VideoStatsRecorder and MusicStatsStorage.
 profile_file	flow_music_stats_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROFILE	library	Monthly stats for recap; names live in VideoStatsRecorder and MusicStatsStorage.
 profile_file	flow_music_stats_hot_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROFILE	library	Monthly stats for recap; names live in VideoStatsRecorder and MusicStatsStorage.
+profile_file	flow_linked_watch_time_v1.json	main:data/stats/LinkedWatchTime.kt	PROFILE	library	This profile's recap ledger id and the daily watch time linked devices sent; the id travels with the recap backup.
 prefs_datastore	device_preferences	main:data/local/DevicePreferencesStore.kt	DEVICE	-	Device settings moved out of player_preferences and flow_preferences: downloads, language, region, player controls, storage, update checks.
 profile_file	player_preferences	main:data/local/DevicePreferencesStore.kt	PROFILE	settings	Checked before the one-time copy of device keys, so an unreadable file is not taken as empty.
 profile_file	flow_preferences	main:data/local/DevicePreferencesStore.kt	PROFILE	settings	Checked before the one-time copy of device keys, so an unreadable file is not taken as empty.

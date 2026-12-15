@@ -252,4 +252,23 @@ class ChangeBatchesTest {
             phone.receive(desktop.push(), keep = setOf("v1"))
             assertEquals(listOf("""{"title":"mine","videoId":"v1"}"""), phone.push().flatMap { parseBatch(it.content).lines })
         }
+
+    @Test
+    fun a_day_of_watch_time_goes_out_again_only_when_its_time_changes() =
+        runTest {
+            fun day(
+                videoMs: Long,
+                hlc: String,
+            ) = mapOf(
+                SyncCollection.WATCH_TIME to
+                    wire(
+                        """{"date":"2026-12-14","device":"Pixel","hlc":"$hlc","id":"l:2026-12-14","ledger":"l","musicMs":0,"videoMs":$videoMs}""",
+                    ),
+            )
+            val sent = MemorySent()
+
+            assertEquals(1, sentLines(sent, day(1_000, "a")).size)
+            assertEquals(0, sentLines(sent, day(1_000, "b")).size)
+            assertEquals(1, sentLines(sent, day(2_000, "c")).size)
+        }
 }

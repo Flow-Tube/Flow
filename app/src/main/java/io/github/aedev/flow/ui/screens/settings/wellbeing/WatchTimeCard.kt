@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,13 +45,15 @@ private val ChartHeight = 132.dp
 private val ChartTopSpacing = 20.dp
 private val BarSpacing = 8.dp
 private val LabelSpacing = 6.dp
+private val LegendTopSpacing = 16.dp
 private const val MIN_BAR_FRACTION = 0.02f
 private const val BAR_WIDTH_FRACTION = 0.6f
 
 /**
  * One chosen day's time above one bar per day, with the daily average and week total beneath it.
  * Exactly one day is always chosen, starting with today, and its bar is in the primary colour.
- * Tapping another bar chooses that day.
+ * Tapping another bar chooses that day. With linked devices, each bar stacks every device's time in
+ * a colour of its own, and a legend gives each device's time on the chosen day (#2675).
  */
 @Composable
 internal fun WatchTimeCard(
@@ -80,7 +83,7 @@ internal fun WatchTimeCard(
                 return@Column
             }
             Text(
-                text = spentTimeLabel(chosen?.millis ?: 0L),
+                text = spentTimeLabel(chosen?.totalMillis ?: 0L),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -109,6 +112,9 @@ internal fun WatchTimeCard(
                     chosen = chosen?.date,
                     onDayClick = { date -> pickedEpochDay = summary.pickAfterTap(date)?.toEpochDay() },
                 )
+                if (summary.otherDevices.isNotEmpty() && chosen != null) {
+                    WatchTimeLegend(summary.otherDevices, chosen, Modifier.padding(top = LegendTopSpacing))
+                }
             }
         }
     }
@@ -131,7 +137,9 @@ private fun WeekChart(
     chosen: LocalDate?,
     onDayClick: (LocalDate) -> Unit,
 ) {
-    val peak = summary.days.maxOf { it.millis }.coerceAtLeast(1L)
+    val peak = summary.days.maxOf { it.totalMillis }.coerceAtLeast(1L)
+    val names = deviceNames(summary.otherDevices)
+    val alone = summary.otherDevices.isEmpty()
     val locale = Locale.getDefault()
     val haptics = LocalHapticFeedback.current
     Row(
@@ -140,12 +148,17 @@ private fun WeekChart(
     ) {
         summary.days.forEach { day ->
             val isChosen = day.date == chosen
-            val barColor by animateColorAsState(
-                targetValue = if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "watchTimeBar",
-            )
-            val description = "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)} ${spentTimeLabel(day.millis)}"
+            val times = listOf(day.millis) + summary.otherDevices.indices.map { day.otherMillis.getOrElse(it) { 0L } }
+            val perDevice =
+                if (alone) {
+                    ""
+                } else {
+                    names
+                        .zip(times)
+                        .map { (name, ms) -> stringResource(R.string.settings_watch_time_device_legend, name, spentTimeLabel(ms)) }
+                        .joinToString(", ", prefix = ", ")
+                }
+            val description = "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)} ${spentTimeLabel(day.totalMillis)}$perDevice"
             Column(
                 modifier =
                     Modifier
@@ -164,14 +177,26 @@ private fun WeekChart(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(modifier = Modifier.fillMaxWidth().height(ChartHeight), contentAlignment = Alignment.BottomCenter) {
-                    Box(
+                    Column(
                         modifier =
                             Modifier
                                 .fillMaxWidth(BAR_WIDTH_FRACTION)
-                                .fillMaxHeight((day.millis.toFloat() / peak).coerceIn(MIN_BAR_FRACTION, 1f))
-                                .clip(MaterialTheme.shapes.small)
-                                .background(barColor),
-                    )
+                                .fillMaxHeight((day.totalMillis.toFloat() / peak).coerceIn(MIN_BAR_FRACTION, 1f))
+                                .clip(MaterialTheme.shapes.small),
+                    ) {
+                        // This device at the bottom; an empty day still shows its stub in this device's colour.
+                        val segments = times.withIndex().filter { it.value > 0L }.ifEmpty { listOf(IndexedValue(0, 1L)) }
+                        segments.asReversed().forEach { (index, ms) ->
+                            key(index) {
+                                val color by animateColorAsState(
+                                    targetValue = watchTimeSeriesColor(index, isChosen, alone),
+                                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                    label = "watchTimeBar",
+                                )
+                                Box(Modifier.fillMaxWidth().weight(ms.toFloat()).background(color))
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(LabelSpacing))
                 Text(

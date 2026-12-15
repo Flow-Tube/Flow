@@ -304,4 +304,42 @@ class RecapAggregatesTest {
         assertThat(recap.topAlbums.first().kind).isEqualTo(RankedKind.ALBUM)
         assertThat(recap.topTracks.first().kind).isEqualTo(RankedKind.TRACK)
     }
+
+    @Test
+    fun `other devices' time adds to the total and the days, never to what this device watched`() {
+        val summary =
+            RecapAggregates.summarize(
+                RecapPeriod.Month(september),
+                video(
+                    september to videoMonth(views = 2, watchedMs = 60_000L, channelViews = mapOf("c" to 2), dayMs = mapOf(3 to 60_000L)),
+                    august to videoMonth(watchedMs = 10_000L),
+                ),
+                MusicStatsStorage.SerializableStats(),
+                otherDays =
+                    mapOf(
+                        LocalDate.of(2026, 9, 3) to 40_000L,
+                        LocalDate.of(2026, 9, 5) to 20_000L,
+                        LocalDate.of(2026, 8, 1) to 5_000L,
+                    ),
+            )
+
+        assertThat(summary.combined.totalMs).isEqualTo(120_000L)
+        assertThat(summary.otherDevicesMs).isEqualTo(60_000L)
+        assertThat(summary.combined.dayMs[LocalDate.of(2026, 9, 3)]).isEqualTo(100_000L)
+        assertThat(summary.combined.activeDays).isEqualTo(2)
+        assertThat(summary.previousTotalMs).isEqualTo(15_000L)
+        assertThat(summary.video.activity.totalMs).isEqualTo(60_000L)
+        assertThat(summary.video.topChannels.map { it.count }).containsExactly(2)
+    }
+
+    @Test
+    fun `a month only another device watched in is listed and not empty`() {
+        val october = YearMonth.of(2026, 10)
+        val otherDays = mapOf(october.atDay(2) to 30_000L)
+
+        assertThat(RecapAggregates.availableMonths(video(september to videoMonth(views = 1)), music(), otherDays.keys))
+            .containsExactly(october, september)
+            .inOrder()
+        assertThat(RecapAggregates.summarize(RecapPeriod.Month(october), video(), music(), otherDays = otherDays).isEmpty).isFalse()
+    }
 }
