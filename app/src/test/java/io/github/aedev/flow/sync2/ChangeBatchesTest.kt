@@ -85,6 +85,23 @@ class ChangeBatchesTest {
         }
 
     @Test
+    fun a_record_the_merges_can_t_read_is_left_out_and_the_rest_are_kept() {
+        val good = listOf("""{"title":"one","videoId":"a"}""", """{"title":"two","videoId":"b"}""")
+        val content =
+            listOf(
+                """{"collection":"${SyncCollection.WATCH_HISTORY}","head":"$head","link":"link-a"}""",
+                good[0],
+                """{"title":"bad","videoId":{"not":"a string"}}""",
+                """{"title":"bad","videoId":"c","progress":"half"}""",
+                "not json",
+                good[1],
+            ).joinToString("\n")
+        val parsed = parseBatch(content.toByteArray())
+        assertEquals(good, parsed.lines)
+        assertEquals(content.toByteArray().size, parsed.size)
+    }
+
+    @Test
     fun a_batch_without_a_header_is_refused_as_a_payload() {
         for (content in listOf(
             "",

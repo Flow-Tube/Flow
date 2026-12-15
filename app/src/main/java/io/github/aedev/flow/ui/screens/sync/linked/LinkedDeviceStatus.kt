@@ -12,6 +12,9 @@ internal data class DevicePresence(
 internal sealed interface DeviceStatus {
     data object ThisDevice : DeviceStatus
 
+    /** Its changes stop at one this device can't read, so nothing newer from it arrives. */
+    data object Unreadable : DeviceStatus
+
     data class Playing(
         val title: String,
     ) : DeviceStatus
@@ -35,16 +38,21 @@ internal sealed interface DeviceStatus {
     ) : DeviceStatus
 }
 
-/** This device, then playing, online, on this network, when it last synced, and its platform when nothing more is known. */
+/**
+ * This device, then changes it can't read, playing, online, on this network, when it last synced, and its platform
+ * when nothing more is known.
+ */
 internal fun deviceStatusOf(
     device: LinkedDevice,
     presence: Map<String, DevicePresence>,
     nearby: Map<String, Long>,
+    unreadable: Set<String> = emptySet(),
 ): DeviceStatus {
     val live = presence[device.id]
     val met = nearby[device.id]
     return when {
         device.thisDevice -> DeviceStatus.ThisDevice
+        device.id in unreadable -> DeviceStatus.Unreadable
         live?.playing != null -> DeviceStatus.Playing(live.playing)
         live != null -> DeviceStatus.Online(device.platform)
         met != null -> DeviceStatus.Nearby(device.platform, met)
