@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,10 +22,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.util.packFloats
+import io.github.aedev.flow.ui.theme.NavigationMotion
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 // A thousandth of a tab: the default threshold of 0.01 would stop the indicator over a pixel short of its tab.
 private const val TAB_POSITION_THRESHOLD = 0.001f
+
+// A bouncing indicator a whole tab behind is 14% wider and 7% shorter.
+private const val STRETCH = 0.14f
+private const val SQUASH_SHARE = 0.5f
 
 /**
  * A bar's one indicator, its edges at tab positions: 2.4 is 40% of the way from tab 2 to tab 3. The bar maps
@@ -36,25 +44,61 @@ internal class TravellingSpan(
 ) {
     internal val startEdge = Animatable(initial, TAB_POSITION_THRESHOLD)
     internal val endEdge = Animatable(initial, TAB_POSITION_THRESHOLD)
+    internal val centre = Animatable(initial, TAB_POSITION_THRESHOLD)
+    internal var target by mutableFloatStateOf(initial)
+    internal var bouncy by mutableStateOf(false)
 
-    val start: Float get() = startEdge.value
-    val end: Float get() = endEdge.value
+    val start: Float get() = if (bouncy) centre.value else startEdge.value
+    val end: Float get() = if (bouncy) centre.value else endEdge.value
+
+    /** How far a bouncing indicator trails its tab, 0 on it to 1 at a tab or more behind. */
+    private val lag: Float get() = if (bouncy) abs(target - centre.value).coerceAtMost(1f) else 0f
+
+    /** The width a bouncing indicator stretches to as it trails its tab, as a multiple of its own. */
+    val widthScale: Float get() = 1f + STRETCH * lag
+
+    /** The height it flattens to meanwhile, as a multiple of its own. */
+    val heightScale: Float get() = 1f - STRETCH * SQUASH_SHARE * lag
 }
 
 /**
  * The indicator moving to tab [target]. Its front edge leads on the fast spring and its back edge follows on the
- * default one, so it stretches on the way.
+ * default one, so it stretches on the way. When [bouncy], it moves as one piece on a bouncier spring instead,
+ * wider and flatter the further it trails its tab.
  */
 @Composable
-internal fun rememberTravellingSpan(target: Float): TravellingSpan {
+internal fun rememberTravellingSpan(
+    target: Float,
+    bouncy: Boolean = false,
+): TravellingSpan {
     val motion = MaterialTheme.motionScheme
     val span = remember { TravellingSpan(target) }
-    LaunchedEffect(target) {
-        val forward = target > span.start
-        launch { span.startEdge.animateTo(target, if (forward) motion.defaultSpatialSpec() else motion.fastSpatialSpec()) }
-        launch { span.endEdge.animateTo(target, if (forward) motion.fastSpatialSpec() else motion.defaultSpatialSpec()) }
+    LaunchedEffect(target, bouncy) {
+        span.target = target
+        span.bouncy = bouncy
+        if (bouncy) {
+            span.startEdge.snapTo(target)
+            span.endEdge.snapTo(target)
+            span.centre.animateTo(target, NavigationMotion.TabHighlightBounce)
+        } else {
+            span.centre.snapTo(target)
+            val forward = target > span.startEdge.value
+            launch { span.startEdge.animateTo(target, if (forward) motion.defaultSpatialSpec() else motion.fastSpatialSpec()) }
+            launch { span.endEdge.animateTo(target, if (forward) motion.fastSpatialSpec() else motion.defaultSpatialSpec()) }
+        }
     }
     return span
+}
+
+/** The span from [start] to [end] widened about its middle by [scale], packed with [packFloats]. */
+internal fun stretchSpan(
+    start: Float,
+    end: Float,
+    scale: Float,
+): Long {
+    val middle = (start + end) / 2f
+    val half = (end - start) / 2f * scale
+    return packFloats(middle - half, middle + half)
 }
 
 /** Which item a drag along a bar is over, or -1 while no drag is under way. */

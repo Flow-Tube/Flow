@@ -380,6 +380,15 @@ internal object NavigationBarIndex {
             section = R.string.settings_section_style,
             destination = page,
         )
+    val bouncyPill =
+        SettingEntry(
+            key = "navigation_bar.bouncy_pill",
+            title = R.string.settings_nav_bouncy_pill_title,
+            summary = R.string.settings_nav_bouncy_pill_summary,
+            keywords = R.string.settings_keywords_nav_style,
+            section = R.string.settings_section_style,
+            destination = page,
+        )
     val iconPop =
         SettingEntry(
             key = "navigation_bar.icon_pop",
@@ -415,6 +424,7 @@ internal object NavigationBarIndex {
             scroll,
             miniBeside,
             scrub,
+            bouncyPill,
             iconPop,
             home,
             shorts,

@@ -71,6 +71,7 @@ internal fun FlowNavigationBarRow(
     scrubEnabled: Boolean,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    bouncy: Boolean = false,
     overflowMenu: @Composable (expanded: Boolean, onDismiss: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val count = slots.size
@@ -79,7 +80,7 @@ internal fun FlowNavigationBarRow(
     val lastOpen = remember { intArrayOf(open.coerceAtLeast(0)) }
     if (open >= 0) lastOpen[0] = open
     val target = if (scrub.hover >= 0) scrub.hover else lastOpen[0]
-    val indicator = rememberTravellingSpan(target.toFloat())
+    val indicator = rememberTravellingSpan(target.toFloat(), bouncy)
     val labelledTarget = labels.shows(target == open)
     val towardLabelled =
         animateFloatAsState(
@@ -124,7 +125,7 @@ internal fun FlowNavigationBarRow(
                 .drawBehind {
                     if (open < 0) return@drawBehind
                     val slotWidth = size.width / count
-                    val half = IndicatorWidth.toPx() / 2f
+                    val half = IndicatorWidth.toPx() / 2f * indicator.widthScale
                     val span =
                         fitIndicator(
                             start = (indicator.start + 0.5f) * slotWidth - half,
@@ -139,9 +140,10 @@ internal fun FlowNavigationBarRow(
                         end = size.width - start
                         start = mirroredStart
                     }
-                    val height = IndicatorHeight.toPx()
-                    val centred = (size.height - height) / 2f
-                    val top = centred + (ItemVerticalPadding.toPx() - centred) * towardLabelled.value
+                    val restHeight = IndicatorHeight.toPx()
+                    val height = restHeight * indicator.heightScale
+                    val centred = (size.height - restHeight) / 2f
+                    val top = centred + (ItemVerticalPadding.toPx() - centred) * towardLabelled.value + (restHeight - height) / 2f
                     drawRoundRect(
                         color = indicatorColor,
                         topLeft = Offset(start, top),

@@ -4894,6 +4894,8 @@
     <string name="settings_nav_scrub_title">Drag to switch tabs</string>
     <string name="settings_nav_scrub_summary">Slide along the bar to move between tabs</string>
     <string name="settings_nav_icon_pop_title">Icon pop</string>
+    <string name="settings_nav_bouncy_pill_title">Bouncy highlight</string>
+    <string name="settings_nav_bouncy_pill_summary">The highlight bounces as it moves between tabs</string>
     <string name="settings_nav_icon_pop_summary">The tab icon bounces when you open it</string>
     <string name="settings_apply">Apply</string>
     <string name="settings_custom_theme_saved">Custom theme saved</string>

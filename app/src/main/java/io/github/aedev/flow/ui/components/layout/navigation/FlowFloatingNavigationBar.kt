@@ -200,6 +200,7 @@ internal fun FlowFloatingNavigationBar(
                 scrubEnabled = look.scrub && !folded,
                 folded = folded,
                 pop = look.iconPop,
+                bouncy = look.bounce,
                 onSelect = { index ->
                     val tab = slots.getOrNull(index)?.tab
                     when {
@@ -236,12 +237,13 @@ private fun FloatingNavRow(
     scrubEnabled: Boolean,
     folded: Boolean,
     pop: Boolean,
+    bouncy: Boolean,
     onSelect: (Int) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = ShortNavigationBarItemDefaults.colors()
     val target = if (scrub.hover >= 0) scrub.hover else anchor.coerceAtLeast(0)
-    val indicator = rememberTravellingSpan(target.toFloat())
+    val indicator = rememberTravellingSpan(target.toFloat(), bouncy)
     val placed = remember { PlacedNavItems() }
     val currentSelect by rememberUpdatedState(onSelect)
     val scrubModifier =
@@ -286,14 +288,14 @@ private fun FloatingNavRow(
                 .drawBehind {
                     val placement = placed.current
                     if (open < 0 || placement.starts.isEmpty()) return@drawBehind
-                    val height = size.height
-                    val span =
-                        fitIndicator(
+                    val height = size.height * indicator.heightScale
+                    val stretched =
+                        stretchSpan(
                             start = indicatorEdge(indicator.start, placement.starts, placement.widths, end = false),
                             end = indicatorEdge(indicator.end, placement.starts, placement.widths, end = true),
-                            total = placement.total,
-                            minWidth = height,
+                            scale = indicator.widthScale,
                         )
+                    val span = fitIndicator(unpackFloat1(stretched), unpackFloat2(stretched), placement.total, minWidth = height)
                     var start = unpackFloat1(span)
                     var end = unpackFloat2(span)
                     if (layoutDirection == LayoutDirection.Rtl) {
@@ -303,7 +305,7 @@ private fun FloatingNavRow(
                     }
                     drawRoundRect(
                         color = indicatorColor,
-                        topLeft = Offset(start, 0f),
+                        topLeft = Offset(start, (size.height - height) / 2f),
                         size = Size(end - start, height),
                         cornerRadius = CornerRadius(height / 2f),
                     )

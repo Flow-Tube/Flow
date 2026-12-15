@@ -31,8 +31,8 @@ internal const val MAX_BAR_TABS = 5
 /**
  * The bottom navigation bar. Material allows at most five destinations in a bar, so a sixth and
  * seventh enabled tab move behind a "More" item. On compact windows one indicator travels between the
- * tabs and [scrub] lets a drag along the bar move between them; medium windows keep Material's items,
- * whose labels sit beside their icons.
+ * tabs, [scrub] lets a drag along the bar move between them and [bouncy] makes the indicator bounce as it
+ * travels; medium windows keep Material's items, whose labels sit beside their icons.
  */
 @Composable
 internal fun FlowNavigationBar(
@@ -42,6 +42,7 @@ internal fun FlowNavigationBar(
     modifier: Modifier = Modifier,
     labels: NavBarLabels = NavBarLabels.ALWAYS,
     scrub: Boolean = true,
+    bouncy: Boolean = false,
     blur: BarBackdrop? = null,
 ) {
     val container = MaterialTheme.colorScheme.surface
@@ -85,6 +86,7 @@ internal fun FlowNavigationBar(
                 open = open,
                 labels = labels,
                 scrubEnabled = scrub,
+                bouncy = bouncy,
                 onSelect = { index -> slots.getOrNull(index)?.tab?.let(onTabSelected) },
                 overflowMenu = { expanded, onDismiss ->
                     FlowTabOverflowMenu(

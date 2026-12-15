@@ -34,9 +34,18 @@ object NavigationMotion {
     /** The new destination of a fade-through, arriving over the remaining 70%. */
     val TabFadeIn: FiniteAnimationSpec<Float> =
         tween(TAB_FADE_TOTAL_MS - TAB_FADE_OUT_MS, delayMillis = TAB_FADE_OUT_MS, easing = LinearOutSlowInEasing)
+
+    /**
+     * The bar's tab highlight when it bounces: about 12% past its tab and back over some 400 ms. The scheme's fast
+     * spatial spring overshoots too, but settles in about 200 ms, too quickly to read as a bounce.
+     */
+    val TabHighlightBounce: FiniteAnimationSpec<Float> =
+        spring(dampingRatio = TAB_BOUNCE_DAMPING, stiffness = TAB_BOUNCE_STIFFNESS)
 }
 
 private const val PAGE_SLIDE_STIFFNESS = 500f
 private const val PAGE_SLIDE_BRISK_STIFFNESS = 1400f
 private const val TAB_FADE_TOTAL_MS = 300
 private const val TAB_FADE_OUT_MS = 90
+private const val TAB_BOUNCE_DAMPING = 0.55f
+private const val TAB_BOUNCE_STIFFNESS = 380f
