@@ -20,9 +20,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,10 +44,15 @@ import androidx.window.core.layout.WindowSizeClass
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
+import io.github.aedev.flow.ui.utils.Backdrop
+import io.github.aedev.flow.ui.utils.LocalBarBlur
 import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
+import io.github.aedev.flow.ui.utils.backdropBlurSupported
+import io.github.aedev.flow.ui.utils.backdropSource
 import io.github.aedev.flow.ui.utils.isExpandedWidth
 import io.github.aedev.flow.ui.utils.isMediumHeight
+import io.github.aedev.flow.ui.utils.rememberBackdrop
 import kotlin.math.roundToInt
 
 const val FLOW_NAV_BAR_TAG = "flow_nav_bar"
@@ -98,6 +107,7 @@ fun FlowNavigationChrome(
     barCoveredFraction: () -> Float = { 0f },
     barScrollState: FlowNavigationScrollState? = null,
     barLook: NavBarLook = NavBarLook(),
+    barBlur: Boolean = false,
     onBarHeightChanged: (Dp) -> Unit = {},
     onRailWidthChanged: (Dp) -> Unit = {},
     ownerTab: FlowTab? = selectedTab,
@@ -119,6 +129,8 @@ fun FlowNavigationChrome(
         }
     val density = LocalDensity.current
     val railInsets = WideNavigationRailDefaults.windowInsets
+    val blur = barBlur && backdropBlurSupported
+    val backdrop = rememberBackdrop()
 
     Row(modifier = modifier.fillMaxSize()) {
         if (showRail) {
@@ -146,7 +158,11 @@ fun FlowNavigationChrome(
                         },
                     ),
         ) {
-            content()
+            CompositionLocalProvider(LocalBarBlur provides blur) {
+                Box(if (blur && !usesRail) Modifier.fillMaxSize().backdropSource(backdrop) else Modifier.fillMaxSize()) {
+                    content()
+                }
+            }
             if (!usesRail) {
                 NavigationBarSlot(
                     tabs = tabs,
@@ -158,6 +174,7 @@ fun FlowNavigationChrome(
                     coveredFraction = barCoveredFraction,
                     scrollState = barScrollState,
                     look = barLook,
+                    backdrop = backdrop.takeIf { blur },
                     onHeightChanged = onBarHeightChanged,
                 )
             }
@@ -176,12 +193,17 @@ private fun BoxScope.NavigationBarSlot(
     coveredFraction: () -> Float,
     scrollState: FlowNavigationScrollState?,
     look: NavBarLook,
+    backdrop: Backdrop?,
     onHeightChanged: (Dp) -> Unit,
 ) {
     val density = LocalDensity.current
     val bottomInsetPx = ShortNavigationBarDefaults.windowInsets.getBottom(density)
     val motion = MaterialTheme.motionScheme
     val travelToBottom = remember { mutableFloatStateOf(0f) }
+    val currentCoveredFraction by rememberUpdatedState(coveredFraction)
+    // Under the expanded player the bar stays composed but unseen: it stops blurring the page there.
+    val inSight = remember { derivedStateOf { currentCoveredFraction() < 1f } }
+    val blur = backdrop?.let { BarBackdrop(it) { inSight.value } }
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier.align(Alignment.BottomCenter),
@@ -208,6 +230,8 @@ private fun BoxScope.NavigationBarSlot(
                     selectedTab = selectedTab,
                     onTabSelected = onTabSelected,
                     labels = look.labels,
+                    scrub = look.scrub,
+                    blur = blur,
                     modifier = barModifier,
                 )
             }
@@ -221,9 +245,16 @@ private fun BoxScope.NavigationBarSlot(
                     look = look,
                     collapsed = scrollState?.isCollapsed == true,
                     onExpand = { scrollState?.expand() },
+                    blur = blur,
                     modifier = barModifier,
                 )
             }
         }
     }
 }
+
+/** The page a bottom bar blurs behind itself, and whether it is in sight to do so. */
+internal class BarBackdrop(
+    val backdrop: Backdrop,
+    val inSight: () -> Boolean,
+)

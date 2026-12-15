@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,10 +34,20 @@ import kotlin.math.roundToInt
 
 internal val FloatingNavItemHeight: Dp = 48.dp
 internal val FloatingNavNamedBelowHeight: Dp = 56.dp
-internal val FloatingNavBelowIndicatorHeight: Dp = 32.dp
 private val NameBesideMinStart = 12.dp
-private val NameBelowIconTop = 4.dp
-private val NameBelowGap = 4.dp
+
+/** How tall each tab is: names below the icons need the extra room. */
+internal val FloatingNavNames.itemHeight: Dp
+    get() = if (this == FloatingNavNames.BELOW) FloatingNavNamedBelowHeight else FloatingNavItemHeight
+
+/**
+ * The gap between the open tab's pill and the bar's edge. The toolbar is a fixed height, so this is what the
+ * tabs leave above and below them; the bar's ends take the same, keeping the pill equally far from every edge.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal val FloatingNavNames.edgeGap: Dp
+    get() = (FloatingToolbarDefaults.ContainerSize - itemHeight) / 2
+private val NameBelowGap = 2.dp
 private const val PRESSED_SCALE = 0.92f
 private const val POP_VELOCITY = 4f
 
@@ -110,7 +122,7 @@ internal fun FloatingNavItem(
             modifier
                 .layout { measurable, _ ->
                     val w = width.value.roundToInt().coerceAtLeast(0)
-                    val h = (if (names == FloatingNavNames.BELOW) FloatingNavNamedBelowHeight else iconItem).roundToPx()
+                    val h = names.itemHeight.roundToPx()
                     val placeable = measurable.measure(Constraints.fixed(w, h))
                     layout(w, h) {
                         placeable.placeWithLayer(0, 0) {
@@ -146,12 +158,10 @@ internal fun FloatingNavItem(
         layout(w, h) {
             when {
                 names == FloatingNavNames.BELOW && namePlaceable != null -> {
-                    val iconTop = NameBelowIconTop.roundToPx() + (FloatingNavBelowIndicatorHeight.roundToPx() - iconPlaceable.height) / 2
+                    val gap = NameBelowGap.roundToPx()
+                    val iconTop = (h - iconPlaceable.height - gap - namePlaceable.height) / 2
                     iconPlaceable.placeRelative((w - iconPlaceable.width) / 2, iconTop)
-                    namePlaceable.placeRelative(
-                        (w - namePlaceable.width) / 2,
-                        NameBelowIconTop.roundToPx() + FloatingNavBelowIndicatorHeight.roundToPx() + NameBelowGap.roundToPx(),
-                    )
+                    namePlaceable.placeRelative((w - namePlaceable.width) / 2, iconTop + iconPlaceable.height + gap)
                 }
 
                 showsName && namePlaceable != null -> {
@@ -189,7 +199,6 @@ internal fun rememberFloatingNavMetrics(): FloatingNavMetrics {
                 namedItemPadding = 16.dp.toPx(),
                 plainItem = 56.dp.toPx(),
                 gap = 2.dp.toPx(),
-                belowIndicatorWidth = 56.dp.toPx(),
             )
         }
     }

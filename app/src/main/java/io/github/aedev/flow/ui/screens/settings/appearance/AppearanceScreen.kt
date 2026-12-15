@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.AppShortcut
 import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.EdgesensorHigh
 import androidx.compose.material.icons.outlined.FiberNew
 import androidx.compose.material.icons.outlined.Gradient
@@ -51,6 +52,7 @@ import io.github.aedev.flow.ui.theme.AppFont
 import io.github.aedev.flow.ui.theme.GridItemSize
 import io.github.aedev.flow.ui.theme.ThemeCatalog
 import io.github.aedev.flow.ui.theme.ThemeMode
+import io.github.aedev.flow.ui.utils.backdropBlurSupported
 import kotlinx.coroutines.launch
 
 /** Everything about how Flow looks: theme, icon, layout, and the sub-pages for finer control. */
@@ -173,6 +175,9 @@ internal fun AppearanceScreen(
             choice(AppearanceIndex.loadingAnimation, onClick = { showLoadingAnimationDialog = true }, icon = Icons.Outlined.Animation) {
                 val animation by viewModel.loadingAnimation.collectAsStateWithLifecycle()
                 stringResource(loadingAnimationLabel(animation))
+            }
+            if (backdropBlurSupported) {
+                switch(AppearanceIndex.barBlur, viewModel.barBlur, viewModel::setBarBlur, icon = Icons.Outlined.BlurOn)
             }
             switch(
                 AppearanceIndex.marquee,
