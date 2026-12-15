@@ -491,6 +491,8 @@ class MusicPlayerViewModel
 
         fun setEndlessRadioEnabled(enabled: Boolean) = radioSwitch.set(enabled)
 
+        fun armSeek() = EnhancedMusicPlayerManager.armSeek()
+
         fun seekTo(position: Long) {
             val duration =
                 _uiState.value.duration.takeIf { it > 0 }
