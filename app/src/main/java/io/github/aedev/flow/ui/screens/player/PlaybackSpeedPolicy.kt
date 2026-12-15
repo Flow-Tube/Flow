@@ -16,7 +16,6 @@ internal data class PlaybackSpeedContext(
 }
 
 internal sealed interface SpeedDecision {
-    /** Applies to this video only; the speed it replaced comes back on the next one. */
     data class Override(
         val speed: Float,
     ) : SpeedDecision
@@ -25,7 +24,8 @@ internal sealed interface SpeedDecision {
         val speed: Float,
     ) : SpeedDecision
 
-    data object Keep : SpeedDecision
+    /** Nothing asks for a speed, so a new video starts at 1x instead of inheriting the last one's. */
+    data object Normal : SpeedDecision
 }
 
 internal object PlaybackSpeedPolicy {
@@ -42,7 +42,7 @@ internal object PlaybackSpeedPolicy {
             channelSpeed != null -> SpeedDecision.Override(channelSpeed)
             isMusic && musicAtNormalSpeed -> SpeedDecision.Override(1f)
             rememberSpeed -> SpeedDecision.Remembered(rememberedSpeed)
-            else -> SpeedDecision.Keep
+            else -> SpeedDecision.Normal
         }
 
     /**
