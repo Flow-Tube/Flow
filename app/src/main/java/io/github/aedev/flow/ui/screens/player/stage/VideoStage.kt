@@ -34,7 +34,6 @@ import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.MediaBufferingIndicator
 import io.github.aedev.flow.ui.components.shared.SpeedSwipeDrag
 import io.github.aedev.flow.ui.components.shared.VideoThumbnailImage
-import io.github.aedev.flow.ui.components.videoplayer.MINI_PLAYER_CORNER_RADIUS_DP
 import io.github.aedev.flow.ui.components.videoplayer.VideoPlayerSurface
 import io.github.aedev.flow.ui.components.videoplayer.fadedOutByCollapse
 import io.github.aedev.flow.ui.components.videoplayer.gesture.chapterSkipTarget
@@ -283,13 +282,9 @@ internal fun VideoStage(
                 resizeMode = resizeMode,
                 modifier = Modifier.fillMaxSize(),
                 onVideoAspectRatioChanged = onDecodedVideoAspectRatioChanged,
-                cornerRadiusDp =
-                    if (isMinimized && !localIsInPipMode) {
-                        MINI_PLAYER_CORNER_RADIUS_DP / playerSheetState.miniVisualScale
-                    } else {
-                        0f
-                    },
+                cornerRadiusPx = { if (localIsInPipMode) 0f else playerSheetState.morphCornerRadiusPx() },
                 ambientMode = prefs.ambientModeEnabled && !isMinimized && !localIsInPipMode,
+                ambientAlpha = { ambientCollapseAlpha(playerSheetState.fraction) },
                 ambientFrames = session.ambient.frames,
                 ambientGlow = session.ambient.glow,
                 ambientStoryboard = playerUiState.storyboard,
@@ -355,7 +350,7 @@ internal fun VideoStage(
         if (!playerUiState.isUpcoming && expandedSurfacesMounted && !localIsInPipMode) {
             VideoStageControls(
                 session = session,
-                expandedSurfacesPlaced = expandedSurfacesPlaced,
+                collapseFraction = { playerSheetState.fraction },
                 videoAspectRatio = videoAspectRatio,
                 resizeMode = resizeMode,
                 canGoPrevious = canGoPrevious,
@@ -378,12 +373,15 @@ internal fun VideoStage(
         }
 
         if (expandedSurfacesPlacedNow && expandedSurfacesMounted && !localIsInPipMode) {
-            Box(modifier = Modifier.matchParentSize()) {
+            Box(modifier = Modifier.matchParentSize().fadedOutByCollapse { playerSheetState.fraction }) {
                 PlayerStatsLayer(session = session)
             }
         }
     }
 }
+
+/** The ambient glow fades out before the bars are removed halfway down a collapse (#2254). */
+private fun ambientCollapseAlpha(fraction: Float): Float = (1f - (fraction - 0.3f) / 0.2f).coerceIn(0f, 1f)
 
 /** How much smaller the video gets as an exit drag reaches its commit point. */
 private const val EXIT_DRAG_SHRINK = 0.05f

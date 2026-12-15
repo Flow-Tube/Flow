@@ -19,8 +19,9 @@ import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlActi
 import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlsOverlay
 import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlsUiState
 import io.github.aedev.flow.ui.components.videoplayer.controls.resolvePlayerQualityLabel
+import io.github.aedev.flow.ui.components.videoplayer.fadedOutByCollapse
+import io.github.aedev.flow.ui.components.videoplayer.motion.BODY_CONTENT_MAX_EXPAND_FRACTION
 import io.github.aedev.flow.ui.components.videoplayer.overlay.AutoplayCountdownOverlay
-import io.github.aedev.flow.ui.components.videoplayer.placedWhen
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsPage
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.SubtitleSelection
@@ -33,7 +34,7 @@ import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
 @Composable
 internal fun VideoStageControls(
     session: VideoPlayerStageSession,
-    expandedSurfacesPlaced: () -> Boolean,
+    collapseFraction: () -> Float,
     videoAspectRatio: Float,
     resizeMode: Int,
     canGoPrevious: Boolean,
@@ -261,11 +262,11 @@ internal fun VideoStageControls(
         currentPosition = { screenState.currentPosition },
         modifier =
             Modifier
-                .placedWhen(expandedSurfacesPlaced)
+                .fadedOutByCollapse(collapseFraction)
                 .videoStageKeyboardShortcuts(session, controlsActions, controlsState.hasPrevious, controlsState.hasNext),
         bufferedPercentage = bufferedFraction,
         windowInsets = WindowInsets(0, 0, 0, 0),
-        isLayerPlaced = expandedSurfacesPlaced,
+        isLayerPlaced = { collapseFraction() < BODY_CONTENT_MAX_EXPAND_FRACTION },
     )
 
     AutoplayCountdownOverlay()
