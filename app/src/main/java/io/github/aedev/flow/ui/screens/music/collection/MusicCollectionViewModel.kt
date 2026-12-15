@@ -21,6 +21,7 @@ import io.github.aedev.flow.data.music.model.PlaylistDetails
 import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.data.recommendation.music.DailyMixStore
 import io.github.aedev.flow.data.recommendation.music.graph.MusicGraphStore
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
@@ -92,6 +93,7 @@ class MusicCollectionViewModel
         val mergeTargets: StateFlow<List<PlaylistInfo>> =
             playlists
                 .getUserCreatedMusicPlaylistsFlow()
+                .inListOrder(preferences.playlistListOrder)
                 .map { list -> list.filterNot { it.id == collectionId } }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_TIMEOUT_MS), emptyList())
 

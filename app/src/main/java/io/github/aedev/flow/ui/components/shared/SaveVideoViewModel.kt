@@ -3,15 +3,16 @@ package io.github.aedev.flow.ui.components.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.playlist.inListOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,6 +25,7 @@ class SaveVideoViewModel
     @Inject
     constructor(
         private val repository: PlaylistRepository,
+        playerPreferences: PlayerPreferences,
     ) : ViewModel() {
         private val _savedIds = MutableStateFlow<Set<String>>(emptySet())
         val savedIds: StateFlow<Set<String>> = _savedIds.asStateFlow()
@@ -35,8 +37,8 @@ class SaveVideoViewModel
 
         val playlists: StateFlow<List<PlaylistInfo>> =
             repository
-                .getAllPlaylistsFlow()
-                .map { all -> all.filter { it.id != PlaylistRepository.WATCH_LATER_ID && it.id != PlaylistRepository.SAVED_SHORTS_ID } }
+                .getUserCreatedVideoPlaylistsFlow()
+                .inListOrder(playerPreferences.playlistListOrder)
                 .distinctUntilChanged()
                 .stateIn(
                     viewModelScope,

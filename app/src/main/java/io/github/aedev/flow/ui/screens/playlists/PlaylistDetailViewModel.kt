@@ -23,6 +23,7 @@ import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.data.repository.PlaylistQueueSources
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -113,6 +114,7 @@ class PlaylistDetailViewModel
         val userCreatedPlaylists: StateFlow<List<PlaylistInfo>> =
             repository
                 .getUserCreatedVideoPlaylistsFlow()
+                .inListOrder(playerPreferences.playlistListOrder)
                 .stateIn(viewModelScope, sharing, emptyList())
 
         private val remote = RemotePlaylistSession(viewModelScope, playlistId, playlistRepository, _uiState)
