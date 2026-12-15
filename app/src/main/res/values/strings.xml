@@ -1197,6 +1197,7 @@
     <string name="gesture_overlay_style_vertical">Vertical</string>
     <string name="gesture_overlay_style_horizontal">Bar</string>
     <string name="gesture_overlay_style_minimal">Minimal</string>
+    <string name="gesture_overlay_style_slim">Slim</string>
     <string name="player_appearance_shorts_ui_title">Shorts player UI</string>
     <string name="player_appearance_shorts_ui_subtitle">Choose how much of the Shorts overlay stays visible</string>
     <string name="shorts_player_ui_default">Default</string>
