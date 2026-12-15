@@ -107,6 +107,16 @@ internal object CrossfadePolicy {
             SkipPhase.UNDER_TAIL -> SkipPress.SEEK_UNDER_TAIL
         }
 
+    /**
+     * Whether a skip keeps the old song playing on a tail until it can hand over. With no fade asked
+     * for, the hold only covers a next song still loading, and a song played from the device is ready
+     * at once, so that skip goes straight to it.
+     */
+    fun holdsSkip(
+        fadesOnSkip: Boolean,
+        targetOnDevice: Boolean,
+    ): Boolean = fadesOnSkip || !targetOnDevice
+
     /** When a fade began, for it to go on from [progress]; the next song may have kept it waiting. */
     fun fadeBeganAtMs(
         nowMs: Long,
