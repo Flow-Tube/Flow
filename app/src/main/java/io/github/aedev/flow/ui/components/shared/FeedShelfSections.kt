@@ -114,6 +114,7 @@ fun FeedShelfSections(
     }
 
     val expanded = remember(renderable) { mutableStateMapOf<String, Boolean>() }
+    val compactRowThumbnailWidth = VideoCardDefaults.rowThumbnailWidth()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val feedLayout = rememberFeedGridLayout(maxWidth, columnPreference)
@@ -143,6 +144,7 @@ fun FeedShelfSections(
                     actions = actions,
                     slots = slots,
                     showChannelInfo = showChannelInfo,
+                    compactRowThumbnailWidth = compactRowThumbnailWidth,
                 )
             }
             fullSpanItem(key = "bottom_gap") { Spacer(Modifier.height(16.dp)) }
@@ -168,9 +170,10 @@ private fun LazyGridScope.shelfSection(
     actions: FeedShelfActions,
     slots: FeedShelfSlots,
     showChannelInfo: Boolean,
+    compactRowThumbnailWidth: Dp,
 ) {
     val columns = layout.columns
-    val rowThumbnailWidth = if (layout.isCompact) VideoCardDefaults.RowThumbnailWidth else layout.thumbnailWidth
+    val rowThumbnailWidth = if (layout.isCompact) compactRowThumbnailWidth else layout.thumbnailWidth
     if (section.style == FeedShelfStyle.Trailer) {
         val trailer = section.items.filterIsInstance<FeedItem.VideoItem>().firstOrNull() ?: return
         fullSpanItem(key = section.id) {

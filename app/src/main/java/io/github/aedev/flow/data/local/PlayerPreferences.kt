@@ -212,6 +212,7 @@ class PlayerPreferences(
         val BOTTOM_NAV_HIDE_ON_SCROLL = booleanPreferencesKey("bottom_nav_hide_on_scroll")
         val TOP_BAR_HIDE_ON_SCROLL = booleanPreferencesKey("top_bar_hide_on_scroll")
         val VIDEO_CARD_STYLE = stringPreferencesKey("video_card_style")
+        val THUMBNAIL_SIZE = stringPreferencesKey("thumbnail_size")
         val BOTTOM_NAV_LABELS = stringPreferencesKey("bottom_nav_labels")
         val BOTTOM_NAV_STYLE = stringPreferencesKey("bottom_nav_style")
         val BAR_BLUR = booleanPreferencesKey("bar_blur")
@@ -1877,6 +1878,20 @@ class PlayerPreferences(
     suspend fun setVideoCardStyle(style: VideoCardStyle) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.VIDEO_CARD_STYLE] = style.name
+        }
+    }
+
+    val thumbnailSize: Flow<ThumbnailSize> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.THUMBNAIL_SIZE]
+                    ?.let { stored -> runCatching { ThumbnailSize.valueOf(stored) }.getOrNull() }
+                    ?: ThumbnailSize.DEFAULT
+            }.distinctUntilChanged()
+
+    suspend fun setThumbnailSize(size: ThumbnailSize) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.THUMBNAIL_SIZE] = size.name
         }
     }
 
@@ -6999,6 +7014,12 @@ enum class PlayerRelatedCardStyle {
 enum class VideoCardStyle {
     ROUNDED,
     FULL_WIDTH,
+}
+
+/** How big list-row thumbnails and Shorts are drawn; [SMALL] is about two thirds of [DEFAULT]. */
+enum class ThumbnailSize {
+    DEFAULT,
+    SMALL,
 }
 
 /** When the bottom bar names its tabs under their icons. */

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -18,6 +19,7 @@ import io.github.aedev.flow.data.contentfilter.aislist.AiListMatcher
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ThumbnailQuality
+import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
 import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.dao.WatchProgress
@@ -57,6 +59,7 @@ data class VideoCardPreferences(
     val deArrowRandomFrame: Boolean = true,
     val deArrowThumbnailsOnly: Boolean = false,
     val cardStyle: VideoCardStyle = VideoCardStyle.ROUNDED,
+    val thumbnailSize: ThumbnailSize = ThumbnailSize.DEFAULT,
 )
 
 /**
@@ -64,6 +67,11 @@ data class VideoCardPreferences(
  * rare write invalidates the subtree wholesale instead of being tracked per reader.
  */
 val LocalVideoCardPreferences = staticCompositionLocalOf { VideoCardPreferences() }
+
+/** Whether the viewer picked Small thumbnails, for the list rows and Shorts that follow it. */
+@Composable
+@ReadOnlyComposable
+fun smallThumbnails(): Boolean = LocalVideoCardPreferences.current.thumbnailSize == ThumbnailSize.SMALL
 
 /**
  * Watch progress for every video in history, backed by one Room observer.
@@ -175,6 +183,8 @@ fun ProvideVideoCardState(
                 cardPreferences.copy(deArrowThumbnailsOnly = thumbnailsOnly)
             }.combine(playerPreferences.videoCardStyle) { cardPreferences, cardStyle ->
                 cardPreferences.copy(cardStyle = cardStyle)
+            }.combine(playerPreferences.thumbnailSize) { cardPreferences, thumbnailSize ->
+                cardPreferences.copy(thumbnailSize = thumbnailSize)
             }.distinctUntilChanged()
         }
     val preferences by preferencesFlow.collectAsStateWithLifecycle(VideoCardPreferences())

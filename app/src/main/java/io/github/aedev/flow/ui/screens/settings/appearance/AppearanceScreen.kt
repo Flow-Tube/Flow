@@ -33,6 +33,7 @@ import io.github.aedev.flow.data.local.AppFontSelection
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.HomeViewMode
 import io.github.aedev.flow.data.local.LoadingAnimation
+import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
 import io.github.aedev.flow.platform.AppUiMode
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
@@ -80,6 +81,7 @@ internal fun AppearanceScreen(
     val topBarProfile by viewModel.topBarProfile.collectAsStateWithLifecycle()
     val topBarHideOnScroll by viewModel.topBarHideOnScroll.collectAsStateWithLifecycle()
     val videoCardStyle by viewModel.videoCardStyle.collectAsStateWithLifecycle()
+    val thumbnailSize by viewModel.thumbnailSize.collectAsStateWithLifecycle()
     val groupBadges by viewModel.groupBadges.collectAsStateWithLifecycle()
     val cardLikeButtons by viewModel.cardLikeButtons.collectAsStateWithLifecycle()
     val cardMarkWatched by viewModel.cardMarkWatched.collectAsStateWithLifecycle()
@@ -126,6 +128,11 @@ internal fun AppearanceScreen(
         listOf(
             FlowToggleOption(VideoCardStyle.ROUNDED, stringResource(R.string.settings_video_card_style_rounded)),
             FlowToggleOption(VideoCardStyle.FULL_WIDTH, stringResource(R.string.settings_video_card_style_full_width)),
+        )
+    val thumbnailSizeOptions =
+        listOf(
+            FlowToggleOption(ThumbnailSize.DEFAULT, stringResource(R.string.settings_thumbnail_size_default)),
+            FlowToggleOption(ThumbnailSize.SMALL, stringResource(R.string.settings_thumbnail_size_small)),
         )
     val artworkOptions =
         listOf(
@@ -238,6 +245,7 @@ internal fun AppearanceScreen(
             switch(AppearanceIndex.cardLikeButtons, cardLikeButtons, viewModel::setCardLikeButtons)
             switch(AppearanceIndex.cardWatchProgress, viewModel.cardWatchProgress, viewModel::setCardWatchProgress)
             switch(AppearanceIndex.cardMarkWatched, cardMarkWatched, viewModel::setCardMarkWatched)
+            toggleGroup(AppearanceIndex.thumbnailSize, thumbnailSizeOptions, thumbnailSize, viewModel::setThumbnailSize)
         }
         group(key = "appearance.more", header = R.string.settings_section_more) {
             listOf(

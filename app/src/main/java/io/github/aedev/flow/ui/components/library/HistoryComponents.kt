@@ -50,6 +50,7 @@ import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.MediaThumbnailDefaults
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
 import io.github.aedev.flow.ui.components.shared.animateMediaListItem
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.screens.history.HistoryContentFilter
 import io.github.aedev.flow.ui.screens.history.HistorySort
 import java.text.SimpleDateFormat
@@ -176,7 +177,8 @@ internal fun HistoryList(
     val listState = rememberLazyListState()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val thumbnailWidth = remember(maxWidth) { libraryListThumbnailWidth(maxWidth) }
+        val small = smallThumbnails()
+        val thumbnailWidth = remember(maxWidth, small) { libraryListThumbnailWidth(maxWidth, small) }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

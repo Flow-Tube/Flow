@@ -151,7 +151,7 @@ fun SearchShortsGrid(
 ) {
     val sidePadding = ShortCardDefaults.gridPadding(feedLayout)
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(ShortCardDefaults.MinWidth),
+        columns = GridCells.Adaptive(ShortCardDefaults.gridMinWidth()),
         state = gridState,
         modifier = modifier.fillMaxSize().dismissKeyboardOnPress(actions.dismissKeyboard),
         contentPadding =

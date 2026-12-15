@@ -45,7 +45,12 @@ internal val LibraryShelfCardWidth = 220.dp
 internal val LibraryShelfArtworkHeight = LibraryShelfCardWidth * 9f / 16f
 
 /** A shelf card's width: the phone's pinned width, derived from the shelf's own width once it widens. */
-internal fun libraryShelfCardWidth(availableWidth: Dp): Dp = feedStripCardWidth(availableWidth, LibraryShelfCardWidth)
+internal fun libraryShelfCardWidth(
+    availableWidth: Dp,
+    small: Boolean = false,
+): Dp = feedStripCardWidth(availableWidth, if (small) SmallLibraryShelfCardWidth else LibraryShelfCardWidth)
+
+private val SmallLibraryShelfCardWidth = 148.dp
 
 @Composable
 internal fun LibraryShelfVideoCard(

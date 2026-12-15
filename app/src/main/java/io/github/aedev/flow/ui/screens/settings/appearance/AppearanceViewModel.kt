@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
 import io.github.aedev.flow.platform.AppIconController
 import io.github.aedev.flow.platform.AppUiMode
@@ -61,6 +62,7 @@ class AppearanceViewModel
         val topBarProfile = preferences.showProfileInTopBar.asState(true)
         val topBarHideOnScroll = preferences.topBarHideOnScroll.asState(true)
         val videoCardStyle = preferences.videoCardStyle.asState(VideoCardStyle.ROUNDED)
+        val thumbnailSize = preferences.thumbnailSize.asState(ThumbnailSize.DEFAULT)
         val settingsInProfileMenu = preferences.settingsInProfileMenu.asState(false)
         val topBarNotifications = preferences.showNotificationsInTopBar.asState(true)
         val groupBadges = preferences.showChannelGroupBadges.asState(false)
@@ -185,6 +187,8 @@ class AppearanceViewModel
         fun setTopBarHideOnScroll(enabled: Boolean) = write { preferences.setTopBarHideOnScroll(enabled) }
 
         fun setVideoCardStyle(style: VideoCardStyle) = write { preferences.setVideoCardStyle(style) }
+
+        fun setThumbnailSize(size: ThumbnailSize) = write { preferences.setThumbnailSize(size) }
 
         fun setNavLabels(labels: NavBarLabels) = write { preferences.setBottomNavLabels(labels) }
 

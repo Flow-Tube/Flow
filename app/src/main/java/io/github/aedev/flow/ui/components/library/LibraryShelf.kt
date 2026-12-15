@@ -43,6 +43,7 @@ import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.ShimmerBone
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.components.shared.dpadShelfRow
 
 private const val PLACEHOLDER_CARD_COUNT = 2
@@ -95,12 +96,13 @@ internal fun LibraryShelf(
     onTitleClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     horizontalInset: Dp = 16.dp,
+    smallCards: Boolean = false,
     content: LazyListScope.(cardWidth: Dp) -> Unit,
 ) {
     val headerFocus = remember { FocusRequester() }
     var headerHasFocus by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val cardWidth = libraryShelfCardWidth(maxWidth)
+        val cardWidth = libraryShelfCardWidth(maxWidth, smallCards)
         Column(modifier = Modifier.fillMaxWidth()) {
             LibraryShelfHeader(
                 title = title,
@@ -179,7 +181,7 @@ internal fun LibraryMediaShelf(
             items.mapNotNull { (it as? LibraryMediaItem.DownloadedMusicItem)?.download }
         }
 
-    LibraryShelf(title = title, icon = icon, onTitleClick = onTitleClick) { cardWidth ->
+    LibraryShelf(title = title, icon = icon, onTitleClick = onTitleClick, smallCards = smallThumbnails()) { cardWidth ->
         val artworkSize = cardWidth * 9f / 16f
         items(
             items = items,
@@ -273,7 +275,7 @@ internal fun LibraryShelfPlaceholder(
     portrait: Boolean = false,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val cardWidth = if (portrait) ShortCardDefaults.MinWidth else libraryShelfCardWidth(maxWidth)
+        val cardWidth = if (portrait) ShortCardDefaults.stripWidth() else libraryShelfCardWidth(maxWidth, smallThumbnails())
         val aspectRatio = if (portrait) ShortCardDefaults.ASPECT_RATIO else 16f / 9f
         Column(modifier = Modifier.fillMaxWidth()) {
             LibraryShelfHeader(
