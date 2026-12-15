@@ -41,6 +41,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.unpackFloat1
+import androidx.compose.ui.util.unpackFloat2
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
@@ -60,8 +62,9 @@ private data class FloatingNavSlot(
 /**
  * The bottom bar in its floating style: Material's floating toolbar holding one row of tabs with a single
  * indicator that travels between them. Its front edge leads on the fast spring and its back edge follows on
- * the default one, so it stretches on the way, and every slot's width springs with it. Dragging along the
- * bar scrubs the indicator across the tabs and opens the one under the finger on release.
+ * the default one, so it stretches on the way, and every slot's width springs with it. The indicator follows
+ * the slots as they are laid out and stops at the row's ends, where the toolbar would cut it off. Dragging
+ * along the bar scrubs the indicator across the tabs and opens the one under the finger on release.
  *
  * Material's navigation items each draw their own indicator, so none can travel between them; the row is
  * built from foundation primitives inside Material's toolbar container instead.
@@ -237,9 +240,9 @@ private fun FloatingNavRow(
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = ShortNavigationBarItemDefaults.colors()
-    val hover = scrub.hover
-    val target = if (hover >= 0) geometry.indicatorSpan(hover) else geometry.indicatorStart..geometry.indicatorEnd
-    val indicator = rememberTravellingSpan(target.start, target.endInclusive)
+    val target = if (scrub.hover >= 0) scrub.hover else anchor.coerceAtLeast(0)
+    val indicator = rememberTravellingSpan(target.toFloat())
+    val placed = remember { PlacedNavItems() }
     val currentSelect by rememberUpdatedState(onSelect)
     val scrubModifier =
         rememberNavScrubModifier(
@@ -281,10 +284,18 @@ private fun FloatingNavRow(
         modifier =
             Modifier
                 .drawBehind {
-                    if (open < 0) return@drawBehind
+                    val placement = placed.current
+                    if (open < 0 || placement.starts.isEmpty()) return@drawBehind
                     val height = size.height
-                    var start = indicator.start
-                    var end = maxOf(indicator.end, start + height)
+                    val span =
+                        fitIndicator(
+                            start = indicatorEdge(indicator.start, placement.starts, placement.widths, end = false),
+                            end = indicatorEdge(indicator.end, placement.starts, placement.widths, end = true),
+                            total = placement.total,
+                            minWidth = height,
+                        )
+                    var start = unpackFloat1(span)
+                    var end = unpackFloat2(span)
                     if (layoutDirection == LayoutDirection.Rtl) {
                         val mirroredStart = size.width - end
                         end = size.width - start
@@ -308,8 +319,38 @@ private fun FloatingNavRow(
             if (next != null) x += metrics.gap * minOf(1f, placeable.width / metrics.iconItem, next.width / metrics.iconItem)
         }
         val height = placeables.maxOfOrNull { it.height } ?: 0
+        placed.update(
+            NavItemPlacement(
+                starts = FloatArray(starts.size) { starts[it].toFloat() },
+                widths = FloatArray(placeables.size) { placeables[it].width.toFloat() },
+                total = x.roundToInt().toFloat(),
+            ),
+        )
         layout(x.roundToInt(), height) {
             placeables.forEachIndexed { index, placeable -> placeable.placeRelative(starts[index], (height - placeable.height) / 2) }
         }
+    }
+}
+
+/** Where the row placed its items, in px. */
+private class NavItemPlacement(
+    val starts: FloatArray,
+    val widths: FloatArray,
+    val total: Float,
+) {
+    fun sameAs(other: NavItemPlacement): Boolean =
+        total == other.total && starts.contentEquals(other.starts) && widths.contentEquals(other.widths)
+}
+
+/**
+ * The row's last placement, for the indicator to follow its items as they resize. Written in layout and read in
+ * draw; as state, so the indicator is drawn again when the items move after its own animation has stopped.
+ */
+private class PlacedNavItems {
+    var current by mutableStateOf(NavItemPlacement(FloatArray(0), FloatArray(0), 0f))
+        private set
+
+    fun update(placement: NavItemPlacement) {
+        if (!placement.sameAs(current)) current = placement
     }
 }

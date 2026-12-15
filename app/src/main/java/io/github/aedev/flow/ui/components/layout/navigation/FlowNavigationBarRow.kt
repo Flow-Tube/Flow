@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.unpackFloat1
+import androidx.compose.ui.util.unpackFloat2
 import io.github.aedev.flow.data.local.NavBarLabels
 
 // Material's short navigation bar item with the icon on top.
@@ -55,7 +57,8 @@ internal data class BarSlot(
 
 /**
  * The standard bar's tabs in equal slots with one indicator behind the open tab's icon. The indicator travels
- * between tabs the way the floating bar's does, and dragging along the bar scrubs it across them.
+ * between tabs the way the floating bar's does, stopping at the bar's ends, and dragging along the bar scrubs
+ * it across them.
  *
  * Material's bar items each draw their own indicator, so none can travel between them; the slots are built
  * from foundation primitives to Material's item measurements instead.
@@ -76,7 +79,7 @@ internal fun FlowNavigationBarRow(
     val lastOpen = remember { intArrayOf(open.coerceAtLeast(0)) }
     if (open >= 0) lastOpen[0] = open
     val target = if (scrub.hover >= 0) scrub.hover else lastOpen[0]
-    val indicator = rememberTravellingSpan(target.toFloat(), target.toFloat())
+    val indicator = rememberTravellingSpan(target.toFloat())
     val labelledTarget = labels.shows(target == open)
     val towardLabelled =
         animateFloatAsState(
@@ -122,8 +125,15 @@ internal fun FlowNavigationBarRow(
                     if (open < 0) return@drawBehind
                     val slotWidth = size.width / count
                     val half = IndicatorWidth.toPx() / 2f
-                    var start = (minOf(indicator.start, indicator.end) + 0.5f) * slotWidth - half
-                    var end = (maxOf(indicator.start, indicator.end) + 0.5f) * slotWidth + half
+                    val span =
+                        fitIndicator(
+                            start = (indicator.start + 0.5f) * slotWidth - half,
+                            end = (indicator.end + 0.5f) * slotWidth + half,
+                            total = size.width,
+                            minWidth = half * 2f,
+                        )
+                    var start = unpackFloat1(span)
+                    var end = unpackFloat2(span)
                     if (layoutDirection == LayoutDirection.Rtl) {
                         val mirroredStart = size.width - end
                         end = size.width - start

@@ -23,34 +23,36 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.launch
 
-/** A bar's one indicator, between [start] and [end] in whatever unit the bar draws it in. Read in draw only. */
+// A thousandth of a tab: the default threshold of 0.01 would stop the indicator over a pixel short of its tab.
+private const val TAB_POSITION_THRESHOLD = 0.001f
+
+/**
+ * A bar's one indicator, its edges at tab positions: 2.4 is 40% of the way from tab 2 to tab 3. The bar maps
+ * them onto its tabs as they are laid out at that moment. Read in draw only.
+ */
 @Stable
 internal class TravellingSpan(
-    initialStart: Float,
-    initialEnd: Float,
+    initial: Float,
 ) {
-    internal val startEdge = Animatable(initialStart)
-    internal val endEdge = Animatable(initialEnd)
+    internal val startEdge = Animatable(initial, TAB_POSITION_THRESHOLD)
+    internal val endEdge = Animatable(initial, TAB_POSITION_THRESHOLD)
 
     val start: Float get() = startEdge.value
     val end: Float get() = endEdge.value
 }
 
 /**
- * The indicator moving to [targetStart]..[targetEnd]. Its front edge leads on the fast spring and its back edge
- * follows on the default one, so it stretches on the way.
+ * The indicator moving to tab [target]. Its front edge leads on the fast spring and its back edge follows on the
+ * default one, so it stretches on the way.
  */
 @Composable
-internal fun rememberTravellingSpan(
-    targetStart: Float,
-    targetEnd: Float,
-): TravellingSpan {
+internal fun rememberTravellingSpan(target: Float): TravellingSpan {
     val motion = MaterialTheme.motionScheme
-    val span = remember { TravellingSpan(targetStart, targetEnd) }
-    LaunchedEffect(targetStart, targetEnd) {
-        val forward = targetStart > span.start
-        launch { span.startEdge.animateTo(targetStart, if (forward) motion.defaultSpatialSpec() else motion.fastSpatialSpec()) }
-        launch { span.endEdge.animateTo(targetEnd, if (forward) motion.fastSpatialSpec() else motion.defaultSpatialSpec()) }
+    val span = remember { TravellingSpan(target) }
+    LaunchedEffect(target) {
+        val forward = target > span.start
+        launch { span.startEdge.animateTo(target, if (forward) motion.defaultSpatialSpec() else motion.fastSpatialSpec()) }
+        launch { span.endEdge.animateTo(target, if (forward) motion.fastSpatialSpec() else motion.defaultSpatialSpec()) }
     }
     return span
 }
