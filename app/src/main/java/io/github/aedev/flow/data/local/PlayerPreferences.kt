@@ -217,6 +217,7 @@ class PlayerPreferences(
         val BAR_BLUR = booleanPreferencesKey("bar_blur")
         val BOTTOM_NAV_SCRUB = booleanPreferencesKey("bottom_nav_scrub")
         val BOTTOM_NAV_ICON_POP = booleanPreferencesKey("bottom_nav_icon_pop")
+        val BOTTOM_NAV_BOUNCY_PILL = booleanPreferencesKey("bottom_nav_bouncy_pill")
         val BOTTOM_NAV_SCROLL = stringPreferencesKey("bottom_nav_scroll")
         val BOTTOM_NAV_MINI_BESIDE = booleanPreferencesKey("bottom_nav_mini_beside")
         val SEARCH_SHOWS_NAV_BAR = booleanPreferencesKey("search_shows_nav_bar")
@@ -1942,6 +1943,17 @@ class PlayerPreferences(
         }
     }
 
+    val bottomNavBouncyPill: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.BOTTOM_NAV_BOUNCY_PILL] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setBottomNavBouncyPill(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.BOTTOM_NAV_BOUNCY_PILL] = enabled
+        }
+    }
+
     val bottomNavScroll: Flow<NavBarScroll> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
@@ -1978,6 +1990,7 @@ class PlayerPreferences(
         ) { style, labels, scrub, iconPop, scroll ->
             NavBarLook(style, labels, scrub, iconPop, scroll)
         }.combine(bottomNavMiniBeside) { look, miniBeside -> look.copy(miniBeside = miniBeside) }
+            .combine(bottomNavBouncyPill) { look, bounce -> look.copy(bounce = bounce) }
             .distinctUntilChanged()
 
     // Search keeps its full-screen layout unless this is on.
@@ -7008,6 +7021,7 @@ data class NavBarLook(
     val iconPop: Boolean = false,
     val scroll: NavBarScroll = NavBarScroll.SHRINK,
     val miniBeside: Boolean = false,
+    val bounce: Boolean = false,
 )
 
 /** What scrolling does to the floating bar, when the bar reacts to scrolling at all. */

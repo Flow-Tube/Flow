@@ -86,6 +86,7 @@ class AppearanceViewModel
         val navStyle = preferences.bottomNavStyle.asState(NavBarStyle.STANDARD)
         val navScrub = preferences.bottomNavScrub.asState(true)
         val navIconPop = preferences.bottomNavIconPop.asState(false)
+        val navBouncyPill = preferences.bottomNavBouncyPill.asState(false)
         val navScroll = preferences.bottomNavScroll.asState(NavBarScroll.SHRINK)
         val navMiniBeside = preferences.bottomNavMiniBeside.asState(false)
         val searchShowsNavBar = preferences.searchShowsNavBar.asState(false)
@@ -192,6 +193,8 @@ class AppearanceViewModel
         fun setNavScrub(enabled: Boolean) = write { preferences.setBottomNavScrub(enabled) }
 
         fun setNavIconPop(enabled: Boolean) = write { preferences.setBottomNavIconPop(enabled) }
+
+        fun setNavBouncyPill(enabled: Boolean) = write { preferences.setBottomNavBouncyPill(enabled) }
 
         fun setNavScroll(scroll: NavBarScroll) = write { preferences.setBottomNavScroll(scroll) }
 
