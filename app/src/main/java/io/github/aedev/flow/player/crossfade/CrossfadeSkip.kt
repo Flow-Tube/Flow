@@ -13,6 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import io.github.aedev.flow.data.download.LocalCopyDataSource
 
 /** Where a skip goes: the queue slot, and the song that has to be there or found elsewhere in the queue. */
 internal data class SkipTarget(
@@ -21,13 +22,16 @@ internal data class SkipTarget(
 )
 
 /**
- * A song the user skips away from has no tail waiting, so one is built from where the song is. A skip
- * from inside the app ([skipTo]) can wait for it: the session goes on playing the old song while the
- * tail starts muted, and changes song once the tail plays level with it, so the old song never goes quiet
- * or repeats. This runs with crossfade off too, as a [CrossfadePolicy.SKIP_BLEND_MS] overlap. A skip from the notification
- * or a headset has already changed the song by the time it gets here ([beginSkipFade]), so it only gets a
- * tail while the settings ask for a fade, and the next song stays muted until the tail plays. Either way
- * the fade runs once both are playing, on the [MusicCrossfader] that owns this. A next song still loading
+ * A song the user skips away from has no tail waiting, so one is built from where the song is. Next and
+ * Previous, from the app or through the session (notification, lock screen, headset), come to [skipTo],
+ * which can wait for it: the session goes on playing the old song while the tail starts muted, and
+ * changes song once the tail plays level with it, so the old song never goes quiet or repeats. With
+ * crossfade off this is a [CrossfadePolicy.SKIP_BLEND_MS] overlap that covers a streamed next song still
+ * loading, so a skip to a song played from the device goes straight to it ([CrossfadePolicy.holdsSkip]).
+ * A song change that reached the player another way has already happened by the time it gets here
+ * ([beginSkipFade]), so it only gets a tail while the settings ask for a fade, and the next song stays
+ * muted until the tail plays. Either way the fade runs once both are playing, on the [MusicCrossfader]
+ * that owns this. A next song still loading
  * [CrossfadePolicy.LATE_NEXT_SONG_MS] after the hand-off doesn't hold the old one at full volume: that one
  * fades out anyway, and the next one comes in quickly once it plays (#2076). A song picked from a list
  * ([holdForNewQueue]) is held the same way, with the app replacing the queue once the tail plays.
@@ -205,7 +209,9 @@ internal class CrossfadeSkip(
         val target = SkipTarget(index, mediaId)
         val left = session.currentMediaItem
         val durationMs = left?.let { durationOf(it, session.currentMediaItemIndex) }
-        val resumeAt = left?.takeIf { heldTarget == null && session.isPlaying }?.let { skipResumeAt(session.currentPosition, durationMs) }
+        val holds = CrossfadePolicy.holdsSkip(host.settings.fadesOnSkip, playsFromDevice(target))
+        val canHold = holds && heldTarget == null && session.isPlaying
+        val resumeAt = left?.takeIf { canHold }?.let { skipResumeAt(session.currentPosition, durationMs) }
         val press = CrossfadePolicy.onSkipPress(skipPhase(), session.currentMediaItemIndex == index, resumeAt != null)
         Log.d(CROSSFADE_TAG, "skip to $mediaId: $press")
         when (press) {
@@ -544,6 +550,13 @@ internal class CrossfadeSkip(
         host.seekSession(index)
         if (host.stage == CrossfadeStage.WAITING_FOR_NEXT_SONG && !session.isPlaying) waitForLateSong()
     }
+
+    private fun playsFromDevice(target: SkipTarget): Boolean =
+        indexOf(target)
+            ?.let(session::getMediaItemAt)
+            ?.localConfiguration
+            ?.uri
+            ?.scheme in LocalCopyDataSource.DEVICE_SCHEMES
 
     fun indexOf(target: SkipTarget): Int? {
         val count = session.mediaItemCount
