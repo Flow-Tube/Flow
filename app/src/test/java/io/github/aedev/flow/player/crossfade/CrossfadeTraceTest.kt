@@ -22,7 +22,7 @@ class CrossfadeTraceTest {
     @Test
     fun `a track line names the player and the track's format`() {
         assertEquals(
-            "player=tail rate=48000 channels=12 encoding=2 offload=false buffer=61440B",
+            "player=tail rate=48000 channels=2 encoding=2 offload=false buffer=61440B",
             CrossfadeTrace.track("tail", AudioSink.AudioTrackConfig(2, 48_000, 12, false, false, 61_440)),
         )
     }
