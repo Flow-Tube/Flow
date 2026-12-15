@@ -129,7 +129,9 @@ internal fun rememberFullscreenSidePanelState(
             )
     val fullscreenDrawerWidth = sidePanelWidth(maxWidth, widthPreset)
     val fullscreenDrawerWidthPx = with(density) { fullscreenDrawerWidth.toPx() }
-    val fullscreenDrawerOffsetPx = remember { Animatable(0f) }
+    // Starts closed: an offset of zero is the open drawer, which the first frame of an open used to
+    // read before the snap below ran, laying the video out narrow beside a drawer not drawn yet (#2254).
+    val fullscreenDrawerOffsetPx = remember { Animatable(fullscreenDrawerWidthPx) }
 
     val openSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val closeSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
@@ -139,13 +141,12 @@ internal fun rememberFullscreenSidePanelState(
             upperBound = fullscreenDrawerWidthPx,
         )
         if (fullscreenSidePanelVisible) {
-            if (fullscreenDrawerOffsetPx.value == 0f) {
-                fullscreenDrawerOffsetPx.snapTo(fullscreenDrawerWidthPx)
-            }
             fullscreenDrawerOffsetPx.animateTo(
                 targetValue = 0f,
                 animationSpec = openSpec,
             )
+        } else {
+            fullscreenDrawerOffsetPx.snapTo(fullscreenDrawerWidthPx)
         }
     }
 
