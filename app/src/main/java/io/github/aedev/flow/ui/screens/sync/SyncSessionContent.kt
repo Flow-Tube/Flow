@@ -88,79 +88,96 @@ internal fun SyncQrContent(
         )
     }
 
-    Text(
-        text =
-            if (s.sending) {
-                stringResource(R.string.sync_qr_scan_on_target_sending)
-            } else {
-                stringResource(R.string.sync_qr_scan_on_target_receiving)
-            },
-        style = MaterialTheme.typography.titleLarge,
-        textAlign = TextAlign.Center,
-    )
-
-    if (dpad) actions()
-
+    val title: @Composable () -> Unit = {
+        Text(
+            text =
+                if (s.sending) {
+                    stringResource(R.string.sync_qr_scan_on_target_sending)
+                } else {
+                    stringResource(R.string.sync_qr_scan_on_target_receiving)
+                },
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
     // The code stays dark-on-light so any camera can read it, and sits on a tonal plate so it reads
     // as a deliberate element in both themes. Rounding only ever clips the quiet zone, never the
     // finder patterns.
-    SyncCard(modifier = Modifier.dpadQrPlate(bringIntoView = true)) {
-        QrCodeImage(
-            text = s.qrText,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .aspectRatio(1f),
-        )
+    val plate: @Composable (Modifier) -> Unit = { modifier ->
+        SyncCard(modifier = modifier) {
+            QrCodeImage(
+                text = s.qrText,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .aspectRatio(1f),
+            )
+        }
     }
-
-    SyncCard {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+    val details: @Composable () -> Unit = {
+        SyncCard {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.sync_expires_label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.sync_expires_seconds, remaining),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.sync_expires_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.sync_expires_seconds, remaining),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { (remaining.toFloat() / s.ttlSeconds).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            LinearProgressIndicator(
-                progress = { (remaining.toFloat() / s.ttlSeconds).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+        }
+
+        SyncInfoRow(icon = Icons.Outlined.Lan, text = stringResource(R.string.sync_qr_advertised_address, s.address))
+        SyncInfoRow(icon = Icons.Outlined.Wifi, text = stringResource(R.string.sync_qr_network_note))
+        SyncInfoRow(icon = Icons.Outlined.Shield, text = stringResource(R.string.sync_verification_after_connect))
+        SyncInfoRow(icon = Icons.Outlined.Password, text = stringResource(R.string.sync_connection_data_security_note))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(
+                text = stringResource(R.string.sync_waiting_for_peer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 
-    SyncInfoRow(icon = Icons.Outlined.Lan, text = stringResource(R.string.sync_qr_advertised_address, s.address))
-    SyncInfoRow(icon = Icons.Outlined.Wifi, text = stringResource(R.string.sync_qr_network_note))
-    SyncInfoRow(icon = Icons.Outlined.Shield, text = stringResource(R.string.sync_verification_after_connect))
-    SyncInfoRow(icon = Icons.Outlined.Password, text = stringResource(R.string.sync_connection_data_security_note))
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        Text(
-            text = stringResource(R.string.sync_waiting_for_peer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    if (codeBesideText()) {
+        SyncCodeBeside(
+            text = {
+                title()
+                actions()
+                details()
+            },
+            code = plate,
         )
+        return
     }
-
+    title()
+    if (dpad) actions()
+    plate(Modifier.qrPlate(bringIntoView = true))
+    details()
     if (!dpad) actions()
 }
 
