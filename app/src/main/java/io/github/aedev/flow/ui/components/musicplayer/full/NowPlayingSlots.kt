@@ -152,6 +152,7 @@ internal fun nowPlayingSlots(
                     positionProvider = { positionState.value },
                     duration = uiState.duration,
                     onSeekTo = { viewModel.seekTo(it) },
+                    onSeekStart = viewModel::armSeek,
                     // The tree stays composed while collapsed (warm for a jank-free expand) and under the
                     // lyrics sheet and the queue, so the squiggly/wavy per-frame wave animations must stop
                     // when nobody can see them; they otherwise burn a frame budget for the whole session.

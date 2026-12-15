@@ -251,6 +251,7 @@ internal fun FullscreenCover(
                     positionProvider = { positionState.value },
                     duration = uiState.duration,
                     onSeekTo = { viewModel.seekTo(it) },
+                    onSeekStart = viewModel::armSeek,
                     isPlaying = uiState.isPlaying && !underSheet,
                     modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
                 )

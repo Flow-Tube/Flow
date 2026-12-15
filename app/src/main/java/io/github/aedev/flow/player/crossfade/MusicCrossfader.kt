@@ -11,7 +11,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
-import com.google.common.util.concurrent.ListenableFuture
 
 /**
  * Blends the end of a song into the next one (#1675). Media3 plays one item at a time, so the last
@@ -75,7 +74,7 @@ internal class MusicCrossfader(
             onGaveUp = ::fadeThrough,
         )
     private val skip = CrossfadeSkip(session, handler, moment, SkipHost())
-    private val seekFade = SeekCrossfade(session, handler, SkipHost(), ::quietly)
+    val seekFade = SeekCrossfade(session, handler, SkipHost(), ::quietly)
 
     /** What the session player's own volume is multiplied by: below 1 only while the next song fades in. */
     var sessionScale = 1f
@@ -187,7 +186,7 @@ internal class MusicCrossfader(
 
     fun attach() {
         session.addListener(listener)
-        unwatchSession = CrossfadeTrace.watchAudio(session, "session") { settings.fadeMs > 0L }
+        unwatchSession = CrossfadeTrace.watchAudio(session, "session") { settings.fadeMs > 0L || seekFade.settings.enabled }
     }
 
     fun setSettings(chosen: CrossfadePolicy.Settings) {
@@ -212,12 +211,6 @@ internal class MusicCrossfader(
         index: Int,
         mediaId: String,
     ) = skip.skipTo(index, mediaId)
-
-    /** A seek inside the song, which [seek] makes; see [SeekCrossfade]. The result completes once the session has moved. */
-    fun seekWithin(
-        positionMs: Long,
-        seek: () -> Unit,
-    ): ListenableFuture<*> = seekFade.seek(positionMs, seek)
 
     var seekSettings: SeekCrossfadePolicy.Settings by seekFade::settings
 

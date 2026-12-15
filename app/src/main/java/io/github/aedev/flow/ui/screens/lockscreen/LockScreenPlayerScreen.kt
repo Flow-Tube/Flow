@@ -142,6 +142,7 @@ internal fun LockScreenPlayerScreen(
                         positionProvider = { position },
                         duration = state.duration,
                         onSeekTo = EnhancedMusicPlayerManager::seekTo,
+                        onSeekStart = EnhancedMusicPlayerManager::armSeek,
                         isPlaying = state.isPlaying,
                     )
                     Spacer(Modifier.height(8.dp))

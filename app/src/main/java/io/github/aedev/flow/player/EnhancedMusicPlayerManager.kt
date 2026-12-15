@@ -1319,6 +1319,12 @@ object EnhancedMusicPlayerManager {
         }
     }
 
+    /** The seek bar was touched, so a seek is likely to follow (#2790). */
+    fun armSeek() {
+        if (PlaybackTarget.current != null) return
+        (player as? MediaController)?.let { Media3MusicService.requestArmSeek(it) }
+    }
+
     fun seekTo(position: Long) {
         PlaybackTarget.current?.let { return it.command("seek", position) }
         scope.launch {
