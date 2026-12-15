@@ -5768,4 +5768,6 @@
     <string name="settings_watch_time_other_devices">Diğer cihazlar</string>
     <string name="settings_watch_time_device_legend">%1$s, %2$s</string>
     <string name="recap_other_devices_time">Diğer cihazlarınızdan %1$s içerir</string>
+    <string name="settings_nav_bouncy_pill_title">Zıplayan vurgu</string>
+    <string name="settings_nav_bouncy_pill_summary">Vurgu, sekmeler arasında geçerken zıplar</string>
 </resources>
