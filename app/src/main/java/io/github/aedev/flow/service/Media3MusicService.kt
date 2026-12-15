@@ -71,6 +71,7 @@ import io.github.aedev.flow.player.MusicLoadErrorPolicy
 import io.github.aedev.flow.player.MusicPauseLog
 import io.github.aedev.flow.player.MusicPlaybackDiagnostics
 import io.github.aedev.flow.player.MusicPlaybackRecoveryPlanner
+import io.github.aedev.flow.player.MusicQueueNamer
 import io.github.aedev.flow.player.MusicQueuePlanner
 import io.github.aedev.flow.player.MusicRadioPlanner
 import io.github.aedev.flow.player.MusicResumeTracker
@@ -296,6 +297,9 @@ class Media3MusicService : MediaLibraryService() {
     lateinit var widgetPublisher: io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher
 
     @Inject
+    lateinit var queueNamer: MusicQueueNamer
+
+    @Inject
     lateinit var musicBrain: MusicBrainEngine
 
     @Inject
@@ -384,6 +388,7 @@ class Media3MusicService : MediaLibraryService() {
             }
         }
         lifecycleScope.launch { prefs.musicRadioSimilarMix.collect { radioSimilarMixEnabled = it } }
+        lifecycleScope.launch { queueNamer.run() }
         lifecycleScope.launch {
             io.github.aedev.flow.player.EnhancedMusicPlayerManager.queueTrimmed.collect {
                 if (::player.isInitialized) maybeExtendRadio()

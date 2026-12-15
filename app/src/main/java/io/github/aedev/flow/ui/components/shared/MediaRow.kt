@@ -45,6 +45,7 @@ fun MediaRow(
     supportingColor: Color = MaterialTheme.colorScheme.primary,
     titleMaxLines: Int = 2,
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    titlePending: Boolean = false,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -93,14 +94,18 @@ fun MediaRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(MediaRowDefaults.TextSpacing),
         ) {
-            Text(
-                text = title,
-                style = titleStyle,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = titleMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (titlePending) {
+                MediaTitlePlaceholder(style = titleStyle)
+            } else {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = titleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             if (subtitle != null || subtitleLeading != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

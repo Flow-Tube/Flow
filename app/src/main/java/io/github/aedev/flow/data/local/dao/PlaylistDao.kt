@@ -271,6 +271,21 @@ interface PlaylistDao {
     @Query("SELECT videoId FROM playlist_video_cross_ref WHERE playlistId = :playlistId")
     suspend fun getVideoIdsInPlaylist(playlistId: String): List<String>
 
+    /** The rows of [playlistId] stored without a title, in playlist order, after [afterPosition]. */
+    @Query(
+        """
+        SELECT r.videoId AS videoId, r.position AS position FROM playlist_video_cross_ref r
+        INNER JOIN videos v ON v.id = r.videoId
+        WHERE r.playlistId = :playlistId AND v.title = '' AND r.position > :afterPosition
+        ORDER BY r.position LIMIT :limit
+        """,
+    )
+    suspend fun untitledRowsAfter(
+        playlistId: String,
+        afterPosition: Long,
+        limit: Int,
+    ): List<PlaylistRowPosition>
+
     /** Null when the playlist is empty. */
     @Query("SELECT MAX(position) FROM playlist_video_cross_ref WHERE playlistId = :playlistId")
     suspend fun getMaxPlaylistPosition(playlistId: String): Long?
@@ -336,3 +351,8 @@ interface PlaylistDao {
     @Query("SELECT id FROM playlists WHERE isMusic = 1 AND (thumbnailUrl = '' OR thumbnailUrl IS NULL)")
     suspend fun getMusicPlaylistsMissingThumbnail(): List<String>
 }
+
+data class PlaylistRowPosition(
+    val videoId: String,
+    val position: Long,
+)

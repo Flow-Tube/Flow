@@ -1037,6 +1037,18 @@ object EnhancedMusicPlayerManager {
         replaceQueue(filled)
     }
 
+    /** Names the queued songs that were known only by their id, keeping the playing one playing. */
+    fun nameUntitled(details: Map<String, MusicTrack>) {
+        fun MusicTrack.named() = details[videoId]?.takeIf { title.isEmpty() } ?: this
+        _currentTrack.value?.let { current -> current.named().takeIf { it !== current }?.let { _currentTrack.value = it } }
+        val named = _queue.value.map { it.named() }
+        if (named != _queue.value) {
+            _queue.value = named
+            triggerQueueSave()
+        }
+        player?.nameUntitledItems(details)
+    }
+
     /**
      * Shows the music session of the device the user drives from here: its queue and song, loaded
      * but stopped, so the players show it and playing here later starts from it. The session reports
