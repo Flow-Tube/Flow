@@ -5,8 +5,8 @@ import org.junit.Test
 
 class PlaybackSpeedPolicyTest {
     @Test
-    fun `with every option off the speed is left alone`() {
-        assertThat(PlaybackSpeedPolicy.decide(isMusic = true, null, false, false, 1.5f)).isEqualTo(SpeedDecision.Keep)
+    fun `with every option off a video starts at normal speed`() {
+        assertThat(PlaybackSpeedPolicy.decide(isMusic = true, null, false, false, 1.5f)).isEqualTo(SpeedDecision.Normal)
     }
 
     @Test
