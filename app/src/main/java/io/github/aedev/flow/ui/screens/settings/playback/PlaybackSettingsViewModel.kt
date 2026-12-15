@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.local.DoubleTapSeekZone
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
@@ -108,6 +109,7 @@ class PlaybackSettingsViewModel
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
         val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
+        val seekBarDrag = preferences.seekBarDrag.asState(SeekBarDrag.FROM_PLAYHEAD)
         val restoreMusicMiniPlayer = preferences.showRestoredMusicMiniPlayer.asState(true)
         val openMusicPlayerOnPlay = preferences.openMusicPlayerOnPlay.asState(false)
 
@@ -328,6 +330,8 @@ class PlaybackSettingsViewModel
         fun setMinimizeToAudioBar(value: Boolean) = write { preferences.setMinimizeToAudioBar(value) }
 
         fun setAudioBarTap(tap: AudioBarTap) = write { preferences.setAudioBarTap(tap) }
+
+        fun setSeekBarDrag(drag: SeekBarDrag) = write { preferences.setSeekBarDrag(drag) }
 
         fun setRestoreMusicMiniPlayer(value: Boolean) = write { preferences.setShowRestoredMusicMiniPlayer(value) }
 

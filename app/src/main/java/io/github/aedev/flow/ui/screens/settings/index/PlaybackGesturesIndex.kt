@@ -131,6 +131,15 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val seekBarDrag =
+        SettingEntry(
+            key = "playback.seek_bar_drag",
+            title = R.string.player_settings_seek_bar_drag_title,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val moreVideosGesture =
         SettingEntry(
             key = "playback.more_videos_gesture",
@@ -175,6 +184,7 @@ internal object PlaybackGesturesIndex {
             twoFingerSpeedSwipe,
             speedSwipeStep,
             seekGesture,
+            seekBarDrag,
             moreVideosGesture,
             chapterSkipGesture,
             controlsWhileLoading,

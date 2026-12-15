@@ -12,6 +12,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.PauseFadePolicy
@@ -80,6 +81,17 @@ internal fun PlaybackDialogs(
                 options = SpeedSwipeSide.entries.map { FlowChoice(it, speedSwipeSideLabel(it)) },
                 selected = side,
                 onSelect = viewModel::setSpeedSwipeSide,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.SEEK_BAR_DRAG -> {
+            val drag by viewModel.seekBarDrag.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_seek_bar_drag_title),
+                options = SeekBarDrag.entries.map { FlowChoice(it, seekBarDragLabel(it), seekBarDragDetail(it)) },
+                selected = drag,
+                onSelect = viewModel::setSeekBarDrag,
                 onDismiss = onDismiss,
             )
         }
