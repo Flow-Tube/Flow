@@ -58,7 +58,7 @@ internal object CrossfadeTrace {
         role: String,
         config: AudioSink.AudioTrackConfig,
     ): String =
-        "player=$role rate=${config.sampleRate} channels=${config.channelConfig} encoding=${config.encoding} " +
+        "player=$role rate=${config.sampleRate} channels=${Integer.bitCount(config.channelConfig)} encoding=${config.encoding} " +
             "offload=${config.offload} buffer=${config.bufferSize}B"
 
     /**

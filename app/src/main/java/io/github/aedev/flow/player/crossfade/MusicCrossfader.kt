@@ -186,7 +186,7 @@ internal class MusicCrossfader(
 
     fun attach() {
         session.addListener(listener)
-        unwatchSession = CrossfadeTrace.watchAudio(session, "session") { settings.fadeMs > 0L }
+        unwatchSession = CrossfadeTrace.watchAudio(session, "session") { settings.fadeMs > 0L || seekFade.settings.enabled }
     }
 
     fun setSettings(chosen: CrossfadePolicy.Settings) {

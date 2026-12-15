@@ -4,9 +4,14 @@ import android.os.Handler
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import java.io.IOException
 
 /** When a seek inside a song crossfades, and over how long (#2775). */
 internal object SeekCrossfadePolicy {
@@ -94,13 +99,61 @@ internal class SeekCrossfade(
     private var swapBeganAtMs = 0L
     private var leadMs = CrossfadePolicy.DEFAULT_SKIP_LEAD_MS
     private var sessionAnchor = PositionAnchor()
+    private val steps = TailStartSteps()
 
     private val tailListener =
         object : AnalyticsListener {
+            override fun onLoadStarted(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: LoadEventInfo,
+                mediaLoadData: MediaLoadData,
+                retryCount: Int,
+            ) = steps.mark("load", eventTime.realtimeMs)
+
+            override fun onLoadError(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: LoadEventInfo,
+                mediaLoadData: MediaLoadData,
+                error: IOException,
+                wasCanceled: Boolean,
+            ) = steps.mark("loadError", eventTime.realtimeMs)
+
+            override fun onDownstreamFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                mediaLoadData: MediaLoadData,
+            ) = steps.mark("format", eventTime.realtimeMs)
+
+            override fun onAudioDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long,
+            ) = steps.mark("decoder", eventTime.realtimeMs)
+
+            override fun onPlaybackStateChanged(
+                eventTime: AnalyticsListener.EventTime,
+                state: Int,
+            ) {
+                if (state == Player.STATE_READY) steps.mark("ready", eventTime.realtimeMs)
+            }
+
+            override fun onAudioTrackInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                audioTrackConfig: AudioSink.AudioTrackConfig,
+            ) = steps.mark("track", eventTime.realtimeMs)
+
+            override fun onIsPlayingChanged(
+                eventTime: AnalyticsListener.EventTime,
+                isPlaying: Boolean,
+            ) {
+                if (isPlaying) steps.mark("playing", eventTime.realtimeMs)
+            }
+
             override fun onAudioPositionAdvancing(
                 eventTime: AnalyticsListener.EventTime,
                 playoutStartSystemTimeMs: Long,
             ) {
+                steps.mark("advancing", eventTime.realtimeMs)
                 if (pendingSeek != null && playoutAtMs == null) playoutAtMs = playoutStartSystemTimeMs
             }
         }
@@ -147,6 +200,7 @@ internal class SeekCrossfade(
         gain = session.volume
         host.abort(null)
         pressedAtMs = SystemClock.elapsedRealtime()
+        steps.start(pressedAtMs)
         playoutAtMs = null
         sessionAnchor = PositionAnchor()
         tailStartMs = moment.positionMs + (leadMs * moment.speed).toLong()
@@ -198,7 +252,7 @@ internal class SeekCrossfade(
             return
         }
         if (now - pressedAtMs >= SeekCrossfadePolicy.HOLD_MS) {
-            CrossfadeTrace.log("seek plain", "the tail was not heard after ${now - pressedAtMs}ms")
+            CrossfadeTrace.log("seek plain", "the tail was not heard after ${now - pressedAtMs}ms ${steps.summary()}")
             host.abort(null)
             host.schedule()
             return
@@ -214,7 +268,7 @@ internal class SeekCrossfade(
         val tailMs = tailStartMs + ((System.currentTimeMillis() - playoutAt) * speed).toLong()
         val apartMs = tailMs - sessionAnchor.estimate(session.currentPosition, now, speed)
         leadMs = CrossfadePolicy.learnedSkipLeadMs(leadMs, apartMs)
-        CrossfadeTrace.log("seek hand-off", "waited=${now - pressedAtMs}ms apart=${apartMs}ms nextLead=${leadMs}ms")
+        CrossfadeTrace.log("seek hand-off", "waited=${now - pressedAtMs}ms apart=${apartMs}ms nextLead=${leadMs}ms ${steps.summary()}")
         swapBeganAtMs = now
         handler.post(swapStep)
     }
@@ -281,4 +335,27 @@ internal class HeldSeekLanding {
         atMs = nowMs
         return positionMs.toLong()
     }
+}
+
+/**
+ * When each step of a seek tail's start came, in ms after the press, for the trace (#2790): its first
+ * load, the format, the decoder, READY, the audio track, playing, and the audio position first moving.
+ */
+internal class TailStartSteps {
+    private val stepsMs = LinkedHashMap<String, Long>()
+    private var pressedAtMs = 0L
+
+    fun start(nowMs: Long) {
+        stepsMs.clear()
+        pressedAtMs = nowMs
+    }
+
+    fun mark(
+        step: String,
+        atMs: Long,
+    ) {
+        stepsMs.putIfAbsent(step, atMs - pressedAtMs)
+    }
+
+    fun summary(): String = stepsMs.entries.joinToString(" ") { (step, ms) -> "$step=${ms}ms" }
 }
