@@ -54,11 +54,20 @@ internal fun libraryGridLayoutFor(
     )
 }
 
-/** A one-column library list's thumbnail: fixed on a phone, one feed column's thumbnail wider. */
-internal fun libraryListThumbnailWidth(maxWidth: Dp): Dp {
+/** A one-column library list's thumbnail: fixed on a phone ([small] for the Small size), one feed column's thumbnail wider. */
+internal fun libraryListThumbnailWidth(
+    maxWidth: Dp,
+    small: Boolean = false,
+): Dp {
     val feed = feedGridLayoutFor(maxWidth)
-    return if (feed.isCompact) MediaThumbnailDefaults.VideoWidth else feed.thumbnailWidth
+    return when {
+        !feed.isCompact -> feed.thumbnailWidth
+        small -> SmallLibraryRowThumbnailWidth
+        else -> MediaThumbnailDefaults.VideoWidth
+    }
 }
+
+private val SmallLibraryRowThumbnailWidth = 104.dp
 
 private val CompactGridPadding = 16.dp
 private val CompactGridSpacing = 12.dp

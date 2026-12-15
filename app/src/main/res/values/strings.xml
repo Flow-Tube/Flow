@@ -1552,6 +1552,11 @@
     <string name="settings_video_card_style_keywords">card, thumbnail, corners, rounded, full width, edge to edge, bleed</string>
     <string name="settings_video_card_style_rounded">Rounded</string>
     <string name="settings_video_card_style_full_width">Full width</string>
+    <string name="settings_thumbnail_size_title">Thumbnail size</string>
+    <string name="settings_thumbnail_size_summary">Smaller list rows and Shorts</string>
+    <string name="settings_thumbnail_size_keywords">thumbnail, size, small, smaller, compact, shorts, list, rows</string>
+    <string name="settings_thumbnail_size_default">Default</string>
+    <string name="settings_thumbnail_size_small">Small</string>
     <string name="content_settings_header_shorts">Shorts</string>
     <string name="content_settings_shorts_content_title">Show Shorts</string>
     <string name="content_settings_shorts_content_subtitle">Hide Shorts everywhere. Saved Shorts and history are kept.</string>

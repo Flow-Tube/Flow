@@ -61,7 +61,7 @@ fun SavedShortsGridScreen(
             BoxWithConstraints(modifier = Modifier.padding(padding)) {
                 val sidePadding = ShortCardDefaults.gridPadding(rememberFeedGridLayout(maxWidth), compactPadding = GridPadding)
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(ShortCardDefaults.MinWidth),
+                    columns = GridCells.Adaptive(ShortCardDefaults.gridMinWidth()),
                     contentPadding =
                         PaddingValues(
                             start = sidePadding,

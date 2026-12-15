@@ -159,6 +159,16 @@ internal object AppearanceIndex {
             section = R.string.settings_section_video_cards,
             destination = page,
         )
+    val thumbnailSize =
+        SettingEntry(
+            key = "appearance.thumbnail_size",
+            title = R.string.settings_thumbnail_size_title,
+            summary = R.string.settings_thumbnail_size_summary,
+            keywords = R.string.settings_thumbnail_size_keywords,
+            section = R.string.settings_section_video_cards,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val cardMarkWatched =
         SettingEntry(
             key = "appearance.card_mark_watched",
@@ -279,6 +289,7 @@ internal object AppearanceIndex {
             cardLikeButtons,
             cardWatchProgress,
             cardMarkWatched,
+            thumbnailSize,
         )
 }
 

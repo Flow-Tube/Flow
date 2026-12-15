@@ -135,7 +135,7 @@ fun rememberFeedGridPlan(
     includeLastRun: Boolean,
     itemsKey: Any? = null,
     compactRows: Boolean = false,
-    compactRowThumbnailWidth: Dp = VideoCardDefaults.RowThumbnailWidth,
+    compactRowThumbnailWidth: Dp = VideoCardDefaults.rowThumbnailWidth(),
 ): FeedGridPlan =
     remember(layout, listMode, itemCount, includeLastRun, itemsKey, compactRows, compactRowThumbnailWidth) {
         feedGridPlanFor(

@@ -24,6 +24,7 @@ import io.github.aedev.flow.ui.components.library.LibraryShelf
 import io.github.aedev.flow.ui.components.library.LibraryShelfPlaceholder
 import io.github.aedev.flow.ui.components.library.LibraryShelfVideoCard
 import io.github.aedev.flow.ui.components.library.LibraryShortsShelf
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -143,6 +144,7 @@ internal fun LibraryVideoShelf(
                 title = title,
                 icon = section.icon,
                 onTitleClick = onTitleClick,
+                smallCards = smallThumbnails(),
             ) { cardWidth ->
                 items(
                     items = videos.orEmpty(),

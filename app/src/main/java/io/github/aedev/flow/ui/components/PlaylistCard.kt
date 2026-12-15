@@ -46,6 +46,8 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Playlist
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.ui.components.shared.MediaTextBadge
+import io.github.aedev.flow.ui.components.shared.card.VideoCardDefaults
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.components.shared.rememberArtworkAccent
 import io.github.aedev.flow.ui.components.shared.thumbnailUrlOrNull
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -185,7 +187,7 @@ private fun PlaylistCardContent(
         StackedPlaylistArtwork(
             thumbnailUrl = thumbnailUrl,
             videoCount = videoCount,
-            coverModifier = Modifier.width(ListCoverWidth),
+            coverModifier = Modifier.width(if (smallThumbnails()) VideoCardDefaults.SmallRowThumbnailWidth else ListCoverWidth),
         )
 
         PlaylistCardText(
