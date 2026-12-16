@@ -1842,7 +1842,9 @@
     <string name="dearrow_badge_toggle">Show DeArrow Badge</string>
     <string name="dearrow_random_frame">Use a video frame</string>
     <string name="dearrow_random_frame_subtitle">When nothing is submitted, show a frame from the video</string>
-    <string name="dearrow_thumbnails_only">DeArrow thumbnails only</string>
+    <string name="dearrow_thumbnails_only">No uploader thumbnails</string>
+    <string name="dearrow_titles_only">DeArrow titles only</string>
+    <string name="dearrow_titles_only_subtitle">Keep the uploader\'s thumbnails</string>
     <string name="dearrow_thumbnails_only_subtitle">Never show the uploader\'s thumbnail</string>
     <string name="dearrow_badge_toggle_subtitle">Display a badge on thumbnails corrected by DeArrow</string>
     <string name="global_loop">Global Video Loop</string>
