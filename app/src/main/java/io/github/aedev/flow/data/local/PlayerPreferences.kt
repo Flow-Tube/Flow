@@ -355,6 +355,7 @@ class PlayerPreferences(
         val SUBS_SORT_MODE = stringPreferencesKey("subs_sort_mode")
         val SUBS_SELECTED_GROUP = stringPreferencesKey("subs_selected_group")
         val SUBS_UNGROUPED_ENABLED = booleanPreferencesKey("subs_ungrouped_enabled")
+        val SUBS_GROUPS_ENABLED = booleanPreferencesKey("subs_groups_enabled")
         val SUBS_UNGROUPED_POSITION = intPreferencesKey("subs_ungrouped_position")
         val SUBS_POSTS_CHIP = booleanPreferencesKey("subs_posts_chip")
         val SUBS_HIDDEN_GROUPS = stringSetPreferencesKey("subs_hidden_groups")
@@ -4213,6 +4214,15 @@ class PlayerPreferences(
                 preferences[Keys.SUBS_SELECTED_GROUP] = groupName
             }
         }
+    }
+
+    /** Off takes channel groups out of Subscriptions without deleting them; the feed then covers every channel. */
+    val subscriptionGroupsEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SUBS_GROUPS_ENABLED] ?: true }
+
+    suspend fun setSubscriptionGroupsEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences -> preferences[Keys.SUBS_GROUPS_ENABLED] = enabled }
     }
 
     val subscriptionUngroupedEnabled: Flow<Boolean> =

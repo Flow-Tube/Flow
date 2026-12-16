@@ -222,6 +222,7 @@ fun SubscriptionsScreen(
                         pinnedIds = uiState.pinnedChannelIds,
                         onTogglePin = viewModel::togglePin,
                         onPinnedOrderChanged = viewModel::setPinnedOrder,
+                        groupsEnabled = uiState.groupsEnabled,
                         onUnsubscribe = { channel ->
                             scope.launch {
                                 unsubscribeWithUndo(

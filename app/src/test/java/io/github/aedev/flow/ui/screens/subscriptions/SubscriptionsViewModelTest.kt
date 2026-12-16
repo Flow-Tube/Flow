@@ -86,6 +86,7 @@ class SubscriptionsViewModelTest {
         coEvery { playerPreferences.subscriptionHiddenGroups } returns flowOf(emptySet())
         coEvery { playerPreferences.subscriptionGroupsOutOfAll } returns flowOf(emptySet())
         coEvery { playerPreferences.subscriptionAllChip } returns flowOf(true)
+        coEvery { playerPreferences.subscriptionGroupsEnabled } returns flowOf(true)
         coEvery { neuroEngine.feedExclusions(any()) } returns FeedExclusions.NONE
         coEvery { playerPreferences.subscriptionRefreshWhenOpened } returns flowOf(true)
 

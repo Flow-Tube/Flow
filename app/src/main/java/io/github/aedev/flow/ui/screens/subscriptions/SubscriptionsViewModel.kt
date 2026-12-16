@@ -189,10 +189,18 @@ class SubscriptionsViewModel
                     playerPreferences.subscriptionHiddenGroups,
                     playerPreferences.subscriptionGroupsOutOfAll,
                     playerPreferences.subscriptionAllChip,
-                    ::Triple,
+                    playerPreferences.subscriptionGroupsEnabled,
+                    ::SubscriptionGroupSettings,
                 ).distinctUntilChanged()
-                    .collect { (hidden, outOfAll, allChip) ->
-                        _uiState.update { it.copy(hiddenGroups = hidden, groupsOutOfAll = outOfAll, showAllChip = allChip) }
+                    .collect { settings ->
+                        _uiState.update {
+                            it.copy(
+                                hiddenGroups = settings.hidden,
+                                groupsOutOfAll = settings.outOfAll,
+                                showAllChip = settings.allChip,
+                                groupsEnabled = settings.enabled,
+                            )
+                        }
                         refreshVisibleFeed()
                     }
             }

@@ -138,6 +138,14 @@ internal object ContentIndex {
             section = R.string.settings_section_subscriptions,
             destination = page,
         )
+    val subsGroups =
+        SettingEntry(
+            key = "content.subs.groups",
+            title = R.string.content_settings_subs_groups_title,
+            summary = R.string.content_settings_subs_groups_subtitle,
+            section = R.string.settings_section_subscriptions,
+            destination = page,
+        )
     val subsAllChip =
         SettingEntry(
             key = "content.subs.all_chip",
@@ -374,6 +382,7 @@ internal object ContentIndex {
             subsUpcoming,
             subsCollaborations,
             subsPostsChip,
+            subsGroups,
             subsAllChip,
             subsUngrouped,
             hideWatchedSubs,

@@ -77,6 +77,7 @@ fun TvSubscriptionsScreen(
                     onUnsubscribe = { channel -> viewModel.unsubscribe(channel.id) },
                     showsMusic = manageShowsMusic,
                     onShowsMusicChange = { manageShowsMusic = it },
+                    groupsEnabled = uiState.groupsEnabled,
                 )
             }
 
