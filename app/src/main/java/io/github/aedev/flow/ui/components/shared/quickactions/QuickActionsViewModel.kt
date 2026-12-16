@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
@@ -68,6 +69,7 @@ class QuickActionsViewModel
         private val musicVideos: MusicVideoVersions,
         private val autoDownload: AutoDownloadTrigger,
         private val aiReporter: AiChannelReporter,
+        private val viewHistory: ViewHistory,
     ) : ViewModel() {
         val watchLaterIds: StateFlow<Set<String>> =
             playlistRepository
@@ -180,6 +182,34 @@ class QuickActionsViewModel
                 runAction {
                     val removed = playlistRepository.takeVideosFromPlaylist(PlaylistRepository.SAVED_SHORTS_ID, setOf(video.id))
                     if (removed.isNotEmpty()) emit(R.string.shorts_unsaved, undo = QuickActionUndo.PlaylistRemoval(removed))
+                }
+            }
+        }
+
+        fun removeFromWatchLater(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val removed = playlistRepository.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, setOf(video.id))
+                    if (removed.isNotEmpty()) emit(R.string.toast_removed_from_watch_later, undo = QuickActionUndo.PlaylistRemoval(removed))
+                }
+            }
+        }
+
+        fun unlike(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val removed = likedMedia.unlike(setOf(video.id))
+                    if (removed.isNotEmpty()) emit(R.string.removed_from_liked_videos, undo = QuickActionUndo.Unlike(removed))
+                }
+            }
+        }
+
+        fun removeFromHistory(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val entry = viewHistory.getVideoHistory(video.id).first() ?: return@runAction
+                    viewHistory.clearVideoHistory(video.id)
+                    emit(R.string.removed_from_history, undo = QuickActionUndo.HistoryRemoval(entry))
                 }
             }
         }
@@ -337,6 +367,10 @@ class QuickActionsViewModel
 
                         is QuickActionUndo.Unlike -> {
                             likedMedia.restore(undo.likes)
+                        }
+
+                        is QuickActionUndo.HistoryRemoval -> {
+                            viewHistory.restoreEntry(undo.entry)
                         }
 
                         is QuickActionUndo.RestoreFromTrash -> {
