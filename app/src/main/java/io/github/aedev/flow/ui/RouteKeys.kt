@@ -4,6 +4,7 @@ import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_TAB_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_TAB_ROUTE
+import io.github.aedev.flow.ui.screens.history.HISTORY_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.recap.RecapRoutes
 import io.github.aedev.flow.ui.screens.search.SEARCH_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.settings.wellbeing.TIMES_UP_ROUTE
@@ -29,7 +30,7 @@ private val ROUTE_KEYS: Map<String, String> =
         RecapRoutes.STORY to "recap_story",
         "donations" to "donations",
         "channel?url={channelUrl}" to "channel",
-        "history" to "history",
+        HISTORY_ROUTE_PATTERN to "history",
         "playlists?kind={kind}" to "playlists",
         "playlist/{playlistId}" to "playlist",
         "savedShorts" to "savedShorts",

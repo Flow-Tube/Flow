@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.history
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -13,6 +14,7 @@ import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.HistoryCursor
 import io.github.aedev.flow.data.local.HistoryListQuery
 import io.github.aedev.flow.data.local.HistoryPagingSource
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.dao.VideoDao
@@ -54,22 +56,14 @@ private const val HISTORY_LIST_PAGE_SIZE = 50
 
 enum class HistoryContentFilter {
     All,
+
+    /** The videos Continue watching would list, all of them rather than the shelf's newest (#2844). */
+    Unfinished,
     Videos,
     Shorts,
     Music,
     LocalVideos,
     LocalMusic,
-    ;
-
-    fun matches(entry: VideoHistoryEntry): Boolean =
-        when (this) {
-            All -> !entry.isLocal
-            Videos -> !entry.isMusic && !entry.isShort && !entry.isLocal
-            Shorts -> !entry.isMusic && entry.isShort && !entry.isLocal
-            Music -> entry.isMusic && !entry.isLocal
-            LocalVideos -> entry.isLocal && !entry.isMusic
-            LocalMusic -> entry.isLocal && entry.isMusic
-        }
 }
 
 enum class HistorySort {
@@ -89,6 +83,8 @@ class HistoryViewModel
         private val shortsContentFilter: ShortsContentFilter,
         private val shortsQueueHandoff: ShortsQueueHandoff,
         hiddenContent: HiddenContentStore,
+        playerPreferences: PlayerPreferences,
+        savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val isEnriching = AtomicBoolean(false)
         private val attemptedEnrichment: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -100,7 +96,8 @@ class HistoryViewModel
         private val _searchQuery = MutableStateFlow("")
         val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-        private val _contentFilter = MutableStateFlow(HistoryContentFilter.All)
+        private val _contentFilter =
+            MutableStateFlow(historyFilterFromRoute(savedStateHandle.get<String>(HISTORY_FILTER_ARG)))
         val contentFilter: StateFlow<HistoryContentFilter> = _contentFilter.asStateFlow()
 
         private val _sortOrder = MutableStateFlow(HistorySort.Newest)
@@ -122,15 +119,18 @@ class HistoryViewModel
 
         val hasShorts: StateFlow<Boolean> = watchHistoryDao.observeHasShorts().stateIn(viewModelScope, sharing, false)
 
+        private val watchedRule =
+            combine(playerPreferences.hideWatchedVideosFromHome, playerPreferences.watchedThreshold, ::Pair)
+
         private val listQuery =
-            combine(_searchQuery, _contentFilter, _sortOrder, _yearFilter, shortsContentFilter.enabled) {
+            combine(_searchQuery, _contentFilter, _sortOrder, _yearFilter, shortsContentFilter.enabled.combine(watchedRule, ::Pair)) {
                 query,
                 filter,
                 sort,
                 year,
-                shortsEnabled,
+                (shortsEnabled, watched),
                 ->
-                historyListQuery(filter, shortsEnabled, year, query, sort)
+                historyListQuery(filter, shortsEnabled, year, query, sort, hideWatched = watched.first, watchedThreshold = watched.second)
             }.distinctUntilChanged()
 
         val history: Flow<PagingData<HistoryRow>> =
