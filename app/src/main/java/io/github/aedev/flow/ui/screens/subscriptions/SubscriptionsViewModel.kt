@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
+import io.github.aedev.flow.data.local.recentPlaybackFailures
 import io.github.aedev.flow.data.model.toUiModel
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
@@ -245,9 +246,10 @@ class SubscriptionsViewModel
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 combine(
                     playerPreferences.unplayableVideoIds,
+                    playerPreferences.failedPlaybackMarks,
                     playerPreferences.hideUnplayableVideosFromSubscriptions,
-                ) { ids, hideUnplayable ->
-                    if (hideUnplayable) ids else emptySet()
+                ) { ids, failed, hideUnplayable ->
+                    if (hideUnplayable) ids + recentPlaybackFailures(failed, System.currentTimeMillis()) else emptySet()
                 }.distinctUntilChanged()
                     .collect { ids ->
                         feed.unplayableVideoIds = ids

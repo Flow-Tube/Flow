@@ -8,6 +8,7 @@ import org.junit.Test
 class SubscriptionFeedWriteTest {
     private val now = 1_800_000_000_000L
     private val hour = 3_600_000L
+    private val window = 60L * 24L * hour
 
     private fun video(
         id: String,
@@ -36,19 +37,30 @@ class SubscriptionFeedWriteTest {
         subscribed: Set<String> = setOf("UCa", "UCb", "UCc"),
         maxPerChannel: Int = 60,
         reelIds: Set<String> = emptySet(),
+        writtenAt: Long = now,
     ) = subscriptionFeedWrite(
         channelIds = channels,
         freshVideos = fresh,
         cachedSlice = cached,
         failedChannelIds = failed,
         subscribedChannelIds = subscribed,
-        now = now,
-        windowMs = 60L * 24L * hour,
+        now = writtenAt,
+        notBefore = now - window,
         maxPerChannel = maxPerChannel,
         reelIds = reelIds,
     )
 
     private val both = listOf("UCa", "UCb")
+
+    @Test
+    fun `a row the fetch kept at the edge of the window survives a write that runs later (2748)`() {
+        val edge = video("edge", "UCa").copy(timestamp = now - window + 1)
+        val outside = video("outside", "UCa").copy(timestamp = now - window - 1)
+
+        val result = write(channels = listOf("UCa"), fresh = listOf(edge, outside), cached = emptyList(), writtenAt = now + 5_000L)
+
+        assertThat(result.rows.map { it.id }).containsExactly("edge")
+    }
 
     @Test
     fun `a channel that failed keeps its rows`() {
