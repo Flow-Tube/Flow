@@ -114,11 +114,14 @@ fun HandleDeepLinks(
 
 private const val OFFLINE_NOTICE_DELAY_MS = 3_000L
 
-/** The app's one connectivity callback, shared by the offline notice and every screen through [LocalNetworkOnline]. */
+/**
+ * The app's one connectivity callback, shared by the offline notice and every screen through [LocalNetworkOnline].
+ * Per-app reachability, since a general network callback keeps reporting internet while Android blocks Flow (#2708).
+ */
 @Composable
 fun rememberNetworkOnline(context: Context): State<Boolean> {
     val connectivity = remember(context) { NetworkConnectivityObserver(context) }
-    return remember(connectivity) { connectivity.observeConnectivity() }.collectAsStateWithLifecycle(initialValue = true)
+    return remember(connectivity) { connectivity.observeReachability() }.collectAsStateWithLifecycle(initialValue = true)
 }
 
 @Composable

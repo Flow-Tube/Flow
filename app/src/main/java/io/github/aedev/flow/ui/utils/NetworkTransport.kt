@@ -29,8 +29,11 @@ fun rememberIsOnWifi(): Boolean {
     DisposableEffect(context, meteredIsMobile) {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
+        // With no network (or one Android holds Flow off) nothing loads either way, so the last answer
+        // stands rather than reading as mobile data and re-keying every thumbnail to a size that can't load (#2708).
         fun update() {
-            isWifi = manager.getNetworkCapabilities(manager.activeNetwork).countsAsWifi()
+            val capabilities = manager.getNetworkCapabilities(manager.activeNetwork ?: return) ?: return
+            isWifi = capabilities.countsAsWifi()
         }
         update()
         val callback =

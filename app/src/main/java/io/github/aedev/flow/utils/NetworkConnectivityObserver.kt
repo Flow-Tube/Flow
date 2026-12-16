@@ -51,7 +51,7 @@ class NetworkConnectivityObserver(
             .build()
 
     /**
-     * One callback shape for both entry points below, so the polled and the pushed answer agree.
+     * The callback [startObserving] registers.
      *
      * [onAvailable] deliberately re-reads capabilities rather than emitting `true`: a network can be
      * available and still not reach the internet (captive portal), which is the case a media app
@@ -117,24 +117,9 @@ class NetworkConnectivityObserver(
     }
 
     /**
-     * Get network connectivity as a Flow for reactive observation.
-     */
-    fun observeConnectivity(): Flow<Boolean> =
-        callbackFlow {
-            val callback = connectivityCallback { trySend(it) }
-
-            trySend(checkCurrentConnectivity())
-            connectivityManager.registerNetworkCallback(networkRequest(), callback)
-
-            awaitClose {
-                connectivityManager.unregisterNetworkCallback(callback)
-            }
-        }.distinctUntilChanged()
-
-    /**
      * Whether this app can reach the internet, re-read whenever its default network or a block on it
-     * changes. [observeConnectivity] cannot tell: a network the system keeps the app off (a firewall
-     * rule, Data Saver, a standby bucket) still reports internet.
+     * changes. A general network callback cannot tell: a network the system keeps the app off (a
+     * firewall rule, Data Saver, a standby bucket) still reports internet.
      */
     fun observeReachability(): Flow<Boolean> =
         callbackFlow {
