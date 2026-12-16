@@ -17,6 +17,9 @@ fun musicBaseTitle(title: String): String =
 /** An artist name compared without case, accents or YouTube's " - Topic" channel suffix. */
 fun musicArtistKey(name: String): String = name.foldForSearch().removeSuffix(TOPIC_SUFFIX).trim()
 
+/** One recording's title, compared without case or accents but whole: "Zara Sa (Power Ballad)" is not "Zara Sa". */
+fun musicRecordingKey(title: String): String = title.foldForSearch().replace(NonWord, " ").trim()
+
 /**
  * A song title as the same song is titled everywhere: "The Weeknd - Blinding Lights (Official
  * Video)" and "Blinding Lights" both become "blinding lights" when [artists] holds The Weeknd.

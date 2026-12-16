@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.music.artwork
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.musicArtistKey
 import io.github.aedev.flow.data.music.model.musicBaseTitle
+import io.github.aedev.flow.data.music.model.musicRecordingKey
 import io.github.aedev.flow.data.music.model.musicTitleKey
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
@@ -132,8 +133,8 @@ internal object AnimatedArtworkLookup {
         return "${musicArtistKey(artist(track))}|${musicTitleKey(release)}"
     }
 
-    /** A Canvas belongs to one song, so each song is asked about and kept on its own. */
-    fun canvasKey(track: MusicTrack): String = "$CANVAS_KEY_PREFIX${musicArtistKey(artist(track))}|${musicTitleKey(track.title)}"
+    /** A Canvas belongs to one recording, so a remix or other version of the song is kept apart from it (#2816). */
+    fun canvasKey(track: MusicTrack): String = "$CANVAS_KEY_PREFIX${musicArtistKey(artist(track))}|${musicRecordingKey(track.title)}"
 
     /** The song as it shows here: the service does its own matching, and a full title keeps a remix from matching the original. */
     fun canvasParams(track: MusicTrack): Map<String, String> =
@@ -225,7 +226,10 @@ internal object AnimatedArtworkLookup {
             .toSet()
 
     private const val TOPIC_SUFFIX = " - Topic"
-    private const val CANVAS_KEY_PREFIX = "canvas:"
+
+    // Answers kept under the shorter title before #2816 may belong to another version, so they are never read.
+    private const val CANVAS_KEY_PREFIX = "song-canvas:"
+
     private const val UNKNOWN_ALBUM = "Unknown Album"
     private val ARTIST_SEPARATOR = Regex("""\s*[,&]\s*""")
     private const val VARIOUS_ARTISTS = "Various Artists"
