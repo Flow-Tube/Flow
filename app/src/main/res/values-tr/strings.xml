@@ -5776,4 +5776,12 @@
     <string name="settings_thumbnail_size_keywords">küçük resim, boyut, küçük, daha küçük, kompakt, shorts, liste, satırlar</string>
     <string name="settings_thumbnail_size_default">Varsayılan</string>
     <string name="settings_thumbnail_size_small">Küçük</string>
+    <string name="description_started_streaming">Yayın başladı</string>
+    <string name="live_watching_now">Şu anda izleniyor</string>
+    <string name="live_watching_short_template">%1$s izliyor</string>
+    <string name="player_settings_seek_bar_drag_title">Sarma çubuğunu sürükleme</string>
+    <string name="player_settings_seek_bar_drag_from_playhead">Oynatma noktasından itibaren</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">Bir dokunuş yalnızca çubuğu kavrar. Sürükleme ise videoyu sürüklediğiniz kadar hareket ettirir</string>
+    <string name="player_settings_seek_bar_drag_jump">Dokunduğunuz yere atla</string>
+    <string name="player_settings_seek_bar_drag_jump_detail">Bir dokunuş videoyu o noktaya taşır</string>
 </resources>
