@@ -22,6 +22,7 @@ class SubscriptionGroupSelectionTest {
         hidden: Set<String> = emptySet(),
         outOfAll: Set<String> = emptySet(),
         allChip: Boolean = true,
+        groupsEnabled: Boolean = true,
     ) = SubscriptionsUiState(
         subscribedChannels = channels.map(::channel),
         groups = groups,
@@ -31,6 +32,7 @@ class SubscriptionGroupSelectionTest {
         hiddenGroups = hidden,
         groupsOutOfAll = outOfAll,
         showAllChip = allChip,
+        groupsEnabled = groupsEnabled,
     )
 
     @Test
@@ -111,5 +113,15 @@ class SubscriptionGroupSelectionTest {
         val allHidden = state(allChip = false, enabled = false, hidden = setOf("Tech", "Music"))
         assertThat(allHidden.allChipShown()).isTrue()
         assertThat(allHidden.selectedChip()).isNull()
+    }
+
+    @Test
+    fun `with groups switched off the feed covers every channel and keeps the saved group`() {
+        val off = state(selected = "Tech", hidden = setOf("Music"), outOfAll = setOf("Tech"), allChip = false, groupsEnabled = false)
+
+        assertThat(off.selectedChip()).isNull()
+        assertThat(off.selectedGroupScope()).isNull()
+        assertThat(off.selectedGroupName).isEqualTo("Tech")
+        assertThat(off.copy(groupsEnabled = true).selectedChip()).isEqualTo("Tech")
     }
 }

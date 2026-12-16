@@ -115,16 +115,24 @@ class SubscriptionFeedRepository
             }
         }
 
-        /** [planRefresh] for the All chip: the channels of hidden groups and of groups kept out of All are skipped (#1387). */
+        /**
+         * [planRefresh] for the All chip: the channels of hidden groups and of groups kept out of All are
+         * skipped (#1387), unless channel groups are switched off.
+         */
         suspend fun planAllRefresh(force: Boolean): SubscriptionRefreshPlan {
             val subscriptions = subscriptionRepository.getAllSubscriptions().first()
+            // With groups switched off, nothing on screen says a channel is left out, so none is.
             val shown =
-                allChipScope(
-                    subscribedIds = subscriptions.map { it.channelId },
-                    groups = subscriptionGroupDao.getAllGroupsOnce().map { it.toUiModel() },
-                    hiddenGroups = playerPreferences.subscriptionHiddenGroups.first(),
-                    groupsOutOfAll = playerPreferences.subscriptionGroupsOutOfAll.first(),
-                )
+                if (!playerPreferences.subscriptionGroupsEnabled.first()) {
+                    null
+                } else {
+                    allChipScope(
+                        subscribedIds = subscriptions.map { it.channelId },
+                        groups = subscriptionGroupDao.getAllGroupsOnce().map { it.toUiModel() },
+                        hiddenGroups = playerPreferences.subscriptionHiddenGroups.first(),
+                        groupsOutOfAll = playerPreferences.subscriptionGroupsOutOfAll.first(),
+                    )
+                }
             return SubscriptionRefreshPlanner.planForAll(subscriptions, shown, System.currentTimeMillis(), force)
         }
 

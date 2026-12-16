@@ -52,13 +52,14 @@ internal fun SubscriptionManagerItem(
     dragHandle: (@Composable () -> Unit)? = null,
     downloadsNewUploads: Boolean? = null,
     onDownloadNewUploadsChange: (Boolean) -> Unit = {},
+    groupsEnabled: Boolean = true,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val organize =
         rememberChannelOrganizeActions(
             target = remember(channel) { channel.takeUnless { it.isMusic }?.toOrganizeTarget() },
             isSubscribed = true,
-        )
+        ).withoutGroupsUnless(groupsEnabled)
     Row(
         modifier =
             modifier
@@ -89,7 +90,7 @@ internal fun SubscriptionManagerItem(
                         .clip(subscriptionAvatarShape(channel.isMusic))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            ChannelGroupBadge(channelId = channel.id)
+            if (groupsEnabled) ChannelGroupBadge(channelId = channel.id)
         }
 
         Spacer(modifier = Modifier.width(AvatarTextSpacing))

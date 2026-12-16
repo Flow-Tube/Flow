@@ -35,6 +35,7 @@ class ContentSettingsViewModel
         val subsLive = preferences.subscriptionShowLive.asState(true)
         val subsUpcoming = preferences.subscriptionShowUpcoming.asState(true)
         val subsPostsChip = preferences.subscriptionPostsChip.asState(true)
+        val subsGroups = preferences.subscriptionGroupsEnabled.asState(true)
         val subsUngrouped = preferences.subscriptionUngroupedEnabled.asState(false)
         val subsAllChip = preferences.subscriptionAllChip.asState(true)
 
@@ -99,6 +100,8 @@ class ContentSettingsViewModel
         fun setSubsUpcoming(value: Boolean) = write { preferences.setSubscriptionShowUpcoming(value) }
 
         fun setSubsPostsChip(value: Boolean) = write { preferences.setSubscriptionPostsChip(value) }
+
+        fun setSubsGroups(value: Boolean) = write { preferences.setSubscriptionGroupsEnabled(value) }
 
         fun setSubsUngrouped(value: Boolean) = write { preferences.setSubscriptionUngroupedEnabled(value) }
 

@@ -42,6 +42,7 @@ internal fun ContentSettingsScreen(
     val searchShorts by viewModel.searchShorts.collectAsStateWithLifecycle()
     val subsAllChip by viewModel.subsAllChip.collectAsStateWithLifecycle()
     val subsHasGroupChip by viewModel.subsHasGroupChip.collectAsStateWithLifecycle()
+    val subsGroups by viewModel.subsGroups.collectAsStateWithLifecycle()
     val hideWatchedHome by viewModel.hideWatchedHome.collectAsStateWithLifecycle()
     val hideWatchedSubs by viewModel.hideWatchedSubs.collectAsStateWithLifecycle()
     val hideWatchedShorts by viewModel.hideWatchedShorts.collectAsStateWithLifecycle()
@@ -97,17 +98,18 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.subsUpcoming, viewModel.subsUpcoming, viewModel::setSubsUpcoming)
             switch(ContentIndex.subsCollaborations, viewModel.subsCollaborations, viewModel::setSubsCollaborations)
             switch(ContentIndex.subsPostsChip, viewModel.subsPostsChip, viewModel::setSubsPostsChip)
+            switch(ContentIndex.subsGroups, viewModel.subsGroups, viewModel::setSubsGroups)
             row(ContentIndex.subsAllChip.key) { shape ->
                 FlowSwitchRow(
                     title = stringResource(ContentIndex.subsAllChip.title),
                     supportingText = stringResource(R.string.content_settings_subs_all_chip_subtitle),
                     checked = subsAllChip || !subsHasGroupChip,
                     onCheckedChange = viewModel::setSubsAllChip,
-                    enabled = subsHasGroupChip,
+                    enabled = subsGroups && subsHasGroupChip,
                     shape = shape,
                 )
             }
-            switch(ContentIndex.subsUngrouped, viewModel.subsUngrouped, viewModel::setSubsUngrouped)
+            switch(ContentIndex.subsUngrouped, viewModel.subsUngrouped, viewModel::setSubsUngrouped, enabled = subsGroups)
             switch(ContentIndex.hideWatchedSubs, viewModel.hideWatchedSubs, viewModel::setHideWatchedSubs)
             switch(ContentIndex.hideUnplayableSubs, viewModel.hideUnplayableSubs, viewModel::setHideUnplayableSubs)
             switch(ContentIndex.subsRefreshOnStartup, viewModel.subsRefreshOnStartup, viewModel::setSubsRefreshOnStartup)
