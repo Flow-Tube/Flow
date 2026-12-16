@@ -171,6 +171,7 @@ internal fun PlayerDescriptionSheetHost(
         descriptionPage = descriptionPage,
         tags = (listOfNotNull(video.category) + video.tags).distinct(),
         showLikes = uiState.ratingsAllowed || video.likeCount > 0L,
+        isLive = uiState.isLive,
         chapterCount = uiState.chapters.size,
         onChaptersClick = onChaptersClick,
         onTranscriptClick = onTranscriptClick?.takeIf { hasTranscriptTrack },

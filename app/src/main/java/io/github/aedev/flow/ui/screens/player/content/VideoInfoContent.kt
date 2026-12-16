@@ -114,6 +114,7 @@ internal fun VideoInfoContent(
         uploadDate = streamUploadDate ?: video.uploadDate,
         description = video.description,
         isUpcoming = uiState.isUpcoming,
+        isLive = uiState.isLive,
         channelName = resolvedChannelName,
         channelBadge = uiState.watchHeader?.ownerBadge,
         channelAvatarUrl = uiState.channelAvatarUrl ?: video.channelThumbnailUrl,
