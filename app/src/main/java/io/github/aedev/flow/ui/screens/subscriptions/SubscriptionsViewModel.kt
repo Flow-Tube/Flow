@@ -398,6 +398,7 @@ class SubscriptionsViewModel
                 scope = viewModelScope,
                 playerPreferences = playerPreferences,
                 recentVideos = { _uiState.value.recentVideos },
+                startedStreams = { subscriptionFeedRepository.streamsPastTheirStart(MAX_STREAM_WATCH_CANDIDATES) },
             ) { enrichedById ->
                 feed.applyLookups(enrichedById)
                 subscriptionFeedRepository.updateEnrichedMetadata(enrichedById.values)
@@ -405,6 +406,8 @@ class SubscriptionsViewModel
             }
 
         fun updateVisibleVideoIds(videoIds: Set<String>) = durationEnricher.updateVisibleVideoIds(videoIds)
+
+        fun checkStreams() = durationEnricher.checkStreams()
 
         /** Shows [groupName]'s channels and tops up the ones gone stale; nothing is fetched while they are fresh. */
         fun selectGroup(groupName: String?) {

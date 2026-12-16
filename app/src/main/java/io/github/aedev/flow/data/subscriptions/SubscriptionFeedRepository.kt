@@ -373,6 +373,13 @@ class SubscriptionFeedRepository
         suspend fun cachedVideo(videoId: String): Video? =
             withContext(PerformanceDispatcher.diskIO) { cacheDao.getSubscriptionFeedRow(videoId)?.toVideo() }
 
+        /** Scheduled streams whose start passed within [STREAM_START_WINDOW_MS], newest first, which only a player lookup can confirm as live. */
+        suspend fun streamsPastTheirStart(limit: Int): List<Video> =
+            withContext(PerformanceDispatcher.diskIO) {
+                val now = System.currentTimeMillis()
+                cacheDao.scheduledStreamsStartedBetween(now - STREAM_START_WINDOW_MS, now, limit).map { it.toVideo() }
+            }
+
         /** Each followed channel's newest cached upload time, for ordering channels by activity. */
         suspend fun latestUploadByChannel(): Map<String, Long> =
             withContext(PerformanceDispatcher.diskIO) {
@@ -390,6 +397,7 @@ class SubscriptionFeedRepository
                 database.withTransaction {
                     val unstored =
                         videos.filter { video ->
+                            val (live, upcoming) = FeedStreamColumns.write(video)
                             cacheDao.updateSubscriptionFeedMetadata(
                                 videoId = video.id,
                                 title = video.title,
@@ -398,10 +406,8 @@ class SubscriptionFeedRepository
                                 thumbnailUrl = video.thumbnailUrl,
                                 duration = video.duration,
                                 viewCount = video.viewCount,
-                                // The cache has no column for a scheduled stream, so it is stored as
-                                // live + upcoming and read back the same way.
-                                isLive = video.isLive || video.isScheduledLive,
-                                isUpcoming = video.isUpcoming,
+                                isLive = live,
+                                isUpcoming = upcoming,
                                 uploadDate = video.uploadDate,
                                 timestamp = video.timestamp,
                                 timestampIsExact = video.timestampIsExact,
@@ -484,6 +490,7 @@ class SubscriptionFeedRepository
             const val SUBSCRIPTION_FEED_LOOKBACK_DAYS = 60L
             const val SUBSCRIPTION_CACHE_WINDOW_MS = SUBSCRIPTION_FEED_LOOKBACK_DAYS * 24L * 60L * 60L * 1000L
             const val MAX_ROWS_PER_CHANNEL = 60
+            const val STREAM_START_WINDOW_MS = 12L * 60L * 60L * 1000L
 
             /** A group read binds every id twice; this keeps it inside SQLite's 999 variables. */
             const val SCOPED_READ_MAX_CHANNELS = 400
@@ -519,35 +526,36 @@ private fun SubscriptionFeedEntity.toVideo() =
         collaborators = decodeCollaborators(collaboratorsJson),
         channelThumbnailUrls = decodeCollaborators(collaboratorsJson).map { it.thumbnailUrl }.filter { it.isNotBlank() },
         isShort = isShort,
-        // A scheduled stream is stored as live + upcoming, since the cache has no column for it.
-        isLive = isLive && !isUpcoming,
-        // A cached "upcoming" outlives its start time only until the next look at the row.
-        isUpcoming = isUpcoming && timestamp > System.currentTimeMillis(),
-        isScheduledLive = isUpcoming && isLive && timestamp > System.currentTimeMillis(),
-    )
+    ).withStream(FeedStreamColumns.read(isLive, isUpcoming, timestamp, duration, System.currentTimeMillis()))
+
+private fun Video.withStream(stream: FeedStreamColumns.Stream) =
+    copy(isLive = stream.isLive, isUpcoming = stream.isUpcoming, isScheduledLive = stream.isScheduledLive)
 
 private fun Video.toEntity(
     cachedAtMillis: Long,
     feedChannelId: String = "",
-) = SubscriptionFeedEntity(
-    videoId = id,
-    title = title,
-    channelName = channelName,
-    channelId = channelId,
-    thumbnailUrl = thumbnailUrl,
-    duration = duration,
-    viewCount = viewCount,
-    uploadDate = uploadDate,
-    timestamp = timestamp,
-    channelThumbnailUrl = channelThumbnailUrl,
-    isShort = isShort,
-    isLive = isLive,
-    isUpcoming = isUpcoming,
-    cachedAt = cachedAtMillis,
-    feedChannelId = feedChannelId,
-    collaboratorsJson = if (collaborators.size > 1) collaboratorJson.encodeToString(collaborators) else "",
-    timestampIsExact = timestampIsExact,
-)
+): SubscriptionFeedEntity {
+    val (live, upcoming) = FeedStreamColumns.write(this)
+    return SubscriptionFeedEntity(
+        videoId = id,
+        title = title,
+        channelName = channelName,
+        channelId = channelId,
+        thumbnailUrl = thumbnailUrl,
+        duration = duration,
+        viewCount = viewCount,
+        uploadDate = uploadDate,
+        timestamp = timestamp,
+        channelThumbnailUrl = channelThumbnailUrl,
+        isShort = isShort,
+        isLive = live,
+        isUpcoming = upcoming,
+        cachedAt = cachedAtMillis,
+        feedChannelId = feedChannelId,
+        collaboratorsJson = if (collaborators.size > 1) collaboratorJson.encodeToString(collaborators) else "",
+        timestampIsExact = timestampIsExact,
+    )
+}
 
 private val collaboratorJson = Json { ignoreUnknownKeys = true }
 
