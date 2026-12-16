@@ -127,30 +127,8 @@ internal fun VideoInfoContent(
         likeState = uiState.likeState ?: "NONE",
         likeCount = video.likeCount,
         dislikeCount = uiState.dislikeCount,
-        onLikeClick = {
-            val thumbnailUrl = video.thumbnailUrl
-
-            when (uiState.likeState) {
-                "LIKED" -> {
-                    viewModel.removeLikeState(video.id)
-                }
-
-                else -> {
-                    viewModel.likeVideo(
-                        video.id,
-                        resolvedVideoTitle,
-                        thumbnailUrl,
-                        video.channelName,
-                    )
-                }
-            }
-        },
-        onDislikeClick = {
-            when (uiState.likeState) {
-                "DISLIKED" -> viewModel.removeLikeState(video.id)
-                else -> viewModel.dislikeVideo(video.id)
-            }
-        },
+        onLikeClick = { viewModel.toggleLike(video, resolvedVideoTitle) },
+        onDislikeClick = { viewModel.toggleDislike(video.id) },
         onSubscribeClick = {
             val channelThumbSafe =
                 uiState.channelAvatarUrl?.takeIf { it.isNotEmpty() }

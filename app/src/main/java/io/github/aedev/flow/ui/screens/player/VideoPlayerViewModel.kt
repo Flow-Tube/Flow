@@ -455,9 +455,25 @@ class VideoPlayerViewModel
             channelId: String = "",
         ) = engagementState.like(videoId, title, thumbnail, channelName, channelId)
 
-        fun dislikeVideo(videoId: String) = engagementState.dislike(videoId)
+        /** Likes [video] under [title], the one the screen shows, or clears a like already there. */
+        fun toggleLike(
+            video: Video,
+            title: String,
+        ) {
+            if (_uiState.value.likeState == "LIKED") {
+                engagementState.removeLike(video.id)
+            } else {
+                likeVideo(video.id, title, video.thumbnailUrl, video.channelName)
+            }
+        }
 
-        fun removeLikeState(videoId: String) = engagementState.removeLike(videoId)
+        fun toggleDislike(videoId: String) {
+            if (_uiState.value.likeState == "DISLIKED") {
+                engagementState.removeLike(videoId)
+            } else {
+                engagementState.dislike(videoId)
+            }
+        }
 
         fun loadSubscriptionAndLikeState(
             channelId: String,
