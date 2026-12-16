@@ -23,6 +23,7 @@ internal enum class PlaybackDialog {
     LONG_PRESS_SPEED,
     DOUBLE_TAP_SEEK,
     SEEK_ZONE_WIDTH,
+    CONTROLS_SHOW_DELAY,
     SPEED_SWIPE_SIDE,
     SPEED_SWIPE_STEP,
     AUDIO_LANGUAGE,

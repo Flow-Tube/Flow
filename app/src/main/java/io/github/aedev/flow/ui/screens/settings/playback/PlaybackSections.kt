@@ -149,7 +149,10 @@ internal fun SettingsListScope.playbackSections(
                 )
             }
         }
-        switch(PlaybackGesturesIndex.waitForDoubleTap, viewModel.waitForDoubleTap, viewModel::setWaitForDoubleTap)
+        choice(PlaybackGesturesIndex.controlsShowDelay, onClick = { openDialog(PlaybackDialog.CONTROLS_SHOW_DELAY) }) {
+            val delay by viewModel.controlsShowDelay.collectAsStateWithLifecycle()
+            controlsShowDelayLabel(delay)
+        }
         switch(
             PlaybackGesturesIndex.brightnessGesture,
             viewModel.brightnessGesture,

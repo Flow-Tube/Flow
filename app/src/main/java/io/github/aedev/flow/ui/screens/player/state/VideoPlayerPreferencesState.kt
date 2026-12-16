@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
@@ -44,7 +45,7 @@ internal class VideoPlayerPreferencesState(
     val sponsorBlockEnabled: Boolean,
     val doubleTapSeekSeconds: Int,
     val doubleTapSeekZone: DoubleTapSeekZone,
-    val waitForDoubleTap: Boolean,
+    val controlsShowDelay: ControlsShowDelay,
     val seekIndicatorStyle: SeekIndicatorStyle,
     val longPressPlaybackSpeed: Float,
     val speedSwipeSide: SpeedSwipeSide,
@@ -101,7 +102,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val sponsorBlockEnabled by playerPreferences.sponsorBlockEnabled.collectAsState(initial = false)
     val doubleTapSeekSeconds by playerPreferences.doubleTapSeekSeconds.collectAsState(initial = 10)
     val doubleTapSeekZone by playerPreferences.doubleTapSeekZone.collectAsState(initial = DoubleTapSeekZone.NORMAL)
-    val waitForDoubleTap by playerPreferences.waitForDoubleTap.collectAsState(initial = true)
+    val controlsShowDelay by playerPreferences.controlsShowDelay.collectAsState(initial = ControlsShowDelay.DOUBLE_TAP)
     val seekIndicatorStyle by playerPreferences.seekIndicatorStyle.collectAsState(initial = SeekIndicatorStyle.DOME)
     val longPressPlaybackSpeed by playerPreferences.longPressPlaybackSpeed.collectAsState(initial = 2.0f)
     val speedSwipeSide by playerPreferences.speedSwipeSide.collectAsState(initial = SpeedSwipeSide.OFF)
@@ -158,7 +159,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         sponsorBlockEnabled = sponsorBlockEnabled,
         doubleTapSeekSeconds = doubleTapSeekSeconds,
         doubleTapSeekZone = doubleTapSeekZone,
-        waitForDoubleTap = waitForDoubleTap,
+        controlsShowDelay = controlsShowDelay,
         seekIndicatorStyle = seekIndicatorStyle,
         longPressPlaybackSpeed = longPressPlaybackSpeed,
         speedSwipeSide = speedSwipeSide,
