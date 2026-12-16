@@ -85,6 +85,7 @@ import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.audio.MusicAudioProcessorChain
 import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
+import io.github.aedev.flow.player.crossfade.CrossfadePlatformTrace
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.MusicCrossfader
 import io.github.aedev.flow.player.crossfade.PauseFade
@@ -655,7 +656,14 @@ class Media3MusicService : MediaLibraryService() {
         musicResume.attach(player)
         MusicPreload(this, player) { loadControl.savesData = it }.attach(lifecycleScope, prefs.bufferProfile)
         NextSongWarmup(downloadUtil.getPlayerDataSourceFactory(), lifecycleScope, savesData = { loadControl.savesData }).attach(player)
-        crossfader = MusicCrossfader(player, ::buildCrossfadeTail, ::crossfadeMoment, ::applyLoudnessGain).also { it.attach() }
+        crossfader =
+            MusicCrossfader(
+                player,
+                ::buildCrossfadeTail,
+                ::crossfadeMoment,
+                ::applyLoudnessGain,
+                CrossfadePlatformTrace.window(this),
+            ).also { it.attach() }
         pauseFade = PauseFade(player, { hold -> crossfader?.holdForPause(hold) ?: true }, ::applyLoudnessGain).also { it.attach() }
         trackGap = TrackGap(player, ::trackGapMoment) { onPlaybackActivityChanged(isPlaybackActive()) }.also { it.attach() }
         lifecycleScope.launch {

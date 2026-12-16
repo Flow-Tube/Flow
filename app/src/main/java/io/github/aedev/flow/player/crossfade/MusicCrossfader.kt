@@ -41,9 +41,10 @@ internal class MusicCrossfader(
     private val buildTail: (skipOverlapMs: Long?) -> ExoPlayer,
     private val moment: (settings: CrossfadePolicy.Settings) -> CrossfadePolicy.Moment,
     private val onSessionScaleChanged: () -> Unit,
+    platform: CrossfadePlatformWindow,
 ) {
     private val handler = Handler(Looper.getMainLooper())
-    private val closer = TailCloser(handler)
+    private val closer = TailCloser(handler, platform)
     private var stage = CrossfadeStage.IDLE
     private var settings = CrossfadePolicy.Settings()
 
@@ -204,7 +205,7 @@ internal class MusicCrossfader(
         unwatchSession?.invoke()
         skip.forgetHeld()
         abort(null)
-        closer.releaseResting()
+        closer.shutdown()
     }
 
     /** Next or Previous from inside the app, which plays the song at [index] (still [mediaId]) whatever else happens. */
