@@ -5133,7 +5133,7 @@
     <string name="settings_nav_mini_beside_title">迷你播放器顯示在圓鈕旁</string>
     <string name="settings_nav_mini_beside_summary">列縮小時，迷你播放器會移到同一排</string>
     <string name="settings_nav_scrub_title">拖曳切換分頁</string>
-    <string name="settings_nav_scrub_summary">在浮動列上滑動即可切換分頁</string>
+    <string name="settings_nav_scrub_summary">在導覽列上滑動，即可切換分頁</string>
     <string name="settings_nav_icon_pop_title">圖示彈跳</string>
     <string name="settings_nav_icon_pop_summary">開啟分頁時，圖示會彈跳一下</string>
     <string name="settings_translation_header">翻譯</string>
@@ -5701,4 +5701,21 @@
     </plurals>
     <string name="local_setting_hidden_files">已隱藏的檔案</string>
     <string name="local_setting_no_hidden_files">沒有已隱藏的檔案</string>
+    <string name="settings_bar_blur_title">毛玻璃效果</string>
+    <string name="settings_bar_blur_summary">頂端列與底部列會呈半透明，隱約透出後方內容</string>
+    <string name="settings_bar_blur_keywords">模糊、毛玻璃、玻璃、霧面、半透明、透明</string>
+    <string name="search_history_removed">已刪除搜尋記錄</string>
+    <string name="settings_watch_time_this_device">這部裝置</string>
+    <string name="settings_watch_time_other_devices">其他裝置</string>
+    <string name="settings_watch_time_device_legend">%1$s %2$s</string>
+    <string name="recap_other_devices_time">其中包含你其他裝置的 %1$s</string>
+    <string name="linked_device_unreadable">無法讀取對方的變更，請將兩邊的應用程式都更新。</string>
+    <string name="settings_nav_bouncy_pill_title">彈跳選取效果</string>
+    <string name="settings_nav_bouncy_pill_summary">切換分頁時，選取標示會彈跳移動</string>
+    <string name="settings_thumbnail_size_title">縮圖大小</string>
+    <string name="settings_thumbnail_size_summary">讓清單項目和 Shorts 變小</string>
+    <string name="settings_thumbnail_size_keywords">縮圖、大小、小、較小、精簡、Shorts、清單、項目</string>
+    <string name="settings_thumbnail_size_default">預設</string>
+    <string name="settings_thumbnail_size_small">小</string>
+    <string name="gesture_overlay_style_slim">迷你橫條</string>
 </resources>
