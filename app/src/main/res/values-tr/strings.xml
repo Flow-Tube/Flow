@@ -5784,4 +5784,8 @@
     <string name="player_settings_seek_bar_drag_from_playhead_detail">Bir dokunuş yalnızca çubuğu kavrar. Sürükleme ise videoyu sürüklediğiniz kadar hareket ettirir</string>
     <string name="player_settings_seek_bar_drag_jump">Dokunduğunuz yere atla</string>
     <string name="player_settings_seek_bar_drag_jump_detail">Bir dokunuş videoyu o noktaya taşır</string>
+    <string name="player_settings_controls_show_delay">Bir dokunuştan sonra kontrolleri göster</string>
+    <string name="player_settings_controls_show_delay_dialog_body">Beklemek, kontroller anlık görünmeden çift dokunarak sarma yapılmasını sağlar</string>
+    <string name="player_settings_controls_show_delay_instant">Anında</string>
+    <string name="player_settings_controls_show_delay_double_tap">Çift dokunuştan sonra</string>
 </resources>
