@@ -100,22 +100,26 @@ internal class SubscriptionFeedPresenter(
         requests.trySend(Unit)
     }
 
+    /** The switches, hides and blocks the screen applies right now. */
+    suspend fun currentFilters(): SubscriptionFeedFilters {
+        val state = uiState.value
+        return SubscriptionFeedFilters(
+            showVideos = state.showSubscriptionVideos,
+            showShorts = state.showSubscriptionShorts,
+            showLive = state.showSubscriptionLive,
+            showUpcoming = state.showSubscriptionUpcoming,
+            watchedVideoIds = watchedVideoIds,
+            watchedShortIds = watchedShortIds,
+            unplayableVideoIds = unplayableVideoIds,
+            allowedChannelIds = state.selectedGroupScope(),
+            excludedShortsChannelIds = excludedShortsChannelIds,
+            exclusions = exclusions(),
+        )
+    }
+
     private suspend fun render() {
         val videos = latestFeedVideos
-        val state = uiState.value
-        val filters =
-            SubscriptionFeedFilters(
-                showVideos = state.showSubscriptionVideos,
-                showShorts = state.showSubscriptionShorts,
-                showLive = state.showSubscriptionLive,
-                showUpcoming = state.showSubscriptionUpcoming,
-                watchedVideoIds = watchedVideoIds,
-                watchedShortIds = watchedShortIds,
-                unplayableVideoIds = unplayableVideoIds,
-                allowedChannelIds = state.selectedGroupScope(),
-                excludedShortsChannelIds = excludedShortsChannelIds,
-                exclusions = exclusions(),
-            )
+        val filters = currentFilters()
         val sections =
             subscriptionFeedSections(
                 videos = videos.withHighQualityThumbnails().withSubscriptionAvatars(channels ?: uiState.value.subscribedChannels),

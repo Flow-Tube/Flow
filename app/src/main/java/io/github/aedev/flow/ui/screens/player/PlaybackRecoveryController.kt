@@ -51,7 +51,7 @@ internal class PlaybackRecoveryController(
 
     /** The player itself gave up, so it needs no stopping — only the screen. */
     private suspend fun abandonReportedPlayback(videoId: String) {
-        playerPreferences.markVideoUnplayable(videoId)
+        playerPreferences.markPlaybackFailed(videoId)
         cancelLoad()
         Log.w(TAG, "Playback abandoned for $videoId — surfacing terminal error")
         uiState.update {

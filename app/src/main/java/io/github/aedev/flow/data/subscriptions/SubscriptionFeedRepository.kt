@@ -171,6 +171,9 @@ class SubscriptionFeedRepository
             plan: SubscriptionRefreshPlan,
             publish: suspend (SubscriptionFeedRefreshProgress) -> Unit,
         ): SubscriptionFeedRefreshProgress {
+            // One cutoff for the whole pass: a write that took a later one pruned rows the fetch had
+            // just kept, such as a tab's "2 months ago", dated to the edge of the window (#2748).
+            val notBefore = System.currentTimeMillis() - SUBSCRIPTION_CACHE_WINDOW_MS
             val cachedRows =
                 withContext(PerformanceDispatcher.diskIO) {
                     plan.channelIds.chunked(SQLITE_VARIABLE_LIMIT).flatMap { cacheDao.getSubscriptionFeedForChannels(it) }
@@ -194,6 +197,7 @@ class SubscriptionFeedRepository
                     knownVideoIds = if (plan.isFullRefresh) emptySet() else cachedRows.mapTo(HashSet()) { it.videoId },
                     storedReelVerdicts = trustedReelVerdicts(cachedRows, lastFeedFetchAt),
                     readAllTabs = plan.readAllTabs,
+                    notBeforeMillis = notBefore,
                 ).collect { chunk ->
                     failedChannelIds = chunk.failedChannelIds
                     failedChannelReasons = chunk.failedChannelReasons
@@ -201,13 +205,14 @@ class SubscriptionFeedRepository
                     reelIds = chunk.reelIds
                     if (chunk.videos.isNotEmpty()) {
                         latestChunkVideos = chunk.videos
+                        val now = System.currentTimeMillis()
                         previewVideos =
                             SubscriptionFeedMerger
                                 .mergeSubscriptionFeed(
                                     freshVideos = chunk.videos,
                                     cachedVideos = previewVideos,
-                                    now = System.currentTimeMillis(),
-                                    windowMs = SUBSCRIPTION_CACHE_WINDOW_MS,
+                                    now = now,
+                                    windowMs = now - notBefore,
                                     maxItems = Int.MAX_VALUE,
                                 ).withHighQualityThumbnails()
                     }
@@ -218,6 +223,7 @@ class SubscriptionFeedRepository
                             freshVideos = latestChunkVideos,
                             failedChannelIds = emptySet(),
                             refreshTime = System.currentTimeMillis(),
+                            notBefore = notBefore,
                             dropUnfollowed = false,
                             reelIds = reelIds,
                         )
@@ -243,6 +249,7 @@ class SubscriptionFeedRepository
                     freshVideos = latestChunkVideos,
                     failedChannelIds = failedChannelIds + incompleteChannelIds,
                     refreshTime = System.currentTimeMillis(),
+                    notBefore = notBefore,
                     dropUnfollowed = plan.isFullRefresh,
                     reelIds = reelIds,
                 )
@@ -273,6 +280,7 @@ class SubscriptionFeedRepository
             freshVideos: List<Video>,
             failedChannelIds: Set<String>,
             refreshTime: Long,
+            notBefore: Long,
             dropUnfollowed: Boolean,
             reelIds: Set<String>,
         ) {
@@ -296,7 +304,7 @@ class SubscriptionFeedRepository
                                 failedChannelIds = failedChannelIds,
                                 subscribedChannelIds = subscribedChannelIds,
                                 now = refreshTime,
-                                windowMs = SUBSCRIPTION_CACHE_WINDOW_MS,
+                                notBefore = notBefore,
                                 maxPerChannel = MAX_ROWS_PER_CHANNEL,
                                 reelIds = reelIds,
                             )
@@ -311,7 +319,7 @@ class SubscriptionFeedRepository
                             cacheDao.deleteSubscriptionFeedForChannels(ids)
                         }
                         cacheDao.insertSubscriptionFeed(write.rows.map { it.toEntity(refreshTime) })
-                        cacheDao.pruneSubscriptionFeedOlderThan(refreshTime - SUBSCRIPTION_CACHE_WINDOW_MS)
+                        cacheDao.pruneSubscriptionFeedOlderThan(notBefore)
                         write to prior
                     }
                 }
