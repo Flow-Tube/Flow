@@ -33,9 +33,8 @@ import androidx.media3.exoplayer.PlayerMessage
  * A skip has no tail waiting, so [CrossfadeSkip] builds one from where the song is, and [SeekCrossfade] does the
  * same for a seek inside the song; the fade then runs here.
  *
- * Every step is driven by the players: [PlayerMessage]s at a position, their listeners for readiness,
- * seeks, skips and pauses. The only timed loops run while a song is changing hands: [TailAligner]'s
- * checks for a few seconds, then [FADE_STEP_MS] volume steps for the fade.
+ * Every step is driven by the players: [PlayerMessage]s at a position, their listeners for readiness, seeks, skips and pauses.
+ * The only timed loops run while a song is changing hands: [TailAligner]'s checks for a few seconds, then [FADE_STEP_MS] volume steps.
  */
 internal class MusicCrossfader(
     private val session: ExoPlayer,
@@ -44,6 +43,7 @@ internal class MusicCrossfader(
     private val onSessionScaleChanged: () -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
+    private val closer = TailCloser(handler)
     private var stage = CrossfadeStage.IDLE
     private var settings = CrossfadePolicy.Settings()
 
@@ -204,6 +204,7 @@ internal class MusicCrossfader(
         unwatchSession?.invoke()
         skip.forgetHeld()
         abort(null)
+        closer.releaseResting()
     }
 
     /** Next or Previous from inside the app, which plays the song at [index] (still [mediaId]) whatever else happens. */
@@ -309,7 +310,7 @@ internal class MusicCrossfader(
         alignAt: Long,
     ) {
         val item = session.currentMediaItem?.takeIf { it.mediaId == id } ?: return
-        tail?.release()
+        tail?.let { closer.close(it) }
         tail =
             newTail(null).apply {
                 volume = 0f
@@ -446,7 +447,7 @@ internal class MusicCrossfader(
         if (player != null) {
             player.volume = tailGain * CrossfadePolicy.fadeOutGain(outProgress, settings.curve)
             if (outProgress >= 1f || player.playbackState == Player.STATE_ENDED) {
-                CrossfadeTrace.release(player, "id=$mediaId fadeIn=${CrossfadeTrace.level(incomingProgress(nowMs))}")
+                closer.close(player, "id=$mediaId fadeIn=${CrossfadeTrace.level(incomingProgress(nowMs))}")
                 tail = null
             }
         }
@@ -484,7 +485,7 @@ internal class MusicCrossfader(
         handler.removeCallbacks(fadeStep)
         skip.cancelSteps()
         seekFade.flush()
-        tail?.release()
+        tail?.let { closer.close(it) }
         tail = null
         fadeProgress = 0f
         inRunningSinceMs = null
@@ -522,7 +523,7 @@ internal class MusicCrossfader(
         buildTail(skipOverlapMs).apply {
             playbackParameters = session.playbackParameters
             addListener(tailListener)
-            CrossfadeTrace.watchAudio(this, "tail") { true }
+            closer.adopt(this)
         }
 
     private inner class SkipHost : CrossfadeSkip.Host {
