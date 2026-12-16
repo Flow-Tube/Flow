@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.History
@@ -33,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -46,6 +47,7 @@ import io.github.aedev.flow.ui.components.library.HistoryFilterRow
 import io.github.aedev.flow.ui.components.library.HistoryList
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
+import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowSearchField
 import kotlinx.coroutines.launch
 
@@ -61,7 +63,9 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val displayEntries by viewModel.displayEntries.collectAsStateWithLifecycle()
+    val history = viewModel.history.collectAsLazyPagingItems()
+    val hasHistory by viewModel.hasHistory.collectAsStateWithLifecycle()
+    val hasShorts by viewModel.hasShorts.collectAsStateWithLifecycle()
     val availableYears by viewModel.availableYears.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val contentFilter by viewModel.contentFilter.collectAsStateWithLifecycle()
@@ -103,7 +107,7 @@ fun HistoryScreen(
                                     add(
                                         FlowTopBarMenuItem(
                                             label = stringResource(R.string.history_delete_shorts),
-                                            enabled = uiState.historyEntries.any { it.isShort },
+                                            enabled = hasShorts,
                                             onClick = { showClearShortsDialog = true },
                                         ),
                                     )
@@ -111,7 +115,7 @@ fun HistoryScreen(
                                 add(
                                     FlowTopBarMenuItem(
                                         label = stringResource(R.string.clear_all),
-                                        enabled = uiState.historyEntries.isNotEmpty(),
+                                        enabled = hasHistory,
                                         onClick = { showClearDialog = true },
                                     ),
                                 )
@@ -159,8 +163,21 @@ fun HistoryScreen(
                 onYearSelected = viewModel::setYearFilter,
             )
 
+            val refresh = history.loadState.refresh
             when {
-                uiState.isLoading -> {
+                history.itemCount > 0 -> {
+                    HistoryList(
+                        pages = history,
+                        selectedFilter = contentFilter,
+                        onVideoClick = onVideoClick,
+                        onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
+                        onMusicClick = onMusicClick,
+                        onRemove = onRemove,
+                        query = "$searchQuery|$contentFilter|$sortOrder|$yearFilter",
+                    )
+                }
+
+                refresh is LoadState.Loading -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
@@ -169,34 +186,29 @@ fun HistoryScreen(
                     }
                 }
 
-                displayEntries.isEmpty() -> {
-                    FlowEmptyState(
-                        modifier = Modifier.fillMaxSize(),
-                        title =
-                            if (uiState.historyEntries.isEmpty()) {
-                                stringResource(R.string.empty_watch_history)
-                            } else {
-                                stringResource(R.string.history_no_results)
-                            },
-                        subtitle =
-                            if (uiState.historyEntries.isEmpty()) {
-                                stringResource(R.string.empty_watch_history_body)
-                            } else {
-                                stringResource(R.string.history_no_results_body)
-                            },
-                        icon = Icons.Outlined.History,
+                refresh is LoadState.Error -> {
+                    FlowErrorState(
+                        error = stringResource(R.string.error_occurred),
+                        onRetry = history::retry,
                     )
                 }
 
                 else -> {
-                    HistoryList(
-                        entries = displayEntries,
-                        shortVideos = uiState.shortVideos,
-                        selectedFilter = contentFilter,
-                        onVideoClick = onVideoClick,
-                        onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
-                        onMusicClick = onMusicClick,
-                        onRemove = onRemove,
+                    FlowEmptyState(
+                        modifier = Modifier.fillMaxSize(),
+                        title =
+                            if (hasHistory) {
+                                stringResource(R.string.history_no_results)
+                            } else {
+                                stringResource(R.string.empty_watch_history)
+                            },
+                        subtitle =
+                            if (hasHistory) {
+                                stringResource(R.string.history_no_results_body)
+                            } else {
+                                stringResource(R.string.empty_watch_history_body)
+                            },
+                        icon = Icons.Outlined.History,
                     )
                 }
             }
