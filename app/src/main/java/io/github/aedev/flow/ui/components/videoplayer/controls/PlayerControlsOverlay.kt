@@ -21,6 +21,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.theme.PlayerScrim
 import io.github.aedev.flow.utils.formatMultiplierLabel
@@ -103,6 +104,7 @@ internal fun PlayerControlsOverlay(
     val overlayPreferences by playerPreferences.overlayPreferences.collectAsStateWithLifecycle(
         initialValue = remember { PlayerOverlayPreferences() },
     )
+    val relativeSeekDrag = overlayPreferences.seekBarDrag == SeekBarDrag.FROM_PLAYHEAD
     val sponsorSegmentColors =
         remember(overlayPreferences.sponsorCategoryColors) {
             overlayPreferences.sponsorCategoryColors.mapValues { (_, argb) -> Color(argb) }
@@ -372,6 +374,7 @@ internal fun PlayerControlsOverlay(
                         onFineScrub = fineScrub.open,
                         isPlaying = state.isPlaying,
                         hangsBelowVideo = overlayPreferences.idleProgressBar == IdleProgressBar.BELOW_VIDEO && !isFullscreen,
+                        relativeDrag = relativeSeekDrag,
                     )
                 }
 
@@ -395,6 +398,7 @@ internal fun PlayerControlsOverlay(
             onScrubProgress = onScrubProgress,
             onScrubFinished = onScrubFinished,
             isScrubbing = scrubController.isScrubbing,
+            relativeDrag = relativeSeekDrag,
         )
 
         FineScrubLayer(controller = fineScrub, durationMs = state.duration, onScrubProgress = onScrubProgress)

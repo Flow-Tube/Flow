@@ -607,6 +607,7 @@ class PlayerPreferences(
         val REMEMBERED_BRIGHTNESS_LEVEL = device(floatPreferencesKey("remembered_brightness_level"))
         val VOLUME_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("volume_swipe_gestures_enabled"))
         val SEEK_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("seek_swipe_gestures_enabled"))
+        val SEEK_BAR_DRAG = device(stringPreferencesKey("seek_bar_drag"))
         val MORE_VIDEOS_SWIPE_ENABLED = device(booleanPreferencesKey("more_videos_swipe_enabled"))
         val CHAPTER_SKIP_GESTURE_ENABLED = device(booleanPreferencesKey("chapter_skip_gesture_enabled"))
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
@@ -1090,6 +1091,7 @@ class PlayerPreferences(
                     maxPaddingDp = MAX_PORTRAIT_SEEKBAR_PADDING_DP,
                 ),
             idleProgressBar = resolveIdleProgressBar(device[DeviceKeys.PORTRAIT_IDLE_PROGRESS_BAR]),
+            seekBarDrag = resolveSeekBarDrag(device[DeviceKeys.SEEK_BAR_DRAG]),
             scrubPreviewStyle = resolveScrubPreviewStyle(profile[Keys.SCRUB_PREVIEW_STYLE]),
             frameStepButtonsEnabled =
                 device[DeviceKeys.FRAME_STEP_BUTTONS_ENABLED] ?: overlayDefaults.frameStepButtonsEnabled,
@@ -2200,6 +2202,17 @@ class PlayerPreferences(
     suspend fun setSeekIndicatorStyle(style: SeekIndicatorStyle) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.SEEK_INDICATOR_STYLE] = style.name
+        }
+    }
+
+    val seekBarDrag: Flow<SeekBarDrag> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> resolveSeekBarDrag(preferences[DeviceKeys.SEEK_BAR_DRAG]) }
+            .distinctUntilChanged()
+
+    suspend fun setSeekBarDrag(drag: SeekBarDrag) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SEEK_BAR_DRAG] = drag.name
         }
     }
 
@@ -6949,6 +6962,18 @@ enum class IdleProgressBar {
 
 internal fun resolveIdleProgressBar(stored: String?): IdleProgressBar =
     stored?.let { value -> IdleProgressBar.entries.firstOrNull { it.name == value } } ?: IdleProgressBar.ON_VIDEO
+
+/** How the video seek bar follows a drag (#2823). */
+enum class SeekBarDrag {
+    /** A touch only grabs the bar; the playhead moves by the finger's travel, as in YouTube. */
+    FROM_PLAYHEAD,
+
+    /** A touch moves the playhead to the finger. */
+    JUMP_TO_TOUCH,
+}
+
+internal fun resolveSeekBarDrag(stored: String?): SeekBarDrag =
+    stored?.let { value -> SeekBarDrag.entries.firstOrNull { it.name == value } } ?: SeekBarDrag.FROM_PLAYHEAD
 
 /** What a scrub shows above the bar: a filmstrip around the target, or the single frame under it. */
 enum class ScrubPreviewStyle {

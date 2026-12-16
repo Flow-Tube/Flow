@@ -1251,6 +1251,11 @@
     <string name="player_appearance_volume_gesture_subtitle">Swipe the right edge in fullscreen to adjust volume</string>
     <string name="player_appearance_seek_gesture_title">Seek Gesture</string>
     <string name="player_appearance_seek_gesture_subtitle">Swipe sideways on the video to seek</string>
+    <string name="player_settings_seek_bar_drag_title">Seek bar drag</string>
+    <string name="player_settings_seek_bar_drag_from_playhead">From the playhead</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">A touch only grabs the bar. Dragging moves the video by as much as you drag</string>
+    <string name="player_settings_seek_bar_drag_jump">Jump to where you touch</string>
+    <string name="player_settings_seek_bar_drag_jump_detail">A touch moves the video to that point</string>
     <string name="player_appearance_more_videos_gesture_title">Swipe up for more videos</string>
     <string name="player_appearance_more_videos_gesture_subtitle">Swipe up in fullscreen to see related videos</string>
     <string name="player_appearance_chapter_skip_gesture_title">Two-finger double tap for chapters</string>

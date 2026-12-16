@@ -29,6 +29,7 @@ data class PlayerOverlayPreferences(
             maxPaddingDp = MAX_PORTRAIT_SEEKBAR_PADDING_DP,
         ),
     val idleProgressBar: IdleProgressBar = IdleProgressBar.ON_VIDEO,
+    val seekBarDrag: SeekBarDrag = SeekBarDrag.FROM_PLAYHEAD,
     val scrubPreviewStyle: ScrubPreviewStyle = ScrubPreviewStyle.STRIP,
     /** Off by default: two more buttons in the transport row is a cost every video pays. */
     val frameStepButtonsEnabled: Boolean = false,

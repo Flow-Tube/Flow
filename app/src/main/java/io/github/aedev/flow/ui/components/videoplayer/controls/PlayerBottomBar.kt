@@ -119,6 +119,7 @@ internal fun PlayerBottomBar(
     onFineScrub: (() -> Unit)? = null,
     isPlaying: Boolean = true,
     hangsBelowVideo: Boolean = false,
+    relativeDrag: Boolean = false,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     // Faded rather than removed: the pills hold the height the seek bar sits at, and a bar that
@@ -252,6 +253,7 @@ internal fun PlayerBottomBar(
             modifier = if (hangsBelowVideo) Modifier.hangBelowVideoEdge() else Modifier,
             seekbarZIndex = 2f,
             onFineScrub = onFineScrub,
+            relativeDrag = relativeDrag,
         )
     }
 }

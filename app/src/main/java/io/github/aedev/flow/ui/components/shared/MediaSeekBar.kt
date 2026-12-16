@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +45,7 @@ import io.github.aedev.flow.ui.theme.PlayerScrimContent
 
 private val EdgeAlignedHeight = 14.dp
 private val ExpandedRowHeight = 32.dp
+private val ThumbSize = 16.dp
 
 /** Colours the track needs, resolved once in composition so the draw lambda stays theme-free. */
 internal data class SeekTrackColors(
@@ -94,6 +96,10 @@ fun MediaSeekBar(
     edgeAligned: Boolean = false,
     /** The edge-aligned strip's touch height; the track still sits on its bottom edge. */
     edgeAlignedHeight: Dp = EdgeAlignedHeight,
+    /** A press only grabs the bar and a drag moves the playhead by the finger's travel (#2823). */
+    relativeDrag: Boolean = false,
+    /** While a [relativeDrag] has come back to its start and letting go would call it off. */
+    onCancelArmedChange: (Boolean) -> Unit = {},
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
     val thumbFillColor = MaterialTheme.colorScheme.surface
@@ -203,7 +209,7 @@ fun MediaSeekBar(
                     onScrub = onScrub,
                     onPointerActiveChange = { active ->
                         edgePointerActive = active
-                        if (!active) onScrubFinished()
+                        if (!active && isScrubbing.value) onScrubFinished()
                     },
                 )
             } else {
@@ -243,7 +249,7 @@ fun MediaSeekBar(
                             Box(
                                 modifier =
                                     Modifier
-                                        .size(16.dp)
+                                        .size(ThumbSize)
                                         .graphicsLayer {
                                             val scale = thumbScale.value
                                             scaleX = scale
@@ -269,6 +275,24 @@ fun MediaSeekBar(
                         },
                     )
                 }
+            }
+            if (relativeDrag && enabled) {
+                val currentOnCancelArmedChange by rememberUpdatedState(onCancelArmedChange)
+                Box(
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            // The Slider's touch target reaches past its 32 dp row; this has to cover it too.
+                            .then(if (edgeAligned) Modifier else Modifier.minimumInteractiveComponentSize())
+                            .relativeSeekDrag(
+                                value = { sliderState.value },
+                                trackInset = if (edgeAligned) 0.dp else ThumbSize,
+                                interactionSource = interactionSource,
+                                onScrub = onScrub,
+                                onScrubFinished = onScrubFinished,
+                                onCancelArmedChange = { currentOnCancelArmedChange(it) },
+                            ),
+                )
             }
         }
     }
