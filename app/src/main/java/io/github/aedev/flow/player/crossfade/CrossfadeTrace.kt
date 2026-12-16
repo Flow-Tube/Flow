@@ -13,7 +13,8 @@ import java.util.Locale
 /**
  * A few warning lines per crossfade, so a user's Settings › Diagnostics copy can line a heard drop
  * up with the fade's own moments and with any audio underrun (#2450). Warning level is what that
- * copy reads from logcat; nothing here runs per fade step.
+ * copy reads from logcat; nothing here runs per fade step. [CrossfadePlatformTrace] adds the phone's
+ * side under the same tag, since a drop can happen with nothing wrong in Flow's own players.
  */
 internal object CrossfadeTrace {
     private const val TAG = "CrossfadeTrace"
