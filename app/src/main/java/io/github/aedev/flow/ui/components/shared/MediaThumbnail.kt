@@ -40,6 +40,7 @@ fun MediaThumbnail(
     modifier: Modifier = Modifier,
     width: Dp = MediaThumbnailDefaults.VideoWidth,
     shape: Shape = MaterialTheme.shapes.small,
+    aspectRatio: Float = MediaThumbnailDefaults.VideoAspectRatio,
     durationSeconds: Int? = null,
     showWatchProgress: Boolean = false,
     placeholder: ImageVector? = null,
@@ -55,7 +56,7 @@ fun MediaThumbnail(
         modifier =
             modifier
                 .width(width)
-                .aspectRatio(MediaThumbnailDefaults.VideoAspectRatio)
+                .aspectRatio(aspectRatio)
                 .mediaOpenOrigin(openOrigin)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -113,6 +114,7 @@ fun ArtworkThumbnail(
     size: Dp = MediaThumbnailDefaults.ArtworkSize,
     shape: Shape = MaterialTheme.shapes.small,
     placeholder: ImageVector? = null,
+    onLoaded: (() -> Unit)? = null,
 ) {
     Box(
         modifier =
@@ -139,6 +141,7 @@ fun ArtworkThumbnail(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
+                onSuccess = onLoaded?.let { loaded -> { loaded() } },
             )
         }
     }
