@@ -5766,4 +5766,10 @@
         <item quantity="one">Pleylist yalnız bu telefonda olan %1$d cihaz faylı olmadan saxlanıldı</item>
         <item quantity="other">Pleylist yalnız bu telefonda olan %1$d cihaz faylı olmadan saxlanıldı</item>
     </plurals>
+    <string name="gesture_overlay_style_slim">İncə</string>
+    <string name="settings_thumbnail_size_title">Miniatür ölçüsü</string>
+    <string name="settings_thumbnail_size_summary">Daha kiçik siyahı sətirləri və Shorts-lar</string>
+    <string name="settings_thumbnail_size_keywords">miniatür, ölçü, kiçik, daha kiçik, yığcam, shorts, siyahı, sıralar</string>
+    <string name="settings_thumbnail_size_default">İlkin</string>
+    <string name="settings_thumbnail_size_small">Kiçik</string>
 </resources>
