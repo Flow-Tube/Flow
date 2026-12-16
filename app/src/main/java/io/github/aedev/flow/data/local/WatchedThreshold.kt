@@ -12,6 +12,10 @@ enum class WatchedThreshold(
     val minPercent: Float,
     val maxRemainingMs: Long,
 ) {
+    PERCENT_70(70f, Long.MAX_VALUE),
+    PERCENT_75(75f, Long.MAX_VALUE),
+    PERCENT_80(80f, Long.MAX_VALUE),
+    PERCENT_85(85f, Long.MAX_VALUE),
     PERCENT_90(90f, Long.MAX_VALUE),
     PERCENT_95(95f, Long.MAX_VALUE),
     PERCENT_99(99f, Long.MAX_VALUE),

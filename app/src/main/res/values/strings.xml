@@ -1596,6 +1596,10 @@
     <string name="settings_keywords_count_imported_watched">takeout, import, youtube history, seen</string>
     <string name="content_settings_watched_threshold_dialog_body">How much of a video you need to watch before it counts as watched.</string>
     <string name="content_settings_watched_threshold_90">90% played</string>
+    <string name="content_settings_watched_threshold_85">85% played</string>
+    <string name="content_settings_watched_threshold_80">80% played</string>
+    <string name="content_settings_watched_threshold_75">75% played</string>
+    <string name="content_settings_watched_threshold_70">70% played</string>
     <string name="content_settings_watched_threshold_95">95% played</string>
     <string name="content_settings_watched_threshold_99">99% played</string>
     <string name="content_settings_watched_threshold_almost">Almost finished (last minute)</string>

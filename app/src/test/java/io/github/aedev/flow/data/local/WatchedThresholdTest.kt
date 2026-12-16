@@ -66,4 +66,19 @@ class WatchedThresholdTest {
         }
         assertThat(WatchedThreshold.ALMOST_FINISHED.isWatched(590_000L, 600_000L, countImported = false)).isTrue()
     }
+
+    @Test
+    fun `the lower steps each start at their own percent (2745)`() {
+        val steps =
+            mapOf(
+                WatchedThreshold.PERCENT_85 to 85L,
+                WatchedThreshold.PERCENT_80 to 80L,
+                WatchedThreshold.PERCENT_75 to 75L,
+                WatchedThreshold.PERCENT_70 to 70L,
+            )
+        steps.forEach { (threshold, percent) ->
+            assertThat(threshold.isWatched(percent - 1, 100L)).isFalse()
+            assertThat(threshold.isWatched(percent, 100L)).isTrue()
+        }
+    }
 }
