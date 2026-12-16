@@ -83,6 +83,74 @@ interface WatchHistoryDao {
         limit: Int,
     ): List<WatchProgress>
 
+    /**
+     * One page of the History screen's list, in newest-first order after [timestamp] and [videoId]
+     * ([inclusive] keeps that row). [isMusic] and [isShort] take 0, 1 or [ANY]; [pattern] is a LIKE
+     * pattern escaped with a backslash, or empty for no search.
+     */
+    @Query(
+        """
+        SELECT * FROM watch_history
+        WHERE (:isMusic < 0 OR isMusic = :isMusic)
+        AND (:isShort < 0 OR isShort = :isShort)
+        AND isLocal = :isLocal
+        AND timestamp >= :fromTimestamp AND timestamp < :toTimestamp
+        AND (:pattern = '' OR title LIKE :pattern ESCAPE '\' OR channelName LIKE :pattern ESCAPE '\')
+        AND (timestamp < :timestamp OR (timestamp = :timestamp AND (videoId > :videoId OR (:inclusive AND videoId = :videoId))))
+        ORDER BY timestamp DESC, videoId ASC
+        LIMIT :limit
+    """,
+    )
+    suspend fun getHistoryListOlder(
+        isMusic: Int,
+        isShort: Int,
+        isLocal: Int,
+        fromTimestamp: Long,
+        toTimestamp: Long,
+        pattern: String,
+        timestamp: Long,
+        videoId: String,
+        inclusive: Boolean,
+        limit: Int,
+    ): List<WatchHistoryEntity>
+
+    /** [getHistoryListOlder] the other way: the rows before that point in newest-first order, nearest first. */
+    @Query(
+        """
+        SELECT * FROM watch_history
+        WHERE (:isMusic < 0 OR isMusic = :isMusic)
+        AND (:isShort < 0 OR isShort = :isShort)
+        AND isLocal = :isLocal
+        AND timestamp >= :fromTimestamp AND timestamp < :toTimestamp
+        AND (:pattern = '' OR title LIKE :pattern ESCAPE '\' OR channelName LIKE :pattern ESCAPE '\')
+        AND (timestamp > :timestamp OR (timestamp = :timestamp AND (videoId < :videoId OR (:inclusive AND videoId = :videoId))))
+        ORDER BY timestamp ASC, videoId DESC
+        LIMIT :limit
+    """,
+    )
+    suspend fun getHistoryListNewer(
+        isMusic: Int,
+        isShort: Int,
+        isLocal: Int,
+        fromTimestamp: Long,
+        toTimestamp: Long,
+        pattern: String,
+        timestamp: Long,
+        videoId: String,
+        inclusive: Boolean,
+        limit: Int,
+    ): List<WatchHistoryEntity>
+
+    /** Every year, in the device's time zone, that has a history row, newest first. */
+    @Query(
+        "SELECT DISTINCT CAST(strftime('%Y', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) AS year " +
+            "FROM watch_history ORDER BY year DESC",
+    )
+    fun observeHistoryYears(): Flow<List<Int>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM watch_history WHERE isShort = 1)")
+    fun observeHasShorts(): Flow<Boolean>
+
     @Query(
         "SELECT * FROM watch_history WHERE isMusic = 0 AND isLocal = 0 AND (:includeShorts OR isShort = 0) " +
             "ORDER BY timestamp DESC LIMIT :limit",
