@@ -99,6 +99,7 @@ class SubscriptionsViewModelTest {
                 neuroEngine = neuroEngine,
                 backupCoordinator = mockk(relaxed = true),
                 watchHistoryDao = mockk(relaxed = true),
+                channelUploads = mockk(relaxed = true),
             )
         viewModelStore.put("subscriptions", viewModel)
     }
