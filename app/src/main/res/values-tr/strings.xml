@@ -5770,4 +5770,10 @@
     <string name="recap_other_devices_time">Diğer cihazlarınızdan %1$s içerir</string>
     <string name="settings_nav_bouncy_pill_title">Zıplayan vurgu</string>
     <string name="settings_nav_bouncy_pill_summary">Vurgu, sekmeler arasında geçerken zıplar</string>
+    <string name="gesture_overlay_style_slim">İnce</string>
+    <string name="settings_thumbnail_size_title">Küçük resim boyutu</string>
+    <string name="settings_thumbnail_size_summary">Daha küçük liste satırları ve Shorts\'lar</string>
+    <string name="settings_thumbnail_size_keywords">küçük resim, boyut, küçük, daha küçük, kompakt, shorts, liste, satırlar</string>
+    <string name="settings_thumbnail_size_default">Varsayılan</string>
+    <string name="settings_thumbnail_size_small">Küçük</string>
 </resources>
