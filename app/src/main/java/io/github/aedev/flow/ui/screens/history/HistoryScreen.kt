@@ -173,6 +173,7 @@ fun HistoryScreen(
                         onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
                         onMusicClick = onMusicClick,
                         onRemove = onRemove,
+                        query = "$searchQuery|$contentFilter|$sortOrder|$yearFilter",
                     )
                 }
 

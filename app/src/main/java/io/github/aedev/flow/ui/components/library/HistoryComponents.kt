@@ -25,10 +25,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,6 +158,7 @@ internal fun HistoryFilterRow(
     }
 }
 
+/** The loaded history by day. A new [query] (filter, search, sort or year) starts the list from the top. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HistoryList(
@@ -165,6 +168,7 @@ internal fun HistoryList(
     onShortClick: (row: List<Video>, tapped: Video) -> Unit,
     onMusicClick: (MusicTrack, List<MusicTrack>) -> Unit,
     onRemove: (VideoHistoryEntry) -> Unit,
+    query: String = "",
 ) {
     val loaded = pages.itemSnapshotList
     val sections = remember(loaded) { historySections(loaded.items) }
@@ -174,6 +178,13 @@ internal fun HistoryList(
         }
     val today = remember(loaded) { startOfDay(System.currentTimeMillis()) }
     val listState = rememberLazyListState()
+    var listedQuery by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (query != listedQuery) {
+            listedQuery = query
+            listState.scrollToItem(0)
+        }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val small = smallThumbnails()
