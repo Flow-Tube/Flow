@@ -174,7 +174,7 @@
     <string name="play_next">Próximo Vídeo</string>
     <string name="play_next_desc">Tocar em seguida</string>
     <string name="add_to_queue">Adicionar à fila</string>
-    <string name="add_to_queue_desc">Adicionar ao final da fila</string>
+    <string name="add_to_queue_desc">Adicionar ao fim da fila</string>
     <string name="audio_effects">Efeitos de áudio</string>
     <string name="more_header">Mais</string>
     <string name="view_artist">Ver artista</string>
@@ -1519,10 +1519,10 @@
     <string name="shorts_quality_warning">Qualidade alta usa mais dados.</string>
     <string name="shorts_quality_wifi_header">Qualidade do Shorts no Wi-Fi</string>
     <string name="shorts_quality_cellular_header">Qualidade do Shorts no dados móveis</string>
-    <string name="play_next_video">Reproduzir o próximo</string>
+    <string name="play_next_video">Reproduzir a seguir</string>
     <string name="play_next_video_desc">Reproduz após o vídeo atual</string>
     <string name="add_video_to_queue">Adicionar à fila</string>
-    <string name="add_video_to_queue_desc">Adicionar ao final da fila de vídeo</string>
+    <string name="add_video_to_queue_desc">Adicionar ao fim da fila</string>
     <string name="added_to_queue_toast">Adicionado à fila</string>
     <string name="play_next_toast">Reproduzir em seguida</string>
     <string name="no_active_queue_toast">Nenhuma fila de vídeo ativa. Comece a reproduzir um vídeo primeiro.</string>
@@ -1555,7 +1555,7 @@
     <string name="off">Desligado</string>
     <string name="on">Ligado</string>
     <string name="player_settings">Configurações do reprodutor</string>
-    <string name="playback_speed">Velocidade de reprodução</string>
+    <string name="playback_speed">Velocidade</string>
     <string name="autoplay_next">Reproduzir próximo vídeo automaticamente</string>
     <string name="subtitle_style">Estilo de Legenda</string>
     <string name="normal">Normal</string>
@@ -5530,6 +5530,7 @@
     <string name="spotify_playlist_description">Importado do Spotify</string>
     <plurals name="spotify_import_result">
         <item quantity="one">%1$d playlist importada, %2$d de %3$d músicas</item>
+        <item quantity="many">%1$d playlists importadas, %2$d de %3$d músicas</item>
         <item quantity="other">%1$d playlists importadas, %2$d de %3$d músicas</item>
     </plurals>
     <string name="spotify_import_none_found">Nenhuma das %1$d músicas foi encontrada no YouTube Music</string>
@@ -5541,6 +5542,7 @@
     <string name="import_report_title">Não encontrado no YouTube Music</string>
     <plurals name="import_report_count">
         <item quantity="one">%d música</item>
+        <item quantity="many">%d músicas</item>
         <item quantity="other">%d músicas</item>
     </plurals>
     <string name="import_report_song_source">%1$s · %2$s</string>
@@ -5589,20 +5591,24 @@
     <string name="youtube_page_unavailable">O YouTube informa que esta página não está disponível</string>
     <plurals name="playlist_loading_all">
         <item quantity="one">Carregando %1$d vídeo</item>
+        <item quantity="many">Carregando todos os %1$d vídeos</item>
         <item quantity="other">Carregando todos os %1$d vídeos</item>
     </plurals>
     <string name="playlist_loading_all_unknown">Carregando todos os vídeos</string>
     <plurals name="playlist_download_sheet_title">
         <item quantity="one">Baixar %1$d vídeo</item>
+        <item quantity="many">Baixar %1$d vídeos</item>
         <item quantity="other">Baixar %1$d vídeos</item>
     </plurals>
     <plurals name="playlist_download_already_downloaded">
         <item quantity="one">%1$d já baixado, ignorado</item>
+        <item quantity="many">%1$d já baixados, ignorados</item>
         <item quantity="other">%1$d já baixados, ignorados</item>
     </plurals>
     <string name="download_batch_your_quality">Sua qualidade</string>
     <plurals name="playlist_download_new">
         <item quantity="one">Baixar %1$d novo vídeo</item>
+        <item quantity="many">Baixar %1$d novos vídeos</item>
         <item quantity="other">Baixar %1$d novos vídeos</item>
     </plurals>
     <string name="subtitle_fullscreen_position_top">Posição em tela cheia: superior</string>
@@ -5740,6 +5746,7 @@
     <string name="settings_classic_loader_keywords">carregador, ícone giratório, progresso, círculo, animação de carregamento</string>
     <plurals name="settings_highlight_new_hours">
         <item quantity="one">%d hora</item>
+        <item quantity="many">%d horas</item>
         <item quantity="other">%d horas</item>
     </plurals>
     <string name="translation_server_value">%1$s · %2$s</string>
@@ -5812,6 +5819,7 @@
     <string name="settings_diagnostics_title_phrases_summary">Para testes, a tela inicial pesquisa títulos que você assistiu e deixa de fora assuntos que você não quer mais ver</string>
     <plurals name="playlist_exported_left_out">
         <item quantity="one">Playlist salva sem %1$d arquivo do dispositivo, disponível apenas neste celular</item>
+        <item quantity="many">Playlist salva sem %1$d arquivos do dispositivo, disponíveis apenas neste celular</item>
         <item quantity="other">Playlist salva sem %1$d arquivos do dispositivo, disponíveis apenas neste celular</item>
     </plurals>
     <string name="playlist_cover">Capa da playlist</string>
@@ -5849,6 +5857,7 @@
     <string name="channel_auto_download_no_channels">Inscreva-se em um canal para selecioná-lo aqui</string>
     <plurals name="channel_auto_download_channel_count">
         <item quantity="one">%d canal</item>
+        <item quantity="many">%d canais</item>
         <item quantity="other">%d canais</item>
     </plurals>
     <string name="subscribe_menu_download_new_uploads">Baixar novos vídeos</string>
@@ -5874,10 +5883,12 @@
     <string name="ai_hidden_none">Nada ocultado ainda</string>
     <plurals name="ai_hidden_channels">
         <item quantity="one">%1$s canal</item>
+        <item quantity="many">%1$s canais</item>
         <item quantity="other">%1$s canais</item>
     </plurals>
     <plurals name="ai_hidden_artists">
         <item quantity="one">%1$s artista</item>
+        <item quantity="many">%1$s artistas</item>
         <item quantity="other">%1$s artistas</item>
     </plurals>
     <string name="ai_hidden_counts_since">%1$s desde %2$s</string>
@@ -5895,4 +5906,15 @@
     <string name="search_instead_for">Pesquisar por %1$s</string>
     <string name="search_did_you_mean">Você quis dizer %1$s?</string>
     <string name="search_age_check_music_results">O YouTube solicita que você faça login para esta pesquisa. Exibindo resultados do YouTube Music.</string>
+    <string name="live_watching_now">Assistindo agora</string>
+    <string name="search_history_removed">Pesquisa removida</string>
+    <string name="live_watching_short_template">%1$s assistindo</string>
+    <string name="player_settings_seek_bar_drag_jump_detail">Um toque move o vídeo para aquele ponto</string>
+    <string name="settings_top_bar_notifications_title">Botão de notificações</string>
+    <string name="settings_top_bar_notifications_summary">Mostrar o sino na barra superior</string>
+    <string name="settings_top_bar_notifications_keywords">notificações, sino, caixa de entrada, barra superior, esconder</string>
+    <string name="settings_thumbnail_size_title">Tamanho da miniatura</string>
+    <string name="settings_thumbnail_size_default">Padrão</string>
+    <string name="settings_thumbnail_size_small">Pequeno</string>
+    <string name="player_settings_controls_show_delay">Mostrar controles ao tocar</string>
 </resources>
