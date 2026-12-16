@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.subscriptions
 
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FeedExclusions
+import io.github.aedev.flow.data.subscriptions.SubscriptionFeedTimestamps
 import io.github.aedev.flow.data.subscriptions.withRelativeUploadDates
 import io.github.aedev.flow.data.subscriptions.withStableUploadSortKeys
 
@@ -48,7 +49,8 @@ internal fun subscriptionFeedSections(
     now: Long,
 ): SubscriptionFeedSections {
     val visible = videos.filter(filters::admits).withStableUploadSortKeys(now)
-    val (shorts, regular) = visible.partition { it.isShort }
+    val (shorts, uploads) = visible.partition { it.isShort }
+    val regular = uploads.withStreamsFirst(now)
     val latestShortPerChannel =
         shorts
             .groupBy { it.channelId }
@@ -71,4 +73,16 @@ internal fun subscriptionFeedSections(
                 .filter { it.id !in filters.watchedShortIds && it.inSelectedGroup() }
                 .withRelativeUploadDates(now),
     )
+}
+
+/**
+ * Streams on air first, then upcoming ones by how soon they start, then everything else in the
+ * order given. A stream keeps the date it was announced or scheduled for, so without this, uploads
+ * made while it runs would bury it (#2837).
+ */
+internal fun List<Video>.withStreamsFirst(now: Long): List<Video> {
+    val startsAt = associate { it.id to SubscriptionFeedTimestamps.effectiveUploadTimestamp(it, now) }
+    val (live, rest) = partition { it.isLive && !it.isUpcoming }
+    val (upcoming, others) = rest.partition { it.isUpcoming && (startsAt[it.id] ?: 0L) > now }
+    return live + upcoming.sortedWith(compareBy<Video> { startsAt[it.id] }.thenBy { it.id }) + others
 }
