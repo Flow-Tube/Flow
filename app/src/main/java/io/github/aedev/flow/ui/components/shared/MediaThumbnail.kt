@@ -47,6 +47,7 @@ fun MediaThumbnail(
     onModelLoaded: ((Any) -> Unit)? = null,
     youTubeFrames: Boolean = LocalYouTubeFramesOnly.current,
     showImage: Boolean = true,
+    onImageCached: ((diskCacheKey: String) -> Unit)? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val openOrigin = rememberMediaOpenOrigin(videoId, shape)
@@ -83,6 +84,7 @@ fun MediaThumbnail(
                 onImageKey = reportImageKey,
                 onModelLoaded = onModelLoaded,
                 youTubeFrames = youTubeFrames,
+                onImageCached = onImageCached,
             )
         }
 

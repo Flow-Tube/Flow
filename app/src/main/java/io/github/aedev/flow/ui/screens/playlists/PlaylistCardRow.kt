@@ -94,7 +94,8 @@ internal fun PlaylistCardRow(
                     shape = MaterialTheme.shapes.large,
                     aspectRatio = SQUARE,
                     placeholder = Icons.AutoMirrored.Outlined.PlaylistPlay,
-                    onModelLoaded = { model -> loadedCover = model as? String },
+                    // The drawn file's own cache key: a YouTube thumbnail is fetched at a size-picked URL.
+                    onImageCached = { key -> loadedCover = key },
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
