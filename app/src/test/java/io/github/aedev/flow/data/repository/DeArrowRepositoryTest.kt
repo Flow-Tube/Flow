@@ -107,6 +107,25 @@ class DeArrowRepositoryTest {
         }
 
     @Test
+    fun `a card that leaves while queued for a slot sends nothing`() =
+        runBlocking {
+            val gate = CountDownLatch(1)
+            val deArrow = repository(gate) { 404 to """{"titles":[],"thumbnails":[],"randomTime":0.4}""" }
+
+            val busy = (1..DeArrowRepository.MAX_PARALLEL).map { async(Dispatchers.IO) { deArrow.branding("busy${it}abcdefg") } }
+            while (requests.get() < DeArrowRepository.MAX_PARALLEL) Thread.sleep(5)
+            val queued = launch(Dispatchers.IO) { deArrow.branding("queued12345") }
+            Thread.sleep(100)
+            queued.cancelAndJoin()
+            gate.countDown()
+            busy.awaitAll()
+            Thread.sleep(100)
+
+            assertThat(requests.get()).isEqualTo(DeArrowRepository.MAX_PARALLEL)
+            assertThat(deArrow.isCached("queued12345")).isFalse()
+        }
+
+    @Test
     fun `a network failure is asked again next time`() =
         runBlocking {
             val deArrow = repository { -1 to "" }
