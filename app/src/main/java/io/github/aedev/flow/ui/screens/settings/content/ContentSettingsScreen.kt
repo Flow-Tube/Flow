@@ -192,6 +192,10 @@ internal fun ContentSettingsScreen(
                     WatchedThreshold.PERCENT_99,
                     WatchedThreshold.PERCENT_95,
                     WatchedThreshold.PERCENT_90,
+                    WatchedThreshold.PERCENT_85,
+                    WatchedThreshold.PERCENT_80,
+                    WatchedThreshold.PERCENT_75,
+                    WatchedThreshold.PERCENT_70,
                 ).map { FlowChoice(it, watchedThresholdLabel(it)) },
             selected = threshold,
             onSelect = viewModel::setWatchedThreshold,
@@ -269,6 +273,10 @@ private fun sharedLinkActionLabel(action: SharedLinkAction): String =
 @Composable
 private fun watchedThresholdLabel(threshold: WatchedThreshold): String =
     when (threshold) {
+        WatchedThreshold.PERCENT_70 -> stringResource(R.string.content_settings_watched_threshold_70)
+        WatchedThreshold.PERCENT_75 -> stringResource(R.string.content_settings_watched_threshold_75)
+        WatchedThreshold.PERCENT_80 -> stringResource(R.string.content_settings_watched_threshold_80)
+        WatchedThreshold.PERCENT_85 -> stringResource(R.string.content_settings_watched_threshold_85)
         WatchedThreshold.PERCENT_90 -> stringResource(R.string.content_settings_watched_threshold_90)
         WatchedThreshold.PERCENT_95 -> stringResource(R.string.content_settings_watched_threshold_95)
         WatchedThreshold.PERCENT_99 -> stringResource(R.string.content_settings_watched_threshold_99)
