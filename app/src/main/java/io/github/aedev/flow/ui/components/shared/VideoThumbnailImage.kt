@@ -54,6 +54,7 @@ fun VideoThumbnailImage(
     onImageKey: ((MemoryCache.Key?) -> Unit)? = null,
     onModelLoaded: ((Any) -> Unit)? = null,
     youTubeFrames: Boolean = LocalYouTubeFramesOnly.current && !portrait,
+    onImageCached: ((diskCacheKey: String) -> Unit)? = null,
 ) {
     val quality = LocalThumbnailQuality.current
     val models =
@@ -83,6 +84,7 @@ fun VideoThumbnailImage(
         placeholderKey = placeholderKey,
         onImageKey = onImageKey,
         onModelLoaded = onModelLoaded,
+        onImageCached = onImageCached,
     )
 }
 
@@ -103,6 +105,7 @@ private fun SafeAsyncImage(
     placeholderKey: MemoryCache.Key? = null,
     onImageKey: ((MemoryCache.Key?) -> Unit)? = null,
     onModelLoaded: ((Any) -> Unit)? = null,
+    onImageCached: ((String) -> Unit)? = null,
 ) {
     var index by remember(models) { mutableStateOf(0) }
     var waitingForNetwork by remember(models) { mutableStateOf(false) }
@@ -158,12 +161,13 @@ private fun SafeAsyncImage(
                 modifier = modifier,
                 contentScale = contentScale,
                 onSuccess =
-                    if (onImageKey == null && onModelLoaded == null) {
+                    if (onImageKey == null && onModelLoaded == null && onImageCached == null) {
                         null
                     } else {
                         { state ->
                             onImageKey?.invoke(state.result.memoryCacheKey)
                             onModelLoaded?.invoke(currentModel)
+                            state.result.diskCacheKey?.let { key -> onImageCached?.invoke(key) }
                         }
                     },
                 onError = { state ->

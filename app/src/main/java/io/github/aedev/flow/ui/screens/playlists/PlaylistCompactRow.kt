@@ -6,12 +6,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -75,6 +77,7 @@ internal fun PlaylistRowMenuButton(
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
     onDelete: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -82,6 +85,7 @@ internal fun PlaylistRowMenuButton(
             icon = Icons.Rounded.MoreVert,
             contentDescription = stringResource(R.string.more_options),
             onClick = { expanded = true },
+            tint = tint,
         )
         PlaylistActionsMenu(
             expanded = expanded,

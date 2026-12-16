@@ -3,7 +3,6 @@ package io.github.aedev.flow.ui.screens.playlists
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -14,9 +13,11 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
@@ -144,11 +145,12 @@ private fun LazyGridScope.compactPlaylists(
     ) { playlist ->
         val isOwned = playlist.id in ownedMusicIds
         val onClick = { if (isMusic) actions.onMusicClick(playlist) else actions.onVideoClick(playlist) }
-        val menu: @Composable RowScope.() -> Unit = {
+        val menu: @Composable (Color?) -> Unit = { tint ->
             PlaylistRowMenuButton(
                 onDownload = if (isMusic && isOwned) ({ actions.onMusicDownload(playlist) }) else null,
                 onRename = if (isMusic && isOwned) ({ actions.onMusicRename(playlist) }) else null,
                 onDelete = { if (isMusic) actions.onMusicDelete(playlist) else actions.onVideoDelete(playlist) },
+                tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (cards) {
@@ -157,14 +159,14 @@ private fun LazyGridScope.compactPlaylists(
                 isMusic = isMusic,
                 onClick = onClick,
                 onPlay = actions.onPlay?.let { play -> { play(playlist) } },
-                trailing = menu,
+                trailing = { tint -> menu(tint) },
             )
         } else {
             PlaylistCompactRow(
                 playlist = playlist,
                 isMusic = isMusic,
                 onClick = onClick,
-                trailing = menu,
+                trailing = { menu(null) },
             )
         }
     }
