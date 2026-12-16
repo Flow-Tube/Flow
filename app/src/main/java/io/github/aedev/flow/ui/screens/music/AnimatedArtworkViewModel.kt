@@ -1,9 +1,11 @@
 package io.github.aedev.flow.ui.screens.music
 
 import android.content.Context
+import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.CacheDataSource
@@ -85,6 +87,7 @@ class AnimatedArtworkViewModel
         private var loadedSource: ArtworkSource? = null
         private var loadedCanvasFirst = false
         private var lookup: Job? = null
+        private var replayedVideoId: String? = null
 
         fun load(
             track: MusicTrack,
@@ -95,22 +98,27 @@ class AnimatedArtworkViewModel
             loadedTrack = track
             loadedSource = source
             loadedCanvasFirst = canvasFirst
+            replayedVideoId = null
             lookup?.cancel()
             loaded.value = null
             lookup =
                 viewModelScope.launch {
+                    var failure: Exception? = null
                     for (waitMs in ATTEMPT_WAITS_MS) {
                         delay(waitMs)
                         if (!mayLookUp()) break
                         try {
-                            loaded.value = repository.loopFor(track, source, canvasFirst)?.let { LoadedLoop(track.videoId, it) }
+                            val found = repository.loopFor(track, source, canvasFirst)
+                            if (found == null) Log.w(TAG, "No $source loop for ${track.videoId}")
+                            loaded.value = found?.let { LoadedLoop(track.videoId, it) }
                             return@launch
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (_: Exception) {
-                            // The next attempt, if any, asks again.
+                        } catch (e: Exception) {
+                            failure = e
                         }
                     }
+                    failure?.let { Log.w(TAG, "$source lookup for ${track.videoId} failed: ${it.message}") }
                     forgetLoaded()
                 }
         }
@@ -126,6 +134,11 @@ class AnimatedArtworkViewModel
         fun toggleFromPlayer() {
             viewModelScope.launch {
                 val turnOn = !preferences.animatedArtwork.first()
+                if (turnOn && loaded.value == null) {
+                    // The button is the way to ask again about a song that showed no loop, kept miss or not (#2816).
+                    loadedTrack?.let { repository.forget(it) }
+                    forgetLoaded()
+                }
                 preferences.setAnimatedArtwork(turnOn)
                 if (turnOn && preferences.animatedArtworkWifiOnly.first() && !NetworkState.isOnWifi(context)) {
                     Toast.makeText(context, R.string.animated_artwork_wifi_only_toast, Toast.LENGTH_SHORT).show()
@@ -137,10 +150,25 @@ class AnimatedArtworkViewModel
             preferences.animatedArtwork.first() &&
                 (!preferences.animatedArtworkWifiOnly.first() || NetworkState.isOnWifi(context))
 
-        /** A loop that would not play is dropped, so it is asked about again next time. */
-        fun onLoopFailed() {
+        /**
+         * A loop that would not play is dropped, so it is asked about again next time. One that
+         * failed on the network gets one more go first: a loop is a few megabytes on a slow link.
+         */
+        fun onLoopFailed(errorCode: Int) {
             val track = loadedTrack ?: return
+            val failed = loaded.value ?: return
             loaded.value = null
+            if (errorCode in NETWORK_ERRORS && replayedVideoId != track.videoId) {
+                replayedVideoId = track.videoId
+                lookup?.cancel()
+                lookup =
+                    viewModelScope.launch {
+                        delay(REPLAY_WAIT_MS)
+                        loaded.value = failed
+                    }
+                return
+            }
+            Log.w(TAG, "Loop for ${track.videoId} would not play: ${PlaybackException.getErrorCodeName(errorCode)}")
             viewModelScope.launch { repository.forget(track) }
         }
 
@@ -151,7 +179,17 @@ class AnimatedArtworkViewModel
         }
 
         private companion object {
+            const val TAG = "AnimatedArtwork"
             const val STOP_TIMEOUT_MS = 5_000L
+            const val REPLAY_WAIT_MS = 10_000L
+
+            /** A dropped or slow connection; a loop link the server refuses or no longer has is not tried again. */
+            val NETWORK_ERRORS =
+                setOf(
+                    PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                )
 
             /** Tried at once, then 20 s and 60 s after the first failure. */
             val ATTEMPT_WAITS_MS = listOf(0L, 20_000L, 40_000L)

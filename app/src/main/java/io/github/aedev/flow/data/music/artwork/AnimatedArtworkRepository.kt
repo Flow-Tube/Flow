@@ -81,7 +81,10 @@ class AnimatedArtworkRepository internal constructor(
             suspend fun album() = remembered(AnimatedArtworkLookup.key(track)) { lookUp(track, mutableSetOf()) }
 
             // The Canvas service finds a song only by its length, so a miss asked without one says nothing about the song.
-            suspend fun canvas() = remembered(AnimatedArtworkLookup.canvasKey(track), keepMiss = track.duration > 0) { canvas(track) }
+            suspend fun canvas() =
+                remembered(AnimatedArtworkLookup.canvasKey(track), keepMiss = track.duration > 0, missTtlMs = CANVAS_MISSING_TTL_MS) {
+                    canvas(track)
+                }
             when (source) {
                 ArtworkSource.APPLE_MUSIC -> album()
                 ArtworkSource.SPOTIFY_CANVAS -> canvas()
@@ -114,9 +117,10 @@ class AnimatedArtworkRepository internal constructor(
     private suspend fun remembered(
         key: String,
         keepMiss: Boolean = true,
+        missTtlMs: Long = MISSING_TTL_MS,
         answer: suspend () -> AnimatedLoop?,
     ): AnimatedLoop? {
-        cache.get(key)?.takeIf { now() - it.atMs < ttlFor(it) }?.let { return it.loop }
+        cache.get(key)?.takeIf { now() - it.atMs < if (it.loop != null) FOUND_TTL_MS else missTtlMs }?.let { return it.loop }
         return answer().also { if (it != null || keepMiss) cache.put(key, CachedLoop(it, now())) }
     }
 
@@ -187,11 +191,12 @@ class AnimatedArtworkRepository internal constructor(
         return null
     }
 
-    private fun ttlFor(answer: CachedLoop): Long = if (answer.loop != null) FOUND_TTL_MS else MISSING_TTL_MS
-
     private companion object {
         const val FOUND_TTL_MS = 14L * 24 * 60 * 60 * 1000
         const val MISSING_TTL_MS = 3L * 24 * 60 * 60 * 1000
+
+        /** Spotify adds Canvases to songs that had none, and the service's match can miss on one day and land on the next (#2816). */
+        const val CANVAS_MISSING_TTL_MS = 24L * 60 * 60 * 1000
     }
 }
 

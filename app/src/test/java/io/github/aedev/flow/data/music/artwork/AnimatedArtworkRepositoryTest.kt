@@ -493,6 +493,20 @@ class AnimatedArtworkRepositoryTest {
         }
 
     @Test
+    fun `a song with no canvas is asked about again after a day`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer(error = "No matching track") }
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            clock += 23L * 60 * 60 * 1000
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            assertThat(canvasRequests).hasSize(1)
+
+            clock += 60L * 60 * 1000
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            assertThat(canvasRequests).hasSize(2)
+        }
+
+    @Test
     fun `a canvas that is not an https link is not played`() =
         runTest {
             canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", "http://canvaz.scdn.co/a.mp4") }

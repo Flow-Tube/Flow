@@ -211,7 +211,7 @@ internal fun PlayerAnimatedArtwork(
     shown: Boolean,
     quality: ArtworkLoopQuality,
     dataSourceFactory: DataSource.Factory,
-    onFailed: () -> Unit,
+    onFailed: (errorCode: Int) -> Unit,
     modifier: Modifier = Modifier,
     hold: LoopFrameHold? = null,
 ) {
@@ -252,7 +252,7 @@ internal fun PlayerAnimatedArtwork(
                     }
                 }
 
-                override fun onPlayerError(error: PlaybackException) = reportFailure()
+                override fun onPlayerError(error: PlaybackException) = reportFailure(error.errorCode)
             }
         player.addListener(listener)
         player.setMediaItem(
