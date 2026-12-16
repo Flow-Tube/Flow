@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,10 +40,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.aedev.flow.R
 import io.github.aedev.flow.innertube.models.response.VideoChapter
+import io.github.aedev.flow.ui.components.shared.MediaSeekBarRowHeight
 import io.github.aedev.flow.ui.theme.PlayerScrim
 import io.github.aedev.flow.ui.theme.PlayerScrimAffordance
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimContentSecondary
+
+// YouTube's quick actions start 12 dp below the seek line (`quick_actions_container` paddingTop), and
+// the line runs through the middle of the seek bar's touch row, so the row is pulled up into it.
+private val BelowSeekLineGap = 12.dp
 
 /** A tappable text pill on video: the playback speed and the current quality. */
 @Composable
@@ -120,6 +126,7 @@ internal fun PlayerBottomBar(
     isPlaying: Boolean = true,
     hangsBelowVideo: Boolean = false,
     relativeDrag: Boolean = false,
+    belowSeekbar: (@Composable () -> Unit)? = null,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     // Faded rather than removed: the pills hold the height the seek bar sits at, and a bar that
@@ -255,5 +262,23 @@ internal fun PlayerBottomBar(
             onFineScrub = onFineScrub,
             relativeDrag = relativeDrag,
         )
+
+        if (belowSeekbar != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .graphicsLayer { alpha = pillsAlpha }
+                        .insetPadding(start = metrics.seekbarHorizontalPadding)
+                        .layout { measurable, constraints ->
+                            val shift = (MediaSeekBarRowHeight / 2 - BelowSeekLineGap).roundToPx()
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, (placeable.height - shift).coerceAtLeast(0)) {
+                                placeable.place(0, -shift)
+                            }
+                        },
+            ) {
+                belowSeekbar()
+            }
+        }
     }
 }

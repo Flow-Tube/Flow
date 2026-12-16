@@ -85,6 +85,15 @@ internal object PlaybackButtonsIndex {
             section = R.string.settings_section_player_buttons,
             destination = page,
         )
+    val fullscreenActionRow =
+        SettingEntry(
+            key = "playback.fullscreen_action_row",
+            title = R.string.player_settings_overlay_fullscreen_actions,
+            summary = R.string.player_settings_overlay_fullscreen_actions_subtitle,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val sponsorBlockButton =
         SettingEntry(
             key = "playback.sponsorblock_button",
@@ -114,6 +123,7 @@ internal object PlaybackButtonsIndex {
             lockButton,
             speedIndicator,
             commentsButton,
+            fullscreenActionRow,
             sponsorBlockButton,
             nextPrevButtons,
         )

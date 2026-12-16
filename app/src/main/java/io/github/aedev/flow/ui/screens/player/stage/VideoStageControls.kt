@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.R
 import io.github.aedev.flow.player.EnhancedPlayerManager
@@ -23,11 +24,16 @@ import io.github.aedev.flow.ui.components.videoplayer.fadedOutByCollapse
 import io.github.aedev.flow.ui.components.videoplayer.motion.BODY_CONTENT_MAX_EXPAND_FRACTION
 import io.github.aedev.flow.ui.components.videoplayer.overlay.AutoplayCountdownOverlay
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsPage
+import io.github.aedev.flow.ui.screens.player.content.PlayerSaveShareSheets
+import io.github.aedev.flow.ui.screens.player.content.rememberPlayerSaveShareState
+import io.github.aedev.flow.ui.screens.player.content.rememberPlayerShare
+import io.github.aedev.flow.ui.screens.player.content.rememberResolvedVideoTitle
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.SubtitleSelection
 import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
 import io.github.aedev.flow.ui.screens.player.state.seekBarCommentMarks
 import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
+import kotlinx.coroutines.flow.flowOf
 
 /** The transport controls the expanded player mounts once its surfaces are at rest. */
 @UnstableApi
@@ -93,6 +99,14 @@ internal fun VideoStageControls(
     val sponsorSegments by playerManager.sponsorSegments.collectAsState()
     val sponsorBlockOffForVideo by playerManager.sponsorBlockOffForVideo.collectAsState()
     val isLive = playerUiState.isLive
+    val saveShare = rememberPlayerSaveShareState(video.id)
+    val combineShare by playerViewModel.combineShareActions.collectAsStateWithLifecycle()
+    val share = rememberPlayerShare(saveShare, combineShare)
+    // The row only shows in fullscreen, so the page title and the saved state are looked up there only.
+    val shownTitle = if (session.isFullscreenShown) rememberResolvedVideoTitle(video, prefs.deArrowEnabled) else video.title
+    val isSaved by remember(video.id, session.isFullscreenShown) {
+        if (session.isFullscreenShown) playerViewModel.isVideoSavedToAnyPlaylist(video.id) else flowOf(false)
+    }.collectAsStateWithLifecycle(initialValue = false)
     val controlsState =
         PlayerControlsUiState(
             isVisible = screenState.showControls || screenState.isTouchLocked,
@@ -140,6 +154,14 @@ internal fun VideoStageControls(
             isLiveChatAvailable = playerUiState.isLiveChatAvailable,
             isCommentsAvailable = isCommentsAvailable,
             isCommentsPanelOpen = screenState.activeSheet is PlayerSheet.Comments,
+            isChatPanelOpen =
+                canUseFullscreenSidePanel &&
+                    (
+                        screenState.activeSheet == PlayerSheet.Comments(fullscreen = true) ||
+                            screenState.activeSheet == PlayerSheet.LiveChat(fullscreen = true)
+                    ),
+            likeState = playerUiState.likeState,
+            isSaved = isSaved,
             isSleepTimerActive = SleepTimerManager.isActive,
             showRemainingTime = showRemainingTime,
             isTouchLocked = screenState.isTouchLocked,
@@ -214,12 +236,13 @@ internal fun VideoStageControls(
             onCastClick = onCastClick,
             onSoundOnlyToggle = { soundOnly -> if (soundOnly) playerViewModel.playSoundOnlyHere() else playerViewModel.showVideoPlayer() },
             onLiveClick = { EnhancedPlayerManager.getInstance().seekToLiveEdge(resetSpeed = true) },
+            // Portrait fullscreen has no side panel, so the chat opens in the bottom sheet there.
             onLiveChatClick = {
-                val fullscreenLiveChat = PlayerSheet.LiveChat(fullscreen = true)
-                if (screenState.activeSheet == fullscreenLiveChat) {
+                val liveChat = PlayerSheet.LiveChat(fullscreen = canUseFullscreenSidePanel)
+                if (screenState.activeSheet == liveChat) {
                     screenState.closeSheet()
                 } else {
-                    screenState.open(fullscreenLiveChat)
+                    screenState.open(liveChat)
                 }
             },
             onCommentsClick = {
@@ -230,6 +253,10 @@ internal fun VideoStageControls(
                     screenState.open(comments)
                 }
             },
+            onLikeClick = { playerViewModel.toggleLike(video, shownTitle) },
+            onDislikeClick = { playerViewModel.toggleDislike(video.id) },
+            onSaveClick = { saveShare.saveVideo = video },
+            onShareClick = { share(video, shownTitle, isLive) { screenState.currentPosition / 1000L } },
             onSleepTimerClick = { screenState.open(PlayerSheet.SleepTimer) },
             onToggleRemainingTime = onToggleRemainingTime,
             onTouchLockToggle = {
@@ -270,4 +297,6 @@ internal fun VideoStageControls(
     )
 
     AutoplayCountdownOverlay()
+
+    PlayerSaveShareSheets(saveShare)
 }

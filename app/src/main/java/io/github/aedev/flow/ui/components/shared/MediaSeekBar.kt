@@ -44,7 +44,9 @@ import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 
 private val EdgeAlignedHeight = 14.dp
-private val ExpandedRowHeight = 32.dp
+
+/** Height of the seek bar row everywhere but the edge-aligned strip; the line runs through its middle. */
+internal val MediaSeekBarRowHeight = 32.dp
 private val ThumbSize = 16.dp
 
 /** Colours the track needs, resolved once in composition so the draw lambda stays theme-free. */
@@ -190,7 +192,7 @@ fun MediaSeekBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(if (edgeAligned) edgeAlignedHeight else ExpandedRowHeight),
+                    .height(if (edgeAligned) edgeAlignedHeight else MediaSeekBarRowHeight),
             contentAlignment = if (edgeAligned) Alignment.BottomCenter else Alignment.Center,
         ) {
             if (edgeAligned) {

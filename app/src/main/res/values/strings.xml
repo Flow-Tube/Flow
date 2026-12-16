@@ -3814,6 +3814,8 @@
     <string name="player_settings_overlay_speed_indicator_subtitle">Show the current speed on the video player overlay</string>
     <string name="player_settings_overlay_comments">Comments Button</string>
     <string name="player_settings_overlay_comments_subtitle">Open comments in a side panel in fullscreen</string>
+    <string name="player_settings_overlay_fullscreen_actions">Fullscreen action row</string>
+    <string name="player_settings_overlay_fullscreen_actions_subtitle">Like, comments, save and share under the seek bar</string>
     <string name="player_settings_overlay_sponsorblock">SponsorBlock Button</string>
     <string name="player_settings_overlay_sponsorblock_subtitle">Shown when SponsorBlock is on and the video has segments</string>
     <string name="player_settings_overlay_next_prev">Previous and Next Buttons</string>

@@ -632,6 +632,7 @@ class PlayerPreferences(
         val OVERLAY_LOCK_MODE_ENABLED = device(booleanPreferencesKey("overlay_lock_mode_enabled"))
         val OVERLAY_SPEED_INDICATOR_ENABLED = device(booleanPreferencesKey("overlay_speed_indicator_enabled"))
         val OVERLAY_COMMENTS_ENABLED = device(booleanPreferencesKey("overlay_comments_enabled"))
+        val OVERLAY_FULLSCREEN_ACTIONS_ENABLED = device(booleanPreferencesKey("overlay_fullscreen_actions_enabled"))
         val OVERLAY_SPONSORBLOCK_ENABLED = device(booleanPreferencesKey("overlay_sponsorblock_enabled"))
         val OVERLAY_NEXT_PREV_ENABLED = device(booleanPreferencesKey("overlay_next_prev_enabled"))
 
@@ -1073,6 +1074,8 @@ class PlayerPreferences(
             speedIndicatorEnabled =
                 device[DeviceKeys.OVERLAY_SPEED_INDICATOR_ENABLED] ?: overlayDefaults.speedIndicatorEnabled,
             commentsEnabled = device[DeviceKeys.OVERLAY_COMMENTS_ENABLED] ?: overlayDefaults.commentsEnabled,
+            fullscreenActionsEnabled =
+                device[DeviceKeys.OVERLAY_FULLSCREEN_ACTIONS_ENABLED] ?: overlayDefaults.fullscreenActionsEnabled,
             sponsorBlockEnabled = device[DeviceKeys.OVERLAY_SPONSORBLOCK_ENABLED] ?: overlayDefaults.sponsorBlockEnabled,
             nextPrevButtonsEnabled = device[DeviceKeys.OVERLAY_NEXT_PREV_ENABLED] ?: overlayDefaults.nextPrevButtonsEnabled,
             showControlsWhileLoading =
@@ -3213,6 +3216,15 @@ class PlayerPreferences(
     suspend fun setOverlayCommentsEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.OVERLAY_COMMENTS_ENABLED] = enabled
+        }
+    }
+
+    val overlayFullscreenActionsEnabled: Flow<Boolean> =
+        overlayPreferences.map { it.fullscreenActionsEnabled }.distinctUntilChanged()
+
+    suspend fun setOverlayFullscreenActionsEnabled(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.OVERLAY_FULLSCREEN_ACTIONS_ENABLED] = enabled
         }
     }
 
