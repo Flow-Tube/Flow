@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,6 +22,7 @@ import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.video.preferVideoFrameEmbeddedThumbnailKey
 import coil3.video.videoFramePercent
+import io.github.aedev.flow.data.images.ImageLoadFailure
 import io.github.aedev.flow.data.images.YouTubeThumbnail
 import io.github.aedev.flow.data.local.ThumbnailQuality
 import io.github.aedev.flow.data.localmedia.localVideoFrameFor
@@ -103,7 +105,21 @@ private fun SafeAsyncImage(
     onModelLoaded: ((Any) -> Unit)? = null,
 ) {
     var index by remember(models) { mutableStateOf(0) }
+    var waitingForNetwork by remember(models) { mutableStateOf(false) }
+    var networkRetries by remember(models) { mutableIntStateOf(0) }
     val currentModel = models.getOrNull(index)
+
+    // A load that failed for want of a network keeps its address and tries again once Flow can reach
+    // the internet, instead of walking on to the grey box for good (#2708).
+    if (waitingForNetwork) {
+        val online = LocalNetworkOnline.current.value
+        RetryWhenReachable(afterMs = QUICK_NETWORK_RETRY_MS.takeIf { online && networkRetries == 0 }) {
+            networkRetries++
+            waitingForNetwork = false
+        }
+        Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+        return
+    }
 
     when {
         currentModel is ImageVector -> {
@@ -150,8 +166,12 @@ private fun SafeAsyncImage(
                             onModelLoaded?.invoke(currentModel)
                         }
                     },
-                onError = {
-                    index = if (index < models.lastIndex) index + 1 else models.size
+                onError = { state ->
+                    if (ImageLoadFailure.isNetwork(state.result.throwable)) {
+                        waitingForNetwork = true
+                    } else {
+                        index = if (index < models.lastIndex) index + 1 else models.size
+                    }
                 },
             )
         }
