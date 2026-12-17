@@ -214,6 +214,15 @@ internal object AppearanceIndex {
             section = R.string.settings_section_style,
             destination = page,
         )
+    val keepAnimations =
+        SettingEntry(
+            key = "appearance.keep_animations",
+            title = R.string.settings_keep_animations_title,
+            summary = R.string.settings_keep_animations_summary,
+            keywords = R.string.settings_keep_animations_keywords,
+            section = R.string.settings_section_style,
+            destination = page,
+        )
     val classicLoadingIndicator =
         SettingEntry(
             key = "appearance.classic_loading_indicator",
@@ -268,6 +277,7 @@ internal object AppearanceIndex {
             loadingAnimation,
             barBlur,
             marquee,
+            keepAnimations,
             classicLoadingIndicator,
             haptics,
             hapticsIgnoreSystem,

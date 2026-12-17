@@ -603,6 +603,7 @@ class PlayerPreferences(
         // UI preferences
         val PLAYER_HAPTICS_ENABLED = device(booleanPreferencesKey("player_haptics_enabled"))
         val HAPTICS_IGNORE_SYSTEM = device(booleanPreferencesKey("haptics_ignore_system"))
+        val ANIMATIONS_IGNORE_SYSTEM = device(booleanPreferencesKey("animations_ignore_system"))
         val SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("swipe_gestures_enabled"))
         val BRIGHTNESS_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("brightness_swipe_gestures_enabled"))
         val REMEMBER_BRIGHTNESS_ENABLED = device(booleanPreferencesKey("remember_brightness_enabled"))
@@ -1517,6 +1518,17 @@ class PlayerPreferences(
     suspend fun setHapticsIgnoreSystem(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.HAPTICS_IGNORE_SYSTEM] = enabled
+        }
+    }
+
+    /** Flow animates even while the system's animations are turned off (#2643). */
+    val animationsIgnoreSystem: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.ANIMATIONS_IGNORE_SYSTEM] ?: false }
+
+    suspend fun setAnimationsIgnoreSystem(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.ANIMATIONS_IGNORE_SYSTEM] = enabled
         }
     }
 

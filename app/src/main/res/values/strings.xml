@@ -4875,6 +4875,9 @@
     <string name="settings_marquee_title">Scrolling text</string>
     <string name="settings_marquee_summary">Scroll long titles and names. Turn off on slower devices</string>
     <string name="settings_marquee_keywords">marquee, scrolling title, artist name, low end, performance</string>
+    <string name="settings_keep_animations_title">Keep animations</string>
+    <string name="settings_keep_animations_summary">Animate even when system animations are off</string>
+    <string name="settings_keep_animations_keywords">animations, motion, transitions, remove animations, animator duration scale</string>
     <string name="settings_classic_loader_title">Classic loading indicator</string>
     <string name="settings_classic_loader_summary">Use the spinning circle instead of the shape-shifting indicator</string>
     <string name="settings_classic_loader_keywords">loader, spinner, progress, circle, loading animation</string>

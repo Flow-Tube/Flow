@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.EdgesensorHigh
 import androidx.compose.material.icons.outlined.FiberNew
 import androidx.compose.material.icons.outlined.Gradient
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.MotionPhotosOn
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.TextRotationNone
@@ -191,6 +192,12 @@ internal fun AppearanceScreen(
                 viewModel.marqueeEnabled,
                 viewModel::setMarqueeEnabled,
                 icon = Icons.Outlined.TextRotationNone,
+            )
+            switch(
+                AppearanceIndex.keepAnimations,
+                viewModel.keepAnimations,
+                viewModel::setKeepAnimations,
+                icon = Icons.Outlined.MotionPhotosOn,
             )
             switch(
                 AppearanceIndex.classicLoadingIndicator,
