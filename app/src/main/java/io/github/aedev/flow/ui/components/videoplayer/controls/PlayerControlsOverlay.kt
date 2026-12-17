@@ -52,6 +52,7 @@ internal fun PlayerControlsOverlay(
     bufferedPercentage: Float = 0f,
     windowInsets: WindowInsets = WindowInsets.systemBars,
     isLayerPlaced: () -> Boolean = { true },
+    hideAtOnce: Boolean = false,
 ) {
     val resizeModes =
         listOf(
@@ -245,12 +246,17 @@ internal fun PlayerControlsOverlay(
         val isVisible = state.isVisible
         val controlsAlpha = remember { Animatable(if (isVisible) 1f else 0f) }
         var controlsPlaced by remember { mutableStateOf(isVisible) }
+        val hiddenAtOnce by rememberUpdatedState(hideAtOnce)
         LaunchedEffect(isVisible) {
             if (isVisible) controlsPlaced = true
-            controlsAlpha.animateTo(
-                targetValue = if (isVisible) 1f else 0f,
-                animationSpec = fadeSpec,
-            )
+            if (!isVisible && hideAtOnce) {
+                controlsAlpha.snapTo(0f)
+            } else {
+                controlsAlpha.animateTo(
+                    targetValue = if (isVisible) 1f else 0f,
+                    animationSpec = fadeSpec,
+                )
+            }
             if (!isVisible) controlsPlaced = false
         }
         // The one signal that anything inside this layer is actually on screen: the placement flag
@@ -263,7 +269,7 @@ internal fun PlayerControlsOverlay(
             modifier =
                 Modifier
                     .matchParentSize()
-                    .graphicsLayer { alpha = controlsAlpha.value }
+                    .graphicsLayer { alpha = if (hiddenAtOnce) 0f else controlsAlpha.value }
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
                         layout(placeable.width, placeable.height) {
