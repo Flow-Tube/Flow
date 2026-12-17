@@ -88,6 +88,8 @@ internal fun PlayerTrackHeader(
     showLike: Boolean = true,
     showDownload: Boolean = true,
     plainActions: Boolean = false,
+    // Takes the Like and Download place, as the lyrics on the cover do with their own buttons.
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -129,7 +131,10 @@ internal fun PlayerTrackHeader(
             }
         }
 
-        if (showLibraryActions && (showLike || showDownload)) {
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            trailing()
+        } else if (showLibraryActions && (showLike || showDownload)) {
             Spacer(modifier = Modifier.width(12.dp))
             PlayerMainActionButtons(
                 isLiked = isLiked,

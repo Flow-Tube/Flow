@@ -86,6 +86,7 @@ internal fun nowPlayingSlots(
     sheets: FullPlayerSheetState,
     artistScope: CoroutineScope,
     actions: NowPlayingActionSlot,
+    headerTrailing: (@Composable () -> Unit)? = null,
 ): NowPlayingSlots =
     NowPlayingSlots(
         topBar = { modifier ->
@@ -144,6 +145,7 @@ internal fun nowPlayingSlots(
                 modifier = modifier,
                 rowButtons = actions.buttons,
                 plainActions = actions.style != MusicButtonStyle.MODERN,
+                trailing = headerTrailing,
             )
         },
         progress = { modifier ->

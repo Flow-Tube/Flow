@@ -166,6 +166,8 @@ internal fun FullMusicPlayerContent(
     val isWide = layout == MusicPlayerLayout.WIDE
     val inPlaceAvailable = lyricsShowInPlace(lyricsOnCover, layout)
     val lyricsInPlaceShown = lyricsInPlace && inPlaceAvailable
+    val coverLyrics = rememberLyricsOnCoverState()
+    LyricsOnCoverEffects(coverLyrics, lyricsInPlaceShown, visible = isPlayerSheetExpanded && !showLyricsSheet)
     var sidePaneTab by rememberSaveable { mutableStateOf(PlayerSidePaneTab.UP_NEXT) }
     val selectSidePaneTab: (PlayerSidePaneTab) -> Unit = { tab ->
         if (tab == PlayerSidePaneTab.LYRICS) uiState.currentTrack?.let { viewModel.ensureLyricsLoaded(it) }
@@ -321,6 +323,7 @@ internal fun FullMusicPlayerContent(
                         onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
                         onAnimatedArtworkClick = artworkViewModel::toggleFromPlayer,
                     ),
+                headerTrailing = if (lyricsInPlaceShown) ({ LyricsOnCoverButtons(coverLyrics) }) else null,
             )
 
         val lyricsDim =
@@ -358,10 +361,11 @@ internal fun FullMusicPlayerContent(
                 viewModel = viewModel,
                 accentColor = colorScheme.primary,
                 backdropColor = paneLyricsBackdrop,
-                contentColor = colorScheme.onSurface,
+                artworkUrl = thumbnailUrl,
                 positionState = positionState,
                 active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
-                onOpenFullScreen = openLyricsSheet,
+                menuState = coverLyrics.menu,
+                onOpenLyricsPage = openLyricsSheet,
                 modifier = modifier,
             )
         }
@@ -376,6 +380,7 @@ internal fun FullMusicPlayerContent(
                         modifier = pullUpQueue,
                         lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
+                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
                     )
                 }
 
@@ -397,6 +402,7 @@ internal fun FullMusicPlayerContent(
                         modifier = pullUpQueue,
                         lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
+                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
                     )
                 }
 
