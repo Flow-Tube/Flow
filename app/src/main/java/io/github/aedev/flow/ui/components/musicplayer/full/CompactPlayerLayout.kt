@@ -35,6 +35,8 @@ internal fun CompactPlayerLayout(
     // Lyrics shown in place take the cover's whole space, so the cover and its skip swipes leave.
     lyrics: (@Composable (Modifier) -> Unit)? = null,
     lyricLine: (@Composable (Modifier) -> Unit)? = null,
+    // Expanded lyrics on the cover fold the transport and the action row away and take their room.
+    controlsFolded: Boolean = false,
 ) {
     val sidePadding = Modifier.padding(horizontal = PlayerHorizontalPadding)
     Column(
@@ -76,10 +78,12 @@ internal fun CompactPlayerLayout(
         lyricLine?.invoke(sidePadding)
         Spacer(modifier = Modifier.height(24.dp))
         slots.progress(sidePadding)
-        Spacer(modifier = Modifier.height(26.dp))
-        slots.controls(sidePadding)
-        Spacer(modifier = Modifier.height(18.dp))
-        slots.actions(sidePadding)
+        FoldedUnderLyrics(folded = controlsFolded) {
+            Spacer(modifier = Modifier.height(26.dp))
+            slots.controls(sidePadding)
+            Spacer(modifier = Modifier.height(18.dp))
+            slots.actions(sidePadding)
+        }
         Spacer(modifier = Modifier.height(bottomInset + 16.dp))
     }
 }

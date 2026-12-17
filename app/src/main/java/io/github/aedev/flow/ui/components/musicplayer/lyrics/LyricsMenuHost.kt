@@ -75,11 +75,15 @@ internal class LyricsMenuState {
 @Composable
 internal fun rememberLyricsMenuState(): LyricsMenuState = remember { LyricsMenuState() }
 
-/** The lyrics menu and the sheets it opens: sources, edit, share and the LRC save. */
+/**
+ * The lyrics menu and the sheets it opens: sources, edit, share and the LRC save. [onOpenLyricsPage]
+ * adds a row for surfaces that show lyrics outside the lyrics page.
+ */
 @Composable
 internal fun LyricsMenuHost(
     state: LyricsMenuState,
     menu: LyricsMenuModel,
+    onOpenLyricsPage: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -155,6 +159,7 @@ internal fun LyricsMenuHost(
             onAlignChange = menu.onAlignChange,
             onDisplayChange = menu.onDisplayChange,
             onAdjustSync = { state.syncControlsOpen = true },
+            onOpenLyricsPage = onOpenLyricsPage,
             onDismiss = { state.actionsOpen = false },
         )
     }

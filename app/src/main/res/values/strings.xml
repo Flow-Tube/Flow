@@ -144,6 +144,10 @@
     <string name="music_player_tab_up_next">Up next</string>
     <string name="music_player_tab_lyrics">Lyrics</string>
     <string name="music_player_lyrics_full_screen">Full screen lyrics</string>
+    <string name="lyrics_open_page">Open lyrics page</string>
+    <string name="lyrics_on_cover_expand">Expand lyrics</string>
+    <string name="lyrics_on_cover_collapse">Show controls</string>
+    <string name="lyrics_on_cover_menu">Lyrics options</string>
     <string name="lyrics_play_from_line">Play from this line</string>
     <!-- After a lyric line that repeats the one before it: (×2), (×3). -->
     <string name="lyrics_repeat_count">(×%1$d)</string>

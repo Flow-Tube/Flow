@@ -37,6 +37,7 @@ internal fun SplitPlayerLayout(
     // Lyrics shown in place take the cover's space, so the cover and its skip swipes leave.
     lyrics: (@Composable (Modifier) -> Unit)? = null,
     lyricLine: (@Composable (Modifier) -> Unit)? = null,
+    controlsFolded: Boolean = false,
 ) {
     BoxWithConstraints(
         modifier =
@@ -79,8 +80,10 @@ internal fun SplitPlayerLayout(
                 slots.header(Modifier)
                 lyricLine?.invoke(Modifier)
                 slots.progress(Modifier)
-                slots.controls(Modifier)
-                slots.actions(Modifier)
+                FoldedUnderLyrics(folded = controlsFolded, verticalArrangement = Arrangement.spacedBy(SplitRowGap)) {
+                    slots.controls(Modifier)
+                    slots.actions(Modifier)
+                }
             }
         }
     }

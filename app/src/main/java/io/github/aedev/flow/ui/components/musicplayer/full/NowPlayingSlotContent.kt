@@ -121,6 +121,7 @@ internal fun NowPlayingHeader(
     modifier: Modifier = Modifier,
     rowButtons: List<PlayerRowButton> = emptyList(),
     plainActions: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val navigator = LocalMediaNavigator.current
     val deviceFile = LocalMediaIds.isLocal(uiState.currentTrack?.videoId)
@@ -149,6 +150,7 @@ internal fun NowPlayingHeader(
             showLike = PlayerRowButton.LIKE !in rowButtons,
             showDownload = PlayerRowButton.DOWNLOAD !in rowButtons && !deviceFile,
             plainActions = plainActions,
+            trailing = trailing,
         )
     }
 }

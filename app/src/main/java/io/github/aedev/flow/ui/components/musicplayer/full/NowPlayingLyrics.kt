@@ -1,28 +1,32 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.stringResource
-import io.github.aedev.flow.R
+import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.InlineLyricsPanel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsDisplayOptions
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsMenuHost
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsMenuModel
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsMenuState
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsSyncOffsetRow
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.MusicLyricsSheet
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.PANE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsTextAlignFor
@@ -190,8 +194,9 @@ private fun MusicPlayerViewModel.applyLyricsDisplay(
 }
 
 /**
- * The lyrics in place of the cover on the phone layout, with a button up to the
- * full-screen sheet. [active] is false whenever nobody can see them, so the panel stops.
+ * The lyrics in place of the cover on the phone layout. Their menu opens from the title row
+ * ([menuState]) and offers the lyrics page. [active] is false whenever nobody can see them, so the
+ * panel stops.
  */
 @Composable
 internal fun NowPlayingLyricsInPlace(
@@ -199,33 +204,49 @@ internal fun NowPlayingLyricsInPlace(
     viewModel: MusicPlayerViewModel,
     accentColor: Color,
     backdropColor: Color,
-    contentColor: Color,
+    artworkUrl: String,
     positionState: State<Long>,
     active: Boolean,
-    onOpenFullScreen: () -> Unit,
+    menuState: LyricsMenuState,
+    onOpenLyricsPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appear = remember { Animatable(0f) }
     val appearSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     LaunchedEffect(appear) { appear.animateTo(1f, appearSpec) }
-    Box(modifier = modifier.graphicsLayer { alpha = appear.value }) {
-        NowPlayingLyricsPane(
+    val menu =
+        rememberLyricsMenuModel(
             uiState = uiState,
             viewModel = viewModel,
-            accentColor = accentColor,
-            backdropColor = backdropColor,
+            trackTitle = uiState.currentTrack?.title.orEmpty(),
+            trackArtist = uiState.currentTrack?.artist.orEmpty(),
+            artworkUrl = artworkUrl,
             positionState = positionState,
-            active = active,
         )
-        IconButton(
-            onClick = onOpenFullScreen,
-            colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
-            modifier = Modifier.align(Alignment.TopEnd),
+    Column(modifier = modifier.graphicsLayer { alpha = appear.value }) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            NowPlayingLyricsPane(
+                uiState = uiState,
+                viewModel = viewModel,
+                accentColor = accentColor,
+                backdropColor = backdropColor,
+                positionState = positionState,
+                active = active,
+            )
+        }
+        AnimatedVisibility(
+            visible = menuState.syncControlsOpen,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.OpenInFull,
-                contentDescription = stringResource(R.string.music_player_lyrics_full_screen),
+            LyricsSyncOffsetRow(
+                offsetMs = menu.syncOffsetMs,
+                onAdjust = menu.onAdjustOffset,
+                onReset = menu.onResetOffset,
+                onHide = { menuState.syncControlsOpen = false },
+                modifier = Modifier.padding(horizontal = PlayerHorizontalPadding).padding(top = 8.dp),
             )
         }
     }
+    LyricsMenuHost(state = menuState, menu = menu, onOpenLyricsPage = onOpenLyricsPage)
 }
