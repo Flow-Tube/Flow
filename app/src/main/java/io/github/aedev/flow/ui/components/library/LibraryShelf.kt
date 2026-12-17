@@ -36,10 +36,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.DownloadedTrack
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.video.DownloadedVideo
+import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.ShimmerBone
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
@@ -167,7 +169,10 @@ internal fun LibraryMediaShelf(
     onMusicClick: (MusicTrack, List<MusicTrack>, String) -> Unit,
     onDownloadedVideoClick: (List<DownloadedVideo>, Int) -> Unit,
     onDownloadedMusicClick: (List<DownloadedTrack>, Int) -> Unit,
+    videoRemoval: LibraryShelfRemoval? = null,
 ) {
+    val musicMenus = LocalMusicMenus.current
+    val songMenu = { track: MusicTrack -> if (LocalMediaIds.isLocal(track.videoId)) null else ({ musicMenus.openSong(track) }) }
     val musicQueue =
         remember(items) {
             items.mapNotNull { (it as? LibraryMediaItem.MusicItem)?.track }
@@ -204,6 +209,7 @@ internal fun LibraryMediaShelf(
                         video = item.video,
                         onClick = { onVideoClick(item.video) },
                         width = cardWidth,
+                        removal = videoRemoval,
                     )
                 }
 
@@ -214,6 +220,7 @@ internal fun LibraryMediaShelf(
                         thumbnailUrl = item.track.thumbnailUrl,
                         onClick = { onMusicClick(item.track, musicQueue, sourceName) },
                         artworkSize = artworkSize,
+                        onLongClick = songMenu(item.track),
                     )
                 }
 
@@ -245,6 +252,7 @@ internal fun LibraryMediaShelf(
                             if (index >= 0) onDownloadedMusicClick(downloadedMusicQueue, index)
                         },
                         artworkSize = artworkSize,
+                        onLongClick = songMenu(item.download.track),
                     )
                 }
             }

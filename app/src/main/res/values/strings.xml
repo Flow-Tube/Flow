@@ -5553,6 +5553,7 @@
     <string name="liked_videos_empty_body">Videos you like show up here</string>
     <string name="remove_selected_likes_text">They will be unliked.</string>
     <string name="removed_from_liked_music">Removed from Liked music</string>
+    <string name="removed_from_liked_videos">Removed from Liked videos</string>
     <string name="liked_video_template">Liked %1$s</string>
     <string name="liked_music_empty_title">No liked songs yet</string>
     <string name="liked_music_empty_body">Songs you like in the music player show up here</string>

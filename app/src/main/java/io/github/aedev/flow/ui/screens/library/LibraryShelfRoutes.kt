@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,9 +23,11 @@ import io.github.aedev.flow.ui.components.library.LibraryMediaShelf
 import io.github.aedev.flow.ui.components.library.LibrarySection
 import io.github.aedev.flow.ui.components.library.LibraryShelf
 import io.github.aedev.flow.ui.components.library.LibraryShelfPlaceholder
+import io.github.aedev.flow.ui.components.library.LibraryShelfRemoval
 import io.github.aedev.flow.ui.components.library.LibraryShelfVideoCard
 import io.github.aedev.flow.ui.components.library.LibraryShortsShelf
 import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
+import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -64,6 +67,7 @@ internal fun LibraryMediaShelfRoute(
                 onMusicClick = onMusicClick,
                 onDownloadedVideoClick = onDownloadedVideoClick,
                 onDownloadedMusicClick = onDownloadedMusicClick,
+                videoRemoval = rememberShelfRemoval(section),
             )
         }
     }
@@ -140,6 +144,7 @@ internal fun LibraryVideoShelf(
         }
 
         else -> {
+            val removal = rememberShelfRemoval(section)
             LibraryShelf(
                 title = title,
                 icon = section.icon,
@@ -155,6 +160,7 @@ internal fun LibraryVideoShelf(
                         video = video,
                         onClick = { onVideoClick(video) },
                         width = cardWidth,
+                        removal = removal,
                     )
                 }
             }
@@ -190,4 +196,22 @@ internal fun LibraryShortsShelfRoute(
             )
         }
     }
+}
+
+/**
+ * The remove row a shelf's video menu shares with its list page. Downloads has none: its delete needs
+ * that page's Undo and the system's consent for files an earlier install owns.
+ */
+@Composable
+private fun rememberShelfRemoval(section: LibrarySection): LibraryShelfRemoval? {
+    val quickActions = sharedQuickActionsViewModel()
+    val (labelRes, remove) =
+        when (section) {
+            LibrarySection.HISTORY -> R.string.remove_from_history to quickActions::removeFromHistory
+            LibrarySection.WATCH_LATER -> R.string.remove_from_watch_later to quickActions::removeFromWatchLater
+            LibrarySection.LIKED_VIDEOS -> R.string.unlike to quickActions::unlike
+            else -> return null
+        }
+    val label = stringResource(labelRes)
+    return remember(label, remove) { LibraryShelfRemoval(label) { video -> remove(video) } }
 }
