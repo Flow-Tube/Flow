@@ -65,6 +65,7 @@ import androidx.media3.ui.PlayerView
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.LoopVideo
+import io.github.aedev.flow.data.music.artwork.musicVideoClipSources
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.screens.music.AnimatedArtworkViewModel
 import kotlinx.coroutines.delay
@@ -134,11 +135,12 @@ internal fun rememberAnimatedArtwork(
     val quality by viewModel.quality.collectAsState()
     val source by viewModel.source.collectAsState()
     val canvasFirst by viewModel.canvasFirst.collectAsState()
+    val musicVideo by viewModel.musicVideo.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val mounted = enabled && allowed && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val active = mounted && running
-    LaunchedEffect(track, active, source, canvasFirst) {
-        if (active && track != null) viewModel.load(track, source, canvasFirst) else viewModel.stopLookup()
+    LaunchedEffect(track, active, source, canvasFirst, musicVideo) {
+        if (active && track != null) viewModel.load(track, source, canvasFirst, musicVideo) else viewModel.stopLookup()
     }
     if (!mounted) return null
     val video = loop?.videoFor(track?.videoId, tallSpace)
@@ -190,6 +192,7 @@ private fun AnimatedLoop(
                 shown = shown,
                 quality = quality,
                 dataSourceFactory = viewModel.dataSourceFactory,
+                musicVideoDataSourceFactory = viewModel.musicVideoDataSourceFactory,
                 onFailed = viewModel::onLoopFailed,
                 hold = hold,
                 modifier = Modifier.fillMaxSize(),
@@ -205,6 +208,7 @@ private fun AnimatedLoop(
  * loading once it runs. A paused player still wakes every second, so after a while hidden it stops
  * and frees its decoder; the view keeps showing the frame. [shown] hides it without tearing it down,
  * as during an artwork swipe. [quality] caps how sharp an Apple loop it fetches; a Canvas has one size.
+ * A music video plays its clips one after another through [musicVideoDataSourceFactory], then starts over.
  * It lays [hold]'s frame underneath, where it shows only while a move to another place leaves the view
  * blank, until the new surface draws.
  */
@@ -218,6 +222,7 @@ internal fun PlayerAnimatedArtwork(
     dataSourceFactory: DataSource.Factory,
     onFailed: (errorCode: Int) -> Unit,
     modifier: Modifier = Modifier,
+    musicVideoDataSourceFactory: DataSource.Factory? = null,
     hold: LoopFrameHold? = null,
 ) {
     val context = LocalContext.current
@@ -260,13 +265,20 @@ internal fun PlayerAnimatedArtwork(
                 override fun onPlayerError(error: PlaybackException) = reportFailure(error.errorCode)
             }
         player.addListener(listener)
-        player.setMediaItem(
-            MediaItem
-                .Builder()
-                .setUri(video.url)
-                .setMimeType(if (video.isCanvas) MimeTypes.VIDEO_MP4 else MimeTypes.APPLICATION_M3U8)
-                .build(),
-        )
+        val clips = video.musicVideo
+        if (clips != null && musicVideoDataSourceFactory != null) {
+            player.repeatMode = Player.REPEAT_MODE_ALL
+            player.setMediaSources(musicVideoClipSources(musicVideoDataSourceFactory, clips))
+        } else {
+            player.repeatMode = Player.REPEAT_MODE_ONE
+            player.setMediaItem(
+                MediaItem
+                    .Builder()
+                    .setUri(video.url)
+                    .setMimeType(if (video.isCanvas) MimeTypes.VIDEO_MP4 else MimeTypes.APPLICATION_M3U8)
+                    .build(),
+            )
+        }
         onDispose { player.removeListener(listener) }
     }
     LaunchedEffect(player, running) {
@@ -287,19 +299,19 @@ internal fun PlayerAnimatedArtwork(
     BoxWithConstraints(modifier = modifier) {
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
-        LaunchedEffect(player, widthPx, heightPx, quality, video.isCanvas) {
+        LaunchedEffect(player, widthPx, heightPx, quality, video.hasOneSize) {
             val bounded = widthPx != Constraints.Infinity && heightPx != Constraints.Infinity
             player.trackSelectionParameters =
                 player.trackSelectionParameters
                     .buildUpon()
                     .apply {
                         // Auto takes the smallest variant that covers this box: a larger one would only cost data.
-                        if (quality.followsViewport && bounded && !video.isCanvas) {
+                        if (quality.followsViewport && bounded && !video.hasOneSize) {
                             setViewportSize(widthPx, heightPx, false)
                         } else {
                             clearViewportSizeConstraints()
                         }
-                    }.setMaxVideoSize(if (video.isCanvas) Int.MAX_VALUE else quality.maxWidth, Int.MAX_VALUE)
+                    }.setMaxVideoSize(if (video.hasOneSize) Int.MAX_VALUE else quality.maxWidth, Int.MAX_VALUE)
                     .build()
         }
         val loopRect =

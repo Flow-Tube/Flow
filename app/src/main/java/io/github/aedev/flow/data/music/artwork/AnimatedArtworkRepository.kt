@@ -29,6 +29,7 @@ import javax.inject.Singleton
  * album, usually a music video, is asked about again under its song version's album on a miss.
  * Apple often has several releases of a song and the service can land on one with no loop, so a
  * remaining miss looks the song up in Apple's public search and asks about its other releases.
+ * When asked to, a song the service has nothing for falls back to its official music video.
  */
 @Singleton
 class AnimatedArtworkRepository internal constructor(
@@ -39,11 +40,14 @@ class AnimatedArtworkRepository internal constructor(
     private val cache: AnimatedArtworkCache,
     private val storefront: suspend () -> String,
     private val now: () -> Long,
+    private val musicVideoLoop: suspend (MusicTrack) -> AnimatedLoop? = { null },
+    private val forgetMusicVideo: suspend (songId: String, streamOnly: Boolean) -> Unit = { _, _ -> },
 ) {
     @Inject
     constructor(
         @ApplicationContext context: Context,
         preferences: PlayerPreferences,
+        musicVideo: MusicVideoArtwork,
     ) : this(
         fetch = ArtworkService::fetch,
         fetchCanvas = ArtworkService::fetchCanvas,
@@ -61,19 +65,23 @@ class AnimatedArtworkRepository internal constructor(
         cache = DataStoreAnimatedArtworkCache(context),
         storefront = { preferences.trendingRegion.first() },
         now = System::currentTimeMillis,
+        musicVideoLoop = musicVideo::loopFor,
+        forgetMusicVideo = { songId, streamOnly -> if (streamOnly) musicVideo.forgetStream(songId) else musicVideo.forget(songId) },
     )
 
     private val lock = Mutex()
 
     /**
      * The loop [source] has for [row]: its album's HLS loops, its Canvas, or with both the album's
-     * loop first, or the Canvas first when [canvasFirst]. Null when there is none. Throws when the
-     * service could not answer; with both, only when neither found a loop and one could not answer.
+     * loop first, or the Canvas first when [canvasFirst]. With [musicVideo], the song's official
+     * music video comes last, when the service has nothing. Null when there is none. Throws when a
+     * source could not answer and none after it found a loop.
      */
     internal suspend fun loopFor(
         row: MusicTrack,
         source: ArtworkSource = ArtworkSource.APPLE_MUSIC,
         canvasFirst: Boolean = false,
+        musicVideo: Boolean = false,
     ): AnimatedLoop? =
         lock.withLock {
             val track = withKnownLength(AnimatedArtworkLookup.withKnownAlbum(row))
@@ -85,11 +93,14 @@ class AnimatedArtworkRepository internal constructor(
                 remembered(AnimatedArtworkLookup.canvasKey(track), keepMiss = track.duration > 0, missTtlMs = CANVAS_MISSING_TTL_MS) {
                     canvas(track)
                 }
-            when (source) {
-                ArtworkSource.APPLE_MUSIC -> album()
-                ArtworkSource.SPOTIFY_CANVAS -> canvas()
-                ArtworkSource.BOTH -> if (canvasFirst) firstFound({ canvas() }, { album() }) else firstFound({ album() }, { canvas() })
-            }
+
+            suspend fun service() =
+                when (source) {
+                    ArtworkSource.APPLE_MUSIC -> album()
+                    ArtworkSource.SPOTIFY_CANVAS -> canvas()
+                    ArtworkSource.BOTH -> if (canvasFirst) firstFound({ canvas() }, { album() }) else firstFound({ album() }, { canvas() })
+                }
+            if (musicVideo) firstFound({ service() }, { musicVideoLoop(track) }) else service()
         }
 
     private suspend fun firstFound(
@@ -112,7 +123,11 @@ class AnimatedArtworkRepository internal constructor(
         val track = AnimatedArtworkLookup.withKnownAlbum(row)
         cache.remove(AnimatedArtworkLookup.key(track))
         cache.remove(AnimatedArtworkLookup.canvasKey(track))
+        forgetMusicVideo(row.videoId, false)
     }
+
+    /** Drops the stream resolved for [row]'s music video, whose URL no longer plays, keeping what is known about the pairing. */
+    suspend fun forgetMusicVideoStream(row: MusicTrack) = forgetMusicVideo(row.videoId, true)
 
     private suspend fun remembered(
         key: String,

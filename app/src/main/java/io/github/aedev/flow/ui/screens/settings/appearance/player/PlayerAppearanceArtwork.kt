@@ -49,7 +49,7 @@ private fun artworkQualityLabel(quality: ArtworkLoopQuality): Int =
 
 /**
  * The animated artwork switch and, while it is on, where the loops come from and how they are
- * fetched. Both asks for which one comes first. A Canvas comes in one size, so quality only shows
+ * fetched. Both asks for which one comes first. Music videos are a fallback after the chosen source. A Canvas comes in one size, so quality only shows
  * while Apple Music's loops can play.
  */
 internal fun SettingsGroupScope.animatedArtworkRows(
@@ -69,6 +69,7 @@ internal fun SettingsGroupScope.animatedArtworkRows(
             viewModel::setAnimatedArtworkCanvasFirst,
         )
     }
+    switch(PlayerAppearanceIndex.animatedArtworkMusicVideo, viewModel.animatedArtworkMusicVideo, viewModel::setAnimatedArtworkMusicVideo)
     if (source.asksAppleMusic) {
         toggleGroup(
             PlayerAppearanceIndex.animatedArtworkQuality,

@@ -2512,6 +2512,10 @@ object YouTube {
             )
         }
 
+    /** The music `/next` response for [videoId] as plain JSON, for the song↔video pairing its queue carries. */
+    suspend fun musicNextJson(videoId: String): Result<JsonObject> =
+        runCatching { innerTube.next(currentMusicClient(), videoId, null, null, null, null).parsedBody<JsonObject>() }
+
     private fun NextResponse.lyricsBrowseEndpoint(): BrowseEndpoint? =
         contents.singleColumnMusicWatchNextResultsRenderer
             ?.tabbedRenderer
