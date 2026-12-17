@@ -65,6 +65,7 @@ import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 internal fun FullMusicPlayerContent(
     track: MusicTrack,
     isPlayerSheetExpanded: Boolean,
+    sheetDragged: Boolean = false,
     palette: MediaPalette,
     backdrop: PlayerBackdropColors,
     backgroundStyle: MusicPlayerBackgroundStyle,
@@ -238,7 +239,7 @@ internal fun FullMusicPlayerContent(
                 // Immersive mode plays it as the background, so hiding the artwork box does not hide it there.
                 allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
                 running =
-                    isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork &&
+                    isPlayerSheetExpanded && !sheetDragged && !showLyricsSheet && !queueCoversArtwork &&
                         (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
                 // Whole cover plays the square loop, which lands on the uncropped still.
                 tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look == ImmersiveArtworkLook.FILL,

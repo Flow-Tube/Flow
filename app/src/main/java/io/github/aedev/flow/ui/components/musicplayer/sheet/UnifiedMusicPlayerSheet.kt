@@ -141,7 +141,6 @@ internal fun UnifiedMusicPlayerSheet(
     val dismissOffset = remember { Animatable(0f) }
 
     var positionInitialized by remember { mutableStateOf(false) }
-    var isDragging by remember { mutableStateOf(false) }
 
     LaunchedEffect(collapsedTargetY, hiddenY) {
         if (!positionInitialized) {
@@ -237,7 +236,7 @@ internal fun UnifiedMusicPlayerSheet(
                 collapsedYProvider = { collapsedTargetYState.value },
                 miniHeightPxProvider = { miniHeightPx },
                 isExpandedProvider = { state.isExpanded },
-                onDraggingChange = { isDragging = it },
+                onDraggingChange = { state.isDragging = it },
                 onSettle = { targetExpanded, velocity, dampingRatio, squash ->
                     state.settleFromGesture(targetExpanded, velocity, dampingRatio, squash)
                 },
@@ -269,7 +268,7 @@ internal fun UnifiedMusicPlayerSheet(
         derivedStateOf {
             // A shadow drawn while the bar fades out would be cut at the bar's edges.
             val sinking = state.translationY.value > collapsedTargetYState.value + 1f
-            if (isDragging || sinking || state.expansionFraction.isRunning || state.expansionFraction.value > 0.18f) {
+            if (state.isDragging || sinking || state.expansionFraction.isRunning || state.expansionFraction.value > 0.18f) {
                 0.dp
             } else {
                 6.dp
@@ -471,6 +470,7 @@ internal fun UnifiedMusicPlayerSheet(
                         FullMusicPlayerContent(
                             track = track,
                             isPlayerSheetExpanded = state.isExpanded,
+                            sheetDragged = state.isDragging,
                             palette = appearance.palette,
                             backdrop = appearance.backdrop,
                             backgroundStyle = appearance.backgroundStyle,
