@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
+import io.github.aedev.flow.data.localmedia.LocalMediaPreferences
 import io.github.aedev.flow.data.music.DownloadManager
 import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -22,13 +23,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What the player can do to a track besides playing it: like, hide its artist, queue and download. */
+/**
+ * What the player can do to a track besides playing it: like, hide its artist, queue and download.
+ * A file on the device is liked into the device's favourites instead of the library (#2866).
+ */
 internal class MusicPlayerTrackActions(
     private val context: Context,
     private val scope: CoroutineScope,
     private val uiState: MutableStateFlow<MusicPlayerUiState>,
     private val playlistRepository: PlaylistRepository,
     private val likedVideosRepository: LikedVideosRepository,
+    private val localMedia: LocalMediaPreferences,
     private val downloadManager: DownloadManager,
     private val musicBrain: MusicBrainEngine,
     private val playerPreferences: PlayerPreferences,
@@ -36,12 +41,14 @@ internal class MusicPlayerTrackActions(
 ) {
     fun toggleLike() {
         val currentTrack = uiState.value.currentTrack ?: return
-        if (LocalMediaIds.isLocal(currentTrack.videoId)) return
-
         // The like state decides, not the favorites list: a song liked on another device or from
         // the video player is liked without being a favorite, and flipping the list missed it.
         val like = !uiState.value.isLiked
         uiState.update { it.copy(isLiked = like) }
+        if (LocalMediaIds.isLocal(currentTrack.videoId)) {
+            scope.launch(PerformanceDispatcher.diskIO) { localMedia.setFavourite(listOf(currentTrack.videoId), like) }
+            return
+        }
         scrobbler.onLikeChanged(currentTrack, like)
         scope.launch(PerformanceDispatcher.diskIO) {
             if (like) {

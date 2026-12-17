@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
-import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerAppearance
@@ -388,7 +387,7 @@ internal fun UnifiedMusicPlayerSheet(
                             enabled = state.isCollapsed,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onLongClick = miniActions.longPress(miniLook.longPress, LocalMediaIds.isLocal(displayTrack.videoId)),
+                            onLongClick = miniActions.longPress(miniLook.longPress),
                         ) {
                             state.expand()
                         },

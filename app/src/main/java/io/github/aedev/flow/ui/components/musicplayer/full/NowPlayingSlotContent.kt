@@ -123,6 +123,7 @@ internal fun NowPlayingHeader(
     plainActions: Boolean = false,
 ) {
     val navigator = LocalMediaNavigator.current
+    val deviceFile = LocalMediaIds.isLocal(uiState.currentTrack?.videoId)
     MaterialTheme(colorScheme = controlScheme) {
         PlayerTrackHeader(
             title = title,
@@ -139,15 +140,14 @@ internal fun NowPlayingHeader(
                 }
             },
             animateTrackText = animateTrackText,
-            showLibraryActions = !LocalMediaIds.isLocal(uiState.currentTrack?.videoId),
             isLiked = uiState.isLiked,
             isDownloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
             onLikeClick = { viewModel.toggleLike() },
             onDownloadClick = { viewModel.downloadTrack() },
-            onAddToPlaylist = { sheets.save = true },
+            onAddToPlaylist = { if (!deviceFile) sheets.save = true },
             modifier = modifier,
             showLike = PlayerRowButton.LIKE !in rowButtons,
-            showDownload = PlayerRowButton.DOWNLOAD !in rowButtons,
+            showDownload = PlayerRowButton.DOWNLOAD !in rowButtons && !deviceFile,
             plainActions = plainActions,
         )
     }

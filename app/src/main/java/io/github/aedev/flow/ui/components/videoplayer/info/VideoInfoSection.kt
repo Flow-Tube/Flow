@@ -328,6 +328,7 @@ internal fun VideoInfoSection(
                 onReportAiClick = onReportAiClick,
                 isWatched = isWatched,
                 onWatchedClick = onWatchedClick,
+                likeOnly = isDeviceFile,
                 iconOnly = iconOnlyActions,
                 contentPadding = PaddingValues(horizontal = InfoPadding),
             )
