@@ -59,6 +59,7 @@ data class VideoCardPreferences(
     val originalTitlesEnabled: Boolean = false,
     val deArrowRandomFrame: Boolean = true,
     val deArrowThumbnailsOnly: Boolean = false,
+    val deArrowTitlesOnly: Boolean = false,
     val cardStyle: VideoCardStyle = VideoCardStyle.ROUNDED,
     val thumbnailSize: ThumbnailSize = ThumbnailSize.DEFAULT,
 )
@@ -197,6 +198,8 @@ fun ProvideVideoCardState(
                 cardPreferences.copy(deArrowRandomFrame = randomFrame)
             }.combine(playerPreferences.deArrowThumbnailsOnly) { cardPreferences, thumbnailsOnly ->
                 cardPreferences.copy(deArrowThumbnailsOnly = thumbnailsOnly)
+            }.combine(playerPreferences.deArrowTitlesOnly) { cardPreferences, titlesOnly ->
+                cardPreferences.copy(deArrowTitlesOnly = titlesOnly)
             }.combine(playerPreferences.videoCardStyle) { cardPreferences, cardStyle ->
                 cardPreferences.copy(cardStyle = cardStyle)
             }.combine(playerPreferences.thumbnailSize) { cardPreferences, thumbnailSize ->
@@ -239,7 +242,7 @@ fun ProvideVideoCardState(
         LocalVideoWatchProgress provides progressStore,
         LocalVideoCardActions provides actions,
         LocalThumbnailQuality provides thumbnailQuality,
-        LocalYouTubeFramesOnly provides (preferences.deArrowEnabled && preferences.deArrowThumbnailsOnly),
+        LocalYouTubeFramesOnly provides (preferences.deArrowThumbnailMode == DeArrowThumbnailMode.FramesOnly),
         LocalArtworkColors provides artworkColors,
         LocalOriginalTitles provides originalTitles,
         LocalDeArrow provides deArrow,
@@ -309,10 +312,10 @@ internal data class VideoCardState(
 @Composable
 internal fun rememberVideoCardState(video: Video): VideoCardState {
     val preferences = LocalVideoCardPreferences.current
-    val thumbnailsOnly = preferences.deArrowEnabled && preferences.deArrowThumbnailsOnly
-    val lookup = rememberDeArrowLookup(video, preferences.deArrowEnabled, preferences.deArrowRandomFrame || thumbnailsOnly)
+    val thumbnailMode = preferences.deArrowThumbnailMode
+    val lookup = rememberDeArrowLookup(video, preferences.deArrowEnabled, thumbnailMode.useRandomFrame(preferences.deArrowRandomFrame))
     val deArrow = lookup.result
-    val thumbnail = CardThumbnailPolicy.resolve(video, lookup, thumbnailsOnly)
+    val thumbnail = CardThumbnailPolicy.resolve(video, lookup, thumbnailMode)
     val originalTitle = rememberOriginalTitle(video.id, preferences.originalTitlesEnabled && deArrow?.title == null)
     val collaborators = rememberCollaboratorItems(video)
     val channelName = rememberCollaboratorChannelDisplayName(video.channelName, collaborators)

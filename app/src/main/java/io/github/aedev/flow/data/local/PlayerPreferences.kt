@@ -320,6 +320,7 @@ class PlayerPreferences(
         val DEARROW_BADGE_ENABLED = booleanPreferencesKey("dearrow_badge_enabled")
         val DEARROW_RANDOM_FRAME = booleanPreferencesKey("dearrow_random_frame")
         val DEARROW_THUMBNAILS_ONLY = booleanPreferencesKey("dearrow_thumbnails_only")
+        val DEARROW_TITLES_ONLY = booleanPreferencesKey("dearrow_titles_only")
 
         // AI channel list
         val AI_LIST_BLOCK_ENABLED = booleanPreferencesKey("ai_list_block_enabled")
@@ -2978,6 +2979,17 @@ class PlayerPreferences(
     suspend fun setDeArrowThumbnailsOnly(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.DEARROW_THUMBNAILS_ONLY] = enabled
+        }
+    }
+
+    /** Swap titles only and keep the uploader's thumbnail (#2841). */
+    val deArrowTitlesOnly: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.DEARROW_TITLES_ONLY] ?: false }
+
+    suspend fun setDeArrowTitlesOnly(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.DEARROW_TITLES_ONLY] = enabled
         }
     }
 
