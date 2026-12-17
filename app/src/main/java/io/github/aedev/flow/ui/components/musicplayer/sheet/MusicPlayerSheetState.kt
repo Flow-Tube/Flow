@@ -41,6 +41,9 @@ class MusicPlayerSheetState internal constructor(
 
     internal var dismissSettled by mutableStateOf(initialAnchor == ANCHOR_DISMISSED)
 
+    /** Whether a finger is moving the sheet; the motion artwork holds its frame meanwhile. */
+    internal var isDragging by mutableStateOf(false)
+
     internal var pendingSettleVelocity = 0f
         private set
     internal var pendingSettleDamping: Float? = null
