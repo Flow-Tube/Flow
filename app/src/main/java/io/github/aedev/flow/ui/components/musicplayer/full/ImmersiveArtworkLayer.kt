@@ -33,18 +33,30 @@ internal fun ImmersiveArtworkLayer(
     fade: Boolean = true,
     // Full artwork with Fill: the art covers the whole screen in portrait, cropped from the centre.
     fillScreen: Boolean = false,
+    // Hides the still around a loop shown at its own shape.
+    ground: Color = Color.Transparent,
 ) {
-    // The fade-out mask is drawn over the still art and the loop together, so both melt into the
-    // blurred continuation the same way.
+    // The still and the loop each carry the same fade-out mask, so both melt into the blurred
+    // continuation the same way.
     val box =
         when {
             atStart -> Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
             fillScreen -> Modifier.fillMaxSize()
             else -> Modifier.immersiveArtBox()
         }
+    // The loop is placed by itself, at its own shape in a tall window, and fades on its own node: a fade drawn
+    // over a parent box leaves a TextureView's frames unmasked, ending the loop on a hard edge.
+    val loopOwnShape = animatedArtwork != null
     Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
         ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
-        animatedArtwork?.invoke()
+        if (!loopOwnShape) animatedArtwork?.invoke()
+    }
+    if (loopOwnShape) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(
+                LocalWholeLoop provides WholeLoop(atStart = atStart, ground = ground, fade = fade, fill = true, fillScreen = fillScreen),
+            ) { animatedArtwork?.invoke() }
+        }
     }
 }
 

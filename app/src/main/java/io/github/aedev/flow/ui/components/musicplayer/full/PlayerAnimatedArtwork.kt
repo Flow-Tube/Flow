@@ -82,12 +82,17 @@ private const val MOVE_HOLD_MS = 1_500L
 /** The held frame is only seen mid-fade, so a smaller copy is enough. */
 private const val HELD_FRAME_MAX_PX = 720f
 
-/** Where the loop shows whole at its own shape, keeping to the top or the [atStart] edge, over the still's square of [ground]. */
+/**
+ * Where the loop shows at its own shape over the still's area of [ground]: whole, keeping to the top or the
+ * [atStart] edge, or under [fill] at full width, centred over the screen for [fillScreen].
+ */
 @Immutable
 internal class WholeLoop(
     val atStart: Boolean,
     val ground: Color,
     val fade: Boolean,
+    val fill: Boolean = false,
+    val fillScreen: Boolean = false,
 )
 
 /** Set by the art layer that shows the loop whole; elsewhere the loop fills its box. Read where the loop is placed, so it follows a move. */
@@ -297,9 +302,21 @@ internal fun PlayerAnimatedArtwork(
                     }.setMaxVideoSize(if (video.isCanvas) Int.MAX_VALUE else quality.maxWidth, Int.MAX_VALUE)
                     .build()
         }
-        val loopRect = whole?.let { ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, aspect, it.atStart) }
+        val loopRect =
+            whole?.let {
+                if (it.fill) {
+                    ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, aspect, it.fillScreen, it.atStart)
+                } else {
+                    ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, aspect, it.atStart)
+                }
+            }
         if (whole != null) {
-            val still = ImmersiveArtGeometry.wholeStillRect(widthPx, heightPx, whole.atStart)
+            val still =
+                if (whole.fill) {
+                    ImmersiveArtGeometry.fillStillRect(widthPx, heightPx, whole.fillScreen, whole.atStart)
+                } else {
+                    ImmersiveArtGeometry.wholeStillRect(widthPx, heightPx, whole.atStart)
+                }
             Box(Modifier.placedIn(still, whole).graphicsLayer { this.alpha = alpha }.background(whole.ground))
         }
         val loopBox = if (whole != null && loopRect != null) Modifier.placedIn(loopRect, whole) else Modifier.fillMaxSize()
@@ -337,7 +354,7 @@ private fun Modifier.placedIn(
     layout { measurable, constraints ->
         val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
-    }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart, whole = true) else Modifier)
+    }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart, whole = !whole.fill) else Modifier)
 
 /** A copy of the loop's frame, taken before it moves: a TextureView draws nothing from detach until its new surface gets a frame. */
 @Stable

@@ -178,6 +178,7 @@ private fun PlayerBackgroundLayers(
                         animatedArtwork = animatedArtwork,
                         fade = layers.fade,
                         fillScreen = layers.fillScreen,
+                        ground = ground,
                     )
                 }
 

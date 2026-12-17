@@ -73,4 +73,40 @@ class ImmersiveArtGeometryTest {
         assertEquals(IntRect(0, 0, 1080, 1080), ImmersiveArtGeometry.wholeStillRect(1488, 1080, atStart = true))
         assertEquals(IntRect(0, 121, 1488, 958), ImmersiveArtGeometry.wholeLoopRect(1488, 1080, 16f / 9f, atStart = true))
     }
+
+    @Test
+    fun `under Fill a tall canvas keeps its whole width and grows past the still's box`() {
+        assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = false))
+        assertEquals(IntRect(0, 0, 1080, 1920), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 9f / 16f, fillScreen = false))
+    }
+
+    @Test
+    fun `under Fill a loop taller than the window is the only one cropped`() {
+        assertEquals(IntRect(0, 0, 1080, 1200), ImmersiveArtGeometry.fillLoopRect(1080, 1200, 9f / 16f, fillScreen = false))
+    }
+
+    @Test
+    fun `Full artwork centres a 3 to 4 loop at full width instead of zooming it to the screen`() {
+        assertEquals(IntRect(0, 480, 1080, 1920), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 3f / 4f, fillScreen = true))
+    }
+
+    @Test
+    fun `under Fill a loop of unknown shape takes the still's box`() {
+        assertEquals(
+            ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = true),
+            ImmersiveArtGeometry.fillLoopRect(1080, 2400, 0f, fillScreen = true),
+        )
+    }
+
+    @Test
+    fun `a loop shorter than the fill box fills the box instead of leaving a band under it`() {
+        assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = false))
+        assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 1f, fillScreen = false))
+    }
+
+    @Test
+    fun `beside a landscape window's details the loop takes the still's box at the start side`() {
+        assertEquals(IntRect(0, 0, 1488, 1080), ImmersiveArtGeometry.fillStillRect(2400, 1080, fillScreen = false, atStart = true))
+        assertEquals(IntRect(0, 0, 1488, 1080), ImmersiveArtGeometry.fillLoopRect(2400, 1080, 16f / 9f, fillScreen = false, atStart = true))
+    }
 }
