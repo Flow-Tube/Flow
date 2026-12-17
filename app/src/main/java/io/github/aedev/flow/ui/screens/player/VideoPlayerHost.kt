@@ -65,6 +65,7 @@ fun VideoPlayerHost(
     miniPlayerScale: Float = 0.45f,
     miniPlayerShowSkipControls: Boolean = false,
     miniPlayerShowNextPrevControls: Boolean = false,
+    commentsPlace: CommentsPlace = remember { CommentsPlace() },
     onClose: () -> Unit,
     onMinimize: () -> Unit,
     onNavigateToChannel: (String) -> Unit,
@@ -83,7 +84,7 @@ fun VideoPlayerHost(
     val playerState by EnhancedPlayerManager.getInstance().playerState.collectAsStateWithLifecycle()
     val sponsorSegments by EnhancedPlayerManager.getInstance().sponsorSegments.collectAsStateWithLifecycle()
 
-    val screenState = rememberPlayerScreenState()
+    val screenState = rememberPlayerScreenState(commentsPlace)
     LaunchedEffect(playerSheetState.currentValue) {
         screenState.isPlayerExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded
     }
@@ -143,27 +144,12 @@ fun VideoPlayerHost(
     var expandedPlayerBottomPx by remember { mutableStateOf<() -> Float>({ 0f }) }
     val pipForcedFullscreen = remember { mutableStateOf(false) }
 
-    PlayerZoomEffects(
+    PlayerScreenStateEffects(
         videoId = video.id,
         spherical = playerState.showsSpherical,
         screenState = screenState,
+        prefs = prefs,
         onResetVideoAspectRatio = { decodedVideoAspectRatio = 16f / 9f },
-    )
-
-    PlayerSubtitleEffects(
-        screenState = screenState,
-        savedSubtitleStyle = prefs.savedSubtitleStyle,
-    )
-
-    PlayerBrightnessRestoreEffect(
-        screenState = screenState,
-        rememberBrightnessEnabled = prefs.rememberBrightnessEnabled,
-        rememberedBrightnessLevel = prefs.rememberedBrightnessLevel,
-    )
-
-    TouchLockDisableEffect(
-        screenState = screenState,
-        lockModeEnabled = prefs.lockModeEnabled,
     )
 
     val progressProvider = remember(screenState) { { screenState.playbackFraction() } }
