@@ -12,6 +12,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
+import io.github.aedev.flow.data.localmedia.LocalMediaStore
+import io.github.aedev.flow.data.localmedia.artistFor
 import io.github.aedev.flow.data.music.model.ArtistDetails
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicPlaylist
@@ -116,9 +118,13 @@ class MusicBrainEngine
             genre: String? = null,
             playedMs: Long = 0L,
         ) {
-            if (track.videoId.isBlank() || LocalMediaIds.isLocal(track.videoId)) return
+            if (track.videoId.isBlank()) return
             val pct = playedFraction.coerceIn(0.0, 1.0)
             if (playerPreferences.isDeepFlowCurrentlyActive()) return
+            if (LocalMediaIds.isLocal(track.videoId)) {
+                recordLocalListen(track, pct, playedMs)
+                return
+            }
             ensureInitialized()
 
             val signal =
@@ -164,6 +170,53 @@ class MusicBrainEngine
             }
             scheduleDebouncedSave()
         }
+
+        /**
+         * A device file teaches the brain nothing, since its id names no YouTube song, but its
+         * listening still belongs in the recap (#2854). It counts once it crosses the first milestone,
+         * as a streamed song does, is credited to its own artist tag, and never counts as a discovery.
+         */
+        private suspend fun recordLocalListen(
+            track: MusicTrack,
+            pct: Double,
+            playedMs: Long,
+        ) {
+            ensureInitialized()
+            val artist = localArtistOf(track)
+            val counted = MusicBrainLearn.newlyCrossed(0.0, pct).isNotEmpty()
+            mutex.withLock {
+                MusicStatsLedgerOps.record(
+                    ledger,
+                    System.currentTimeMillis(),
+                    artistKey = artist?.let { localArtistKey(it, ledgerArtistNamesLocked()) }.orEmpty(),
+                    artistName = artist.orEmpty(),
+                    trackId = track.videoId,
+                    trackTitle = track.title,
+                    genre = null,
+                    listenedMs = playedMs,
+                    counted = counted,
+                    newArtist = false,
+                    skipped = !counted,
+                    artworkUrl = track.thumbnailUrl,
+                )
+            }
+            scheduleDebouncedSave()
+        }
+
+        private suspend fun localArtistOf(track: MusicTrack): String? {
+            val id = LocalMediaIds.mediaStoreId(track.videoId) ?: return null
+            val credit =
+                withContext(Dispatchers.IO) {
+                    runCatching { LocalMediaStore(appContext.contentResolver).songCredit(id) }.getOrNull()
+                }
+            return credit?.artistFor(track.artist)
+        }
+
+        /** Every artist the recap ledger has named, newest month last so its spelling wins. */
+        private fun ledgerArtistNamesLocked(): Map<String, String> =
+            ledger.months.entries
+                .sortedBy { it.key }
+                .fold(HashMap()) { names, (_, month) -> names.apply { putAll(month.artistNames) } }
 
         /**
          * Fire-and-forget wrapper for callers whose own scope may already be dead

@@ -230,4 +230,19 @@ class VideoStatsLedgerTest {
         val restored = LedgerJson.decodeFromString(VideoStatsSnapshot.serializer(), json)
         assertThat(restored).isEqualTo(ledger.toSnapshot())
     }
+
+    @Test
+    fun `a device video with no channel still counts its view and time`() {
+        val ledger = VideoStatsLedger()
+        ledger.record(view(videoId = "local_7", channelId = ""), topics = emptyList())
+
+        val month = ledger.month()
+        assertThat(month.views).isEqualTo(1)
+        assertThat(month.watchedMs).isEqualTo(120_000L)
+        assertThat(month.videoViews["local_7"]).isEqualTo(1)
+        assertThat(month.videoTitles["local_7"]).isEqualTo("Title local_7")
+        assertThat(month.channelViews).isEmpty()
+        assertThat(month.discoveredChannels).isEmpty()
+        assertThat(month.topicViews).isEmpty()
+    }
 }

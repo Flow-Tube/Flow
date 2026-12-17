@@ -6,6 +6,7 @@ import android.util.Log
 import io.github.aedev.flow.data.local.CachedHomeVideo
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.ViewHistory
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
@@ -241,7 +242,7 @@ internal class WatchSessionTracker(
                 )
             }
         }
-        if (!isLocal && durationMs > 0) {
+        if (durationMs > 0) {
             track(videoId, positionMs, durationMs, title, thumbnailUrl, channelName, channelId, isShort)
         }
         maybePrewarmRelated(
@@ -362,8 +363,10 @@ internal class WatchSessionTracker(
         val signal = engineSignalFor(watchSignalFor(session.maxPositionMs, session.durationMs), interrupted = session.stoppedAtMs != null)
         recordView(session, final = true)
 
-        // Shorts played here teach the engine through the Shorts classifier's rules, not these.
+        // Shorts played here teach the engine through the Shorts classifier's rules, not these, and a
+        // device file names no YouTube video for it to learn from.
         if (session.format != ViewFormat.LONG || signal == null || video.id == lastReportedVideoId) return
+        if (LocalMediaIds.isLocal(video.id)) return
 
         lastReportedVideoId = video.id
 
@@ -393,7 +396,8 @@ internal class WatchSessionTracker(
                 viewAlreadySent = session.viewSent,
                 final = final,
             ) ?: return
-        videoStats.onView(event, video)
+        // A file's name says nothing about its topics.
+        videoStats.onView(event, video.takeUnless { LocalMediaIds.isLocal(it.id) })
         session.sentMs = session.watchedMs
         if (event.counted) session.viewSent = true
     }

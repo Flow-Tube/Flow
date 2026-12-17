@@ -77,7 +77,8 @@ object MusicStatsLedgerOps {
 
     /**
      * One listening session. [skipped] marks a deliberate listen that ended before the first
-     * milestone; it names the track and artist so the recap can say what was passed over.
+     * milestone; it names the track and artist so the recap can say what was passed over. A song
+     * with no [artistKey] (a device file without an artist tag) counts everywhere but the artists.
      */
     fun record(
         ledger: MusicStatsLedger,
@@ -94,7 +95,8 @@ object MusicStatsLedgerOps {
         zone: ZoneId = ZoneId.systemDefault(),
         artworkUrl: String = "",
     ) {
-        if (artistKey.isEmpty() || (listenedMs <= 0L && !counted)) return
+        if (trackId.isBlank() || (listenedMs <= 0L && !counted)) return
+        val artist = artistKey.takeIf { it.isNotEmpty() }
         val moment = LedgerTime.at(nowMs, zone)
         val month = ledger.months.getOrPut(moment.monthKey) { MonthListening() }
         month.sessions += 1
@@ -105,7 +107,7 @@ object MusicStatsLedgerOps {
         if (!counted) {
             if (skipped && listened >= MusicStatsParams.MIN_SKIP_LISTEN_MS) {
                 month.trackSkips[trackId] = (month.trackSkips[trackId] ?: 0) + 1
-                month.artistSkips[artistKey] = (month.artistSkips[artistKey] ?: 0) + 1
+                artist?.let { month.artistSkips[it] = (month.artistSkips[it] ?: 0) + 1 }
                 nameIn(month, artistKey, artistName, trackId, trackTitle)
             }
             prune(ledger)
@@ -113,15 +115,15 @@ object MusicStatsLedgerOps {
         }
 
         month.plays += 1
-        month.artistPlays[artistKey] = (month.artistPlays[artistKey] ?: 0) + 1
+        artist?.let { month.artistPlays[it] = (month.artistPlays[it] ?: 0) + 1 }
         month.trackPlays[trackId] = (month.trackPlays[trackId] ?: 0) + 1
         nameIn(month, artistKey, artistName, trackId, trackTitle)
         if (artworkUrl.isNotBlank()) {
             month.trackArt[trackId] = artworkUrl
-            month.artistArt[artistKey] = artworkUrl
+            artist?.let { month.artistArt[it] = artworkUrl }
         }
         genre?.takeIf { it.isNotBlank() }?.let { month.genrePlays[it] = (month.genrePlays[it] ?: 0) + 1 }
-        if (newArtist) month.discoveredArtists.add(artistKey)
+        if (newArtist && artist != null) month.discoveredArtists.add(artist)
         month.dayPlays[moment.dayOfMonth] = (month.dayPlays[moment.dayOfMonth] ?: 0) + 1
         month.hourPlays[moment.hourOfDay] = (month.hourPlays[moment.hourOfDay] ?: 0) + 1
 
@@ -151,7 +153,7 @@ object MusicStatsLedgerOps {
         trackId: String,
         trackTitle: String,
     ) {
-        if (artistName.isNotBlank()) month.artistNames[artistKey] = artistName
+        if (artistKey.isNotEmpty() && artistName.isNotBlank()) month.artistNames[artistKey] = artistName
         if (trackTitle.isNotBlank()) month.trackTitles[trackId] = trackTitle
     }
 
