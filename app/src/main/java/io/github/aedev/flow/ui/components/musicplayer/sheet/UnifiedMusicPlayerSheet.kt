@@ -476,7 +476,7 @@ internal fun UnifiedMusicPlayerSheet(
                             backgroundStyle = appearance.backgroundStyle,
                             hideArtwork = appearance.hideArtwork,
                             rowButtons = appearance.rowButtons,
-                            splitTransport = appearance.splitTransport,
+                            transport = appearance.transport,
                             buttonStyle = appearance.buttonStyle,
                             lyricsOnCover = appearance.lyricsOnCover,
                             lyricsBackdrop = appearance.lyricsBackdrop,

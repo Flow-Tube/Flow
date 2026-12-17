@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
 import io.github.aedev.flow.ui.components.shared.SkipDirection
@@ -81,7 +82,7 @@ internal fun nowPlayingSlots(
     artist: String,
     // False while the player can't be seen: collapsed, under the lyrics sheet or covered.
     animating: Boolean,
-    splitTransport: Boolean,
+    transport: MusicTransport,
     positionState: State<Long>,
     sheets: FullPlayerSheetState,
     artistScope: CoroutineScope,
@@ -165,7 +166,8 @@ internal fun nowPlayingSlots(
             MaterialTheme(colorScheme = controlScheme) {
                 NowPlayingTransport(
                     style = actions.style,
-                    split = splitTransport,
+                    split = transport.split,
+                    plainPlay = transport.plainPlay,
                     uiState = uiState,
                     isBuffering = uiState.isBuffering && expanded,
                     viewModel = viewModel,

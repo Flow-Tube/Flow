@@ -180,6 +180,7 @@ class PlayerPreferences(
         val MINI_COVER_TAP = stringPreferencesKey("mini_cover_tap")
         val MINI_LONG_PRESS = stringPreferencesKey("mini_long_press")
         val MUSIC_SPLIT_TRANSPORT = booleanPreferencesKey("music_split_transport")
+        val MUSIC_CLASSIC_PLAIN_PLAY = booleanPreferencesKey("music_classic_plain_play")
         val MUSIC_PLAYER_FOLLOW_LIGHT_THEME = booleanPreferencesKey("music_player_follow_light_theme")
         val SHORTS_PLAYER_UI_MODE = stringPreferencesKey("shorts_player_ui_mode")
         val GESTURE_OVERLAY_STYLE = stringPreferencesKey("gesture_overlay_style")
@@ -1409,6 +1410,17 @@ class PlayerPreferences(
     suspend fun setMusicSplitTransport(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MUSIC_SPLIT_TRANSPORT] = enabled
+        }
+    }
+
+    /** Whether the Classic style's play button drops its filled shape for a plain icon. */
+    val musicClassicPlainPlay: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_CLASSIC_PLAIN_PLAY] ?: false }
+
+    suspend fun setMusicClassicPlainPlay(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_CLASSIC_PLAIN_PLAY] = enabled
         }
     }
 

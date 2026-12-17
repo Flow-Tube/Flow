@@ -56,6 +56,7 @@ internal fun ClassicTransport(
     onNextClick: () -> Unit,
     onRepeatClick: () -> Unit,
     modifier: Modifier = Modifier,
+    plainPlay: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
@@ -73,28 +74,42 @@ internal fun ClassicTransport(
             }
         }
         TransportCell { SkipButton(Icons.Rounded.SkipPrevious, R.string.previous, ClassicSkipIconSize, onPreviousClick) }
-        FilledIconToggleButton(
-            checked = isPlaying,
-            onCheckedChange = {
-                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                onPlayPauseToggle()
-            },
-            shapes =
-                IconButtonDefaults.toggleableShapes(
-                    shape = IconButtonDefaults.largeRoundShape,
-                    pressedShape = IconButtonDefaults.largePressedShape,
-                    checkedShape = IconButtonDefaults.largeSquareShape,
-                ),
-            colors =
-                IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = scheme.primary,
-                    contentColor = scheme.onPrimary,
-                    checkedContainerColor = scheme.primary,
-                    checkedContentColor = scheme.onPrimary,
-                ),
-            modifier = Modifier.size(ClassicPlaySize).playPauseFocus(),
-        ) {
-            PlayPauseIcon(isPlaying, isBuffering, IconButtonDefaults.largeIconSize)
+        if (plainPlay) {
+            IconButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onPlayPauseToggle()
+                },
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = scheme.primary),
+                modifier = Modifier.size(ClassicPlaySize).playPauseFocus(),
+            ) {
+                PlayPauseIcon(isPlaying, isBuffering, ClassicPlainPlayIconSize)
+            }
+        } else {
+            FilledIconToggleButton(
+                checked = isPlaying,
+                onCheckedChange = {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onPlayPauseToggle()
+                },
+                shapes =
+                    IconButtonDefaults.toggleableShapes(
+                        shape = IconButtonDefaults.largeRoundShape,
+                        pressedShape = IconButtonDefaults.largePressedShape,
+                        checkedShape = IconButtonDefaults.largeSquareShape,
+                    ),
+                colors =
+                    IconButtonDefaults.filledIconToggleButtonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary,
+                        checkedContainerColor = scheme.primary,
+                        checkedContentColor = scheme.onPrimary,
+                    ),
+                modifier = Modifier.size(ClassicPlaySize).playPauseFocus(),
+            ) {
+                PlayPauseIcon(isPlaying, isBuffering, IconButtonDefaults.largeIconSize)
+            }
         }
         TransportCell { SkipButton(Icons.Rounded.SkipNext, R.string.next, ClassicSkipIconSize, onNextClick) }
         TransportCell {
@@ -193,6 +208,7 @@ private fun Modifier.playPauseFocus(): Modifier {
 }
 
 private val ClassicPlaySize = 72.dp
+private val ClassicPlainPlayIconSize = 56.dp
 private val ClassicSkipSize = 56.dp
 private val ClassicSkipIconSize = 36.dp
 private val VintageButtonSize = 80.dp

@@ -27,6 +27,13 @@ data class ImmersiveArt(
     val full: Boolean = false,
 )
 
+/** How the transport draws: Modern's [split] buttons, or Classic's [plainPlay] button with no shape behind it. */
+@Immutable
+internal class MusicTransport(
+    val split: Boolean = false,
+    val plainPlay: Boolean = false,
+)
+
 /**
  * How the full music player looks for the track on show: the cover's palette, the background style
  * and its colours, the player's own scheme and the scheme its controls draw with.
@@ -38,7 +45,7 @@ internal class MusicPlayerAppearance(
     val backgroundStyle: MusicPlayerBackgroundStyle,
     val hideArtwork: Boolean,
     val rowButtons: List<PlayerRowButton>,
-    val splitTransport: Boolean,
+    val transport: MusicTransport,
     val buttonStyle: MusicButtonStyle,
     val lyricsOnCover: Boolean,
     val lyricsBackdrop: LyricsBackdrop,
@@ -68,6 +75,7 @@ internal fun rememberMusicPlayerAppearance(
     val hideArtwork by playerPreferences.hideMusicPlayerArtwork.collectAsState(initial = false)
     val rowButtons by playerPreferences.musicPlayerButtons.collectAsState(initial = defaultPlayerRowButtons(sleepTimerButton = false))
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
+    val plainPlay by playerPreferences.musicClassicPlainPlay.collectAsState(initial = false)
     val buttonStyle by playerPreferences.musicButtonStyle.collectAsState(initial = MusicButtonStyle.MODERN)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
     val lyricsBackdrop by playerPreferences.musicLyricsBackdrop.collectAsState(initial = LyricsBackdrop.HIDE_ART)
@@ -91,7 +99,7 @@ internal fun rememberMusicPlayerAppearance(
         backgroundStyle = backgroundStyle,
         hideArtwork = hideArtwork,
         rowButtons = rowButtons,
-        splitTransport = splitTransport,
+        transport = MusicTransport(split = splitTransport, plainPlay = plainPlay),
         buttonStyle = buttonStyle,
         lyricsOnCover = lyricsOnCover,
         lyricsBackdrop = lyricsBackdrop,
