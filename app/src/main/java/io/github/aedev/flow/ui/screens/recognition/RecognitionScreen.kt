@@ -185,6 +185,7 @@ fun RecognitionScreen(
                             RecognitionResultCard(
                                 result = state.result,
                                 track = state.track,
+                                lookingUp = state.lookingUp,
                                 onPlay = onPlay,
                                 onRadio = onRadio,
                                 onSearch = onSearch,
@@ -275,7 +276,6 @@ private fun RecognitionInProgress(
                     when (stage) {
                         RecognitionStage.LISTENING -> R.string.listening
                         RecognitionStage.MATCHING -> R.string.processing
-                        RecognitionStage.FINDING -> R.string.recognition_finding
                     },
                 ),
             hint = stringResource(R.string.recognition_keep_playing),
