@@ -97,6 +97,26 @@ internal class FullscreenSidePanelState(
         }
 }
 
+/** Which media sheets open as the fullscreen side panel, where one can be used, rather than as a bottom sheet. */
+internal class SidePanelSheets(
+    screenState: PlayerScreenState,
+    liveChatAvailable: Boolean,
+    commentsEnabled: Boolean,
+) {
+    val settings = screenState.isSettingsOpen
+    val chapters = screenState.activeSheet == PlayerSheet.Chapters
+
+    // The drawer hosted every other sheet but this one, and the bottom sheet is suppressed wherever
+    // a drawer exists, so opening the description in fullscreen drew nothing at all.
+    val description = screenState.activeSheet == PlayerSheet.Description
+    val transcript = screenState.activeSheet == PlayerSheet.Transcript
+    val liveChat = screenState.activeSheet == PlayerSheet.LiveChat(fullscreen = true) && liveChatAvailable
+    val comments = screenState.activeSheet == PlayerSheet.Comments(fullscreen = true) && commentsEnabled
+    val sleepTimer = screenState.activeSheet == PlayerSheet.SleepTimer
+    val queue = screenState.activeSheet == PlayerSheet.Queue
+    val any = settings || chapters || description || transcript || liveChat || comments || sleepTimer || queue
+}
+
 @Composable
 internal fun rememberFullscreenSidePanelState(
     screenState: PlayerScreenState,
@@ -109,24 +129,8 @@ internal fun rememberFullscreenSidePanelState(
     scope: CoroutineScope,
 ): FullscreenSidePanelState {
     val density = LocalDensity.current
-    val showSettingsSurface = screenState.isSettingsOpen
-    val showChaptersSidePanel = screenState.activeSheet == PlayerSheet.Chapters
-    // The drawer hosted every other sheet but this one, and the bottom sheet is suppressed wherever
-    // a drawer exists — so opening the description in fullscreen drew nothing at all.
-    val showDescriptionSidePanel = screenState.activeSheet == PlayerSheet.Description
-    val showTranscriptSidePanel = screenState.activeSheet == PlayerSheet.Transcript
-    val showLiveChatSidePanel =
-        screenState.activeSheet == PlayerSheet.LiveChat(fullscreen = true) && playerUiState.isLiveChatAvailable
-    val showCommentsSidePanel =
-        screenState.activeSheet == PlayerSheet.Comments(fullscreen = true) && commentsEnabled
-    val showSleepTimerSidePanel = screenState.activeSheet == PlayerSheet.SleepTimer
-    val showQueueSidePanel = screenState.activeSheet == PlayerSheet.Queue
-    val fullscreenSidePanelVisible =
-        canUseFullscreenSidePanel &&
-            (
-                showSettingsSurface || showChaptersSidePanel || showDescriptionSidePanel || showTranscriptSidePanel ||
-                    showLiveChatSidePanel || showCommentsSidePanel || showSleepTimerSidePanel || showQueueSidePanel
-            )
+    val sheets = SidePanelSheets(screenState, playerUiState.isLiveChatAvailable, commentsEnabled)
+    val fullscreenSidePanelVisible = canUseFullscreenSidePanel && sheets.any
     val fullscreenDrawerWidth = sidePanelWidth(maxWidth, widthPreset)
     val fullscreenDrawerWidthPx = with(density) { fullscreenDrawerWidth.toPx() }
     // Starts closed: an offset of zero is the open drawer, which the first frame of an open used to
@@ -151,7 +155,8 @@ internal fun rememberFullscreenSidePanelState(
     }
 
     // The stage is laid out at its narrow width from the first frame and scaled back up while the
-    // drawer slides in, so controls left on would show at the wrong size and then re-lay out.
+    // drawer slides in. The controls hide in that first frame (VideoStageControls); this keeps them
+    // off once the panel closes.
     LaunchedEffect(fullscreenSidePanelVisible) {
         if (fullscreenSidePanelVisible) screenState.showControls = false
     }
@@ -219,14 +224,14 @@ internal fun rememberFullscreenSidePanelState(
 
     return FullscreenSidePanelState(
         visible = fullscreenSidePanelVisible,
-        showSettings = showSettingsSurface,
-        showChapters = showChaptersSidePanel,
-        showDescription = showDescriptionSidePanel,
-        showTranscript = showTranscriptSidePanel,
-        showLiveChat = showLiveChatSidePanel,
-        showComments = showCommentsSidePanel,
-        showSleepTimer = showSleepTimerSidePanel,
-        showQueue = showQueueSidePanel,
+        showSettings = sheets.settings,
+        showChapters = sheets.chapters,
+        showDescription = sheets.description,
+        showTranscript = sheets.transcript,
+        showLiveChat = sheets.liveChat,
+        showComments = sheets.comments,
+        showSleepTimer = sheets.sleepTimer,
+        showQueue = sheets.queue,
         drawerWidth = fullscreenDrawerWidth,
         drawerOffsetPx = { fullscreenDrawerOffsetPx.value },
         panelHeight = fullscreenSidePanelHeight,
