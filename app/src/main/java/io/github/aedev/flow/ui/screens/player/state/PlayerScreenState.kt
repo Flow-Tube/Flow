@@ -12,7 +12,9 @@ import io.github.aedev.flow.ui.components.videoplayer.surface.VideoFrameSource
 
 // Every property is snapshot state, so composables taking this instance can skip on identity.
 @Stable
-class PlayerScreenState {
+class PlayerScreenState(
+    private val commentsPlace: CommentsPlace = CommentsPlace(),
+) {
     internal val relatedFocus = PlayerRelatedFocus()
     val videoFrames = VideoFrameSource()
 
@@ -56,13 +58,14 @@ class PlayerScreenState {
     // autoplay bringing them back was the same complaint (#2659). The Comments card still opens them.
     var sidePaneCommentsClosed by mutableStateOf(false)
 
-    // Comment Sorting
-    var commentSortFilter by mutableStateOf(CommentSortFilter.TOP)
+    var commentSortFilter: CommentSortFilter
+        get() = commentsPlace.sort
+        set(value) {
+            commentsPlace.sort = value
+        }
 
-    // Outlives the comments sheet and panel, which leave composition on every close, collapse and rotation.
-    var commentsListState by mutableStateOf(LazyListState())
-        private set
-    val commentThreads = CommentThreadState()
+    val commentsListState: LazyListState get() = commentsPlace.listState
+    val commentThreads: CommentThreadState get() = commentsPlace.threads
 
     // Written by the host from the player sheet's settled anchor; the comments sheet outlives a collapse.
     var isPlayerExpanded by mutableStateOf(true)
@@ -133,7 +136,7 @@ class PlayerScreenState {
     var showShortsPrompt by mutableStateOf(false)
     var hasShownShortsPrompt by mutableStateOf(false)
 
-    fun resetForNewVideo() {
+    fun resetForNewVideo(videoId: String) {
         lastInteractionTimestamp = System.currentTimeMillis()
         showControls = true
         isScrubbing = false
@@ -146,8 +149,7 @@ class PlayerScreenState {
         lockOverlayRevealSignal = 0
         currentPosition = 0L
         duration = 0L
-        commentSortFilter = CommentSortFilter.TOP
-        resetCommentsPlace()
+        commentsPlace.resetFor(videoId)
         selectedTranscriptUrl = null
         showBrightnessOverlay = false
         showVolumeOverlay = false
@@ -174,12 +176,7 @@ class PlayerScreenState {
     fun changeCommentSort(filter: CommentSortFilter) {
         if (filter == commentSortFilter) return
         commentSortFilter = filter
-        resetCommentsPlace()
-    }
-
-    private fun resetCommentsPlace() {
-        commentsListState = LazyListState()
-        commentThreads.clear()
+        commentsPlace.resetScroll()
     }
 
     internal fun open(sheet: PlayerSheet) {
@@ -255,7 +252,8 @@ class PlayerScreenState {
 }
 
 @Composable
-fun rememberPlayerScreenState(): PlayerScreenState = remember { PlayerScreenState() }
+fun rememberPlayerScreenState(commentsPlace: CommentsPlace = remember { CommentsPlace() }): PlayerScreenState =
+    remember(commentsPlace) { PlayerScreenState(commentsPlace) }
 
 internal fun transcriptTrackUrl(
     playerState: io.github.aedev.flow.player.EnhancedPlayerState,
