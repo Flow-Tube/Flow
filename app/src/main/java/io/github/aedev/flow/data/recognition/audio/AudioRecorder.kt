@@ -7,22 +7,25 @@ import android.media.MediaRecorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlin.math.sqrt
 
 // Music recognizer is built based on Metrolist's implementation, view https://github.com/MetrolistGroup/Metrolist
 
-/** Captures a short mono 16-bit PCM clip from the microphone for fingerprinting. */
+/** Captures mono 16-bit PCM from the microphone for fingerprinting. */
 object AudioRecorder {
     const val RECORDING_SAMPLE_RATE = 44100
     private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
     const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
-    private const val RECORDING_DURATION_MS = 12000L
+    const val RECORDING_DURATION_MS = 12000L
+
+    /** Bytes of PCM the microphone delivers each second. */
+    const val BYTES_PER_SECOND = RECORDING_SAMPLE_RATE * 2
     private const val LEVEL_INTERVAL_MS = 100L
     private const val LEVEL_SMOOTHING = 0.6f
 
@@ -31,9 +34,14 @@ object AudioRecorder {
     /** The microphone's loudness while recording, 0 to 1, smoothed and updated about ten times a second. */
     val level: StateFlow<Float> = _level.asStateFlow()
 
+    /**
+     * The microphone's audio as it is read, for up to [durationMs], ending early when the collector
+     * stops. Reading runs on the IO dispatcher, buffered, so a slow collector never stalls the
+     * microphone.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun record(): ByteArray =
-        withContext(Dispatchers.IO) {
+    fun stream(durationMs: Long = RECORDING_DURATION_MS): Flow<ByteArray> =
+        flow {
             val bufferSize = AudioRecord.getMinBufferSize(RECORDING_SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
             require(bufferSize > 0) { "Microphone is unavailable on this device" }
 
@@ -47,21 +55,21 @@ object AudioRecorder {
                 )
             check(audioRecord.state == AudioRecord.STATE_INITIALIZED) { "Failed to initialize the microphone" }
 
-            val outputStream = ByteArrayOutputStream()
             val buffer = ByteArray(bufferSize)
             val startTime = System.currentTimeMillis()
             var lastLevelAt = 0L
             try {
                 audioRecord.startRecording()
-                while (System.currentTimeMillis() - startTime < RECORDING_DURATION_MS && isActive) {
+                while (System.currentTimeMillis() - startTime < durationMs) {
+                    currentCoroutineContext().ensureActive()
                     val bytesRead = audioRecord.read(buffer, 0, bufferSize)
                     if (bytesRead > 0) {
-                        outputStream.write(buffer, 0, bytesRead)
                         val now = System.currentTimeMillis()
                         if (now - lastLevelAt >= LEVEL_INTERVAL_MS) {
                             lastLevelAt = now
                             _level.value = _level.value * LEVEL_SMOOTHING + pcm16Level(buffer, bytesRead) * (1f - LEVEL_SMOOTHING)
                         }
+                        emit(buffer.copyOf(bytesRead))
                     }
                 }
             } finally {
@@ -69,13 +77,7 @@ object AudioRecorder {
                 audioRecord.release()
                 _level.value = 0f
             }
-
-            // Respect cancellation triggered while the blocking read loop was running.
-            currentCoroutineContext().ensureActive()
-            outputStream.toByteArray().also {
-                require(it.isNotEmpty()) { "No audio was captured" }
-            }
-        }
+        }.flowOn(Dispatchers.IO)
 }
 
 /**
