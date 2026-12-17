@@ -5064,7 +5064,7 @@
     <string name="player_settings_ambient_motion_subtitle">Renklerin videoyu ne kadar hızlı takip ettiği</string>
     <string name="player_settings_ambient_motion_smooth">Pürüzsüz</string>
     <string name="player_settings_ambient_motion_responsive">Duyarlı</string>
-    <string name="dearrow_thumbnails_only">Yalnızca DeArrow küçük resimleri</string>
+    <string name="dearrow_thumbnails_only">Yükleyen küçük resimleri yok</string>
     <string name="dearrow_thumbnails_only_subtitle">Yükleyicinin küçük resmini asla gösterme</string>
     <string name="newpipe_extractor_credit">Flow\'un YouTube çıkarımının başladığı yer</string>
     <string name="player_zoomed_to_fill">Dolduracak şekilde yakınlaştırıldı</string>
@@ -5799,4 +5799,16 @@
     <string name="content_settings_subs_groups_subtitle">Kapalı olduğunda grupları Abonelikler\'den gizler ve tüm kanalları gösterir</string>
     <string name="player_settings_overlay_fullscreen_actions">Tam ekran işlem satırı</string>
     <string name="player_settings_overlay_fullscreen_actions_subtitle">Beğen, yorumlar, kaydet ve paylaş, sarma çubuğunun altında</string>
+    <string name="dearrow_titles_only">Yalnızca DeArrow başlıkları</string>
+    <string name="dearrow_titles_only_subtitle">Yükleyicinin küçük resimlerini koru</string>
+    <string name="settings_pinch_zoom_title">Yakınlaştırmak için iki parmakla kıstırın</string>
+    <string name="settings_pinch_zoom_dialog_body">Videoyu iki parmağınızla yakınlaştırıp uzaklaştırabilirsiniz. Boyutlandırma düğmesi ise videoyu ekrana sığdırma ve ekranı tamamen doldurma seçenekleri arasında geçiş yapmanızı sağlar.</string>
+    <string name="settings_pinch_zoom_off">Kapalı</string>
+    <string name="settings_pinch_zoom_in">Yalnızca yakınlaştır</string>
+    <string name="settings_pinch_zoom_in_out">Yakınlaştır ve uzaklaştır</string>
+    <string name="settings_pinch_zoom_keywords">yakınlaştırma, iki parmakla kıstırma, doldur, kırp, küçült, iki parmak</string>
+    <string name="settings_keep_animations_title">Animasyonları açık tut</string>
+    <string name="settings_keep_animations_summary">Sistem animasyonları kapalıyken bile animasyonları göster</string>
+    <string name="settings_keep_animations_keywords">animasyonlar, hareket, geçişler, animasyonları kaldır, animatör süre ölçeği</string>
+    <string name="removed_from_liked_videos">Beğenilen videolardan kaldırıldı</string>
 </resources>
