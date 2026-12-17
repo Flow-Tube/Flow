@@ -18,17 +18,12 @@ import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.FlowNoteEditorDialog
-import io.github.aedev.flow.ui.components.shared.SaveVideoSheet
 import io.github.aedev.flow.ui.components.shared.card.isWatchedProgress
 import io.github.aedev.flow.ui.components.shared.card.rememberWatchProgress
 import io.github.aedev.flow.ui.components.shared.quickactions.AiReportSheet
-import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
-import io.github.aedev.flow.ui.components.shared.shareMediaFiles
 import io.github.aedev.flow.ui.components.shared.subscribedCollaboratorIds
 import io.github.aedev.flow.ui.components.videoplayer.info.CommentsPreview
-import io.github.aedev.flow.ui.components.videoplayer.info.ShareSubject
 import io.github.aedev.flow.ui.components.videoplayer.info.VideoInfoSection
-import io.github.aedev.flow.ui.components.videoplayer.info.VideoShareSheet
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.PlayerCommentsUiState
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
@@ -54,8 +49,7 @@ internal fun VideoInfoContent(
     snackbarHostState: SnackbarHostState,
     onChannelClick: (String) -> Unit,
 ) {
-    var showAddToPlaylistDialog by remember(video.id) { mutableStateOf(false) }
-    val shareVideoAction = rememberVideoShareAction()
+    val saveShare = rememberPlayerSaveShareState(video.id)
     val metadata =
         rememberPlayerVideoMetadata(
             video = video,
@@ -88,7 +82,7 @@ internal fun VideoInfoContent(
     val watchActions by viewModel.watchActions.collectAsStateWithLifecycle()
     val combineShare by viewModel.combineShareActions.collectAsStateWithLifecycle()
     val iconOnlyActions by viewModel.iconOnlyActions.collectAsStateWithLifecycle()
-    var shareSubject by remember(video.id) { mutableStateOf<ShareSubject?>(null) }
+    val share = rememberPlayerShare(saveShare, combineShare)
     val playbackSeconds = { EnhancedPlayerManager.getInstance().getCurrentPosition() / 1000L }
     var showNoteEditor by rememberSaveable(video.id) { mutableStateOf(false) }
     val aiReportEnabled by viewModel.aiReportEnabled.collectAsStateWithLifecycle()
@@ -97,13 +91,6 @@ internal fun VideoInfoContent(
     val isVideoSaved by remember(video.id) { viewModel.isVideoSavedToAnyPlaylist(video.id) }
         .collectAsStateWithLifecycle(initialValue = false)
     val isWatched = isWatchedProgress(rememberWatchProgress(video.id))
-
-    if (showAddToPlaylistDialog) {
-        SaveVideoSheet(
-            video = dialogVideo,
-            onDismiss = { showAddToPlaylistDialog = false },
-        )
-    }
 
     VideoInfoSection(
         video = video,
@@ -127,30 +114,8 @@ internal fun VideoInfoContent(
         likeState = uiState.likeState ?: "NONE",
         likeCount = video.likeCount,
         dislikeCount = uiState.dislikeCount,
-        onLikeClick = {
-            val thumbnailUrl = video.thumbnailUrl
-
-            when (uiState.likeState) {
-                "LIKED" -> {
-                    viewModel.removeLikeState(video.id)
-                }
-
-                else -> {
-                    viewModel.likeVideo(
-                        video.id,
-                        resolvedVideoTitle,
-                        thumbnailUrl,
-                        video.channelName,
-                    )
-                }
-            }
-        },
-        onDislikeClick = {
-            when (uiState.likeState) {
-                "DISLIKED" -> viewModel.removeLikeState(video.id)
-                else -> viewModel.dislikeVideo(video.id)
-            }
-        },
+        onLikeClick = { viewModel.toggleLike(video, resolvedVideoTitle) },
+        onDislikeClick = { viewModel.toggleDislike(video.id) },
         onSubscribeClick = {
             val channelThumbSafe =
                 uiState.channelAvatarUrl?.takeIf { it.isNotEmpty() }
@@ -192,25 +157,8 @@ internal fun VideoInfoContent(
         },
         onNotificationChange = { enabled -> viewModel.setNotificationEnabled(video.channelId, enabled) },
         onChannelClick = { onChannelClick(video.channelId) },
-        onSaveClick = { showAddToPlaylistDialog = true },
-        onShareClick = {
-            val fileUri = LocalMediaIds.videoUri(video.id)
-            when {
-                fileUri != null -> {
-                    context.shareMediaFiles(listOf(fileUri), mimeType = "video/*")
-                }
-
-                combineShare -> {
-                    val timed = !video.isShort && !video.isLive && !uiState.isLive
-                    val start = playbackSeconds().takeIf { timed && it >= 1 }
-                    shareSubject = ShareSubject(video.id, resolvedVideoTitle, video.isShort, start)
-                }
-
-                else -> {
-                    shareVideoAction(video.id, resolvedVideoTitle, video.isShort)
-                }
-            }
-        },
+        onSaveClick = { saveShare.saveVideo = dialogVideo },
+        onShareClick = { share(video, resolvedVideoTitle, uiState.isLive, playbackSeconds) },
         isDeviceFile = LocalMediaIds.isLocal(video.id),
         actions = watchActions,
         iconOnlyActions = iconOnlyActions,
@@ -250,9 +198,7 @@ internal fun VideoInfoContent(
         )
     }
 
-    shareSubject?.let { subject ->
-        VideoShareSheet(subject = subject, onDismiss = { shareSubject = null })
-    }
+    PlayerSaveShareSheets(saveShare)
 
     if (showAiReport && aiReportEnabled) {
         AiReportSheet(video = video, onDismiss = { showAiReport = false })

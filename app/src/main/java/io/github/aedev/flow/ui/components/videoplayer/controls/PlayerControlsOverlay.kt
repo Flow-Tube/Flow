@@ -109,12 +109,21 @@ internal fun PlayerControlsOverlay(
         remember(overlayPreferences.sponsorCategoryColors) {
             overlayPreferences.sponsorCategoryColors.mapValues { (_, argb) -> Color(argb) }
         }
-    val overlayCommentsEnabled = overlayPreferences.commentsEnabled
     val fullscreenSeekbarHorizontalPaddingDp = overlayPreferences.fullscreenSeekbarHorizontalPaddingDp
     val portraitSeekbarHorizontalPaddingDp = overlayPreferences.portraitSeekbarHorizontalPaddingDp
     val isFullscreen = state.isFullscreen
     val isPortraitFullscreen = isFullscreen && state.isPortraitFullscreen
     val isLandscapeFullscreen = isFullscreen && !isPortraitFullscreen
+    val actionPlacement =
+        fullscreenActionPlacement(
+            rowEnabled = overlayPreferences.fullscreenActionsEnabled,
+            isFullscreen = isFullscreen,
+            isPortraitFullscreen = isPortraitFullscreen,
+            commentsButtonEnabled = overlayPreferences.commentsEnabled,
+            isCommentsAvailable = state.isCommentsAvailable,
+            isLiveChatAvailable = state.isLiveChatAvailable,
+            isChatPanelOpen = state.isChatPanelOpen,
+        )
     // The stage hands this overlay no insets, so the controls clear the camera cutout themselves:
     // the side one on phones in landscape, the top one on tablets (#968), and any side or bottom
     // one in portrait, as on a flip phone's cover screen (#2749).
@@ -134,7 +143,13 @@ internal fun PlayerControlsOverlay(
     // values are functions read in the layout phase, so the ease does not recompose the overlay.
     val fullscreenSeekbarBottomPadding =
         rememberEasedInset(
-            target = playerSeekbarBottomPadding(isFullscreen, isPortraitFullscreen, cutoutPadding.calculateBottomPadding()),
+            target =
+                playerSeekbarBottomPadding(
+                    isFullscreen,
+                    isPortraitFullscreen,
+                    cutoutPadding.calculateBottomPadding(),
+                    hasActionRow = actionPlacement.showRow,
+                ),
         )
     val bottomControlHorizontalPadding =
         rememberEasedInset(
@@ -153,7 +168,12 @@ internal fun PlayerControlsOverlay(
                     maxOf(portraitSeekbarHorizontalPaddingDp.dp, cutoutHorizontalPadding)
                 },
         )
-    val pillsRowMinHeight = if (isFullscreen) PlayerTopBarRowMinHeight else 30.dp
+    val pillsRowMinHeight =
+        when {
+            actionPlacement.showRow -> OverlayPillHeight
+            isFullscreen -> PlayerTopBarRowMinHeight
+            else -> 30.dp
+        }
     val chapterMaxWidth = if (isLandscapeFullscreen) 200.dp else 96.dp
     val qualityBadge = remember(state.qualityLabel) { state.qualityLabel?.let(::compactPlayerQualityBadge) }
     val compactQualityLabel = qualityBadge?.let { playerQualityBadgeLabel(it) }
@@ -306,7 +326,7 @@ internal fun PlayerControlsOverlay(
                             isLooping = state.isLooping,
                             isSleepTimerActive = state.isSleepTimerActive,
                             lockModeEnabled = state.lockModeEnabled,
-                            isLiveChatAvailable = state.isLiveChatAvailable,
+                            isLiveChatAvailable = actionPlacement.topBarShowsLiveChat,
                             hasQueue = state.hasQueue,
                             topPadding = fullscreenTopPadding,
                             horizontalPadding = topControlHorizontalPadding,
@@ -352,11 +372,7 @@ internal fun PlayerControlsOverlay(
                         isFullscreen = isFullscreen,
                         isPortraitFullscreen = isPortraitFullscreen,
                         showRemainingTime = state.showRemainingTime,
-                        showCommentsButton =
-                            overlayCommentsEnabled &&
-                                state.isCommentsAvailable &&
-                                isFullscreen &&
-                                !isPortraitFullscreen,
+                        showCommentsButton = actionPlacement.pillShowsComments,
                         isCommentsPanelOpen = state.isCommentsPanelOpen,
                         currentChapter = currentChapter,
                         compactQualityLabel = compactQualityLabel,
@@ -375,6 +391,20 @@ internal fun PlayerControlsOverlay(
                         isPlaying = state.isPlaying,
                         hangsBelowVideo = overlayPreferences.idleProgressBar == IdleProgressBar.BELOW_VIDEO && !isFullscreen,
                         relativeDrag = relativeSeekDrag,
+                        belowSeekbar =
+                            if (actionPlacement.showRow) {
+                                {
+                                    PlayerActionRow(
+                                        likeState = state.likeState,
+                                        isSaved = state.isSaved,
+                                        showComments = actionPlacement.rowShowsComments,
+                                        showLiveChat = actionPlacement.rowShowsLiveChat,
+                                        actions = actions,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                     )
                 }
 

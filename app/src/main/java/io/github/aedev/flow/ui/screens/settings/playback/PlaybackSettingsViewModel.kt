@@ -103,6 +103,7 @@ class PlaybackSettingsViewModel
         val lockButton = preferences.overlayLockModeEnabled.asState(false)
         val speedIndicator = preferences.overlaySpeedIndicatorEnabled.asState(overlay.speedIndicatorEnabled)
         val commentsButton = preferences.overlayCommentsEnabled.asState(overlay.commentsEnabled)
+        val fullscreenActionRow = preferences.overlayFullscreenActionsEnabled.asState(overlay.fullscreenActionsEnabled)
         val sponsorBlockButton = preferences.overlaySponsorBlockEnabled.asState(overlay.sponsorBlockEnabled)
         val nextPrevButtons = preferences.overlayNextPrevEnabled.asState(overlay.nextPrevButtonsEnabled)
 
@@ -319,6 +320,8 @@ class PlaybackSettingsViewModel
         fun setSpeedIndicator(value: Boolean) = write { preferences.setOverlaySpeedIndicatorEnabled(value) }
 
         fun setCommentsButton(value: Boolean) = write { preferences.setOverlayCommentsEnabled(value) }
+
+        fun setFullscreenActionRow(value: Boolean) = write { preferences.setOverlayFullscreenActionsEnabled(value) }
 
         fun setSponsorBlockButton(value: Boolean) = write { preferences.setOverlaySponsorBlockEnabled(value) }
 

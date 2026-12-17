@@ -203,6 +203,7 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackButtonsIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
         switch(PlaybackButtonsIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
         switch(PlaybackButtonsIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)
+        switch(PlaybackButtonsIndex.fullscreenActionRow, viewModel.fullscreenActionRow, viewModel::setFullscreenActionRow)
         switch(PlaybackButtonsIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)
         switch(PlaybackButtonsIndex.nextPrevButtons, viewModel.nextPrevButtons, viewModel::setNextPrevButtons)
     }

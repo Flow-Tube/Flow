@@ -10,6 +10,7 @@ data class PlayerOverlayPreferences(
     val sleepTimerEnabled: Boolean = true,
     val speedIndicatorEnabled: Boolean = false,
     val commentsEnabled: Boolean = true,
+    val fullscreenActionsEnabled: Boolean = false,
     /** Shows only while SponsorBlock is on and the video has segments, so it costs nothing by default. */
     val sponsorBlockEnabled: Boolean = true,
     val nextPrevButtonsEnabled: Boolean = true,
