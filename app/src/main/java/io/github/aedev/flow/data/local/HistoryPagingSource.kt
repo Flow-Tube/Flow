@@ -11,7 +11,10 @@ internal data class HistoryCursor(
     val videoId: String,
 )
 
-/** What the History screen lists. [isMusic] and [isShort] take 0, 1 or [WatchHistoryDao.ANY]. */
+/**
+ * What the History screen lists. [isMusic] and [isShort] take 0, 1 or [WatchHistoryDao.ANY].
+ * [unfinished] keeps only the videos Continue watching would list.
+ */
 internal data class HistoryListQuery(
     val isMusic: Int,
     val isShort: Int,
@@ -20,6 +23,7 @@ internal data class HistoryListQuery(
     val toTimestamp: Long = Long.MAX_VALUE,
     val pattern: String = "",
     val oldestFirst: Boolean = false,
+    val unfinished: UnfinishedBounds? = null,
 )
 
 /**
@@ -35,8 +39,9 @@ internal fun interface HistoryPageReader {
     ): List<WatchHistoryEntity>
 }
 
-internal fun WatchHistoryDao.historyPageReader(query: HistoryListQuery) =
-    HistoryPageReader { cursor, inclusive, older, limit ->
+internal fun WatchHistoryDao.historyPageReader(query: HistoryListQuery): HistoryPageReader {
+    val unfinished = query.unfinished ?: NoUnfinishedBounds
+    return HistoryPageReader { cursor, inclusive, older, limit ->
         if (older) {
             getHistoryListOlder(
                 query.isMusic,
@@ -45,6 +50,11 @@ internal fun WatchHistoryDao.historyPageReader(query: HistoryListQuery) =
                 query.fromTimestamp,
                 query.toTimestamp,
                 query.pattern,
+                query.unfinished != null,
+                unfinished.startedPercent,
+                unfinished.hideWatched,
+                unfinished.finishedPercent,
+                unfinished.finishedRemainingMs,
                 cursor.timestamp,
                 cursor.videoId,
                 inclusive,
@@ -58,6 +68,11 @@ internal fun WatchHistoryDao.historyPageReader(query: HistoryListQuery) =
                 query.fromTimestamp,
                 query.toTimestamp,
                 query.pattern,
+                query.unfinished != null,
+                unfinished.startedPercent,
+                unfinished.hideWatched,
+                unfinished.finishedPercent,
+                unfinished.finishedRemainingMs,
                 cursor.timestamp,
                 cursor.videoId,
                 inclusive,
@@ -65,6 +80,10 @@ internal fun WatchHistoryDao.historyPageReader(query: HistoryListQuery) =
             )
         }
     }
+}
+
+private val NoUnfinishedBounds =
+    UnfinishedBounds(startedPercent = 0f, hideWatched = false, finishedPercent = 0f, finishedRemainingMs = 0L)
 
 /**
  * The History list a page at a time (#2836), so the screen never holds the whole table. Keys are

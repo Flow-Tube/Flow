@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
 import io.github.aedev.flow.ui.components.layout.navigation.LOCAL_MEDIA_ROUTE
+import io.github.aedev.flow.ui.screens.history.HISTORY_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.search.SEARCH_ROUTE_PATTERN
 import java.net.URI
 import java.net.URLEncoder
@@ -197,7 +198,7 @@ internal val PAGES_WITH_NAVIGATION_BAR: Set<String> =
         "youtube_browse/{browseId}?params={params}",
         "moodsAndGenres",
         "musicSearch?query={query}",
-        "history",
+        HISTORY_ROUTE_PATTERN,
         DOWNLOADS_ROUTE,
         LOCAL_MEDIA_ROUTE,
         "savedShorts",

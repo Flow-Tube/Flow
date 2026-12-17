@@ -1,14 +1,18 @@
 package io.github.aedev.flow.ui.screens.history
 
+import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.engagement.HiddenContentStore
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ViewHistory
+import io.github.aedev.flow.data.local.WatchedThreshold
 import io.github.aedev.flow.data.local.dao.VideoDao
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +35,25 @@ class HistoryViewModelTest {
     private val videoDao: VideoDao = mockk(relaxed = true)
     private val watchHistoryDao: WatchHistoryDao = mockk(relaxed = true)
 
+    private val playerPreferences: PlayerPreferences =
+        mockk {
+            every { hideWatchedVideosFromHome } returns flowOf(false)
+            every { watchedThreshold } returns flowOf(WatchedThreshold.ALMOST_FINISHED)
+        }
+
+    private fun viewModel(route: Map<String, Any?> = emptyMap()) =
+        HistoryViewModel(
+            viewHistory,
+            youTubeRepository,
+            videoDao,
+            watchHistoryDao,
+            ShortsContentFilter(flowOf(true)),
+            ShortsQueueHandoff(),
+            HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
+            playerPreferences,
+            SavedStateHandle(route),
+        )
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -45,16 +68,7 @@ class HistoryViewModelTest {
     @Test
     fun `clearHistory delegates to viewHistory clearAllHistory`() =
         runTest {
-            val viewModel =
-                HistoryViewModel(
-                    viewHistory,
-                    youTubeRepository,
-                    videoDao,
-                    watchHistoryDao,
-                    ShortsContentFilter(flowOf(true)),
-                    ShortsQueueHandoff(),
-                    HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
-                )
+            val viewModel = viewModel()
             viewModel.clearHistory()
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -64,19 +78,23 @@ class HistoryViewModelTest {
     @Test
     fun `removeFromHistory delegates to viewHistory clearVideoHistory`() =
         runTest {
-            val viewModel =
-                HistoryViewModel(
-                    viewHistory,
-                    youTubeRepository,
-                    videoDao,
-                    watchHistoryDao,
-                    ShortsContentFilter(flowOf(true)),
-                    ShortsQueueHandoff(),
-                    HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
-                )
+            val viewModel = viewModel()
             viewModel.removeFromHistory("vid_123")
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { viewHistory.clearVideoHistory("vid_123") }
         }
+
+    @Test
+    fun `Home's See all opens on Unfinished and every other entry on All`() {
+        assertThat(viewModel(mapOf(HISTORY_FILTER_ARG to "unfinished")).contentFilter.value).isEqualTo(HistoryContentFilter.Unfinished)
+        assertThat(viewModel(mapOf(HISTORY_FILTER_ARG to null)).contentFilter.value).isEqualTo(HistoryContentFilter.All)
+        assertThat(viewModel().contentFilter.value).isEqualTo(HistoryContentFilter.All)
+        assertThat(viewModel(mapOf(HISTORY_FILTER_ARG to "Shorts")).contentFilter.value).isEqualTo(HistoryContentFilter.All)
+    }
+
+    @Test
+    fun `the Unfinished route is the History pattern with its argument filled`() {
+        assertThat(UNFINISHED_HISTORY_ROUTE).isEqualTo(HISTORY_ROUTE_PATTERN.replace("{$HISTORY_FILTER_ARG}", "unfinished"))
+    }
 }

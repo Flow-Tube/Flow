@@ -86,7 +86,8 @@ interface WatchHistoryDao {
     /**
      * One page of the History screen's list, in newest-first order after [timestamp] and [videoId]
      * ([inclusive] keeps that row). [isMusic] and [isShort] take 0, 1 or [ANY]; [pattern] is a LIKE
-     * pattern escaped with a backslash, or empty for no search.
+     * pattern escaped with a backslash, or empty for no search. [unfinished] applies
+     * [io.github.aedev.flow.data.local.UnfinishedBounds], the Continue watching rule.
      */
     @Query(
         """
@@ -96,6 +97,10 @@ interface WatchHistoryDao {
         AND isLocal = :isLocal
         AND timestamp >= :fromTimestamp AND timestamp < :toTimestamp
         AND (:pattern = '' OR title LIKE :pattern ESCAPE '\' OR channelName LIKE :pattern ESCAPE '\')
+        AND (NOT :unfinished OR (isShort = 0 AND duration > 0 AND position * 100 >= duration * :startedPercent
+            AND CASE WHEN :hideWatched
+                THEN NOT (position * 100 >= duration * :finishedPercent AND duration - position <= :finishedRemainingMs)
+                ELSE position * 100 <= duration * :finishedPercent END))
         AND (timestamp < :timestamp OR (timestamp = :timestamp AND (videoId > :videoId OR (:inclusive AND videoId = :videoId))))
         ORDER BY timestamp DESC, videoId ASC
         LIMIT :limit
@@ -108,6 +113,11 @@ interface WatchHistoryDao {
         fromTimestamp: Long,
         toTimestamp: Long,
         pattern: String,
+        unfinished: Boolean,
+        startedPercent: Float,
+        hideWatched: Boolean,
+        finishedPercent: Float,
+        finishedRemainingMs: Long,
         timestamp: Long,
         videoId: String,
         inclusive: Boolean,
@@ -123,6 +133,10 @@ interface WatchHistoryDao {
         AND isLocal = :isLocal
         AND timestamp >= :fromTimestamp AND timestamp < :toTimestamp
         AND (:pattern = '' OR title LIKE :pattern ESCAPE '\' OR channelName LIKE :pattern ESCAPE '\')
+        AND (NOT :unfinished OR (isShort = 0 AND duration > 0 AND position * 100 >= duration * :startedPercent
+            AND CASE WHEN :hideWatched
+                THEN NOT (position * 100 >= duration * :finishedPercent AND duration - position <= :finishedRemainingMs)
+                ELSE position * 100 <= duration * :finishedPercent END))
         AND (timestamp > :timestamp OR (timestamp = :timestamp AND (videoId < :videoId OR (:inclusive AND videoId = :videoId))))
         ORDER BY timestamp ASC, videoId DESC
         LIMIT :limit
@@ -135,6 +149,11 @@ interface WatchHistoryDao {
         fromTimestamp: Long,
         toTimestamp: Long,
         pattern: String,
+        unfinished: Boolean,
+        startedPercent: Float,
+        hideWatched: Boolean,
+        finishedPercent: Float,
+        finishedRemainingMs: Long,
         timestamp: Long,
         videoId: String,
         inclusive: Boolean,

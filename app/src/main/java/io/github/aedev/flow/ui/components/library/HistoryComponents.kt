@@ -364,6 +364,7 @@ internal fun ShortsHistoryRow(
 internal fun HistoryContentFilter.label(): String =
     when (this) {
         HistoryContentFilter.All -> stringResource(R.string.view_all_button_label)
+        HistoryContentFilter.Unfinished -> stringResource(R.string.history_tab_unfinished)
         HistoryContentFilter.Videos -> stringResource(R.string.history_tab_videos)
         HistoryContentFilter.Shorts -> stringResource(R.string.history_tab_shorts)
         HistoryContentFilter.Music -> stringResource(R.string.nav_music)

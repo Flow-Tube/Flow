@@ -194,19 +194,21 @@ fun HistoryScreen(
                 }
 
                 else -> {
+                    val nothingUnfinished =
+                        hasHistory && contentFilter == HistoryContentFilter.Unfinished && searchQuery.isBlank() && yearFilter == null
                     FlowEmptyState(
                         modifier = Modifier.fillMaxSize(),
                         title =
-                            if (hasHistory) {
-                                stringResource(R.string.history_no_results)
-                            } else {
-                                stringResource(R.string.empty_watch_history)
+                            when {
+                                nothingUnfinished -> stringResource(R.string.history_unfinished_empty)
+                                hasHistory -> stringResource(R.string.history_no_results)
+                                else -> stringResource(R.string.empty_watch_history)
                             },
                         subtitle =
-                            if (hasHistory) {
-                                stringResource(R.string.history_no_results_body)
-                            } else {
-                                stringResource(R.string.empty_watch_history_body)
+                            when {
+                                nothingUnfinished -> stringResource(R.string.history_unfinished_empty_body)
+                                hasHistory -> stringResource(R.string.history_no_results_body)
+                                else -> stringResource(R.string.empty_watch_history_body)
                             },
                         icon = Icons.Outlined.History,
                     )

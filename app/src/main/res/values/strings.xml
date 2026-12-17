@@ -108,6 +108,9 @@
     <string name="history_tab_shorts">Shorts</string>
     <string name="history_tab_local_videos">Local videos</string>
     <string name="history_tab_local_music">Local music</string>
+    <string name="history_tab_unfinished">Unfinished</string>
+    <string name="history_unfinished_empty">Nothing left half-watched</string>
+    <string name="history_unfinished_empty_body">Videos you stop partway through will appear here</string>
     <string name="liked">Liked</string>
     <string name="liked_music">Liked Music</string>
     <string name="liked_videos">Likes</string>

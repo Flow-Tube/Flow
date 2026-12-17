@@ -27,7 +27,10 @@ import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
 import io.github.aedev.flow.ui.screens.channel.ChannelScreen
 import io.github.aedev.flow.ui.screens.equalizer.EqualizerScreen
+import io.github.aedev.flow.ui.screens.history.HISTORY_FILTER_ARG
+import io.github.aedev.flow.ui.screens.history.HISTORY_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.history.HistoryScreen
+import io.github.aedev.flow.ui.screens.history.UNFINISHED_HISTORY_ROUTE
 import io.github.aedev.flow.ui.screens.home.HomeScreen
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import io.github.aedev.flow.ui.screens.library.LibraryScreen
@@ -111,7 +114,7 @@ fun NavGraphBuilder.flowAppGraph(
             onSearchClick = openSearch,
             showSearchAction = showTopBarSearch(),
             onNavigateToHistory = {
-                navController.navigate("history")
+                navController.navigate(UNFINISHED_HISTORY_ROUTE)
             },
             onOpenShortsFeed = {
                 navController.openShorts(ShortsQueueSource.Feed)
@@ -434,7 +437,17 @@ fun NavGraphBuilder.flowAppGraph(
     }
 
     // History Screen
-    page("history") {
+    page(
+        route = HISTORY_ROUTE_PATTERN,
+        arguments =
+            listOf(
+                navArgument(HISTORY_FILTER_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) {
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
         HistoryScreen(
             onVideoClick = { track ->
