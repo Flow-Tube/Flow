@@ -5788,4 +5788,15 @@
     <string name="player_settings_controls_show_delay_dialog_body">Beklemek, kontroller anlık görünmeden çift dokunarak sarma yapılmasını sağlar</string>
     <string name="player_settings_controls_show_delay_instant">Anında</string>
     <string name="player_settings_controls_show_delay_double_tap">Çift dokunuştan sonra</string>
+    <string name="history_tab_unfinished">Tamamlanmamış</string>
+    <string name="history_unfinished_empty">Yarım izlenmiş hiçbir şey kalmadı</string>
+    <string name="history_unfinished_empty_body">Yarıda bıraktığınız videolar burada görünecek</string>
+    <string name="content_settings_watched_threshold_85">%85\'i oynatıldı</string>
+    <string name="content_settings_watched_threshold_80">%80\'i oynatıldı</string>
+    <string name="content_settings_watched_threshold_75">%75\'i oynatıldı</string>
+    <string name="content_settings_watched_threshold_70">%70\'i oynatıldı</string>
+    <string name="content_settings_subs_groups_title">Kanal grupları</string>
+    <string name="content_settings_subs_groups_subtitle">Kapalı olduğunda grupları Abonelikler\'den gizler ve tüm kanalları gösterir</string>
+    <string name="player_settings_overlay_fullscreen_actions">Tam ekran işlem satırı</string>
+    <string name="player_settings_overlay_fullscreen_actions_subtitle">Beğen, yorumlar, kaydet ve paylaş, sarma çubuğunun altında</string>
 </resources>
