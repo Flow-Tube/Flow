@@ -86,6 +86,9 @@ class PlayerDraggableState(
     /** The video box's corner radius in its own pre-scale px, published by the layout for what it draws inside. */
     internal var morphCornerRadiusPx: () -> Float = { 0f }
 
+    /** The video box's live transform, published by the layout for layers that float over the video. */
+    internal var videoBoxTransform: () -> VideoBoxTransform = { IdentityVideoBoxTransform }
+
     /** Drawn in place of the mini corner while an open grows out of it; cleared once the open ends. */
     var openOrigin by mutableStateOf<SheetOpenOrigin?>(null)
         private set
