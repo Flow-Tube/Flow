@@ -5718,4 +5718,22 @@
     <string name="settings_thumbnail_size_default">預設</string>
     <string name="settings_thumbnail_size_small">小</string>
     <string name="gesture_overlay_style_slim">迷你橫條</string>
+    <string name="description_started_streaming">開始直播於</string>
+    <string name="live_watching_now">正在觀看</string>
+    <string name="live_watching_short_template">%1$s 人正在觀看</string>
+    <string name="player_settings_seek_bar_drag_title">拖曳進度列的方式</string>
+    <string name="player_settings_seek_bar_drag_from_playhead">從目前播放位置開始</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">觸碰時只會抓住進度列，拖曳多少，影片就跟著移動多少</string>
+    <string name="player_settings_seek_bar_drag_jump">跳到觸碰的位置</string>
+    <string name="player_settings_seek_bar_drag_jump_detail">觸碰後，影片會直接跳到該處</string>
+    <string name="player_settings_controls_show_delay">輕觸後顯示控制項</string>
+    <string name="player_settings_controls_show_delay_dialog_body">稍等一下再顯示，輕觸兩下跳轉時控制項就不會閃現</string>
+    <string name="player_settings_controls_show_delay_instant">立即</string>
+    <string name="player_settings_controls_show_delay_double_tap">等輕觸兩下的時間過後</string>
+    <string name="content_settings_watched_threshold_85">已播放 85%</string>
+    <string name="content_settings_watched_threshold_80">已播放 80%</string>
+    <string name="content_settings_watched_threshold_75">已播放 75%</string>
+    <string name="content_settings_watched_threshold_70">已播放 70%</string>
+    <string name="content_settings_subs_groups_title">頻道群組</string>
+    <string name="content_settings_subs_groups_subtitle">關閉後，訂閱內容不再顯示群組，而是列出所有頻道</string>
 </resources>
