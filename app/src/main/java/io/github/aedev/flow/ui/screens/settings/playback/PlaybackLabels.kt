@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
+import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -45,6 +46,16 @@ internal fun speedSwipeSideLabel(side: SpeedSwipeSide): String =
             SpeedSwipeSide.OFF -> R.string.player_settings_speed_swipe_off
             SpeedSwipeSide.LEFT -> R.string.player_settings_speed_swipe_left
             SpeedSwipeSide.RIGHT -> R.string.player_settings_speed_swipe_right
+        },
+    )
+
+@Composable
+internal fun pinchZoomModeLabel(mode: PinchZoomMode): String =
+    stringResource(
+        when (mode) {
+            PinchZoomMode.OFF -> R.string.settings_pinch_zoom_off
+            PinchZoomMode.ZOOM_IN -> R.string.settings_pinch_zoom_in
+            PinchZoomMode.ZOOM_IN_OUT -> R.string.settings_pinch_zoom_in_out
         },
     )
 

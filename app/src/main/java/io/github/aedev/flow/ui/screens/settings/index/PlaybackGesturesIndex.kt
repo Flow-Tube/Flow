@@ -112,6 +112,15 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val pinchZoom =
+        SettingEntry(
+            key = "playback.pinch_zoom",
+            title = R.string.settings_pinch_zoom_title,
+            keywords = R.string.settings_pinch_zoom_keywords,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val speedSwipeStep =
         SettingEntry(
             key = "playback.speed_swipe_step",
@@ -181,6 +190,7 @@ internal object PlaybackGesturesIndex {
             speedSwipe,
             holdSpeedSlide,
             twoFingerSpeedSwipe,
+            pinchZoom,
             speedSwipeStep,
             seekGesture,
             seekBarDrag,

@@ -110,6 +110,7 @@ internal fun VideoStage(
     )
     // The page player has no resize mode of its own to switch, so its pinch only ever zooms.
     val pinchResizes by rememberUpdatedState(session.isFullscreenShown && !spherical)
+    val pinchZoom by rememberUpdatedState(prefs.pinchZoomMode)
     val gesturesActive = !isMinimized && !localIsInPipMode && !screenState.isTouchLocked
     val haptics = LocalHapticFeedback.current
     val chapters = playerUiState.chapters
@@ -243,6 +244,7 @@ internal fun VideoStage(
                     spherical = spherical,
                     fillAspectRatio = { fillAspectRatio },
                     pinchResizes = { pinchResizes },
+                    pinchZoom = { pinchZoom },
                     onTwoFingerDoubleTap = if (canSkipChapters) { forward -> skipChapter(forward) } else null,
                     twoFingerSpeed = twoFingerSpeed.takeIf { prefs.twoFingerSpeedSwipe && session.isFullscreenShown && !spherical },
                 ).graphicsLayer {

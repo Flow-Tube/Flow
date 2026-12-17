@@ -12,6 +12,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
+import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
@@ -82,6 +83,18 @@ internal fun PlaybackDialogs(
                 options = SpeedSwipeSide.entries.map { FlowChoice(it, speedSwipeSideLabel(it)) },
                 selected = side,
                 onSelect = viewModel::setSpeedSwipeSide,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.PINCH_ZOOM -> {
+            val mode by viewModel.pinchZoomMode.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_pinch_zoom_title),
+                description = stringResource(R.string.settings_pinch_zoom_dialog_body),
+                options = PinchZoomMode.entries.map { FlowChoice(it, pinchZoomModeLabel(it)) },
+                selected = mode,
+                onSelect = viewModel::setPinchZoomMode,
                 onDismiss = onDismiss,
             )
         }

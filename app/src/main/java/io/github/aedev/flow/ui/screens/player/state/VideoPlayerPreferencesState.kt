@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
@@ -51,6 +52,7 @@ internal class VideoPlayerPreferencesState(
     val speedSwipeSide: SpeedSwipeSide,
     val speedSwipeStep: Float,
     val twoFingerSpeedSwipe: Boolean,
+    val pinchZoomMode: PinchZoomMode,
     val holdSpeedSlide: Boolean,
     val disableShortsPlayer: Boolean,
     val showShortsPlayerPrompt: Boolean,
@@ -108,6 +110,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val speedSwipeSide by playerPreferences.speedSwipeSide.collectAsState(initial = SpeedSwipeSide.OFF)
     val speedSwipeStep by playerPreferences.speedSwipeStep.collectAsState(initial = DEFAULT_SPEED_SWIPE_STEP)
     val twoFingerSpeedSwipe by playerPreferences.twoFingerSpeedSwipe.collectAsState(initial = false)
+    val pinchZoomMode by playerPreferences.pinchZoomMode.collectAsState(initial = PinchZoomMode.ZOOM_IN_OUT)
     val holdSpeedSlide by playerPreferences.holdSpeedSlide.collectAsState(initial = true)
     val disableShortsPlayer by playerPreferences.effectiveDisableShortsPlayer.collectAsState(initial = false)
     val showShortsPlayerPrompt by playerPreferences.showShortsPlayerPrompt.collectAsState(initial = true)
@@ -165,6 +168,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         speedSwipeSide = speedSwipeSide,
         speedSwipeStep = speedSwipeStep,
         twoFingerSpeedSwipe = twoFingerSpeedSwipe,
+        pinchZoomMode = pinchZoomMode,
         holdSpeedSlide = holdSpeedSlide,
         disableShortsPlayer = disableShortsPlayer,
         showShortsPlayerPrompt = showShortsPlayerPrompt,

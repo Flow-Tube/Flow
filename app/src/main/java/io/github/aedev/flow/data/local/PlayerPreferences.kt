@@ -693,6 +693,7 @@ class PlayerPreferences(
         val AUDIO_BAR_TAP = device(stringPreferencesKey("audio_bar_tap"))
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
         val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
+        val PINCH_ZOOM_MODE = device(stringPreferencesKey("pinch_zoom_mode"))
         val HOLD_SPEED_SLIDE = device(booleanPreferencesKey("hold_speed_slide"))
 
         // Cache size
@@ -4191,6 +4192,20 @@ class PlayerPreferences(
         }
     }
 
+    val pinchZoomMode: Flow<PinchZoomMode> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.PINCH_ZOOM_MODE]
+                    ?.let { stored -> runCatching { PinchZoomMode.valueOf(stored) }.getOrNull() }
+                    ?: PinchZoomMode.ZOOM_IN_OUT
+            }
+
+    suspend fun setPinchZoomMode(mode: PinchZoomMode) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.PINCH_ZOOM_MODE] = mode.name
+        }
+    }
+
     /** A sideways slide during a press-and-hold steps the held speed. */
     val holdSpeedSlide: Flow<Boolean> =
         context.devicePreferencesDataStore.data
@@ -6887,6 +6902,13 @@ enum class SpeedSwipeSide {
     OFF,
     LEFT,
     RIGHT,
+}
+
+/** What a two-finger pinch does to the video (#2859). */
+enum class PinchZoomMode {
+    OFF,
+    ZOOM_IN,
+    ZOOM_IN_OUT,
 }
 
 /** What tapping the background audio bar opens (#2289). */

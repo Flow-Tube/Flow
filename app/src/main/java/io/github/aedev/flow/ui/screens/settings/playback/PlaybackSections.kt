@@ -177,6 +177,10 @@ internal fun SettingsListScope.playbackSections(
             enabled = state.holdSpeedOn,
         )
         switch(PlaybackGesturesIndex.twoFingerSpeedSwipe, viewModel.twoFingerSpeedSwipe, viewModel::setTwoFingerSpeedSwipe)
+        choice(PlaybackGesturesIndex.pinchZoom, onClick = { openDialog(PlaybackDialog.PINCH_ZOOM) }) {
+            val mode by viewModel.pinchZoomMode.collectAsStateWithLifecycle()
+            pinchZoomModeLabel(mode)
+        }
         val holdSlides = state.holdSpeedOn && state.holdSpeedSlide
         if (state.speedSwipeSide != SpeedSwipeSide.OFF || state.twoFingerSpeedSwipe || state.musicSpeedSwipe || holdSlides) {
             choice(PlaybackGesturesIndex.speedSwipeStep, onClick = { openDialog(PlaybackDialog.SPEED_SWIPE_STEP) }) {
