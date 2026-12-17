@@ -372,15 +372,17 @@ fun FlowApp(
                 remoteSession = remote.session,
             )
         val isMusicSheetShown = activeMiniPlayer == ActiveMiniPlayer.Music
+        val isMusicCoveringContent = isMusicSheetShown && musicPlayerSheetState.isExpanded
         val isPlayerCoveringContent =
-            (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) ||
-                (isMusicSheetShown && musicPlayerSheetState.isExpanded)
+            (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) || isMusicCoveringContent
         val barOnScreen = navigationBarShown(currentTab, currentEntry?.destination?.route, searchShowsNavBar, innerPagesShowNavBar)
         val showBottomNav = !isInPipMode && barOnScreen && !isPlayerCoveringContent
         // The video player covers the bar rather than removing it, so the bar can ride the collapse.
-        val barComposed = !isInPipMode && barOnScreen && !(isMusicSheetShown && musicPlayerSheetState.isExpanded)
+        val barComposed = !isInPipMode && barOnScreen && !isMusicCoveringContent
         val isBottomNavPresent = !usesNavigationRail && showBottomNav
         val isBottomNavShown = isBottomNavPresent && navScrollState.isBarVisible
+        val barUnderVideoMini =
+            barShownUnderVideoMini(isInPipMode, barOnScreen, usesNavigationRail, navScrollState.isBarVisible, isMusicCoveringContent)
         // The rail is hidden only where content goes truly full screen; the expanded players cover
         // it instead, so opening them never re-lays out the page beneath.
         val currentDestinationRoute = currentEntry?.destination?.route
@@ -532,12 +534,7 @@ fun FlowApp(
             }
         }
 
-        val bottomPaddingTarget =
-            if (isBottomNavShown) {
-                navigationBarHeight + with(density) { navBarBottomInset.toDp() }
-            } else {
-                with(density) { navBarBottomInset.toDp() }
-            }
+        val bottomPaddingTarget = with(density) { navBarBottomInset.toDp() } + if (barUnderVideoMini) navigationBarHeight else 0.dp
         FlowPlayerOverlays(
             navController = navController,
             mediaNavigator = mediaNavigator,
