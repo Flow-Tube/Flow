@@ -74,7 +74,15 @@ internal fun PlayerAppearanceSheets(
                 label = { stringResource(immersiveLookLabel(it)) },
                 onSelect = viewModel::setImmersiveLook,
                 onDismiss = onDismiss,
-                preview = { MusicBackgroundPreview(MusicPlayerBackgroundStyle.IMMERSIVE, followLightTheme, it) },
+                preview = {
+                    MusicBackgroundPreview(
+                        MusicPlayerBackgroundStyle.IMMERSIVE,
+                        followLightTheme,
+                        it,
+                        ImmersiveLookPreviewHeight,
+                        R.drawable.ic_flow_logo,
+                    )
+                },
             )
         }
 

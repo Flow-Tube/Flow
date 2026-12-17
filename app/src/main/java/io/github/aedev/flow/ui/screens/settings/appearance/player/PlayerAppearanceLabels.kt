@@ -31,6 +31,7 @@ internal fun immersiveLookLabel(look: ImmersiveArtworkLook): Int =
     when (look) {
         ImmersiveArtworkLook.FILL -> R.string.player_appearance_immersive_look_fill
         ImmersiveArtworkLook.WHOLE_COVER -> R.string.player_appearance_immersive_look_whole_cover
+        ImmersiveArtworkLook.REFLECTION -> R.string.player_appearance_immersive_look_reflection
     }
 
 @StringRes

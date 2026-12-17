@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.appearance.player
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +76,10 @@ private val SeekbarPreviewHeight = 44.dp
 private val SeekbarPreviewInset = 8.dp
 private val SeekbarTrackHeight = 4.dp
 private val BackgroundPreviewHeight = 72.dp
+
+// Tall enough to show what each look puts under the cover, which is what tells them apart.
+// The logo alone fills its cover there: the launcher art's empty margin would leave Reflection nothing to mirror.
+internal val ImmersiveLookPreviewHeight = 132.dp
 private val GesturePreviewHeight = 184.dp
 
 /** The real player slider in [style], parked at 40 %. A wave moves for a moment, then holds still. */
@@ -176,9 +181,11 @@ internal fun MusicBackgroundPreview(
     style: MusicPlayerBackgroundStyle,
     followLightTheme: Boolean,
     immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
+    height: Dp = BackgroundPreviewHeight,
+    @DrawableRes cover: Int = R.drawable.ic_launcher_foreground,
 ) {
     val context = LocalContext.current
-    val artwork = remember { "android.resource://${context.packageName}/${R.drawable.ic_launcher_foreground}" }
+    val artwork = remember(cover) { "android.resource://${context.packageName}/$cover" }
     val scheme = MaterialTheme.colorScheme
     val light = musicPlayerTurnsLight(style, followLightTheme, scheme.surface)
     PlayerBackground(
@@ -188,7 +195,7 @@ internal fun MusicBackgroundPreview(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(BackgroundPreviewHeight)
+                .height(height)
                 .clip(MaterialTheme.shapes.medium),
         immersiveArt = ImmersiveArt(immersiveLook),
     )

@@ -145,3 +145,23 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
         val placeable = measurable.measure(Constraints.fixed(side, side))
         layout(offset.x + side, offset.y + side) { placeable.placeRelative(offset.x, offset.y) }
     }
+
+/**
+ * The cover's blurred mirror image in the square below the whole cover, melting into the ground. It takes the
+ * place of the full-screen blurred copy, so it is the same single static blur surface.
+ */
+@Composable
+internal fun ReflectionLayer(thumbnailUrl: String?) {
+    Box(modifier = Modifier.reflectionBox().immersiveFade(atStart = false).graphicsLayer { scaleY = -1f }) {
+        BlurredArtworkLayer(thumbnailUrl = thumbnailUrl, alpha = 0.85f, crossfadeMillis = 450)
+    }
+}
+
+/** The whole cover's square, moved down by its own side so it starts where the cover ends. */
+private fun Modifier.reflectionBox(): Modifier =
+    layout { measurable, constraints ->
+        val side = ImmersiveArtGeometry.wholeCoverSide(constraints.maxWidth, constraints.maxHeight, atStart = false)
+        val offset = ImmersiveArtGeometry.wholeCoverOffset(constraints.maxWidth, constraints.maxHeight, atStart = false)
+        val placeable = measurable.measure(Constraints.fixed(side, side))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(offset.x, offset.y + side) }
+    }

@@ -6889,6 +6889,7 @@ enum class LyricsBackdrop {
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,
+    REFLECTION,
     ;
 
     companion object {
