@@ -9,6 +9,7 @@ internal object LyricsProviderOrder {
     val DEFAULT: List<String> =
         listOf(
             YouTubeLyricsProvider.NAME,
+            LimusicLyricsProvider.NAME,
             "BetterLyrics",
             LrcRedLyricsProvider.NAME,
             "LyricsPlus",
