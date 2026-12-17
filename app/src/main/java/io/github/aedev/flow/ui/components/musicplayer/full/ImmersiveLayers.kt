@@ -16,7 +16,8 @@ internal data class ImmersiveLayers(
 )
 
 /**
- * Full artwork drops the blur, the shade and the fade. With Fill the art then covers a portrait screen; a
+ * Full artwork drops the blur, the shade and the fade. A whole cover beside the details in a landscape window
+ * ends before them, so it never fades (#2439). With Fill the art then covers a portrait screen; a
  * landscape window keeps it in its start-side box, which would otherwise crop a square cover to a strip.
  */
 internal fun immersiveLayers(
@@ -28,7 +29,7 @@ internal fun immersiveLayers(
     return ImmersiveLayers(
         blur = !art.full && !reflection,
         shade = !art.full,
-        fade = !art.full && !reflection,
+        fade = !art.full && !reflection && !(atStart && art.look != ImmersiveArtworkLook.FILL),
         fillScreen = art.full && art.look == ImmersiveArtworkLook.FILL && !atStart,
         reflection = reflection,
     )

@@ -477,7 +477,7 @@ internal fun UnifiedMusicPlayerSheet(
                             rowButtons = appearance.rowButtons,
                             transport = appearance.transport,
                             buttonStyle = appearance.buttonStyle,
-                            lyricsOnCover = appearance.lyricsOnCover,
+                            inPlaceLyrics = appearance.inPlaceLyrics,
                             lyricsBackdrop = appearance.lyricsBackdrop,
                             immersiveArt = appearance.immersiveArt,
                             lyricLine = appearance.lyricLine,

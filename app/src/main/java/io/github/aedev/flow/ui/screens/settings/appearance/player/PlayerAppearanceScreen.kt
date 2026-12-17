@@ -235,6 +235,7 @@ internal fun PlayerAppearanceScreen(
                     viewModel::setLyricsBackdrop,
                 )
             }
+            switch(PlayerAppearanceIndex.lyricsBesideCover, viewModel.lyricsBesideCover, viewModel::setLyricsBesideCover)
             switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
             toggleGroup(PlayerAppearanceIndex.musicCoverTap, coverTapOptions, viewModel.musicCoverTap, viewModel::setMusicCoverTap)
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)
