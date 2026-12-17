@@ -7,6 +7,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.PinchZoomMode
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -120,6 +121,24 @@ internal fun audioBarTapLabel(tap: AudioBarTap): String =
             AudioBarTap.SOUND_ONLY_PLAYER -> R.string.player_settings_audio_bar_tap_sound_only
             AudioBarTap.CONTROL_CARD -> R.string.player_settings_audio_bar_tap_card
             AudioBarTap.VIDEO -> R.string.player_settings_audio_bar_tap_video
+        },
+    )
+
+@Composable
+internal fun sheetSpeedLabel(speed: PlayerSheetSpeed): String =
+    stringResource(
+        when (speed) {
+            PlayerSheetSpeed.STANDARD -> R.string.player_settings_sheet_speed_standard
+            PlayerSheetSpeed.FAST -> R.string.player_settings_sheet_speed_fast
+        },
+    )
+
+@Composable
+internal fun sheetSpeedDetail(speed: PlayerSheetSpeed): String =
+    stringResource(
+        when (speed) {
+            PlayerSheetSpeed.STANDARD -> R.string.player_settings_sheet_speed_standard_detail
+            PlayerSheetSpeed.FAST -> R.string.player_settings_sheet_speed_fast_detail
         },
     )
 

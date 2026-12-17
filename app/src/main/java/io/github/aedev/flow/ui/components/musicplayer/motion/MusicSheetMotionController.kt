@@ -16,13 +16,12 @@ internal class MusicSheetMotionController(
     private val translationY: Animatable<Float, AnimationVector1D>,
     private val expansionFraction: Animatable<Float, AnimationVector1D>,
     private val mutex: MutatorMutex,
-    private val defaultAnimationSpec: AnimationSpec<Float>,
     private val expandedY: Float = 0f,
 ) {
     suspend fun animateTo(
         targetExpanded: Boolean,
         collapsedY: Float,
-        animationSpec: AnimationSpec<Float> = defaultAnimationSpec,
+        animationSpec: AnimationSpec<Float>,
         initialVelocity: Float = 0f,
     ) {
         val targetFraction = if (targetExpanded) 1f else 0f

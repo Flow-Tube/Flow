@@ -38,6 +38,7 @@ internal enum class PlaybackDialog {
     SEEK_CROSSFADE_DURATION,
     TRACK_GAP,
     AUDIO_BAR_TAP,
+    SHEET_SPEED,
     SEEK_BAR_DRAG,
 }
 

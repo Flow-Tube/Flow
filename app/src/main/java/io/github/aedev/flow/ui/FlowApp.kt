@@ -31,6 +31,7 @@ import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.profile.PendingSlice
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.player.DeepFlowManager
@@ -153,6 +154,7 @@ fun FlowApp(
     val miniPlayerScale by preferences.miniPlayerScale.collectAsState(initial = 0.45f)
     val miniPlayerShowSkipControls by preferences.miniPlayerShowSkipControls.collectAsState(initial = false)
     val miniPlayerShowNextPrevControls by preferences.miniPlayerShowNextPrevControls.collectAsState(initial = false)
+    val playerSheetSpeed by preferences.playerSheetSpeed.collectAsState(initial = PlayerSheetSpeed.STANDARD)
     val showRestoredMusicMiniPlayer by produceState<Boolean?>(initialValue = null, preferences) {
         preferences.showRestoredMusicMiniPlayer.collect { value = it }
     }
@@ -249,12 +251,12 @@ fun FlowApp(
 
         val navBarBottomInset = WindowInsets.navigationBars.getBottom(density)
 
-        val playerSheetState = rememberPlayerDraggableState()
+        val playerSheetState = rememberPlayerDraggableState(playerSheetSpeed)
         val mediaOpenOrigins = remember { MediaOpenOrigins() }
         val playerVisibleState = remember { mutableStateOf(false) }
         var playerVisible by playerVisibleState
 
-        val musicPlayerSheetState = rememberMusicPlayerSheetState()
+        val musicPlayerSheetState = rememberMusicPlayerSheetState(playerSheetSpeed)
         val musicMenus = rememberMusicMenus()
         val collapseExpandedPlayers: () -> Unit =
             remember(playerSheetState, musicPlayerSheetState) {

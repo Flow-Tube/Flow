@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 
 private const val ANCHOR_DISMISSED = 0
 private const val ANCHOR_COLLAPSED = 1
@@ -31,6 +33,9 @@ class MusicPlayerSheetState internal constructor(
     internal val translationY = Animatable(0f)
     internal val expansionFraction = Animatable(if (initialAnchor == ANCHOR_EXPANDED) 1f else 0f)
     internal val mutex = MutatorMutex()
+
+    /** Read when a move starts, so a change in settings applies to the next one. */
+    internal var speed = PlayerSheetSpeed.STANDARD
 
     internal var anchor by mutableIntStateOf(initialAnchor)
         private set
@@ -119,14 +124,17 @@ class MusicPlayerSheetState internal constructor(
 }
 
 @Composable
-fun rememberMusicPlayerSheetState(): MusicPlayerSheetState {
+fun rememberMusicPlayerSheetState(speed: PlayerSheetSpeed = PlayerSheetSpeed.STANDARD): MusicPlayerSheetState {
     var savedAnchor by rememberSaveable { mutableIntStateOf(ANCHOR_DISMISSED) }
-    return remember {
-        MusicPlayerSheetState(
-            initialAnchor = savedAnchor,
-            onAnchorPersist = { savedAnchor = it },
-        )
-    }
+    val state =
+        remember {
+            MusicPlayerSheetState(
+                initialAnchor = savedAnchor,
+                onAnchorPersist = { savedAnchor = it },
+            )
+        }
+    SideEffect { state.speed = speed }
+    return state
 }
 
 /** The panels the full player can be asked to open on. */

@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.PinchZoomMode
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
@@ -117,6 +118,17 @@ internal fun PlaybackDialogs(
                 options = AudioBarTap.entries.map { FlowChoice(it, audioBarTapLabel(it), audioBarTapDetail(it)) },
                 selected = tap,
                 onSelect = viewModel::setAudioBarTap,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.SHEET_SPEED -> {
+            val speed by viewModel.sheetSpeed.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_sheet_speed_title),
+                options = PlayerSheetSpeed.entries.map { FlowChoice(it, sheetSpeedLabel(it), sheetSpeedDetail(it)) },
+                selected = speed,
+                onSelect = viewModel::setSheetSpeed,
                 onDismiss = onDismiss,
             )
         }
