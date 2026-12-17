@@ -5116,7 +5116,7 @@
     <string name="content_settings_hide_watched_suggestions_subtitle">不在「待播」和自動播放中出現</string>
     <string name="content_settings_subs_all_chip_title">「全部」標籤</string>
     <string name="content_settings_subs_all_chip_subtitle">關閉後，動態消息會從你的第一個群組開啟</string>
-    <string name="dearrow_thumbnails_only">僅使用 DeArrow 縮圖</string>
+    <string name="dearrow_thumbnails_only">不使用上傳者的縮圖</string>
     <string name="dearrow_thumbnails_only_subtitle">一律不顯示上傳者的縮圖</string>
     <string name="settings_pause_video_muted_title">靜音時暫停影片</string>
     <string name="dlna_cast_no_stream">無法投放這部影片</string>
@@ -5736,4 +5736,23 @@
     <string name="content_settings_watched_threshold_70">已播放 70%</string>
     <string name="content_settings_subs_groups_title">頻道群組</string>
     <string name="content_settings_subs_groups_subtitle">關閉後，訂閱內容不再顯示群組，而是列出所有頻道</string>
+    <string name="dearrow_titles_only">僅使用 DeArrow 標題</string>
+    <string name="dearrow_titles_only_subtitle">保留上傳者的縮圖</string>
+    <string name="history_tab_unfinished">未看完</string>
+    <string name="history_unfinished_empty">沒有看到一半的影片</string>
+    <string name="history_unfinished_empty_body">你看到一半就停止的影片會顯示在這裡</string>
+    <string name="player_settings_overlay_fullscreen_actions">全螢幕操作列</string>
+    <string name="player_settings_overlay_fullscreen_actions_subtitle">在進度列下方顯示喜歡、留言、儲存和分享</string>
+    <string name="removed_from_liked_videos">已從「喜歡的影片」中移除</string>
+    <string name="settings_pinch_zoom_title">雙指縮放</string>
+    <string name="settings_pinch_zoom_dialog_body">用兩指在影片上捏合時的動作。調整大小按鈕仍可在適合畫面與填滿畫面之間切換。</string>
+    <string name="settings_pinch_zoom_off">關閉</string>
+    <string name="settings_pinch_zoom_in">僅能放大</string>
+    <string name="settings_pinch_zoom_in_out">可放大和縮小</string>
+    <string name="settings_pinch_zoom_keywords">縮放、捏合、填滿、裁切、縮小、兩指</string>
+    <string name="settings_keep_animations_title">保留動畫</string>
+    <string name="settings_keep_animations_summary">即使系統動畫已關閉，仍顯示動畫</string>
+    <string name="settings_keep_animations_keywords">動畫、動態效果、轉場、移除動畫、動畫影片長度比例</string>
+    <string name="open_in_external_player">用其他播放器開啟</string>
+    <string name="external_player_unavailable">無法用其他播放器開啟這部影片</string>
 </resources>
