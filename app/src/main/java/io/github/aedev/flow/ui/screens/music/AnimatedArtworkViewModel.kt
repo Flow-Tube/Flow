@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -22,6 +23,8 @@ import io.github.aedev.flow.data.music.artwork.LoadedLoop
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.di.MusicCache
 import io.github.aedev.flow.network.ProxyAwareClient
+import io.github.aedev.flow.player.cache.StreamIdentityCacheKeyFactory
+import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -64,6 +67,9 @@ class AnimatedArtworkViewModel
         val canvasFirst: StateFlow<Boolean> =
             preferences.animatedArtworkCanvasFirst.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
+        val musicVideo: StateFlow<Boolean> =
+            preferences.animatedArtworkMusicVideo.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+
         val quality: StateFlow<ArtworkLoopQuality> =
             preferences.animatedArtworkQuality.stateIn(
                 viewModelScope,
@@ -83,21 +89,39 @@ class AnimatedArtworkViewModel
                 .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(ProxyAwareClient().get()))
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
+        /**
+         * A music video's clips come from `googlevideo`, which wants the headers of the client that
+         * minted the URL, and are kept in the music cache under the stream's identity, not its URL.
+         */
+        val musicVideoDataSourceFactory: DataSource.Factory by lazy {
+            CacheDataSource
+                .Factory()
+                .setCache(musicCache)
+                .setCacheKeyFactory(StreamIdentityCacheKeyFactory)
+                .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context, YouTubeHttpDataSource.Factory()))
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        }
+
         private var loadedTrack: MusicTrack? = null
         private var loadedSource: ArtworkSource? = null
         private var loadedCanvasFirst = false
+        private var loadedMusicVideo = false
         private var lookup: Job? = null
         private var replayedVideoId: String? = null
+        private var reResolvedVideoId: String? = null
 
         fun load(
             track: MusicTrack,
             source: ArtworkSource,
             canvasFirst: Boolean = false,
+            musicVideo: Boolean = false,
         ) {
-            if (track == loadedTrack && source == loadedSource && canvasFirst == loadedCanvasFirst) return
+            if (track == loadedTrack && source == loadedSource && canvasFirst == loadedCanvasFirst && musicVideo == loadedMusicVideo) return
+            if (track.videoId != loadedTrack?.videoId) reResolvedVideoId = null
             loadedTrack = track
             loadedSource = source
             loadedCanvasFirst = canvasFirst
+            loadedMusicVideo = musicVideo
             replayedVideoId = null
             lookup?.cancel()
             loaded.value = null
@@ -108,7 +132,7 @@ class AnimatedArtworkViewModel
                         delay(waitMs)
                         if (!mayLookUp()) break
                         try {
-                            val found = repository.loopFor(track, source, canvasFirst)
+                            val found = repository.loopFor(track, source, canvasFirst, musicVideo)
                             if (found == null) Log.w(TAG, "No $source loop for ${track.videoId}")
                             loaded.value = found?.let { LoadedLoop(track.videoId, it) }
                             return@launch
@@ -158,6 +182,18 @@ class AnimatedArtworkViewModel
             val track = loadedTrack ?: return
             val failed = loaded.value ?: return
             loaded.value = null
+            // A music video's URL lasts hours, not days: one that stops playing is resolved once more.
+            if (failed.isMusicVideo && reResolvedVideoId != track.videoId) {
+                reResolvedVideoId = track.videoId
+                val source = loadedSource ?: return
+                val canvasFirst = loadedCanvasFirst
+                viewModelScope.launch {
+                    repository.forgetMusicVideoStream(track)
+                    forgetLoaded()
+                    load(track, source, canvasFirst, musicVideo = true)
+                }
+                return
+            }
             if (errorCode in NETWORK_ERRORS && replayedVideoId != track.videoId) {
                 replayedVideoId = track.videoId
                 lookup?.cancel()

@@ -55,32 +55,41 @@ internal data class CatalogSong(
 
 /**
  * An album's loops: the square one, and the 3:4 one cut for a tall screen. Either can be missing. A
- * Canvas is one portrait MP4 that plays in every space, cropped to it.
+ * Canvas is one portrait MP4 that plays in every space, cropped to it, and so are a music video's clips.
  */
 internal data class AnimatedLoop(
     val square: String?,
     val tall: String?,
     val isCanvas: Boolean = false,
+    val musicVideo: MusicVideoLoop? = null,
 ) {
     /** The loop for the space it plays in. A tall space takes the square loop when it is all there is. */
     fun urlFor(tallSpace: Boolean): String? = if (tallSpace) tall ?: square else square
 
     companion object {
         fun canvas(url: String) = AnimatedLoop(square = url, tall = url, isCanvas = true)
+
+        fun musicVideo(loop: MusicVideoLoop) = AnimatedLoop(square = loop.url, tall = loop.url, musicVideo = loop)
     }
 }
 
-/** One loop to play: an Apple loop is an HLS playlist, a Canvas a single MP4. */
+/** One loop to play: an Apple loop is an HLS playlist, a Canvas a single MP4, a music video its clips. */
 internal data class LoopVideo(
     val url: String,
     val isCanvas: Boolean,
-)
+    val musicVideo: MusicVideoLoop? = null,
+) {
+    /** A Canvas or a music video comes in one size, which no quality setting picks from. */
+    val hasOneSize: Boolean get() = isCanvas || musicVideo != null
+}
 
 /** A loop and the song it was looked up for, so it can never show on another song. */
 internal class LoadedLoop(
     private val videoId: String,
     private val loop: AnimatedLoop,
 ) {
+    val isMusicVideo: Boolean get() = loop.musicVideo != null
+
     fun videoFor(
         currentVideoId: String?,
         tallSpace: Boolean,
@@ -88,7 +97,7 @@ internal class LoadedLoop(
         loop
             .urlFor(tallSpace)
             ?.takeIf { videoId == currentVideoId }
-            ?.let { LoopVideo(it, loop.isCanvas) }
+            ?.let { LoopVideo(it, loop.isCanvas, loop.musicVideo) }
 }
 
 /**

@@ -74,6 +74,7 @@ class PlayerAppearanceViewModel
         val animatedArtworkQuality = preferences.animatedArtworkQuality.asState(ArtworkLoopQuality.AUTO)
         val animatedArtworkSource = preferences.animatedArtworkSource.asState(ArtworkSource.APPLE_MUSIC)
         val animatedArtworkCanvasFirst = preferences.animatedArtworkCanvasFirst.asState(false)
+        val animatedArtworkMusicVideo = preferences.animatedArtworkMusicVideo.asState(false)
         val plainControlColors = preferences.musicPlainControlColors.asState(MusicPlainControlColors.MONOCHROME)
         val playerButtons = preferences.musicPlayerButtons.asState(defaultPlayerRowButtons(sleepTimerButton = false))
         val miniCoverShape = preferences.miniCoverShape.asState(MiniCoverShape.MORPHING)
@@ -159,6 +160,8 @@ class PlayerAppearanceViewModel
         fun setAnimatedArtwork(value: Boolean) = write { preferences.setAnimatedArtwork(value) }
 
         fun setAnimatedArtworkWifiOnly(value: Boolean) = write { preferences.setAnimatedArtworkWifiOnly(value) }
+
+        fun setAnimatedArtworkMusicVideo(value: Boolean) = write { preferences.setAnimatedArtworkMusicVideo(value) }
 
         fun setAnimatedArtworkQuality(value: ArtworkLoopQuality) = write { preferences.setAnimatedArtworkQuality(value) }
 

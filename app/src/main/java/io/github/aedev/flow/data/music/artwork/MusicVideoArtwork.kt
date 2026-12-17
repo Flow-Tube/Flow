@@ -1,0 +1,166 @@
+package io.github.aedev.flow.data.music.artwork
+
+import android.os.SystemClock
+import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.shorts.ShortsDashManifest
+import io.github.aedev.flow.data.shorts.selectShortVideoFormat
+import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.innertube.models.SongItem
+import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
+import io.github.aedev.flow.player.stream.PlaybackLoadResolver
+import io.github.aedev.flow.player.stream.durationMs
+import io.github.aedev.flow.player.stream.playableVideoFormats
+import io.github.aedev.flow.utils.PerformanceDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonElement
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A music video's one playable stream, as the main player's extraction resolved it. */
+internal data class MusicVideoStream(
+    val url: String,
+    val dashManifest: String?,
+    val durationMs: Long,
+)
+
+/**
+ * A song's official music video as its motion artwork, for songs the artwork service has no loop
+ * for. A signed-in YouTube Music pairs a song with its video in the song's own `/next` answer; an
+ * anonymous one never does, so without a session, or when that answer has no pairing, the video is
+ * looked for with one video search and taken only when it is the song's own official video. The
+ * pairing, found or not, is kept for the session. The video plays muted and apart from the song, as
+ * a few short clips, from one ≤480p stream with a direct URL; a video that only plays over SABR is
+ * skipped. Its URLs expire, so a resolved stream is reused for a while only.
+ */
+@Singleton
+class MusicVideoArtwork internal constructor(
+    private val signedIn: () -> Boolean,
+    private val fetchNext: suspend (String) -> JsonElement,
+    private val searchVideos: suspend (String) -> List<SongItem>,
+    private val resolveStream: suspend (String) -> MusicVideoStream?,
+    private val now: () -> Long,
+) {
+    @Inject
+    constructor(preferences: PlayerPreferences) : this(
+        signedIn = { YouTube.cookie != null },
+        fetchNext = { songId -> withContext(PerformanceDispatcher.networkIO) { YouTube.musicNextJson(songId).getOrThrow() } },
+        searchVideos = { query ->
+            withContext(PerformanceDispatcher.networkIO) {
+                YouTube
+                    .search(query, YouTube.SearchFilter.FILTER_VIDEO)
+                    .getOrThrow()
+                    .items
+                    .filterIsInstance<SongItem>()
+            }
+        },
+        resolveStream = { videoId -> resolve(videoId, preferences.videoCodecPriority.first()) },
+        now = SystemClock::elapsedRealtime,
+    )
+
+    private class Pairing(
+        val videoId: String?,
+        val atMs: Long,
+    )
+
+    private class Resolved(
+        val loop: MusicVideoLoop?,
+        val atMs: Long,
+    )
+
+    private val lock = Mutex()
+    private val pairings = HashMap<String, Pairing>()
+    private val streams = HashMap<String, Resolved>()
+
+    /** [track]'s music video clips, or null when it has no official video or none that plays here. Throws when no lookup could answer. */
+    internal suspend fun loopFor(track: MusicTrack): AnimatedLoop? =
+        lock.withLock {
+            val videoId = pairedVideo(track) ?: return@withLock null
+            val kept = streams[videoId]?.takeIf { now() - it.atMs < if (it.loop != null) STREAM_REUSE_MS else NO_STREAM_REUSE_MS }
+            val loop =
+                if (kept != null) {
+                    kept.loop
+                } else {
+                    resolveStream(videoId)
+                        ?.let { MusicVideoLoop(videoId, it.url, it.dashManifest, MusicVideoClips.plan(it.durationMs)) }
+                        .also { streams[videoId] = Resolved(it, now()) }
+                }
+            loop?.let(AnimatedLoop::musicVideo)
+        }
+
+    /** Drops the stream resolved for [songId]'s video, whose URL no longer plays, so the next ask resolves it again. */
+    internal suspend fun forgetStream(songId: String) {
+        lock.withLock { pairings[songId]?.videoId?.let(streams::remove) }
+    }
+
+    /** Drops everything kept for [songId], so its pairing is asked about again. */
+    internal suspend fun forget(songId: String) {
+        lock.withLock { pairings.remove(songId)?.videoId?.let(streams::remove) }
+    }
+
+    private suspend fun pairedVideo(track: MusicTrack): String? {
+        val songId = track.videoId
+        pairings[songId]
+            ?.takeIf { now() - it.atMs < if (it.videoId != null) FOUND_TTL_MS else MISSING_TTL_MS }
+            ?.let { return it.videoId }
+        var pairingFailed = false
+        if (signedIn()) {
+            val paired =
+                try {
+                    MusicVideoCounterpart.officialVideoFor(fetchNext(songId), songId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    pairingFailed = true
+                    null
+                }
+            if (paired != null) return keep(songId, paired)
+        }
+        val found = MusicVideoMatch.officialVideo(track, searchVideos(AnimatedArtworkLookup.songSearch(track)))
+        // A miss is kept only when every lookup answered: the pairing might yet have one.
+        if (found == null && pairingFailed) return null
+        return keep(songId, found)
+    }
+
+    private fun keep(
+        songId: String,
+        videoId: String?,
+    ): String? {
+        pairings[songId] = Pairing(videoId, now())
+        if (pairings.size > MAX_PAIRINGS) pairings.entries.minByOrNull { it.value.atMs }?.let { pairings.remove(it.key) }
+        return videoId
+    }
+
+    private companion object {
+        const val MAX_HEIGHT = 480
+        const val MAX_PAIRINGS = 500
+        const val FOUND_TTL_MS = 24L * 60 * 60 * 1000
+        const val MISSING_TTL_MS = 6L * 60 * 60 * 1000
+
+        /** Well inside the few hours a stream URL lasts, like a feed preview's. */
+        const val STREAM_REUSE_MS = 30L * 60 * 1000
+
+        // A client that failed for a moment also leaves no stream, so that answer is asked again sooner.
+        const val NO_STREAM_REUSE_MS = 5L * 60 * 1000
+
+        suspend fun resolve(
+            videoId: String,
+            codecPriority: String,
+        ): MusicVideoStream? {
+            val result =
+                withTimeoutOrNull(PlaybackLoadResolver.INNERTUBE_TIMEOUT_MS) {
+                    InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false)
+                } ?: return null
+            if (result.isLive) return null
+            val format = selectShortVideoFormat(result.playableVideoFormats(), MAX_HEIGHT, codecPriority) ?: return null
+            val url = format.url ?: return null
+            val durationMs = result.durationMs() ?: 0L
+            return MusicVideoStream(url, ShortsDashManifest.forVideo(format, url, durationMs), durationMs)
+        }
+    }
+}

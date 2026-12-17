@@ -2823,6 +2823,8 @@
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Both</string>
+    <string name="player_appearance_animated_artwork_music_video_title">YouTube music videos</string>
+    <string name="player_appearance_animated_artwork_music_video_subtitle">Show short clips of the music video when a song has no loop</string>
     <string name="player_appearance_animated_artwork_quality_title">Animated artwork quality</string>
     <string name="player_appearance_animated_artwork_quality_subtitle">Auto matches the artwork\'s size on screen</string>
     <string name="player_appearance_animated_artwork_quality_auto">Auto</string>

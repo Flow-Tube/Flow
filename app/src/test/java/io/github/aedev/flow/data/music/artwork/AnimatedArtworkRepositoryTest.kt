@@ -66,6 +66,9 @@ class AnimatedArtworkRepositoryTest {
             CanvasAnswer("2J6qyaMWEolvvAgw4jE3tQ", canvasUrl)
         }
 
+    private val musicVideoAsks = mutableListOf<String>()
+    private val musicVideo =
+        AnimatedLoop.musicVideo(MusicVideoLoop("mv", "https://rr1.googlevideo.com/videoplayback", null, listOf(LoopClip(0L, 3_000L))))
     private var clock = 0L
     private val cache = MemoryCache()
     private val repository =
@@ -89,6 +92,10 @@ class AnimatedArtworkRepositoryTest {
             cache = cache,
             storefront = { "US" },
             now = { clock },
+            musicVideoLoop = { track ->
+                musicVideoAsks += track.videoId
+                musicVideo
+            },
         )
 
     @Test
@@ -748,4 +755,29 @@ class AnimatedArtworkRepositoryTest {
         assertThat(decodeCachedLoop("42|miss")).isNull()
         assertThat(decodeCachedLoop(CachedLoop(null, 42L).encoded())).isEqualTo(CachedLoop(null, 42L))
     }
+
+    @Test
+    fun `the music video comes after the artwork service, only when asked for and only on a miss`() =
+        runTest {
+            assertThat(repository.loopFor(antiHero, musicVideo = true)?.square).isEqualTo(loop)
+            assertThat(musicVideoAsks).isEmpty()
+
+            answer = { ArtworkAnswer("Anti-Hero", "Taylor Swift") }
+            canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", null) }
+            val lonely = antiHero.copy(videoId = "b", title = "Lavender Haze", album = "Lavender Haze")
+            assertThat(repository.loopFor(lonely, ArtworkSource.BOTH)).isNull()
+            assertThat(musicVideoAsks).isEmpty()
+
+            val other = antiHero.copy(videoId = "c", title = "Karma", album = "Karma")
+            assertThat(repository.loopFor(other, ArtworkSource.BOTH, musicVideo = true)).isEqualTo(musicVideo)
+            assertThat(musicVideoAsks).containsExactly("c")
+        }
+
+    @Test
+    fun `a service that could not answer still leaves the music video to try`() =
+        runTest {
+            answer = { throw IOException("503") }
+
+            assertThat(repository.loopFor(antiHero, musicVideo = true)).isEqualTo(musicVideo)
+        }
 }
