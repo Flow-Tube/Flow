@@ -2546,7 +2546,7 @@
     <string name="player_settings_speed_swipe_step">Geschwindigkeitsstufe</string>
     <string name="player_settings_speed_swipe_step_dialog_body">Wie sehr jeder Schritt eines Speed-Swipes die Geschwindigkeit verändert.</string>
     <string name="player_settings_speed_swipe_step_value">%1$s pro Schritt</string>
-    <string name="player_settings_seek_zone_edge_to_edge_desc">Drittel, die die Bildschirmränder erreichen, also zählen auch dort Berührungen.</string>
+    <string name="player_settings_seek_zone_edge_to_edge_desc">Erweitert die Drittel bis an die Bildschirmränder</string>
     <string name="buffer_long_memory_note">Lange Puffer stoppen vorzeitig, wenn der Speicher knapp wird.</string>
     <string name="cache_group_header">Cache</string>
     <string name="cache_artwork">Kunstwerk</string>
@@ -4616,4 +4616,10 @@
     <string name="music_cover_immersive_open">Immersives Cover anzeigen</string>
     <string name="music_cover_immersive_close">Cover anzeigen</string>
     <string name="lyrics_in_mini_player_summary">Gesungene Zeile anstelle des Interpreten anzeigen</string>
+    <string name="local_on_device">Auf diesem Gerät</string>
+    <string name="history_tab_unfinished">Unfertig</string>
+    <string name="history_unfinished_empty_body">Videos, die du nicht zu Ende geschaut hast, erscheinen hier</string>
+    <string name="lyrics_sponsorblock_timing">Lyrics mit Musikvideos synchronisieren</string>
+    <string name="lyrics_sponsorblock_timing_summary">Verwendet SponsorBlock, um Abschnitte ohne Musik zu überspringen</string>
+    <string name="lyrics_on_demand">Lyrics erst beim Öffnen laden</string>
 </resources>
