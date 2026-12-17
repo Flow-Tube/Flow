@@ -22,6 +22,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.InlineLyricsPanel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsDisplayOptions
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsMenuModel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.MusicLyricsSheet
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.PANE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsTextAlignFor
@@ -49,38 +50,83 @@ internal fun NowPlayingLyricsSheet(
         retainContent = retainContent,
         backdropBaseColor = backdropBaseColor,
         accentColor = accentColor,
-        trackTitle = uiState.currentTrack?.title ?: fallbackTitle,
-        trackArtist = uiState.currentTrack?.artist ?: fallbackArtist,
-        artworkUrl = artworkUrl,
+        menu =
+            rememberLyricsMenuModel(
+                uiState = uiState,
+                viewModel = viewModel,
+                trackTitle = uiState.currentTrack?.title ?: fallbackTitle,
+                trackArtist = uiState.currentTrack?.artist ?: fallbackArtist,
+                artworkUrl = artworkUrl,
+                positionState = positionState,
+            ),
         isPlaying = uiState.isPlaying,
         isBuffering = uiState.isBuffering,
-        lyrics = uiState.lyrics,
-        syncedLyrics = uiState.syncedLyrics,
-        // Raw position — the panel's own sync loops apply syncOffsetMs; baking the
-        // offset in here double-counted (and the loops ignored it anyway, #offset fix).
-        positionProvider = { positionState.value },
         isLoading = uiState.isLyricsLoading,
-        providerName = uiState.lyricsProviderName,
-        alignPref = uiState.lyricsTextAlign,
-        syncOffsetMs = uiState.lyricsSyncOffsetMs,
-        display = uiState.lyricsDisplay(),
         baseTextSize = baseTextSize,
-        candidates = uiState.lyricsCandidates,
-        isBrowsing = uiState.isBrowsingLyrics,
         onSeekTo = { viewModel.seekTo((it - uiState.lyricsSyncOffsetMs).coerceAtLeast(0L)) },
-        onRefresh = { viewModel.refreshLyrics() },
         onTogglePlayPause = { viewModel.togglePlayPause() },
-        onAlignChange = { viewModel.setLyricsTextAlign(it) },
-        onDisplayChange = { viewModel.applyLyricsDisplay(uiState.lyricsDisplay(), it) },
-        onAdjustOffset = { viewModel.adjustLyricsSyncOffset(it) },
-        onResetOffset = { viewModel.resetLyricsSyncOffset() },
-        onBrowseSources = { viewModel.browseLyricsCandidates() }.takeUnless { LocalMediaIds.isLocal(uiState.currentTrack?.videoId) },
-        onSearchSources = { title, artist -> viewModel.searchLyricsCandidates(title, artist) },
-        onCancelBrowse = { viewModel.cancelLyricsBrowse() },
-        onSelectCandidate = { viewModel.applyLyricsCandidate(it) },
-        onApplyEditedLyrics = { viewModel.applyEditedLyrics(it) },
         onDismiss = onDismiss,
     )
+}
+
+/**
+ * The menu's view of the player's lyrics. Remembered on what the menu shows, so a surface that takes
+ * it recomposes when the lyrics change and not on every player state update.
+ */
+@Composable
+internal fun rememberLyricsMenuModel(
+    uiState: MusicPlayerUiState,
+    viewModel: MusicPlayerViewModel,
+    trackTitle: String,
+    trackArtist: String,
+    artworkUrl: String,
+    positionState: State<Long>,
+): LyricsMenuModel {
+    val display = uiState.lyricsDisplay()
+    val isLocal = LocalMediaIds.isLocal(uiState.currentTrack?.videoId)
+    return remember(
+        trackTitle,
+        trackArtist,
+        artworkUrl,
+        uiState.lyrics,
+        uiState.syncedLyrics,
+        uiState.lyricsProviderName,
+        uiState.lyricsTextAlign,
+        uiState.lyricsSyncOffsetMs,
+        display,
+        uiState.lyricsCandidates,
+        uiState.isBrowsingLyrics,
+        isLocal,
+        viewModel,
+        positionState,
+    ) {
+        LyricsMenuModel(
+            trackTitle = trackTitle,
+            trackArtist = trackArtist,
+            artworkUrl = artworkUrl,
+            lyrics = uiState.lyrics,
+            syncedLyrics = uiState.syncedLyrics,
+            // Raw position — the panel's own sync loops apply syncOffsetMs; baking the
+            // offset in here double-counted (and the loops ignored it anyway, #offset fix).
+            positionProvider = { positionState.value },
+            providerName = uiState.lyricsProviderName,
+            alignPref = uiState.lyricsTextAlign,
+            syncOffsetMs = uiState.lyricsSyncOffsetMs,
+            display = display,
+            candidates = uiState.lyricsCandidates,
+            isBrowsing = uiState.isBrowsingLyrics,
+            onRefresh = { viewModel.refreshLyrics() },
+            onAlignChange = { viewModel.setLyricsTextAlign(it) },
+            onDisplayChange = { viewModel.applyLyricsDisplay(display, it) },
+            onAdjustOffset = { viewModel.adjustLyricsSyncOffset(it) },
+            onResetOffset = { viewModel.resetLyricsSyncOffset() },
+            onBrowseSources = { viewModel.browseLyricsCandidates() }.takeUnless { isLocal },
+            onSearchSources = { title, artist -> viewModel.searchLyricsCandidates(title, artist) },
+            onCancelBrowse = { viewModel.cancelLyricsBrowse() },
+            onSelectCandidate = { viewModel.applyLyricsCandidate(it) },
+            onApplyEditedLyrics = { viewModel.applyEditedLyrics(it) },
+        )
+    }
 }
 
 /**
