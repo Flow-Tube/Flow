@@ -52,6 +52,7 @@ import io.github.aedev.flow.ui.startup.FlowRoot
 import io.github.aedev.flow.ui.startup.SplashController
 import io.github.aedev.flow.ui.startup.ThemeSettings
 import io.github.aedev.flow.ui.startup.themeSettings
+import io.github.aedev.flow.ui.utils.AppMotionScale
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.FlowCrashHandler
 import kotlinx.coroutines.Dispatchers
@@ -95,6 +96,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var appLock: AppLock
+
+    @Inject
+    lateinit var motionScale: AppMotionScale
 
     @Inject
     lateinit var playlistTransfer: dagger.Lazy<PlaylistTransfer>
@@ -219,6 +223,7 @@ class MainActivity : ComponentActivity() {
         val storedTheme = MutableStateFlow<ThemeSettings?>(null)
         lifecycleScope.launch { dataManager.themeSettings(appFontPreferences).collect { storedTheme.value = it } }
 
+        motionScale.install(this)
         setContent {
             CompositionLocalProvider(LocalHardwareKeyboard provides hardwareKeyboard, LocalTextTranslator provides textTranslator) {
                 FlowRoot(

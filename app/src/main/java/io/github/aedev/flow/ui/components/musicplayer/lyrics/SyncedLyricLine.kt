@@ -44,7 +44,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.data.lyrics.LyricsUtils
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
-import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
+import io.github.aedev.flow.ui.utils.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -129,7 +129,7 @@ internal fun SyncedLyricLine(
             delay((wake - lyricTime).coerceAtLeast(MIN_WAIT_MS))
         }
     }
-    val motionEnabled = rememberSystemAnimationsEnabled()
+    val motionEnabled = rememberAnimationsEnabled()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedContent(
         targetState = index,

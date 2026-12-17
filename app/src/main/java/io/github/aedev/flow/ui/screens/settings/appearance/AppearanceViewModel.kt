@@ -119,6 +119,7 @@ class AppearanceViewModel
         val classicLoadingIndicator = localDataManager.classicLoadingIndicator.asState(false)
         val haptics = preferences.hapticsEnabled.asState(true)
         val hapticsIgnoreSystem = preferences.hapticsIgnoreSystem.asState(false)
+        val keepAnimations = preferences.animationsIgnoreSystem.asState(false)
         val newSettingsHighlight = preferences.newSettingsHighlight.asState(DEFAULT_NEW_SETTINGS_HIGHLIGHT)
         val newSettingsHours = preferences.newSettingsHighlightHours.asState(DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS)
 
@@ -135,6 +136,8 @@ class AppearanceViewModel
         fun setHaptics(enabled: Boolean) = write { preferences.setHapticsEnabled(enabled) }
 
         fun setHapticsIgnoreSystem(enabled: Boolean) = write { preferences.setHapticsIgnoreSystem(enabled) }
+
+        fun setKeepAnimations(enabled: Boolean) = write { preferences.setAnimationsIgnoreSystem(enabled) }
 
         fun setNewSettingsHighlight(enabled: Boolean) = write { preferences.setNewSettingsHighlight(enabled) }
 

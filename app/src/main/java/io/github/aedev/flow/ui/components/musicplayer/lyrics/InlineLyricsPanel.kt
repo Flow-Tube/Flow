@@ -52,7 +52,7 @@ import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.theme.ensureContrastOn
 import io.github.aedev.flow.ui.utils.fadingEdge
-import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
+import io.github.aedev.flow.ui.utils.rememberAnimationsEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -109,7 +109,7 @@ internal fun InlineLyricsPanel(
         remember(accentColor, backdropColor) {
             backdropColor?.let { ensureContrastOn(accentColor, it, minRatio = 4.5f) } ?: accentColor
         }
-    val motionEnabled = rememberSystemAnimationsEnabled()
+    val motionEnabled = rememberAnimationsEnabled()
 
     val lines =
         remember(lyrics, syncedLyrics) {
