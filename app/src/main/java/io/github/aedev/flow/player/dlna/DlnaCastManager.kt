@@ -2,7 +2,6 @@ package io.github.aedev.flow.player.dlna
 
 import android.content.Context
 import android.util.Log
-import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.VideoStream
 import kotlinx.coroutines.CancellationException
@@ -72,8 +71,6 @@ object DlnaCastManager {
     /** Whether the current cast is the music queue's song, which [DlnaMusicDriver] follows itself. */
     val castsSong: StateFlow<Boolean> = _castsSong.asStateFlow()
 
-    private enum class CastMode { SEGMENTED_AV1, SEGMENTED, WHOLE_FILE, MUXED }
-
     // In memory only: the first cast to a renderer after an app start probes the ladder again.
     private val failedCastModes = ConcurrentHashMap<String, MutableSet<CastMode>>()
     private var castJob: Job? = null
@@ -122,10 +119,8 @@ object DlnaCastManager {
      * The proxy runs on the phone and relays the stream, so the renderer
      * connects to the phone instead of YouTube.
      *
-     * Tries each [CastMode] in order, skipping those a renderer already failed: AV1 goes above
-     * 1080p but most renderers can't decode it, segmented fMP4 HLS starts in seconds but older
-     * renderers can't play it, single-segment HLS works there but downloads the whole file first,
-     * and a pre-muxed stream (or [currentPlayerUrl]) is the last resort.
+     * Tries each [CastMode] in order, skipping those a renderer already failed. The muxed mode falls
+     * back to [currentPlayerUrl].
      *
      * @param currentPlayerUrl the currently-playing media URI, supplied by the caller so this
      *   manager stays decoupled from the player engine; used as a last-resort fallback.
@@ -140,61 +135,8 @@ object DlnaCastManager {
         muxedStreams: List<VideoStream>,
         durationSeconds: Long,
     ): Boolean {
-        // Renderers fail playlists that mix codecs, so each playlist carries a single variant.
-        fun bestVariants(codecKey: String): List<CastStreamVariant> =
-            listOfNotNull(
-                videoOnlyStreams
-                    .filter { it.height > 0 && !(it.content ?: it.url).isNullOrEmpty() }
-                    .filter { VideoCodecUtils.codecKeyFromStream(it) == codecKey }
-                    // Renderers start on the first variant listed, and each one is probed before they get the playlist.
-                    .maxByOrNull { VideoCodecUtils.qualityHeightFromStream(it) },
-            ).map { stream ->
-                CastStreamVariant(
-                    url = stream.content ?: stream.url ?: "",
-                    width = stream.width.takeIf { it > 0 } ?: (stream.height * 16 / 9),
-                    height = stream.height,
-                    bitrate = stream.bitrate.takeIf { it > 0 } ?: 2_500_000,
-                    mime = "video/mp4",
-                    codec = stream.codec?.takeIf { it.isNotBlank() } ?: "avc1.64001F",
-                    segmentRanges = stream.castSegmentRanges(),
-                )
-            }
-        val videoVariants = bestVariants("h264")
-        // H.264 stops at 1080p, so AV1 is only worth trying when it goes higher.
-        val av1Variants = bestVariants("av1").filter { it.height > (videoVariants.firstOrNull()?.height ?: 0) }
-
-        val bestAudio =
-            audioStreams
-                .filter {
-                    val mime = it.format?.mimeType ?: ""
-                    mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac")
-                }.maxByOrNull { it.bitrate }
-
-        val audioUrl = bestAudio?.let { it.content ?: it.url }
-        val audioBitrate = bestAudio?.bitrate?.takeIf { it > 0 } ?: 128_000
-        val audioCodec = bestAudio?.codec?.takeIf { it?.isNotBlank() == true } ?: "mp4a.40.2"
-        val audioMime =
-            bestAudio?.format?.mimeType?.let {
-                if (it.contains("mp4") || it.contains("m4a")) "audio/mp4" else it
-            } ?: "audio/mp4"
-
-        val bestMuxed =
-            muxedStreams
-                .filter { it.height > 0 }
-                .maxByOrNull { VideoCodecUtils.qualityHeightFromStream(it) }
-        val muxedUrl =
-            (bestMuxed?.let { it.content ?: it.url } ?: currentPlayerUrl)
-                ?.takeIf { it.isNotEmpty() && !it.startsWith("local://") }
-
-        val audioSegmentRanges = bestAudio?.castSegmentRanges()
-        val canHls = videoVariants.isNotEmpty() && audioUrl != null
-        val modes =
-            listOfNotNull(
-                CastMode.SEGMENTED_AV1.takeIf { canHls && av1Variants.firstOrNull()?.segmentRanges != null && audioSegmentRanges != null },
-                CastMode.SEGMENTED.takeIf { canHls && videoVariants.first().segmentRanges != null && audioSegmentRanges != null },
-                CastMode.WHOLE_FILE.takeIf { canHls },
-                CastMode.MUXED.takeIf { muxedUrl != null },
-            )
+        val choice = CastStreamChoice.of(videoOnlyStreams, audioStreams, muxedStreams, currentPlayerUrl)
+        val modes = choice.modes(withAv1 = true)
         val deviceKey = device.usn.substringBefore("::")
         // A mode is skipped only once it failed on this renderer, never because a video lacked it.
         val ladder = (modes - failedCastModes[deviceKey].orEmpty()).ifEmpty { modes }
@@ -206,35 +148,11 @@ object DlnaCastManager {
             scope.launch {
                 val host = castHost(device)
                 for (mode in ladder) {
-                    val (variants, audioRanges) =
-                        when (mode) {
-                            CastMode.SEGMENTED_AV1 -> av1Variants to audioSegmentRanges
-                            CastMode.SEGMENTED -> videoVariants to audioSegmentRanges
-                            else -> videoVariants.map { it.copy(segmentRanges = null) } to null
-                        }
-                    val segmented = audioRanges != null
+                    val segmented = mode == CastMode.SEGMENTED_AV1 || mode == CastMode.SEGMENTED
                     // A video that can't be registered says nothing about the renderer, so it isn't remembered.
                     val (castUrl, contentType) =
                         try {
-                            when (mode) {
-                                CastMode.MUXED -> {
-                                    val type = CastXml.guessContentType(muxedUrl!!, "video/mp4")
-                                    proxy.registerStream(muxedUrl, host, type) to type
-                                }
-
-                                else -> {
-                                    proxy.registerHlsCast(
-                                        host = host,
-                                        videoVariants = variants,
-                                        audioUrl = audioUrl!!,
-                                        audioMime = audioMime,
-                                        audioBitrate = audioBitrate,
-                                        audioCodec = audioCodec,
-                                        audioSegmentRanges = audioRanges,
-                                        durationSeconds = durationSeconds,
-                                    ) to "application/vnd.apple.mpegurl"
-                                }
-                            }
+                            proxy.registerCast(choice, mode, host, durationSeconds)
                         } catch (e: Exception) {
                             Log.e(TAG, "Cast $mode registration failed: ${e.message}")
                             continue
