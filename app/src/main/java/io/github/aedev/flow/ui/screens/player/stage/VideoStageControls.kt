@@ -298,5 +298,7 @@ internal fun VideoStageControls(
 
     AutoplayCountdownOverlay()
 
-    PlayerSaveShareSheets(saveShare)
+    PlayerSaveShareSheets(saveShare) { subject ->
+        playerViewModel.openInExternalPlayer(subject.videoId, subject.title, subject.isShort, subject.isLive)
+    }
 }

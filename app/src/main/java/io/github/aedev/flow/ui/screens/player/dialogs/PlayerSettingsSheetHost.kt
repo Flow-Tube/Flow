@@ -164,6 +164,10 @@ internal fun PlayerSettingsSheetHost(
             DlnaCastManager.startDiscovery(context)
             screenState.open(PlayerSheet.Dlna)
         },
+        onOpenInPlayer =
+            uiState.cachedVideo
+                ?.takeIf { !it.isShort && !it.isLive && !playerState.isLive }
+                ?.let { video -> { viewModel.openInExternalPlayer(video.id, video.title, isShort = false, isLive = false) } },
         onPipClick = {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
                 PictureInPictureHelper.isPlayerPopupSupported(context)

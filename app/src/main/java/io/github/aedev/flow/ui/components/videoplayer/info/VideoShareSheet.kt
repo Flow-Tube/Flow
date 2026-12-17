@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.MaterialTheme
@@ -50,16 +51,19 @@ internal class ShareSubject(
     val title: String,
     val isShort: Boolean,
     val startSeconds: Long?,
+    val isLive: Boolean = false,
 )
 
 /**
  * What the one Share button opens: a start time, the apps shared to recently, Copy link, and the
- * system share sheet for everything else. The system sheet tells Flow which app was picked, which is
+ * system share sheet for everything else, and Open in another player, which hands the video to an
+ * app on this phone through [onOpenInPlayer]. The system sheet tells Flow which app was picked, which is
  * how the recent apps are learned; nothing here guesses at apps.
  */
 @Composable
 internal fun VideoShareSheet(
     subject: ShareSubject,
+    onOpenInPlayer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -103,6 +107,20 @@ internal fun VideoShareSheet(
                                 haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 copyLink(context, subject, start)
                                 sheet.close()
+                            },
+                            showChevron = false,
+                            shape = shape,
+                        )
+                    },
+                    QuickActionRow("open_in_player") { shape ->
+                        FlowNavRow(
+                            title = stringResource(R.string.open_in_external_player),
+                            leadingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            onClick = {
+                                sheet.hideThen {
+                                    onOpenInPlayer()
+                                    onDismiss()
+                                }
                             },
                             showChevron = false,
                             shape = shape,

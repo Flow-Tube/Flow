@@ -198,7 +198,9 @@ internal fun VideoInfoContent(
         )
     }
 
-    PlayerSaveShareSheets(saveShare)
+    PlayerSaveShareSheets(saveShare) { subject ->
+        viewModel.openInExternalPlayer(subject.videoId, subject.title, subject.isShort, subject.isLive)
+    }
 
     if (showAiReport && aiReportEnabled) {
         AiReportSheet(video = video, onDismiss = { showAiReport = false })

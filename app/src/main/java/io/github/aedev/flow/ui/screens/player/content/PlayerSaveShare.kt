@@ -47,7 +47,7 @@ internal fun rememberPlayerShare(
                 combineShare -> {
                     val timed = !video.isShort && !video.isLive && !isLive
                     val start = playbackSeconds().takeIf { timed && it >= 1 }
-                    state.shareSubject = ShareSubject(video.id, title, video.isShort, start)
+                    state.shareSubject = ShareSubject(video.id, title, video.isShort, start, isLive = video.isLive || isLive)
                 }
 
                 else -> {
@@ -59,11 +59,18 @@ internal fun rememberPlayerShare(
 }
 
 @Composable
-internal fun PlayerSaveShareSheets(state: PlayerSaveShareState) {
+internal fun PlayerSaveShareSheets(
+    state: PlayerSaveShareState,
+    onOpenInPlayer: (ShareSubject) -> Unit,
+) {
     state.saveVideo?.let { video ->
         SaveVideoSheet(video = video, onDismiss = { state.saveVideo = null })
     }
     state.shareSubject?.let { subject ->
-        VideoShareSheet(subject = subject, onDismiss = { state.shareSubject = null })
+        VideoShareSheet(
+            subject = subject,
+            onOpenInPlayer = { onOpenInPlayer(subject) },
+            onDismiss = { state.shareSubject = null },
+        )
     }
 }
