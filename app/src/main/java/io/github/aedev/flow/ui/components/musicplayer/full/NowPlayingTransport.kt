@@ -10,11 +10,12 @@ import io.github.aedev.flow.ui.components.shared.SkipDirection
 import io.github.aedev.flow.ui.screens.music.MusicPlayerUiState
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 
-/** The full player's transport in the user's [style]; Modern is the [split] or pill transport. */
+/** The full player's transport in the user's [style]; Modern is the [split] or pill transport, Classic may have a [plainPlay] button. */
 @Composable
 internal fun NowPlayingTransport(
     style: MusicButtonStyle,
     split: Boolean,
+    plainPlay: Boolean,
     uiState: MusicPlayerUiState,
     isBuffering: Boolean,
     viewModel: MusicPlayerViewModel,
@@ -47,6 +48,7 @@ internal fun NowPlayingTransport(
                 onNextClick = { viewModel.skipToNext() },
                 onRepeatClick = { viewModel.toggleRepeat() },
                 modifier = modifier,
+                plainPlay = plainPlay,
             )
         }
 

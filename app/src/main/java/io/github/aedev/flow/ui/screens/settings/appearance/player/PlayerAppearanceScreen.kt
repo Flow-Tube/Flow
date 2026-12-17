@@ -257,6 +257,9 @@ internal fun PlayerAppearanceScreen(
             if (buttonStyle == MusicButtonStyle.MODERN) {
                 switch(PlayerAppearanceIndex.splitTransport, viewModel.splitTransport, viewModel::setSplitTransport)
             }
+            if (buttonStyle == MusicButtonStyle.CLASSIC) {
+                switch(PlayerAppearanceIndex.classicPlainPlay, viewModel.classicPlainPlay, viewModel::setClassicPlainPlay)
+            }
             nav(PlayerAppearanceIndex.playerButtons, value = playerButtonsLabel, onClick = { sheet = PreviewSheet.PLAYER_BUTTONS })
             nav(PlayerAppearanceIndex.queueSwipeLeft, value = queueSwipeLeftLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_LEFT })
             nav(PlayerAppearanceIndex.queueSwipeRight, value = queueSwipeRightLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_RIGHT })
