@@ -470,7 +470,7 @@ fun VideoPlayerHost(
                 expandedPlayerBottomPx = expandedPlayerBottomPx,
                 playerWidth = sidePanelState.playerWidth,
                 fullscreenShown = fullscreenShown,
-                collapseFraction = { playerSheetState.fraction },
+                videoBox = playerSheetState,
                 style = prefs.sbSkipButtonStyle,
                 bottomPadding = floatingSponsorSkipBottomPadding,
             )
