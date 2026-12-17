@@ -1983,6 +1983,12 @@
     <string name="player_settings_controls_show_delay_double_tap">After a double tap</string>
     <string name="player_settings_two_finger_speed_swipe">Two-finger swipe for speed</string>
     <string name="player_settings_two_finger_speed_swipe_summary">Swipe up or down with two fingers in fullscreen</string>
+    <string name="settings_pinch_zoom_title">Pinch to zoom</string>
+    <string name="settings_pinch_zoom_dialog_body">What pinching the video with two fingers does. The resize button still switches between fit and fill.</string>
+    <string name="settings_pinch_zoom_off">Off</string>
+    <string name="settings_pinch_zoom_in">Zoom in only</string>
+    <string name="settings_pinch_zoom_in_out">Zoom in and out</string>
+    <string name="settings_pinch_zoom_keywords">zoom, pinch, fill, crop, shrink, two fingers</string>
     <string name="player_settings_hold_speed_slide">Slide while holding</string>
     <string name="player_settings_hold_speed_slide_summary">Slide sideways during a hold to change its speed</string>
     <string name="player_settings_speed_swipe_step_dialog_body">How much each step of a speed swipe changes the speed.</string>
