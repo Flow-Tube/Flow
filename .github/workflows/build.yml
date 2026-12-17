@@ -107,11 +107,15 @@ jobs:
 
       # Instrumentation tests are not executed in CI, but they must still
       # compile: breakage here otherwise lands on main unnoticed.
+      # Three Kotlin compiles share one daemon here and ran out of 6 GB. This job has no R8 or
+      # packaging, so the Gradle daemon gives 2 GB to the Kotlin daemon within the runner's 16 GB.
       - name: Run unit tests and compile instrumentation tests
         run: >
           ./gradlew :app:testGithubDebugUnitTest :app:testFossDebugUnitTest
           :app:compileGithubDebugAndroidTestKotlin
           --build-cache --stacktrace
+          -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          -Pkotlin.daemon.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g"
 
       - name: Upload unit test reports
         if: ${{ failure() }}
