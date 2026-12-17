@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.stats
 
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.recommendation.music.MusicStatsStorage
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import java.time.LocalDate
@@ -151,7 +152,7 @@ internal object RecapAggregates {
             name = videoTitles[id].orEmpty(),
             count = count,
             detail = videoChannels[id]?.let(::channel).orEmpty(),
-            imageUrl = ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(id),
+            imageUrl = if (LocalMediaIds.isLocal(id)) "" else ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(id),
             kind = RankedKind.VIDEO,
         )
 
@@ -223,7 +224,12 @@ internal object RecapAggregates {
             id = id,
             name = trackTitles[id].orEmpty().ifBlank { id },
             count = count,
-            imageUrl = ThumbnailUrlResolver.resolveMusicThumbnail(id, trackArt[id], TRACK_ART_SIZE),
+            imageUrl =
+                if (LocalMediaIds.isLocal(id)) {
+                    trackArt[id].orEmpty()
+                } else {
+                    ThumbnailUrlResolver.resolveMusicThumbnail(id, trackArt[id], TRACK_ART_SIZE)
+                },
             kind = RankedKind.TRACK,
         )
 

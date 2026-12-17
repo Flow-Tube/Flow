@@ -129,6 +129,24 @@ internal class LocalMediaStore(
         }
     }
 
+    /** One song's artist tag and folder, or null when MediaStore no longer has it. */
+    fun songCredit(id: Long): SongCredit? {
+        val columns =
+            buildList {
+                add(MediaStore.Audio.Media.ARTIST)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME)
+                addAll(pathColumns())
+            }
+        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        return resolver.query(uri, columns.toTypedArray(), null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            SongCredit(
+                artistTag = cursor.tag(MediaStore.Audio.Media.ARTIST),
+                folderName = cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME) ?: pathFolder(cursor.folderPath()).name,
+            )
+        }
+    }
+
     /** Where MediaStore says each listed video and song is, as absolute paths. */
     @Suppress("DEPRECATION")
     fun filePaths(): List<String> {

@@ -23,6 +23,7 @@ import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.data.stats.VideoStatsSnapshot
 import io.github.aedev.flow.data.stats.timePerDay
 import io.github.aedev.flow.data.stats.withImages
+import io.github.aedev.flow.data.stats.withLocalVideoFrames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -141,6 +142,7 @@ class RecapViewModel
                                     trackAlbums,
                                     otherDays.timePerDay(source.dayTimeSource()),
                                 ).withImages(portraits)
+                                .withLocalVideoFrames()
                         }
                     val history = if (period == RecapPeriod.AllTime && source != RecapSource.MUSIC) channelHistory() else emptyList()
                     _state.update { it.copy(loading = false, period = period, source = source, summary = summary, history = history) }

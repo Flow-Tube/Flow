@@ -342,4 +342,45 @@ class RecapAggregatesTest {
             .inOrder()
         assertThat(RecapAggregates.summarize(RecapPeriod.Month(october), video(), music(), otherDays = otherDays).isEmpty).isFalse()
     }
+
+    @Test
+    fun `device files never get a YouTube image, and keep their own art`() {
+        val summary =
+            RecapAggregates.summarize(
+                RecapPeriod.Month(september),
+                video(september to VideoMonthRecord(views = 1, videoViews = mapOf("local_7" to 1))),
+                music(
+                    september to
+                        MusicStatsStorage.SerializableMonth(
+                            plays = 2,
+                            trackPlays = mapOf("local_1" to 2, "local_2" to 1),
+                            trackArt = mapOf("local_1" to "content://media/external/audio/media/1"),
+                        ),
+                ),
+            )
+
+        assertThat(
+            summary.video.topVideos
+                .single()
+                .imageUrl,
+        ).isEmpty()
+        assertThat(summary.music.topTracks.map { it.id to it.imageUrl })
+            .containsExactly("local_1" to "content://media/external/audio/media/1", "local_2" to "")
+            .inOrder()
+    }
+
+    @Test
+    fun `device videos take their own frame, other rows are left alone`() {
+        val summary =
+            RecapAggregates
+                .summarize(
+                    RecapPeriod.Month(september),
+                    video(september to VideoMonthRecord(views = 2, videoViews = mapOf("local_7" to 1, "vid1" to 1))),
+                    music(),
+                ).withLocalVideoFrames { id -> "frame:$id" }
+
+        val images = summary.video.topVideos.associate { it.id to it.imageUrl }
+        assertThat(images["local_7"]).isEqualTo("frame:local_7")
+        assertThat(images["vid1"]).contains("vid1")
+    }
 }
