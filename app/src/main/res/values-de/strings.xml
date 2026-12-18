@@ -4622,4 +4622,5 @@
     <string name="lyrics_sponsorblock_timing">Lyrics mit Musikvideos synchronisieren</string>
     <string name="lyrics_sponsorblock_timing_summary">Verwendet SponsorBlock, um Abschnitte ohne Musik zu überspringen</string>
     <string name="lyrics_on_demand">Lyrics erst beim Öffnen laden</string>
+    <string name="history_unfinished_empty">Nichts nur halb angesehen</string>
 </resources>
