@@ -49,7 +49,7 @@ class NowPlayingLyricLineTest {
     }
 
     @Test
-    fun `the line keeps the lock screen's room under the title`() {
-        assertEquals(76f, PlayerLyricLineSpace.value)
+    fun `the line keeps room for two rows and its gap above the title`() {
+        assertEquals(60f, PlayerLyricLineSpace.value)
     }
 }

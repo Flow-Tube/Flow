@@ -28,16 +28,16 @@ import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** The gap between the artist and the lyric line, as on the lock screen. */
-private val LyricLineTopGap = 12.dp
+/** The gap between the lyric line and the title under it, as on the lock screen. */
+private val LyricLineGap = 12.dp
 
-/** The room the cover gives up for the line: enough for a line that wraps once, so the controls never move. */
-internal val PlayerLyricLineSpace = LyricLineTopGap + PlayerLyricLineMinHeight
+/** The room the cover gives up for the line: enough for a line that wraps once, so the title never moves. */
+internal val PlayerLyricLineSpace = LyricLineGap + PlayerLyricLineMinHeight
 
 /** The height the line takes from the cover when the layout has room for it. */
 internal fun lyricLineSpace(hasRoom: Boolean): Dp = if (hasRoom) PlayerLyricLineSpace else 0.dp
 
-/** The phone column and a phone turned sideways have room for the line under the title; wide windows show the lyrics pane. */
+/** The phone column and a phone turned sideways have room for the line above the title; wide windows show the lyrics pane. */
 internal fun lyricLineHasRoom(
     enabled: Boolean,
     layout: MusicPlayerLayout,
@@ -57,7 +57,7 @@ internal fun lyricLineLines(
     offsetMs: Long,
 ): SyncedLines? = playerLyricLineEntries(syncedLyrics).takeIf { it.isNotEmpty() }?.let { SyncedLines(it, offsetMs) }
 
-/** The line's slot under the header, or null when the layout keeps no room for it. */
+/** The line's slot above the header, under the cover as Metrolist shows it, or null when the layout keeps no room for it. */
 internal fun nowPlayingLyricLineSlot(
     hasRoom: Boolean,
     viewModel: MusicPlayerViewModel,
@@ -74,8 +74,9 @@ internal fun nowPlayingLyricLineSlot(
     }
 
 /**
- * The lock screen's lyric line under the title. It reads the lyrics the player already holds and
- * never looks any up. The space stays while a song has no synced lyrics, so the controls never move.
+ * The player's lyric line above the title, as on the lock screen. It reads the lyrics the player already
+ * holds and never looks any up. The space stays while a song has no synced lyrics or no line is sung,
+ * so the title and the controls never move.
  */
 @Composable
 internal fun NowPlayingLyricLine(
@@ -90,16 +91,16 @@ internal fun NowPlayingLyricLine(
     val lines by rememberLyricLineLines(viewModel)
     val positionKey by rememberLyricLinePositionKey(positionState)
     val shown = lines?.takeIf { showLine }
-    // One line tall, so a single line sits right above the seek bar; a wrapped line grows into the room the cover gave up.
+    // One line tall, so a single line sits right above the title; a wrapped line grows into the room the cover gave up.
     val oneLine =
         with(LocalDensity.current) {
-            MaterialTheme.typography.titleLarge.lineHeight
+            MaterialTheme.typography.titleMedium.lineHeight
                 .toDp()
         }
     Box(
         modifier =
             modifier
-                .padding(top = LyricLineTopGap)
+                .padding(bottom = LyricLineGap)
                 .fillMaxWidth()
                 .heightIn(min = oneLine)
                 .clickable(

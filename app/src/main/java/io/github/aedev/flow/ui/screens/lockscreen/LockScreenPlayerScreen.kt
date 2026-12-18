@@ -75,8 +75,8 @@ private val CoverSpacing = 24.dp
 /**
  * The current song over the lock screen, drawn with the music player's own background style and colours
  * (#2208): immersive fills the top with the cover, any other style shows the cover as a card unless the
- * user hides artwork. Below sit the word-synced lyric line, the seek bar in the user's chosen style, the
- * controls and a like / shuffle / repeat group. Everything else stays behind the lock.
+ * user hides artwork. Below sit the word-synced lyric line above the title, the seek bar in the user's
+ * chosen style, the controls and a like / shuffle / repeat group. Everything else stays behind the lock.
  */
 @Composable
 internal fun LockScreenPlayerScreen(
@@ -127,15 +127,15 @@ internal fun LockScreenPlayerScreen(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                TrackText(song)
                 lyrics?.takeIf { it.videoId == song.videoId && it.lines.isNotEmpty() }?.let { shown ->
                     PlayerLyricLine(
                         lyrics = remember(shown) { SyncedLines(shown.lines, shown.offsetMs) },
                         isPlaying = state.isPlaying,
                         positionKey = state.position / POSITION_KEY_MS,
-                        modifier = Modifier.padding(top = 12.dp),
+                        modifier = Modifier.padding(bottom = 12.dp),
                     )
                 }
+                TrackText(song)
                 Spacer(Modifier.height(8.dp))
                 MaterialTheme(colorScheme = appearance.controlScheme) {
                     PlayerProgressSlider(

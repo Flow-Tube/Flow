@@ -95,8 +95,8 @@ internal fun SplitPlayerLayout(
                 verticalArrangement = Arrangement.spacedBy(SplitRowGap, Alignment.CenterVertically),
             ) {
                 slots.topBar(Modifier)
-                slots.header(Modifier)
                 lyricLine?.invoke(Modifier)
+                slots.header(Modifier)
                 slots.progress(Modifier)
                 FoldedUnderLyrics(folded = controlsFolded, verticalArrangement = Arrangement.spacedBy(SplitRowGap)) {
                     slots.controls(Modifier)

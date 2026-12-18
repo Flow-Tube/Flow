@@ -74,8 +74,8 @@ internal fun CompactPlayerLayout(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        slots.header(sidePadding)
         lyricLine?.invoke(sidePadding)
+        slots.header(sidePadding)
         Spacer(modifier = Modifier.height(24.dp))
         slots.progress(sidePadding)
         FoldedUnderLyrics(folded = controlsFolded) {
