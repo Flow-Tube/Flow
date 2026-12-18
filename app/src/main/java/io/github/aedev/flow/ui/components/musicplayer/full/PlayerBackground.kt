@@ -204,16 +204,23 @@ private fun PlayerBackgroundLayers(
                 }
 
                 ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
+                    val movingFrames =
+                        if (layers.reflection && immersiveArt.movingReflection && animatedArtwork != null) {
+                            remember(cover) { ReflectionFrames() }
+                        } else {
+                            null
+                        }
                     WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
                     // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
                     if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover)
+                    if (movingFrames != null) MovingReflectionLayer(movingFrames)
                     when {
                         animatedArtwork == null -> {
                             Unit
                         }
 
                         layers.reflection -> {
-                            ReflectionLoopLayer(animatedArtwork)
+                            ReflectionLoopLayer(animatedArtwork, movingFrames)
                         }
 
                         else -> {

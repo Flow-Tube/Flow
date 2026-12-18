@@ -45,13 +45,15 @@ internal object ReflectionBleed {
 
     /**
      * [cover] is [width] x [coverHeight]; the result is [width] x ([leadRows] + [belowRows]), placed with its top
-     * [leadRows] above the cover's bottom edge.
+     * [leadRows] above the cover's bottom edge. Without [fadeIn] it starts opaque, for a mirror kept under a layer
+     * that does the fading itself.
      */
     fun render(
         cover: IntArray,
         width: Int,
         coverHeight: Int,
         belowRows: Int,
+        fadeIn: Boolean = true,
     ): IntArray {
         val lead = leadRows(coverHeight)
         val rows = lead + belowRows
@@ -74,7 +76,7 @@ internal object ReflectionBleed {
             val span = levelRadii[high] - levelRadii[low]
             val mix = if (span <= 0f) 0f else ((radii[row] - levelRadii[low]) / span).coerceIn(0f, 1f)
             val toneMix = TONE_STRENGTH * smootherstep((row - lead) / (TONE_SPAN * width))
-            val alpha = (smootherstep((row + 0.5f) / fadeRows) * 255).roundToInt()
+            val alpha = if (fadeIn) (smootherstep((row + 0.5f) / fadeRows) * 255).roundToInt() else 255
             val lowRow = levels[low]!!
             val highRow = levels[high]!!
             for (x in 0 until width) {
