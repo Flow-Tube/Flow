@@ -31,7 +31,7 @@ internal fun ImmersiveArtworkLayer(
     animatedArtwork: (@Composable () -> Unit)?,
     // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
     fade: Boolean = true,
-    // Full artwork with Fill: the art covers the whole screen in portrait, cropped from the centre.
+    // Full artwork with Fill: the loop covers the whole screen in portrait, the still up to a capped zoom.
     fillScreen: Boolean = false,
     // Hides the still around a loop shown at its own shape.
     ground: Color = Color.Transparent,
@@ -48,7 +48,11 @@ internal fun ImmersiveArtworkLayer(
     // over a parent box leaves a TextureView's frames unmasked, ending the loop on a hard edge.
     val loopOwnShape = animatedArtwork != null
     Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
-        ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
+        if (fillScreen) {
+            FullArtworkStillLayer(thumbnailUrl)
+        } else {
+            ImmersiveStill(thumbnailUrl, if (atStart) Alignment.Center else Alignment.TopCenter)
+        }
         if (!loopOwnShape) animatedArtwork?.invoke()
     }
     if (loopOwnShape) {
