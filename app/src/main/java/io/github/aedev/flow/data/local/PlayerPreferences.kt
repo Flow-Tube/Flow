@@ -24,6 +24,8 @@ import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
+import io.github.aedev.flow.player.musicvideo.resolveMusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleBoxShape
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleEdgeType
@@ -685,6 +687,7 @@ class PlayerPreferences(
         val APP_LOCK_HIDE_IN_RECENTS = device(booleanPreferencesKey("app_lock_hide_in_recents"))
         val ANIMATED_ARTWORK_WIFI_ONLY = device(booleanPreferencesKey("animated_artwork_wifi_only"))
         val ANIMATED_ARTWORK_QUALITY = device(stringPreferencesKey("animated_artwork_quality"))
+        val MUSIC_VIDEO_QUALITY = device(stringPreferencesKey("music_video_quality"))
         val SHORTS_CAPTIONS = device(stringPreferencesKey("shorts_captions"))
         val COMMENT_GIFS_WIFI_ONLY = device(booleanPreferencesKey("comment_gifs_wifi_only"))
         val AUTO_DOWNLOAD_LIKED_MUSIC = device(booleanPreferencesKey("auto_download_liked_music"))
@@ -3724,6 +3727,18 @@ class PlayerPreferences(
     suspend fun setMusicAtNormalSpeed(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MUSIC_AT_NORMAL_SPEED] = enabled
+        }
+    }
+
+    /** The tallest picture the song and video switch plays, on this device. */
+    val musicVideoQuality: Flow<MusicVideoQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> resolveMusicVideoQuality(preferences[DeviceKeys.MUSIC_VIDEO_QUALITY]) }
+            .distinctUntilChanged()
+
+    suspend fun setMusicVideoQuality(quality: MusicVideoQuality) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.MUSIC_VIDEO_QUALITY] = quality.name
         }
     }
 
