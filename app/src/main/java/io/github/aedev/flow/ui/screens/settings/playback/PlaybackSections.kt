@@ -292,6 +292,12 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackIndex.musicSpeedSwipe, viewModel.musicSpeedSwipe, viewModel::setMusicSpeedSwipe)
         switch(PlaybackIndex.musicVolumeSwipe, viewModel.musicVolumeSwipe, viewModel::setMusicVolumeSwipe)
         switch(PlaybackIndex.musicVideoSwitch, viewModel.musicVideoSwitch, viewModel::setMusicVideoSwitch)
+        if (state.musicVideoSwitch) {
+            choice(PlaybackIndex.musicVideoQuality, onClick = { openDialog(PlaybackDialog.MUSIC_VIDEO_QUALITY) }) {
+                val quality by viewModel.musicVideoQuality.collectAsStateWithLifecycle()
+                musicVideoQualityLabel(quality)
+            }
+        }
         entryRow(PlaybackIndex.lockScreenPlayer) { shape ->
             LockScreenPlayerSwitch(viewModel.lockScreenPlayer, viewModel::setLockScreenPlayer, shape)
         }

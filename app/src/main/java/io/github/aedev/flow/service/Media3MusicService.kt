@@ -100,7 +100,7 @@ import io.github.aedev.flow.player.error.StreamDenialKind
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.isVideoListItem
 import io.github.aedev.flow.player.musicvideo.MusicMediaSourceFactory
-import io.github.aedev.flow.player.musicvideo.MusicVideoFormats
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.musicvideo.MusicVideoSwitch
 import io.github.aedev.flow.player.refreshSessionArtwork
 import io.github.aedev.flow.player.reorderAround
@@ -247,6 +247,8 @@ class Media3MusicService : MediaLibraryService() {
     private var radioSeedId: String? = null
     private var radioContinuation: String? = null
     private var radioEndpoint: WatchEndpoint? = null
+
+    @Volatile private var musicVideoQuality = MusicVideoQuality.AUTO
 
     @Volatile private var radioAnchors: List<String> = emptyList()
 
@@ -426,6 +428,7 @@ class Media3MusicService : MediaLibraryService() {
         // the moment it changes, so a restart or a new song keeps it.
         lifecycleScope.launch { player.repeatMode = prefs.musicRepeatMode.first() }
         videoSwitch.attach(lifecycleScope, prefs.musicVideoSwitch)
+        lifecycleScope.launch { prefs.musicVideoQuality.collect { musicVideoQuality = it } }
         lockScreenPlayer.attach(lifecycleScope, prefs.lockScreenPlayer)
 
         lifecycleScope.launch {
@@ -612,7 +615,7 @@ class Media3MusicService : MediaLibraryService() {
                     DefaultMediaSourceFactory(downloadUtil.getPlayerDataSourceFactory())
                         .setLoadErrorHandlingPolicy(MusicLoadErrorPolicy { !connectivityObserver.checkCurrentConnectivity() }),
                 videoDataSource = DefaultDataSource.Factory(this, YouTubeHttpDataSource.Factory()),
-                maxVideoHeight = { MusicVideoFormats.maxHeight(NetworkState.isOnWifi(this)) },
+                maxVideoHeight = { musicVideoQuality.maxHeight(NetworkState.isOnWifi(this)) },
             )
 
         val renderersFactory = musicRenderers(equalizer)

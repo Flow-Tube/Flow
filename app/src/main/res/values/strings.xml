@@ -2798,6 +2798,8 @@
     <string name="music_radio_similar_mix_desc">Endless radio adds songs other listeners pair with this one</string>
     <string name="settings_music_video_switch_title">Song and video switch</string>
     <string name="settings_music_video_switch_summary">Switch between a song and its music video in the player</string>
+    <string name="settings_music_video_quality_title">Music video quality</string>
+    <string name="settings_music_video_quality_summary">Auto plays up to 720p on Wi-Fi and 480p on mobile data</string>
     <string name="settings_lock_screen_player_title">Lock screen player</string>
     <string name="settings_lock_screen_player_summary">Shows the cover and controls when you lock the phone during music</string>
     <string name="settings_lock_screen_player_permission">Allow Display over other apps so the player can open over the lock screen</string>
