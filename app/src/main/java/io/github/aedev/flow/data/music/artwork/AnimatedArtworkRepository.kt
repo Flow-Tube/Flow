@@ -29,7 +29,7 @@ import javax.inject.Singleton
  * album, usually a music video, is asked about again under its song version's album on a miss.
  * Apple often has several releases of a song and the service can land on one with no loop, so a
  * remaining miss looks the song up in Apple's public search and asks about its other releases.
- * When asked to, a song the service has nothing for falls back to its official music video.
+ * The sources are asked in the listener's order, and one of them can be the song's official music video.
  */
 @Singleton
 class AnimatedArtworkRepository internal constructor(
@@ -72,16 +72,13 @@ class AnimatedArtworkRepository internal constructor(
     private val lock = Mutex()
 
     /**
-     * The loop [source] has for [row]: its album's HLS loops, its Canvas, or with both the album's
-     * loop first, or the Canvas first when [canvasFirst]. With [musicVideo], the song's official
-     * music video comes last, when the service has nothing. Null when there is none. Throws when a
-     * source could not answer and none after it found a loop.
+     * The first loop [sources] have for [row], asked in order and stopping at the first one found: its album's
+     * HLS loops from Apple Music, its Spotify Canvas, or clips of its official music video. Null when none has
+     * one. Throws when a source could not answer and none after it found a loop.
      */
     internal suspend fun loopFor(
         row: MusicTrack,
-        source: ArtworkSource = ArtworkSource.APPLE_MUSIC,
-        canvasFirst: Boolean = false,
-        musicVideo: Boolean = false,
+        sources: List<ArtworkSource> = listOf(ArtworkSource.APPLE_MUSIC),
     ): AnimatedLoop? =
         lock.withLock {
             val track = withKnownLength(AnimatedArtworkLookup.withKnownAlbum(row))
@@ -94,29 +91,25 @@ class AnimatedArtworkRepository internal constructor(
                     canvas(track)
                 }
 
-            suspend fun service() =
-                when (source) {
-                    ArtworkSource.APPLE_MUSIC -> album()
-                    ArtworkSource.SPOTIFY_CANVAS -> canvas()
-                    ArtworkSource.BOTH -> if (canvasFirst) firstFound({ canvas() }, { album() }) else firstFound({ album() }, { canvas() })
+            var failure: Exception? = null
+            for (source in sources.distinct()) {
+                try {
+                    val found =
+                        when (source) {
+                            ArtworkSource.APPLE_MUSIC -> album()
+                            ArtworkSource.SPOTIFY_CANVAS -> canvas()
+                            ArtworkSource.MUSIC_VIDEO -> musicVideoLoop(track)
+                        }
+                    if (found != null) return@withLock found
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (failure == null) failure = e
                 }
-            if (musicVideo) firstFound({ service() }, { musicVideoLoop(track) }) else service()
-        }
-
-    private suspend fun firstFound(
-        first: suspend () -> AnimatedLoop?,
-        second: suspend () -> AnimatedLoop?,
-    ): AnimatedLoop? {
-        val found =
-            try {
-                first()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                return second() ?: throw e
             }
-        return found ?: second()
-    }
+            failure?.let { throw it }
+            null
+        }
 
     /** Drops [row]'s answers, for a loop that no longer plays. */
     suspend fun forget(row: MusicTrack) {

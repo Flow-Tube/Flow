@@ -6,7 +6,10 @@ import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
+import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
+import io.github.aedev.flow.data.music.artwork.enabledSources
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
+import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.switch
 import io.github.aedev.flow.ui.components.settings.toggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
@@ -15,28 +18,27 @@ import io.github.aedev.flow.ui.screens.settings.index.PlayerAppearanceIndex
 /** The choices the animated artwork rows offer, resolved once per screen. */
 @Immutable
 internal class ArtworkOptions(
-    val source: List<FlowToggleOption<ArtworkSource>>,
-    val canvasFirst: List<FlowToggleOption<Boolean>>,
     val quality: List<FlowToggleOption<ArtworkLoopQuality>>,
 )
 
 @Composable
 internal fun rememberArtworkOptions(): ArtworkOptions =
     ArtworkOptions(
-        source = ArtworkSource.entries.map { FlowToggleOption(it, stringResource(artworkSourceLabel(it))) },
-        canvasFirst =
-            listOf(
-                FlowToggleOption(false, stringResource(R.string.player_appearance_animated_artwork_source_apple)),
-                FlowToggleOption(true, stringResource(R.string.player_appearance_animated_artwork_source_canvas)),
-            ),
         quality = ArtworkLoopQuality.entries.map { FlowToggleOption(it, stringResource(artworkQualityLabel(it))) },
     )
 
-private fun artworkSourceLabel(source: ArtworkSource): Int =
+internal fun artworkSourceLabel(source: ArtworkSource): Int =
     when (source) {
         ArtworkSource.APPLE_MUSIC -> R.string.player_appearance_animated_artwork_source_apple
         ArtworkSource.SPOTIFY_CANVAS -> R.string.player_appearance_animated_artwork_source_canvas
-        ArtworkSource.BOTH -> R.string.player_appearance_animated_artwork_source_both
+        ArtworkSource.MUSIC_VIDEO -> R.string.player_appearance_animated_artwork_source_music_video
+    }
+
+internal fun artworkSourceDescription(source: ArtworkSource): Int =
+    when (source) {
+        ArtworkSource.APPLE_MUSIC -> R.string.player_appearance_animated_artwork_source_apple_desc
+        ArtworkSource.SPOTIFY_CANVAS -> R.string.player_appearance_animated_artwork_source_canvas_desc
+        ArtworkSource.MUSIC_VIDEO -> R.string.player_appearance_animated_artwork_source_music_video_desc
     }
 
 private fun artworkQualityLabel(quality: ArtworkLoopQuality): Int =
@@ -48,29 +50,29 @@ private fun artworkQualityLabel(quality: ArtworkLoopQuality): Int =
     }
 
 /**
- * The animated artwork switch and, while it is on, where the loops come from and how they are
- * fetched. Both asks for which one comes first. Music videos are a fallback after the chosen source. A Canvas comes in one size, so quality only shows
- * while Apple Music's loops can play.
+ * The animated artwork switch and, while it is on, the ranked sources and how loops are fetched. A Canvas comes
+ * in one size, so quality only shows while Apple Music's loops can play.
  */
 internal fun SettingsGroupScope.animatedArtworkRows(
     viewModel: PlayerAppearanceViewModel,
     enabled: Boolean,
-    source: ArtworkSource,
+    sources: List<RankedArtworkSource>,
     options: ArtworkOptions,
+    onOpenSources: () -> Unit,
 ) {
     switch(PlayerAppearanceIndex.animatedArtwork, enabled, viewModel::setAnimatedArtwork)
     if (!enabled) return
-    toggleGroup(PlayerAppearanceIndex.animatedArtworkSource, options.source, source, viewModel::setAnimatedArtworkSource)
-    if (source == ArtworkSource.BOTH) {
-        toggleGroup(
-            PlayerAppearanceIndex.animatedArtworkFirst,
-            options.canvasFirst,
-            viewModel.animatedArtworkCanvasFirst,
-            viewModel::setAnimatedArtworkCanvasFirst,
-        )
-    }
-    switch(PlayerAppearanceIndex.animatedArtworkMusicVideo, viewModel.animatedArtworkMusicVideo, viewModel::setAnimatedArtworkMusicVideo)
-    if (source.asksAppleMusic) {
+    nav(
+        PlayerAppearanceIndex.animatedArtworkSources,
+        onClick = onOpenSources,
+        valueText = {
+            sources.enabledSources
+                .map { stringResource(artworkSourceLabel(it)) }
+                .ifEmpty { listOf(stringResource(R.string.player_appearance_animated_artwork_sources_none)) }
+                .joinToString(", ")
+        },
+    )
+    if (ArtworkSource.APPLE_MUSIC in sources.enabledSources) {
         toggleGroup(
             PlayerAppearanceIndex.animatedArtworkQuality,
             options.quality,

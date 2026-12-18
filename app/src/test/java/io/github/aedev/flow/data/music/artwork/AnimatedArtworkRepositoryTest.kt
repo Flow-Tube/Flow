@@ -484,7 +484,7 @@ class AnimatedArtworkRepositoryTest {
     @Test
     fun `a canvas is asked for by the song's title, artist, album and length`() =
         runTest {
-            val canvas = repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            val canvas = repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
 
             assertThat(canvas?.isCanvas).isTrue()
             assertThat(canvas?.urlFor(tallSpace = false)).isEqualTo(canvasUrl)
@@ -496,9 +496,9 @@ class AnimatedArtworkRepositoryTest {
     @Test
     fun `a canvas is kept per song, not per album`() =
         runTest {
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
-            repository.loopFor(antiHero.copy(videoId = "b"), ArtworkSource.SPOTIFY_CANVAS)
-            repository.loopFor(antiHero.copy(videoId = "c", title = "Lavender Haze"), ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
+            repository.loopFor(antiHero.copy(videoId = "b"), listOf(ArtworkSource.SPOTIFY_CANVAS))
+            repository.loopFor(antiHero.copy(videoId = "c", title = "Lavender Haze"), listOf(ArtworkSource.SPOTIFY_CANVAS))
 
             assertThat(canvasRequests.map { it["s"] }).containsExactly("Anti-Hero", "Lavender Haze").inOrder()
         }
@@ -508,8 +508,8 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = ::versionCanvas
 
-            assertThat(repository.loopFor(powerBallad, ArtworkSource.SPOTIFY_CANVAS)).isNull()
-            assertThat(repository.loopFor(zaraSa, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(powerBallad, listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
+            assertThat(repository.loopFor(zaraSa, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
             assertThat(canvasRequests.map { it["s"] }).containsExactly(powerBallad.title, zaraSa.title).inOrder()
         }
 
@@ -518,19 +518,19 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = ::versionCanvas
 
-            assertThat(repository.loopFor(zaraSa, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
-            assertThat(repository.loopFor(powerBallad, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(zaraSa, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
+            assertThat(repository.loopFor(powerBallad, listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
         }
 
     @Test
     fun `a song with no canvas or no match is remembered as none`() =
         runTest {
             canvasAnswer = { CanvasAnswer(trackId = "39LLxExYz6ewLAcYrzQQyP", videoUrl = null) }
-            assertThat(repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
             canvasAnswer = { CanvasAnswer(error = "No matching track") }
-            assertThat(repository.loopFor(antiHero.copy(title = "Lavender Haze"), ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(antiHero.copy(title = "Lavender Haze"), listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
 
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
             assertThat(canvasRequests).hasSize(2)
         }
 
@@ -538,13 +538,13 @@ class AnimatedArtworkRepositoryTest {
     fun `a song with no canvas is asked about again after a day`() =
         runTest {
             canvasAnswer = { CanvasAnswer(error = "No matching track") }
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
             clock += 23L * 60 * 60 * 1000
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
             assertThat(canvasRequests).hasSize(1)
 
             clock += 60L * 60 * 1000
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
             assertThat(canvasRequests).hasSize(2)
         }
 
@@ -553,23 +553,23 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", "http://canvaz.scdn.co/a.mp4") }
 
-            assertThat(repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
         }
 
     @Test
     fun `a failed canvas lookup is not kept`() =
         runTest {
             canvasAnswer = { throw IOException("503") }
-            assertThat(runCatching { repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS) }.isFailure).isTrue()
+            assertThat(runCatching { repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS)) }.isFailure).isTrue()
 
             canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", canvasUrl) }
-            assertThat(repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
         }
 
     @Test
     fun `both takes the album loop first and never asks for a canvas when there is one`() =
         runTest {
-            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH)?.isCanvas).isFalse()
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isFalse()
             assertThat(canvasRequests).isEmpty()
         }
 
@@ -578,16 +578,18 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             answer = { ArtworkAnswer("Anti-Hero", "Taylor Swift") }
 
-            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH)?.urlFor(tallSpace = false)).isEqualTo(canvasUrl)
+            assertThat(
+                repository.loopFor(antiHero, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.SPOTIFY_CANVAS))?.urlFor(tallSpace = false),
+            ).isEqualTo(canvasUrl)
             assertThat(canvasRequests).hasSize(1)
         }
 
     @Test
     fun `forgetting a song drops its canvas too`() =
         runTest {
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
             repository.forget(antiHero)
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
 
             assertThat(canvasRequests).hasSize(2)
         }
@@ -620,7 +622,7 @@ class AnimatedArtworkRepositoryTest {
                     }
                 }
 
-            assertThat(repository.loopFor(video, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(video, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
             assertThat(canvasRequests.map { it["d"] }).containsExactly("308", "201").inOrder()
             assertThat(canvasRequests.last()["al"]).isEqualTo("Midnights")
         }
@@ -630,7 +632,7 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = { CanvasAnswer(trackId = "0V3wPSX9ygBnCm8psDIegu") }
 
-            assertThat(repository.loopFor(antiHero.copy(album = ""), ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(antiHero.copy(album = ""), listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
             assertThat(canvasRequests).hasSize(1)
             assertThat(searches).isEmpty()
         }
@@ -638,7 +640,7 @@ class AnimatedArtworkRepositoryTest {
     @Test
     fun `both with the canvas first never asks for the album loop when there is a canvas`() =
         runTest {
-            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS, ArtworkSource.APPLE_MUSIC))?.isCanvas).isTrue()
             assertThat(requests).isEmpty()
         }
 
@@ -647,7 +649,9 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = { CanvasAnswer(error = "No matching track") }
 
-            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.urlFor(tallSpace = false)).isEqualTo(loop)
+            assertThat(
+                repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS, ArtworkSource.APPLE_MUSIC))?.urlFor(tallSpace = false),
+            ).isEqualTo(loop)
             assertThat(canvasRequests).hasSize(1)
         }
 
@@ -656,7 +660,7 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             answer = { throw IOException("503") }
 
-            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
         }
 
     @Test
@@ -664,7 +668,9 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = { throw IOException("503") }
 
-            assertThat(repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)?.urlFor(tallSpace = false)).isEqualTo(loop)
+            assertThat(
+                repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS, ArtworkSource.APPLE_MUSIC))?.urlFor(tallSpace = false),
+            ).isEqualTo(loop)
         }
 
     @Test
@@ -673,7 +679,9 @@ class AnimatedArtworkRepositoryTest {
             answer = { throw IOException("503") }
             canvasAnswer = { CanvasAnswer(error = "No matching track") }
 
-            assertThat(runCatching { repository.loopFor(antiHero, ArtworkSource.BOTH) }.isFailure).isTrue()
+            assertThat(
+                runCatching { repository.loopFor(antiHero, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.SPOTIFY_CANVAS)) }.isFailure,
+            ).isTrue()
         }
 
     private val tereBina =
@@ -707,7 +715,7 @@ class AnimatedArtworkRepositoryTest {
             searchAnswer = { listOf(tereBinaSong) }
             canvasAnswer = ::tereBinaCanvas
 
-            assertThat(repository.loopFor(tereBina, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(tereBina, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
 
             assertThat(searches).containsExactly("Tere Bina Arijit Singh")
             assertThat(canvasRequests.single()).containsExactly("s", "Tere Bina", "a", "Arijit Singh", "al", "1921", "d", "252")
@@ -718,11 +726,11 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = ::tereBinaCanvas
 
-            assertThat(repository.loopFor(tereBina, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(tereBina, listOf(ArtworkSource.SPOTIFY_CANVAS))).isNull()
             assertThat(cache.entries).isEmpty()
 
             searchAnswer = { listOf(tereBinaSong) }
-            assertThat(repository.loopFor(tereBina, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(tereBina, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
         }
 
     @Test
@@ -730,8 +738,8 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             canvasAnswer = { CanvasAnswer(error = "No matching tracks found") }
 
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
-            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS))
 
             assertThat(canvasRequests).hasSize(1)
         }
@@ -739,7 +747,7 @@ class AnimatedArtworkRepositoryTest {
     @Test
     fun `a row with a length never searches for one`() =
         runTest {
-            repository.loopFor(antiHero, ArtworkSource.BOTH, canvasFirst = true)
+            repository.loopFor(antiHero, listOf(ArtworkSource.SPOTIFY_CANVAS, ArtworkSource.APPLE_MUSIC))
 
             assertThat(searches).isEmpty()
         }
@@ -759,17 +767,19 @@ class AnimatedArtworkRepositoryTest {
     @Test
     fun `the music video comes after the artwork service, only when asked for and only on a miss`() =
         runTest {
-            assertThat(repository.loopFor(antiHero, musicVideo = true)?.square).isEqualTo(loop)
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.MUSIC_VIDEO))?.square).isEqualTo(loop)
             assertThat(musicVideoAsks).isEmpty()
 
             answer = { ArtworkAnswer("Anti-Hero", "Taylor Swift") }
             canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", null) }
             val lonely = antiHero.copy(videoId = "b", title = "Lavender Haze", album = "Lavender Haze")
-            assertThat(repository.loopFor(lonely, ArtworkSource.BOTH)).isNull()
+            assertThat(repository.loopFor(lonely, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.SPOTIFY_CANVAS))).isNull()
             assertThat(musicVideoAsks).isEmpty()
 
             val other = antiHero.copy(videoId = "c", title = "Karma", album = "Karma")
-            assertThat(repository.loopFor(other, ArtworkSource.BOTH, musicVideo = true)).isEqualTo(musicVideo)
+            assertThat(
+                repository.loopFor(other, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.SPOTIFY_CANVAS, ArtworkSource.MUSIC_VIDEO)),
+            ).isEqualTo(musicVideo)
             assertThat(musicVideoAsks).containsExactly("c")
         }
 
@@ -778,6 +788,6 @@ class AnimatedArtworkRepositoryTest {
         runTest {
             answer = { throw IOException("503") }
 
-            assertThat(repository.loopFor(antiHero, musicVideo = true)).isEqualTo(musicVideo)
+            assertThat(repository.loopFor(antiHero, listOf(ArtworkSource.APPLE_MUSIC, ArtworkSource.MUSIC_VIDEO))).isEqualTo(musicVideo)
         }
 }

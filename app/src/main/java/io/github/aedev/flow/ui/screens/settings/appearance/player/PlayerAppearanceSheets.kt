@@ -32,6 +32,7 @@ internal enum class PreviewSheet {
     QUEUE_SWIPE_RIGHT,
     PLAYER_BUTTONS,
     LYRICS_ANIMATION,
+    ARTWORK_SOURCES,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -155,6 +156,11 @@ internal fun PlayerAppearanceSheets(
                 onSelect = viewModel::setLyricsAnimationStyle,
                 onDismiss = onDismiss,
             )
+        }
+
+        PreviewSheet.ARTWORK_SOURCES -> {
+            val sources by viewModel.animatedArtworkSources.collectAsStateWithLifecycle()
+            ArtworkSourcesSheet(sources = sources, onChange = viewModel::setAnimatedArtworkSources, onDismiss = onDismiss)
         }
 
         null -> {
