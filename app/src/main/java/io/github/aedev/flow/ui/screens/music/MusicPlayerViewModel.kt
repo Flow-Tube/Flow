@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
 import io.github.aedev.flow.data.local.LyricsGlow
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PrivacyGate
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalLyricsReader
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -60,6 +61,7 @@ class MusicPlayerViewModel
         private val likedVideosRepository: LikedVideosRepository,
         private val localMedia: LocalMediaPreferences,
         private val viewHistory: ViewHistory,
+        private val privacyGate: PrivacyGate,
         private val musicBrain: MusicBrainEngine,
         private val scrobbler: Scrobbler,
         private val lyricsHelper: LyricsHelper,
@@ -88,7 +90,7 @@ class MusicPlayerViewModel
         private var loadTrackJob: kotlinx.coroutines.Job? = null
         private val seekGuard = MusicSeekGuard()
         private val radioSwitch = MusicRadioSwitch(viewModelScope, _uiState, playerPreferences)
-        private val playStart = MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository)
+        private val playStart = MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository, privacyGate)
         private val lyrics =
             MusicPlayerLyrics(
                 context,
@@ -149,7 +151,7 @@ class MusicPlayerViewModel
                         is EnhancedMusicPlayerManager.PlayerEvent.SkippedOnPlayer -> {
                             loadTrackJob?.cancel()
                             _uiState.update { it.copy(isLoading = false, error = null) }
-                            viewModelScope.launch(PerformanceDispatcher.diskIO) { playStart.recordSkip(event.track) }
+                            viewModelScope.launch(PerformanceDispatcher.diskIO) { playStart.recordPlay(event.track) }
                         }
                     }
                 }
@@ -386,10 +388,7 @@ class MusicPlayerViewModel
                             }
                         }
 
-                        launch(PerformanceDispatcher.diskIO) {
-                            playlistRepository.addToHistory(track)
-                            playStart.recordStart(track)
-                        }
+                        launch(PerformanceDispatcher.diskIO) { playStart.recordPlay(track) }
 
                         // Single-track queues need no special automix fill: the service
                         // seeds the radio pool for every new queue context.

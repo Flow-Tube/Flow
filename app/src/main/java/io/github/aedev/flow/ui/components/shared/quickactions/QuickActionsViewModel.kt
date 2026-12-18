@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Provider
+import io.github.aedev.flow.data.music.PlaylistRepository as MusicPlaylistRepository
 
 private const val SHARING_TIMEOUT_MS = 5_000L
 private const val MAX_AVATARS = 3
@@ -70,6 +71,7 @@ class QuickActionsViewModel
         private val autoDownload: AutoDownloadTrigger,
         private val aiReporter: AiChannelReporter,
         private val viewHistory: ViewHistory,
+        private val musicPlaylists: MusicPlaylistRepository,
     ) : ViewModel() {
         val watchLaterIds: StateFlow<Set<String>> =
             playlistRepository
@@ -209,6 +211,7 @@ class QuickActionsViewModel
                 runAction {
                     val entry = viewHistory.getVideoHistory(video.id).first() ?: return@runAction
                     viewHistory.clearVideoHistory(video.id)
+                    musicPlaylists.removeFromHistory(video.id)
                     emit(R.string.removed_from_history, undo = QuickActionUndo.HistoryRemoval(entry))
                 }
             }
