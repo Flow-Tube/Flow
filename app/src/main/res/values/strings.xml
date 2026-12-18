@@ -213,6 +213,11 @@
     <string name="player_appearance_immersive_look_reflection">Reflection</string>
     <string name="player_appearance_full_artwork_title">Full artwork</string>
     <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
+    <string name="player_appearance_behind_art_title">Behind the art</string>
+    <string name="player_appearance_behind_art_subtitle">What fills the space around the cover</string>
+    <string name="player_appearance_behind_art_blur">Blur</string>
+    <string name="player_appearance_behind_art_colours">Cover colors</string>
+    <string name="player_appearance_behind_art_plain">Plain</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
     <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
     <string name="player_appearance_accent_title_title">Coloured song title</string>

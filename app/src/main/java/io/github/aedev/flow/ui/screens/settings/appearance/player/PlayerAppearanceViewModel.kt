@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LYRICS_ALIGN_CENTER
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackdrop
@@ -66,6 +67,7 @@ class PlayerAppearanceViewModel
         val lyricsBackdrop = preferences.musicLyricsBackdrop.asState(LyricsBackdrop.HIDE_ART)
         val immersiveLook = preferences.immersiveArtworkLook.asState(ImmersiveArtworkLook.FILL)
         val immersiveFullArtwork = preferences.immersiveFullArtwork.asState(false)
+        val immersiveBehindArt = preferences.immersiveBehindArt.asState(ImmersiveBehindArt.BLUR)
         val lyricLine = preferences.musicPlayerLyricLine.asState(false)
         val hideTitle = preferences.musicPlayerHideTitle.asState(false)
         val accentTitle = preferences.musicPlayerAccentTitle.asState(false)
@@ -148,6 +150,8 @@ class PlayerAppearanceViewModel
         fun setImmersiveLook(value: ImmersiveArtworkLook) = write { preferences.setImmersiveArtworkLook(value) }
 
         fun setImmersiveFullArtwork(value: Boolean) = write { preferences.setImmersiveFullArtwork(value) }
+
+        fun setImmersiveBehindArt(value: ImmersiveBehindArt) = write { preferences.setImmersiveBehindArt(value) }
 
         fun setLyricLine(value: Boolean) = write { preferences.setMusicPlayerLyricLine(value) }
 

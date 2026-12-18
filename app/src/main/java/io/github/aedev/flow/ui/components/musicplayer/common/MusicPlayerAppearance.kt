@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MusicButtonStyle
@@ -27,6 +28,7 @@ import io.github.aedev.flow.ui.components.shared.rememberMediaPalette
 data class ImmersiveArt(
     val look: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
     val full: Boolean = false,
+    val behind: ImmersiveBehindArt = ImmersiveBehindArt.BLUR,
 )
 
 /** How the transport draws: Modern's [split] buttons, or Classic's [plainPlay] button with no shape behind it. */
@@ -92,6 +94,7 @@ internal fun rememberMusicPlayerAppearance(
     val lyricsColour by playerPreferences.musicLyricsColour.collectAsState(initial = LyricsColour.ARTWORK)
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
     val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
+    val behindArt by playerPreferences.immersiveBehindArt.collectAsState(initial = ImmersiveBehindArt.BLUR)
     val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
     val hideTitle by playerPreferences.musicPlayerHideTitle.collectAsState(initial = false)
     val accentTitle by playerPreferences.musicPlayerAccentTitle.collectAsState(initial = false)
@@ -116,7 +119,7 @@ internal fun rememberMusicPlayerAppearance(
         inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover),
         lyricsBackdrop = lyricsBackdrop,
         lyricsColour = lyricsColour,
-        immersiveArt = ImmersiveArt(immersiveLook, fullArtwork),
+        immersiveArt = ImmersiveArt(immersiveLook, fullArtwork, behindArt),
         lyricLine = lyricLine,
         hideTitle = hideTitle,
         accentTitle = accentTitle,
