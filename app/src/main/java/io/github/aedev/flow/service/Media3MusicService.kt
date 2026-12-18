@@ -77,6 +77,7 @@ import io.github.aedev.flow.player.MusicRadioPlanner
 import io.github.aedev.flow.player.MusicResumeTracker
 import io.github.aedev.flow.player.MutePausePolicy
 import io.github.aedev.flow.player.PlaybackPriority
+import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.player.PlaylistQueueOrder
 import io.github.aedev.flow.player.analytics.DedupingAnalyticsCollector
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
@@ -124,7 +125,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -430,6 +433,14 @@ class Media3MusicService : MediaLibraryService() {
         videoSwitch.attach(lifecycleScope, prefs.musicVideoSwitch)
         lifecycleScope.launch { prefs.musicVideoQuality.collect { musicVideoQuality = it } }
         lockScreenPlayer.attach(lifecycleScope, prefs.lockScreenPlayer)
+        // A cast keeps the player here paused, so the service follows the renderer's play state.
+        lifecycleScope.launch {
+            PlaybackTarget.followed
+                .map { it?.playing == true }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { onPlaybackActivityChanged(isPlaybackActive()) }
+        }
 
         lifecycleScope.launch {
             prefs.playDuringCalls
@@ -1690,7 +1701,8 @@ class Media3MusicService : MediaLibraryService() {
 
     private fun isPlaybackActive(): Boolean {
         if (!::player.isInitialized) return false
-        return player.isPlaying ||
+        return PlaybackTarget.followed.value?.playing == true ||
+            player.isPlaying ||
             trackGap?.waiting == true ||
             player.playbackState == Player.STATE_BUFFERING ||
             (
