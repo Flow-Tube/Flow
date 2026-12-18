@@ -210,6 +210,7 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackButtonsIndex.fullscreenActionRow, viewModel.fullscreenActionRow, viewModel::setFullscreenActionRow)
         switch(PlaybackButtonsIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)
         switch(PlaybackButtonsIndex.nextPrevButtons, viewModel.nextPrevButtons, viewModel::setNextPrevButtons)
+        switch(PlaybackButtonsIndex.notificationSeekButtons, viewModel.notificationSeekButtons, viewModel::setNotificationSeekButtons)
     }
     group(key = "playback.pip", header = R.string.settings_section_pip) {
         switch(PlaybackIndex.autoPip, viewModel.autoPip, viewModel::setAutoPip)

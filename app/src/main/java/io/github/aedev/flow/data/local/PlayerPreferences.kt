@@ -641,6 +641,7 @@ class PlayerPreferences(
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
+        val NOTIF_SEEK_BUTTONS = device(booleanPreferencesKey("notif_seek_buttons"))
         val UPDATE_PAGE_ON_LAUNCH = device(booleanPreferencesKey("update_page_on_launch"))
 
         // Overlay Controls preferences
@@ -3204,6 +3205,17 @@ class PlayerPreferences(
     suspend fun setNotifDownloadsEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.NOTIF_DOWNLOADS_ENABLED] = enabled
+        }
+    }
+
+    /** The video media card shows rewind and forward in place of previous and next. */
+    val notificationSeekButtons: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.NOTIF_SEEK_BUTTONS] ?: false }
+
+    suspend fun setNotificationSeekButtons(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.NOTIF_SEEK_BUTTONS] = enabled
         }
     }
 
