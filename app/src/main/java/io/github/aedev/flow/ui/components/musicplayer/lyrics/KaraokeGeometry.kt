@@ -65,6 +65,9 @@ internal class KaraokeWord(
     var groupSize = 0
     var groupEndMs = 0L
     var inkWidth = 1f
+
+    /** Whether the word rises letter by letter. */
+    var split = false
 }
 
 /**
@@ -89,7 +92,7 @@ internal fun buildKaraokeGeometry(
     style: TextStyle,
     words: List<WordTimestamp>,
     ranges: List<IntRange?>,
-    splitLetters: Boolean = false,
+    letterSplit: LetterSplit? = null,
 ): KaraokeGeometry {
     val text = full.layoutInput.text.text
     val width = full.layoutInput.constraints.maxWidth
@@ -112,7 +115,14 @@ internal fun buildKaraokeGeometry(
     val cells = mutableListOf<KaraokeCell>()
     placed.forEachIndexed { wordIndex, original ->
         val range = ranges[original]!!
-        val held = words[original].endTime - words[original].startTime >= HELD_NOTE_MS
+        val duration = words[original].endTime - words[original].startTime
+        val held = duration >= HELD_NOTE_MS
+        val splitLetters =
+            when (letterSplit) {
+                LetterSplit.ALL -> true
+                LetterSplit.EMPHASIS -> isEmphasisWord(text.substring(range.first, minOf(range.last + 1, text.length)), duration)
+                null -> false
+            }
         val parts =
             rowSpans.indices.mapNotNull { row ->
                 val span = rowSpans[row]
@@ -132,6 +142,7 @@ internal fun buildKaraokeGeometry(
                     .layout.layoutInput.text.text
             val letters =
                 if (splitLetters && isLetterSplittable(rowText.substring(first, last + 1))) {
+                    placedWords[wordIndex].split = true
                     buildLetters(measurer, glowStyle, rows[row].layout, first, last, inks[i][0], inks[i][1], rtl, cursor, fraction)
                 } else {
                     null

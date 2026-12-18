@@ -38,6 +38,13 @@ internal class CadenceFrame {
     var anchor = 0f
     var overscan = 0f
     var glow = false
+    var motion = CadenceMotion
+
+    /** [clock] as [word]'s trailing front sees it: a style whose fill lags the timing reads the word later. */
+    fun wordClock(
+        clock: Long,
+        word: KaraokeWord,
+    ): Long = if (motion.fillLag == 0f) clock else clock - (motion.fillLag * (word.endMs - word.startMs)).toLong()
 }
 
 /**
@@ -61,7 +68,7 @@ internal fun DrawScope.drawCadenceLine(
         } else {
             for (index in geometry.cells.indices) drawCell(geometry, index, frame, ink.unsung, null)
         }
-        val litAlpha = exitLitAlpha(frame.exit)
+        val litAlpha = exitLitAlpha(frame.exit, frame.motion)
         if (litAlpha <= 0f) return
         withAlphaLayer(litAlpha, frame.overscan) {
             for (index in geometry.cells.indices) {
@@ -115,8 +122,10 @@ private fun fillProgress(
 ): Float {
     if (frame.position == Long.MIN_VALUE) return 0f
     val cell = geometry.cells[index]
-    val progress = wordFillProgress(geometry, cell, geometry.words.getOrNull(cell.word), frame.position, isCurrent = true)
-    return if (frame.exit >= 0f) maxOf(progress, exitFill(frame.exit)) else progress
+    val word = geometry.words.getOrNull(cell.word)
+    val position = if (word == null) frame.position else frame.wordClock(frame.position, word)
+    val progress = wordFillProgress(geometry, cell, word, position, isCurrent = true)
+    return if (frame.exit >= 0f) maxOf(progress, exitFill(frame.exit, frame.motion)) else progress
 }
 
 private fun front(
@@ -147,11 +156,13 @@ private fun reflowRows(
     val settle = if (frame.exit >= 0f) 1f - frame.exit else 1f
     for (index in geometry.words.indices) {
         val word = geometry.words[index]
+        val motion = frame.motion
         val grown =
-            if (frame.position == Long.MIN_VALUE) {
+            if (frame.position == Long.MIN_VALUE || (motion.swellSplitWordsOnly && !word.split)) {
                 1f
             } else {
-                heldNoteSwell(frame.position, word.startMs, word.endMs) * crescendoScale(frame.position, word)
+                val swell = heldNoteSwell(frame.position, word.startMs, word.endMs, motion)
+                if (motion.crescendo) swell * crescendoScale(frame.position, word) else swell
             }
         geometry.wordScale[index] = 1f + (grown - 1f) * settle
     }
@@ -180,7 +191,8 @@ private fun liftPx(
 ): Float {
     if (word == null || frame.liftClock == Long.MIN_VALUE || frame.lineLift == 0f) return 0f
     val feather = frame.featherPx / 2f / word.inkWidth
-    return rippleLift(frame.liftClock, word.startMs, word.endMs, from, to, feather) * frame.peakPx * frame.lineLift
+    val clock = frame.wordClock(frame.liftClock, word)
+    return rippleLift(clock, word.startMs, word.endMs, from, to, feather, frame.motion) * frame.peakPx * frame.lineLift
 }
 
 private fun DrawScope.drawCell(
@@ -201,8 +213,11 @@ private fun DrawScope.drawCell(
         letters != null &&
             word != null &&
             frame.liftClock != Long.MIN_VALUE &&
-            frame.liftClock >= rippleTouchMs(word.startMs, word.endMs, start, frame.featherPx / 2f / word.inkWidth) &&
-            frame.liftClock < rippleSettledMs(word.startMs, word.endMs, end, frame.featherPx / 2f / word.inkWidth)
+            frame.wordClock(frame.liftClock, word).let { clock ->
+                val feather = frame.featherPx / 2f / word.inkWidth
+                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather) &&
+                    clock < rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
+            }
     withTransform({
         translate(geometry.cellDx[index], row.dy)
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))

@@ -15,6 +15,8 @@ internal fun lyricsAnimationLabel(style: LyricsAnimationStyle): Int =
         LyricsAnimationStyle.CADENCE -> R.string.lyrics_animation_cadence
         LyricsAnimationStyle.CLASSIC -> R.string.lyrics_animation_classic
         LyricsAnimationStyle.CALM -> R.string.lyrics_animation_calm
+        LyricsAnimationStyle.APPLE_MUSIC -> R.string.lyrics_animation_apple_music
+        LyricsAnimationStyle.BRACCATO -> R.string.lyrics_animation_braccato
     }
 
 @StringRes
@@ -23,6 +25,8 @@ internal fun lyricsAnimationDetail(style: LyricsAnimationStyle): Int =
         LyricsAnimationStyle.CADENCE -> R.string.lyrics_animation_cadence_detail
         LyricsAnimationStyle.CLASSIC -> R.string.lyrics_animation_classic_detail
         LyricsAnimationStyle.CALM -> R.string.lyrics_animation_calm_detail
+        LyricsAnimationStyle.APPLE_MUSIC -> R.string.lyrics_animation_apple_music_detail
+        LyricsAnimationStyle.BRACCATO -> R.string.lyrics_animation_braccato_detail
     }
 
 @StringRes
