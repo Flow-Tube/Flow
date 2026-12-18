@@ -5820,4 +5820,5 @@
     <string name="player_appearance_animated_artwork_music_video_subtitle">Bir şarkının döngüsü yoksa müzik videosundan kısa klipler göster</string>
     <string name="open_in_external_player">Başka bir oynatıcıda aç</string>
     <string name="external_player_unavailable">Bu video başka bir oynatıcıda açılamıyor</string>
+    <string name="lyrics_open_page">Şarkı sözleri sayfasını aç</string>
 </resources>
