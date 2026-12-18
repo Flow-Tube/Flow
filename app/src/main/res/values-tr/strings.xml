@@ -5821,4 +5821,15 @@
     <string name="open_in_external_player">Başka bir oynatıcıda aç</string>
     <string name="external_player_unavailable">Bu video başka bir oynatıcıda açılamıyor</string>
     <string name="lyrics_open_page">Şarkı sözleri sayfasını aç</string>
+    <string name="lyrics_on_cover_expand">Şarkı sözlerini genişlet</string>
+    <string name="lyrics_on_cover_collapse">Kontrolleri göster</string>
+    <string name="lyrics_on_cover_menu">Şarkı sözleri seçenekleri</string>
+    <string name="player_appearance_lyrics_beside_cover_title">Şarkı sözleri kapağın yanındaki</string>
+    <string name="player_appearance_lyrics_beside_cover_subtitle">Telefon yatay tutulduğunda kapak yerinde kalır ve şarkı sözleri onun yanında gösterilir</string>
+    <string name="player_settings_sheet_speed_title">Oynatıcı açma ve kapatma hızı</string>
+    <string name="player_settings_sheet_speed_standard">Standart</string>
+    <string name="player_settings_sheet_speed_standard_detail">Mini oynatıcıya girip çıkarken sakin bir kayma</string>
+    <string name="player_settings_sheet_speed_fast">Hızlı</string>
+    <string name="player_settings_sheet_speed_fast_detail">Her iki oynatıcı için yaklaşık üçte bir daha hızlı</string>
+    <string name="player_settings_sheet_speed_keywords">hız, hızlı, yavaş, animasyon, kaydırma, daralt, genişlet, mini oynatıcı, mini çubuk</string>
 </resources>
