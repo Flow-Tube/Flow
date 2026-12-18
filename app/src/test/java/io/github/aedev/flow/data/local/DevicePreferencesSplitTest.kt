@@ -26,7 +26,7 @@ class DevicePreferencesSplitTest {
 
         assertThat(device).hasSize(168)
         assertThat(device).hasSize(168)
-        assertThat(profile).hasSize(346)
+        assertThat(profile).hasSize(348)
         assertThat(device.toSet()).hasSize(device.size)
         assertThat(profile.toSet()).hasSize(profile.size)
         assertThat(device.intersect(profile.toSet())).isEmpty()

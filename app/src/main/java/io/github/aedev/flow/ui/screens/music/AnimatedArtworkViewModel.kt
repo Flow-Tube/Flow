@@ -21,6 +21,7 @@ import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
 import io.github.aedev.flow.data.music.artwork.LoadedLoop
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkOptions
 import io.github.aedev.flow.data.music.artwork.enabledSources
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.di.MusicCache
@@ -66,6 +67,13 @@ class AnimatedArtworkViewModel
                 .map { it.enabledSources }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtworkSourceOrder.Default.enabledSources)
 
+        val musicVideoOptions: StateFlow<MusicVideoArtworkOptions> =
+            preferences.musicVideoArtworkOptions.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                MusicVideoArtworkOptions(),
+            )
+
         val quality: StateFlow<ArtworkLoopQuality> =
             preferences.animatedArtworkQuality.stateIn(
                 viewModelScope,
@@ -100,6 +108,7 @@ class AnimatedArtworkViewModel
 
         private var loadedTrack: MusicTrack? = null
         private var loadedSources: List<ArtworkSource>? = null
+        private var loadedMusicVideo = MusicVideoArtworkOptions()
         private var lookup: Job? = null
         private var replayedVideoId: String? = null
         private var reResolvedVideoId: String? = null
@@ -107,11 +116,13 @@ class AnimatedArtworkViewModel
         fun load(
             track: MusicTrack,
             sources: List<ArtworkSource>,
+            musicVideo: MusicVideoArtworkOptions = MusicVideoArtworkOptions(),
         ) {
-            if (track == loadedTrack && sources == loadedSources) return
+            if (track == loadedTrack && sources == loadedSources && musicVideo == loadedMusicVideo) return
             if (track.videoId != loadedTrack?.videoId) reResolvedVideoId = null
             loadedTrack = track
             loadedSources = sources
+            loadedMusicVideo = musicVideo
             replayedVideoId = null
             lookup?.cancel()
             loaded.value = null
@@ -122,7 +133,7 @@ class AnimatedArtworkViewModel
                         delay(waitMs)
                         if (!mayLookUp()) break
                         try {
-                            val found = repository.loopFor(track, sources)
+                            val found = repository.loopFor(track, sources, musicVideo)
                             if (found == null) Log.w(TAG, "No $sources loop for ${track.videoId}")
                             loaded.value = found?.let { LoadedLoop(track.videoId, it) }
                             return@launch
@@ -176,10 +187,11 @@ class AnimatedArtworkViewModel
             if (failed.isMusicVideo && reResolvedVideoId != track.videoId) {
                 reResolvedVideoId = track.videoId
                 val sources = loadedSources ?: return
+                val musicVideo = loadedMusicVideo
                 viewModelScope.launch {
                     repository.forgetMusicVideoStream(track)
                     forgetLoaded()
-                    load(track, sources)
+                    load(track, sources, musicVideo)
                 }
                 return
             }

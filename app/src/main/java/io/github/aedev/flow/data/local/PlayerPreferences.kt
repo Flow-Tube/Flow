@@ -10,8 +10,13 @@ import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkOptions
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkQuality
 import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
+import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
@@ -397,6 +402,8 @@ class PlayerPreferences(
         val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val ANIMATED_ARTWORK_MUSIC_VIDEO = booleanPreferencesKey("animated_artwork_music_video")
         val ANIMATED_ARTWORK_SOURCES = stringPreferencesKey("animated_artwork_sources")
+        val ANIMATED_ARTWORK_VIDEO_QUALITY = stringPreferencesKey("animated_artwork_video_quality")
+        val ANIMATED_ARTWORK_VIDEO_LENGTH = stringPreferencesKey("animated_artwork_video_length")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -4069,6 +4076,28 @@ class PlayerPreferences(
     suspend fun setAnimatedArtworkSources(sources: List<RankedArtworkSource>) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.ANIMATED_ARTWORK_SOURCES] = ArtworkSourceOrder.encode(sources)
+        }
+    }
+
+    /** How a music video plays as animated artwork: its quality, and short clips or the whole video. */
+    val musicVideoArtworkOptions: Flow<MusicVideoArtworkOptions> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                MusicVideoArtworkOptions(
+                    quality = resolveMusicVideoArtworkQuality(preferences[Keys.ANIMATED_ARTWORK_VIDEO_QUALITY]),
+                    length = resolveMusicVideoArtworkLength(preferences[Keys.ANIMATED_ARTWORK_VIDEO_LENGTH]),
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setMusicVideoArtworkQuality(quality: MusicVideoArtworkQuality) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_VIDEO_QUALITY] = quality.name
+        }
+    }
+
+    suspend fun setMusicVideoArtworkLength(length: MusicVideoArtworkLength) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_VIDEO_LENGTH] = length.name
         }
     }
 

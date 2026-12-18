@@ -2864,6 +2864,11 @@
     <string name="player_appearance_animated_artwork_source_canvas_desc">The song\'s Canvas</string>
     <string name="player_appearance_animated_artwork_source_music_video">YouTube music video</string>
     <string name="player_appearance_animated_artwork_source_music_video_desc">Clips of the song\'s official music video</string>
+    <string name="player_appearance_music_video_artwork_quality_title">Music video artwork quality</string>
+    <string name="player_appearance_music_video_artwork_length_title">Music video artwork</string>
+    <string name="player_appearance_music_video_artwork_short_clips">Short clips</string>
+    <string name="player_appearance_music_video_artwork_full_video">Full video</string>
+    <string name="player_appearance_music_video_artwork_full_video_cost">Downloads the whole video, about 25 to 35 MB a song</string>
     <string name="player_appearance_animated_artwork_quality_title">Animated artwork quality</string>
     <string name="player_appearance_animated_artwork_quality_subtitle">Auto matches the artwork\'s size on screen</string>
     <string name="player_appearance_animated_artwork_quality_auto">Auto</string>

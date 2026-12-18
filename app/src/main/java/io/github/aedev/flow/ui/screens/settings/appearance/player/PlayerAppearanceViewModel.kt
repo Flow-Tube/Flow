@@ -40,6 +40,9 @@ import io.github.aedev.flow.data.local.SliderStyle
 import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkOptions
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkQuality
 import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import javax.inject.Inject
@@ -79,6 +82,7 @@ class PlayerAppearanceViewModel
         val animatedArtworkWifiOnly = preferences.animatedArtworkWifiOnly.asState(true)
         val animatedArtworkQuality = preferences.animatedArtworkQuality.asState(ArtworkLoopQuality.AUTO)
         val animatedArtworkSources = preferences.animatedArtworkSources.asState(ArtworkSourceOrder.Default)
+        val musicVideoArtworkOptions = preferences.musicVideoArtworkOptions.asState(MusicVideoArtworkOptions())
         val plainControlColors = preferences.musicPlainControlColors.asState(MusicPlainControlColors.MONOCHROME)
         val playerButtons = preferences.musicPlayerButtons.asState(defaultPlayerRowButtons(sleepTimerButton = false))
         val miniCoverShape = preferences.miniCoverShape.asState(MiniCoverShape.MORPHING)
@@ -175,6 +179,10 @@ class PlayerAppearanceViewModel
         fun setAnimatedArtworkQuality(value: ArtworkLoopQuality) = write { preferences.setAnimatedArtworkQuality(value) }
 
         fun setAnimatedArtworkSources(value: List<RankedArtworkSource>) = write { preferences.setAnimatedArtworkSources(value) }
+
+        fun setMusicVideoArtworkQuality(value: MusicVideoArtworkQuality) = write { preferences.setMusicVideoArtworkQuality(value) }
+
+        fun setMusicVideoArtworkLength(value: MusicVideoArtworkLength) = write { preferences.setMusicVideoArtworkLength(value) }
 
         fun setPlainControlColors(value: MusicPlainControlColors) = write { preferences.setMusicPlainControlColors(value) }
 

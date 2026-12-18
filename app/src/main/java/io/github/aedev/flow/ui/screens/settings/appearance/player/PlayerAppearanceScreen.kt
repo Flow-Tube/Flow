@@ -74,6 +74,7 @@ internal fun PlayerAppearanceScreen(
     val artworkControlColors by viewModel.artworkControlColors.collectAsStateWithLifecycle()
     val animatedArtwork by viewModel.animatedArtwork.collectAsStateWithLifecycle()
     val artworkSources by viewModel.animatedArtworkSources.collectAsStateWithLifecycle()
+    val musicVideoArtwork by viewModel.musicVideoArtworkOptions.collectAsStateWithLifecycle()
     val plainControlColors by viewModel.plainControlColors.collectAsStateWithLifecycle()
     val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
     val musicMini = rememberMusicMiniSettings(viewModel)
@@ -264,6 +265,7 @@ internal fun PlayerAppearanceScreen(
                 viewModel = viewModel,
                 enabled = animatedArtwork,
                 sources = artworkSources,
+                musicVideo = musicVideoArtwork,
                 options = artworkOptions,
                 onOpenSources = { sheet = PreviewSheet.ARTWORK_SOURCES },
             )
