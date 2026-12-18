@@ -335,6 +335,14 @@ internal fun FullMusicPlayerContent(
                     },
             )
 
+        val hideArtGround =
+            rememberInPlaceLyricsGround(
+                style = uiState.lyricsBackground,
+                artworkUrl = thumbnailUrl,
+                baseColor = palette.base,
+                enabled = lyricsInPlaceShown && immersiveBackground && lyricsBackdrop == LyricsBackdrop.HIDE_ART,
+            )
+        val lyricsActive = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork)
         val lyricsDim =
             animateFloatAsState(
                 targetValue = if (lyricsInPlaceShown) inPlaceLyricsDim(lyricsBackdrop) else 0f,
@@ -355,6 +363,7 @@ internal fun FullMusicPlayerContent(
             motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !playerCovered,
             dim = { lyricsDim.value },
             dimWithScrim = lyricsBackdrop == LyricsBackdrop.DIM_ART,
+            hiddenArt = { InPlaceLyricsGroundLayer(hideArtGround, running = lyricsActive && !sheetDragged && uiState.isPlaying) },
             immersiveArt = immersiveArt,
         )
 
@@ -363,7 +372,8 @@ internal fun FullMusicPlayerContent(
                 queueState.fraction() > 0f || showLyricsSheet || lyricsInPlaceShown
             }
         val pullUpQueue = Modifier.musicSideSwipes(sideSwipes).queuePullUpGesture(queueState, enabled = isPlayerSheetExpanded && !isWide)
-        val paneLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
+        val paneLyricsBackdrop =
+            if (immersiveBackground && lyricsBackdrop == LyricsBackdrop.HIDE_ART) hideArtGround.backdrop else lyricsBackdrop(palette.base)
         val inPlaceLyricsContent: @Composable (Modifier) -> Unit = { modifier ->
             NowPlayingLyricsInPlace(
                 uiState = uiState,
@@ -372,7 +382,7 @@ internal fun FullMusicPlayerContent(
                 backdropColor = paneLyricsBackdrop,
                 artworkUrl = thumbnailUrl,
                 positionState = positionState,
-                active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
+                active = lyricsActive,
                 menuState = coverLyrics.menu,
                 onOpenLyricsPage = openLyricsSheet,
                 modifier = modifier,
