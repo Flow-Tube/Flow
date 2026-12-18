@@ -86,8 +86,11 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `Full artwork centres a 3 to 4 loop at full width instead of zooming it to the screen`() {
-        assertEquals(IntRect(0, 480, 1080, 1920), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 3f / 4f, fillScreen = true))
+    fun `Full artwork covers the screen with a loop of any shape, leaving no band above or below it`() {
+        val screen = IntRect(0, 0, 1080, 2400)
+        listOf(9f / 16f, 3f / 4f, 16f / 9f, 1f).forEach { aspect ->
+            assertEquals(screen, ImmersiveArtGeometry.fillLoopRect(1080, 2400, aspect, fillScreen = true))
+        }
     }
 
     @Test
