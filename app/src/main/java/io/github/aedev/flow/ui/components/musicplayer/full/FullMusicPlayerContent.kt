@@ -333,6 +333,12 @@ internal fun FullMusicPlayerContent(
                     } else {
                         null
                     },
+                headerLeading =
+                    if (inPlaceAvailable && !hideArtwork) {
+                        { LyricsCoverThumbnail(lyricsInPlaceShown, thumbnailUrl) { lyricsInPlace = false } }
+                    } else {
+                        null
+                    },
             )
 
         val lyricsDim =
