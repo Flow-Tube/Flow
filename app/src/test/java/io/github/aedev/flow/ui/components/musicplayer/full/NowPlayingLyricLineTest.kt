@@ -26,7 +26,7 @@ class NowPlayingLyricLineTest {
     }
 
     @Test
-    fun `credits, background vocals and blank breaks are dropped and lines are sorted`() {
+    fun `credits, background vocals and short blank breaks are dropped and lines are sorted`() {
         val lines =
             lyricLineLines(
                 listOf(
@@ -40,6 +40,21 @@ class NowPlayingLyricLineTest {
             )
         assertEquals(listOf("first line", "second line"), lines?.lines?.map { it.text })
         assertEquals(250L, lines?.offsetMs)
+    }
+
+    @Test
+    fun `a long blank break stays as a marker, so lyrics timed by line clear in it`() {
+        val lines =
+            lyricLineLines(
+                listOf(
+                    LyricsEntry(time = 0, text = "first line"),
+                    LyricsEntry(time = 4_000, text = ""),
+                    LyricsEntry(time = 20_000, text = "second line"),
+                    LyricsEntry(time = 24_000, text = ""),
+                ),
+                offsetMs = 0,
+            )
+        assertEquals(listOf("first line", "", "second line", ""), lines?.lines?.map { it.text })
     }
 
     @Test

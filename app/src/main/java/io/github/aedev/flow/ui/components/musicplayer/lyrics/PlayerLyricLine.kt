@@ -15,9 +15,16 @@ import io.github.aedev.flow.data.lyrics.LyricsUtils
 /** Room for a line that wraps once, so a long line doesn't move the title or the controls. */
 internal val PlayerLyricLineMinHeight = 48.dp
 
-/** The lines a single lyric line shows: credits, background vocals and blank breaks dropped, in time order. */
-internal fun playerLyricLineEntries(entries: List<LyricsEntry>): List<LyricsEntry> =
-    LyricsUtils.filterCreditLines(entries).filterNot { it.isBackground || it.text.isBlank() }.sortedBy { it.time }
+/**
+ * The lines a single lyric line shows, in time order: credits and background vocals dropped, and blank
+ * markers kept only where a break is long enough to clear the line, so lyrics timed by line alone clear too.
+ */
+internal fun playerLyricLineEntries(entries: List<LyricsEntry>): List<LyricsEntry> {
+    val lines = LyricsUtils.filterCreditLines(entries).filterNot { it.isBackground }.sortedBy { it.time }
+    return lines.filterIndexed { index, line ->
+        line.text.isNotBlank() || (lines.getOrNull(index + 1)?.time ?: Long.MAX_VALUE) - line.time >= LYRIC_GAP_MIN_MS
+    }
+}
 
 /**
  * The line being sung, as the lock screen and the music player show it above the title: filled word
@@ -33,6 +40,7 @@ internal fun PlayerLyricLine(
     modifier: Modifier = Modifier,
     active: Boolean = true,
     minHeight: Dp = PlayerLyricLineMinHeight,
+    onSungChange: (Boolean) -> Unit = {},
 ) {
     val style =
         MaterialTheme.typography.titleMedium.copy(
@@ -51,6 +59,7 @@ internal fun PlayerLyricLine(
         modifier = modifier.fillMaxWidth().heightIn(min = minHeight),
         active = active,
         clearInGaps = true,
+        onSungChange = onSungChange,
         empty = {},
     )
 }

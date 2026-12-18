@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -27,6 +31,7 @@ import io.github.aedev.flow.ui.components.musicplayer.lyrics.playerLyricLineEntr
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.math.roundToInt
 
 /** The gap between the lyric line and the title under it, as on the lock screen. */
 private val LyricLineGap = 12.dp
@@ -55,7 +60,11 @@ internal fun lyricLineActive(
 internal fun lyricLineLines(
     syncedLyrics: List<LyricsEntry>,
     offsetMs: Long,
-): SyncedLines? = playerLyricLineEntries(syncedLyrics).takeIf { it.isNotEmpty() }?.let { SyncedLines(it, offsetMs) }
+): SyncedLines? =
+    playerLyricLineEntries(syncedLyrics)
+        .takeIf { lines ->
+            lines.any { it.text.isNotBlank() }
+        }?.let { SyncedLines(it, offsetMs) }
 
 /** The line's slot above the header, under the cover as Metrolist shows it, or null when the layout keeps no room for it. */
 internal fun nowPlayingLyricLineSlot(
@@ -75,8 +84,8 @@ internal fun nowPlayingLyricLineSlot(
 
 /**
  * The player's lyric line above the title, as on the lock screen. It reads the lyrics the player already
- * holds and never looks any up. The space stays while a song has no synced lyrics or no line is sung,
- * so the title and the controls never move.
+ * holds and never looks any up. While no line is sung its room closes and the cover re-centres in it, as
+ * Metrolist does; the title and the controls under it never move.
  */
 @Composable
 internal fun NowPlayingLyricLine(
@@ -91,6 +100,12 @@ internal fun NowPlayingLyricLine(
     val lines by rememberLyricLineLines(viewModel)
     val positionKey by rememberLyricLinePositionKey(positionState)
     val shown = lines?.takeIf { showLine }
+    var sung by remember { mutableStateOf(false) }
+    val open by animateFloatAsState(
+        targetValue = if (shown != null && sung) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "lyricLineRoom",
+    )
     // One line tall, so a single line sits right above the title; a wrapped line grows into the room the cover gave up.
     val oneLine =
         with(LocalDensity.current) {
@@ -100,7 +115,12 @@ internal fun NowPlayingLyricLine(
     Box(
         modifier =
             modifier
-                .padding(bottom = LyricLineGap)
+                .layout { measurable, constraints ->
+                    // Read while measuring, so opening and closing the room never recomposes.
+                    val placeable = measurable.measure(constraints)
+                    val height = (placeable.height * open).roundToInt().coerceAtLeast(0)
+                    layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
+                }.padding(bottom = LyricLineGap)
                 .fillMaxWidth()
                 .heightIn(min = oneLine)
                 .clickable(
@@ -119,6 +139,7 @@ internal fun NowPlayingLyricLine(
                 positionKey = positionKey,
                 active = active,
                 minHeight = oneLine,
+                onSungChange = { sung = it },
             )
         }
     }
