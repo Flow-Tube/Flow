@@ -699,6 +699,7 @@ class PlayerPreferences(
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
         val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
         val PINCH_ZOOM_MODE = device(stringPreferencesKey("pinch_zoom_mode"))
+        val PLAYER_SHEET_SPEED = device(stringPreferencesKey("player_sheet_speed"))
         val HOLD_SPEED_SLIDE = device(booleanPreferencesKey("hold_speed_slide"))
 
         // Cache size
@@ -4245,6 +4246,21 @@ class PlayerPreferences(
         }
     }
 
+    /** How quickly the video and music players settle when they open or close (#2068). */
+    val playerSheetSpeed: Flow<PlayerSheetSpeed> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.PLAYER_SHEET_SPEED]
+                    ?.let { stored -> runCatching { PlayerSheetSpeed.valueOf(stored) }.getOrNull() }
+                    ?: PlayerSheetSpeed.STANDARD
+            }
+
+    suspend fun setPlayerSheetSpeed(speed: PlayerSheetSpeed) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.PLAYER_SHEET_SPEED] = speed.name
+        }
+    }
+
     /** A sideways slide during a press-and-hold steps the held speed. */
     val holdSpeedSlide: Flow<Boolean> =
         context.devicePreferencesDataStore.data
@@ -6958,6 +6974,12 @@ enum class PinchZoomMode {
     OFF,
     ZOOM_IN,
     ZOOM_IN_OUT,
+}
+
+/** How quickly the players settle when they open or close (#2068). */
+enum class PlayerSheetSpeed {
+    STANDARD,
+    FAST,
 }
 
 /** What tapping the background audio bar opens (#2289). */

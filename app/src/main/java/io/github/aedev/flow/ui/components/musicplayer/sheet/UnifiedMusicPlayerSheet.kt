@@ -3,7 +3,6 @@ package io.github.aedev.flow.ui.components.musicplayer.sheet
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -57,6 +56,7 @@ import io.github.aedev.flow.ui.components.musicplayer.mini.rememberMiniPlayerLoo
 import io.github.aedev.flow.ui.components.musicplayer.mini.rememberMiniPlayerLyrics
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSheetDragGestureHandler
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSheetMotionController
+import io.github.aedev.flow.ui.components.musicplayer.motion.musicSheetDefaultSpring
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSheetVerticalDragGesture
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarBounds
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
@@ -72,12 +72,6 @@ import kotlin.math.roundToInt
 
 // The share of its own height the mini bar sinks while fading out when swiped away.
 private const val MINI_BAR_FADE_DISTANCE = 0.6f
-
-private val SheetDefaultSpring =
-    spring<Float>(
-        dampingRatio = 0.85f,
-        stiffness = 380f,
-    )
 
 /**
  * The music player as a single morphing card: the mini bar and the full player are two content
@@ -132,7 +126,6 @@ internal fun UnifiedMusicPlayerSheet(
                 translationY = state.translationY,
                 expansionFraction = state.expansionFraction,
                 mutex = state.mutex,
-                defaultAnimationSpec = SheetDefaultSpring,
             )
         }
     val overshootScaleY = remember { Animatable(1f) }
@@ -149,7 +142,7 @@ internal fun UnifiedMusicPlayerSheet(
                 motionController.animateTo(
                     targetExpanded = state.isExpanded,
                     collapsedY = collapsedTargetY,
-                    animationSpec = SheetDefaultSpring,
+                    animationSpec = musicSheetDefaultSpring(state.speed),
                 )
             }
         } else {
@@ -173,7 +166,6 @@ internal fun UnifiedMusicPlayerSheet(
         collapsedY = { collapsedTargetYState.value },
         hiddenY = hiddenY,
         overshootScaleY = overshootScaleY,
-        defaultSpring = SheetDefaultSpring,
     )
 
     PredictiveBackHandler(enabled = state.isExpanded && positionInitialized) { progressFlow ->

@@ -229,6 +229,14 @@ internal object PlaybackIndex {
             section = R.string.settings_section_pip,
             destination = page,
         )
+    val sheetSpeed =
+        SettingEntry(
+            key = "playback.player_sheet_speed",
+            title = R.string.player_settings_sheet_speed_title,
+            keywords = R.string.player_settings_sheet_speed_keywords,
+            section = R.string.settings_section_pip,
+            destination = page,
+        )
     val restoreMusicMiniPlayer =
         SettingEntry(
             key = "playback.restore_music_mini_player",
@@ -479,6 +487,7 @@ internal object PlaybackIndex {
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,
                 audioBarTap,
+                sheetSpeed,
                 restoreMusicMiniPlayer,
                 openMusicPlayerOnPlay,
                 audioLanguage,

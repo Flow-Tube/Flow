@@ -19,6 +19,7 @@ import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
@@ -113,6 +114,7 @@ class PlaybackSettingsViewModel
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
         val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
+        val sheetSpeed = preferences.playerSheetSpeed.asState(PlayerSheetSpeed.STANDARD)
         val seekBarDrag = preferences.seekBarDrag.asState(SeekBarDrag.FROM_PLAYHEAD)
         val restoreMusicMiniPlayer = preferences.showRestoredMusicMiniPlayer.asState(true)
         val openMusicPlayerOnPlay = preferences.openMusicPlayerOnPlay.asState(false)
@@ -338,6 +340,8 @@ class PlaybackSettingsViewModel
         fun setMinimizeToAudioBar(value: Boolean) = write { preferences.setMinimizeToAudioBar(value) }
 
         fun setAudioBarTap(tap: AudioBarTap) = write { preferences.setAudioBarTap(tap) }
+
+        fun setSheetSpeed(speed: PlayerSheetSpeed) = write { preferences.setPlayerSheetSpeed(speed) }
 
         fun setSeekBarDrag(drag: SeekBarDrag) = write { preferences.setSeekBarDrag(drag) }
 

@@ -1719,6 +1719,12 @@
     <string name="player_settings_minimize_to_audio_bar_title">Minimize to audio bar</string>
     <string name="player_settings_minimize_to_audio_bar_subtitle">Collapsed videos keep playing as sound only</string>
     <string name="player_settings_audio_bar_tap_title">Tapping the audio bar</string>
+    <string name="player_settings_sheet_speed_title">Player open and close speed</string>
+    <string name="player_settings_sheet_speed_standard">Standard</string>
+    <string name="player_settings_sheet_speed_standard_detail">A calm glide in and out of the mini player</string>
+    <string name="player_settings_sheet_speed_fast">Fast</string>
+    <string name="player_settings_sheet_speed_fast_detail">About a third quicker, for both players</string>
+    <string name="player_settings_sheet_speed_keywords">speed, fast, slow, animation, swipe, collapse, expand, mini player, minibar</string>
     <string name="player_settings_audio_bar_tap_sound_only">Opens the player, sound only</string>
     <string name="player_settings_audio_bar_tap_sound_only_detail">Every part of the player, with video still off</string>
     <string name="player_settings_audio_bar_tap_card">Opens a control card</string>

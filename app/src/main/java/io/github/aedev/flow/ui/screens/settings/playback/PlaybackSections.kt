@@ -219,6 +219,10 @@ internal fun SettingsListScope.playbackSections(
             val tap by viewModel.audioBarTap.collectAsStateWithLifecycle()
             audioBarTapLabel(tap)
         }
+        choice(PlaybackIndex.sheetSpeed, onClick = { openDialog(PlaybackDialog.SHEET_SPEED) }) {
+            val speed by viewModel.sheetSpeed.collectAsStateWithLifecycle()
+            sheetSpeedLabel(speed)
+        }
         switch(PlaybackIndex.restoreMusicMiniPlayer, viewModel.restoreMusicMiniPlayer, viewModel::setRestoreMusicMiniPlayer)
         switch(PlaybackIndex.openMusicPlayerOnPlay, viewModel.openMusicPlayerOnPlay, viewModel::setOpenMusicPlayerOnPlay)
     }
