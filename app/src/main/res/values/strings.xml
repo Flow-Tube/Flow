@@ -191,8 +191,6 @@
     <string name="lyrics_in_mini_player">Lyrics in mini player</string>
     <string name="player_appearance_lyrics_on_cover_title">Lyrics on the cover</string>
     <string name="player_appearance_lyrics_on_cover_subtitle">The lyrics button shows lyrics in the player instead of a sheet</string>
-    <string name="player_appearance_lyrics_beside_cover_title">Lyrics beside the cover</string>
-    <string name="player_appearance_lyrics_beside_cover_subtitle">On a phone held sideways, the cover stays and lyrics show next to it</string>
     <string name="player_appearance_lyrics_backdrop_title">Behind the lyrics</string>
     <string name="player_appearance_lyrics_backdrop_hide">Hide the art</string>
     <string name="player_appearance_lyrics_backdrop_dim">Dim the art</string>

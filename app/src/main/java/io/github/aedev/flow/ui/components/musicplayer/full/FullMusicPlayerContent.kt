@@ -167,11 +167,8 @@ internal fun FullMusicPlayerContent(
             if (it == MusicPlayerLayout.WIDE && !panes.showsSidePane) MusicPlayerLayout.SPLIT else it
         }
     val isWide = layout == MusicPlayerLayout.WIDE
-    val inPlacePlacement = inPlaceLyricsPlacement(inPlaceLyrics, layout)
-    val inPlaceAvailable = inPlacePlacement != InPlaceLyricsPlacement.NONE
+    val inPlaceAvailable = inPlaceLyricsAvailable(inPlaceLyrics, layout)
     val lyricsInPlaceShown = lyricsInPlace && inPlaceAvailable
-    // Beside the cover the art stays in view, so nothing behind it dims or stops.
-    val lyricsOverArt = lyricsInPlaceShown && inPlacePlacement == InPlaceLyricsPlacement.COVER
     val coverLyrics = rememberLyricsOnCoverState()
     LyricsOnCoverEffects(coverLyrics, lyricsInPlaceShown, visible = isPlayerSheetExpanded && !showLyricsSheet)
     var sidePaneTab by rememberSaveable { mutableStateOf(PlayerSidePaneTab.UP_NEXT) }
@@ -247,7 +244,7 @@ internal fun FullMusicPlayerContent(
                 allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
                 running =
                     isPlayerSheetExpanded && !sheetDragged && !showLyricsSheet && !queueCoversArtwork &&
-                        (!lyricsOverArt || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
+                        (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
                 // Whole cover plays the square loop, which lands on the uncropped still.
                 tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look == ImmersiveArtworkLook.FILL,
                 shown = artworkDragPreview == null && previewDirection == null,
@@ -334,7 +331,7 @@ internal fun FullMusicPlayerContent(
 
         val lyricsDim =
             animateFloatAsState(
-                targetValue = if (lyricsOverArt) inPlaceLyricsDim(lyricsBackdrop) else 0f,
+                targetValue = if (lyricsInPlaceShown) inPlaceLyricsDim(lyricsBackdrop) else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "inPlaceLyricsDim",
             )
@@ -409,7 +406,6 @@ internal fun FullMusicPlayerContent(
                         lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
                         controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
-                        lyricsBeside = inPlacePlacement == InPlaceLyricsPlacement.BESIDE,
                     )
                 }
 

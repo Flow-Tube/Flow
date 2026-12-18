@@ -12,27 +12,15 @@ class InPlaceLyricsPolicyTest {
     fun `with lyrics on the cover, a phone upright or sideways shows them in the cover's place`() {
         MusicPlayerLayout.entries.forEach { layout ->
             val phone = layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.SPLIT
-            val expected = if (phone) InPlaceLyricsPlacement.COVER else InPlaceLyricsPlacement.NONE
-            assertEquals("$layout", expected, inPlaceLyricsPlacement(InPlaceLyricsSettings(onCover = true), layout))
+            assertEquals("$layout", phone, inPlaceLyricsAvailable(InPlaceLyricsSettings(onCover = true), layout))
         }
     }
 
     @Test
-    fun `with both switches off, the lyrics button always opens the sheet`() {
+    fun `with the switch off, the lyrics button always opens the sheet`() {
         MusicPlayerLayout.entries.forEach { layout ->
-            assertEquals("$layout", InPlaceLyricsPlacement.NONE, inPlaceLyricsPlacement(InPlaceLyricsSettings(), layout))
+            assertFalse("$layout", inPlaceLyricsAvailable(InPlaceLyricsSettings(), layout))
         }
-    }
-
-    @Test
-    fun `beside the cover applies only to a phone held sideways, and wins over the cover there`() {
-        val beside = InPlaceLyricsSettings(besideInLandscape = true)
-        val both = InPlaceLyricsSettings(onCover = true, besideInLandscape = true)
-        assertEquals(InPlaceLyricsPlacement.BESIDE, inPlaceLyricsPlacement(beside, MusicPlayerLayout.SPLIT))
-        assertEquals(InPlaceLyricsPlacement.BESIDE, inPlaceLyricsPlacement(both, MusicPlayerLayout.SPLIT))
-        assertEquals(InPlaceLyricsPlacement.NONE, inPlaceLyricsPlacement(beside, MusicPlayerLayout.COMPACT))
-        assertEquals(InPlaceLyricsPlacement.COVER, inPlaceLyricsPlacement(both, MusicPlayerLayout.COMPACT))
-        assertEquals(InPlaceLyricsPlacement.NONE, inPlaceLyricsPlacement(both, MusicPlayerLayout.WIDE))
     }
 
     @Test
