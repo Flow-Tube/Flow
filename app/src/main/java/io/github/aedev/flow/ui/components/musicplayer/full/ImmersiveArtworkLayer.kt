@@ -40,7 +40,7 @@ internal fun ImmersiveArtworkLayer(
     // continuation the same way.
     val box =
         when {
-            atStart -> Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
+            atStart -> Modifier.fillStartBox()
             fillScreen -> Modifier.fillMaxSize()
             else -> Modifier.immersiveArtBox()
         }
@@ -147,6 +147,14 @@ private fun Modifier.immersiveArtBox(): Modifier =
         val height = ImmersiveArtGeometry.fillHeight(constraints.maxWidth, constraints.maxHeight)
         val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+/** Fill's box at the start of a landscape window, as wide as [ImmersiveArtGeometry.fillStartWidth]. */
+private fun Modifier.fillStartBox(): Modifier =
+    layout { measurable, constraints ->
+        val width = ImmersiveArtGeometry.fillStartWidth(constraints.maxWidth, constraints.maxHeight)
+        val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
     }
 
 /** The whole cover's square at its [ImmersiveArtGeometry] offset, measured from the parent's start corner. */
