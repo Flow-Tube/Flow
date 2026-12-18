@@ -127,8 +127,9 @@ internal inline fun DrawScope.withAlphaLayer(
 /**
  * One lyric line sung word by word. Every layer is drawn from a single text layout, so the lit and
  * unlit parts always match: a word fills behind a soft gradient front, lifts a few dp on a spring
- * as it starts and settles, and long held notes glow while they last. [animationStyle] Cadence
- * moves letters instead (see [drawCadenceLine]); Calm keeps only the fill. Nothing is allocated per
+ * as it starts and settles, and long held notes glow while they last. [animationStyle] Cadence,
+ * Apple Music and Braccato move letters instead, each with its own [LyricsMotion] (see
+ * [drawCadenceLine]); Calm keeps only the fill. Nothing is allocated per
  * frame; only the active line runs a frame loop, and only while music plays.
  */
 @Composable
@@ -149,7 +150,8 @@ internal fun KaraokeLine(
     glow: LyricsGlow = LyricsGlow.NORMAL,
 ) {
     val moving = motionEnabled && animationStyle != LyricsAnimationStyle.CALM
-    val cadence = motionEnabled && animationStyle == LyricsAnimationStyle.CADENCE
+    val letterMotion = if (motionEnabled) lyricsMotion(animationStyle) else null
+    val cadence = letterMotion != null
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val latestOffset by rememberUpdatedState(syncOffsetMs)
@@ -187,7 +189,7 @@ internal fun KaraokeLine(
             return@LaunchedEffect
         }
         exit.snapTo(0f)
-        exit.animateTo(1f, tween(CADENCE_EXIT_MS, easing = LinearEasing))
+        exit.animateTo(1f, tween(letterMotion?.exitMs ?: CADENCE_EXIT_MS, easing = LinearEasing))
     }
     LaunchedEffect(isCurrent, moving) {
         lineLift.animateTo(
@@ -207,10 +209,10 @@ internal fun KaraokeLine(
                 )
             }
         val ranges = remember(text, words, isBackground) { wordCharRanges(text, words, isBackground) }
-        val splitLetters = cadence && !isBackground
+        val letterSplit = letterMotion?.letters?.takeUnless { isBackground }
         val geometry =
-            remember(layout, words, ranges, splitLetters) {
-                buildKaraokeGeometry(measurer, layout, style, words, ranges, splitLetters)
+            remember(layout, words, ranges, letterSplit) {
+                buildKaraokeGeometry(measurer, layout, style, words, ranges, letterSplit)
             }
         val fontPx = with(density) { style.fontSize.toPx() }
         val feather = fontPx * FEATHER_EM
@@ -275,7 +277,8 @@ internal fun KaraokeLine(
                 frame.liftClock = frame.position
                 frame.exit = if (isCurrent) -1f else exit.value
                 frame.lineLift = lift
-                frame.peakPx = fontPx * CADENCE_PEAK_EM
+                frame.motion = letterMotion ?: CadenceMotion
+                frame.peakPx = fontPx * frame.motion.peakEm
                 frame.featherPx = feather
                 frame.anchor = anchor
                 // Grown words reach above the row as well as the lift does.

@@ -178,6 +178,10 @@
     <string name="lyrics_animation_classic_detail">Words lift as they fill</string>
     <string name="lyrics_animation_calm">Calm</string>
     <string name="lyrics_animation_calm_detail">Fill only, no movement</string>
+    <string name="lyrics_animation_apple_music">Apple Music</string>
+    <string name="lyrics_animation_apple_music_detail">Words rise softly, short held words swell</string>
+    <string name="lyrics_animation_braccato">Braccato</string>
+    <string name="lyrics_animation_braccato_detail">Letters ride a low wave behind the fill</string>
     <string name="lyrics_glow">Held-note glow</string>
     <string name="lyrics_glow_summary">How brightly long notes glow while sung</string>
     <string name="lyrics_glow_off">Off</string>

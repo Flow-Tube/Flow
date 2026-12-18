@@ -7,13 +7,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.SliderStyle
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationDetail
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationLabel
 import io.github.aedev.flow.ui.components.musicplayer.queue.labelRes
 import io.github.aedev.flow.ui.components.musicplayer.queue.rowSwipe
 import io.github.aedev.flow.ui.components.settings.SettingsPreviewSheet
+import io.github.aedev.flow.ui.components.shared.FlowChoice
+import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.labelRes
 
 internal enum class PreviewSheet {
@@ -26,6 +31,7 @@ internal enum class PreviewSheet {
     QUEUE_SWIPE_LEFT,
     QUEUE_SWIPE_RIGHT,
     PLAYER_BUTTONS,
+    LYRICS_ANIMATION,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -135,6 +141,20 @@ internal fun PlayerAppearanceSheets(
         PreviewSheet.PLAYER_BUTTONS -> {
             val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
             FullPlayerButtonsSheet(chosen = playerButtons, onChange = viewModel::setPlayerButtons, onDismiss = onDismiss)
+        }
+
+        PreviewSheet.LYRICS_ANIMATION -> {
+            val style by viewModel.lyricsAnimationStyle.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.lyrics_animation),
+                options =
+                    LyricsAnimationStyle.entries.map {
+                        FlowChoice(it, stringResource(lyricsAnimationLabel(it)), stringResource(lyricsAnimationDetail(it)))
+                    },
+                selected = style,
+                onSelect = viewModel::setLyricsAnimationStyle,
+                onDismiss = onDismiss,
+            )
         }
 
         null -> {

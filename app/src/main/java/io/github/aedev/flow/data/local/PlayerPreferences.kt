@@ -6889,13 +6889,17 @@ enum class MiniCoverMotion {
 
 /**
  * How a synced line moves as it is sung: letters that rise with the fill, held notes that swell and
- * syllable runs that climb (Cadence); words that lift as they fill (Classic); or the fill alone (Calm).
+ * syllable runs that climb (Cadence); words that lift as they fill (Classic); the fill alone (Calm); words that
+ * rise and stay up, short held words swelling letter by letter (Apple Music); or letters riding a low wave
+ * behind a trailing fill (Braccato).
  * Stored by name.
  */
 enum class LyricsAnimationStyle {
     CADENCE,
     CLASSIC,
     CALM,
+    APPLE_MUSIC,
+    BRACCATO,
 }
 
 /** How strongly a long held note glows while it is sung. Normal is how it always glowed. Stored by name. */

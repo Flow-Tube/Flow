@@ -11,17 +11,9 @@ import kotlin.math.sqrt
 
 internal const val GLOW_LEVELS = 64
 
-private const val RIPPLE_CREST = 0.4f
-private const val RIPPLE_SETTLE = 0.4f
-private const val RIPPLE_MIN_MS = 420f
-private const val RIPPLE_MAX_MS = 900f
-private const val SWELL_MIN_MS = 900f
-private const val SWELL_FULL_MS = 1_800f
-private const val SWELL_PEAK = 0.035f
 private const val CRESCENDO_STEP = 0.012f
 private const val CRESCENDO_POP = 0.06f
 private const val CRESCENDO_RELEASE_MS = 600f
-private const val EXIT_FILL_MS = 180f
 
 /** How long a Cadence line takes to let go once the next line starts: the fill finishes, then the sung colour fades. */
 internal const val CADENCE_EXIT_MS = 680
@@ -86,16 +78,18 @@ internal fun rippleLift(
     from: Float,
     to: Float,
     feather: Float,
+    motion: LyricsMotion = CadenceMotion,
 ): Float {
     val touch = rippleTouchMs(wordStartMs, wordEndMs, from, feather)
     val lit = wordStartMs + (wordEndMs - wordStartMs).coerceAtLeast(1) * (to + feather)
-    val wave = ((lit - touch) / RIPPLE_CREST).coerceIn(RIPPLE_MIN_MS, RIPPLE_MAX_MS)
+    val crest = motion.crest
+    val wave = ((lit - touch) / crest).coerceIn(motion.rippleMinMs, motion.rippleMaxMs)
     val progress = (positionMs - touch) / wave
     return when {
         progress <= 0f -> 0f
-        progress < RIPPLE_CREST -> FastOutSlowInEasing.transform(progress / RIPPLE_CREST)
-        progress < 1f -> 1f - (1f - RIPPLE_SETTLE) * LinearOutSlowInEasing.transform((progress - RIPPLE_CREST) / (1f - RIPPLE_CREST))
-        else -> RIPPLE_SETTLE
+        progress < crest -> FastOutSlowInEasing.transform(progress / crest)
+        progress < 1f -> 1f - (1f - motion.settle) * LinearOutSlowInEasing.transform((progress - crest) / (1f - crest))
+        else -> motion.settle
     }
 }
 
@@ -113,19 +107,21 @@ internal fun rippleSettledMs(
     wordEndMs: Long,
     to: Float,
     feather: Float,
-): Float = wordStartMs + (wordEndMs - wordStartMs).coerceAtLeast(1) * (to + feather) + RIPPLE_MAX_MS
+    motion: LyricsMotion = CadenceMotion,
+): Float = wordStartMs + (wordEndMs - wordStartMs).coerceAtLeast(1) * (to + feather) + motion.rippleMaxMs
 
 /** A long held note grows a little from its baseline as it is sung, most in the middle of the note. */
 internal fun heldNoteSwell(
     positionMs: Long,
     startMs: Long,
     endMs: Long,
+    motion: LyricsMotion = CadenceMotion,
 ): Float {
     val duration = (endMs - startMs).toFloat()
-    if (duration < SWELL_MIN_MS || positionMs <= startMs || positionMs >= endMs) return 1f
-    val strength = ((duration - SWELL_MIN_MS) / (SWELL_FULL_MS - SWELL_MIN_MS)).coerceIn(0f, 1f)
+    if (duration < motion.swellMinMs || positionMs <= startMs || positionMs >= endMs) return 1f
+    val strength = ((duration - motion.swellMinMs) / (motion.swellFullMs - motion.swellMinMs)).coerceIn(0f, 1f)
     val progress = (positionMs - startMs) / duration
-    return 1f + SWELL_PEAK * strength * sin(PI * progress).toFloat()
+    return 1f + motion.swellPeak * strength * sin(PI * progress).toFloat()
 }
 
 /**
@@ -169,10 +165,16 @@ internal fun reflowAnchor(
     }
 
 /** How far an ending line's fill is pushed on [exit] of its letting go: it completes in the first 180 ms. */
-internal fun exitFill(exit: Float): Float = (exit * CADENCE_EXIT_MS / EXIT_FILL_MS).coerceIn(0f, 1f)
+internal fun exitFill(
+    exit: Float,
+    motion: LyricsMotion = CadenceMotion,
+): Float = (exit * motion.exitMs / motion.exitFillMs).coerceIn(0f, 1f)
 
 /** How much of the sung colour an ending line still shows: all of it until the fill completes, then fading out. */
-internal fun exitLitAlpha(exit: Float): Float {
-    val fade = ((exit * CADENCE_EXIT_MS - EXIT_FILL_MS) / (CADENCE_EXIT_MS - EXIT_FILL_MS)).coerceIn(0f, 1f)
+internal fun exitLitAlpha(
+    exit: Float,
+    motion: LyricsMotion = CadenceMotion,
+): Float {
+    val fade = ((exit * motion.exitMs - motion.exitFillMs) / (motion.exitMs - motion.exitFillMs)).coerceIn(0f, 1f)
     return 1f - FastOutSlowInEasing.transform(fade)
 }

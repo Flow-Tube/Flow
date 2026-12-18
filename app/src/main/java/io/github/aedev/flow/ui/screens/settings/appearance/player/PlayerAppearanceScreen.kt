@@ -265,7 +265,7 @@ internal fun PlayerAppearanceScreen(
             nav(PlayerAppearanceIndex.queueSwipeRight, value = queueSwipeRightLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_RIGHT })
         }
         musicMiniGroup(musicMini, viewModel)
-        lyricsLookGroup(viewModel, lyricsOptions)
+        lyricsLookGroup(viewModel, lyricsOptions, onAnimationClick = { sheet = PreviewSheet.LYRICS_ANIMATION })
         group(key = "player_appearance.video", header = R.string.settings_section_video_player) {
             switch(PlayerAppearanceIndex.adaptiveSize, adaptiveSize, viewModel::setAdaptivePlayerSize)
             switch(PlayerAppearanceIndex.fullscreenZoomToFill, viewModel.fullscreenZoomToFill, viewModel::setFullscreenZoomToFill)
