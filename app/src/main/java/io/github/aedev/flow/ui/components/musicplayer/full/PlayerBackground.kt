@@ -35,6 +35,7 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
@@ -183,7 +184,13 @@ private fun PlayerBackgroundLayers(
             // artwork (#2439) drops all three and shows the art itself behind the controls.
             val cover = rememberLoadedCover(thumbnailUrl)
             val layers = immersiveLayers(immersiveArt, artworkAtStart)
-            if (layers.blur) BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+            if (layers.blur) {
+                when (immersiveArt.behind) {
+                    ImmersiveBehindArt.BLUR -> BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+                    ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, ground, moving = false, running = false)
+                    ImmersiveBehindArt.PLAIN -> Unit
+                }
+            }
             when (immersiveArt.look) {
                 ImmersiveArtworkLook.FILL -> {
                     ImmersiveArtworkLayer(

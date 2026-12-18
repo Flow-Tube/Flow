@@ -247,6 +247,7 @@ class PlayerPreferences(
         val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
         val MUSIC_LYRICS_COLOUR = stringPreferencesKey("music_lyrics_colour")
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
+        val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
         val MUSIC_PLAYER_ACCENT_TITLE = booleanPreferencesKey("music_player_accent_title")
@@ -6015,6 +6016,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
     }
 
+    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, or plain ground. */
+    val immersiveBehindArt: Flow<ImmersiveBehindArt> =
+        context.playerPreferencesDataStore.data.map { ImmersiveBehindArt.fromStored(it[Keys.IMMERSIVE_BEHIND_ART]) }
+
+    suspend fun setImmersiveBehindArt(behind: ImmersiveBehindArt) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_BEHIND_ART] = behind.name }
+    }
+
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
     val musicPlayerLyricLine: Flow<Boolean> =
         context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_LYRIC_LINE] ?: false }
@@ -6964,6 +6973,18 @@ enum class LyricsColour {
 
     companion object {
         fun fromStored(stored: String?): LyricsColour = entries.firstOrNull { it.name == stored } ?: ARTWORK
+    }
+}
+
+/** What Immersive Artwork shows behind the art. Stored by name. */
+enum class ImmersiveBehindArt {
+    BLUR,
+    COVER_COLOURS,
+    PLAIN,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): ImmersiveBehindArt = entries.firstOrNull { it.name == stored } ?: BLUR
     }
 }
 

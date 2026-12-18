@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.DEFAULT_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
@@ -132,6 +133,12 @@ internal fun PlayerAppearanceScreen(
             FlowToggleOption(LyricsBackdrop.HIDE_ART, stringResource(R.string.player_appearance_lyrics_backdrop_hide)),
             FlowToggleOption(LyricsBackdrop.DIM_ART, stringResource(R.string.player_appearance_lyrics_backdrop_dim)),
         )
+    val behindArtOptions =
+        listOf(
+            FlowToggleOption(ImmersiveBehindArt.BLUR, stringResource(R.string.player_appearance_behind_art_blur)),
+            FlowToggleOption(ImmersiveBehindArt.COVER_COLOURS, stringResource(R.string.player_appearance_behind_art_colours)),
+            FlowToggleOption(ImmersiveBehindArt.PLAIN, stringResource(R.string.player_appearance_behind_art_plain)),
+        )
     val buttonStyleOptions =
         listOf(
             FlowToggleOption(MusicButtonStyle.MODERN, stringResource(R.string.player_appearance_button_style_modern)),
@@ -224,6 +231,12 @@ internal fun PlayerAppearanceScreen(
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
                 switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
+                toggleGroup(
+                    PlayerAppearanceIndex.immersiveBehindArt,
+                    behindArtOptions,
+                    viewModel.immersiveBehindArt,
+                    viewModel::setImmersiveBehindArt,
+                )
             }
             switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
             switch(PlayerAppearanceIndex.accentTitle, viewModel.accentTitle, viewModel::setAccentTitle)
