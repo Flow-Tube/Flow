@@ -181,12 +181,9 @@ class PlaylistRepository(
     }
 
     suspend fun removeFromHistory(videoId: String) {
-        context.playlistDataStore.edit { prefs ->
-            val type = object : TypeToken<List<MusicTrack>>() {}.type
-            val current = gson.fromJson<List<MusicTrack>>(prefs[HISTORY_KEY] ?: return@edit, type).orEmpty()
-            val kept = current.filterNot { it.videoId == videoId }
-            if (kept.size != current.size) prefs[HISTORY_KEY] = gson.toJson(kept)
-        }
+        val current = history.first()
+        val kept = current.filterNot { it.videoId == videoId }
+        if (kept.size != current.size) saveHistory(kept)
     }
 
     private suspend fun savePlaylists(playlists: List<Playlist>) {
