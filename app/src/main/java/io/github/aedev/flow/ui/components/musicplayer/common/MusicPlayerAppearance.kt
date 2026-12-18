@@ -29,6 +29,7 @@ data class ImmersiveArt(
     val look: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
     val full: Boolean = false,
     val behind: ImmersiveBehindArt = ImmersiveBehindArt.BLUR,
+    val movingReflection: Boolean = false,
 )
 
 /** How the transport draws: Modern's [split] buttons, or Classic's [plainPlay] button with no shape behind it. */
@@ -95,6 +96,7 @@ internal fun rememberMusicPlayerAppearance(
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
     val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
     val behindArt by playerPreferences.immersiveBehindArt.collectAsState(initial = ImmersiveBehindArt.BLUR)
+    val movingReflection by playerPreferences.immersiveMovingReflection.collectAsState(initial = false)
     val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
     val hideTitle by playerPreferences.musicPlayerHideTitle.collectAsState(initial = false)
     val accentTitle by playerPreferences.musicPlayerAccentTitle.collectAsState(initial = false)
@@ -119,7 +121,7 @@ internal fun rememberMusicPlayerAppearance(
         inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover),
         lyricsBackdrop = lyricsBackdrop,
         lyricsColour = lyricsColour,
-        immersiveArt = ImmersiveArt(immersiveLook, fullArtwork, behindArt),
+        immersiveArt = ImmersiveArt(immersiveLook, fullArtwork, behindArt, movingReflection),
         lyricLine = lyricLine,
         hideTitle = hideTitle,
         accentTitle = accentTitle,

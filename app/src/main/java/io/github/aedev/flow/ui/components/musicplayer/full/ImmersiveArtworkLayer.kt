@@ -174,11 +174,17 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
 
 /**
  * The motion loop cropped to the whole cover's square, so a tall loop never covers the mirror below it. Its bottom
- * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line.
+ * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line. With
+ * [movingFrames] it copies its frames there for a mirror that moves with it.
  */
 @Composable
-internal fun ReflectionLoopLayer(animatedArtwork: @Composable () -> Unit) {
-    Box(modifier = Modifier.wholeCoverBox(atStart = false).reflectionSeamFade()) { animatedArtwork() }
+internal fun ReflectionLoopLayer(
+    animatedArtwork: @Composable () -> Unit,
+    movingFrames: ReflectionFrames? = null,
+) {
+    Box(modifier = Modifier.wholeCoverBox(atStart = false).reflectionSeamFade()) {
+        CompositionLocalProvider(LocalReflectionFrames provides movingFrames) { animatedArtwork() }
+    }
 }
 
 private fun Modifier.reflectionSeamFade(): Modifier =

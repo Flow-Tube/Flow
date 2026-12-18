@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.DEFAULT_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
@@ -237,6 +238,13 @@ internal fun PlayerAppearanceScreen(
                     viewModel.immersiveBehindArt,
                     viewModel::setImmersiveBehindArt,
                 )
+                if (immersiveLook == ImmersiveArtworkLook.REFLECTION) {
+                    switch(
+                        PlayerAppearanceIndex.immersiveMovingReflection,
+                        viewModel.immersiveMovingReflection,
+                        viewModel::setImmersiveMovingReflection,
+                    )
+                }
             }
             switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
             switch(PlayerAppearanceIndex.accentTitle, viewModel.accentTitle, viewModel::setAccentTitle)
