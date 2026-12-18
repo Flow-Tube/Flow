@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -143,7 +144,7 @@ internal fun LockScreenPlayerScreen(
                         modifier = Modifier.padding(bottom = 12.dp),
                     )
                 }
-                TrackText(song)
+                TrackText(song, if (appearance.accentTitle) appearance.controlScheme.primary else MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(8.dp))
                 MaterialTheme(colorScheme = appearance.controlScheme) {
                     PlayerProgressSlider(
@@ -187,12 +188,15 @@ private fun LockScreenCover(
 }
 
 @Composable
-private fun TrackText(song: MusicTrack) {
+private fun TrackText(
+    song: MusicTrack,
+    titleColor: Color,
+) {
     Text(
         text = song.title,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = titleColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

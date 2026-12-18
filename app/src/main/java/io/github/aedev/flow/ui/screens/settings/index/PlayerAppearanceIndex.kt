@@ -117,6 +117,13 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_hide_title_subtitle,
             R.string.settings_section_music_player,
         )
+    val accentTitle =
+        entry(
+            "music_player_accent_title",
+            R.string.player_appearance_accent_title_title,
+            R.string.player_appearance_accent_title_subtitle,
+            R.string.settings_section_music_player,
+        )
     val lyricLine =
         entry(
             "music_lyric_line",
@@ -453,6 +460,7 @@ internal object PlayerAppearanceIndex {
             immersiveLook,
             immersiveFullArtwork,
             hideTitle,
+            accentTitle,
             lyricLine,
             musicCoverTap,
             hideMusicArtwork,

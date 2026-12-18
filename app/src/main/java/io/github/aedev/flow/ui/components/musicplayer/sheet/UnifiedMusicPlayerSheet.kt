@@ -475,6 +475,7 @@ internal fun UnifiedMusicPlayerSheet(
                             immersiveArt = appearance.immersiveArt,
                             lyricLine = appearance.lyricLine,
                             hideTitle = appearance.hideTitle,
+                            accentTitle = appearance.accentTitle,
                             coverTap = appearance.coverTap,
                             controlScheme = controlScheme,
                             onLyricsShownChange = { state.isLyricsShown = it },
