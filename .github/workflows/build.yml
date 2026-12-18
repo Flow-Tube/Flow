@@ -237,12 +237,15 @@ jobs:
 
       # GitHub release APKs are only published from tags, and nightly is
       # initWith(release), so regular runs build nightly in their place.
+      # Two release Kotlin compiles share one daemon and ran out of 6 GB. Gradle keeps 6 GB for R8
+      # and packaging, so Kotlin gets 7 GB, leaving room within the runner's 16 GB.
       - name: Build CI APKs
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: >
           ./gradlew :app:assembleGithubNightly :app:assembleFossRelease
           ${{ github.event_name == 'pull_request' && '-Pflow.prBuild=true' || '' }}
           --build-cache --stacktrace
+          -Pkotlin.daemon.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g"
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -258,6 +261,7 @@ jobs:
         run: >
           ./gradlew :app:assembleGithubRelease :app:assembleFossRelease
           --build-cache --stacktrace
+          -Pkotlin.daemon.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g"
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
