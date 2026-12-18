@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -24,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
@@ -57,6 +60,8 @@ fun PlayerBackground(
     dim: () -> Float = { 0f },
     // Immersive only: the art fades under a scrim it shows through, instead of into the ground.
     dimWithScrim: Boolean = false,
+    // Immersive only: what the art fades into instead of the ground when it is not dimmed under a scrim.
+    hiddenArt: (@Composable () -> Unit)? = null,
     // Immersive only: whether a still cover fills the top of the screen or shows whole, and whether the art shows in full.
     immersiveArt: ImmersiveArt = ImmersiveArt(),
 ) {
@@ -93,6 +98,7 @@ fun PlayerBackground(
                 motionRunning,
                 dim,
                 dimWithScrim,
+                hiddenArt,
                 immersiveArt,
             )
         }
@@ -110,6 +116,7 @@ private fun PlayerBackgroundLayers(
     motionRunning: Boolean,
     dim: () -> Float,
     dimWithScrim: Boolean,
+    hiddenArt: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
 ) {
     val baseColor = backdrop.base.copy(alpha = 0.78f)
@@ -199,14 +206,18 @@ private fun PlayerBackgroundLayers(
             }
             if (layers.shade) ImmersiveShade(atStart = artworkAtStart, look = immersiveArt.look)
             // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
-            val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
-            Box(
-                modifier =
-                    Modifier.fillMaxSize().drawBehind {
-                        val alpha = dim()
-                        if (alpha > 0f) drawRect(dimColor, alpha = alpha)
-                    },
-            )
+            if (hiddenArt != null && !dimWithScrim) {
+                HiddenArtLayer(dim, hiddenArt)
+            } else {
+                val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize().drawBehind {
+                            val alpha = dim()
+                            if (alpha > 0f) drawRect(dimColor, alpha = alpha)
+                        },
+                )
+            }
         }
 
         MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {
@@ -303,4 +314,16 @@ internal fun BlurredArtworkLayer(
             contentScale = ContentScale.Crop,
         )
     }
+}
+
+/** Composed only while any of it shows, and faded in the draw phase so the fade never recomposes. */
+@Composable
+private fun HiddenArtLayer(
+    dim: () -> Float,
+    content: @Composable () -> Unit,
+) {
+    val currentDim by rememberUpdatedState(dim)
+    val shown by remember { derivedStateOf { currentDim() > 0f } }
+    if (!shown) return
+    Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = currentDim() }) { content() }
 }
