@@ -183,6 +183,7 @@ private class ProviderLabel(
 
 private val ProviderLabels =
     mapOf(
+        "Limusic" to ProviderLabel(R.string.lyrics_provider_limusic, R.string.lyrics_provider_limusic_desc),
         "BetterLyrics" to ProviderLabel(R.string.lyrics_provider_better_lyrics, R.string.lyrics_provider_better_lyrics_desc),
         "LrcRed" to ProviderLabel(R.string.lyrics_provider_lrc_red, R.string.lyrics_provider_lrc_red_desc),
         "LyricsPlus" to ProviderLabel(R.string.lyrics_provider_lyrics_plus, R.string.lyrics_provider_lyrics_plus_desc),
@@ -200,6 +201,7 @@ private val ProviderLabels =
 /** Every server each provider contacts, so people with a DNS filter know what to allow (#1860). */
 private val ProviderHosts =
     mapOf(
+        "Limusic" to R.string.lyrics_provider_limusic_hosts,
         "BetterLyrics" to R.string.lyrics_provider_better_lyrics_hosts,
         "LrcRed" to R.string.lyrics_provider_lrc_red_hosts,
         "LyricsPlus" to R.string.lyrics_provider_lyrics_plus_hosts,

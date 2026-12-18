@@ -270,6 +270,7 @@ class PlayerPreferences(
         val LYRICS_PROVIDER_ENABLED_UNISON = booleanPreferencesKey("lyrics_provider_enabled_unison")
         val LYRICS_PROVIDER_ENABLED_NETEASE = booleanPreferencesKey("lyrics_provider_enabled_netease")
         val LYRICS_PROVIDER_ENABLED_AMLL = booleanPreferencesKey("lyrics_provider_enabled_amll")
+        val LYRICS_PROVIDER_ENABLED_LIMUSIC = booleanPreferencesKey("lyrics_provider_enabled_limusic")
         val CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("continue_watching_enabled")
         val SHOW_RELATED_VIDEOS = booleanPreferencesKey("show_related_videos")
         val SHOW_RELATED_COLLECTIONS = booleanPreferencesKey("show_related_collections")
@@ -5888,6 +5889,7 @@ class PlayerPreferences(
             "Unison" to Keys.LYRICS_PROVIDER_ENABLED_UNISON,
             "NetEase" to Keys.LYRICS_PROVIDER_ENABLED_NETEASE,
             "AMLL" to Keys.LYRICS_PROVIDER_ENABLED_AMLL,
+            "Limusic" to Keys.LYRICS_PROVIDER_ENABLED_LIMUSIC,
         )
 
     fun isLyricsProviderEnabled(providerName: String): Flow<Boolean> =
