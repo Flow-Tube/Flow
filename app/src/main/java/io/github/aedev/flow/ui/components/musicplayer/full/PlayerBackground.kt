@@ -133,6 +133,10 @@ private fun PlayerBackgroundLayers(
             )
         }
 
+        MusicPlayerBackgroundStyle.LIQUID -> {
+            LiquidCoverLayer(thumbnailUrl = thumbnailUrl, ground = ground, running = motionRunning)
+        }
+
         MusicPlayerBackgroundStyle.SHAPES -> {
             CoverShapesLayer(trackId = trackId, own = backdrop.accent, partner = backdrop.base)
         }

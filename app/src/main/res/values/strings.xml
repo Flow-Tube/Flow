@@ -305,6 +305,7 @@
     <string name="player_background_style_color">Solid Color</string>
     <string name="player_background_style_cover_colours">Cover Colors</string>
     <string name="player_background_style_moving_colours">Moving Colors</string>
+    <string name="player_background_style_liquid">Liquid</string>
     <string name="player_background_style_shapes">Cover Shapes</string>
     <string name="player_background_style_black">True Black</string>
     <string name="player_appearance_mini_background_title">Background</string>
