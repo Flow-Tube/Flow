@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
 @Composable
@@ -171,21 +173,24 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
     }
 
 /**
- * The cover's blurred mirror image in the square below the whole cover, melting into the ground. It takes the
- * place of the full-screen blurred copy, so it is the same single static blur surface.
+ * The motion loop cropped to the whole cover's square, so a tall loop never covers the mirror below it. Its bottom
+ * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line.
  */
 @Composable
-internal fun ReflectionLayer(thumbnailUrl: String?) {
-    Box(modifier = Modifier.reflectionBox().immersiveFade(atStart = false).graphicsLayer { scaleY = -1f }) {
-        BlurredArtworkLayer(thumbnailUrl = thumbnailUrl, alpha = 0.85f, crossfadeMillis = 450)
-    }
+internal fun ReflectionLoopLayer(animatedArtwork: @Composable () -> Unit) {
+    Box(modifier = Modifier.wholeCoverBox(atStart = false).reflectionSeamFade()) { animatedArtwork() }
 }
 
-/** The whole cover's square, moved down by its own side so it starts where the cover ends. */
-private fun Modifier.reflectionBox(): Modifier =
-    layout { measurable, constraints ->
-        val side = ImmersiveArtGeometry.wholeCoverSide(constraints.maxWidth, constraints.maxHeight, atStart = false)
-        val offset = ImmersiveArtGeometry.wholeCoverOffset(constraints.maxWidth, constraints.maxHeight, atStart = false)
-        val placeable = measurable.measure(Constraints.fixed(side, side))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(offset.x, offset.y + side) }
-    }
+private fun Modifier.reflectionSeamFade(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        1f - ReflectionBleed.LEAD to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                blendMode = BlendMode.DstIn,
+            )
+        }

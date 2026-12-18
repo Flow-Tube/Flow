@@ -190,14 +190,30 @@ private fun PlayerBackgroundLayers(
                 }
 
                 ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
-                    if (layers.reflection) ReflectionLayer(thumbnailUrl = cover)
                     WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
-                    if (animatedArtwork != null) {
-                        WholeLoopLayer(animatedArtwork = animatedArtwork, atStart = artworkAtStart, ground = ground, fade = layers.fade)
+                    // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
+                    if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover)
+                    when {
+                        animatedArtwork == null -> {
+                            Unit
+                        }
+
+                        layers.reflection -> {
+                            ReflectionLoopLayer(animatedArtwork)
+                        }
+
+                        else -> {
+                            WholeLoopLayer(
+                                animatedArtwork = animatedArtwork,
+                                atStart = artworkAtStart,
+                                ground = ground,
+                                fade = layers.fade,
+                            )
+                        }
                     }
                 }
             }
-            if (layers.shade) ImmersiveShade(atStart = artworkAtStart, look = immersiveArt.look)
+            if (layers.shade) ImmersiveShade(atStart = artworkAtStart, look = immersiveArt.look, light = layers.reflection)
             // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
             val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
             Box(
@@ -240,7 +256,9 @@ private fun PlayerBackgroundLayers(
 private fun ImmersiveShade(
     atStart: Boolean,
     look: ImmersiveArtworkLook,
+    light: Boolean,
 ) {
+    val brush = if (light) ReflectionShadeBrush else ImmersiveShadeBrush
     Box(
         modifier =
             Modifier.fillMaxSize().drawBehind {
@@ -251,10 +269,22 @@ private fun ImmersiveShade(
                         0f
                     }
                 val left = if (layoutDirection == LayoutDirection.Rtl) 0f else start
-                drawRect(brush = ImmersiveShadeBrush, topLeft = Offset(left, 0f), size = Size(size.width - start, size.height))
+                drawRect(brush = brush, topLeft = Offset(left, 0f), size = Size(size.width - start, size.height))
             },
     )
 }
+
+/** Reflection's mirror already fades into the ground, so its shade only starts at the title, and stays light. */
+private val ReflectionShadeBrush =
+    Brush.verticalGradient(
+        colorStops =
+            arrayOf(
+                0.00f to Color.Transparent,
+                0.55f to Color.Transparent,
+                0.70f to Color.Black.copy(alpha = 0.12f),
+                1.00f to Color.Black.copy(alpha = 0.5f),
+            ),
+    )
 
 private val ImmersiveShadeBrush =
     Brush.verticalGradient(
