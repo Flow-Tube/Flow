@@ -7,12 +7,13 @@ import org.junit.Test
 
 class ImmersiveLayersTest {
     @Test
-    fun `without full artwork fill and whole cover keep today's blur, shade and fade`() {
+    fun `without full artwork every look keeps today's blur, shade and fade, but a landscape whole cover never fades`() {
         val today = ImmersiveLayers(blur = true, shade = true, fade = true, fillScreen = false)
         listOf(ImmersiveArtworkLook.FILL, ImmersiveArtworkLook.WHOLE_COVER).forEach { look ->
             assertEquals(today, immersiveLayers(ImmersiveArt(look), atStart = false))
-            assertEquals(today, immersiveLayers(ImmersiveArt(look), atStart = true))
         }
+        assertEquals(today, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL), atStart = true))
+        assertEquals(today.copy(fade = false), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true))
     }
 
     @Test

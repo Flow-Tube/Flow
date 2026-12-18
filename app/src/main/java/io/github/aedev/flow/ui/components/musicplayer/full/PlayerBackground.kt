@@ -20,10 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
@@ -190,7 +193,7 @@ private fun PlayerBackgroundLayers(
                     }
                 }
             }
-            if (layers.shade) ImmersiveShade()
+            if (layers.shade) ImmersiveShade(atStart = artworkAtStart, look = immersiveArt.look)
             // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
             val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
             Box(
@@ -225,25 +228,39 @@ private fun PlayerBackgroundLayers(
     }
 }
 
-/** Immersive's shade over the art, darkest at the bottom where the controls sit. */
+/**
+ * Immersive's shade, darkest at the bottom where the controls sit. In a landscape window it covers only the
+ * details side, so the cover beside them keeps its own colours (#2439).
+ */
 @Composable
-private fun ImmersiveShade() {
+private fun ImmersiveShade(
+    atStart: Boolean,
+    look: ImmersiveArtworkLook,
+) {
     Box(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops =
-                            arrayOf(
-                                0.00f to Color.Transparent,
-                                0.52f to Color.Black.copy(alpha = 0.28f),
-                                1.00f to Color.Black.copy(alpha = 0.86f),
-                            ),
-                    ),
-                ),
+            Modifier.fillMaxSize().drawBehind {
+                val start =
+                    if (atStart) {
+                        ImmersiveArtGeometry.landscapeShadeStart(size.width.toInt(), size.height.toInt(), look).toFloat()
+                    } else {
+                        0f
+                    }
+                val left = if (layoutDirection == LayoutDirection.Rtl) 0f else start
+                drawRect(brush = ImmersiveShadeBrush, topLeft = Offset(left, 0f), size = Size(size.width - start, size.height))
+            },
     )
 }
+
+private val ImmersiveShadeBrush =
+    Brush.verticalGradient(
+        colorStops =
+            arrayOf(
+                0.00f to Color.Transparent,
+                0.52f to Color.Black.copy(alpha = 0.28f),
+                1.00f to Color.Black.copy(alpha = 0.86f),
+            ),
+    )
 
 /**
  * The cover to draw for [url]: the previous one until [url] is in Coil's memory, so a crossfade always

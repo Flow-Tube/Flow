@@ -42,6 +42,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.common.InPlaceLyricsSettings
 import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
@@ -74,7 +75,7 @@ internal fun FullMusicPlayerContent(
     rowButtons: List<PlayerRowButton>,
     transport: MusicTransport = MusicTransport(),
     buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
-    lyricsOnCover: Boolean = false,
+    inPlaceLyrics: InPlaceLyricsSettings = InPlaceLyricsSettings(),
     lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
@@ -166,8 +167,13 @@ internal fun FullMusicPlayerContent(
             if (it == MusicPlayerLayout.WIDE && !panes.showsSidePane) MusicPlayerLayout.SPLIT else it
         }
     val isWide = layout == MusicPlayerLayout.WIDE
-    val inPlaceAvailable = lyricsShowInPlace(lyricsOnCover, layout)
+    val inPlacePlacement = inPlaceLyricsPlacement(inPlaceLyrics, layout)
+    val inPlaceAvailable = inPlacePlacement != InPlaceLyricsPlacement.NONE
     val lyricsInPlaceShown = lyricsInPlace && inPlaceAvailable
+    // Beside the cover the art stays in view, so nothing behind it dims or stops.
+    val lyricsOverArt = lyricsInPlaceShown && inPlacePlacement == InPlaceLyricsPlacement.COVER
+    val coverLyrics = rememberLyricsOnCoverState()
+    LyricsOnCoverEffects(coverLyrics, lyricsInPlaceShown, visible = isPlayerSheetExpanded && !showLyricsSheet)
     var sidePaneTab by rememberSaveable { mutableStateOf(PlayerSidePaneTab.UP_NEXT) }
     val selectSidePaneTab: (PlayerSidePaneTab) -> Unit = { tab ->
         if (tab == PlayerSidePaneTab.LYRICS) uiState.currentTrack?.let { viewModel.ensureLyricsLoaded(it) }
@@ -241,7 +247,7 @@ internal fun FullMusicPlayerContent(
                 allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
                 running =
                     isPlayerSheetExpanded && !sheetDragged && !showLyricsSheet && !queueCoversArtwork &&
-                        (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
+                        (!lyricsOverArt || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
                 // Whole cover plays the square loop, which lands on the uncropped still.
                 tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look == ImmersiveArtworkLook.FILL,
                 shown = artworkDragPreview == null && previewDirection == null,
@@ -323,11 +329,12 @@ internal fun FullMusicPlayerContent(
                         onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
                         onAnimatedArtworkClick = artworkViewModel::toggleFromPlayer,
                     ),
+                headerTrailing = if (lyricsInPlaceShown) ({ LyricsOnCoverButtons(coverLyrics) }) else null,
             )
 
         val lyricsDim =
             animateFloatAsState(
-                targetValue = if (lyricsInPlaceShown) inPlaceLyricsDim(lyricsBackdrop) else 0f,
+                targetValue = if (lyricsOverArt) inPlaceLyricsDim(lyricsBackdrop) else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "inPlaceLyricsDim",
             )
@@ -354,16 +361,17 @@ internal fun FullMusicPlayerContent(
             }
         val pullUpQueue = Modifier.musicSideSwipes(sideSwipes).queuePullUpGesture(queueState, enabled = isPlayerSheetExpanded && !isWide)
         val paneLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
-        val inPlaceLyrics: @Composable (Modifier) -> Unit = { modifier ->
+        val inPlaceLyricsContent: @Composable (Modifier) -> Unit = { modifier ->
             NowPlayingLyricsInPlace(
                 uiState = uiState,
                 viewModel = viewModel,
                 accentColor = colorScheme.primary,
                 backdropColor = paneLyricsBackdrop,
-                contentColor = colorScheme.onSurface,
+                artworkUrl = thumbnailUrl,
                 positionState = positionState,
                 active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
-                onOpenFullScreen = openLyricsSheet,
+                menuState = coverLyrics.menu,
+                onOpenLyricsPage = openLyricsSheet,
                 modifier = modifier,
             )
         }
@@ -376,8 +384,9 @@ internal fun FullMusicPlayerContent(
                         queueFraction = queueState::fraction,
                         bottomInset = bottomInset,
                         modifier = pullUpQueue,
-                        lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
+                        lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
+                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
                     )
                 }
 
@@ -397,8 +406,10 @@ internal fun FullMusicPlayerContent(
                         slots = slots,
                         queueFraction = queueState::fraction,
                         modifier = pullUpQueue,
-                        lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
+                        lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
+                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
+                        lyricsBeside = inPlacePlacement == InPlaceLyricsPlacement.BESIDE,
                     )
                 }
 

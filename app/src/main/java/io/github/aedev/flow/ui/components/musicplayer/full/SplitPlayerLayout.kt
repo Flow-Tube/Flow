@@ -1,10 +1,12 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,7 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -24,11 +29,18 @@ private val SplitHorizontalPadding = 24.dp
 private val SplitVerticalPadding = 12.dp
 private val SplitGap = 32.dp
 private val SplitRowGap = 10.dp
+private const val ART_WIDTH_FRACTION = 0.42f
+
+// Three columns share the width beside lyrics, so the cover keeps less than a third of it.
+private const val BESIDE_ART_WIDTH_FRACTION = 0.3f
 
 /**
  * Short landscape windows: the cover on the start side at the height the window allows, and the
  * details and controls beside it, centred and scrolling only when a very short window needs it.
+ * With [lyricsBeside] the lyrics take a column of their own at the end, as the tablet layout's side
+ * pane does, and the cover gives up some width for them.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SplitPlayerLayout(
     slots: NowPlayingSlots,
@@ -37,6 +49,8 @@ internal fun SplitPlayerLayout(
     // Lyrics shown in place take the cover's space, so the cover and its skip swipes leave.
     lyrics: (@Composable (Modifier) -> Unit)? = null,
     lyricLine: (@Composable (Modifier) -> Unit)? = null,
+    controlsFolded: Boolean = false,
+    lyricsBeside: Boolean = false,
 ) {
     BoxWithConstraints(
         modifier =
@@ -47,14 +61,19 @@ internal fun SplitPlayerLayout(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = SplitHorizontalPadding, vertical = SplitVerticalPadding),
     ) {
-        val artworkSize = min(maxHeight, maxWidth * 0.42f)
+        val besideShown = lyrics != null && lyricsBeside
+        val artworkSize by animateDpAsState(
+            targetValue = min(maxHeight, maxWidth * if (besideShown) BESIDE_ART_WIDTH_FRACTION else ART_WIDTH_FRACTION),
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+            label = "splitArtworkSize",
+        )
         val columnHeight = maxHeight
         Row(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(SplitGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (lyrics != null) {
+            if (lyrics != null && !lyricsBeside) {
                 lyrics(Modifier.size(artworkSize))
             } else {
                 slots.artwork(
@@ -79,9 +98,12 @@ internal fun SplitPlayerLayout(
                 slots.header(Modifier)
                 lyricLine?.invoke(Modifier)
                 slots.progress(Modifier)
-                slots.controls(Modifier)
-                slots.actions(Modifier)
+                FoldedUnderLyrics(folded = controlsFolded, verticalArrangement = Arrangement.spacedBy(SplitRowGap)) {
+                    slots.controls(Modifier)
+                    slots.actions(Modifier)
+                }
             }
+            if (besideShown) lyrics?.invoke(Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

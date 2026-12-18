@@ -260,9 +260,9 @@ internal fun FullscreenCover(
     }
 }
 
-/** Hides the status and navigation bars while the cover is full screen; a swipe from the edge shows them for a moment. */
+/** Hides the status and navigation bars while it is composed; a swipe from the edge shows them for a moment. */
 @Composable
-private fun HiddenSystemBarsEffect() {
+internal fun HiddenSystemBarsEffect() {
     val window = LocalActivity.current?.window ?: return
     DisposableEffect(window) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)

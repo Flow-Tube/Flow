@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 
 /** Where Immersive Artwork draws in a window of [width] x [height] pixels. */
 internal object ImmersiveArtGeometry {
@@ -41,6 +42,17 @@ internal object ImmersiveArtGeometry {
         } else {
             minOf(width, (height * MAX_HEIGHT_FRACTION).toInt())
         }
+
+    /**
+     * Where Immersive's shade starts across a landscape window, measured from the art's side: past the whole
+     * cover's square, so the cover itself is never darkened. Fill's art fades into the details side with no
+     * edge to start at, so its shade spans the window as in portrait.
+     */
+    fun landscapeShadeStart(
+        width: Int,
+        height: Int,
+        look: ImmersiveArtworkLook,
+    ): Int = if (look == ImmersiveArtworkLook.FILL) 0 else wholeCoverSide(width, height, atStart = true)
 
     /** Centred across a tall window and down a landscape one, so a capped square never hugs one side. */
     fun wholeCoverOffset(

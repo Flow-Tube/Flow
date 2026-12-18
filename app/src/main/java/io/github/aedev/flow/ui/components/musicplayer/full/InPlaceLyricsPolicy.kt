@@ -1,15 +1,24 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import io.github.aedev.flow.data.local.LyricsBackdrop
+import io.github.aedev.flow.ui.components.musicplayer.common.InPlaceLyricsSettings
+
+/** Where the lyrics button shows lyrics in the player instead of opening the lyrics sheet. */
+internal enum class InPlaceLyricsPlacement { NONE, COVER, BESIDE }
 
 /**
- * The lyrics button shows lyrics in the player, in the cover's place, only when the user turned that on and the
- * player is the phone column; any background works. Otherwise it opens the lyrics sheet.
+ * A phone held sideways shows them beside the cover when that is on; otherwise a phone, upright or
+ * sideways, shows them in the cover's place when that is on. Any background works.
  */
-internal fun lyricsShowInPlace(
-    enabled: Boolean,
+internal fun inPlaceLyricsPlacement(
+    settings: InPlaceLyricsSettings,
     layout: MusicPlayerLayout,
-): Boolean = enabled && (layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.SPLIT)
+): InPlaceLyricsPlacement =
+    when {
+        layout == MusicPlayerLayout.SPLIT && settings.besideInLandscape -> InPlaceLyricsPlacement.BESIDE
+        settings.onCover && (layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.SPLIT) -> InPlaceLyricsPlacement.COVER
+        else -> InPlaceLyricsPlacement.NONE
+    }
 
 /** Lyrics in place sync and scroll only while someone can see them: not collapsed, not under the sheet or the queue. */
 internal fun inPlaceLyricsActive(

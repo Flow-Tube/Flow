@@ -47,7 +47,7 @@ internal class MusicPlayerAppearance(
     val rowButtons: List<PlayerRowButton>,
     val transport: MusicTransport,
     val buttonStyle: MusicButtonStyle,
-    val lyricsOnCover: Boolean,
+    val inPlaceLyrics: InPlaceLyricsSettings,
     val lyricsBackdrop: LyricsBackdrop,
     val immersiveArt: ImmersiveArt,
     val lyricLine: Boolean,
@@ -55,6 +55,13 @@ internal class MusicPlayerAppearance(
     val coverTap: MusicCoverTap,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
+)
+
+/** The user's in-place lyrics switches: on the cover, and beside the cover on a phone held sideways. */
+@Immutable
+internal data class InPlaceLyricsSettings(
+    val onCover: Boolean = false,
+    val besideInLandscape: Boolean = false,
 )
 
 /**
@@ -78,6 +85,7 @@ internal fun rememberMusicPlayerAppearance(
     val plainPlay by playerPreferences.musicClassicPlainPlay.collectAsState(initial = false)
     val buttonStyle by playerPreferences.musicButtonStyle.collectAsState(initial = MusicButtonStyle.MODERN)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
+    val lyricsBesideCover by playerPreferences.lyricsBesideCoverInLandscape.collectAsState(initial = false)
     val lyricsBackdrop by playerPreferences.musicLyricsBackdrop.collectAsState(initial = LyricsBackdrop.HIDE_ART)
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
     val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
@@ -101,7 +109,7 @@ internal fun rememberMusicPlayerAppearance(
         rowButtons = rowButtons,
         transport = MusicTransport(split = splitTransport, plainPlay = plainPlay),
         buttonStyle = buttonStyle,
-        lyricsOnCover = lyricsOnCover,
+        inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover, lyricsBesideCover),
         lyricsBackdrop = lyricsBackdrop,
         immersiveArt = ImmersiveArt(immersiveLook, fullArtwork),
         lyricLine = lyricLine,
