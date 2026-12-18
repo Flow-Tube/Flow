@@ -13,7 +13,6 @@ import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
 import io.github.aedev.flow.data.local.dao.VideoDao
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
 import io.github.aedev.flow.data.local.entity.NoteEntity
-import io.github.aedev.flow.data.local.readHistory
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.sync.canonical.CanonicalLike
 import io.github.aedev.flow.sync.canonical.CanonicalNote
@@ -59,12 +58,20 @@ class SyncDataAccess
 
         // --- watch history ---
 
-        suspend fun readWatchHistory(node: String): List<CanonicalWatchHistory> =
-            watchHistoryDao
-                .readHistory(isLocal = 0) // device-local media files don't sync
-                .map { WatchHistoryMapper.toCanonical(it, node) }
+        /** Up to [limit] synced rows after [afterVideoId], in id order; device-local media files don't sync. */
+        suspend fun readWatchHistoryPage(
+            node: String,
+            afterVideoId: String,
+            limit: Int,
+        ): List<CanonicalWatchHistory> = watchHistoryDao.getSyncPage(afterVideoId, limit).map { WatchHistoryMapper.toCanonical(it, node) }
 
-        /** [readWatchHistory] for just [videoIds]; an id with no row is simply absent. */
+        /** [readWatchHistoryPage] with only the ids. */
+        suspend fun readWatchHistoryKeys(
+            afterVideoId: String,
+            limit: Int,
+        ): List<String> = watchHistoryDao.getSyncKeyPage(afterVideoId, limit)
+
+        /** The synced rows of just [videoIds]; an id with no row is simply absent. */
         suspend fun readWatchHistoryOf(
             node: String,
             videoIds: Collection<String>,

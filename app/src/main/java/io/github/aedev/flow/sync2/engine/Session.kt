@@ -2,11 +2,8 @@ package io.github.aedev.flow.sync2.engine
 
 import android.util.Log
 import io.github.aedev.flow.sync.crypto.SyncBytes
-import io.github.aedev.flow.sync.protocol.CollectionWire
 import io.github.aedev.flow.sync.protocol.SyncSerialization
 import io.github.aedev.flow.sync2.changes.IncomingBatch
-import io.github.aedev.flow.sync2.changes.markSent
-import io.github.aedev.flow.sync2.changes.outgoingBatches
 import io.github.aedev.flow.sync2.changes.parseBatch
 import io.github.aedev.flow.sync2.crypto.MemberSecrets
 import io.github.aedev.flow.sync2.crypto.ProtocolError
@@ -248,18 +245,6 @@ class Session private constructor(
         store.putObject(StorePaths.log(me, seq), sealed)
         record = record.copy(ownSeq = seq, ownPrev = SyncBytes.toHex(sha256(sealed)))
         db.groups().setOwn(record.ownSeq, record.ownPrev)
-    }
-
-    /** Uploads what changed locally in [link] (null for `profiles`) since the last upload; returns how many batches went out. */
-    suspend fun push(
-        exported: Map<String, CollectionWire>,
-        link: String?,
-    ): Int {
-        if (state.recoveryDue) return 0
-        val outgoing = outgoingBatches(db.sent(), exported, state.head, link, System.currentTimeMillis())
-        for (batch in outgoing.batches) write(ObjectType.CHANGES, batch.content)
-        markSent(db.sent(), outgoing)
-        return outgoing.batches.size
     }
 
     /**

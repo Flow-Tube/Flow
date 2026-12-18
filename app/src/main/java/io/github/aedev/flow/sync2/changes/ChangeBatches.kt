@@ -3,6 +3,7 @@ package io.github.aedev.flow.sync2.changes
 import android.util.Log
 import io.github.aedev.flow.sync.apply.ReceivedCollection
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
 import io.github.aedev.flow.sync2.crypto.ProtocolError
@@ -45,12 +46,6 @@ private class BatchHeader(
 class Batch(
     val collection: String,
     val content: ByteArray,
-)
-
-/** Batches to upload, plus the hashes to record once the upload succeeded. */
-class Outgoing(
-    val batches: List<Batch>,
-    internal val sent: List<SentRecord>,
 )
 
 /** A batch read back: its collection, link, the roster head it names, and its records. */
@@ -113,39 +108,56 @@ fun batchContent(
 }
 
 /**
- * Keeps the exported records whose canonical form changed since the last upload. [head] is this
- * device's roster head, [link] the profile link id, or null for [PROFILES].
+ * Hands [onBatch] the exported records whose canonical form changed since the last upload, in batches, and returns
+ * the hashes to record once every batch reached the store. [head] is this device's roster head, [link] the profile
+ * link id, or null for [PROFILES]. Each page is checked against the ledger for its own keys only: loading a
+ * collection's whole ledger held one row per history entry (#2836).
  */
 suspend fun outgoingBatches(
     sentDao: SentDao,
-    exported: Map<String, CollectionWire>,
+    exported: Map<String, RecordPages>,
     head: String,
     link: String?,
     nowMs: Long,
-): Outgoing {
-    val batches = ArrayList<Batch>()
+    onBatch: suspend (Batch) -> Unit,
+): List<SentRecord> {
     val sent = ArrayList<SentRecord>()
-    for ((collection, wire) in exported) {
-        val previous = sentDao.forCollection(link.orEmpty(), collection).associateBy { it.recordKey }
-        val changed =
-            wire.lines.filter { line ->
-                val record = Json.parseToJsonElement(line).jsonObject
-                val key = recordKey(collection, record) ?: return@filter false
-                val hash = recordHash(collection, record, line)
-                val last = previous[key]
-                val tooSoon = collection in BRAINS && !brainUploadDue(last?.sentAt, nowMs)
-                (last?.hash != hash && !tooSoon).also { if (it) sent += SentRecord(link.orEmpty(), collection, key, hash, nowMs) }
+    for ((collection, pages) in exported) {
+        val changed = ArrayList<String>()
+        pages.forEach { page ->
+            for (part in page.chunked(SENT_KEYS_PER_QUERY)) {
+                val records =
+                    part.mapNotNull { line ->
+                        val record = Json.parseToJsonElement(line).jsonObject
+                        recordKey(collection, record)?.let { key -> Triple(line, key, recordHash(collection, record, line)) }
+                    }
+                val keys = records.map { it.second }.distinct()
+                val previous = sentDao.forKeys(link.orEmpty(), collection, keys).associateBy { it.recordKey }
+                for ((line, key, hash) in records) {
+                    val last = previous[key]
+                    val tooSoon = collection in BRAINS && !brainUploadDue(last?.sentAt, nowMs)
+                    if (last?.hash != hash && !tooSoon) {
+                        changed += line
+                        sent += SentRecord(link.orEmpty(), collection, key, hash, nowMs)
+                    }
+                }
+                while (changed.size >= RECORDS_PER_BATCH) {
+                    val batch = changed.subList(0, RECORDS_PER_BATCH)
+                    onBatch(Batch(collection, batchContent(collection, head, link, batch)))
+                    batch.clear()
+                }
             }
-        changed.chunked(RECORDS_PER_BATCH).mapTo(batches) { Batch(collection, batchContent(collection, head, link, it)) }
+        }
+        if (changed.isNotEmpty()) onBatch(Batch(collection, batchContent(collection, head, link, changed)))
     }
-    return Outgoing(batches, sent)
+    return sent
 }
 
 /** Records what was uploaded; call only after every batch reached the store. */
 suspend fun markSent(
     sentDao: SentDao,
-    outgoing: Outgoing,
-) = sentDao.upsert(outgoing.sent)
+    sent: List<SentRecord>,
+) = sentDao.upsert(sent)
 
 /**
  * A batch whose header can't be read is a payload error, which discards its object. A record the merges can't

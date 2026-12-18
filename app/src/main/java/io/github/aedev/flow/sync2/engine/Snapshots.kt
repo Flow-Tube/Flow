@@ -2,7 +2,9 @@ package io.github.aedev.flow.sync2.engine
 
 import io.github.aedev.flow.sync.crypto.SyncBytes
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncSerialization
+import io.github.aedev.flow.sync.protocol.asPages
 import io.github.aedev.flow.sync2.changes.batchContent
 import io.github.aedev.flow.sync2.crypto.ProtocolError
 import io.github.aedev.flow.sync2.crypto.encodePayload
@@ -62,46 +64,64 @@ suspend fun SnapshotDao.isDue(
     nowMs: Long,
 ): Boolean = forLink(link)?.let { it.mergedBytes > MERGED_LIMIT || nowMs - it.writtenMs >= MAX_AGE_MS } ?: false
 
-/** Splits records into blob-sized groups. */
-internal fun chunks(lines: List<String>): List<List<String>> {
-    val chunks = ArrayList<MutableList<String>>()
-    var size = 0
-    for (line in lines) {
+/** Gathers records into blob-sized groups as they arrive, handing each full group to [onChunk]. */
+internal class BlobChunks(
+    private val onChunk: suspend (List<String>) -> Unit,
+) {
+    private var chunk: MutableList<String>? = null
+    private var size = 0
+
+    suspend fun add(line: String) {
         val bytes = line.toByteArray().size
-        if (chunks.isEmpty() || size + bytes >= BLOB_CONTENT_LIMIT) {
-            chunks += ArrayList<String>()
+        val current = chunk
+        if (current == null || size + bytes >= BLOB_CONTENT_LIMIT) {
+            current?.let { onChunk(it) }
+            chunk = ArrayList()
             size = 0
         }
-        chunks.last() += line
+        checkNotNull(chunk) += line
         size += bytes + 1
     }
-    return chunks
+
+    suspend fun finish() {
+        chunk?.let { onChunk(it) }
+        chunk = null
+    }
 }
 
 /**
  * Writes [exported], the whole state of [link] (null for `profiles`), as blobs and then a manifest naming the last
  * object of every log merged into it. Of the profiles' links only the active one qualifies, once nothing kept for it
- * is left to apply.
+ * is left to apply. Collections are read one at a time and their records sealed a blob at a time (#2836).
  */
 suspend fun Session.writeSnapshot(
-    exported: Map<String, CollectionWire>,
+    exported: Map<String, RecordPages>,
     link: String?,
 ) {
     if (state.recoveryDue) return
     val epoch = state.epoch
     val key = purposeKey(sealingKey(), group, epoch, ObjectType.SNAPSHOT.purpose)
-    val parts =
-        exported.flatMap { (collection, wire) ->
-            chunks(wire.lines).map { lines ->
+    val parts = ArrayList<Part>()
+    for ((collection, pages) in exported) {
+        val blobs =
+            BlobChunks { lines ->
                 val blob = sealBlob(key, group, epoch, device.did, encodePayload(batchContent(collection, state.head, link, lines)))
                 val name = SyncBytes.toHex(sha256(blob))
                 store.putObject(StorePaths.blob(me, name), blob)
-                Part(name, collection, blob.size.toLong())
+                parts += Part(name, collection, blob.size.toLong())
             }
-        }
+        pages.forEach { page -> page.forEach { blobs.add(it) } }
+        blobs.finish()
+    }
     val vv = db.groups().streams().associate { it.did to Tip(it.hash, it.seq) } + (me to Tip(record.ownPrev, record.ownSeq))
     val manifest = Manifest(state.head, link, parts, vv.toSortedMap())
     write(ObjectType.SNAPSHOT, SyncSerialization.canonicalJson(Json.encodeToJsonElement(Manifest.serializer(), manifest)).toByteArray())
     recordManifests(listOf(Logged(me, record.ownSeq, manifest)))
     db.snapshots().written(link.orEmpty(), System.currentTimeMillis())
 }
+
+@JvmName("writeSnapshotWires")
+suspend fun Session.writeSnapshot(
+    exported: Map<String, CollectionWire>,
+    link: String?,
+) = writeSnapshot(exported.asPages(), link)

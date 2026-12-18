@@ -281,6 +281,23 @@ interface WatchHistoryDao {
     @Query("SELECT * FROM watch_history WHERE videoId IN (:videoIds)")
     suspend fun getEntries(videoIds: List<String>): List<WatchHistoryEntity>
 
+    /**
+     * One page of the rows linked sync sends, in [WatchHistoryEntity.videoId] order after [afterVideoId]: a row
+     * that changes while sync reads keeps its place, so none is skipped or read twice.
+     */
+    @Query("SELECT * FROM watch_history WHERE isLocal = 0 AND videoId > :afterVideoId ORDER BY videoId LIMIT :limit")
+    suspend fun getSyncPage(
+        afterVideoId: String,
+        limit: Int,
+    ): List<WatchHistoryEntity>
+
+    /** [getSyncPage] with only the ids. */
+    @Query("SELECT videoId FROM watch_history WHERE isLocal = 0 AND videoId > :afterVideoId ORDER BY videoId LIMIT :limit")
+    suspend fun getSyncKeyPage(
+        afterVideoId: String,
+        limit: Int,
+    ): List<String>
+
     /** Progress for just [videoIds], so a search page asks about its own results and nothing else. */
     @Query(
         "SELECT videoId, position, duration, timestamp, isMusic, isLocal, isShort FROM watch_history " +

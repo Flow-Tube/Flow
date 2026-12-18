@@ -9,6 +9,7 @@ import io.github.aedev.flow.sync.apply.SyncApplier
 import io.github.aedev.flow.sync.crypto.SyncBytes
 import io.github.aedev.flow.sync.identity.DeviceIdentity
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync2.changes.COLLECTION_TABLES
 import io.github.aedev.flow.sync2.changes.IncomingBatch
@@ -29,6 +30,7 @@ import io.github.aedev.flow.sync2.engine.LinkedException
 import io.github.aedev.flow.sync2.engine.Session
 import io.github.aedev.flow.sync2.engine.collectGarbage
 import io.github.aedev.flow.sync2.engine.isDue
+import io.github.aedev.flow.sync2.engine.push
 import io.github.aedev.flow.sync2.engine.writeSnapshot
 import io.github.aedev.flow.sync2.lan.LanMet
 import io.github.aedev.flow.sync2.linking.DeviceMeta
@@ -227,8 +229,8 @@ class LinkedSync
                 LastSync(now, error, group?.let { lanMet.syncedAt(it) }, unreadable).also { last.value = it }
             }
 
-        private suspend fun export(collections: List<String> = SyncCollection.LINKED_SYNCABLE): Map<String, CollectionWire> =
-            applier.exportPayload(collections, identity.hlcNode(), identity.newClock().now().encode())
+        private suspend fun export(collections: List<String> = SyncCollection.LINKED_SYNCABLE): Map<String, RecordPages> =
+            applier.exportPages(collections, identity.hlcNode(), identity.newClock().now().encode())
 
         /** This device's own form of just the records [keys] names, by collection. */
         private suspend fun exportRecords(keys: Map<String, Set<String>>): Map<String, CollectionWire> =

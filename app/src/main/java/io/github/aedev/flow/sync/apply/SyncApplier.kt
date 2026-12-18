@@ -25,6 +25,7 @@ import io.github.aedev.flow.sync.merge.SubscriptionsMerger
 import io.github.aedev.flow.sync.merge.WatchHistoryMerger
 import io.github.aedev.flow.sync.protocol.ApplyStats
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
 import java.io.File
@@ -72,6 +73,23 @@ class SyncApplier
 
         /** The language this device's topic keys are stemmed for, announced with the brain's capability. */
         suspend fun neuroKeyLanguage(): String = brains.keyLanguage()
+
+        /**
+         * [collections] whole, for an upload or a snapshot: each is read only when its records are wanted, and watch
+         * history a page at a time, so neither holds a long history at once (#2836).
+         */
+        fun exportPages(
+            collections: List<String>,
+            node: String,
+            hlc: String,
+        ): Map<String, RecordPages> =
+            collections.associateWith { c ->
+                if (c == SyncCollection.WATCH_HISTORY) {
+                    RecordPages { onPage -> tracker.watchHistoryPages(node) { onPage(SyncSerialization.encodeWatchHistory(it).lines) } }
+                } else {
+                    RecordPages { onPage -> exportPayload(listOf(c), node, hlc)[c]?.let { onPage(it.lines) } }
+                }
+            }
 
         /** [collections] whole, or with [only] the records of each collection it lists by record key; brains always whole. */
         suspend fun exportPayload(

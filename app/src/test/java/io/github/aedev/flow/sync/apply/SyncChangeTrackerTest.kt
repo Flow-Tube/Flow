@@ -43,12 +43,23 @@ class SyncChangeTrackerTest {
     private fun history(vararg ids: String) =
         ids.map { CanonicalWatchHistory(videoId = it, watchedAtMs = 10, hlc = Hlc(10, 0, node).encode()) }
 
+    /** Serves [records] the way [SyncDataAccess] pages the table: in id order, after an id, up to a limit. */
+    private fun givenHistory(records: List<CanonicalWatchHistory>) {
+        val sorted = records.sortedBy { it.videoId }
+        coEvery { data.readWatchHistoryPage(node, any(), any()) } answers {
+            sorted.filter { it.videoId > secondArg<String>() }.take(thirdArg())
+        }
+        coEvery { data.readWatchHistoryKeys(any(), any()) } answers {
+            sorted.map { it.videoId }.filter { it > firstArg<String>() }.take(secondArg())
+        }
+    }
+
     @Test
     fun a_history_entry_deleted_here_goes_out_as_a_tombstone() =
         runBlocking {
-            coEvery { data.readWatchHistory(node) } returns history("a", "b")
+            givenHistory(history("a", "b"))
             tracker.watchHistory(node)
-            coEvery { data.readWatchHistory(node) } returns history("a")
+            givenHistory(history("a"))
 
             val out = tracker.watchHistory(node)
 
@@ -60,7 +71,7 @@ class SyncChangeTrackerTest {
     @Test
     fun a_received_part_reads_and_diffs_only_its_own_history() =
         runBlocking {
-            coEvery { data.readWatchHistory(node) } returns history("a", "b", "c")
+            givenHistory(history("a", "b", "c"))
             tracker.watchHistory(node)
             coEvery { data.readWatchHistoryOf(node, setOf("b", "c", "z")) } returns history("c")
 
@@ -68,7 +79,8 @@ class SyncChangeTrackerTest {
 
             assertEquals(setOf("b", "c"), out.map { it.videoId }.toSet())
             assertTrue(out.single { it.videoId == "b" }.deleted)
-            coVerify(exactly = 1) { data.readWatchHistory(node) }
+            coVerify(exactly = 1) { data.readWatchHistoryPage(node, "", any()) }
+            coVerify(exactly = 0) { data.readWatchHistoryKeys(any(), any()) }
             assertTrue(
                 "a is untouched",
                 ledgers
@@ -82,7 +94,7 @@ class SyncChangeTrackerTest {
     @Test
     fun settling_a_part_keeps_the_rest_of_the_ledger() =
         runBlocking {
-            coEvery { data.readWatchHistory(node) } returns history("a", "b")
+            givenHistory(history("a", "b"))
             tracker.watchHistory(node)
 
             tracker.settleWatchHistoryOf(setOf("n"), history("n"))
@@ -91,14 +103,33 @@ class SyncChangeTrackerTest {
         }
 
     @Test
-    fun the_first_part_sets_the_ledger_up_from_the_whole_history() =
+    fun the_first_part_sets_the_ledger_up_from_the_ids_alone() =
         runBlocking {
-            coEvery { data.readWatchHistory(node) } returns history("a", "b")
+            givenHistory(history("a", "b"))
+            coEvery { data.readWatchHistoryOf(node, setOf("b")) } returns history("b")
 
             val out = tracker.watchHistoryOf(node, setOf("b"))
 
             assertEquals(listOf("b"), out.map { it.videoId })
             assertEquals(setOf("a", "b"), ledgers.getValue(SyncChangeLedgerStore.WATCH_HISTORY).entries.keys)
+            coVerify(exactly = 0) { data.readWatchHistoryPage(any(), any(), any()) }
+        }
+
+    @Test
+    fun a_long_history_goes_out_a_page_at_a_time_with_the_tombstones_last() =
+        runBlocking {
+            val ids = (1000..2200).map { "v$it" }
+            givenHistory(history(*ids.toTypedArray()))
+            tracker.watchHistory(node)
+            givenHistory(history(*(ids - "v1500").toTypedArray()))
+
+            val pages = ArrayList<List<CanonicalWatchHistory>>()
+            tracker.watchHistoryPages(node) { pages += it }
+
+            assertEquals(listOf(500, 500, 200, 1), pages.map { it.size })
+            assertEquals(ids - "v1500", pages.dropLast(1).flatten().map { it.videoId })
+            assertTrue(pages.last().single().let { it.videoId == "v1500" && it.deleted })
+            assertEquals(pages.flatten(), tracker.watchHistory(node))
         }
 
     @Test
@@ -119,12 +150,12 @@ class SyncChangeTrackerTest {
     @Test
     fun a_desktop_tombstone_is_relayed_on_the_next_export() =
         runBlocking {
-            coEvery { data.readWatchHistory(node) } returns history("a")
+            givenHistory(history("a"))
             tracker.watchHistory(node)
             val desktopTombstone =
                 CanonicalWatchHistory(videoId = "a", hlc = Hlc(System.currentTimeMillis(), 0, "deskuuid").encode(), deleted = true)
             tracker.settleWatchHistory(listOf(desktopTombstone))
-            coEvery { data.readWatchHistory(node) } returns emptyList()
+            givenHistory(emptyList())
 
             assertEquals(listOf(desktopTombstone), tracker.watchHistory(node))
         }
