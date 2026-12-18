@@ -38,6 +38,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import io.github.aedev.flow.data.music.PlaylistRepository as MusicPlaylistRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuickActionsMessagesTest {
@@ -74,6 +75,7 @@ class QuickActionsMessagesTest {
     private val playlistRepository: PlaylistRepository = mockk(relaxed = true)
     private val likedMedia: LikedMediaUseCase = mockk(relaxed = true)
     private val viewHistory: ViewHistory = mockk(relaxed = true)
+    private val musicPlaylists: MusicPlaylistRepository = mockk(relaxed = true)
     private val autoDownloads = MutableSharedFlow<String>(extraBufferCapacity = 1)
     private val autoDownload: AutoDownloadTrigger = mockk(relaxed = true) { every { queued } returns autoDownloads }
 
@@ -91,6 +93,7 @@ class QuickActionsMessagesTest {
             autoDownload = autoDownload,
             aiReporter = mockk(relaxed = true),
             viewHistory = viewHistory,
+            musicPlaylists = musicPlaylists,
         )
 
     private fun kotlinx.coroutines.test.TestScope.messagesOf(viewModel: QuickActionsViewModel): List<QuickActionMessage> {
@@ -212,6 +215,7 @@ class QuickActionsMessagesTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify { viewHistory.clearVideoHistory(video.id) }
+            coVerify { musicPlaylists.removeFromHistory(video.id) }
             assertThat(messages.map { it.text }).containsExactly(R.string.removed_from_history)
             viewModel.undo(messages.single().undo!!)
             testDispatcher.scheduler.advanceUntilIdle()

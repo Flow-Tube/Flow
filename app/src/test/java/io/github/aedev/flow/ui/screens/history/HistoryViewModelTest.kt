@@ -8,6 +8,7 @@ import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchedThreshold
 import io.github.aedev.flow.data.local.dao.VideoDao
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
+import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
@@ -34,6 +35,7 @@ class HistoryViewModelTest {
     private val youTubeRepository: YouTubeRepository = mockk(relaxed = true)
     private val videoDao: VideoDao = mockk(relaxed = true)
     private val watchHistoryDao: WatchHistoryDao = mockk(relaxed = true)
+    private val musicPlaylists: PlaylistRepository = mockk(relaxed = true)
 
     private val playerPreferences: PlayerPreferences =
         mockk {
@@ -49,6 +51,7 @@ class HistoryViewModelTest {
             watchHistoryDao,
             ShortsContentFilter(flowOf(true)),
             ShortsQueueHandoff(),
+            musicPlaylists,
             HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
             playerPreferences,
             SavedStateHandle(route),
@@ -66,23 +69,25 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `clearHistory delegates to viewHistory clearAllHistory`() =
+    fun `clearHistory clears watch history and the music recently played list`() =
         runTest {
             val viewModel = viewModel()
             viewModel.clearHistory()
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { viewHistory.clearAllHistory() }
+            coVerify(exactly = 1) { musicPlaylists.clearHistory() }
         }
 
     @Test
-    fun `removeFromHistory delegates to viewHistory clearVideoHistory`() =
+    fun `removeFromHistory removes the entry and drops it from the music recently played list`() =
         runTest {
             val viewModel = viewModel()
             viewModel.removeFromHistory("vid_123")
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { viewHistory.clearVideoHistory("vid_123") }
+            coVerify(exactly = 1) { musicPlaylists.removeFromHistory("vid_123") }
         }
 
     @Test

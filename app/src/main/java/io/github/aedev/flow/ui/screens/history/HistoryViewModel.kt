@@ -23,6 +23,7 @@ import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.local.entity.WatchHistoryEntity
 import io.github.aedev.flow.data.local.historyPageReader
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
@@ -82,6 +83,7 @@ class HistoryViewModel
         private val watchHistoryDao: WatchHistoryDao,
         private val shortsContentFilter: ShortsContentFilter,
         private val shortsQueueHandoff: ShortsQueueHandoff,
+        private val musicPlaylists: PlaylistRepository,
         hiddenContent: HiddenContentStore,
         playerPreferences: PlayerPreferences,
         savedStateHandle: SavedStateHandle,
@@ -327,6 +329,7 @@ class HistoryViewModel
         fun clearHistory() {
             viewModelScope.launch {
                 viewHistory.clearAllHistory()
+                musicPlaylists.clearHistory()
             }
         }
 
@@ -339,6 +342,7 @@ class HistoryViewModel
         fun removeFromHistory(videoId: String) {
             viewModelScope.launch {
                 viewHistory.clearVideoHistory(videoId)
+                musicPlaylists.removeFromHistory(videoId)
             }
         }
 
