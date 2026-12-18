@@ -666,6 +666,7 @@
     <string name="view_artist">View Artist</string>
     <string name="view_album">View Album</string>
     <string name="album_art">Album art</string>
+    <string name="music_lyrics_show_cover">Show the cover</string>
     <string name="close_player">Close player</string>
     <string name="views_template">%1$s views</string>
     <string name="chapters">Chapters</string>

@@ -89,6 +89,8 @@ internal fun PlayerTrackHeader(
     plainActions: Boolean = false,
     // Takes the Like and Download place, as the lyrics on the cover do with their own buttons.
     trailing: (@Composable () -> Unit)? = null,
+    // Before the title, as the cover's thumbnail is while lyrics hold its place.
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -96,6 +98,7 @@ internal fun PlayerTrackHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.invoke()
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             AnimatedContent(
                 targetState = title,
