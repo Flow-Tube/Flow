@@ -25,6 +25,9 @@ private val SplitHorizontalPadding = 24.dp
 private val SplitVerticalPadding = 12.dp
 private val SplitGap = 32.dp
 private val SplitRowGap = 10.dp
+
+// Every button style's transport fits here, so the column holds title to actions without scrolling.
+private val SplitTransportMaxHeight = 56.dp
 private const val ART_WIDTH_FRACTION = 0.42f
 
 /**
@@ -84,7 +87,7 @@ internal fun SplitPlayerLayout(
                 lyricLine?.invoke(Modifier)
                 slots.progress(Modifier)
                 FoldedUnderLyrics(folded = controlsFolded, verticalArrangement = Arrangement.spacedBy(SplitRowGap)) {
-                    slots.controls(Modifier)
+                    slots.controls(Modifier.heightIn(max = SplitTransportMaxHeight))
                     slots.actions(Modifier)
                 }
             }

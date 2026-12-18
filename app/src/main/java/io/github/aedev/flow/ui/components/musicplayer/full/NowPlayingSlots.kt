@@ -71,6 +71,7 @@ internal fun nowPlayingSlots(
     videoSwitchEnabled: Boolean,
     videoMode: Boolean,
     hideTitle: Boolean,
+    compactTopBar: Boolean,
     expanded: Boolean,
     contentColorScheme: ColorScheme,
     controlScheme: ColorScheme,
@@ -94,6 +95,7 @@ internal fun nowPlayingSlots(
             PlayerTopBar(
                 playingFrom = uiState.playingFrom,
                 showTitle = !hideTitle,
+                compact = compactTopBar,
                 modifier = modifier,
                 contentColor = contentColorScheme.onSurface,
                 modeSwitch =
