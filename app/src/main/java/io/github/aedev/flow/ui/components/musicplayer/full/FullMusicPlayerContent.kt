@@ -83,6 +83,7 @@ internal fun FullMusicPlayerContent(
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
     hideTitle: Boolean = false,
+    accentTitle: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
@@ -283,6 +284,7 @@ internal fun FullMusicPlayerContent(
                 videoMode = videoMode,
                 hideTitle = hideTitle,
                 compactTopBar = layout == MusicPlayerLayout.SPLIT,
+                accentTitle = accentTitle,
                 expanded = isPlayerSheetExpanded,
                 contentColorScheme = colorScheme,
                 controlScheme = controlScheme,

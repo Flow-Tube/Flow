@@ -55,6 +55,7 @@ internal class MusicPlayerAppearance(
     val immersiveArt: ImmersiveArt,
     val lyricLine: Boolean,
     val hideTitle: Boolean,
+    val accentTitle: Boolean,
     val coverTap: MusicCoverTap,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
@@ -93,6 +94,7 @@ internal fun rememberMusicPlayerAppearance(
     val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
     val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
     val hideTitle by playerPreferences.musicPlayerHideTitle.collectAsState(initial = false)
+    val accentTitle by playerPreferences.musicPlayerAccentTitle.collectAsState(initial = false)
     val coverTap by playerPreferences.musicCoverTap.collectAsState(initial = MusicCoverTap.FULLSCREEN)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val palette = rememberMediaPalette(thumbnailUrl)
@@ -117,6 +119,7 @@ internal fun rememberMusicPlayerAppearance(
         immersiveArt = ImmersiveArt(immersiveLook, fullArtwork),
         lyricLine = lyricLine,
         hideTitle = hideTitle,
+        accentTitle = accentTitle,
         coverTap = coverTap,
         playerScheme = playerScheme,
         controlScheme = controlScheme,
