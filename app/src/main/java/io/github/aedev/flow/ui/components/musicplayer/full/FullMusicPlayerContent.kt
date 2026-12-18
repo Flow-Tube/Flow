@@ -281,6 +281,7 @@ internal fun FullMusicPlayerContent(
                 videoSwitchEnabled = videoSwitchEnabled,
                 videoMode = videoMode,
                 hideTitle = hideTitle,
+                compactTopBar = layout == MusicPlayerLayout.SPLIT,
                 expanded = isPlayerSheetExpanded,
                 contentColorScheme = colorScheme,
                 controlScheme = controlScheme,
