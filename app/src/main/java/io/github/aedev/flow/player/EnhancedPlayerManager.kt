@@ -459,6 +459,9 @@ class EnhancedPlayerManager private constructor() {
     @Volatile private var videoMediaSession: MediaSession? = null
     private var videoSessionButtonsJob: Job? = null
 
+    /** The media card's seek step while its rewind and forward buttons show; null keeps ExoPlayer's own. */
+    @Volatile private var sessionSeekStepMs: Long? = null
+
     fun getVideoMediaSession(): MediaSession? = videoMediaSession
 
     private fun initializeVideoMediaSession(context: Context) {
@@ -505,6 +508,20 @@ class EnhancedPlayerManager private constructor() {
                         if (currentIsLiveStream || !skipSegmentAt(positionMs)) super.seekTo(positionMs)
                     }
 
+                    override fun getSeekBackIncrement(): Long = sessionSeekStepMs ?: super.getSeekBackIncrement()
+
+                    override fun getSeekForwardIncrement(): Long = sessionSeekStepMs ?: super.getSeekForwardIncrement()
+
+                    override fun seekBack() {
+                        seekTo(VideoSessionControls.seekTarget(currentPosition, -seekBackIncrement, sessionDuration()))
+                    }
+
+                    override fun seekForward() {
+                        seekTo(VideoSessionControls.seekTarget(currentPosition, seekForwardIncrement, sessionDuration()))
+                    }
+
+                    private fun sessionDuration(): Long = duration.takeIf { it != C.TIME_UNSET } ?: -1L
+
                     override fun seekToNext() {
                         autoNextLog("MediaSession seekToNext")
                         this@EnhancedPlayerManager.skipToNextFromSession()
@@ -547,12 +564,20 @@ class EnhancedPlayerManager private constructor() {
                     .setCallback(controls.callback)
             if (sessionActivity != null) builder.setSessionActivity(sessionActivity)
             videoMediaSession = builder.build()
+            val prefs = PlayerPreferences(appCtx)
             videoSessionButtonsJob =
                 scope.launch {
-                    _playerState
-                        .map { it.toVideoSessionState() }
-                        .distinctUntilChanged()
-                        .collect { state -> videoMediaSession?.setMediaButtonPreferences(controls.buttons(state)) }
+                    combine(
+                        _playerState.map { it.toVideoSessionState() }.distinctUntilChanged(),
+                        prefs.notificationSeekButtons,
+                        prefs.doubleTapSeekSeconds,
+                    ) { state, seekButtons, doubleTapSeconds ->
+                        state.copy(seekStepSeconds = VideoSessionControls.seekStepSeconds(seekButtons, doubleTapSeconds))
+                    }.distinctUntilChanged()
+                        .collect { state ->
+                            sessionSeekStepMs = state.seekStepSeconds?.let { it * 1_000L }
+                            videoMediaSession?.setMediaButtonPreferences(controls.buttons(state))
+                        }
                 }
             Log.d(TAG, "Video MediaSession created")
         } catch (e: Exception) {

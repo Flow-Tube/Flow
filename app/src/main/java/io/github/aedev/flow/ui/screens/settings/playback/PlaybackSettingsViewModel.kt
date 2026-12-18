@@ -110,6 +110,7 @@ class PlaybackSettingsViewModel
         val fullscreenActionRow = preferences.overlayFullscreenActionsEnabled.asState(overlay.fullscreenActionsEnabled)
         val sponsorBlockButton = preferences.overlaySponsorBlockEnabled.asState(overlay.sponsorBlockEnabled)
         val nextPrevButtons = preferences.overlayNextPrevEnabled.asState(overlay.nextPrevButtonsEnabled)
+        val notificationSeekButtons = preferences.notificationSeekButtons.asState(false)
 
         val autoPip = preferences.autoPipEnabled.asState(true)
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
@@ -334,6 +335,8 @@ class PlaybackSettingsViewModel
         fun setSponsorBlockButton(value: Boolean) = write { preferences.setOverlaySponsorBlockEnabled(value) }
 
         fun setNextPrevButtons(value: Boolean) = write { preferences.setOverlayNextPrevEnabled(value) }
+
+        fun setNotificationSeekButtons(value: Boolean) = write { preferences.setNotificationSeekButtons(value) }
 
         fun setAutoPip(value: Boolean) = write { preferences.setAutoPipEnabled(value) }
 
