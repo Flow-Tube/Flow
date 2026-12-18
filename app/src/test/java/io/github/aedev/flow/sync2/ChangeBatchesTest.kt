@@ -2,8 +2,10 @@ package io.github.aedev.flow.sync2
 
 import io.github.aedev.flow.sync.apply.ReceivedCollection
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
+import io.github.aedev.flow.sync.protocol.asPages
 import io.github.aedev.flow.sync2.changes.Batch
 import io.github.aedev.flow.sync2.changes.applyBatches
 import io.github.aedev.flow.sync2.changes.markSent
@@ -24,17 +26,22 @@ import org.junit.Test
 class ChangeBatchesTest {
     private class MemorySent : SentDao {
         val records = HashMap<Triple<String, String, String>, SentRecord>()
+        val keysAsked = ArrayList<Int>()
+        var wholeCollectionReads = 0
 
         override suspend fun forCollection(
             link: String,
             collection: String,
-        ) = records.values.filter { it.link == link && it.collection == collection }
+        ) = records.values.filter { it.link == link && it.collection == collection }.also { wholeCollectionReads++ }
 
         override suspend fun forKeys(
             link: String,
             collection: String,
             keys: List<String>,
-        ) = forCollection(link, collection).filter { it.recordKey in keys }
+        ): List<SentRecord> {
+            keysAsked += keys.size
+            return records.values.filter { it.link == link && it.collection == collection && it.recordKey in keys }
+        }
 
         override suspend fun lastSent(link: String) =
             records.values
@@ -54,13 +61,29 @@ class ChangeBatchesTest {
     private fun history(vararg titles: Pair<String, String>) =
         mapOf(SyncCollection.WATCH_HISTORY to wire(*titles.map { (id, title) -> """{"title":"$title","videoId":"$id"}""" }.toTypedArray()))
 
+    private class Upload(
+        val batches: List<Batch>,
+        val sent: List<SentRecord>,
+    )
+
+    private suspend fun outgoing(
+        sentDao: SentDao,
+        exported: Map<String, RecordPages>,
+        link: String = "link-a",
+        nowMs: Long = 0,
+    ): Upload {
+        val batches = ArrayList<Batch>()
+        val sent = outgoingBatches(sentDao, exported, head, link, nowMs) { batches += it }
+        return Upload(batches, sent)
+    }
+
     private suspend fun sentLines(
         sent: MemorySent,
         exported: Map<String, CollectionWire>,
         nowMs: Long = 0,
     ): List<String> {
-        val outgoing = outgoingBatches(sent, exported, head, "link-a", nowMs)
-        markSent(sent, outgoing)
+        val outgoing = outgoing(sent, exported.asPages(), nowMs = nowMs)
+        markSent(sent, outgoing.sent)
         return outgoing.batches.flatMap { parseBatch(it.content).lines }
     }
 
@@ -76,7 +99,7 @@ class ChangeBatchesTest {
     @Test
     fun a_batch_names_its_collection_head_and_link() =
         runTest {
-            val batch = outgoingBatches(MemorySent(), history("a" to "one"), head, "link-a", 0).batches.single()
+            val batch = outgoing(MemorySent(), history("a" to "one").asPages()).batches.single()
             val parsed = parseBatch(batch.content)
             assertEquals(SyncCollection.WATCH_HISTORY, parsed.collection)
             assertEquals(head, parsed.head)
@@ -119,8 +142,37 @@ class ChangeBatchesTest {
     fun large_collections_are_split_into_batches_of_a_thousand() =
         runTest {
             val exported = history(*(1..2500).map { "v$it" to "t" }.toTypedArray())
-            val batches = outgoingBatches(MemorySent(), exported, head, "link-a", 0).batches
+            val batches = outgoing(MemorySent(), exported.asPages()).batches
             assertEquals(listOf(1000, 1000, 500), batches.map { parseBatch(it.content).lines.size })
+        }
+
+    @Test
+    fun records_handed_over_in_pages_go_out_in_the_same_batches_as_all_at_once() =
+        runTest {
+            val lines = (1..2500).map { """{"title":"t","videoId":"v$it"}""" }
+            val whole = outgoing(MemorySent(), mapOf(SyncCollection.WATCH_HISTORY to wire(*lines.toTypedArray()).asPages()))
+            val paged =
+                outgoing(
+                    MemorySent(),
+                    mapOf(SyncCollection.WATCH_HISTORY to RecordPages { onPage -> lines.chunked(700).forEach { onPage(it) } }),
+                )
+
+            assertEquals(whole.batches.map { parseBatch(it.content).lines }, paged.batches.map { parseBatch(it.content).lines })
+            assertEquals(whole.sent.map { it.recordKey to it.hash }, paged.sent.map { it.recordKey to it.hash })
+        }
+
+    @Test
+    fun the_ledger_is_read_for_each_page_s_own_keys_only() =
+        runTest {
+            val sent = MemorySent()
+            val exported = history(*(1..1200).map { "v$it" to "t" }.toTypedArray())
+            markSent(sent, outgoing(sent, exported.asPages()).sent)
+            sent.keysAsked.clear()
+
+            assertEquals(0, outgoing(sent, exported.asPages()).batches.size)
+            assertEquals(0, sent.wholeCollectionReads)
+            assertEquals(1200, sent.keysAsked.sum())
+            assertEquals(true, sent.keysAsked.all { it <= 500 })
         }
 
     @Test
@@ -139,7 +191,7 @@ class ChangeBatchesTest {
     fun applied_records_are_merged_once_and_not_sent_back() =
         runTest {
             val sent = MemorySent()
-            val remote = outgoingBatches(MemorySent(), history(*(1..1200).map { "v$it" to "t" }.toTypedArray()), head, "link-a", 0)
+            val remote = outgoing(MemorySent(), history(*(1..1200).map { "v$it" to "t" }.toTypedArray()).asPages())
             var applied: Map<String, ReceivedCollection> = emptyMap()
             val ids = (1..1200).map { "v$it" to "t" }.toTypedArray()
             applyBatches(
@@ -159,7 +211,7 @@ class ChangeBatchesTest {
     @Test
     fun applying_exports_only_the_received_records_once_before_and_once_after_the_merge() =
         runTest {
-            val remote = outgoingBatches(MemorySent(), history("a" to "one"), head, "link-a", 0)
+            val remote = outgoing(MemorySent(), history("a" to "one").asPages())
             val exports = ArrayList<Map<String, Set<String>>>()
             var received: ReceivedCollection? = null
             applyBatches(
@@ -184,7 +236,7 @@ class ChangeBatchesTest {
             val incoming =
                 history("v7" to "seven", "v99" to "ninety-nine") +
                     mapOf(SyncCollection.LIKES to wire("""{"id":"v7","kind":"video","state":"liked"}"""))
-            val remote = outgoingBatches(MemorySent(), incoming, head, "link-a", 0)
+            val remote = outgoing(MemorySent(), incoming.asPages())
             val library = (1..5_000).map { "v$it" to "t" }.toTypedArray()
             val exports = ArrayList<Map<String, Set<String>>>()
             applyBatches(
@@ -229,7 +281,7 @@ class ChangeBatchesTest {
                     ),
             )
 
-        suspend fun push(): List<Batch> = outgoingBatches(sent, export(), head, "link", 0).also { markSent(sent, it) }.batches
+        suspend fun push(): List<Batch> = outgoing(sent, export().asPages(), "link").also { markSent(sent, it.sent) }.batches
 
         /** Takes every received title, except for [keep], whose local edit is newer. */
         suspend fun receive(
