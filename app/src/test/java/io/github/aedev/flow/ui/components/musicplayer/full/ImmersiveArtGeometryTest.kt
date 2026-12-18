@@ -118,4 +118,11 @@ class ImmersiveArtGeometryTest {
         assertEquals(IntRect(0, 0, 1488, 1080), ImmersiveArtGeometry.fillStillRect(2400, 1080, fillScreen = false, atStart = true))
         assertEquals(IntRect(0, 0, 1488, 1080), ImmersiveArtGeometry.fillLoopRect(2400, 1080, 16f / 9f, fillScreen = false, atStart = true))
     }
+
+    @Test
+    fun `landscape Fill's box is wide enough for a square cover, within the details' room`() {
+        assertEquals(1488, ImmersiveArtGeometry.fillStartWidth(2400, 1080))
+        assertEquals(1344, ImmersiveArtGeometry.fillStartWidth(1920, 1080))
+        assertEquals(1792, ImmersiveArtGeometry.fillStartWidth(2560, 1600))
+    }
 }

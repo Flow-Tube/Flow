@@ -16,11 +16,25 @@ internal object ImmersiveArtGeometry {
     /** Where the art starts fading in its box, so it has melted away by the bottom edge. */
     const val FADE_START = 0.72f
 
-    /** Where the art starts fading across its box in a landscape window. */
-    const val START_FADE_START = 0.50f
+    /** Fill's box beside a landscape window's details is at least this many times the window's height wide. */
+    const val FILL_START_HEIGHT_RATIO = 1.25f
+
+    /** ...but never wider than this share of the window, so the details keep their room. */
+    const val FILL_START_MAX_WIDTH_FRACTION = 0.70f
+
+    /** Where the art starts fading across its box in a landscape window: late, so most of it stays solid (#2439). */
+    const val START_FADE_START = 0.85f
 
     /** A whole cover in a landscape window ends before the details start, so only its far edge fades. */
     const val WHOLE_START_FADE_START = 0.85f
+
+    /** How wide Fill's art box is at the start of a landscape window: wide enough that a square cover is barely cropped. */
+    fun fillStartWidth(
+        width: Int,
+        height: Int,
+    ): Int =
+        maxOf((height * FILL_START_HEIGHT_RATIO).toInt(), (width * START_WIDTH_FRACTION).toInt())
+            .coerceAtMost((width * FILL_START_MAX_WIDTH_FRACTION).toInt())
 
     /** Full width at the 3:4 of the album's tall loop, unless the window is too short for it. */
     fun fillHeight(
@@ -94,7 +108,7 @@ internal object ImmersiveArtGeometry {
         atStart: Boolean = false,
     ): IntRect =
         when {
-            atStart -> IntRect(0, 0, (width * START_WIDTH_FRACTION).toInt(), height)
+            atStart -> IntRect(0, 0, fillStartWidth(width, height), height)
             fillScreen -> IntRect(0, 0, width, height)
             else -> IntRect(0, 0, width, fillHeight(width, height))
         }
