@@ -85,7 +85,7 @@ private const val HELD_FRAME_MAX_PX = 720f
 
 /**
  * Where the loop shows at its own shape over the still's area of [ground]: whole, keeping to the top or the
- * [atStart] edge, or under [fill] at full width, centred over the screen for [fillScreen].
+ * [atStart] edge, or under [fill] at full width, covering the screen for [fillScreen].
  */
 @Immutable
 internal class WholeLoop(

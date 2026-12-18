@@ -100,11 +100,11 @@ internal object ImmersiveArtGeometry {
         }
 
     /**
-     * A loop of [aspect] under Fill: full width at its own height, so only a loop taller than the window is
-     * cropped. It starts at the top of a tall window, or is centred for Full artwork. A loop shorter than the
-     * still's box, such as a square loop or a music video, fills that box as the still does, since a band of
-     * ground would show under it. Beside a landscape window's details, and for an unknown aspect, it takes the
-     * still's box.
+     * A loop of [aspect] under Fill: full width at its own height from the top of a tall window, so only a loop
+     * taller than the window is cropped. A loop shorter than the still's box, such as a square loop or a music
+     * video, fills that box as the still does, since a band of ground would show under it. Full artwork covers
+     * the whole screen, cropping the loop's sides, so no ground shows above or below it (#2439). Beside a
+     * landscape window's details, and for an unknown aspect, it takes the still's box.
      */
     fun fillLoopRect(
         width: Int,
@@ -114,11 +114,10 @@ internal object ImmersiveArtGeometry {
         atStart: Boolean = false,
     ): IntRect {
         val still = fillStillRect(width, height, fillScreen, atStart)
-        if (aspect <= 0f || atStart) return still
+        if (aspect <= 0f || atStart || fillScreen) return still
         val loopHeight = minOf(height, (width / aspect).toInt())
-        if (!fillScreen && loopHeight < still.height) return still
-        val top = if (fillScreen) (height - loopHeight) / 2 else 0
-        return IntRect(0, top, width, top + loopHeight)
+        if (loopHeight < still.height) return still
+        return IntRect(0, 0, width, loopHeight)
     }
 
     private fun placed(
