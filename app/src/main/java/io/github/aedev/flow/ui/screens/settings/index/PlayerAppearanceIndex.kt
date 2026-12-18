@@ -140,26 +140,11 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_animated_artwork_subtitle,
             R.string.settings_section_music_player,
         )
-    val animatedArtworkSource =
+    val animatedArtworkSources =
         entry(
             "animated_artwork_source",
-            R.string.player_appearance_animated_artwork_source_title,
-            R.string.player_appearance_animated_artwork_source_subtitle,
-            R.string.settings_section_music_player,
-            revealVia = animatedArtwork.key,
-        )
-    val animatedArtworkFirst =
-        entry(
-            "animated_artwork_first",
-            R.string.player_appearance_animated_artwork_first_title,
-            section = R.string.settings_section_music_player,
-            revealVia = animatedArtworkSource.key,
-        )
-    val animatedArtworkMusicVideo =
-        entry(
-            "animated_artwork_music_video",
-            R.string.player_appearance_animated_artwork_music_video_title,
-            R.string.player_appearance_animated_artwork_music_video_subtitle,
+            R.string.player_appearance_animated_artwork_sources_title,
+            R.string.player_appearance_animated_artwork_sources_subtitle,
             R.string.settings_section_music_player,
             revealVia = animatedArtwork.key,
         )
@@ -470,9 +455,7 @@ internal object PlayerAppearanceIndex {
             musicCoverTap,
             hideMusicArtwork,
             animatedArtwork,
-            animatedArtworkSource,
-            animatedArtworkFirst,
-            animatedArtworkMusicVideo,
+            animatedArtworkSources,
             animatedArtworkWifiOnly,
             animatedArtworkQuality,
             artworkControlColors,

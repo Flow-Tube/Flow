@@ -37,7 +37,8 @@ import io.github.aedev.flow.data.local.ShortsPlayerUiMode
 import io.github.aedev.flow.data.local.SliderStyle
 import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
-import io.github.aedev.flow.data.music.artwork.ArtworkSource
+import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
+import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import javax.inject.Inject
 
@@ -72,9 +73,7 @@ class PlayerAppearanceViewModel
         val animatedArtwork = preferences.animatedArtwork.asState(false)
         val animatedArtworkWifiOnly = preferences.animatedArtworkWifiOnly.asState(true)
         val animatedArtworkQuality = preferences.animatedArtworkQuality.asState(ArtworkLoopQuality.AUTO)
-        val animatedArtworkSource = preferences.animatedArtworkSource.asState(ArtworkSource.APPLE_MUSIC)
-        val animatedArtworkCanvasFirst = preferences.animatedArtworkCanvasFirst.asState(false)
-        val animatedArtworkMusicVideo = preferences.animatedArtworkMusicVideo.asState(false)
+        val animatedArtworkSources = preferences.animatedArtworkSources.asState(ArtworkSourceOrder.Default)
         val plainControlColors = preferences.musicPlainControlColors.asState(MusicPlainControlColors.MONOCHROME)
         val playerButtons = preferences.musicPlayerButtons.asState(defaultPlayerRowButtons(sleepTimerButton = false))
         val miniCoverShape = preferences.miniCoverShape.asState(MiniCoverShape.MORPHING)
@@ -161,13 +160,9 @@ class PlayerAppearanceViewModel
 
         fun setAnimatedArtworkWifiOnly(value: Boolean) = write { preferences.setAnimatedArtworkWifiOnly(value) }
 
-        fun setAnimatedArtworkMusicVideo(value: Boolean) = write { preferences.setAnimatedArtworkMusicVideo(value) }
-
         fun setAnimatedArtworkQuality(value: ArtworkLoopQuality) = write { preferences.setAnimatedArtworkQuality(value) }
 
-        fun setAnimatedArtworkSource(value: ArtworkSource) = write { preferences.setAnimatedArtworkSource(value) }
-
-        fun setAnimatedArtworkCanvasFirst(value: Boolean) = write { preferences.setAnimatedArtworkCanvasFirst(value) }
+        fun setAnimatedArtworkSources(value: List<RankedArtworkSource>) = write { preferences.setAnimatedArtworkSources(value) }
 
         fun setPlainControlColors(value: MusicPlainControlColors) = write { preferences.setMusicPlainControlColors(value) }
 

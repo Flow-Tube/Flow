@@ -71,7 +71,7 @@ internal fun PlayerAppearanceScreen(
     val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
     val artworkControlColors by viewModel.artworkControlColors.collectAsStateWithLifecycle()
     val animatedArtwork by viewModel.animatedArtwork.collectAsStateWithLifecycle()
-    val artworkSource by viewModel.animatedArtworkSource.collectAsStateWithLifecycle()
+    val artworkSources by viewModel.animatedArtworkSources.collectAsStateWithLifecycle()
     val plainControlColors by viewModel.plainControlColors.collectAsStateWithLifecycle()
     val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
     val musicMini = rememberMusicMiniSettings(viewModel)
@@ -238,7 +238,13 @@ internal fun PlayerAppearanceScreen(
             switch(PlayerAppearanceIndex.lyricLine, viewModel.lyricLine, viewModel::setLyricLine)
             toggleGroup(PlayerAppearanceIndex.musicCoverTap, coverTapOptions, viewModel.musicCoverTap, viewModel::setMusicCoverTap)
             switch(PlayerAppearanceIndex.hideMusicArtwork, hideMusicArtwork, viewModel::setHideMusicArtwork)
-            animatedArtworkRows(viewModel, animatedArtwork, artworkSource, artworkOptions)
+            animatedArtworkRows(
+                viewModel = viewModel,
+                enabled = animatedArtwork,
+                sources = artworkSources,
+                options = artworkOptions,
+                onOpenSources = { sheet = PreviewSheet.ARTWORK_SOURCES },
+            )
             switch(PlayerAppearanceIndex.artworkControlColors, artworkControlColors, viewModel::setArtworkControlColors)
             if (!artworkControlColors) {
                 toggleGroup(

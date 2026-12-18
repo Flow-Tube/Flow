@@ -19,7 +19,9 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
+import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
 import io.github.aedev.flow.data.music.artwork.LoadedLoop
+import io.github.aedev.flow.data.music.artwork.enabledSources
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.di.MusicCache
 import io.github.aedev.flow.network.ProxyAwareClient
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -57,18 +60,11 @@ class AnimatedArtworkViewModel
         val isEnabled: StateFlow<Boolean> =
             preferences.animatedArtwork.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
-        val source: StateFlow<ArtworkSource> =
-            preferences.animatedArtworkSource.stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                ArtworkSource.APPLE_MUSIC,
-            )
-
-        val canvasFirst: StateFlow<Boolean> =
-            preferences.animatedArtworkCanvasFirst.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
-
-        val musicVideo: StateFlow<Boolean> =
-            preferences.animatedArtworkMusicVideo.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+        /** The sources to ask, in the listener's order. */
+        val sources: StateFlow<List<ArtworkSource>> =
+            preferences.animatedArtworkSources
+                .map { it.enabledSources }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtworkSourceOrder.Default.enabledSources)
 
         val quality: StateFlow<ArtworkLoopQuality> =
             preferences.animatedArtworkQuality.stateIn(
@@ -103,25 +99,19 @@ class AnimatedArtworkViewModel
         }
 
         private var loadedTrack: MusicTrack? = null
-        private var loadedSource: ArtworkSource? = null
-        private var loadedCanvasFirst = false
-        private var loadedMusicVideo = false
+        private var loadedSources: List<ArtworkSource>? = null
         private var lookup: Job? = null
         private var replayedVideoId: String? = null
         private var reResolvedVideoId: String? = null
 
         fun load(
             track: MusicTrack,
-            source: ArtworkSource,
-            canvasFirst: Boolean = false,
-            musicVideo: Boolean = false,
+            sources: List<ArtworkSource>,
         ) {
-            if (track == loadedTrack && source == loadedSource && canvasFirst == loadedCanvasFirst && musicVideo == loadedMusicVideo) return
+            if (track == loadedTrack && sources == loadedSources) return
             if (track.videoId != loadedTrack?.videoId) reResolvedVideoId = null
             loadedTrack = track
-            loadedSource = source
-            loadedCanvasFirst = canvasFirst
-            loadedMusicVideo = musicVideo
+            loadedSources = sources
             replayedVideoId = null
             lookup?.cancel()
             loaded.value = null
@@ -132,8 +122,8 @@ class AnimatedArtworkViewModel
                         delay(waitMs)
                         if (!mayLookUp()) break
                         try {
-                            val found = repository.loopFor(track, source, canvasFirst, musicVideo)
-                            if (found == null) Log.w(TAG, "No $source loop for ${track.videoId}")
+                            val found = repository.loopFor(track, sources)
+                            if (found == null) Log.w(TAG, "No $sources loop for ${track.videoId}")
                             loaded.value = found?.let { LoadedLoop(track.videoId, it) }
                             return@launch
                         } catch (e: CancellationException) {
@@ -142,7 +132,7 @@ class AnimatedArtworkViewModel
                             failure = e
                         }
                     }
-                    failure?.let { Log.w(TAG, "$source lookup for ${track.videoId} failed: ${it.message}") }
+                    failure?.let { Log.w(TAG, "$sources lookup for ${track.videoId} failed: ${it.message}") }
                     forgetLoaded()
                 }
         }
@@ -185,12 +175,11 @@ class AnimatedArtworkViewModel
             // A music video's URL lasts hours, not days: one that stops playing is resolved once more.
             if (failed.isMusicVideo && reResolvedVideoId != track.videoId) {
                 reResolvedVideoId = track.videoId
-                val source = loadedSource ?: return
-                val canvasFirst = loadedCanvasFirst
+                val sources = loadedSources ?: return
                 viewModelScope.launch {
                     repository.forgetMusicVideoStream(track)
                     forgetLoaded()
-                    load(track, source, canvasFirst, musicVideo = true)
+                    load(track, sources)
                 }
                 return
             }
@@ -211,7 +200,7 @@ class AnimatedArtworkViewModel
         // Nothing was decided for this song, so asking again later is allowed.
         private fun forgetLoaded() {
             loadedTrack = null
-            loadedSource = null
+            loadedSources = null
         }
 
         private companion object {

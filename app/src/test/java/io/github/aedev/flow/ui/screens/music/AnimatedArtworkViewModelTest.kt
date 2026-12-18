@@ -8,6 +8,7 @@ import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
 import io.github.aedev.flow.data.music.artwork.AnimatedLoop
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
+import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.utils.NetworkState
 import io.mockk.coEvery
@@ -37,7 +38,7 @@ class AnimatedArtworkViewModelTest {
         mockk(relaxed = true) {
             every { animatedArtwork } returns flowOf(true)
             every { animatedArtworkWifiOnly } returns wifiOnly
-            every { animatedArtworkSource } returns flowOf(ArtworkSource.APPLE_MUSIC)
+            every { animatedArtworkSources } returns flowOf(ArtworkSourceOrder.Default)
             every { animatedArtworkQuality } returns flowOf(ArtworkLoopQuality.AUTO)
         }
     private val song = MusicTrack(videoId = "song", title = "Salt Line", artist = "Harbour Lights", thumbnailUrl = "", duration = 200)
@@ -71,7 +72,7 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(song) } throws IOException("503") andThen found
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(19_999)
         coVerify(exactly = 1) { repository.loopFor(song) }
         assertThat(viewModel.loop.value).isNull()
@@ -86,7 +87,7 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(song) } throws IOException("503")
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(59_999)
         coVerify(exactly = 2) { repository.loopFor(song) }
 
@@ -102,9 +103,9 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(song) } throws IOException("503")
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(60_000)
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         testDispatcher.scheduler.runCurrent()
 
         coVerify(exactly = 4) { repository.loopFor(song) }
@@ -116,9 +117,9 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(other) } returns found
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(100_000)
-        viewModel.load(other, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(other, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(200_000)
 
         coVerify(exactly = 1) { repository.loopFor(song) }
@@ -131,9 +132,9 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(other) } returns found
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(10_000)
-        viewModel.load(other, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(other, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(100_000)
 
         coVerify(exactly = 1) { repository.loopFor(song) }
@@ -145,13 +146,13 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(song) } throws IOException("503") andThen found
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(10_000)
         viewModel.stopLookup()
         advanceTo(100_000)
         coVerify(exactly = 1) { repository.loopFor(song) }
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         testDispatcher.scheduler.runCurrent()
         coVerify(exactly = 2) { repository.loopFor(song) }
         assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
@@ -162,10 +163,10 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(song) } returns found
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         testDispatcher.scheduler.runCurrent()
         viewModel.stopLookup()
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         testDispatcher.scheduler.runCurrent()
 
         coVerify(exactly = 1) { repository.loopFor(song) }
@@ -177,13 +178,13 @@ class AnimatedArtworkViewModelTest {
         wifiOnly.value = true
         every { NetworkState.isOnWifi(any()) } returns false
         val viewModel = viewModel()
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(100_000)
         coVerify(exactly = 0) { repository.loopFor(any()) }
 
         coEvery { repository.loopFor(song) } throws IOException("503")
         every { NetworkState.isOnWifi(any()) } returns true
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         testDispatcher.scheduler.runCurrent()
         coVerify(exactly = 1) { repository.loopFor(song) }
 
@@ -198,14 +199,14 @@ class AnimatedArtworkViewModelTest {
         coEvery { repository.loopFor(song, any()) } returns found
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
-        viewModel.load(song, ArtworkSource.SPOTIFY_CANVAS)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
+        viewModel.load(song, listOf(ArtworkSource.SPOTIFY_CANVAS))
         advanceTo(0)
 
-        coVerify(exactly = 1) { repository.loopFor(song, ArtworkSource.APPLE_MUSIC) }
-        coVerify(exactly = 1) { repository.loopFor(song, ArtworkSource.SPOTIFY_CANVAS) }
+        coVerify(exactly = 1) { repository.loopFor(song, listOf(ArtworkSource.APPLE_MUSIC)) }
+        coVerify(exactly = 1) { repository.loopFor(song, listOf(ArtworkSource.SPOTIFY_CANVAS)) }
     }
 
     @Test
@@ -216,13 +217,13 @@ class AnimatedArtworkViewModelTest {
         coEvery { preferences.setAnimatedArtwork(any()) } coAnswers { enabled.value = firstArg() }
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
         viewModel.toggleFromPlayer()
         advanceTo(0)
         viewModel.toggleFromPlayer()
         advanceTo(0)
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
 
         coVerify(exactly = 1) { repository.forget(song) }
@@ -237,13 +238,13 @@ class AnimatedArtworkViewModelTest {
         coEvery { preferences.setAnimatedArtwork(any()) } coAnswers { enabled.value = firstArg() }
         val viewModel = viewModel()
 
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
         viewModel.toggleFromPlayer()
         advanceTo(0)
         viewModel.toggleFromPlayer()
         advanceTo(0)
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
 
         coVerify(exactly = 0) { repository.forget(any()) }
@@ -255,7 +256,7 @@ class AnimatedArtworkViewModelTest {
     fun `a loop cut off by the network plays again once after 10 s, then is dropped`() {
         coEvery { repository.loopFor(song) } returns found
         val viewModel = viewModel()
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
 
         viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
@@ -276,7 +277,7 @@ class AnimatedArtworkViewModelTest {
     fun `a loop the server refuses or that will not decode is dropped at once`() {
         coEvery { repository.loopFor(song) } returns found
         val viewModel = viewModel()
-        viewModel.load(song, ArtworkSource.APPLE_MUSIC)
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
 
         viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)

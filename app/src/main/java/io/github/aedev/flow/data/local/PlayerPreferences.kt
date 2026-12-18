@@ -9,9 +9,9 @@ import io.github.aedev.flow.applock.AppLockSettings
 import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
-import io.github.aedev.flow.data.music.artwork.ArtworkSource
+import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
+import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
-import io.github.aedev.flow.data.music.artwork.resolveArtworkSource
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
@@ -385,9 +385,12 @@ class PlayerPreferences(
         val MUSIC_AT_NORMAL_SPEED = booleanPreferencesKey("music_at_normal_speed")
         val MUSIC_VIDEO_SWITCH = booleanPreferencesKey("music_video_switch")
         val ANIMATED_ARTWORK = booleanPreferencesKey("animated_artwork")
+
+        // Replaced by ANIMATED_ARTWORK_SOURCES and only read until that list is first saved.
         val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
         val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val ANIMATED_ARTWORK_MUSIC_VIDEO = booleanPreferencesKey("animated_artwork_music_video")
+        val ANIMATED_ARTWORK_SOURCES = stringPreferencesKey("animated_artwork_sources")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -4029,38 +4032,24 @@ class PlayerPreferences(
         }
     }
 
-    val animatedArtworkSource: Flow<ArtworkSource> =
+    /**
+     * The animated artwork sources in the order they are asked, each on or off. Until the list is first saved it
+     * is read from the single source choice, Canvas-first and music video switches it replaced.
+     */
+    val animatedArtworkSources: Flow<List<RankedArtworkSource>> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> resolveArtworkSource(preferences[Keys.ANIMATED_ARTWORK_SOURCE]) }
-            .distinctUntilChanged()
+            .map { preferences ->
+                ArtworkSourceOrder.resolve(
+                    stored = preferences[Keys.ANIMATED_ARTWORK_SOURCES],
+                    legacySource = preferences[Keys.ANIMATED_ARTWORK_SOURCE],
+                    legacyCanvasFirst = preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false,
+                    legacyMusicVideo = preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] ?: false,
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setAnimatedArtworkSource(source: ArtworkSource) {
+    suspend fun setAnimatedArtworkSources(sources: List<RankedArtworkSource>) {
         context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.ANIMATED_ARTWORK_SOURCE] = source.name
-        }
-    }
-
-    /** With [ArtworkSource.BOTH], whether the song's Canvas is tried before the album's loop. */
-    val animatedArtworkCanvasFirst: Flow<Boolean> =
-        context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false }
-            .distinctUntilChanged()
-
-    suspend fun setAnimatedArtworkCanvasFirst(canvasFirst: Boolean) {
-        context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] = canvasFirst
-        }
-    }
-
-    /** Whether a song with no loop or Canvas shows clips of its official music video instead. */
-    val animatedArtworkMusicVideo: Flow<Boolean> =
-        context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] ?: false }
-            .distinctUntilChanged()
-
-    suspend fun setAnimatedArtworkMusicVideo(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] = enabled
+            preferences[Keys.ANIMATED_ARTWORK_SOURCES] = ArtworkSourceOrder.encode(sources)
         }
     }
 
