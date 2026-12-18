@@ -17,9 +17,9 @@ class ImmersiveLayersTest {
     }
 
     @Test
-    fun `full artwork with fill covers a portrait screen with nothing over it`() {
+    fun `full artwork with fill covers a portrait screen with only the blurred cover under its capped still`() {
         assertEquals(
-            ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = true),
+            ImmersiveLayers(blur = true, shade = false, fade = false, fillScreen = true),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL, full = true), atStart = false),
         )
     }

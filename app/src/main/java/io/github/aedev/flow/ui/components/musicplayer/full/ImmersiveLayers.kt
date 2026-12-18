@@ -26,11 +26,13 @@ internal fun immersiveLayers(
 ): ImmersiveLayers {
     // A landscape window has no room below the cover, so Reflection shows as Whole cover there.
     val reflection = !art.full && !atStart && art.look == ImmersiveArtworkLook.REFLECTION
+    val fillScreen = art.full && art.look == ImmersiveArtworkLook.FILL && !atStart
     return ImmersiveLayers(
-        blur = !art.full && !reflection,
+        // A full-screen Fill still stops at its zoom cap, with the blurred cover below it.
+        blur = (!art.full && !reflection) || fillScreen,
         shade = !art.full,
         fade = !art.full && !reflection && !(atStart && art.look != ImmersiveArtworkLook.FILL),
-        fillScreen = art.full && art.look == ImmersiveArtworkLook.FILL && !atStart,
+        fillScreen = fillScreen,
         reflection = reflection,
     )
 }
