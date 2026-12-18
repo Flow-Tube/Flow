@@ -92,17 +92,17 @@ class WatchActionOrderTest {
     }
 
     @Test
-    fun `a device file keeps background and share in the user's order`() {
-        val actions = WatchActionOrder.resolve("SHARE,COPY_LINK,BACKGROUND", emptySet())
+    fun `a device file keeps like, background and share in the user's order`() {
+        val actions = WatchActionOrder.resolve("SHARE,COPY_LINK,BACKGROUND,LIKE_DISLIKE", emptySet())
 
         assertThat(WatchActionOrder.forVideo(actions, notesAvailable = true, isDeviceFile = true))
-            .containsExactly(SHARE, BACKGROUND)
+            .containsExactly(SHARE, BACKGROUND, LIKE_DISLIKE)
             .inOrder()
     }
 
     @Test
     fun `a device file respects a hidden button`() {
-        val actions = WatchActionOrder.resolve("", setOf("SHARE"))
+        val actions = WatchActionOrder.resolve("", setOf("SHARE", "LIKE_DISLIKE"))
 
         assertThat(WatchActionOrder.forVideo(actions, notesAvailable = false, isDeviceFile = true)).containsExactly(BACKGROUND)
     }

@@ -179,10 +179,10 @@ internal fun nowPlayingSlots(
         actions = { modifier ->
             MaterialTheme(colorScheme = controlScheme) {
                 PlayerActionRow(
-                    // A local file can't be liked or downloaded, so its row leaves those out as the title does.
+                    // A local file can't be downloaded, so its row leaves that out as the title does.
                     buttons =
                         if (LocalMediaIds.isLocal(uiState.currentTrack?.videoId)) {
-                            actions.buttons - setOf(PlayerRowButton.LIKE, PlayerRowButton.DOWNLOAD)
+                            actions.buttons - PlayerRowButton.DOWNLOAD
                         } else {
                             actions.buttons
                         },

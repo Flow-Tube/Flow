@@ -83,6 +83,7 @@ internal fun VideoActionRow(
     isWatched: Boolean = false,
     onWatchedClick: (() -> Unit)? = null,
     iconOnly: Boolean = false,
+    likeOnly: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Keyed items keep the first visible button anchored, so a reordered row would open scrolled past its new first button.
@@ -102,6 +103,7 @@ internal fun VideoActionRow(
                         dislikeCount = dislikeCount,
                         onLikeClick = onLikeClick,
                         onDislikeClick = onDislikeClick,
+                        showDislike = !likeOnly,
                     )
                 }
 
@@ -210,6 +212,7 @@ internal fun SegmentedLikeDislikeButton(
     dislikeCount: Long?,
     onLikeClick: () -> Unit,
     onDislikeClick: () -> Unit,
+    showDislike: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
     val isLiked = likeState == LIKED
@@ -230,7 +233,7 @@ internal fun SegmentedLikeDislikeButton(
                 haptics.performHapticFeedback(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
                 onLikeClick()
             },
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+            shapes = if (showDislike) ButtonGroupDefaults.connectedLeadingButtonShapes() else actionToggleShapes(),
             colors = actionToggleColors(),
             contentPadding = ActionContentPadding,
         ) {
@@ -243,6 +246,7 @@ internal fun SegmentedLikeDislikeButton(
             Text(text = likeText, style = MaterialTheme.typography.labelLarge)
         }
 
+        if (!showDislike) return@Row
         ToggleButton(
             checked = isDisliked,
             onCheckedChange = {

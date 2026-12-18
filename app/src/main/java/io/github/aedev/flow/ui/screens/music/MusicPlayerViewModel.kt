@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalLyricsReader
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
+import io.github.aedev.flow.data.localmedia.LocalMediaPreferences
 import io.github.aedev.flow.data.lyrics.LyricsCandidate
 import io.github.aedev.flow.data.lyrics.LyricsHelper
 import io.github.aedev.flow.data.lyrics.MusicVideoLyricsTiming
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -56,6 +58,7 @@ class MusicPlayerViewModel
         private val playlistRepository: PlaylistRepository,
         private val downloadManager: DownloadManager,
         private val likedVideosRepository: LikedVideosRepository,
+        private val localMedia: LocalMediaPreferences,
         private val viewHistory: ViewHistory,
         private val musicBrain: MusicBrainEngine,
         private val scrobbler: Scrobbler,
@@ -109,6 +112,7 @@ class MusicPlayerViewModel
                 _uiState,
                 playlistRepository,
                 likedVideosRepository,
+                localMedia,
                 downloadManager,
                 musicBrain,
                 playerPreferences,
@@ -185,15 +189,8 @@ class MusicPlayerViewModel
                     }
                     _currentPositionMs.value = 0L
                     track?.let {
-                        if (!isLocalMediaId(it.videoId)) {
-                            checkIfFavorite(it.videoId)
-                            lyrics.onSongChanged(it)
-                        } else {
-                            favoriteJob?.cancel()
-                            _uiState.update { state -> state.copy(isLiked = false) }
-                            EnhancedMusicPlayerManager.setLiked(false)
-                            lyrics.onSongChanged(it)
-                        }
+                        checkIfFavorite(it.videoId)
+                        lyrics.onSongChanged(it)
                     }
                 }
             }
@@ -250,12 +247,18 @@ class MusicPlayerViewModel
 
         private var favoriteJob: Job? = null
 
+        /** A file on the device is liked while it is one of the device's favourites (#2866). */
         private fun checkIfFavorite(videoId: String) {
             favoriteJob?.cancel()
+            val liked =
+                if (isLocalMediaId(videoId)) {
+                    localMedia.isFavourite(videoId)
+                } else {
+                    likedVideosRepository.getLikeState(videoId).map { it == "LIKED" }
+                }
             favoriteJob =
                 viewModelScope.launch {
-                    likedVideosRepository.getLikeState(videoId).collect { state ->
-                        val isLiked = state == "LIKED"
+                    liked.collect { isLiked ->
                         _uiState.update { it.copy(isLiked = isLiked) }
                         EnhancedMusicPlayerManager.setLiked(isLiked)
                     }

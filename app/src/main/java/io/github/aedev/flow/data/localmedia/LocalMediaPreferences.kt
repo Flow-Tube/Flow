@@ -158,6 +158,12 @@ class LocalMediaPreferences
 
         suspend fun setShowMusic(show: Boolean) = context.localMediaStore.edit { it[Keys.SHOW_MUSIC] = show }
 
+        /** Whether one file is a favourite, for the player's like button (#2866). */
+        fun isFavourite(mediaId: String): Flow<Boolean> =
+            context.localMediaStore.data
+                .map { mediaId in it[Keys.FAVOURITES].orEmpty() }
+                .distinctUntilChanged()
+
         suspend fun setFavourite(
             mediaIds: Collection<String>,
             favourite: Boolean,

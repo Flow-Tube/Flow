@@ -78,7 +78,6 @@ internal fun PlayerTrackHeader(
     artist: String,
     onArtistClick: () -> Unit,
     animateTrackText: Boolean,
-    showLibraryActions: Boolean,
     isLiked: Boolean,
     isDownloaded: Boolean,
     onLikeClick: () -> Unit,
@@ -129,7 +128,7 @@ internal fun PlayerTrackHeader(
             }
         }
 
-        if (showLibraryActions && (showLike || showDownload)) {
+        if (showLike || showDownload) {
             Spacer(modifier = Modifier.width(12.dp))
             PlayerMainActionButtons(
                 isLiked = isLiked,
