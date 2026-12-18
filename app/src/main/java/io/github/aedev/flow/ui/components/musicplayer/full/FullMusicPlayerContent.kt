@@ -327,7 +327,12 @@ internal fun FullMusicPlayerContent(
                         onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
                         onAnimatedArtworkClick = artworkViewModel::toggleFromPlayer,
                     ),
-                headerTrailing = if (lyricsInPlaceShown) ({ LyricsOnCoverButtons(coverLyrics) }) else null,
+                headerTrailing =
+                    if (lyricsInPlaceShown) {
+                        { LyricsOnCoverButtons(coverLyrics, style = buttonStyle, plainPlay = transport.plainPlay) }
+                    } else {
+                        null
+                    },
             )
 
         val lyricsDim =
