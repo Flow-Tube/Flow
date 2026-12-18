@@ -45,6 +45,7 @@ internal fun musicBackgroundLabel(style: MusicPlayerBackgroundStyle): Int =
         MusicPlayerBackgroundStyle.COLOR -> R.string.player_background_style_color
         MusicPlayerBackgroundStyle.COVER_COLOURS -> R.string.player_background_style_cover_colours
         MusicPlayerBackgroundStyle.MOVING_COLOURS -> R.string.player_background_style_moving_colours
+        MusicPlayerBackgroundStyle.LIQUID -> R.string.player_background_style_liquid
         MusicPlayerBackgroundStyle.SHAPES -> R.string.player_background_style_shapes
         MusicPlayerBackgroundStyle.BLACK -> R.string.player_background_style_black
     }

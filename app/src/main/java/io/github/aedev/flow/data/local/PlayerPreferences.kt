@@ -6958,6 +6958,7 @@ enum class MusicPlayerBackgroundStyle {
     COLOR,
     COVER_COLOURS,
     MOVING_COLOURS,
+    LIQUID,
     SHAPES,
     BLACK,
 }
