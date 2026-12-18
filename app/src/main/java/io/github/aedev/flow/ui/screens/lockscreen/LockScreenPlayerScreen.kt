@@ -24,7 +24,10 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,10 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,10 +55,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.RepeatMode
+import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PreciseProgressWhileStarted
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerAppearance
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
@@ -63,9 +71,9 @@ import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerToggleButto
 import io.github.aedev.flow.ui.components.musicplayer.full.PlayerArtworkCornerRadius
 import io.github.aedev.flow.ui.components.musicplayer.full.PlayerArtworkFrame
 import io.github.aedev.flow.ui.components.musicplayer.full.PlayerBackground
+import io.github.aedev.flow.ui.components.musicplayer.full.StyledTransport
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.PlayerLyricLine
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.SyncedLines
-import io.github.aedev.flow.ui.components.shared.MediaPlaybackControls
 
 private val UnlockDistance = 96.dp
 private val ActionGroupHeight = 42.dp
@@ -146,16 +154,9 @@ internal fun LockScreenPlayerScreen(
                         isPlaying = state.isPlaying,
                     )
                     Spacer(Modifier.height(8.dp))
-                    MediaPlaybackControls(
-                        isPlaying = state.isPlaying,
-                        isBuffering = state.isBuffering,
-                        onPreviousClick = EnhancedMusicPlayerManager::playPrevious,
-                        onPlayPauseToggle = EnhancedMusicPlayerManager::togglePlayPause,
-                        onNextClick = EnhancedMusicPlayerManager::playNext,
-                        split = appearance.transport.split,
-                    )
+                    LockScreenTransport(appearance.buttonStyle, appearance.transport, state.isPlaying, state.isBuffering)
                     Spacer(Modifier.height(16.dp))
-                    LockScreenActionGroup()
+                    LockScreenActions(appearance.buttonStyle)
                 }
                 Spacer(Modifier.height(16.dp))
                 UnlockHint(onUnlock, Modifier.align(Alignment.CenterHorizontally))
@@ -203,6 +204,98 @@ private fun TrackText(song: MusicTrack) {
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 4.dp),
     )
+}
+
+/** The music player's transport in its button [style], so the lock screen matches the player (#2439). */
+@Composable
+private fun LockScreenTransport(
+    style: MusicButtonStyle,
+    transport: MusicTransport,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+) {
+    val shuffle by EnhancedMusicPlayerManager.shuffleEnabled.collectAsStateWithLifecycle()
+    val repeat by EnhancedMusicPlayerManager.repeatMode.collectAsStateWithLifecycle()
+    StyledTransport(
+        style = style,
+        split = transport.split,
+        plainPlay = transport.plainPlay,
+        isPlaying = isPlaying,
+        isBuffering = isBuffering,
+        shuffleEnabled = shuffle,
+        repeatMode = repeat,
+        onShuffleClick = EnhancedMusicPlayerManager::toggleShuffle,
+        onPreviousClick = EnhancedMusicPlayerManager::playPrevious,
+        onPlayPauseToggle = EnhancedMusicPlayerManager::togglePlayPause,
+        onNextClick = EnhancedMusicPlayerManager::playNext,
+        onRepeatClick = EnhancedMusicPlayerManager::toggleRepeat,
+    )
+}
+
+/**
+ * Like, shuffle and repeat under the transport: Modern's connected group, or plain icons as the Classic and
+ * Vintage action rows draw them. Classic's transport already holds shuffle and repeat, so only Like is left.
+ */
+@Composable
+private fun LockScreenActions(style: MusicButtonStyle) {
+    when (style) {
+        MusicButtonStyle.MODERN -> LockScreenActionGroup()
+        MusicButtonStyle.CLASSIC -> LockScreenPlainActions(shuffleAndRepeat = false)
+        MusicButtonStyle.VINTAGE -> LockScreenPlainActions(shuffleAndRepeat = true)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LockScreenPlainActions(shuffleAndRepeat: Boolean) {
+    val liked by EnhancedMusicPlayerManager.isLiked.collectAsStateWithLifecycle()
+    val shuffle by EnhancedMusicPlayerManager.shuffleEnabled.collectAsStateWithLifecycle()
+    val repeat by EnhancedMusicPlayerManager.repeatMode.collectAsStateWithLifecycle()
+    Row(
+        modifier = Modifier.fillMaxWidth().height(ActionGroupHeight),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlainAction(
+            checked = liked,
+            icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            contentDescription = stringResource(if (liked) R.string.unlike else R.string.like),
+            onClick = EnhancedMusicPlayerManager::emitToggleLikeEvent,
+        )
+        if (shuffleAndRepeat) {
+            PlainAction(
+                checked = shuffle,
+                icon = Icons.Rounded.Shuffle,
+                contentDescription = stringResource(R.string.shuffle),
+                onClick = EnhancedMusicPlayerManager::toggleShuffle,
+            )
+            PlainAction(
+                checked = repeat != RepeatMode.OFF,
+                icon = if (repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                contentDescription = stringResource(R.string.repeat),
+                onClick = EnhancedMusicPlayerManager::toggleRepeat,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlainAction(
+    checked: Boolean,
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = if (checked) scheme.primary else scheme.onSurface),
+        modifier = Modifier.semantics { selected = checked },
+    ) {
+        Icon(icon, contentDescription = contentDescription)
+    }
 }
 
 /** Like, shuffle and repeat as one group, in the music player's action row style. */
