@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -27,17 +31,18 @@ import io.github.aedev.flow.ui.components.musicplayer.lyrics.playerLyricLineEntr
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.math.roundToInt
 
-/** The gap between the artist and the lyric line, as on the lock screen. */
-private val LyricLineTopGap = 12.dp
+/** The gap between the lyric line and the title under it, as on the lock screen. */
+private val LyricLineGap = 12.dp
 
-/** The room the cover gives up for the line: enough for a line that wraps once, so the controls never move. */
-internal val PlayerLyricLineSpace = LyricLineTopGap + PlayerLyricLineMinHeight
+/** The room the cover gives up for the line: enough for a line that wraps once, so the title never moves. */
+internal val PlayerLyricLineSpace = LyricLineGap + PlayerLyricLineMinHeight
 
 /** The height the line takes from the cover when the layout has room for it. */
 internal fun lyricLineSpace(hasRoom: Boolean): Dp = if (hasRoom) PlayerLyricLineSpace else 0.dp
 
-/** The phone column and a phone turned sideways have room for the line under the title; wide windows show the lyrics pane. */
+/** The phone column and a phone turned sideways have room for the line above the title; wide windows show the lyrics pane. */
 internal fun lyricLineHasRoom(
     enabled: Boolean,
     layout: MusicPlayerLayout,
@@ -55,9 +60,13 @@ internal fun lyricLineActive(
 internal fun lyricLineLines(
     syncedLyrics: List<LyricsEntry>,
     offsetMs: Long,
-): SyncedLines? = playerLyricLineEntries(syncedLyrics).takeIf { it.isNotEmpty() }?.let { SyncedLines(it, offsetMs) }
+): SyncedLines? =
+    playerLyricLineEntries(syncedLyrics)
+        .takeIf { lines ->
+            lines.any { it.text.isNotBlank() }
+        }?.let { SyncedLines(it, offsetMs) }
 
-/** The line's slot under the header, or null when the layout keeps no room for it. */
+/** The line's slot above the header, under the cover as Metrolist shows it, or null when the layout keeps no room for it. */
 internal fun nowPlayingLyricLineSlot(
     hasRoom: Boolean,
     viewModel: MusicPlayerViewModel,
@@ -74,8 +83,9 @@ internal fun nowPlayingLyricLineSlot(
     }
 
 /**
- * The lock screen's lyric line under the title. It reads the lyrics the player already holds and
- * never looks any up. The space stays while a song has no synced lyrics, so the controls never move.
+ * The player's lyric line above the title, as on the lock screen. It reads the lyrics the player already
+ * holds and never looks any up. While no line is sung its room closes and the cover re-centres in it, as
+ * Metrolist does; the title and the controls under it never move.
  */
 @Composable
 internal fun NowPlayingLyricLine(
@@ -90,16 +100,27 @@ internal fun NowPlayingLyricLine(
     val lines by rememberLyricLineLines(viewModel)
     val positionKey by rememberLyricLinePositionKey(positionState)
     val shown = lines?.takeIf { showLine }
-    // One line tall, so a single line sits right above the seek bar; a wrapped line grows into the room the cover gave up.
+    var sung by remember { mutableStateOf(false) }
+    val open by animateFloatAsState(
+        targetValue = if (shown != null && sung) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "lyricLineRoom",
+    )
+    // One line tall, so a single line sits right above the title; a wrapped line grows into the room the cover gave up.
     val oneLine =
         with(LocalDensity.current) {
-            MaterialTheme.typography.titleLarge.lineHeight
+            MaterialTheme.typography.titleMedium.lineHeight
                 .toDp()
         }
     Box(
         modifier =
             modifier
-                .padding(top = LyricLineTopGap)
+                .layout { measurable, constraints ->
+                    // Read while measuring, so opening and closing the room never recomposes.
+                    val placeable = measurable.measure(constraints)
+                    val height = (placeable.height * open).roundToInt().coerceAtLeast(0)
+                    layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
+                }.padding(bottom = LyricLineGap)
                 .fillMaxWidth()
                 .heightIn(min = oneLine)
                 .clickable(
@@ -118,6 +139,7 @@ internal fun NowPlayingLyricLine(
                 positionKey = positionKey,
                 active = active,
                 minHeight = oneLine,
+                onSungChange = { sung = it },
             )
         }
     }
