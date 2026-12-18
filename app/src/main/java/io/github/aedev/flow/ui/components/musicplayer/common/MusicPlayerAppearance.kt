@@ -57,11 +57,10 @@ internal class MusicPlayerAppearance(
     val controlScheme: ColorScheme,
 )
 
-/** The user's in-place lyrics switches: on the cover, and beside the cover on a phone held sideways. */
+/** The user's in-place lyrics switch: lyrics in the cover's place on a phone. */
 @Immutable
 internal data class InPlaceLyricsSettings(
     val onCover: Boolean = false,
-    val besideInLandscape: Boolean = false,
 )
 
 /**
@@ -85,7 +84,6 @@ internal fun rememberMusicPlayerAppearance(
     val plainPlay by playerPreferences.musicClassicPlainPlay.collectAsState(initial = false)
     val buttonStyle by playerPreferences.musicButtonStyle.collectAsState(initial = MusicButtonStyle.MODERN)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
-    val lyricsBesideCover by playerPreferences.lyricsBesideCoverInLandscape.collectAsState(initial = false)
     val lyricsBackdrop by playerPreferences.musicLyricsBackdrop.collectAsState(initial = LyricsBackdrop.HIDE_ART)
     val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
     val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
@@ -109,7 +107,7 @@ internal fun rememberMusicPlayerAppearance(
         rowButtons = rowButtons,
         transport = MusicTransport(split = splitTransport, plainPlay = plainPlay),
         buttonStyle = buttonStyle,
-        inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover, lyricsBesideCover),
+        inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover),
         lyricsBackdrop = lyricsBackdrop,
         immersiveArt = ImmersiveArt(immersiveLook, fullArtwork),
         lyricLine = lyricLine,

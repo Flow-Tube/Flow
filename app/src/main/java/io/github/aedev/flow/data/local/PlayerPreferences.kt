@@ -607,7 +607,6 @@ class PlayerPreferences(
         val PLAYER_HAPTICS_ENABLED = device(booleanPreferencesKey("player_haptics_enabled"))
         val HAPTICS_IGNORE_SYSTEM = device(booleanPreferencesKey("haptics_ignore_system"))
         val ANIMATIONS_IGNORE_SYSTEM = device(booleanPreferencesKey("animations_ignore_system"))
-        val LYRICS_BESIDE_COVER_LANDSCAPE = device(booleanPreferencesKey("lyrics_beside_cover_landscape"))
         val SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("swipe_gestures_enabled"))
         val BRIGHTNESS_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("brightness_swipe_gestures_enabled"))
         val REMEMBER_BRIGHTNESS_ENABLED = device(booleanPreferencesKey("remember_brightness_enabled"))
@@ -5976,14 +5975,6 @@ class PlayerPreferences(
 
     suspend fun setImmersiveLyricsOnCover(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_LYRICS_ON_COVER] = enabled }
-    }
-
-    /** On a phone held sideways, the lyrics button shows lyrics beside the cover instead of in its place (#2439). */
-    val lyricsBesideCoverInLandscape: Flow<Boolean> =
-        context.devicePreferencesDataStore.data.map { it[DeviceKeys.LYRICS_BESIDE_COVER_LANDSCAPE] ?: false }
-
-    suspend fun setLyricsBesideCoverInLandscape(enabled: Boolean) {
-        context.devicePreferencesDataStore.edit { it[DeviceKeys.LYRICS_BESIDE_COVER_LANDSCAPE] = enabled }
     }
 
     /** What lyrics on the cover do to Immersive Artwork behind them. */
