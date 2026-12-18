@@ -420,6 +420,8 @@ internal object PlayerAppearanceIndex {
 
     val lyricsAnimation =
         entry("lyrics_animation", R.string.lyrics_animation, R.string.lyrics_animation_summary, R.string.settings_section_lyrics)
+    val lyricsColour =
+        entry("lyrics_colour", R.string.lyrics_colour, R.string.lyrics_colour_summary, R.string.settings_section_lyrics)
     val lyricsGlow =
         entry("lyrics_glow", R.string.lyrics_glow, R.string.lyrics_glow_summary, R.string.settings_section_lyrics)
     val lyricsBlurOtherLines =
@@ -497,6 +499,7 @@ internal object PlayerAppearanceIndex {
             miniBarSwipeLeft,
             miniBarSwipeRight,
             lyricsAnimation,
+            lyricsColour,
             lyricsGlow,
             lyricsBlurOtherLines,
             lyricsBackground,

@@ -164,6 +164,7 @@ internal fun NowPlayingSidePane(
     onTabChange: (PlayerSidePaneTab) -> Unit,
     onOpenFullLyrics: () -> Unit,
     lyricsBackdrop: Color,
+    lyricsAccent: Color,
     uiState: MusicPlayerUiState,
     viewModel: MusicPlayerViewModel,
     positionState: State<Long>,
@@ -198,7 +199,7 @@ internal fun NowPlayingSidePane(
             NowPlayingLyricsPane(
                 uiState = uiState,
                 viewModel = viewModel,
-                accentColor = MaterialTheme.colorScheme.primary,
+                accentColor = lyricsAccent,
                 backdropColor = lyricsBackdrop,
                 positionState = positionState,
                 active = isPlayerSheetExpanded && !showLyricsSheet,

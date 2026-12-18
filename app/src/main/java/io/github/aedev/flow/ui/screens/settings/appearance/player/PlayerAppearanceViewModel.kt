@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.LYRICS_ALIGN_CENTER
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.LyricsGlow
 import io.github.aedev.flow.data.local.MiniBarBackground
 import io.github.aedev.flow.data.local.MiniBarButton
@@ -90,6 +91,7 @@ class PlayerAppearanceViewModel
         val lyricsGlow = preferences.lyricsGlow.asState(LyricsGlow.NORMAL)
         val lyricsBlurOtherLines = preferences.lyricsBlurOtherLines.asState(true)
         val lyricsBackground = preferences.lyricsBackground.asState(LyricsBackgroundStyle.SOLID)
+        val lyricsColour = preferences.musicLyricsColour.asState(LyricsColour.ARTWORK)
         val lyricsTextAlign = preferences.lyricsTextAlign.asState(LYRICS_ALIGN_CENTER)
         val splitTransport = preferences.musicSplitTransport.asState(true)
         val classicPlainPlay = preferences.musicClassicPlainPlay.asState(false)
@@ -193,6 +195,8 @@ class PlayerAppearanceViewModel
         fun setMiniLongPress(value: MiniLongPress) = write { preferences.setMiniLongPress(value) }
 
         fun setMiniBarBackground(value: MiniBarBackground) = write { preferences.setMiniBarBackground(value) }
+
+        fun setLyricsColour(value: LyricsColour) = write { preferences.setMusicLyricsColour(value) }
 
         fun setLyricsAnimationStyle(value: LyricsAnimationStyle) = write { preferences.setLyricsAnimationStyle(value) }
 

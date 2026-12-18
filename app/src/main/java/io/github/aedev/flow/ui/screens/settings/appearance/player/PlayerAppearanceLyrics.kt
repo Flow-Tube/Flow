@@ -12,6 +12,7 @@ import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsAlignments
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAlignmentLabel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationLabel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackgroundLabel
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsColourLabel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsGlowLabel
 import io.github.aedev.flow.ui.components.settings.SettingsListScope
 import io.github.aedev.flow.ui.components.settings.choice
@@ -41,10 +42,15 @@ internal fun SettingsListScope.lyricsLookGroup(
     viewModel: PlayerAppearanceViewModel,
     options: LyricsLookOptions,
     onAnimationClick: () -> Unit,
+    onColourClick: () -> Unit,
 ) = group(key = "player_appearance.lyrics", header = R.string.settings_section_lyrics) {
     choice(PlayerAppearanceIndex.lyricsAnimation, onClick = onAnimationClick) {
         val style by viewModel.lyricsAnimationStyle.collectAsStateWithLifecycle()
         stringResource(lyricsAnimationLabel(style))
+    }
+    choice(PlayerAppearanceIndex.lyricsColour, onClick = onColourClick) {
+        val colour by viewModel.lyricsColour.collectAsStateWithLifecycle()
+        stringResource(lyricsColourLabel(colour))
     }
     toggleGroup(PlayerAppearanceIndex.lyricsGlow, options.glow, viewModel.lyricsGlow, viewModel::setLyricsGlow)
     switch(PlayerAppearanceIndex.lyricsBlurOtherLines, viewModel.lyricsBlurOtherLines, viewModel::setLyricsBlurOtherLines)

@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.local.LYRICS_ALIGN_LEFT
 import io.github.aedev.flow.data.local.LYRICS_ALIGN_RIGHT
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.LyricsGlow
 
 @StringRes
@@ -27,6 +28,22 @@ internal fun lyricsAnimationDetail(style: LyricsAnimationStyle): Int =
         LyricsAnimationStyle.CALM -> R.string.lyrics_animation_calm_detail
         LyricsAnimationStyle.APPLE_MUSIC -> R.string.lyrics_animation_apple_music_detail
         LyricsAnimationStyle.BRACCATO -> R.string.lyrics_animation_braccato_detail
+    }
+
+@StringRes
+internal fun lyricsColourLabel(colour: LyricsColour): Int =
+    when (colour) {
+        LyricsColour.ARTWORK -> R.string.lyrics_colour_artwork
+        LyricsColour.CONTROLS -> R.string.lyrics_colour_controls
+        LyricsColour.NEUTRAL -> R.string.lyrics_colour_neutral
+    }
+
+@StringRes
+internal fun lyricsColourDetail(colour: LyricsColour): Int =
+    when (colour) {
+        LyricsColour.ARTWORK -> R.string.lyrics_colour_artwork_detail
+        LyricsColour.CONTROLS -> R.string.lyrics_colour_controls_detail
+        LyricsColour.NEUTRAL -> R.string.lyrics_colour_neutral_detail
     }
 
 @StringRes

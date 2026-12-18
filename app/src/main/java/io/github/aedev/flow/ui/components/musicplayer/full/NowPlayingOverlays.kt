@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -29,6 +30,7 @@ internal fun NowPlayingOverlays(
     animatedArtwork: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
     controlScheme: ColorScheme,
+    lyricsAccent: Color,
     positionState: State<Long>,
     layout: MusicPlayerLayout,
     expanded: Boolean,
@@ -76,7 +78,7 @@ internal fun NowPlayingOverlays(
         visible = lyricsSheetShown,
         retainContent = expanded,
         backdropBaseColor = palette.base,
-        accentColor = MaterialTheme.colorScheme.primary,
+        accentColor = lyricsAccent,
         fallbackTitle = track.title,
         fallbackArtist = track.artist,
         artworkUrl = thumbnailUrl,
