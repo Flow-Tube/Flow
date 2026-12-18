@@ -5807,4 +5807,11 @@
     <string name="player_settings_controls_show_delay_dialog_body">Gözləmə idarəetmələrin yanıb-sönmədən ikiqat toxunuşla axtarış etməyinə imkan verir</string>
     <string name="player_settings_controls_show_delay_instant">Dərhal</string>
     <string name="player_settings_controls_show_delay_double_tap">İkiqat toxunuşdan sonra</string>
+    <string name="player_appearance_immersive_look_reflection">Əks olunma</string>
+    <string name="player_appearance_classic_plain_play_title">Sadə oynatma düyməsi</string>
+    <string name="player_appearance_classic_plain_play_subtitle">Oynat və fasilənin arxasında forma yoxdur</string>
+    <string name="player_appearance_animated_artwork_music_video_title">YouTube musiqi videoları</string>
+    <string name="player_appearance_animated_artwork_music_video_subtitle">Mahnının təkrarı olmadıqda musiqi videosunun qısa kliplərini göstər</string>
+    <string name="open_in_external_player">Başqa oynadıcıda aç</string>
+    <string name="external_player_unavailable">Bu video başqa oynadıcıda açıla bilməz</string>
 </resources>
