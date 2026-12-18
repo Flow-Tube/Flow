@@ -5811,4 +5811,13 @@
     <string name="settings_keep_animations_summary">Sistem animasyonları kapalıyken bile animasyonları göster</string>
     <string name="settings_keep_animations_keywords">animasyonlar, hareket, geçişler, animasyonları kaldır, animatör süre ölçeği</string>
     <string name="removed_from_liked_videos">Beğenilen videolardan kaldırıldı</string>
+    <string name="player_appearance_immersive_look_reflection">Yansıma</string>
+    <string name="player_appearance_classic_plain_play_title">Sade oynat butonu</string>
+    <string name="player_appearance_classic_plain_play_subtitle">Oynat ve duraklatın arkasında şekil yok</string>
+    <string name="lyrics_provider_limusic">Limusic</string>
+    <string name="lyrics_provider_limusic_desc">Kelime senkronizasyonu · videoya göre topluluk şarkı sözleri</string>
+    <string name="player_appearance_animated_artwork_music_video_title">YouTube müzik videoları</string>
+    <string name="player_appearance_animated_artwork_music_video_subtitle">Bir şarkının döngüsü yoksa müzik videosundan kısa klipler göster</string>
+    <string name="open_in_external_player">Başka bir oynatıcıda aç</string>
+    <string name="external_player_unavailable">Bu video başka bir oynatıcıda açılamıyor</string>
 </resources>
