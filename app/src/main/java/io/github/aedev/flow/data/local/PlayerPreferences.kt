@@ -10,8 +10,13 @@ import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkOptions
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkQuality
 import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
+import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
@@ -24,6 +29,8 @@ import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
+import io.github.aedev.flow.player.musicvideo.resolveMusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleBoxShape
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleEdgeType
@@ -243,9 +250,13 @@ class PlayerPreferences(
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
         val IMMERSIVE_ARTWORK_LOOK = stringPreferencesKey("immersive_artwork_look")
         val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
+        val MUSIC_LYRICS_COLOUR = stringPreferencesKey("music_lyrics_colour")
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
+        val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
+        val IMMERSIVE_MOVING_REFLECTION = booleanPreferencesKey("immersive_moving_reflection")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
+        val MUSIC_PLAYER_ACCENT_TITLE = booleanPreferencesKey("music_player_accent_title")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
         val MUSIC_BUTTON_STYLE = stringPreferencesKey("music_button_style")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
@@ -391,6 +402,8 @@ class PlayerPreferences(
         val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val ANIMATED_ARTWORK_MUSIC_VIDEO = booleanPreferencesKey("animated_artwork_music_video")
         val ANIMATED_ARTWORK_SOURCES = stringPreferencesKey("animated_artwork_sources")
+        val ANIMATED_ARTWORK_VIDEO_QUALITY = stringPreferencesKey("animated_artwork_video_quality")
+        val ANIMATED_ARTWORK_VIDEO_LENGTH = stringPreferencesKey("animated_artwork_video_length")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -685,6 +698,7 @@ class PlayerPreferences(
         val APP_LOCK_HIDE_IN_RECENTS = device(booleanPreferencesKey("app_lock_hide_in_recents"))
         val ANIMATED_ARTWORK_WIFI_ONLY = device(booleanPreferencesKey("animated_artwork_wifi_only"))
         val ANIMATED_ARTWORK_QUALITY = device(stringPreferencesKey("animated_artwork_quality"))
+        val MUSIC_VIDEO_QUALITY = device(stringPreferencesKey("music_video_quality"))
         val SHORTS_CAPTIONS = device(stringPreferencesKey("shorts_captions"))
         val COMMENT_GIFS_WIFI_ONLY = device(booleanPreferencesKey("comment_gifs_wifi_only"))
         val AUTO_DOWNLOAD_LIKED_MUSIC = device(booleanPreferencesKey("auto_download_liked_music"))
@@ -3727,6 +3741,18 @@ class PlayerPreferences(
         }
     }
 
+    /** The tallest picture the song and video switch plays, on this device. */
+    val musicVideoQuality: Flow<MusicVideoQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> resolveMusicVideoQuality(preferences[DeviceKeys.MUSIC_VIDEO_QUALITY]) }
+            .distinctUntilChanged()
+
+    suspend fun setMusicVideoQuality(quality: MusicVideoQuality) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.MUSIC_VIDEO_QUALITY] = quality.name
+        }
+    }
+
     val musicVideoSwitch: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.MUSIC_VIDEO_SWITCH] ?: false }
@@ -4050,6 +4076,28 @@ class PlayerPreferences(
     suspend fun setAnimatedArtworkSources(sources: List<RankedArtworkSource>) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.ANIMATED_ARTWORK_SOURCES] = ArtworkSourceOrder.encode(sources)
+        }
+    }
+
+    /** How a music video plays as animated artwork: its quality, and short clips or the whole video. */
+    val musicVideoArtworkOptions: Flow<MusicVideoArtworkOptions> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                MusicVideoArtworkOptions(
+                    quality = resolveMusicVideoArtworkQuality(preferences[Keys.ANIMATED_ARTWORK_VIDEO_QUALITY]),
+                    length = resolveMusicVideoArtworkLength(preferences[Keys.ANIMATED_ARTWORK_VIDEO_LENGTH]),
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setMusicVideoArtworkQuality(quality: MusicVideoArtworkQuality) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_VIDEO_QUALITY] = quality.name
+        }
+    }
+
+    suspend fun setMusicVideoArtworkLength(length: MusicVideoArtworkLength) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_VIDEO_LENGTH] = length.name
         }
     }
 
@@ -5974,6 +6022,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_BACKDROP] = backdrop.name }
     }
 
+    /** Which colour sung lyrics take in the music player. */
+    val musicLyricsColour: Flow<LyricsColour> =
+        context.playerPreferencesDataStore.data.map { LyricsColour.fromStored(it[Keys.MUSIC_LYRICS_COLOUR]) }
+
+    suspend fun setMusicLyricsColour(colour: LyricsColour) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_COLOUR] = colour.name }
+    }
+
     /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
         context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
@@ -5990,6 +6046,22 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
     }
 
+    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, or plain ground. */
+    val immersiveBehindArt: Flow<ImmersiveBehindArt> =
+        context.playerPreferencesDataStore.data.map { ImmersiveBehindArt.fromStored(it[Keys.IMMERSIVE_BEHIND_ART]) }
+
+    suspend fun setImmersiveBehindArt(behind: ImmersiveBehindArt) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_BEHIND_ART] = behind.name }
+    }
+
+    /** Whether the Reflection look's mirror follows animated artwork as it plays, instead of mirroring the still cover. */
+    val immersiveMovingReflection: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_MOVING_REFLECTION] ?: false }
+
+    suspend fun setImmersiveMovingReflection(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_MOVING_REFLECTION] = enabled }
+    }
+
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
     val musicPlayerLyricLine: Flow<Boolean> =
         context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_LYRIC_LINE] ?: false }
@@ -6004,6 +6076,14 @@ class PlayerPreferences(
 
     suspend fun setMusicPlayerHideTitle(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_HIDE_TITLE] = enabled }
+    }
+
+    /** Whether the song title takes the controls' accent colour instead of the plain text colour (#2439). */
+    val musicPlayerAccentTitle: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_ACCENT_TITLE] ?: false }
+
+    suspend fun setMusicPlayerAccentTitle(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_ACCENT_TITLE] = enabled }
     }
 
     /** What a tap on the full music player's cover does. */
@@ -6919,6 +6999,30 @@ enum class LyricsBackdrop {
 
     companion object {
         fun fromStored(stored: String?): LyricsBackdrop = entries.firstOrNull { it.name == stored } ?: HIDE_ART
+    }
+}
+
+/** Sung lyrics in the artwork's accent, in the controls' accent, or in the plain text colour. */
+enum class LyricsColour {
+    ARTWORK,
+    CONTROLS,
+    NEUTRAL,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): LyricsColour = entries.firstOrNull { it.name == stored } ?: ARTWORK
+    }
+}
+
+/** What Immersive Artwork shows behind the art. Stored by name. */
+enum class ImmersiveBehindArt {
+    BLUR,
+    COVER_COLOURS,
+    PLAIN,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): ImmersiveBehindArt = entries.firstOrNull { it.name == stored } ?: BLUR
     }
 }
 

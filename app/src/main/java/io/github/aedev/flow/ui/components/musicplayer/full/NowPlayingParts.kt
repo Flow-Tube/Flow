@@ -87,6 +87,8 @@ internal fun PlayerTrackHeader(
     showLike: Boolean = true,
     showDownload: Boolean = true,
     plainActions: Boolean = false,
+    // The title in the controls' accent, which the header draws with.
+    accentTitle: Boolean = false,
     // Takes the Like and Download place, as the lyrics on the cover do with their own buttons.
     trailing: (@Composable () -> Unit)? = null,
     // Before the title, as the cover's thumbnail is while lyrics hold its place.
@@ -108,7 +110,7 @@ internal fun PlayerTrackHeader(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleLarge,
-                    color = colorScheme.onSurface,
+                    color = if (accentTitle) colorScheme.primary else colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

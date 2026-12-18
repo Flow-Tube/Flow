@@ -14,6 +14,8 @@ import io.github.aedev.flow.data.local.DEFAULT_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
@@ -72,6 +74,7 @@ internal fun PlayerAppearanceScreen(
     val artworkControlColors by viewModel.artworkControlColors.collectAsStateWithLifecycle()
     val animatedArtwork by viewModel.animatedArtwork.collectAsStateWithLifecycle()
     val artworkSources by viewModel.animatedArtworkSources.collectAsStateWithLifecycle()
+    val musicVideoArtwork by viewModel.musicVideoArtworkOptions.collectAsStateWithLifecycle()
     val plainControlColors by viewModel.plainControlColors.collectAsStateWithLifecycle()
     val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
     val musicMini = rememberMusicMiniSettings(viewModel)
@@ -131,6 +134,12 @@ internal fun PlayerAppearanceScreen(
         listOf(
             FlowToggleOption(LyricsBackdrop.HIDE_ART, stringResource(R.string.player_appearance_lyrics_backdrop_hide)),
             FlowToggleOption(LyricsBackdrop.DIM_ART, stringResource(R.string.player_appearance_lyrics_backdrop_dim)),
+        )
+    val behindArtOptions =
+        listOf(
+            FlowToggleOption(ImmersiveBehindArt.BLUR, stringResource(R.string.player_appearance_behind_art_blur)),
+            FlowToggleOption(ImmersiveBehindArt.COVER_COLOURS, stringResource(R.string.player_appearance_behind_art_colours)),
+            FlowToggleOption(ImmersiveBehindArt.PLAIN, stringResource(R.string.player_appearance_behind_art_plain)),
         )
     val buttonStyleOptions =
         listOf(
@@ -224,8 +233,22 @@ internal fun PlayerAppearanceScreen(
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
                 switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
+                toggleGroup(
+                    PlayerAppearanceIndex.immersiveBehindArt,
+                    behindArtOptions,
+                    viewModel.immersiveBehindArt,
+                    viewModel::setImmersiveBehindArt,
+                )
+                if (immersiveLook == ImmersiveArtworkLook.REFLECTION) {
+                    switch(
+                        PlayerAppearanceIndex.immersiveMovingReflection,
+                        viewModel.immersiveMovingReflection,
+                        viewModel::setImmersiveMovingReflection,
+                    )
+                }
             }
             switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
+            switch(PlayerAppearanceIndex.accentTitle, viewModel.accentTitle, viewModel::setAccentTitle)
             switch(PlayerAppearanceIndex.lyricsOnCover, viewModel.lyricsOnCover, viewModel::setLyricsOnCover)
             if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE && lyricsOnCover) {
                 toggleGroup(
@@ -242,6 +265,7 @@ internal fun PlayerAppearanceScreen(
                 viewModel = viewModel,
                 enabled = animatedArtwork,
                 sources = artworkSources,
+                musicVideo = musicVideoArtwork,
                 options = artworkOptions,
                 onOpenSources = { sheet = PreviewSheet.ARTWORK_SOURCES },
             )
@@ -271,7 +295,12 @@ internal fun PlayerAppearanceScreen(
             nav(PlayerAppearanceIndex.queueSwipeRight, value = queueSwipeRightLabel, onClick = { sheet = PreviewSheet.QUEUE_SWIPE_RIGHT })
         }
         musicMiniGroup(musicMini, viewModel)
-        lyricsLookGroup(viewModel, lyricsOptions, onAnimationClick = { sheet = PreviewSheet.LYRICS_ANIMATION })
+        lyricsLookGroup(
+            viewModel,
+            lyricsOptions,
+            onAnimationClick = { sheet = PreviewSheet.LYRICS_ANIMATION },
+            onColourClick = { sheet = PreviewSheet.LYRICS_COLOUR },
+        )
         group(key = "player_appearance.video", header = R.string.settings_section_video_player) {
             switch(PlayerAppearanceIndex.adaptiveSize, adaptiveSize, viewModel::setAdaptivePlayerSize)
             switch(PlayerAppearanceIndex.fullscreenZoomToFill, viewModel.fullscreenZoomToFill, viewModel::setFullscreenZoomToFill)

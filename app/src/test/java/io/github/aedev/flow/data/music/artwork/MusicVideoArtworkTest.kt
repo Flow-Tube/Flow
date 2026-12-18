@@ -36,6 +36,7 @@ class MusicVideoArtworkTest {
     private val asked = mutableListOf<String>()
     private val searched = mutableListOf<String>()
     private val resolved = mutableListOf<String>()
+    private val heights = mutableListOf<Int>()
     private var nextAnswer: () -> JsonElement = { paired }
     private var searchAnswer: () -> List<SongItem> = { listOf(officialRow) }
     private var stream: MusicVideoStream? = MusicVideoStream("https://rr1.googlevideo.com/videoplayback?c=VISIONOS", "<MPD/>", 200_000L)
@@ -51,8 +52,9 @@ class MusicVideoArtworkTest {
                 searched += query
                 searchAnswer()
             },
-            resolveStream = { videoId ->
+            resolveStream = { videoId, maxHeight ->
                 resolved += videoId
+                heights += maxHeight
                 stream
             },
             now = { clock },
@@ -159,5 +161,28 @@ class MusicVideoArtworkTest {
 
             assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("video")
             assertThat(asked).hasSize(2)
+        }
+
+    @Test
+    fun `short clips at 480p by default, and the whole video loops when asked`() =
+        runTest {
+            assertThat(artwork.loopFor(song)?.musicVideo?.clips).hasSize(4)
+            assertThat(heights).containsExactly(480)
+
+            val whole = artwork.loopFor(song, MusicVideoArtworkOptions(length = MusicVideoArtworkLength.FULL_VIDEO))?.musicVideo
+
+            assertThat(whole?.clips).isEmpty()
+            assertThat(resolved).hasSize(1)
+        }
+
+    @Test
+    fun `another quality resolves its own stream and keeps the pairing`() =
+        runTest {
+            artwork.loopFor(song)
+            artwork.loopFor(song, MusicVideoArtworkOptions(quality = MusicVideoArtworkQuality.P720))
+            artwork.loopFor(song, MusicVideoArtworkOptions(quality = MusicVideoArtworkQuality.P720))
+
+            assertThat(heights).containsExactly(480, 720).inOrder()
+            assertThat(searched).hasSize(1)
         }
 }

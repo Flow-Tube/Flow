@@ -121,6 +121,7 @@ internal fun NowPlayingHeader(
     modifier: Modifier = Modifier,
     rowButtons: List<PlayerRowButton> = emptyList(),
     plainActions: Boolean = false,
+    accentTitle: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
@@ -151,6 +152,7 @@ internal fun NowPlayingHeader(
             showLike = PlayerRowButton.LIKE !in rowButtons,
             showDownload = PlayerRowButton.DOWNLOAD !in rowButtons && !deviceFile,
             plainActions = plainActions,
+            accentTitle = accentTitle,
             trailing = trailing,
             leading = leading,
         )
@@ -164,6 +166,7 @@ internal fun NowPlayingSidePane(
     onTabChange: (PlayerSidePaneTab) -> Unit,
     onOpenFullLyrics: () -> Unit,
     lyricsBackdrop: Color,
+    lyricsAccent: Color,
     uiState: MusicPlayerUiState,
     viewModel: MusicPlayerViewModel,
     positionState: State<Long>,
@@ -198,7 +201,7 @@ internal fun NowPlayingSidePane(
             NowPlayingLyricsPane(
                 uiState = uiState,
                 viewModel = viewModel,
-                accentColor = MaterialTheme.colorScheme.primary,
+                accentColor = lyricsAccent,
                 backdropColor = lyricsBackdrop,
                 positionState = positionState,
                 active = isPlayerSheetExpanded && !showLyricsSheet,

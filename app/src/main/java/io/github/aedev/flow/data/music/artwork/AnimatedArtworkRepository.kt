@@ -40,7 +40,7 @@ class AnimatedArtworkRepository internal constructor(
     private val cache: AnimatedArtworkCache,
     private val storefront: suspend () -> String,
     private val now: () -> Long,
-    private val musicVideoLoop: suspend (MusicTrack) -> AnimatedLoop? = { null },
+    private val musicVideoLoop: suspend (MusicTrack, MusicVideoArtworkOptions) -> AnimatedLoop? = { _, _ -> null },
     private val forgetMusicVideo: suspend (songId: String, streamOnly: Boolean) -> Unit = { _, _ -> },
 ) {
     @Inject
@@ -74,11 +74,13 @@ class AnimatedArtworkRepository internal constructor(
     /**
      * The first loop [sources] have for [row], asked in order and stopping at the first one found: its album's
      * HLS loops from Apple Music, its Spotify Canvas, or clips of its official music video. Null when none has
-     * one. Throws when a source could not answer and none after it found a loop.
+     * one. A music video plays as [musicVideo] asks. Throws when a source could not answer and none after it found a
+     * loop.
      */
     internal suspend fun loopFor(
         row: MusicTrack,
         sources: List<ArtworkSource> = listOf(ArtworkSource.APPLE_MUSIC),
+        musicVideo: MusicVideoArtworkOptions = MusicVideoArtworkOptions(),
     ): AnimatedLoop? =
         lock.withLock {
             val track = withKnownLength(AnimatedArtworkLookup.withKnownAlbum(row))
@@ -98,7 +100,7 @@ class AnimatedArtworkRepository internal constructor(
                         when (source) {
                             ArtworkSource.APPLE_MUSIC -> album()
                             ArtworkSource.SPOTIFY_CANVAS -> canvas()
-                            ArtworkSource.MUSIC_VIDEO -> musicVideoLoop(track)
+                            ArtworkSource.MUSIC_VIDEO -> musicVideoLoop(track, musicVideo)
                         }
                     if (found != null) return@withLock found
                 } catch (e: CancellationException) {

@@ -35,15 +35,16 @@ internal data class MusicVideoStream(
  * anonymous one never does, so without a session, or when that answer has no pairing, the video is
  * looked for with one video search and taken only when it is the song's own official video. The
  * pairing, found or not, is kept for the session. The video plays muted and apart from the song, as
- * a few short clips, from one ≤480p stream with a direct URL; a video that only plays over SABR is
- * skipped. Its URLs expire, so a resolved stream is reused for a while only.
+ * a few short clips or whole, from one stream with a direct URL no taller than the chosen quality; a
+ * video that only plays over SABR is skipped. Its URLs expire, so a resolved stream is reused for a
+ * while only.
  */
 @Singleton
 class MusicVideoArtwork internal constructor(
     private val signedIn: () -> Boolean,
     private val fetchNext: suspend (String) -> JsonElement,
     private val searchVideos: suspend (String) -> List<SongItem>,
-    private val resolveStream: suspend (String) -> MusicVideoStream?,
+    private val resolveStream: suspend (videoId: String, maxHeight: Int) -> MusicVideoStream?,
     private val now: () -> Long,
 ) {
     @Inject
@@ -59,7 +60,7 @@ class MusicVideoArtwork internal constructor(
                     .filterIsInstance<SongItem>()
             }
         },
-        resolveStream = { videoId -> resolve(videoId, preferences.videoCodecPriority.first()) },
+        resolveStream = { videoId, maxHeight -> resolve(videoId, maxHeight, preferences.videoCodecPriority.first()) },
         now = SystemClock::elapsedRealtime,
     )
 
@@ -69,38 +70,57 @@ class MusicVideoArtwork internal constructor(
     )
 
     private class Resolved(
-        val loop: MusicVideoLoop?,
+        val stream: MusicVideoStream?,
         val atMs: Long,
+    )
+
+    private data class StreamKey(
+        val videoId: String,
+        val maxHeight: Int,
     )
 
     private val lock = Mutex()
     private val pairings = HashMap<String, Pairing>()
-    private val streams = HashMap<String, Resolved>()
+    private val streams = HashMap<StreamKey, Resolved>()
 
-    /** [track]'s music video clips, or null when it has no official video or none that plays here. Throws when no lookup could answer. */
-    internal suspend fun loopFor(track: MusicTrack): AnimatedLoop? =
+    /**
+     * [track]'s music video, as [options] ask, or null when it has no official video or none that plays here. Throws
+     * when no lookup could answer.
+     */
+    internal suspend fun loopFor(
+        track: MusicTrack,
+        options: MusicVideoArtworkOptions = MusicVideoArtworkOptions(),
+    ): AnimatedLoop? =
         lock.withLock {
             val videoId = pairedVideo(track) ?: return@withLock null
-            val kept = streams[videoId]?.takeIf { now() - it.atMs < if (it.loop != null) STREAM_REUSE_MS else NO_STREAM_REUSE_MS }
-            val loop =
-                if (kept != null) {
-                    kept.loop
+            val key = StreamKey(videoId, options.quality.maxHeight)
+            val kept = streams[key]?.takeIf { now() - it.atMs < if (it.stream != null) STREAM_REUSE_MS else NO_STREAM_REUSE_MS }
+            val stream =
+                if (kept !=
+                    null
+                ) {
+                    kept.stream
                 } else {
-                    resolveStream(videoId)
-                        ?.let { MusicVideoLoop(videoId, it.url, it.dashManifest, MusicVideoClips.plan(it.durationMs)) }
-                        .also { streams[videoId] = Resolved(it, now()) }
+                    resolveStream(videoId, key.maxHeight).also { streams[key] = Resolved(it, now()) }
                 }
-            loop?.let(AnimatedLoop::musicVideo)
+            stream?.let {
+                val clips = if (options.length == MusicVideoArtworkLength.FULL_VIDEO) emptyList() else MusicVideoClips.plan(it.durationMs)
+                AnimatedLoop.musicVideo(MusicVideoLoop(videoId, it.url, it.dashManifest, clips))
+            }
         }
 
-    /** Drops the stream resolved for [songId]'s video, whose URL no longer plays, so the next ask resolves it again. */
+    /** Drops the streams resolved for [songId]'s video, whose URL no longer plays, so the next ask resolves it again. */
     internal suspend fun forgetStream(songId: String) {
-        lock.withLock { pairings[songId]?.videoId?.let(streams::remove) }
+        lock.withLock { pairings[songId]?.videoId?.let(::dropStreams) }
     }
 
     /** Drops everything kept for [songId], so its pairing is asked about again. */
     internal suspend fun forget(songId: String) {
-        lock.withLock { pairings.remove(songId)?.videoId?.let(streams::remove) }
+        lock.withLock { pairings.remove(songId)?.videoId?.let(::dropStreams) }
+    }
+
+    private fun dropStreams(videoId: String) {
+        streams.keys.removeAll { it.videoId == videoId }
     }
 
     private suspend fun pairedVideo(track: MusicTrack): String? {
@@ -137,7 +157,6 @@ class MusicVideoArtwork internal constructor(
     }
 
     private companion object {
-        const val MAX_HEIGHT = 480
         const val MAX_PAIRINGS = 500
         const val FOUND_TTL_MS = 24L * 60 * 60 * 1000
         const val MISSING_TTL_MS = 6L * 60 * 60 * 1000
@@ -150,6 +169,7 @@ class MusicVideoArtwork internal constructor(
 
         suspend fun resolve(
             videoId: String,
+            maxHeight: Int,
             codecPriority: String,
         ): MusicVideoStream? {
             val result =
@@ -157,7 +177,7 @@ class MusicVideoArtwork internal constructor(
                     InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false)
                 } ?: return null
             if (result.isLive) return null
-            val format = selectShortVideoFormat(result.playableVideoFormats(), MAX_HEIGHT, codecPriority) ?: return null
+            val format = selectShortVideoFormat(result.playableVideoFormats(), maxHeight, codecPriority) ?: return null
             val url = format.url ?: return null
             val durationMs = result.durationMs() ?: 0L
             return MusicVideoStream(url, ShortsDashManifest.forVideo(format, url, durationMs), durationMs)

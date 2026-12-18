@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LyricsBackdrop
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -45,6 +46,7 @@ import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.InPlaceLyricsSettings
 import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
+import io.github.aedev.flow.ui.components.musicplayer.common.lyricsAccentColor
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSideSwipeHud
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSideSwipes
@@ -77,9 +79,11 @@ internal fun FullMusicPlayerContent(
     buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
     inPlaceLyrics: InPlaceLyricsSettings = InPlaceLyricsSettings(),
     lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
+    lyricsColour: LyricsColour = LyricsColour.ARTWORK,
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
     hideTitle: Boolean = false,
+    accentTitle: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
@@ -99,6 +103,7 @@ internal fun FullMusicPlayerContent(
     val positionState = viewModel.currentPositionMs.collectAsState()
     val density = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
+    val lyricsAccent = lyricsAccentColor(lyricsColour, colorScheme, controlScheme)
 
     val thumbnailUrl = uiState.currentTrack?.highResThumbnailUrl ?: track.highResThumbnailUrl
     val sheets = remember { FullPlayerSheetState() }
@@ -279,6 +284,7 @@ internal fun FullMusicPlayerContent(
                 videoMode = videoMode,
                 hideTitle = hideTitle,
                 compactTopBar = layout == MusicPlayerLayout.SPLIT,
+                accentTitle = accentTitle,
                 expanded = isPlayerSheetExpanded,
                 contentColorScheme = colorScheme,
                 controlScheme = controlScheme,
@@ -384,7 +390,7 @@ internal fun FullMusicPlayerContent(
             NowPlayingLyricsInPlace(
                 uiState = uiState,
                 viewModel = viewModel,
-                accentColor = colorScheme.primary,
+                accentColor = lyricsAccent,
                 backdropColor = paneLyricsBackdrop,
                 artworkUrl = thumbnailUrl,
                 positionState = positionState,
@@ -438,6 +444,7 @@ internal fun FullMusicPlayerContent(
                             onTabChange = selectSidePaneTab,
                             onOpenFullLyrics = openLyricsSheet,
                             lyricsBackdrop = paneLyricsBackdrop,
+                            lyricsAccent = lyricsAccent,
                             uiState = uiState,
                             viewModel = viewModel,
                             positionState = positionState,
@@ -470,6 +477,7 @@ internal fun FullMusicPlayerContent(
             animatedArtwork = animatedArtwork.takeUnless { coverOverPlayerArt }.placedAt(cover.holdsLoop),
             immersiveArt = immersiveArt,
             controlScheme = controlScheme,
+            lyricsAccent = lyricsAccent,
             positionState = positionState,
             layout = layout,
             expanded = isPlayerSheetExpanded,

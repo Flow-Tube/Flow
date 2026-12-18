@@ -72,6 +72,7 @@ internal fun nowPlayingSlots(
     videoMode: Boolean,
     hideTitle: Boolean,
     compactTopBar: Boolean,
+    accentTitle: Boolean,
     expanded: Boolean,
     contentColorScheme: ColorScheme,
     controlScheme: ColorScheme,
@@ -149,6 +150,7 @@ internal fun nowPlayingSlots(
                 modifier = modifier,
                 rowButtons = actions.buttons,
                 plainActions = actions.style != MusicButtonStyle.MODERN,
+                accentTitle = accentTitle,
                 trailing = headerTrailing,
                 leading = headerLeading,
             )

@@ -35,6 +35,7 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
@@ -183,7 +184,13 @@ private fun PlayerBackgroundLayers(
             // artwork (#2439) drops all three and shows the art itself behind the controls.
             val cover = rememberLoadedCover(thumbnailUrl)
             val layers = immersiveLayers(immersiveArt, artworkAtStart)
-            if (layers.blur) BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+            if (layers.blur) {
+                when (immersiveArt.behind) {
+                    ImmersiveBehindArt.BLUR -> BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+                    ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, ground, moving = false, running = false)
+                    ImmersiveBehindArt.PLAIN -> Unit
+                }
+            }
             when (immersiveArt.look) {
                 ImmersiveArtworkLook.FILL -> {
                     ImmersiveArtworkLayer(
@@ -197,16 +204,23 @@ private fun PlayerBackgroundLayers(
                 }
 
                 ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
+                    val movingFrames =
+                        if (layers.reflection && immersiveArt.movingReflection && animatedArtwork != null) {
+                            remember(cover) { ReflectionFrames() }
+                        } else {
+                            null
+                        }
                     WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
                     // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
                     if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover)
+                    if (movingFrames != null) MovingReflectionLayer(movingFrames)
                     when {
                         animatedArtwork == null -> {
                             Unit
                         }
 
                         layers.reflection -> {
-                            ReflectionLoopLayer(animatedArtwork)
+                            ReflectionLoopLayer(animatedArtwork, movingFrames)
                         }
 
                         else -> {

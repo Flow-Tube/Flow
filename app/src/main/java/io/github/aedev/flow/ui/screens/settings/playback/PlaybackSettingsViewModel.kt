@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.service.HeadphoneResume
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
@@ -159,6 +160,7 @@ class PlaybackSettingsViewModel
         val endlessRadio = preferences.musicEndlessRadioEnabled.asState(true)
         val similarMix = preferences.musicRadioSimilarMix.asState(true)
         val musicVideoSwitch = preferences.musicVideoSwitch.asState(false)
+        val musicVideoQuality = preferences.musicVideoQuality.asState(MusicVideoQuality.AUTO)
         val pauseMusicWhenMuted = preferences.pauseMusicWhenMuted.asState(false)
         val musicNormalizeVolume = preferences.musicLoudnessNormalizationEnabled.asState(true)
         val pauseVideoWhenMuted = preferences.pauseVideoWhenMuted.asState(false)
@@ -394,6 +396,8 @@ class PlaybackSettingsViewModel
         fun setSimilarMix(value: Boolean) = write { preferences.setMusicRadioSimilarMix(value) }
 
         fun setMusicVideoSwitch(value: Boolean) = write { preferences.setMusicVideoSwitch(value) }
+
+        fun setMusicVideoQuality(value: MusicVideoQuality) = write { preferences.setMusicVideoQuality(value) }
 
         fun setPauseMusicWhenMuted(value: Boolean) = write { preferences.setPauseMusicWhenMuted(value) }
 

@@ -40,6 +40,12 @@ class ReflectionBleedTest {
     }
 
     @Test
+    fun `without its fade in it is opaque from the first row`() {
+        val out = ReflectionBleed.render(cover, width, height, belowRows = 150, fadeIn = false)
+        assertEquals(255, out[0] ushr 24)
+    }
+
+    @Test
     fun `below the edge it mirrors the cover's bottom, not its top`() {
         val out = ReflectionBleed.render(cover, width, height, belowRows = 150)
         val lead = ReflectionBleed.leadRows(height)

@@ -92,7 +92,7 @@ class AnimatedArtworkRepositoryTest {
             cache = cache,
             storefront = { "US" },
             now = { clock },
-            musicVideoLoop = { track ->
+            musicVideoLoop = { track, _ ->
                 musicVideoAsks += track.videoId
                 musicVideo
             },

@@ -24,8 +24,9 @@ class DevicePreferencesSplitTest {
         val profile = keyNames("Keys")
         val device = keyNames("DeviceKeys")
 
-        assertThat(device).hasSize(167)
-        assertThat(profile).hasSize(342)
+        assertThat(device).hasSize(168)
+        assertThat(device).hasSize(168)
+        assertThat(profile).hasSize(348)
         assertThat(device.toSet()).hasSize(device.size)
         assertThat(profile.toSet()).hasSize(profile.size)
         assertThat(device.intersect(profile.toSet())).isEmpty()

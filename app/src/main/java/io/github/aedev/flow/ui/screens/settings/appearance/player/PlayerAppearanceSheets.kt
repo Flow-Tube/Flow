@@ -8,12 +8,15 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.SliderStyle
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationDetail
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationLabel
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsColourDetail
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsColourLabel
 import io.github.aedev.flow.ui.components.musicplayer.queue.labelRes
 import io.github.aedev.flow.ui.components.musicplayer.queue.rowSwipe
 import io.github.aedev.flow.ui.components.settings.SettingsPreviewSheet
@@ -33,6 +36,7 @@ internal enum class PreviewSheet {
     PLAYER_BUTTONS,
     LYRICS_ANIMATION,
     ARTWORK_SOURCES,
+    LYRICS_COLOUR,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -154,6 +158,20 @@ internal fun PlayerAppearanceSheets(
                     },
                 selected = style,
                 onSelect = viewModel::setLyricsAnimationStyle,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.LYRICS_COLOUR -> {
+            val colour by viewModel.lyricsColour.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.lyrics_colour),
+                options =
+                    LyricsColour.entries.map {
+                        FlowChoice(it, stringResource(lyricsColourLabel(it)), stringResource(lyricsColourDetail(it)))
+                    },
+                selected = colour,
+                onSelect = viewModel::setLyricsColour,
                 onDismiss = onDismiss,
             )
         }
