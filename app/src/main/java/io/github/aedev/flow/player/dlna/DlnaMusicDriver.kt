@@ -2,12 +2,18 @@ package io.github.aedev.flow.player.dlna
 
 import android.content.Context
 import android.net.Uri
+import android.os.Looper
 import android.util.Log
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.MainThread
+import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.core.net.toUri
+import androidx.media3.common.util.Clock
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.WakeLockManager
+import androidx.media3.common.util.WifiLockManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.dao.DownloadDao
@@ -51,6 +57,7 @@ import kotlin.math.abs
  * and the music player shows its song, paused here. The renderer plays one song at a time, so the
  * phone sends the next one when a song ends.
  */
+@OptIn(UnstableApi::class)
 @Singleton
 class DlnaMusicDriver
     @Inject
@@ -79,6 +86,11 @@ class DlnaMusicDriver
         private val checks = MutableStateFlow(0)
 
         @Volatile private var loading: Job? = null
+
+        private val wakeLock by lazy { WakeLockManager(context, Looper.getMainLooper(), Clock.DEFAULT) }
+        private val wifiLock by lazy { WifiLockManager(context, Looper.getMainLooper(), Clock.DEFAULT) }
+        private var awake = false
+        private var logged: String? = null
 
         override val playing: Boolean get() = followed.playing
 
@@ -207,6 +219,8 @@ class DlnaMusicDriver
             tracks = emptyList()
             current = -1
             ended = false
+            logged = null
+            updateAwake()
         }
 
         @MainThread
@@ -219,8 +233,7 @@ class DlnaMusicDriver
             current = index
             ended = false
             lastPositionMs = positionMs
-            report(true, positionMs)
-            showTrack()
+            Log.d(TAG, "Loading ${index + 1}/${tracks.size} ${track.videoId} at ${positionMs}ms")
             loading?.cancel()
             loading =
                 scope.launch {
@@ -247,6 +260,9 @@ class DlnaMusicDriver
                         checks.value++
                     }
                 }
+            loading?.invokeOnCompletion { scope.launch(Dispatchers.Main) { updateAwake() } }
+            report(true, positionMs)
+            showTrack()
         }
 
         /** A song that can't be cast is passed over; past the end of the queue the renderer stops. */
@@ -293,6 +309,36 @@ class DlnaMusicDriver
             followed = Followed(playing, positionMs, now)
             expectedEndAt = if (playing && duration > 0) now + duration - positionMs else null
             PlaybackTarget.followed.value = followed
+            updateAwake()
+        }
+
+        /** Holds the wake and Wi-Fi locks while [CastAwake] says so: a delay doesn't run while the phone sleeps. */
+        @MainThread
+        private fun updateAwake() {
+            val attached = target.value != null
+            val stay = CastAwake.staysAwake(attached, followed.playing, loading?.isActive == true)
+            wakeLock.setEnabled(attached)
+            wifiLock.setEnabled(attached)
+            wakeLock.setStayAwake(stay)
+            wifiLock.setStayAwake(stay)
+            if (stay != awake) Log.d(TAG, if (stay) "Holding the phone awake for the renderer" else "Letting the phone sleep")
+            awake = stay
+        }
+
+        /** Logs what the renderer reported and what happens next, once per change, so a reporter's log tells the cases apart. */
+        private fun logCheck(
+            status: CastStatus,
+            decision: String,
+            nextCheckMs: Long?,
+        ) {
+            val line = "${status.state} $decision"
+            if (line == logged) return
+            logged = line
+            Log.d(
+                TAG,
+                "Renderer ${status.state} at ${status.positionMs}ms of ${status.durationMs}ms, last ${lastPositionMs}ms, " +
+                    "expected end ${expectedEndAt?.let { it - System.currentTimeMillis() }}ms away: $decision, next check ${nextCheckMs}ms",
+            )
         }
 
         /** Asks the renderer how it is doing, every second while the player shows progress, otherwise when the song should end. */
@@ -341,6 +387,7 @@ class DlnaMusicDriver
             val now = System.currentTimeMillis()
             if (!ended && CastQueuePolicy.finishedSong(status, lastPositionMs, duration, expectedEndAt, now)) {
                 val next = CastQueuePolicy.next(current, tracks.size, EnhancedMusicPlayerManager.repeatMode.value)
+                logCheck(status, if (next != null) "song ended, next ${next + 1}/${tracks.size}" else "queue ended", null)
                 if (next != null) {
                     load(next)
                 } else {
@@ -352,8 +399,17 @@ class DlnaMusicDriver
             val playing = CastQueuePolicy.isPlaying(status.state)
             val position = status.positionMs ?: followed.positionAt(now)
             if (playing) lastPositionMs = position
+            val stoppedThere = !playing && followed.playing
             if (playing != followed.playing || abs(position - followed.positionAt(now)) > DRIFT_MS) report(playing, position)
-            return CastQueuePolicy.nextCheckMs(playing, position, duration, watched)
+            val nextCheck = CastQueuePolicy.nextCheckMs(playing, position, duration, watched)
+            val decision =
+                when {
+                    stoppedThere -> "stopped on the renderer"
+                    playing -> "playing"
+                    else -> "paused"
+                }
+            logCheck(status, decision, nextCheck)
+            return nextCheck
         }
 
         private fun repeatsAll() = EnhancedMusicPlayerManager.repeatMode.value == RepeatMode.ALL
