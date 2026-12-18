@@ -40,13 +40,17 @@ class ImmersiveLayersTest {
     }
 
     @Test
-    fun `reflection shows as whole cover in landscape and under full artwork`() {
+    fun `reflection shows as whole cover in landscape`() {
         assertEquals(
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.REFLECTION), atStart = true),
         )
+    }
+
+    @Test
+    fun `full artwork keeps the reflection's mirror, without the shade`() {
         assertEquals(
-            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER, full = true), atStart = false),
+            ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = false, reflection = true),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.REFLECTION, full = true), atStart = false),
         )
     }
