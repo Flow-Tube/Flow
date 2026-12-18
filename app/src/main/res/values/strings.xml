@@ -182,6 +182,14 @@
     <string name="lyrics_animation_apple_music_detail">Words rise softly, short held words swell</string>
     <string name="lyrics_animation_braccato">Braccato</string>
     <string name="lyrics_animation_braccato_detail">Letters ride a low wave behind the fill</string>
+    <string name="lyrics_colour">Lyrics colour</string>
+    <string name="lyrics_colour_summary">The colour sung lines take in the music player</string>
+    <string name="lyrics_colour_artwork">Artwork</string>
+    <string name="lyrics_colour_controls">Like the controls</string>
+    <string name="lyrics_colour_neutral">Neutral</string>
+    <string name="lyrics_colour_artwork_detail">Takes the cover\'s main colour</string>
+    <string name="lyrics_colour_controls_detail">Matches the play button</string>
+    <string name="lyrics_colour_neutral_detail">The player\'s plain text colour</string>
     <string name="lyrics_glow">Held-note glow</string>
     <string name="lyrics_glow_summary">How brightly long notes glow while sung</string>
     <string name="lyrics_glow_off">Off</string>

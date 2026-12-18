@@ -245,6 +245,7 @@ class PlayerPreferences(
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
         val IMMERSIVE_ARTWORK_LOOK = stringPreferencesKey("immersive_artwork_look")
         val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
+        val MUSIC_LYRICS_COLOUR = stringPreferencesKey("music_lyrics_colour")
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
@@ -5989,6 +5990,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_BACKDROP] = backdrop.name }
     }
 
+    /** Which colour sung lyrics take in the music player. */
+    val musicLyricsColour: Flow<LyricsColour> =
+        context.playerPreferencesDataStore.data.map { LyricsColour.fromStored(it[Keys.MUSIC_LYRICS_COLOUR]) }
+
+    suspend fun setMusicLyricsColour(colour: LyricsColour) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_COLOUR] = colour.name }
+    }
+
     /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
         context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
@@ -6934,6 +6943,18 @@ enum class LyricsBackdrop {
 
     companion object {
         fun fromStored(stored: String?): LyricsBackdrop = entries.firstOrNull { it.name == stored } ?: HIDE_ART
+    }
+}
+
+/** Sung lyrics in the artwork's accent, in the controls' accent, or in the plain text colour. */
+enum class LyricsColour {
+    ARTWORK,
+    CONTROLS,
+    NEUTRAL,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): LyricsColour = entries.firstOrNull { it.name == stored } ?: ARTWORK
     }
 }
 
