@@ -66,15 +66,19 @@ class NetEaseLyricsProvider(
                 val request = SongMatching.Song(title, artist, duration)
                 val songs = search("$title ${SongMatching.cleanArtist(artist)}".trim())
                 val candidates =
-                    SongMatching.ranked(songs, request, describe = { song ->
-                        SongMatching.Song(song.name, song.ar.joinToString(", ") { it.name }, (song.dt / MILLIS_PER_SECOND).toInt())
-                    })
+                    SongMatching.ranked(
+                        songs.filterNot { SongMatching.isTooLong(duration, it.seconds()) },
+                        request,
+                        describe = { song -> SongMatching.Song(song.name, song.ar.joinToString(", ") { it.name }, song.seconds()) },
+                    )
                 candidates
                     .take(MAX_LOOKUPS)
                     .firstNotNullOfOrNull { song -> parseLyric(lyric(song.id)).ifEmpty { null } }
                     ?: throw LyricsNotFoundException("No NetEase lyrics")
             }
         }
+
+    private fun Song.seconds(): Int = (dt / MILLIS_PER_SECOND).toInt()
 
     private fun search(query: String): List<Song> {
         val form =
