@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import io.github.aedev.flow.data.local.NavBarColours
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
@@ -108,6 +109,8 @@ fun FlowNavigationChrome(
     barScrollState: FlowNavigationScrollState? = null,
     barLook: NavBarLook = NavBarLook(),
     barBlur: Boolean = false,
+    // The cover of the song open in the music player, for a bar that takes the player's colours.
+    barSongCover: String? = null,
     onBarHeightChanged: (Dp) -> Unit = {},
     onRailWidthChanged: (Dp) -> Unit = {},
     ownerTab: FlowTab? = selectedTab,
@@ -174,6 +177,7 @@ fun FlowNavigationChrome(
                     coveredFraction = barCoveredFraction,
                     scrollState = barScrollState,
                     look = barLook,
+                    songCover = barSongCover.takeIf { barLook.colours == NavBarColours.MUSIC_PLAYER },
                     backdrop = backdrop.takeIf { blur },
                     onHeightChanged = onBarHeightChanged,
                 )
@@ -193,6 +197,7 @@ private fun BoxScope.NavigationBarSlot(
     coveredFraction: () -> Float,
     scrollState: FlowNavigationScrollState?,
     look: NavBarLook,
+    songCover: String?,
     backdrop: Backdrop?,
     onHeightChanged: (Dp) -> Unit,
 ) {
@@ -223,32 +228,38 @@ private fun BoxScope.NavigationBarSlot(
                 }.offset { IntOffset(0, scrollState?.offsetPx?.roundToInt() ?: 0) }
                 .graphicsLayer { translationY = coveredFraction().coerceIn(0f, 1f) * travelToBottom.floatValue }
                 .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
-        when (look.style) {
-            NavBarStyle.STANDARD -> {
-                FlowNavigationBar(
-                    tabs = tabs,
-                    selectedTab = selectedTab,
-                    onTabSelected = onTabSelected,
-                    labels = look.labels,
-                    scrub = look.scrub,
-                    bouncy = look.bounce,
-                    blur = blur,
-                    modifier = barModifier,
-                )
-            }
+        val scheme = songCover?.let { rememberMusicNavigationBarScheme(it, inSight = !covered) } ?: MaterialTheme.colorScheme
+        if (songCover != null && look.style == NavBarStyle.STANDARD && visible && !covered && scrollState?.isBarVisible != false) {
+            SystemButtonsOver(scheme.surface)
+        }
+        MaterialTheme(colorScheme = scheme) {
+            when (look.style) {
+                NavBarStyle.STANDARD -> {
+                    FlowNavigationBar(
+                        tabs = tabs,
+                        selectedTab = selectedTab,
+                        onTabSelected = onTabSelected,
+                        labels = look.labels,
+                        scrub = look.scrub,
+                        bouncy = look.bounce,
+                        blur = blur,
+                        modifier = barModifier,
+                    )
+                }
 
-            NavBarStyle.FLOATING -> {
-                FlowFloatingNavigationBar(
-                    tabs = tabs,
-                    selectedTab = selectedTab,
-                    foldTab = ownerTab,
-                    onTabSelected = onTabSelected,
-                    look = look,
-                    collapsed = scrollState?.isCollapsed == true,
-                    onExpand = { scrollState?.expand() },
-                    blur = blur,
-                    modifier = barModifier,
-                )
+                NavBarStyle.FLOATING -> {
+                    FlowFloatingNavigationBar(
+                        tabs = tabs,
+                        selectedTab = selectedTab,
+                        foldTab = ownerTab,
+                        onTabSelected = onTabSelected,
+                        look = look,
+                        collapsed = scrollState?.isCollapsed == true,
+                        onExpand = { scrollState?.expand() },
+                        blur = blur,
+                        modifier = barModifier,
+                    )
+                }
             }
         }
     }
