@@ -5885,4 +5885,18 @@
     <string name="settings_nav_colours_summary">Temanız ya da bir şarkı açıkken müzik çalar</string>
     <string name="settings_nav_colours_theme">Etkin tema</string>
     <string name="settings_nav_colours_music">Müzik çalar</string>
+    <string name="save_comment">Yorumu kaydet</string>
+    <string name="comment_saved_on_device">Yorum yalnızca bu cihazda kaydedildi</string>
+    <string name="no_saved_comments">Kaydedilmiş yorum yok</string>
+    <string name="saved_comments_title">Kaydedilmiş yorumlar</string>
+    <string name="saved_comments_library_subtitle">Beğeni simgesiyle kaydettiğiniz yorumlar</string>
+    <plurals name="saved_comments_count">
+        <item quantity="one">%d yorum</item>
+        <item quantity="other">%d yorum</item>
+    </plurals>
+    <string name="saved_comments_search_placeholder">Kaydedilmiş yorumlarda ara</string>
+    <string name="saved_comments_empty_body">Bir yorumu bu cihazda saklamak için yorumdaki beğeni simgesine dokunun</string>
+    <string name="saved_comments_no_match">Eşleşen kaydedilmiş yorum yok</string>
+    <string name="saved_comment_remove">Kaydedilmiş yorumu kaldır</string>
+    <string name="saved_comment_removed">Yorum kaldırıldı</string>
 </resources>
