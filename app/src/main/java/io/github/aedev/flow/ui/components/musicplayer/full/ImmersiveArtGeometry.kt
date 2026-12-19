@@ -28,6 +28,9 @@ internal object ImmersiveArtGeometry {
     /** A whole cover in a landscape window ends before the details start, so only its far edge fades. */
     const val WHOLE_START_FADE_START = 0.85f
 
+    /** The share of the details side a whole cover's shade takes to come in. */
+    private const val SHADE_RAMP_FRACTION = 0.2f
+
     /** How wide Fill's art box is at the start of a landscape window: wide enough that a square cover is barely cropped. */
     fun fillStartWidth(
         width: Int,
@@ -58,15 +61,22 @@ internal object ImmersiveArtGeometry {
         }
 
     /**
-     * Where Immersive's shade starts across a landscape window, measured from the art's side: past the whole
-     * cover's square, so the cover itself is never darkened. Fill's art fades into the details side with no
-     * edge to start at, so its shade spans the window as in portrait.
+     * Where Immersive's shade comes in across a landscape window, measured from the art's side: from nothing at
+     * the first value to its full strength at the last. It comes in exactly where Fill's art fades out, or past
+     * the whole cover's edge, so the art itself is never darkened and the shade has no edge of its own (#2439).
      */
-    fun landscapeShadeStart(
+    fun landscapeShadeRamp(
         width: Int,
         height: Int,
         look: ImmersiveArtworkLook,
-    ): Int = if (look == ImmersiveArtworkLook.FILL) 0 else wholeCoverSide(width, height, atStart = true)
+    ): IntRange {
+        if (look == ImmersiveArtworkLook.FILL) {
+            val art = fillStartWidth(width, height)
+            return (art * START_FADE_START).toInt()..art
+        }
+        val cover = wholeCoverSide(width, height, atStart = true)
+        return cover..cover + ((width - cover) * SHADE_RAMP_FRACTION).toInt()
+    }
 
     /** Centred across a tall window and down a landscape one, so a capped square never hugs one side. */
     fun wholeCoverOffset(

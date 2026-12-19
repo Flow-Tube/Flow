@@ -102,9 +102,9 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `the landscape shade starts past the whole cover and spans the window under fill`() {
-        assertEquals(1080, ImmersiveArtGeometry.landscapeShadeStart(2400, 1080, ImmersiveArtworkLook.WHOLE_COVER))
-        assertEquals(0, ImmersiveArtGeometry.landscapeShadeStart(2400, 1080, ImmersiveArtworkLook.FILL))
+    fun `the landscape shade comes in past the whole cover, and where fill's art fades out`() {
+        assertEquals(1080..1344, ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.WHOLE_COVER))
+        assertEquals(1264..1488, ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FILL))
     }
 
     @Test
