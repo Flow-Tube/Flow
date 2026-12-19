@@ -5695,6 +5695,7 @@
     <string name="daily_mix_saved_as_playlist">Saved %1$s to your playlists</string>
     <string name="home_reason_channel_memory">From a channel you watch</string>
     <string name="details_why_shown">Why you see this</string>
+    <string name="details_data_use">Data use by quality</string>
     <string name="home_origin_subscription">From a channel you follow</string>
     <string name="home_origin_related">Related to %1$s</string>
     <string name="home_origin_related_watched">Related to a video you watched</string>
