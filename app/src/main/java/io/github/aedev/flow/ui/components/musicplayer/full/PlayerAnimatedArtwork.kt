@@ -13,8 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,6 +25,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -88,14 +87,14 @@ private const val MOVE_HOLD_MS = 1_500L
 private const val HELD_FRAME_MAX_PX = 720f
 
 /**
- * Where the loop shows at its own shape over the still's area of [ground]: whole, keeping to the top or the
- * [atStart] edge, or under [fill] at full width, covering the screen for [fillScreen].
+ * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, or
+ * under [fill] at full width, growing towards the whole screen for [fillScreen].
  */
 @Immutable
 internal class WholeLoop(
     val atStart: Boolean,
-    val ground: Color,
     val fade: Boolean,
+    val still: StillUnderLoop,
     val fill: Boolean = false,
     val fillScreen: Boolean = false,
 )
@@ -198,6 +197,8 @@ private fun AnimatedLoop(
                 musicVideoDataSourceFactory = viewModel.musicVideoDataSourceFactory,
                 onFailed = viewModel::onLoopFailed,
                 hold = hold,
+                // The next song's cover fades in under a loop on its way out.
+                leaving = loopVideo != video,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -227,6 +228,7 @@ internal fun PlayerAnimatedArtwork(
     modifier: Modifier = Modifier,
     musicVideoDataSourceFactory: DataSource.Factory? = null,
     hold: LoopFrameHold? = null,
+    leaving: Boolean = false,
 ) {
     val context = LocalContext.current
     val reportFailure by rememberUpdatedState(onFailed)
@@ -255,7 +257,9 @@ internal fun PlayerAnimatedArtwork(
         }
     DisposableEffect(player) { onDispose { player.release() } }
     SideEffect { hold?.drawn = hasFrame }
-    LocalReflectionFrames.current?.let { frames -> ReflectionSampling(frames, running && hasFrame && shown) { hold?.view } }
+    LocalReflectionFrames.current?.let { frames ->
+        ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bar = { letterbox.bar }) { letterbox.view }
+    }
 
     DisposableEffect(player, video) {
         val listener =
@@ -312,11 +316,21 @@ internal fun PlayerAnimatedArtwork(
             player.stop()
         }
     }
-    val alpha by animateFloatAsState(
-        targetValue = if (hasFrame && shown) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "animatedArtworkAlpha",
-    )
+    val alphaState =
+        animateFloatAsState(
+            targetValue = if (hasFrame && shown) 1f else 0f,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "animatedArtworkAlpha",
+        )
+    val alpha by alphaState
+    val fadedIn by remember(alphaState) { derivedStateOf { alphaState.value >= 1f } }
+    whole?.still?.let { still ->
+        val covers = fadedIn && shown && !leaving
+        DisposableEffect(still, video, covers) {
+            if (covers) still.cover(video)
+            onDispose { still.uncover(video) }
+        }
+    }
 
     BoxWithConstraints(modifier = modifier) {
         val widthPx = constraints.maxWidth
@@ -344,16 +358,12 @@ internal fun PlayerAnimatedArtwork(
                     ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
                 }
             }
-        if (whole != null) {
-            val still =
-                if (whole.fill) {
-                    ImmersiveArtGeometry.fillStillRect(widthPx, heightPx, whole.fillScreen, whole.atStart)
-                } else {
-                    ImmersiveArtGeometry.wholeStillRect(widthPx, heightPx, whole.atStart)
-                }
-            Box(Modifier.placedIn(still, whole).graphicsLayer { this.alpha = alpha }.background(whole.ground))
-        }
-        val loopBox = if (whole != null && loopRect != null) Modifier.placedIn(loopRect, whole) else Modifier.fillMaxSize()
+        val loopBox =
+            when {
+                whole == null || loopRect == null -> Modifier.fillMaxSize()
+                whole.fillScreen && loopRect.bottom < heightPx -> Modifier.placedIn(loopRect, whole).fullArtworkBottomFade()
+                else -> Modifier.placedIn(loopRect, whole)
+            }
         if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = alpha })
         AndroidView(
             factory = { viewContext ->

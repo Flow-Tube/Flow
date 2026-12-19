@@ -63,6 +63,7 @@ import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.RepeatMode
 import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PreciseProgressWhileStarted
+import io.github.aedev.flow.ui.components.musicplayer.common.lyricsAccentColor
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerAppearance
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerSegmentInnerShape
@@ -141,6 +142,7 @@ internal fun LockScreenPlayerScreen(
                         lyrics = remember(shown) { SyncedLines(shown.lines, shown.offsetMs) },
                         isPlaying = state.isPlaying,
                         positionKey = state.position / POSITION_KEY_MS,
+                        color = lyricsAccentColor(appearance.lyricsColour, appearance.playerScheme, appearance.controlScheme),
                         modifier = Modifier.padding(bottom = 12.dp),
                     )
                 }

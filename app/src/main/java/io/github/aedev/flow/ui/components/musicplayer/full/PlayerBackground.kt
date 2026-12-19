@@ -22,10 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -199,42 +199,47 @@ private fun PlayerBackgroundLayers(
                         animatedArtwork = animatedArtwork,
                         fade = layers.fade,
                         fillScreen = layers.fillScreen,
-                        ground = ground,
                     )
                 }
 
                 ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
-                    val movingFrames =
-                        if (layers.reflection && immersiveArt.movingReflection && animatedArtwork != null) {
-                            remember(cover) { ReflectionFrames() }
+                    val loopFrames =
+                        if (layers.reflection && animatedArtwork != null) {
+                            remember(cover, immersiveArt.movingReflection) { ReflectionFrames(immersiveArt.movingReflection) }
                         } else {
                             null
                         }
-                    WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
+                    val stillUnderLoop = remember { StillUnderLoop() }
+                    WholeCoverLayer(
+                        thumbnailUrl = cover,
+                        atStart = artworkAtStart,
+                        fade = layers.fade,
+                        stillUnderLoop = stillUnderLoop,
+                    )
                     // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
                     if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover)
-                    if (movingFrames != null) MovingReflectionLayer(movingFrames)
+                    if (loopFrames != null) LoopReflectionLayer(loopFrames)
                     when {
                         animatedArtwork == null -> {
                             Unit
                         }
 
                         layers.reflection -> {
-                            ReflectionLoopLayer(animatedArtwork, movingFrames)
+                            ReflectionLoopLayer(animatedArtwork, loopFrames)
                         }
 
                         else -> {
                             WholeLoopLayer(
                                 animatedArtwork = animatedArtwork,
                                 atStart = artworkAtStart,
-                                ground = ground,
+                                stillUnderLoop = stillUnderLoop,
                                 fade = layers.fade,
                             )
                         }
                     }
                 }
             }
-            if (layers.shade) ImmersiveShade(atStart = artworkAtStart, look = immersiveArt.look, light = layers.reflection)
+            if (layers.shade) ImmersiveShade(atStart = artworkAtStart, art = immersiveArt.look, look = layers.shadeLook)
             // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
             if (hiddenArt != null && !dimWithScrim) {
                 HiddenArtLayer(dim, hiddenArt)
@@ -274,30 +279,62 @@ private fun PlayerBackgroundLayers(
 }
 
 /**
- * Immersive's shade, darkest at the bottom where the controls sit. In a landscape window it covers only the
- * details side, so the cover beside them keeps its own colours (#2439).
+ * Immersive's shade, darkest at the bottom where the controls sit. In a landscape window it comes in across
+ * [ImmersiveArtGeometry.landscapeShadeRamp] on the details side, so the cover beside them keeps its own colours (#2439).
  */
 @Composable
 private fun ImmersiveShade(
     atStart: Boolean,
-    look: ImmersiveArtworkLook,
-    light: Boolean,
+    art: ImmersiveArtworkLook,
+    look: ImmersiveShadeLook,
 ) {
-    val brush = if (light) ReflectionShadeBrush else ImmersiveShadeBrush
+    val brush =
+        when (look) {
+            ImmersiveShadeLook.FILL -> ImmersiveShadeBrush
+            ImmersiveShadeLook.WHOLE_COVER -> WholeCoverShadeBrush
+            ImmersiveShadeLook.REFLECTION -> ReflectionShadeBrush
+        }
+    if (!atStart) {
+        Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(brush) })
+        return
+    }
     Box(
         modifier =
-            Modifier.fillMaxSize().drawBehind {
-                val start =
-                    if (atStart) {
-                        ImmersiveArtGeometry.landscapeShadeStart(size.width.toInt(), size.height.toInt(), look).toFloat()
-                    } else {
-                        0f
-                    }
-                val left = if (layoutDirection == LayoutDirection.Rtl) 0f else start
-                drawRect(brush = brush, topLeft = Offset(left, 0f), size = Size(size.width - start, size.height))
-            },
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawBehind {
+                    val ramp = ImmersiveArtGeometry.landscapeShadeRamp(size.width.toInt(), size.height.toInt(), art)
+                    val rtl = layoutDirection == LayoutDirection.Rtl
+                    drawRect(brush)
+                    drawRect(
+                        brush =
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                1f to Color.Black,
+                                startX = if (rtl) size.width - ramp.first else ramp.first.toFloat(),
+                                endX = if (rtl) size.width - ramp.last else ramp.last.toFloat(),
+                            ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
     )
 }
+
+/**
+ * A whole cover sits over its own blurred copy, which can be light: this starts below the cover, is enough for the
+ * title by the time it gets there, and barely grows from there, so the lower half never turns dark.
+ */
+private val WholeCoverShadeBrush =
+    Brush.verticalGradient(
+        colorStops =
+            arrayOf(
+                0.00f to Color.Transparent,
+                0.44f to Color.Transparent,
+                0.60f to Color.Black.copy(alpha = 0.34f),
+                1.00f to Color.Black.copy(alpha = 0.5f),
+            ),
+    )
 
 /** Reflection's mirror already fades into the ground, so its shade only starts at the title, and stays light. */
 private val ReflectionShadeBrush =

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -30,7 +31,8 @@ internal fun playerLyricLineEntries(entries: List<LyricsEntry>): List<LyricsEntr
  * The line being sung, as the lock screen and the music player show it above the title: filled word
  * by word with the lyrics animation the user chose, crossfading from line to line and gone before the
  * first line, in breaks of five seconds or more and after the last line (#2439). [positionKey] moves
- * with the player's once-a-second position, so a seek is picked up within a second.
+ * with the player's once-a-second position, so a seek is picked up within a second. Hosts pass the user's
+ * Lyrics colour as [color].
  */
 @Composable
 internal fun PlayerLyricLine(
@@ -39,6 +41,7 @@ internal fun PlayerLyricLine(
     positionKey: Long,
     modifier: Modifier = Modifier,
     active: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.onSurface,
     minHeight: Dp = PlayerLyricLineMinHeight,
     onSungChange: (Boolean) -> Unit = {},
 ) {
@@ -47,15 +50,13 @@ internal fun PlayerLyricLine(
             fontWeight = FontWeight.Bold,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
-    val sung = MaterialTheme.colorScheme.onSurface
-    val unsung = sung.copy(alpha = SYNCED_LINE_UNSUNG_ALPHA)
     SyncedLyricLine(
         lyrics = lyrics,
         isPlaying = isPlaying,
         positionKey = positionKey,
         style = style,
-        sungColor = sung,
-        unsungColor = unsung,
+        sungColor = color,
+        unsungColor = color.copy(alpha = SYNCED_LINE_UNSUNG_ALPHA),
         modifier = modifier.fillMaxWidth().heightIn(min = minHeight),
         active = active,
         clearInGaps = true,

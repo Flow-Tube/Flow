@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -125,6 +126,8 @@ internal fun FullscreenCover(
     animatedArtwork: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
     controlScheme: ColorScheme,
+    lyricLineColor: Color,
+    titleColor: Color,
     uiState: MusicPlayerUiState,
     viewModel: MusicPlayerViewModel,
     positionState: State<Long>,
@@ -221,6 +224,7 @@ internal fun FullscreenCover(
                     isPlaying = uiState.isPlaying,
                     positionKey = positionKey,
                     active = !underSheet,
+                    color = lyricLineColor,
                     modifier =
                         Modifier.padding(horizontal = PlayerHorizontalPadding).clickable(
                             interactionSource = null,
@@ -236,6 +240,7 @@ internal fun FullscreenCover(
                 subtitle = track?.artist,
                 titleMaxLines = 1,
                 titleStyle = MaterialTheme.typography.titleMedium,
+                titleColor = titleColor,
                 modifier = Modifier.padding(top = 8.dp, start = SongRowInset, end = SongRowInset),
                 thumbnail = {
                     AsyncImage(

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -74,10 +75,11 @@ internal fun nowPlayingLyricLineSlot(
     positionState: State<Long>,
     active: Boolean,
     showLine: Boolean,
+    color: Color,
     onClick: () -> Unit,
 ): (@Composable (Modifier) -> Unit)? =
     if (hasRoom) {
-        { modifier -> NowPlayingLyricLine(viewModel, isPlaying, positionState, active, showLine, onClick, modifier) }
+        { modifier -> NowPlayingLyricLine(viewModel, isPlaying, positionState, active, showLine, color, onClick, modifier) }
     } else {
         null
     }
@@ -94,6 +96,7 @@ internal fun NowPlayingLyricLine(
     positionState: State<Long>,
     active: Boolean,
     showLine: Boolean,
+    color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -138,6 +141,7 @@ internal fun NowPlayingLyricLine(
                 isPlaying = isPlaying,
                 positionKey = positionKey,
                 active = active,
+                color = color,
                 minHeight = oneLine,
                 onSungChange = { sung = it },
             )

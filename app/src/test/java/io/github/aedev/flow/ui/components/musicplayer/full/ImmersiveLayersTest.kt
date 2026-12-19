@@ -9,11 +9,11 @@ class ImmersiveLayersTest {
     @Test
     fun `without full artwork every look keeps today's blur, shade and fade, but a landscape whole cover never fades`() {
         val today = ImmersiveLayers(blur = true, shade = true, fade = true, fillScreen = false)
-        listOf(ImmersiveArtworkLook.FILL, ImmersiveArtworkLook.WHOLE_COVER).forEach { look ->
-            assertEquals(today, immersiveLayers(ImmersiveArt(look), atStart = false))
-        }
+        val wholeCover = today.copy(shadeLook = ImmersiveShadeLook.WHOLE_COVER)
+        assertEquals(today, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL), atStart = false))
+        assertEquals(wholeCover, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = false))
         assertEquals(today, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL), atStart = true))
-        assertEquals(today.copy(fade = false), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true))
+        assertEquals(wholeCover.copy(fade = false), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true))
     }
 
     @Test
@@ -25,16 +25,39 @@ class ImmersiveLayersTest {
     }
 
     @Test
-    fun `full artwork keeps the whole cover's square and the landscape box`() {
-        val clean = ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = false)
-        assertEquals(clean, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER, full = true), atStart = false))
-        assertEquals(clean, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL, full = true), atStart = true))
+    fun `full artwork keeps what is behind a whole cover and its light shade`() {
+        val behind =
+            ImmersiveLayers(
+                blur = true,
+                shade = true,
+                fade = false,
+                fillScreen = false,
+                shadeLook = ImmersiveShadeLook.WHOLE_COVER,
+            )
+        listOf(false, true).forEach { atStart ->
+            assertEquals(behind, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER, full = true), atStart))
+        }
+    }
+
+    @Test
+    fun `full artwork with fill leaves no bare half beside the art in landscape`() {
+        assertEquals(
+            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL), atStart = true),
+            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL, full = true), atStart = true),
+        )
     }
 
     @Test
     fun `reflection draws its mirror in place of the full-screen blur, under an unfaded cover`() {
         assertEquals(
-            ImmersiveLayers(blur = false, shade = true, fade = false, fillScreen = false, reflection = true),
+            ImmersiveLayers(
+                blur = false,
+                shade = true,
+                fade = false,
+                fillScreen = false,
+                reflection = true,
+                shadeLook = ImmersiveShadeLook.REFLECTION,
+            ),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.REFLECTION), atStart = false),
         )
     }
@@ -50,7 +73,14 @@ class ImmersiveLayersTest {
     @Test
     fun `full artwork keeps the reflection's mirror, without the shade`() {
         assertEquals(
-            ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = false, reflection = true),
+            ImmersiveLayers(
+                blur = false,
+                shade = false,
+                fade = false,
+                fillScreen = false,
+                reflection = true,
+                shadeLook = ImmersiveShadeLook.REFLECTION,
+            ),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.REFLECTION, full = true), atStart = false),
         )
     }

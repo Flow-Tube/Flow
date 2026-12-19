@@ -233,17 +233,18 @@ internal fun PlayerAppearanceScreen(
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
                 switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
-                toggleGroup(
-                    PlayerAppearanceIndex.immersiveBehindArt,
-                    behindArtOptions,
-                    viewModel.immersiveBehindArt,
-                    viewModel::setImmersiveBehindArt,
-                )
                 if (immersiveLook == ImmersiveArtworkLook.REFLECTION) {
                     switch(
                         PlayerAppearanceIndex.immersiveMovingReflection,
                         viewModel.immersiveMovingReflection,
                         viewModel::setImmersiveMovingReflection,
+                    )
+                } else {
+                    toggleGroup(
+                        PlayerAppearanceIndex.immersiveBehindArt,
+                        behindArtOptions,
+                        viewModel.immersiveBehindArt,
+                        viewModel::setImmersiveBehindArt,
                     )
                 }
             }

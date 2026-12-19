@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,8 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -23,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
 @Composable
@@ -33,11 +39,10 @@ internal fun ImmersiveArtworkLayer(
     animatedArtwork: (@Composable () -> Unit)?,
     // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
     fade: Boolean = true,
-    // Full artwork with Fill: the loop covers the whole screen in portrait, the still up to a capped zoom.
+    // Full artwork with Fill: the loop and the still grow towards the whole portrait screen, each up to its own zoom.
     fillScreen: Boolean = false,
-    // Hides the still around a loop shown at its own shape.
-    ground: Color = Color.Transparent,
 ) {
+    val stillUnderLoop = remember { StillUnderLoop() }
     // The still and the loop each carry the same fade-out mask, so both melt into the blurred
     // continuation the same way.
     val box =
@@ -49,7 +54,7 @@ internal fun ImmersiveArtworkLayer(
     // The loop is placed by itself, at its own shape in a tall window, and fades on its own node: a fade drawn
     // over a parent box leaves a TextureView's frames unmasked, ending the loop on a hard edge.
     val loopOwnShape = animatedArtwork != null
-    Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
+    Box(modifier = box.hiddenUnderLoop(stillUnderLoop).then(if (fade) Modifier.immersiveFade(atStart) else Modifier)) {
         if (fillScreen) {
             FullArtworkStillLayer(thumbnailUrl)
         } else {
@@ -60,7 +65,7 @@ internal fun ImmersiveArtworkLayer(
     if (loopOwnShape) {
         Box(modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(
-                LocalWholeLoop provides WholeLoop(atStart = atStart, ground = ground, fade = fade, fill = true, fillScreen = fillScreen),
+                LocalWholeLoop provides WholeLoop(atStart, fade, stillUnderLoop, fill = true, fillScreen = fillScreen),
             ) { animatedArtwork?.invoke() }
         }
     }
@@ -72,8 +77,9 @@ internal fun WholeCoverLayer(
     thumbnailUrl: String?,
     atStart: Boolean,
     fade: Boolean = true,
+    stillUnderLoop: StillUnderLoop? = null,
 ) {
-    val box = Modifier.wholeCoverBox(atStart)
+    val box = Modifier.wholeCoverBox(atStart).hiddenUnderLoop(stillUnderLoop)
     Box(modifier = if (fade) box.immersiveFade(atStart, whole = true) else box) {
         ImmersiveStill(thumbnailUrl, Alignment.Center)
     }
@@ -81,13 +87,13 @@ internal fun WholeCoverLayer(
 
 /**
  * The motion loop over [WholeCoverLayer]'s still, shown whole in the art's area at its own shape: Apple's square loop
- * lands on the still, and a tall Canvas keeps its full frame, with [ground] hiding the still around it.
+ * lands on the still, and a tall Canvas keeps its full frame, with the still hidden so none of it shows beside the loop.
  */
 @Composable
 internal fun WholeLoopLayer(
     animatedArtwork: @Composable () -> Unit,
     atStart: Boolean,
-    ground: Color,
+    stillUnderLoop: StillUnderLoop,
     fade: Boolean = true,
 ) {
     val box =
@@ -97,8 +103,39 @@ internal fun WholeLoopLayer(
             Modifier.fillMaxWidth().fillMaxHeight(ImmersiveArtGeometry.MAX_HEIGHT_FRACTION)
         }
     Box(modifier = box) {
-        CompositionLocalProvider(LocalWholeLoop provides WholeLoop(atStart, ground, fade)) { animatedArtwork() }
+        CompositionLocalProvider(LocalWholeLoop provides WholeLoop(atStart, fade, stillUnderLoop)) { animatedArtwork() }
     }
+}
+
+/**
+ * Whether the still cover under a motion loop is hidden: once the loop has faded in, so what shows beside the loop
+ * or through its faded edge is what the look puts behind the art, and never the album cover.
+ */
+@Stable
+internal class StillUnderLoop {
+    private var coveredBy by mutableStateOf<Any?>(null)
+    val hidden: Boolean get() = coveredBy != null
+
+    fun cover(loop: Any) {
+        coveredBy = loop
+    }
+
+    /** Shows the still again, unless another loop covers it by now. */
+    fun uncover(loop: Any) {
+        if (coveredBy == loop) coveredBy = null
+    }
+}
+
+@Composable
+private fun Modifier.hiddenUnderLoop(still: StillUnderLoop?): Modifier {
+    if (still == null) return this
+    val alpha =
+        animateFloatAsState(
+            targetValue = if (still.hidden) 0f else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "stillUnderLoop",
+        )
+    return graphicsLayer { this.alpha = alpha.value }
 }
 
 @Composable
@@ -174,16 +211,16 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
 
 /**
  * The motion loop cropped to the whole cover's square, so a tall loop never covers the mirror below it. Its bottom
- * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line. With
- * [movingFrames] it copies its frames there for a mirror that moves with it.
+ * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line. It copies its
+ * frames into [frames] for a mirror of its own.
  */
 @Composable
 internal fun ReflectionLoopLayer(
     animatedArtwork: @Composable () -> Unit,
-    movingFrames: ReflectionFrames? = null,
+    frames: ReflectionFrames? = null,
 ) {
     Box(modifier = Modifier.wholeCoverBox(atStart = false).reflectionSeamFade()) {
-        CompositionLocalProvider(LocalReflectionFrames provides movingFrames) { animatedArtwork() }
+        CompositionLocalProvider(LocalReflectionFrames provides frames) { animatedArtwork() }
     }
 }
 

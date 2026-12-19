@@ -1,6 +1,5 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
-import android.graphics.Color
 import android.view.TextureView
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -57,7 +56,15 @@ internal object LetterboxTrim {
         return (trimmed / cover).coerceIn(1f, MAX_ZOOM)
     }
 
-    fun luma(pixel: Int): Int = (Color.red(pixel) * 299 + Color.green(pixel) * 587 + Color.blue(pixel) * 114) / 1000
+    /** Whether the frame's [pixels] are all as dark as a fade from black, so they say nothing about the picture. */
+    fun isDark(pixels: IntArray): Boolean = pixels.none { luma(it) >= CONTENT_LUMA }
+
+    fun luma(pixel: Int): Int {
+        val red = (pixel shr 16) and 0xFF
+        val green = (pixel shr 8) and 0xFF
+        val blue = pixel and 0xFF
+        return (red * 299 + green * 587 + blue * 114) / 1000
+    }
 }
 
 /**

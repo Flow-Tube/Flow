@@ -88,6 +88,9 @@ private fun Modifier.fullStillBox(aspect: () -> Float): Modifier =
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
     }
 
+/** Melts the bottom edge of Full artwork into the blurred cover behind it. */
+internal fun Modifier.fullArtworkBottomFade(): Modifier = fullStillFade { false }
+
 /** Melts the bottom edge into the blur, and the top edge too for a wide cover, which starts below the top. */
 private fun Modifier.fullStillFade(wide: () -> Boolean): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
