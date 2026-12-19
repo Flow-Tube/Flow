@@ -1,15 +1,8 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LyricsBackdrop
@@ -118,23 +110,13 @@ internal fun FullMusicPlayerContent(
 
     val previousTrack = uiState.queue.getOrNull(uiState.currentQueueIndex - 1)
     val nextTrack = uiState.queue.getOrNull(uiState.currentQueueIndex + 1)
-    val previewTrack =
-        when (previewDirection) {
-            SkipDirection.NEXT -> nextTrack
-            SkipDirection.PREVIOUS -> previousTrack
-            null -> null
-        }
+    val previewTrack = previewDirection.pick(previousTrack, nextTrack)
 
     // Both the hold-press preview and the artwork drag carousel swap the background art too,
     // so the immersive/blur backdrops track whatever cover the user is currently peeking at.
     var artworkDragPreview by remember { mutableStateOf<SkipDirection?>(null) }
     LaunchedEffect(thumbnailUrl) { artworkDragPreview = null }
-    val backgroundPreviewTrack =
-        when (artworkDragPreview ?: previewDirection) {
-            SkipDirection.NEXT -> nextTrack
-            SkipDirection.PREVIOUS -> previousTrack
-            null -> null
-        }
+    val backgroundPreviewTrack = (artworkDragPreview ?: previewDirection).pick(previousTrack, nextTrack)
     val backgroundThumbnailUrl = backgroundPreviewTrack?.highResThumbnailUrl ?: thumbnailUrl
 
     LaunchedEffect(musicPlayer) {
@@ -193,26 +175,9 @@ internal fun FullMusicPlayerContent(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().musicPlayerKeyboardShortcuts(isPlayerSheetExpanded && !sheets.sleepTimer, viewModel),
     ) {
-        // A camera cutout counts as well as the bars: on a flip phone's cover screen it can sit where the buttons go (#2749).
-        val bottomInset =
-            WindowInsets.navigationBars
-                .union(WindowInsets.displayCutout)
-                .asPaddingValues()
-                .calculateBottomPadding()
-        val topInset =
-            WindowInsets.statusBars
-                .union(WindowInsets.displayCutout)
-                .asPaddingValues()
-                .calculateTopPadding()
-        val bottomInsetPx = with(density) { bottomInset.toPx() }
-
         val lyricLineRoom = lyricLineHasRoom(lyricLine, layout)
-        val reservedHeight =
-            topInset + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + lyricLineSpace(lyricLineRoom) + bottomInset
-        val availableForArtwork = maxHeight - reservedHeight
-        val columnWidth = if (layout == MusicPlayerLayout.PORTRAIT_LARGE) min(maxWidth, PortraitLargeMaxWidth) else maxWidth
-        val artworkMaxWidth = columnWidth - (PlayerHorizontalPadding * 2)
-        val artworkSize = min(availableForArtwork, artworkMaxWidth).coerceAtLeast(160.dp)
+        val measures = fullPlayerMeasures(maxWidth, maxHeight, layout, lyricLineRoom)
+        val bottomInsetPx = with(density) { measures.bottomInset.toPx() }
 
         val queueState =
             rememberQueuePullUpState(
@@ -400,63 +365,34 @@ internal fun FullMusicPlayerContent(
                 modifier = modifier,
             )
         }
-        Box(Modifier.fillMaxSize().coverHidesPlayer(cover)) {
-            when (layout) {
-                MusicPlayerLayout.COMPACT -> {
-                    CompactPlayerLayout(
-                        slots = slots,
-                        artworkSize = artworkSize,
-                        queueFraction = queueState::fraction,
-                        bottomInset = bottomInset,
-                        modifier = pullUpQueue,
-                        lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
-                        lyricLine = lyricLineSlot,
-                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
-                    )
-                }
-
-                MusicPlayerLayout.PORTRAIT_LARGE -> {
-                    CompactPlayerLayout(
-                        slots = slots,
-                        artworkSize = artworkSize,
-                        queueFraction = queueState::fraction,
-                        bottomInset = bottomInset,
-                        modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PortraitLargeMaxWidth).then(pullUpQueue),
-                        lyricLine = lyricLineSlot,
-                    )
-                }
-
-                MusicPlayerLayout.SPLIT -> {
-                    SplitPlayerLayout(
-                        slots = slots,
-                        queueFraction = queueState::fraction,
-                        modifier = pullUpQueue,
-                        lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
-                        lyricLine = lyricLineSlot,
-                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
-                    )
-                }
-
-                MusicPlayerLayout.WIDE -> {
-                    WidePlayerLayout(slots, panes, immersive = immersiveBackground) { modifier ->
-                        NowPlayingSidePane(
-                            tab = sidePaneTab,
-                            onTabChange = selectSidePaneTab,
-                            onOpenFullLyrics = openLyricsSheet,
-                            lyricsBackdrop = paneLyricsBackdrop,
-                            lyricsAccent = lyricsAccent,
-                            uiState = uiState,
-                            viewModel = viewModel,
-                            positionState = positionState,
-                            isPlayerSheetExpanded = isPlayerSheetExpanded,
-                            showLyricsSheet = showLyricsSheet,
-                            queueSwipes = queueSwipes,
-                            queueActions = queueActions,
-                            modifier = modifier,
-                        )
-                    }
-                }
-            }
+        FullPlayerLayouts(
+            layout = layout,
+            slots = slots,
+            panes = panes,
+            immersive = immersiveBackground,
+            measures = measures,
+            queueFraction = queueState::fraction,
+            lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
+            lyricLine = lyricLineSlot,
+            controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
+            contentModifier = pullUpQueue,
+            modifier = Modifier.coverHidesPlayer(cover),
+        ) { modifier ->
+            NowPlayingSidePane(
+                tab = sidePaneTab,
+                onTabChange = selectSidePaneTab,
+                onOpenFullLyrics = openLyricsSheet,
+                lyricsBackdrop = paneLyricsBackdrop,
+                lyricsAccent = lyricsAccent,
+                uiState = uiState,
+                viewModel = viewModel,
+                positionState = positionState,
+                isPlayerSheetExpanded = isPlayerSheetExpanded,
+                showLyricsSheet = showLyricsSheet,
+                queueSwipes = queueSwipes,
+                queueActions = queueActions,
+                modifier = modifier,
+            )
         }
 
         MusicSideSwipeHud(sideSwipes)
@@ -496,6 +432,14 @@ internal fun FullMusicPlayerContent(
 // Past this the queue sheet hides the artwork, so nothing behind it needs to move.
 private const val QUEUE_COVERS_ARTWORK = 0.95f
 
-/** Upright tablets keep the phone column, centred at this width. */
-private val PortraitLargeMaxWidth = 600.dp
 private val PortraitLargeQueueMaxWidth = 640.dp
+
+private fun <T> SkipDirection?.pick(
+    previous: T?,
+    next: T?,
+): T? =
+    when (this) {
+        SkipDirection.NEXT -> next
+        SkipDirection.PREVIOUS -> previous
+        null -> null
+    }
