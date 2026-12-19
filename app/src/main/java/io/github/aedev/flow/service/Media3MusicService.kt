@@ -402,7 +402,7 @@ class Media3MusicService : MediaLibraryService() {
         lifecycleScope.launch { prefs.musicRadioSimilarMix.collect { radioSimilarMixEnabled = it } }
         lifecycleScope.launch { queueNamer.run() }
         lifecycleScope.launch {
-            io.github.aedev.flow.player.EnhancedMusicPlayerManager.queueTrimmed.collect {
+            io.github.aedev.flow.player.EnhancedMusicPlayerManager.queueRanShort.collect {
                 if (::player.isInitialized) maybeExtendRadio()
             }
         }
@@ -729,6 +729,8 @@ class Media3MusicService : MediaLibraryService() {
                 override fun onRepeatModeChanged(repeatMode: Int) {
                     updateNotification()
                     lifecycleScope.launch { prefs.setMusicRepeatMode(repeatMode) }
+                    // The radio adds nothing while a repeat is on, so a song started that way may have nothing after it.
+                    if (repeatMode == Player.REPEAT_MODE_OFF) maybeExtendRadio()
                 }
 
                 override fun onMediaItemTransition(
@@ -1866,9 +1868,6 @@ class Media3MusicService : MediaLibraryService() {
         // Repeat already produces an endless queue — matching desktop.
         if (player.repeatMode != Player.REPEAT_MODE_OFF) return
         val ended = player.playbackState == Player.STATE_ENDED
-        // Shuffle keeps meaning "shuffle MY queue" while it plays, but once the
-        // shuffled queue is exhausted the radio still has to carry on.
-        if (manager.shuffleEnabled.value && !ended) return
         if (manager.currentTrack.value
                 ?.videoId
                 .let(LocalMediaIds::isLocal)
@@ -1876,7 +1875,7 @@ class Media3MusicService : MediaLibraryService() {
             return
         }
 
-        // At ENDED every item has played, whatever the timeline says (shuffle).
+        // At ENDED every item has played. Shuffle reorders the queue itself, so what is left is always what follows.
         val remaining = player.mediaItemCount - player.currentMediaItemIndex - 1
         if (!ended && remaining > RADIO_MIN_UPCOMING) return
 
@@ -1895,6 +1894,7 @@ class Media3MusicService : MediaLibraryService() {
             // Our own growth must not read as a new queue on the next skip.
             lastQueueIds = manager.queue.value.map { videoSwitch.listenId(it.videoId) }
             Log.d(TAG, "Radio appended ${batch.size} tracks to the queue")
+            manager.onRadioSongsAdded()
         }
         // A dead-ended queue with nothing appendable needs a fetch regardless of
         // pool size — the pool may be all duplicates of what already played.

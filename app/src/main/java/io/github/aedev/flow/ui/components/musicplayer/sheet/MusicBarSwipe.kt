@@ -10,6 +10,8 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
+import io.github.aedev.flow.player.PlaylistQueueOrder
+import io.github.aedev.flow.player.RepeatMode
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarSwipeReveal
 import io.github.aedev.flow.ui.components.shared.MiniBarReveal
 import io.github.aedev.flow.ui.components.shared.MiniBarSwipeCommit
@@ -26,9 +28,10 @@ private fun neighbourTrack(
     action: MiniBarSwipeAction,
     queue: List<MusicTrack>,
     index: Int,
+    repeatMode: RepeatMode,
 ): MusicTrack? =
     when (action) {
-        MiniBarSwipeAction.NEXT -> queue.getOrNull(index + 1)
+        MiniBarSwipeAction.NEXT -> PlaylistQueueOrder.nextIndex(queue.size, index, repeatMode == RepeatMode.ALL)?.let(queue::getOrNull)
         MiniBarSwipeAction.PREVIOUS -> if (index > 0) queue.getOrNull(index - 1) else null
         else -> null
     }
@@ -39,13 +42,14 @@ internal fun musicBarSwipeCommit(
 ): MiniBarSwipeCommit? {
     val queue = EnhancedMusicPlayerManager.queue.value
     val index = EnhancedMusicPlayerManager.currentQueueIndex.value
+    val repeatMode = EnhancedMusicPlayerManager.repeatMode.value
     return when (val music = action.forMusic) {
         MiniBarSwipeAction.CLOSE -> {
             MiniBarSwipeCommit(MiniBarSwipeMotion.FlyOff, onClose)
         }
 
         else -> {
-            neighbourTrack(music, queue, index)?.let {
+            neighbourTrack(music, queue, index, repeatMode)?.let {
                 MiniBarSwipeCommit(MiniBarSwipeMotion.FlyThrough) {
                     if (music == MiniBarSwipeAction.NEXT) {
                         EnhancedMusicPlayerManager.playNext()
@@ -69,10 +73,11 @@ internal fun MusicBarSwipeReveal(
 ) {
     val queue by EnhancedMusicPlayerManager.queue.collectAsStateWithLifecycle()
     val index by EnhancedMusicPlayerManager.currentQueueIndex.collectAsStateWithLifecycle()
+    val repeatMode by EnhancedMusicPlayerManager.repeatMode.collectAsStateWithLifecycle()
     MediaMiniBarSwipeReveal(
         offset = offset,
-        towardsLeft = musicBarReveal(swipeLeftAction.forMusic, queue, index),
-        towardsRight = musicBarReveal(swipeRightAction.forMusic, queue, index),
+        towardsLeft = musicBarReveal(swipeLeftAction.forMusic, queue, index, repeatMode),
+        towardsRight = musicBarReveal(swipeRightAction.forMusic, queue, index, repeatMode),
         shape = shape,
         modifier = modifier,
     )
@@ -83,8 +88,9 @@ private fun musicBarReveal(
     action: MiniBarSwipeAction,
     queue: List<MusicTrack>,
     index: Int,
+    repeatMode: RepeatMode,
 ): MiniBarReveal {
-    val track = neighbourTrack(action, queue, index)
+    val track = neighbourTrack(action, queue, index, repeatMode)
     val label =
         when {
             track != null -> track.title
