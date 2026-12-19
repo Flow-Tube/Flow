@@ -73,6 +73,7 @@ internal fun PlayerSettingsSheetHost(
     val sponsorBlockEnabled by playerPreferences.sponsorBlockEnabled.collectAsState(initial = false)
     val sphericalMotion by playerPreferences.sphericalMotionEnabled.collectAsState(initial = true)
     val sphericalDragSpeed by playerPreferences.sphericalDragSpeed.collectAsState(initial = DEFAULT_SPHERICAL_DRAG_SPEED)
+    val qualitySizesEnabled by playerPreferences.qualitySizesEnabled.collectAsState(initial = false)
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsState()
     val soundOnly by GlobalPlayerState.isVideoSoundOnly.collectAsState()
     val subtitleFilePicker =
@@ -193,6 +194,7 @@ internal fun PlayerSettingsSheetHost(
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
         useGroupedQualitySelector = groupedQualitySelectorEnabled,
+        streamSizes = if (qualitySizesEnabled && uiState.localFilePath == null) uiState.streamSizes else emptyMap(),
         onStreamOnline = viewModel::streamOnline.takeIf { uiState.canStreamLocalCopyOnline(NetworkState.isOnline(context)) },
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,

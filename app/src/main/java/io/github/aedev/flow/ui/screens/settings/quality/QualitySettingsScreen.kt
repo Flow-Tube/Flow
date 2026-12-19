@@ -142,6 +142,7 @@ internal fun QualitySettingsScreen(
                     switch(QualityIndex.rememberVideo, viewModel.rememberVideo, viewModel::setRememberVideo)
                     switch(QualityIndex.lowerWhenSmall, viewModel.lowerWhenSmall, viewModel::setLowerWhenSmall)
                     switch(QualityIndex.limitFrameRate, viewModel.limitFrameRate, viewModel::setLimitFrameRate)
+                    switch(QualityIndex.sizes, viewModel.sizes, viewModel::setSizes)
                 }
                 group(key = "quality.video.codec", header = R.string.settings_section_codec) {
                     nav(QualityIndex.codec, value = codecLabel, showChevron = false, onClick = { picker = QualityPicker.CODEC })
