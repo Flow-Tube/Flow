@@ -192,6 +192,7 @@ class PlayerPreferences(
         val SHORTS_PLAYER_UI_MODE = stringPreferencesKey("shorts_player_ui_mode")
         val GESTURE_OVERLAY_STYLE = stringPreferencesKey("gesture_overlay_style")
         val GROUPED_QUALITY_SELECTOR_ENABLED = booleanPreferencesKey("grouped_quality_selector_enabled")
+        val QUALITY_SIZES_ENABLED = booleanPreferencesKey("quality_sizes_enabled")
         val PAID_PROMOTION_LABEL = booleanPreferencesKey("paid_promotion_label")
         val SHORTS_CONTENT_ENABLED = booleanPreferencesKey("shorts_content_enabled")
         val CHANNEL_SHORTS_TAB_WHEN_HIDDEN = booleanPreferencesKey("channel_shorts_tab_when_hidden")
@@ -1582,6 +1583,15 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.GROUPED_QUALITY_SELECTOR_ENABLED] = enabled
         }
+    }
+
+    /** Shows about how much data each quality uses in the player's quality menu (#1519). */
+    val qualitySizesEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.QUALITY_SIZES_ENABLED] ?: false }
+
+    suspend fun setQualitySizesEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences -> preferences[Keys.QUALITY_SIZES_ENABLED] = enabled }
     }
 
     val paidPromotionLabel: Flow<Boolean> =

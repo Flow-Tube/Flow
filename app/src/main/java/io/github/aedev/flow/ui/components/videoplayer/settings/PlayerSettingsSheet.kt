@@ -81,6 +81,7 @@ fun SettingsMenuDialog(
     enableVerticalDismiss: Boolean = true,
     useGroupedQualitySelector: Boolean = false,
     highFrameRateHidden: Boolean = false,
+    streamSizes: Map<String, Long> = emptyMap(),
     onStreamOnline: (() -> Unit)? = null,
     onSheetProgressChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -200,6 +201,7 @@ fun SettingsMenuDialog(
                         currentQualityKey = playerState.currentQualityKey,
                         useGroupedQualitySelector = useGroupedQualitySelector,
                         highFrameRateHidden = highFrameRateHidden,
+                        streamSizes = streamSizes,
                         onQualitySelected = {
                             onQualitySelected(it)
                             sheetState.dismiss()
