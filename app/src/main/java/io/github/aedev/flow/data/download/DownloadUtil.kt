@@ -65,16 +65,14 @@ class DownloadUtil
         // A downloaded or cached song plays without a resolve, so its gain comes from where the song was saved.
         private val savedGains = java.util.concurrent.ConcurrentHashMap<String, Float>()
 
-        /** The gain saved with [videoId]'s song, when [savedLoudnessGainDb] has already found one. */
+        /** The gain saved with [videoId]'s song: known once its cached bytes are opened or [downloadedLoudnessGainDb] found one. */
         fun knownSavedLoudnessGainDb(videoId: String): Float? = savedGains[videoId]
 
-        /** The gain saved with [videoId]'s finished download or its cached bytes, or null when neither has one. */
-        suspend fun savedLoudnessGainDb(videoId: String): Float? =
+        /** The gain saved with [videoId]'s finished song download, or null when it has none. */
+        suspend fun downloadedLoudnessGainDb(videoId: String): Float? =
             savedGains[videoId]
-                ?: withContext(Dispatchers.IO) {
-                    runCatching { downloadDao.completedAudioLoudnessGain(videoId) }.getOrNull()
-                        ?: cachedSong(videoId)?.loudnessGainDb
-                }?.also { savedGains[videoId] = it }
+                ?: withContext(Dispatchers.IO) { runCatching { downloadDao.completedAudioLoudnessGain(videoId) }.getOrNull() }
+                    ?.also { savedGains[videoId] = it }
 
         private val streamHosts = StreamHostFallback()
 
@@ -145,6 +143,7 @@ class DownloadUtil
                         val span = musicCache.cachedSpan(mediaId, dataSpec)
                         if (span > 0) {
                             Log.d(TAG, "[Player] Serving from musicCache: $mediaId")
+                            cachedSong(mediaId)?.loudnessGainDb?.let { savedGains[mediaId] = it }
                             return@Factory dataSpec.subrange(0, span)
                         }
                     } catch (e: Exception) {

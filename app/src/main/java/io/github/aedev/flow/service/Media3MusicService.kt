@@ -450,7 +450,7 @@ class Media3MusicService : MediaLibraryService() {
         }
     }
 
-    private var savedGainLookupFor: String? = null
+    private var downloadGainLookupFor: String? = null
 
     private fun applyLoudnessGain() {
         if (!::player.isInitialized) return
@@ -461,10 +461,10 @@ class Media3MusicService : MediaLibraryService() {
         val gainDb = mediaId?.let { MusicPlayerUtils.cachedLoudnessGainDb(it) ?: downloadUtil.knownSavedLoudnessGainDb(it) }
         player.volume = LoudnessGain.volume(gainDb) * (crossfader?.sessionScale ?: 1f) * (pauseFade?.scale ?: 1f)
         // The crossfade calls this on every volume step, so each song is looked up once.
-        if (mediaId != null && gainDb == null && mediaId != savedGainLookupFor) {
-            savedGainLookupFor = mediaId
+        if (mediaId != null && gainDb == null && mediaId != downloadGainLookupFor) {
+            downloadGainLookupFor = mediaId
             lifecycleScope.launch {
-                downloadUtil.savedLoudnessGainDb(mediaId) ?: return@launch
+                downloadUtil.downloadedLoudnessGainDb(mediaId) ?: return@launch
                 if (player.currentMediaItem?.mediaId == mediaId) applyLoudnessGain()
             }
         }
