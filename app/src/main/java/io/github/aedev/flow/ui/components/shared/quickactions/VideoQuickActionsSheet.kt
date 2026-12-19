@@ -418,4 +418,5 @@ private fun Video.toDetailsSubject(
     timestampIsExact = timestampIsExact,
     durationSeconds = duration,
     whyShown = whyShown,
+    showDataUse = true,
 )

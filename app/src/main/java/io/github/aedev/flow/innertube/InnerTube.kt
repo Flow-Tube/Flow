@@ -1320,6 +1320,7 @@ class InnerTube {
                 contentLength = bestAudio?.contentLength.toString(),
                 qualityLabel = bestAudio?.qualityLabel,
                 videoId_tag = bestAudio?.itag,
+                formats = playerResponse.streamingData?.adaptiveFormats.orEmpty(),
             )
         }
 }
