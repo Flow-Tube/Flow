@@ -403,10 +403,17 @@ internal class LibrarySyncProbe(
         val sent = pending.drain()
         step("queue drained", sent == 1, "sent $sent")
         try {
-            delay(SETTLE_MS)
-            library.forget(AccountList.WATCH_LATER)
-            val read = withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.WATCH_LATER).first { it.videos.isNotEmpty() } }
-            step("in Watch later", read?.videos?.any { it.id == videoId } == true, "${read?.videos?.size} videos")
+            var shown = false
+            for (attempt in 1..HISTORY_ATTEMPTS) {
+                library.forget(AccountList.WATCH_LATER)
+                val read =
+                    withTimeoutOrNull(PENDING_WAIT_MS) {
+                        library.read(AccountList.WATCH_LATER).first { list -> list.videos.any { it.id == videoId } }
+                    }
+                shown = read != null
+                if (shown) break
+            }
+            step("in Watch later", shown, null)
             step("queue empty after", pending.drain() == null, null)
         } finally {
             library.remove(AccountList.WATCH_LATER, setOf(videoId))
@@ -461,6 +468,7 @@ internal class LibrarySyncProbe(
         const val READ_WAIT_MS = 30_000L
         const val WATCH_LATER = "WL"
         const val SETTLE_MS = 3_000L
+        const val PENDING_WAIT_MS = 10_000L
         const val LIST_SETTLE_MS = 10_000L
         const val HISTORY_WAIT_MS = 15_000L
         const val HISTORY_ATTEMPTS = 6

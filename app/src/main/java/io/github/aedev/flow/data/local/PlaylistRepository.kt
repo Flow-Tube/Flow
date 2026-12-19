@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.utils.relativedate.RelativeUploadDateParser
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -162,6 +163,10 @@ class PlaylistRepository
         suspend fun removeFromWatchLater(videoId: String) {
             playlistDao.removeVideoFromPlaylist(WATCH_LATER_ID, videoId)
         }
+
+        /** When each video in Watch later was saved. */
+        suspend fun watchLaterSavedAt(): Map<String, Long> =
+            playlistDao.observeVideoRefsOf(listOf(WATCH_LATER_ID)).first().associate { it.videoId to it.addedAt }
 
         suspend fun clearWatchLater() {
             playlistDao.deletePlaylist(WATCH_LATER_ID)

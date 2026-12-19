@@ -15,12 +15,15 @@ import io.github.aedev.flow.auth.sync.LikeSyncState
 import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.auth.sync.SubscriptionImport
 import io.github.aedev.flow.auth.sync.SubscriptionSync
+import io.github.aedev.flow.auth.sync.WatchLaterSync
+import io.github.aedev.flow.auth.sync.WatchLaterSyncState
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.local.LikedVideosRepository
+import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
@@ -74,6 +77,12 @@ class SignedProbeReceiver : BroadcastReceiver() {
     @Inject lateinit var signer: AuthRequestSigner
 
     @Inject lateinit var pendingWrites: PendingWrites
+
+    @Inject lateinit var watchLaterSync: WatchLaterSync
+
+    @Inject lateinit var watchLaterState: WatchLaterSyncState
+
+    @Inject lateinit var flowPlaylists: PlaylistRepository
 
     @Inject lateinit var likeSyncState: LikeSyncState
 
@@ -151,7 +160,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
-     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic.
+     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic, watchlater (arg = a video neither side holds), follow (arg = a channel not followed).
      */
     private suspend fun syncProbe(
         test: String,
@@ -170,6 +179,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "kinds" -> librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
             "album" -> librarySync().albumRun(arg)
             "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
+            "watchlater" -> youTubeSync().watchLaterRun(arg, watchLaterSync, watchLaterState, flowPlaylists)
+            "follow" -> youTubeSync().followRun(arg, accountActions, pendingWrites, subscriptionReader)
             "pending" -> librarySync().pendingRun(arg, pendingWrites)
             "likedmusic" -> librarySync().likedMusicRun(likedVideos)
             "historyremove" -> librarySync().historyRemoveRun(arg)
@@ -178,6 +189,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
             else -> """[{"step":"unknown test $test"}]"""
         }
     }
+
+    private fun youTubeSync() = YouTubeSyncProbe(accounts)
 
     private fun librarySync() = LibrarySyncProbe(accounts, playlists, library as YouTubeLibrary)
 
