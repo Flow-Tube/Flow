@@ -10,8 +10,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.ContentMetadata
-import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,6 +18,7 @@ import io.github.aedev.flow.data.video.storage.DownloadFiles
 import io.github.aedev.flow.di.DownloadCache
 import io.github.aedev.flow.di.MusicCache
 import io.github.aedev.flow.network.AppProxyManager
+import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.datasource.GoogleVideoRequestPolicy
 import io.github.aedev.flow.player.datasource.RefusedStreamRetryDataSource
 import io.github.aedev.flow.player.datasource.StreamHostFallback
@@ -52,29 +51,28 @@ class DownloadUtil
             private const val TAG = "DownloadUtil"
             private const val CHUNK_LENGTH = 512 * 1024L // per stream request
             private val URL_RANGE_PARAM_REGEX = Regex("""([?&])range=\d+-\d*(&?)""")
-            private const val SONG_FILE_METADATA = ContentMetadata.KEY_CUSTOM_PREFIX + "flow_song_file"
         }
 
         private class ResolvedSong(
             val url: String,
             val userAgent: String,
             val expiresAtMs: Long,
-            val fileId: String,
+            val record: CachedSongRecord,
         )
 
         private val songUrlCache = java.util.concurrent.ConcurrentHashMap<String, ResolvedSong>()
 
-        // A downloaded song plays from its file without a resolve, so its gain comes from the download row.
-        private val downloadedGains = java.util.concurrent.ConcurrentHashMap<String, Float>()
+        // A downloaded or cached song plays without a resolve, so its gain comes from where the song was saved.
+        private val savedGains = java.util.concurrent.ConcurrentHashMap<String, Float>()
 
-        /** The gain of [videoId]'s song download, when [downloadedLoudnessGainDb] has already found one. */
-        fun knownDownloadedLoudnessGainDb(videoId: String): Float? = downloadedGains[videoId]
+        /** The gain saved with [videoId]'s song: known once its cached bytes are opened or [downloadedLoudnessGainDb] found one. */
+        fun knownSavedLoudnessGainDb(videoId: String): Float? = savedGains[videoId]
 
         /** The gain saved with [videoId]'s finished song download, or null when it has none. */
         suspend fun downloadedLoudnessGainDb(videoId: String): Float? =
-            downloadedGains[videoId]
+            savedGains[videoId]
                 ?: withContext(Dispatchers.IO) { runCatching { downloadDao.completedAudioLoudnessGain(videoId) }.getOrNull() }
-                    ?.also { downloadedGains[videoId] = it }
+                    ?.also { savedGains[videoId] = it }
 
         private val streamHosts = StreamHostFallback()
 
@@ -145,6 +143,7 @@ class DownloadUtil
                         val span = musicCache.cachedSpan(mediaId, dataSpec)
                         if (span > 0) {
                             Log.d(TAG, "[Player] Serving from musicCache: $mediaId")
+                            cachedSong(mediaId)?.loudnessGainDb?.let { savedGains[mediaId] = it }
                             return@Factory dataSpec.subrange(0, span)
                         }
                     } catch (e: Exception) {
@@ -180,7 +179,7 @@ class DownloadUtil
                 val routed = streamHosts.route(song.url)
                 if (routed != null) {
                     Log.d(TAG, "[Player] Using cached URL for $mediaId")
-                    recordSongFile(mediaId, song.fileId)
+                    recordSong(mediaId, song.record)
                     return buildPlaybackDataSpec(dataSpec, routed, song.userAgent)
                 }
                 // Every server this url names is unreachable from here; a fresh resolve may name others.
@@ -192,7 +191,7 @@ class DownloadUtil
                     MusicPlayerUtils.playerResponseForPlayback(mediaId)
                 }.getOrThrow()
 
-            val cachedFileId = cachedSongFile(mediaId)
+            val cachedFileId = cachedSong(mediaId)?.fileId
             val format =
                 streamToContinue(cachedFileId, playbackData.format, playbackData.audioFormats)
                     ?: throw SongFileGoneException(mediaId)
@@ -202,29 +201,34 @@ class DownloadUtil
             val userAgent = playbackData.usedClient.userAgent
             val expiration = System.currentTimeMillis() + (playbackData.streamExpiresInSeconds - 60) * 1000L
 
-            songUrlCache[mediaId] = ResolvedSong(streamUrl, userAgent, expiration, format.fileId())
-            recordSongFile(mediaId, format.fileId())
+            val record =
+                CachedSongRecord(
+                    fileId = format.fileId(),
+                    loudnessGainDb = LoudnessGain.gainDb(playbackData.audioConfig, format.loudnessDb, format.trackAbsoluteLoudnessLkfs),
+                )
+
+            songUrlCache[mediaId] = ResolvedSong(streamUrl, userAgent, expiration, record)
+            recordSong(mediaId, record)
             Log.d(TAG, "[Player] Resolved $mediaId via ${playbackData.usedClient.clientName}")
 
             return buildPlaybackDataSpec(dataSpec, streamHosts.route(streamUrl) ?: streamUrl, userAgent)
         }
 
-        /** The file the song's cached bytes came from. A song cached before this was kept has none on record. */
-        private fun cachedSongFile(mediaId: String): String? =
+        private fun cachedSong(mediaId: String): CachedSongRecord? =
             musicCache
                 .takeIf { it.getCachedSpans(mediaId).isNotEmpty() }
                 ?.getContentMetadata(mediaId)
-                ?.get(SONG_FILE_METADATA, null as String?)
+                ?.let(CachedSongRecord::from)
 
-        private fun recordSongFile(
+        private fun recordSong(
             mediaId: String,
-            fileId: String,
+            record: CachedSongRecord,
         ) {
-            if (musicCache.getContentMetadata(mediaId).get(SONG_FILE_METADATA, null as String?) == fileId) return
+            if (CachedSongRecord.from(musicCache.getContentMetadata(mediaId)) == record) return
             try {
-                musicCache.applyContentMetadataMutations(mediaId, ContentMetadataMutations().set(SONG_FILE_METADATA, fileId))
+                musicCache.applyContentMetadataMutations(mediaId, record.toMutations())
             } catch (e: Cache.CacheException) {
-                Log.w(TAG, "[Player] Could not record the file of $mediaId", e)
+                Log.w(TAG, "[Player] Could not record what $mediaId was cached from", e)
             }
         }
 
