@@ -49,6 +49,7 @@ import io.github.aedev.flow.data.audio.eq.EqualizerRepository
 import io.github.aedev.flow.data.download.DownloadUtil
 import io.github.aedev.flow.data.download.LegacySongDownloads
 import io.github.aedev.flow.data.local.BufferProfile
+import io.github.aedev.flow.data.local.DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.QueuePersistence
 import io.github.aedev.flow.data.localmedia.LocalLyricsReader
@@ -264,7 +265,7 @@ class Media3MusicService : MediaLibraryService() {
     private var pauseWhenMuted = false
     private lateinit var pauseLog: MusicPauseLog
     private var pausedForMute = false
-    private var loudnessNormalizationEnabled = true
+    private var loudnessNormalizationEnabled = DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
     private var lastQueueIds: List<String>? = null
 
     // The item a network failure was deferred for: connectivity can come back long after the
