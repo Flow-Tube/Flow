@@ -23,6 +23,15 @@ class LetterboxTrimTest {
     }
 
     @Test
+    fun `a frame is dark only when nothing in it is bright`() {
+        val nearBlack = 0xFF101010.toInt()
+        val blue = 0xFF80A0FF.toInt()
+
+        assertThat(LetterboxTrim.isDark(IntArray(64) { nearBlack })).isTrue()
+        assertThat(LetterboxTrim.isDark(IntArray(64) { if (it == 40) blue else nearBlack })).isFalse()
+    }
+
+    @Test
     fun `a dark scene says nothing about bars`() {
         assertThat(LetterboxTrim.barFraction(frame(bars = 6, picture = 40))).isNull()
     }

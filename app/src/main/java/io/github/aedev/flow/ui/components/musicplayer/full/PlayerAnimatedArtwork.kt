@@ -257,7 +257,9 @@ internal fun PlayerAnimatedArtwork(
         }
     DisposableEffect(player) { onDispose { player.release() } }
     SideEffect { hold?.drawn = hasFrame }
-    LocalReflectionFrames.current?.let { frames -> ReflectionSampling(frames, running && hasFrame && shown) { hold?.view } }
+    LocalReflectionFrames.current?.let { frames ->
+        ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bar = { letterbox.bar }) { letterbox.view }
+    }
 
     DisposableEffect(player, video) {
         val listener =
