@@ -5528,7 +5528,7 @@
     <string name="player_appearance_immersive_look_title">Sürükleyici görünüm</string>
     <string name="player_appearance_immersive_look_subtitle">Ekranı doldur veya kapağın tamamını göster</string>
     <string name="player_appearance_immersive_look_fill">Dolgu</string>
-    <string name="player_appearance_immersive_look_whole_cover">Kapağın tamamı</string>
+    <string name="player_appearance_immersive_look_whole_cover">Arka plan</string>
     <string name="player_appearance_lyric_line_title">Şarkı sözü satırı</string>
     <string name="player_appearance_lyric_line_subtitle">Çalan şarkının o an söylenen dizesini başlığın üzerinde gösterir</string>
     <string name="player_appearance_cover_tap_title">Kapağa dokunun</string>
@@ -5880,4 +5880,9 @@
         <item quantity="other">%d sn ileri</item>
     </plurals>
     <string name="settings_keywords_notification_seek">bimdirim, kilit ekranı, geri sar, ileri sar, konumlandır</string>
+    <string name="settings_keywords_nav_colours">renk, tema, görsel, arka plan, alt çubuk</string>
+    <string name="settings_nav_colours_title">Çubuk renkleri</string>
+    <string name="settings_nav_colours_summary">Temanız ya da bir şarkı açıkken müzik çalar</string>
+    <string name="settings_nav_colours_theme">Etkin tema</string>
+    <string name="settings_nav_colours_music">Müzik çalar</string>
 </resources>
