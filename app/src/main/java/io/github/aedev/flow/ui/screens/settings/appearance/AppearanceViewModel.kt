@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.HomeViewMode
 import io.github.aedev.flow.data.local.LoadingAnimation
 import io.github.aedev.flow.data.local.LocalDataManager
+import io.github.aedev.flow.data.local.NavBarColours
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
@@ -86,6 +87,7 @@ class AppearanceViewModel
         val hideNavOnScroll = preferences.bottomNavHideOnScroll.asState(true)
         val navLabels = preferences.bottomNavLabels.asState(NavBarLabels.ALWAYS)
         val navStyle = preferences.bottomNavStyle.asState(NavBarStyle.STANDARD)
+        val navColours = preferences.bottomNavColours.asState(NavBarColours.ACTIVE_THEME)
         val navScrub = preferences.bottomNavScrub.asState(true)
         val navIconPop = preferences.bottomNavIconPop.asState(false)
         val navBouncyPill = preferences.bottomNavBouncyPill.asState(false)
@@ -196,6 +198,8 @@ class AppearanceViewModel
         fun setNavLabels(labels: NavBarLabels) = write { preferences.setBottomNavLabels(labels) }
 
         fun setNavStyle(style: NavBarStyle) = write { preferences.setBottomNavStyle(style) }
+
+        fun setNavColours(colours: NavBarColours) = write { preferences.setBottomNavColours(colours) }
 
         fun setNavScrub(enabled: Boolean) = write { preferences.setBottomNavScrub(enabled) }
 

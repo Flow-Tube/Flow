@@ -4980,6 +4980,11 @@
     <string name="settings_nav_style_summary">Full width, or floating above the page</string>
     <string name="settings_nav_style_standard">Standard</string>
     <string name="settings_nav_style_floating">Floating</string>
+    <string name="settings_keywords_nav_colours">color, colour, theme, artwork, background, bottom bar</string>
+    <string name="settings_nav_colours_title">Bar colours</string>
+    <string name="settings_nav_colours_summary">Your theme, or the music player while a song is open</string>
+    <string name="settings_nav_colours_theme">Active theme</string>
+    <string name="settings_nav_colours_music">Music player</string>
     <string name="settings_nav_scroll_title">When you scroll</string>
     <string name="settings_nav_scroll_summary">Hide the bar, or shrink it to the open tab</string>
     <string name="settings_nav_scroll_hide">Hide</string>
