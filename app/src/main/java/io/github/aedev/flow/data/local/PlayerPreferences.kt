@@ -2504,7 +2504,7 @@ class PlayerPreferences(
     val musicLoudnessNormalizationEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
-                preferences[Keys.MUSIC_LOUDNESS_NORMALIZATION_ENABLED] ?: true
+                preferences[Keys.MUSIC_LOUDNESS_NORMALIZATION_ENABLED] ?: DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
             }
 
     suspend fun setMusicLoudnessNormalizationEnabled(enabled: Boolean) {
@@ -6616,6 +6616,9 @@ private val FirstSeenSerializer = MapSerializer(String.serializer(), Long.serial
 
 /** Loud videos are turned down to YouTube's loudness level until the user turns levelling off. */
 const val DEFAULT_VIDEO_VOLUME_NORMALIZATION = true
+
+/** Songs play as loud as they were mastered until the user turns levelling on (#2920). */
+const val DEFAULT_MUSIC_LOUDNESS_NORMALIZATION = false
 
 const val DEFAULT_VIDEO_STABLE_VOLUME = false
 
