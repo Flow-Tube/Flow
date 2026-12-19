@@ -1,6 +1,5 @@
 package io.github.aedev.flow.ui.screens.settings.playback
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +41,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
 import io.github.aedev.flow.ui.components.shared.FlowSwitch
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.ReorderHandle
+import io.github.aedev.flow.ui.components.shared.lyricsSourceName
 import io.github.aedev.flow.ui.components.shared.rememberFlowSheetState
 import sh.calvin.reorderable.ReorderableColumn
 
@@ -143,15 +143,14 @@ internal fun LyricsProvidersSheet(
                                     contentAlignment = Alignment.Center,
                                 ) { ReorderHandle() }
                             }
-                            val label = ProviderLabels[provider.name]
                             Column(modifier = Modifier.weight(1f).padding(vertical = RowVerticalPadding)) {
                                 Text(
-                                    text = label?.let { stringResource(it.name) } ?: provider.name,
+                                    text = lyricsSourceName(provider.name),
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
-                                label?.let {
+                                ProviderDescriptions[provider.name]?.let {
                                     Text(
-                                        text = stringResource(it.description),
+                                        text = stringResource(it),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -176,26 +175,21 @@ internal fun LyricsProvidersSheet(
     }
 }
 
-private class ProviderLabel(
-    @param:StringRes val name: Int,
-    @param:StringRes val description: Int,
-)
-
-private val ProviderLabels =
+private val ProviderDescriptions =
     mapOf(
-        "Limusic" to ProviderLabel(R.string.lyrics_provider_limusic, R.string.lyrics_provider_limusic_desc),
-        "BetterLyrics" to ProviderLabel(R.string.lyrics_provider_better_lyrics, R.string.lyrics_provider_better_lyrics_desc),
-        "LrcRed" to ProviderLabel(R.string.lyrics_provider_lrc_red, R.string.lyrics_provider_lrc_red_desc),
-        "LyricsPlus" to ProviderLabel(R.string.lyrics_provider_lyrics_plus, R.string.lyrics_provider_lyrics_plus_desc),
-        "SimpMusic" to ProviderLabel(R.string.lyrics_provider_simpmusic, R.string.lyrics_provider_simpmusic_desc),
-        "KuGou" to ProviderLabel(R.string.lyrics_provider_kugou, R.string.lyrics_provider_kugou_desc),
-        "Paxsenix" to ProviderLabel(R.string.lyrics_provider_paxsenix, R.string.lyrics_provider_paxsenix_desc),
-        "LrcLib" to ProviderLabel(R.string.lyrics_provider_lrclib, R.string.lyrics_provider_lrclib_desc),
-        "Unison" to ProviderLabel(R.string.lyrics_provider_unison, R.string.lyrics_provider_unison_desc),
-        "NetEase" to ProviderLabel(R.string.lyrics_provider_netease, R.string.lyrics_provider_netease_desc),
-        "AMLL" to ProviderLabel(R.string.lyrics_provider_amll, R.string.lyrics_provider_amll_desc),
-        "YouTubeSubtitle" to ProviderLabel(R.string.lyrics_provider_youtube_captions, R.string.lyrics_provider_youtube_captions_desc),
-        "YouTube" to ProviderLabel(R.string.lyrics_provider_youtube_music, R.string.lyrics_provider_youtube_music_desc),
+        "Limusic" to R.string.lyrics_provider_limusic_desc,
+        "BetterLyrics" to R.string.lyrics_provider_better_lyrics_desc,
+        "LrcRed" to R.string.lyrics_provider_lrc_red_desc,
+        "LyricsPlus" to R.string.lyrics_provider_lyrics_plus_desc,
+        "SimpMusic" to R.string.lyrics_provider_simpmusic_desc,
+        "KuGou" to R.string.lyrics_provider_kugou_desc,
+        "Paxsenix" to R.string.lyrics_provider_paxsenix_desc,
+        "LrcLib" to R.string.lyrics_provider_lrclib_desc,
+        "Unison" to R.string.lyrics_provider_unison_desc,
+        "NetEase" to R.string.lyrics_provider_netease_desc,
+        "AMLL" to R.string.lyrics_provider_amll_desc,
+        "YouTubeSubtitle" to R.string.lyrics_provider_youtube_captions_desc,
+        "YouTube" to R.string.lyrics_provider_youtube_music_desc,
     )
 
 /** Every server each provider contacts, so people with a DNS filter know what to allow (#1860). */

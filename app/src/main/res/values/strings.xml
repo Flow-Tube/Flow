@@ -426,6 +426,7 @@
     <string name="lyrics_source_edited">Edited</string>
     <string name="lyrics_source_local_file">Lyrics file</string>
     <string name="lyrics_source_embedded">Embedded lyrics</string>
+    <string name="lyrics_source_saved">Saved lyrics</string>
     <string name="lyrics_current_source">Current source: %1$s</string>
     <string name="lyrics_display_header">Display</string>
     <string name="playing">Playing</string>
