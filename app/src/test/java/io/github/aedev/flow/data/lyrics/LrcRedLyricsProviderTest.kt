@@ -37,6 +37,14 @@ class LrcRedLyricsProviderTest {
     }
 
     @Test
+    fun `a longer recording with the same names is refused, a shorter one is not`() {
+        val request = Song("Dilwale", "Band", 211)
+
+        assertThat(LrcRedLyricsProvider.pick(hits(hit(title = "Dilwale", duration = 243)), request)).isNull()
+        assertThat(LrcRedLyricsProvider.pick(hits(hit(title = "Dilwale", duration = 180)), request)).isNotNull()
+    }
+
+    @Test
     fun `a document that is not served over https is never fetched`() {
         assertThat(LrcRedLyricsProvider.pick(hits(hit(url = "http://lrc.red/s/a.ttml")), Song("Song", "Band", 200))).isNull()
     }

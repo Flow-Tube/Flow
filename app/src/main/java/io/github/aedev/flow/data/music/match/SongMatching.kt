@@ -31,6 +31,7 @@ internal object SongMatching {
     private const val NEAR_DURATION = 1
     private const val CLOSE_DURATION_SECONDS = 3
     private const val NEAR_DURATION_SECONDS = 10
+    private const val MAX_EXTRA_SECONDS = 10
 
     private val FEAT_BRACKET = Regex("""(?i)\s*[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s[^)\]]*[)\]]""")
     private val FEAT_TRAILING = Regex("""(?i)\s+(?:feat\.?|ft\.?|featuring)\s+.*$""")
@@ -152,6 +153,21 @@ internal object SongMatching {
         val left = normalize(baseTitle(a))
         return left.isNotEmpty() && left == normalize(baseTitle(b))
     }
+
+    /** The same version of a song with this title, for a source that names its answer but not its artist reliably. */
+    fun namesSameSong(
+        requestTitle: String,
+        candidateTitle: String,
+    ): Boolean = sameVersion(requestTitle, candidateTitle) && titleScore(candidateTitle, requestTitle) > 0
+
+    /**
+     * Lyrics timed for a recording this much longer belong to another one. A shorter recording proves
+     * nothing: a music video often runs longer than its song.
+     */
+    fun isTooLong(
+        requestSeconds: Int,
+        candidateSeconds: Int,
+    ): Boolean = requestSeconds > 0 && candidateSeconds > requestSeconds + MAX_EXTRA_SECONDS
 
     /** Every candidate [best] would accept, best first. */
     fun <T> ranked(
