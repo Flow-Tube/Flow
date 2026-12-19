@@ -1794,7 +1794,7 @@
     <string name="dearrow_badge_toggle">Afficher le badge DeArrow</string>
     <string name="dearrow_random_frame">Utiliser une image de la vidéo</string>
     <string name="dearrow_random_frame_subtitle">Lorsqu\'aucune proposition n\'est soumise, afficher une image de la vidéo</string>
-    <string name="dearrow_thumbnails_only">Miniatures DeArrow uniquement</string>
+    <string name="dearrow_thumbnails_only">Pas de miniatures pour les fichiers téléchargés</string>
     <string name="dearrow_thumbnails_only_subtitle">Ne jamais afficher la miniature de la personne ayant mis la vidéo en ligne</string>
     <string name="dearrow_badge_toggle_subtitle">Afficher un badge sur les miniatures corrigées par DeArrow</string>
     <string name="global_loop">Boucle vidéo globale</string>
@@ -4495,8 +4495,8 @@
     <string name="local_detail_fps">%1$s i/s</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">Médias locaux</string>
-    <string name="settings_local_media_summary">Dossiers masqués et pistes audio courtes</string>
-    <string name="settings_local_media_keywords">local, appareil, fichiers, hors ligne, masqués, dossiers, notes vocales, enregistrements</string>
+    <string name="settings_local_media_summary">Dossiers, vidéos et musique, fichiers audio courts</string>
+    <string name="settings_local_media_keywords">local, appareil, fichiers, hors ligne, masqués, dossiers, notes vocales, enregistrements, vidéos, musique, titres</string>
     <string name="local_setting_hide_app_audio">Masquer les notes vocales et les enregistrements</string>
     <string name="local_setting_hide_app_audio_desc">Dossiers des applications de messagerie, dictaphone et sonneries</string>
     <string name="local_setting_min_audio">Masquer les pistes audio d\'une durée inférieure à</string>
@@ -4763,7 +4763,7 @@
     <string name="settings_nav_mini_beside_title">Mini-lecteur à côté de la bulle</string>
     <string name="settings_nav_mini_beside_summary">Lorsque la barre est réduite, le mini-lecteur passe sur sa ligne</string>
     <string name="settings_nav_scrub_title">Glisser pour changer d\'onglet</string>
-    <string name="settings_nav_scrub_summary">Faire glisser le long de la barre flottante pour passer d\'un onglet à l\'autre</string>
+    <string name="settings_nav_scrub_summary">Faites glisser votre doigt le long de la barre pour passer d\'un onglet à l\'autre</string>
     <string name="settings_nav_icon_pop_title">Rebond d\'icône</string>
     <string name="settings_nav_icon_pop_summary">L\'icône de l\'onglet rebondit lorsque vous l\'ouvrez</string>
     <string name="settings_apply">Appliquer</string>
@@ -5781,7 +5781,7 @@
     <string name="player_appearance_immersive_look_fill">Remplir</string>
     <string name="player_appearance_immersive_look_whole_cover">Couverture intégrale</string>
     <string name="player_appearance_lyric_line_title">Ligne lyrique</string>
-    <string name="player_appearance_lyric_line_subtitle">Affiche la phrase chantée sous le titre</string>
+    <string name="player_appearance_lyric_line_subtitle">Affiche la phrase chantée au-dessus du titre</string>
     <string name="player_appearance_cover_tap_title">Appuyer sur la pochette</string>
     <string name="player_appearance_cover_tap_fullscreen">Plein écran</string>
     <string name="player_appearance_cover_tap_nothing">Rien</string>
@@ -5966,4 +5966,24 @@
     <string name="home_origin_entry_later">Ajouté après la première page</string>
     <string name="home_origin_entry_kept">Conservé depuis votre dernière visite</string>
     <string name="home_origin_titles_on">L\'option « Titres visionnés » est activée</string>
+    <string name="history_tab_unfinished">Inachevé</string>
+    <string name="history_unfinished_empty">Rien n\'est resté à moitié regardé</string>
+    <string name="history_unfinished_empty_body">Les vidéos que vous interrompez en cours de lecture s\'afficheront ici</string>
+    <string name="lyrics_open_page">Ouvrir la page des paroles</string>
+    <string name="lyrics_on_cover_expand">Afficher les paroles</string>
+    <string name="lyrics_on_cover_collapse">Afficher les commandes</string>
+    <string name="lyrics_on_cover_menu">Options pour les paroles</string>
+    <string name="lyrics_animation_apple_music">Apple Music</string>
+    <string name="lyrics_animation_apple_music_detail">Les mots s\'élèvent doucement, les mots courts et retenus prennent de l\'ampleur</string>
+    <string name="lyrics_animation_braccato">Braccato</string>
+    <string name="lyrics_animation_braccato_detail">Les lettres flottent sur une vague basse derrière le remblai</string>
+    <string name="lyrics_colour">Couleur des paroles</string>
+    <string name="lyrics_colour_summary">Les lignes chantées en couleur s\'affichent dans le lecteur de musique</string>
+    <string name="lyrics_colour_artwork">Illustration</string>
+    <string name="lyrics_colour_controls">Tout comme les commandes</string>
+    <string name="lyrics_colour_neutral">Neutre</string>
+    <string name="lyrics_colour_artwork_detail">Reprend la couleur principale de la pochette</string>
+    <string name="lyrics_colour_controls_detail">Correspond au bouton de lecture</string>
+    <string name="lyrics_colour_neutral_detail">La couleur du texte en clair du lecteur</string>
+    <string name="player_appearance_immersive_look_reflection">Réflexion</string>
 </resources>
