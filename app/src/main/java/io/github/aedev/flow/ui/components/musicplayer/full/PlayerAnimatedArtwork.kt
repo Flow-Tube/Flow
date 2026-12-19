@@ -88,7 +88,7 @@ private const val HELD_FRAME_MAX_PX = 720f
 
 /**
  * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, or
- * under [fill] at full width, covering the screen for [fillScreen].
+ * under [fill] at full width, growing towards the whole screen for [fillScreen].
  */
 @Immutable
 internal class WholeLoop(
@@ -356,7 +356,12 @@ internal fun PlayerAnimatedArtwork(
                     ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
                 }
             }
-        val loopBox = if (whole != null && loopRect != null) Modifier.placedIn(loopRect, whole) else Modifier.fillMaxSize()
+        val loopBox =
+            when {
+                whole == null || loopRect == null -> Modifier.fillMaxSize()
+                whole.fillScreen && loopRect.bottom < heightPx -> Modifier.placedIn(loopRect, whole).fullArtworkBottomFade()
+                else -> Modifier.placedIn(loopRect, whole)
+            }
         if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = alpha })
         AndroidView(
             factory = { viewContext ->

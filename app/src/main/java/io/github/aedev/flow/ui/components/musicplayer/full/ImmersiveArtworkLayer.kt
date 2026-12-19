@@ -39,7 +39,7 @@ internal fun ImmersiveArtworkLayer(
     animatedArtwork: (@Composable () -> Unit)?,
     // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
     fade: Boolean = true,
-    // Full artwork with Fill: the loop covers the whole screen in portrait, the still up to a capped zoom.
+    // Full artwork with Fill: the loop and the still grow towards the whole portrait screen, each up to its own zoom.
     fillScreen: Boolean = false,
 ) {
     val stillUnderLoop = remember { StillUnderLoop() }
