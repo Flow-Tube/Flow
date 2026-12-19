@@ -28,6 +28,25 @@ class PendingWritesPlanTest {
     }
 
     @Test
+    fun `only the latest choice for a channel waits, next to the other channels' and the playlists'`() {
+        fun follow(
+            channelId: String,
+            saved: Boolean,
+        ) = PendingWrite(atMs = 0L, saved = saved, channelId = channelId)
+
+        val record =
+            null
+                .queued(follow("UC1", saved = true))
+                .queued(follow("UC2", saved = true))
+                .queued(edit("a", saved = true))
+                .queued(follow("UC1", saved = false))
+
+        assertThat(record.writes)
+            .containsExactly(follow("UC2", saved = true), edit("a", saved = true), follow("UC1", saved = false))
+            .inOrder()
+    }
+
+    @Test
     fun `a drain drops what went or was refused, keeps what the network turned away and the untried`() {
         val record = PendingWritesRecord(listOf(edit("sent", true), edit("refused", true), edit("offline", true), edit("untried", true)))
         val tried = mapOf(edit("sent", true) to true, edit("refused", true) to false, edit("offline", true) to null)

@@ -1,9 +1,15 @@
 package io.github.aedev.flow.auth.sync
 
+import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.playlists.editPlaylist
+import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.putJsonArray
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +29,12 @@ class PendingWrites
         internal suspend fun add(write: PendingWrite) {
             val account = accounts.current?.accountKey ?: return
             state.add(account, write)
+        }
+
+        /** [write] reached the account, or was refused for good; a newer change to the same thing stays. */
+        internal suspend fun done(write: PendingWrite) {
+            val account = accounts.current?.accountKey ?: return
+            state.write(account) { PendingWritesRecord(it?.writes.orEmpty() - write) }
         }
 
         private val draining = Mutex()
@@ -53,7 +65,32 @@ class PendingWrites
 
         private suspend fun send(write: PendingWrite): Boolean? {
             write.playlistId?.let { return accounts.editPlaylist(it, write.videoId, write.saved) }
+            write.channelId?.let { return accounts.follow(it, write.saved, write.music) }
             val url = write.pingUrl?.toHttpUrlOrNull() ?: return false
             return accounts.ping(url, write.videoId, write.music)
         }
     }
+
+/**
+ * Follows [channelId] as the account, or drops the follow, through YouTube Music when [music]; false when YouTube
+ * refused, null when the network did not get it there.
+ */
+internal suspend fun YouTubeAccounts.follow(
+    channelId: String,
+    subscribed: Boolean,
+    music: Boolean,
+): Boolean? {
+    val endpoint = if (subscribed) "subscription/subscribe" else "subscription/unsubscribe"
+    val fields = buildJsonObject { putJsonArray("channelIds") { add(channelId) } }
+    val result =
+        if (music) {
+            call(endpoint, fields, CallPurpose.DEFAULT, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+        } else {
+            call(endpoint, fields)
+        }
+    return when (result) {
+        is SignedResult.Ok -> true
+        is SignedResult.Failed -> if (result.status == null) null else false
+        else -> false
+    }
+}

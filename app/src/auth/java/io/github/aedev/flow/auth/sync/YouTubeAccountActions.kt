@@ -29,8 +29,8 @@ import javax.inject.Singleton
 /**
  * Sends each like, dislike and subscription change the viewer makes in Flow to the account. Taps on the same video or
  * channel within [SETTLE_MS] collapse into the last one, so a quick undo sends nothing extra. A rating is also kept
- * until a read of the account shows it ([LikeSync] sends it again until then); a subscription change that fails stays in
- * Flow until the next follow sync.
+ * until a read of the account shows it ([LikeSync] sends it again until then), and a subscription change until YouTube
+ * answers it ([PendingWrites]).
  */
 @Singleton
 class YouTubeAccountActions
@@ -41,6 +41,7 @@ class YouTubeAccountActions
         private val history: WatchHistoryReporter,
         private val syncState: SubscriptionSyncState,
         private val likeState: LikeSyncState,
+        private val pendingWrites: PendingWrites,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
@@ -70,10 +71,13 @@ class YouTubeAccountActions
             subscribed: Boolean,
             music: Boolean,
             flowChannelId: String,
-        ) = settle("c:$channelId") {
-            accounts.current?.accountKey?.let { syncState.alias(it, channelId, flowChannelId) }
-            val endpoint = if (subscribed) "subscription/subscribe" else "subscription/unsubscribe"
-            send(endpoint, buildJsonObject { putJsonArray("channelIds") { add(channelId) } }, music)
+        ) {
+            val write = PendingWrite(atMs = System.currentTimeMillis(), saved = subscribed, music = music, channelId = channelId)
+            scope.launch { if (settings.mirrorActions.first()) pendingWrites.add(write) }
+            settle("c:$channelId") {
+                accounts.current?.accountKey?.let { syncState.alias(it, channelId, flowChannelId) }
+                if (accounts.follow(channelId, subscribed, music) != null) pendingWrites.done(write)
+            }
         }
 
         /** A music action goes to YouTube Music as its own web player sends it; the rest go to YouTube. */
