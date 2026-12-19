@@ -98,13 +98,16 @@ class LrcRedLyricsProvider(
 
         fun parseSearch(body: String): List<Hit> = json.decodeFromString<SearchResponse>(body).results
 
-        /** The same recording, word-timed files first; documents are only fetched over https. */
+        /** The same recording and never a longer one, word-timed files first; documents are only fetched over https. */
         fun pick(
             hits: List<Hit>,
             request: SongMatching.Song,
         ): Hit? =
             SongMatching.best(
-                hits.filter { it.lyricsUrl?.toHttpUrlOrNull()?.isHttps == true },
+                hits.filter {
+                    it.lyricsUrl?.toHttpUrlOrNull()?.isHttps == true &&
+                        !SongMatching.isTooLong(request.durationSeconds, it.duration ?: 0)
+                },
                 request,
                 describe = { SongMatching.Song(it.trackName.orEmpty(), it.artistName.orEmpty(), it.duration ?: 0) },
                 preferred = { it.timingType.equals("word", ignoreCase = true) },
