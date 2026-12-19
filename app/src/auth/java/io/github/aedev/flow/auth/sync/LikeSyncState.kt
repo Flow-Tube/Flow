@@ -48,6 +48,19 @@ class LikeSyncState
             }
         }
 
+        /** The account dislikes [videoId], or no longer does. */
+        suspend fun disliked(
+            account: String,
+            videoId: String,
+            disliked: Boolean,
+        ) {
+            if (videoId in read(account)?.disliked.orEmpty() == disliked) return
+            write(account) { record ->
+                val current = record ?: LikeSyncRecord()
+                current.copy(disliked = if (disliked) current.disliked + videoId else current.disliked - videoId)
+            }
+        }
+
         suspend fun clear() = store.clear()
 
         private companion object {

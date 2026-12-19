@@ -5,11 +5,13 @@ import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.WatchPageRating
 import io.github.aedev.flow.data.account.AccountWatch
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import javax.inject.Inject
@@ -27,6 +29,7 @@ class WatchProgressSync
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
         private val state: WatchProgressState,
+        private val rating: WatchPageRating,
     ) : AccountWatch {
         private val running = Mutex()
 
@@ -64,6 +67,11 @@ class WatchProgressSync
                 ?.get(videoId)
                 ?.resumeOver(ownPositionMs, ownAtMs)
         }
+
+        override suspend fun onWatchPage(
+            videoId: String,
+            page: JsonElement,
+        ) = rating.onWatchPage(videoId, page)
 
         private companion object {
             const val HISTORY_BROWSE_ID = "FEhistory"

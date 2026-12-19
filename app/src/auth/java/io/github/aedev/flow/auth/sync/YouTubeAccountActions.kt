@@ -45,6 +45,11 @@ class YouTubeAccountActions
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
+        private val rated = ConcurrentHashMap<String, Long>()
+
+        /** Whether the viewer rated [videoId] in Flow so lately that a watch page read before it may still be around. */
+        internal fun ratedLately(videoId: String): Boolean =
+            rated[videoId]?.let { System.currentTimeMillis() - it < RATED_LATELY_MS } == true
 
         override fun onVideoRated(
             videoId: String,
@@ -52,10 +57,14 @@ class YouTubeAccountActions
             music: Boolean,
         ) {
             val atMs = System.currentTimeMillis()
+            rated[videoId] = atMs
             val account = accounts.current?.accountKey
             if (account != null) scope.launch { if (settings.mirrorActions.first()) likeState.vote(account, videoId, rating, music, atMs) }
             settle("v:$videoId") {
-                if (sendRating(videoId, rating, music) && account != null) likeState.sent(account, mapOf(videoId to atMs))
+                if (sendRating(videoId, rating, music) && account != null) {
+                    likeState.sent(account, mapOf(videoId to atMs))
+                    likeState.disliked(account, videoId, rating == VideoRating.DISLIKE)
+                }
             }
         }
 
@@ -122,6 +131,9 @@ class YouTubeAccountActions
 
         private companion object {
             const val SETTLE_MS = 1_500L
+
+            /** Flow keeps a watch page for half an hour. */
+            const val RATED_LATELY_MS = 40 * 60_000L
 
             fun rateEndpoint(rating: VideoRating): String =
                 when (rating) {

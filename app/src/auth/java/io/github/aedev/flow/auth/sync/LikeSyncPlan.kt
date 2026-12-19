@@ -25,6 +25,8 @@ internal data class LikeSyncRecord(
     val top: List<String> = emptyList(),
     /** Flow's likes were put in the account's order once; ones imported before that were all dated when they came in. */
     val ordered: Boolean = false,
+    /** Videos the account is known to dislike; YouTube lists them nowhere, so each was seen on its own watch page or sent. */
+    val disliked: Set<String> = emptySet(),
 )
 
 /** One of the account's likes: a song when it is in Liked music. */

@@ -85,6 +85,7 @@ class LikeSync
                     pending = pending,
                     top = plan.top,
                     ordered = latest?.ordered == true || fixOrder,
+                    disliked = latest?.disliked.orEmpty(),
                 )
             }
             lastRun = LikeSyncResult(read.likes.size, read.complete, plan.like.size, plan.drop.size, resent.size, plan.resend.size)
