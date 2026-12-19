@@ -58,18 +58,22 @@ class LyricsHelper
             private const val PER_PROVIDER_TIMEOUT_MS = 8_000L
 
             private const val MEMORY_CACHE_SIZE = 32
-            private const val MEMORY_CACHE_NAME = "MemoryCache"
-            private const val DISK_CACHE_NAME = "DiskCache"
+
+            /** The source of lyrics an older version saved without naming one. */
+            const val UNKNOWN_SOURCE = "Saved"
+
+            /** The source of lyrics the user wrote or changed. */
+            const val EDITED_SOURCE = "Edited"
         }
 
         // Bounded per call too: a provider's blocking request would otherwise outlive its timeout.
         private val registry =
             LyricsProviderRegistry.create(client.newBuilder().callTimeout(PER_PROVIDER_TIMEOUT_MS, TimeUnit.MILLISECONDS).build())
         private val playerPreferences = PlayerPreferences(context)
-        private val cache: MutableMap<String, List<LyricsEntry>> =
+        private val cache: MutableMap<String, Pair<List<LyricsEntry>, String>> =
             Collections.synchronizedMap(
-                object : LinkedHashMap<String, List<LyricsEntry>>(MEMORY_CACHE_SIZE, 0.75f, true) {
-                    override fun removeEldestEntry(eldest: Map.Entry<String, List<LyricsEntry>>) = size > MEMORY_CACHE_SIZE
+                object : LinkedHashMap<String, Pair<List<LyricsEntry>, String>>(MEMORY_CACHE_SIZE, 0.75f, true) {
+                    override fun removeEldestEntry(eldest: Map.Entry<String, Pair<List<LyricsEntry>, String>>) = size > MEMORY_CACHE_SIZE
                 },
             )
 
@@ -144,7 +148,7 @@ class LyricsHelper
                 } catch (e: CancellationException) {
                     // A hand pick or Refresh ended the run under this caller, which itself lives on.
                     currentCoroutineContext().ensureActive()
-                    cache[videoId]?.let { it to MEMORY_CACHE_NAME }
+                    cache[videoId]
                 } finally {
                     watcher?.cancel()
                 }
@@ -161,11 +165,11 @@ class LyricsHelper
             val targetContext = ctx ?: context
             unverifiedCleared.await()
 
-            cache[videoId]?.let { cached ->
+            cache[videoId]?.let { (cached, source) ->
                 val normalized = normalizeEntries(cached)
                 if (normalized.none { !it.words.isNullOrEmpty() } || hasWordSync(normalized)) {
                     Log.d(TAG, "Returning in-memory cached lyrics for $videoId")
-                    return normalized to MEMORY_CACHE_NAME
+                    return normalized to source
                 }
                 Log.d(TAG, "Ignoring weak in-memory word-sync cache for $videoId")
                 cache.remove(videoId)
@@ -173,6 +177,7 @@ class LyricsHelper
 
             var savedCopy: LyricsAnswer? = null
             val saved = LyricsCacheManager.getLyrics(targetContext, videoId)?.let { normalizeEntries(it.sorted()) }
+            val savedSource = LyricsCacheManager.savedSource(targetContext, videoId) ?: UNKNOWN_SOURCE
             when {
                 saved.isNullOrEmpty() -> {
                     LyricsCacheManager.clearManual(targetContext, videoId)
@@ -184,8 +189,8 @@ class LyricsHelper
                 }
 
                 LyricsCacheManager.isManual(targetContext, videoId) -> {
-                    cache[videoId] = saved
-                    return saved to DISK_CACHE_NAME
+                    cache[videoId] = saved to savedSource
+                    return saved to savedSource
                 }
 
                 !hasReasonableTimestamps(saved, duration) -> {
@@ -194,20 +199,20 @@ class LyricsHelper
                 }
 
                 hasWordSync(saved) -> {
-                    cache[videoId] = saved
-                    if (!LyricsCacheManager.isUnverified(targetContext, videoId)) return saved to DISK_CACHE_NAME
+                    cache[videoId] = saved to savedSource
+                    if (!LyricsCacheManager.isUnverified(targetContext, videoId)) return saved to savedSource
                     Log.d(TAG, "Word-synced copy saved by an older version; looking again")
-                    savedCopy = LyricsAnswer(LyricsKind.WORD, saved, DISK_CACHE_NAME)
+                    savedCopy = LyricsAnswer(LyricsKind.WORD, saved, savedSource)
                 }
 
                 else -> {
                     val copy = stripWordTimings(saved)
-                    cache[videoId] = copy
-                    if (!LyricsCacheManager.upgradeIsDue(targetContext, videoId)) return copy to DISK_CACHE_NAME
+                    cache[videoId] = copy to savedSource
+                    if (!LyricsCacheManager.upgradeIsDue(targetContext, videoId)) return copy to savedSource
                     Log.d(TAG, "Disk cache has line/plain lyrics only; looking for an upgrade")
                     // An unverified copy may be another song's words, so any synced answer replaces it.
                     val trusted = entriesAreSynced(copy) && !LyricsCacheManager.isUnverified(targetContext, videoId)
-                    savedCopy = LyricsAnswer(if (trusted) LyricsKind.LINE else LyricsKind.PLAIN, copy, DISK_CACHE_NAME)
+                    savedCopy = LyricsAnswer(if (trusted) LyricsKind.LINE else LyricsKind.PLAIN, copy, savedSource)
                 }
             }
 
@@ -260,8 +265,8 @@ class LyricsHelper
             videoId: String,
             answer: LyricsAnswer,
         ): Boolean {
-            if (!LyricsCacheManager.saveLyrics(targetContext, videoId, answer.entries)) return false
-            cache[videoId] = answer.entries
+            if (!LyricsCacheManager.saveLyrics(targetContext, videoId, answer.entries, answer.source)) return false
+            cache[videoId] = answer.entries to answer.source
             runAnswers.update { it + (videoId to answer) }
             Log.d(TAG, "Showing ${answer.kind} lyrics from ${answer.source} for $videoId")
             return true
@@ -408,18 +413,20 @@ class LyricsHelper
         /**
          * Makes a user-chosen or user-edited set of entries the lyrics of record for [videoId] by
          * overwriting both the in-memory and disk caches, so it survives sheet reopens and restarts.
-         * No provider run replaces it until Refresh.
+         * No provider run replaces it until Refresh. [source] is the provider it came from, or
+         * [EDITED_SOURCE].
          */
         suspend fun applyManualLyrics(
             videoId: String,
             entries: List<LyricsEntry>,
+            source: String,
             ctx: Context? = null,
         ) {
             if (entries.isEmpty()) return
             inFlight.cancelAndJoin(videoId)
-            cache[videoId] = entries
+            cache[videoId] = entries to source
             try {
-                LyricsCacheManager.saveManualLyrics(ctx ?: context, videoId, entries)
+                LyricsCacheManager.saveManualLyrics(ctx ?: context, videoId, entries, source)
             } catch (e: Exception) {
                 Log.w(TAG, "Manual lyrics save failed: ${e.message}")
             }

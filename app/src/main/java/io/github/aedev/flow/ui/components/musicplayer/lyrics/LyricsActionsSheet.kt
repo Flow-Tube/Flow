@@ -63,6 +63,7 @@ import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
+import io.github.aedev.flow.ui.components.shared.lyricsSourceName
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionRow
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsGroup
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsSheet
@@ -157,7 +158,7 @@ internal fun LyricsActionsSheet(
                                 providerName.takeIf { it.isNotBlank() }?.let {
                                     stringResource(
                                         R.string.lyrics_current_source,
-                                        it,
+                                        lyricsSourceName(it),
                                     )
                                 },
                             onClick = run(onRefresh),
