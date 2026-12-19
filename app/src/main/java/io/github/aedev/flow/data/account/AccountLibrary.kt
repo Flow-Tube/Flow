@@ -37,6 +37,8 @@ data class AccountListRead(
     val hasMore: Boolean = false,
     /** History only: the day YouTube lists each video under, by video id, where it named one. */
     val days: Map<String, LocalDate> = emptyMap(),
+    /** Flow's own list already holds all of this one, the part not read yet too. */
+    val heldByFlow: Boolean = false,
 )
 
 /**
@@ -84,7 +86,7 @@ fun <T> List<T>.withAccountItems(
 fun mergedCount(
     mergedSize: Int,
     account: AccountListRead,
-): Int = mergedSize + ((account.total ?: 0) - account.videos.size).coerceAtLeast(0)
+): Int = if (account.heldByFlow) mergedSize else mergedSize + ((account.total ?: 0) - account.videos.size).coerceAtLeast(0)
 
 /** The account's library songs as one card for Flow's music playlist lists, named [title]; null while it has none. */
 fun AccountLibrary.librarySongsCard(title: String): Flow<PlaylistInfo?> =

@@ -5,6 +5,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.aedev.flow.R
+import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
@@ -13,6 +14,7 @@ import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.session.ExpiryReason
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.LikeSyncState
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.data.account.AccountLibrary
@@ -78,6 +80,8 @@ class YouTubeLibrary
         private val kinds: AccountPlaylistKinds,
         @ApplicationScope private val scope: CoroutineScope,
         private val pendingWrites: PendingWrites,
+        private val settings: AccountSettings,
+        private val likeSync: LikeSyncState,
     ) : AccountLibrary {
         override val librarySongsTitle: Int = R.string.auth_library_songs
 
@@ -221,11 +225,22 @@ class YouTubeLibrary
                     } else {
                         startLoading(account, list)
                         listState(list).map { read ->
-                            read?.takeIf { it.account == account }?.let { AccountListRead(it.videos, it.total, it.next != null, it.days) }
+                            read
+                                ?.takeIf { it.account == account }
+                                ?.let { AccountListRead(it.videos, it.total, it.next != null, it.days, heldByFlow(account, list)) }
                                 ?: AccountListRead()
                         }
                     }
                 }.distinctUntilChanged()
+
+        /** Once the like sync has read every like, Flow's own liked lists hold them all. */
+        private suspend fun heldByFlow(
+            account: String,
+            list: AccountList,
+        ): Boolean =
+            (list == AccountList.LIKED_VIDEOS || list == AccountList.LIKED_MUSIC) &&
+                settings.mirrorActions.first() &&
+                likeSync.read(account)?.ordered == true
 
         override suspend fun remove(
             list: AccountList,
