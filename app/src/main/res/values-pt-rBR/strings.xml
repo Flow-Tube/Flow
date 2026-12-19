@@ -3304,7 +3304,7 @@
     <string name="player_settings_start_paused_subtitle">Abre um vídeo sem tocar ele enquanto não clicar em play</string>
     <string name="music_watch_video">Assistir vídeo</string>
     <string name="settings_pause_music_muted_title">Pausar música quando estiver mudo</string>
-    <string name="settings_pause_music_muted_summary">Voltar a tocar quando o volume voltar</string>
+    <string name="settings_pause_music_muted_summary">Voltar a tocar quando o volume retornar</string>
     <string name="music_watch_video_desc">Abrir o vídeo da música no reprodutor de vídeo</string>
     <string name="lyrics_source_local_file">Arquivo de letras</string>
     <string name="lyrics_source_embedded">Letras embutidas</string>
@@ -5560,8 +5560,8 @@
     <string name="artist_lastfm_scrobbles">Reproduções no Last.fm</string>
     <string name="music_radio_similar_mix_title">Misturar músicas parecidas</string>
     <string name="music_radio_similar_mix_desc">O rádio sem fim adiciona músicas que outros ouvintes associam a esta</string>
-    <string name="settings_resume_rewind_title">Voltar ao retomar</string>
-    <string name="settings_resume_rewind_summary">Voltar um trecho quando um vídeo pausado voltar a ser reproduzido</string>
+    <string name="settings_resume_rewind_title">Retroceder ao retomar reprodução</string>
+    <string name="settings_resume_rewind_summary">Volta um pouco quando um vídeo pausado voltar a ser reproduzido</string>
     <string name="settings_resume_rewind_min_pause_title">Pausa mínima</string>
     <string name="settings_resume_rewind_min_pause_summary">Só voltar um trecho após uma pausa com esta duração</string>
     <string name="settings_resume_rewind_any_pause">Qualquer pausa</string>
