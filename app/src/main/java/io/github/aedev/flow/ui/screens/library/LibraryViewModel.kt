@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.comments.SavedCommentsRepository
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -70,6 +71,7 @@ class LibraryViewModel
         playerPreferences: PlayerPreferences,
         private val recapReadiness: RecapReadiness,
         notesRepository: NotesRepository,
+        savedCommentsRepository: SavedCommentsRepository,
     ) : ViewModel() {
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
 
@@ -78,6 +80,9 @@ class LibraryViewModel
             combine(playerPreferences.notesEnabled, notesRepository.observeCount()) { enabled, count -> count.takeIf { enabled } }
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, sharing, null)
+
+        internal val savedCommentsCount: StateFlow<Int> =
+            savedCommentsRepository.observeCount().stateIn(viewModelScope, sharing, 0)
 
         private val _recapReady = MutableStateFlow<RecapPeriod?>(null)
 

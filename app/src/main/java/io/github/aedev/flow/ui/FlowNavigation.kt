@@ -9,6 +9,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import io.github.aedev.flow.data.comments.SavedCommentTargetKind
 import io.github.aedev.flow.data.local.ContentType
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SearchFilter
@@ -44,6 +45,7 @@ import io.github.aedev.flow.ui.screens.playlists.PlaylistsScreen
 import io.github.aedev.flow.ui.screens.recap.RecapRoutes
 import io.github.aedev.flow.ui.screens.recap.RecapScreen
 import io.github.aedev.flow.ui.screens.recap.story.RecapStoryScreen
+import io.github.aedev.flow.ui.screens.savedcomments.toVideo
 import io.github.aedev.flow.ui.screens.search.MAX_SEARCH_DEPTH
 import io.github.aedev.flow.ui.screens.search.SEARCH_DEPTH_ARG
 import io.github.aedev.flow.ui.screens.search.SEARCH_FILTERS_ARG
@@ -234,6 +236,9 @@ fun NavGraphBuilder.flowAppGraph(
             onNavigateToLocalMedia = openLocalMedia,
             onNavigateToNotes = {
                 navController.navigate("notes")
+            },
+            onNavigateToSavedComments = {
+                navController.navigate("savedComments")
             },
             onManageData = {
                 navController.navigate("settings")
@@ -548,6 +553,19 @@ fun NavGraphBuilder.flowAppGraph(
         io.github.aedev.flow.ui.screens.notes.NotesScreen(
             onBackClick = { navController.popBackStack() },
             onPlay = { video, startPositionMs -> playerViewModel.playVideo(video, startPositionMs = startPositionMs) },
+        )
+    }
+
+    page("savedComments") {
+        io.github.aedev.flow.ui.screens.savedcomments.SavedCommentsScreen(
+            onBackClick = { navController.popBackStack() },
+            onOpen = { target ->
+                if (target.kind == SavedCommentTargetKind.Post) {
+                    navController.navigate(communityPostRoute(target.id))
+                } else {
+                    navController.openVideoOrShorts(target.toVideo(), disableShortsPlayer) { playerViewModel.playVideo(it) }
+                }
+            },
         )
     }
 

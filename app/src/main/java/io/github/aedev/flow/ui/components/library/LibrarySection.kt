@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.library
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -33,6 +34,7 @@ internal enum class LibrarySection(
     SAVED_SHORTS(R.string.library_saved_shorts_label),
     LOCAL_MEDIA(R.string.library_local_media_label),
     NOTES(R.string.notes_title),
+    SAVED_COMMENTS(R.string.saved_comments_title),
     SETTINGS(R.string.settings),
     ;
 
@@ -49,6 +51,7 @@ internal enum class LibrarySection(
                 SAVED_SHORTS -> ImageVector.vectorResource(R.drawable.ic_shorts)
                 LOCAL_MEDIA -> Icons.Outlined.PermMedia
                 NOTES -> Icons.Outlined.StickyNote2
+                SAVED_COMMENTS -> Icons.AutoMirrored.Outlined.Comment
                 SETTINGS -> Icons.Outlined.Settings
             }
 
@@ -64,7 +67,7 @@ internal enum class LibrarySection(
                 addAll(listOf(WATCH_LATER, LIKED_VIDEOS, LIKED_MUSIC, DOWNLOADS, SAVED_SHORTS))
             }
 
-        val settingsAndData: List<LibrarySection> = listOf(LOCAL_MEDIA, NOTES, SETTINGS)
+        val settingsAndData: List<LibrarySection> = listOf(LOCAL_MEDIA, NOTES, SAVED_COMMENTS, SETTINGS)
 
         fun fromStored(names: Set<String>): Set<LibrarySection> = entries.filterTo(HashSet()) { it.name in names }
     }

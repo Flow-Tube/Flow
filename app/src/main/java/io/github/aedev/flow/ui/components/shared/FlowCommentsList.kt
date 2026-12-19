@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.distinctByNonBlankKey
+import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -56,6 +57,7 @@ fun FlowCommentsList(
     timedFollow: CommentsTimedFollow? = null,
     threadState: CommentThreadState? = null,
     isDisabled: Boolean = false,
+    saves: CommentSaves? = null,
 ) {
     val threads = threadState ?: rememberCommentThreadState(selectedFilter)
     val latestOnLoadMore by rememberUpdatedState(onLoadMore)
@@ -64,6 +66,8 @@ fun FlowCommentsList(
         snapshotFlow { currentFilter }.drop(1).collect { listState.scrollToItem(0) }
     }
     val timed = selectedFilter == CommentSortFilter.TIMED
+    // Saved comments are read from this device whole, so what the section is still fetching is not about them.
+    val saved = selectedFilter == CommentSortFilter.SAVED
     val uniqueComments =
         remember(comments) {
             comments.distinctByNonBlankKey(Comment::id)
@@ -104,7 +108,7 @@ fun FlowCommentsList(
         modifier = modifier,
         contentPadding = contentPadding,
     ) {
-        if (isLoading) {
+        if (isLoading && !saved) {
             item(key = "loading") {
                 Column(Modifier.padding(16.dp)) {
                     repeat(6) { CommentSkeleton() }
@@ -122,6 +126,7 @@ fun FlowCommentsList(
                     Text(
                         stringResource(
                             when {
+                                saved -> R.string.no_saved_comments
                                 isDisabled -> R.string.comments_turned_off
                                 timed -> R.string.no_timed_comments
                                 else -> R.string.no_comments_yet
@@ -141,6 +146,7 @@ fun FlowCommentsList(
                     FlowCommentItem(
                         comment = comment,
                         tint = tint,
+                        saves = saves,
                         onSeekMs = seekAndResume,
                         onLoadReplies = loadRepliesAndPause,
                         onLoadMoreReplies = onLoadMoreReplies,
@@ -169,7 +175,7 @@ fun FlowCommentsList(
                     isLoadingMore -> item(key = "load_more_progress") { CommentsLoadingMoreRow() }
                     hasMore -> item(key = "load_more_button") { CommentsLoadMoreButton(onLoadMore) }
                 }
-            } else if (hasMore) {
+            } else if (hasMore && !saved) {
                 item(key = "load_more_trigger") {
                     LaunchedEffect(comments.size) {
                         latestOnLoadMore()

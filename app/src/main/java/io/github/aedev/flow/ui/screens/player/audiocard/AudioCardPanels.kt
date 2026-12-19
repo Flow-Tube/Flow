@@ -79,11 +79,10 @@ internal fun AudioCardPanelContent(
 
         AudioCardPanel.Comments -> {
             PlayerCommentsPanelHost(
-                videoId = video.id,
+                video = video,
                 screenState = screenState,
                 viewModel = viewModel,
                 commentsUiState = rememberPlayerCommentsUiState(viewModel),
-                artworkUrl = video.thumbnailUrl,
                 onNavigateToChannel = onNavigateToChannel,
                 onClose = onClose,
                 modifier = Modifier.fillMaxSize(),

@@ -590,6 +590,20 @@
     <string name="verified">Verified</string>
     <string name="comments_with_count_template">Comments · %1$s</string>
     <string name="no_comments_yet">No comments yet</string>
+    <string name="save_comment">Save comment</string>
+    <string name="comment_saved_on_device">Comment saved on this device only</string>
+    <string name="no_saved_comments">No saved comments</string>
+    <string name="saved_comments_title">Saved comments</string>
+    <string name="saved_comments_library_subtitle">Comments you kept with the thumb</string>
+    <plurals name="saved_comments_count">
+        <item quantity="one">%d comment</item>
+        <item quantity="other">%d comments</item>
+    </plurals>
+    <string name="saved_comments_search_placeholder">Search saved comments</string>
+    <string name="saved_comments_empty_body">Tap the thumb on a comment to keep it on this device</string>
+    <string name="saved_comments_no_match">No saved comments match</string>
+    <string name="saved_comment_remove">Remove saved comment</string>
+    <string name="saved_comment_removed">Comment removed</string>
     <string name="comments_turned_off">Comments are turned off</string>
     <string name="add_comment_placeholder">Add a comment...</string>
     <string name="comment_edited">edited</string>

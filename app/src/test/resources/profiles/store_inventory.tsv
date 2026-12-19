@@ -48,6 +48,7 @@ room_table	playlist_video_cross_ref	main:data/local/entity/PlaylistVideoCrossRef
 room_table	notifications	main:data/local/entity/NotificationEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	watch_history	main:data/local/entity/WatchHistoryEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	notes	main:data/local/entity/NoteEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
+room_table	saved_comments	main:data/local/entity/SavedCommentEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	subscription_groups	main:data/local/entity/SubscriptionGroupEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	recognition_history	main:data/local/entity/RecognitionHistoryEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	home_feed_cache	main:data/local/entity/HomeFeedCacheEntity.kt	CACHE	-	Derived from one profile or cheap to rebuild; one copy per profile database.
@@ -69,6 +70,7 @@ room_dao	VideoDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @
 room_dao	PlaylistDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
 room_dao	NotificationDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
 room_dao	NoteDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
+room_dao	SavedCommentDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
 room_dao	CacheDao	main:data/local/AppDatabase.kt	CACHE	-	Provided from @ProfileDb; its caches live in each profile database.
 room_dao	DownloadDao	main:data/local/AppDatabase.kt	DEVICE	-	Provided from @DeviceDb.
 room_dao	DownloadCollectionDao	main:data/local/AppDatabase.kt	DEVICE	-	Provided from @DeviceDb.

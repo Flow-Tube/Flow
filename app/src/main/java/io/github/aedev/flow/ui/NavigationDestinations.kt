@@ -203,6 +203,7 @@ internal val PAGES_WITH_NAVIGATION_BAR: Set<String> =
         LOCAL_MEDIA_ROUTE,
         "savedShorts",
         "notes",
+        "savedComments",
         "notifications",
         "recognitionHistory",
         ON_REPEAT_SHUFFLE_ROUTE,

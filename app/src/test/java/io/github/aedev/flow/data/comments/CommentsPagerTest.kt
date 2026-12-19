@@ -259,6 +259,25 @@ class CommentsPagerTest {
         }
 
     @Test
+    fun `going back to the order the first page came in fetches nothing`() =
+        runTest(testDispatcher) {
+            val scope = CoroutineScope(testDispatcher)
+            val top = VideoCommentSort("Top", "top", selected = true)
+            coEvery { repository.getVideoComments("vid_a", null) } returns
+                CommentsPageResult(comments = listOf(comment("c1")), sortOptions = listOf(top))
+            val pager = pager(scope)
+
+            pager.load("vid_a")
+            advanceUntilIdle()
+            pager.selectSort("vid_a", top)
+            advanceUntilIdle()
+
+            assertThat(pager.comments.value.map { it.id }).containsExactly("c1")
+            coVerify(exactly = 0) { repository.getVideoComments("vid_a", "top") }
+            scope.cancel()
+        }
+
+    @Test
     fun `oldest reads newest to its end and shows the list once it has`() =
         runTest(testDispatcher) {
             val scope = CoroutineScope(testDispatcher)

@@ -24,6 +24,7 @@ import io.github.aedev.flow.ui.components.shared.CommentsTimedFollowRow
 import io.github.aedev.flow.ui.components.shared.FlowCommentsList
 import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
 import io.github.aedev.flow.ui.components.shared.rememberMediaArtworkTint
+import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
 internal val PlayerPanelHeaderPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)
 
@@ -55,6 +56,7 @@ fun PlayerCommentsPanel(
     listState: LazyListState = rememberLazyListState(),
     threadState: CommentThreadState? = null,
     isDisabled: Boolean = false,
+    saves: CommentSaves? = null,
 ) {
     val tint = rememberMediaArtworkTint(artworkUrl)
 
@@ -74,6 +76,7 @@ fun PlayerCommentsPanel(
             sortOptions = sortOptions,
             showTimed = showTimed,
             note = sortNote,
+            saves = saves,
             modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
         )
         if (selectedFilter == CommentSortFilter.TIMED && timedFollow != null) {
@@ -97,6 +100,7 @@ fun PlayerCommentsPanel(
             timedFollow = timedFollow,
             threadState = threadState,
             isDisabled = isDisabled,
+            saves = saves,
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
     }

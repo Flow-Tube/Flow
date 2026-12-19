@@ -135,4 +135,26 @@ class AppDatabaseMigrationsTest {
                 }
             }
         }
+
+    @Test
+    fun migrate35To36KeepsPlaylistsAndAddsSavedComments() =
+        runTest {
+            helper.createDatabase(35).use { connection ->
+                connection.execSQL(
+                    "INSERT INTO playlists (id, name, description, thumbnailUrl, isPrivate, createdAt, videoCount, isMusic, " +
+                        "isUserCreated, syncId, position) VALUES ('p1', 'Mix', '', '', 0, 1, 2, 1, 1, NULL, 3)",
+                )
+            }
+
+            helper.runMigrationsAndValidate(36).use { connection ->
+                connection.prepare("SELECT name FROM playlists WHERE id = 'p1'").use {
+                    assertTrue(it.step())
+                    assertEquals("Mix", it.getText(0))
+                }
+                connection.prepare("SELECT COUNT(*) FROM saved_comments").use {
+                    assertTrue(it.step())
+                    assertEquals(0L, it.getLong(0))
+                }
+            }
+        }
 }

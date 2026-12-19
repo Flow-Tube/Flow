@@ -35,6 +35,7 @@ private val ROUTE_KEYS: Map<String, String> =
         "playlist/{playlistId}" to "playlist",
         "savedShorts" to "savedShorts",
         "notes" to "notes",
+        "savedComments" to "savedComments",
         LOCAL_MEDIA_ROUTE to LOCAL_MEDIA_ROUTE,
         "music" to "music",
         "moodsAndGenres" to "moodsAndGenres",
