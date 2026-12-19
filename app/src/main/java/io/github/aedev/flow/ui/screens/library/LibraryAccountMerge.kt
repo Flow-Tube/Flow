@@ -48,5 +48,7 @@ internal fun mergedRecentHistory(
     nowMs: Long,
 ): List<VideoHistoryEntry> {
     if (account.videos.isEmpty()) return recent
-    return withAccountHistory(recent, account.videos, nowMs, account.days).sortedByDescending { it.timestamp }.take(limit)
+    return withAccountHistory(recent, account.videos, nowMs, account.days, positions = account.positions)
+        .sortedByDescending { it.timestamp }
+        .take(limit)
 }

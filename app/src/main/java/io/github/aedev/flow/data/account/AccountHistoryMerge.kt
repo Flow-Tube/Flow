@@ -10,7 +10,7 @@ import java.time.ZoneId
  * first and carries no times, only the day each video sits under ([days], by video id; a video without one shares the
  * day of the one above it). Each video Flow does not have takes its place from the nearest one above it that Flow has
  * on the same day, a millisecond older per step, or from the end of its day ([nowMs] for today) when there is none.
- * Without days, the ones above every shared video sit just newer than the first shared one, or at [nowMs].
+ * [positions] are how far the account is into each. Without days, the ones above every shared video sit just newer than the first shared one, or at [nowMs].
  */
 fun withAccountHistory(
     local: List<VideoHistoryEntry>,
@@ -18,6 +18,7 @@ fun withAccountHistory(
     nowMs: Long,
     days: Map<String, LocalDate> = emptyMap(),
     zone: ZoneId = ZoneId.systemDefault(),
+    positions: Map<String, Long> = emptyMap(),
 ): List<VideoHistoryEntry> {
     if (account.isEmpty()) return local
     val known = local.associateBy { it.videoId }
@@ -58,7 +59,7 @@ fun withAccountHistory(
         added +=
             VideoHistoryEntry(
                 videoId = video.id,
-                position = 0L,
+                position = positions[video.id] ?: 0L,
                 duration = video.duration * 1_000L,
                 timestamp = at,
                 title = video.title,

@@ -161,7 +161,13 @@ class HistoryViewModel
                 viewHistory
                     .getAllHistory()
                     .combine(accountHistory) { history, onAccount ->
-                        withAccountHistory(history, onAccount.videos, System.currentTimeMillis(), onAccount.days) to onAccount.hasMore
+                        withAccountHistory(
+                            history,
+                            onAccount.videos,
+                            System.currentTimeMillis(),
+                            onAccount.days,
+                            positions = onAccount.positions,
+                        ) to onAccount.hasMore
                     }.combine(shortsContentFilter.enabled) { (history, hasMore), shortsEnabled ->
                         (if (shortsEnabled) history else history.filterNot { it.isShort }) to hasMore
                     }.collect { (history, hasMore) ->

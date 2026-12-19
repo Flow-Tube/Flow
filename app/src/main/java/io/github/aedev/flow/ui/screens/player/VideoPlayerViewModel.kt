@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.account.AccountActions
+import io.github.aedev.flow.data.account.AccountWatch
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.engagement.HiddenPositions
@@ -93,6 +94,7 @@ class VideoPlayerViewModel
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         accountActions: Optional<AccountActions> = Optional.empty(),
+        accountWatch: Optional<AccountWatch> = Optional.empty(),
     ) : ViewModel() {
         private val accountActions: AccountActions? = accountActions.orElse(null)
 
@@ -142,6 +144,7 @@ class VideoPlayerViewModel
                 resumeQueue = { saved ->
                     playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
                 },
+                accountWatch = accountWatch.orElse(null),
             )
 
         private val comments = collaborators.comments

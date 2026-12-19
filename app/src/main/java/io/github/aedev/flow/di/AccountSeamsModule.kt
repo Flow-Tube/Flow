@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.AccountSync
+import io.github.aedev.flow.data.account.AccountWatch
 import io.github.aedev.flow.innertube.RequestSigner
 import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
@@ -48,4 +49,7 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun accountPrompts(): AccountPrompts
+
+    @BindsOptionalOf
+    abstract fun accountWatch(): AccountWatch
 }

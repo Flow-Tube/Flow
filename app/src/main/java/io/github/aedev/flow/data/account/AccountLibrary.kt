@@ -39,6 +39,8 @@ data class AccountListRead(
     val days: Map<String, LocalDate> = emptyMap(),
     /** Flow's own list already holds all of this one, the part not read yet too. */
     val heldByFlow: Boolean = false,
+    /** History only: how far into each video the account is, in milliseconds, where YouTube says. */
+    val positions: Map<String, Long> = emptyMap(),
 )
 
 /**

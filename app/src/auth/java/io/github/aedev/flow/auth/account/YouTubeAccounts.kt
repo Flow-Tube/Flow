@@ -4,6 +4,7 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import io.github.aedev.flow.auth.cookies.CookieJar
 import io.github.aedev.flow.auth.feed.AccountHomeSnapshots
+import io.github.aedev.flow.auth.history.WatchProgressState
 import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.session.AccountDisplay
 import io.github.aedev.flow.auth.session.AccountSession
@@ -61,6 +62,7 @@ class YouTubeAccounts
         private val likeSync: LikeSyncState,
         private val pendingWrites: PendingWritesState,
         private val watchLaterSync: WatchLaterSyncState,
+        private val watchProgress: WatchProgressState,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val restored = scope.async(start = CoroutineStart.LAZY) { sessions.restore() }
@@ -182,6 +184,7 @@ class YouTubeAccounts
             likeSync.clear()
             pendingWrites.clear()
             watchLaterSync.clear()
+            watchProgress.clear()
             playlistCache.trimMemory()
             clearLoginWebView()
         }

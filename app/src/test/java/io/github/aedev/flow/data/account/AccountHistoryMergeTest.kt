@@ -43,6 +43,13 @@ class AccountHistoryMergeTest {
     }
 
     @Test
+    fun `a video watched elsewhere shows how far the account is into it`() {
+        val merged = withAccountHistory(emptyList(), listOf("a", "b").map(::video), nowMs = 9_000, positions = mapOf("a" to 30_000L))
+
+        assertThat(merged.associate { it.videoId to it.progressPercentage }).containsExactly("a", 50f, "b", 0f)
+    }
+
+    @Test
     fun `without an account the history is Flow's own`() {
         val local = listOf(entry("b", 5_000))
 

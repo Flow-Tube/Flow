@@ -10,6 +10,8 @@ import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
+import io.github.aedev.flow.auth.history.WatchedTo
+import io.github.aedev.flow.auth.history.parseWatchProgress
 import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.session.ExpiryReason
@@ -99,6 +101,7 @@ class YouTubeLibrary
             val next: String?,
             val atMs: Long,
             val days: Map<String, LocalDate> = emptyMap(),
+            val positions: Map<String, Long> = emptyMap(),
         )
 
         private class ListPage(
@@ -106,6 +109,7 @@ class YouTubeLibrary
             val next: String?,
             val total: Int?,
             val days: Map<String, LocalDate> = emptyMap(),
+            val positions: Map<String, Long> = emptyMap(),
         )
 
         private val reads = ConcurrentHashMap<String, Read>()
@@ -227,7 +231,16 @@ class YouTubeLibrary
                         listState(list).map { read ->
                             read
                                 ?.takeIf { it.account == account }
-                                ?.let { AccountListRead(it.videos, it.total, it.next != null, it.days, heldByFlow(account, list)) }
+                                ?.let {
+                                    AccountListRead(
+                                        it.videos,
+                                        it.total,
+                                        it.next != null,
+                                        it.days,
+                                        heldByFlow(account, list),
+                                        it.positions,
+                                    )
+                                }
                                 ?: AccountListRead()
                         }
                     }
@@ -289,6 +302,7 @@ class YouTubeLibrary
                         videos = (current.videos + page.videos).distinctBy { it.id },
                         next = page.next,
                         days = page.days + current.days,
+                        positions = page.positions + current.positions,
                     ) ?: current
                 }
             }
@@ -303,7 +317,8 @@ class YouTubeLibrary
             launchLoad(list) {
                 val startedMs = System.currentTimeMillis()
                 val page = pageOf(list, null) ?: return@launchLoad
-                listState(list).value = ListRead(account, page.videos.distinctBy { it.id }, page.total, page.next, startedMs, page.days)
+                listState(list).value =
+                    ListRead(account, page.videos.distinctBy { it.id }, page.total, page.next, startedMs, page.days, page.positions)
             }
         }
 
@@ -473,7 +488,15 @@ class YouTubeLibrary
                         ?.let { days.putIfAbsent(video.id, it) }
                     video
                 }
-            return ListPage(videos, grid.continuation, null, days)
+            val lengths = videos.associate { it.id to it.duration * 1_000L }
+            val positions =
+                parseWatchProgress(body).mapValues { (id, to) ->
+                    when (to) {
+                        is WatchedTo.Seconds -> to.value * 1_000L
+                        WatchedTo.End -> lengths[id] ?: 0L
+                    }
+                }
+            return ListPage(videos, grid.continuation, null, days, positions)
         }
 
         /** Remove tokens of the library songs read so far, by video id: YouTube takes a song out only by its token. */

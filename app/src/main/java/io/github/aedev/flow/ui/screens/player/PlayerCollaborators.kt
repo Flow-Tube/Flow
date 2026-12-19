@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui.screens.player
 
 import android.content.Context
+import io.github.aedev.flow.data.account.AccountWatch
+import io.github.aedev.flow.data.account.resumePosition
 import io.github.aedev.flow.data.comments.CommentsPager
 import io.github.aedev.flow.data.comments.CommentsPlaybackState
 import io.github.aedev.flow.data.comments.VideoCommentsSource
@@ -71,6 +73,7 @@ internal class PlayerCollaborators(
     resumePlayback: (Video) -> Unit,
     savedQueue: suspend () -> SavedVideoQueue?,
     resumeQueue: (SavedVideoQueue) -> Unit,
+    accountWatch: AccountWatch? = null,
 ) {
     private val isLoadCurrent: (Long) -> Boolean = { loads.isCurrent(it) }
 
@@ -226,6 +229,7 @@ internal class PlayerCollaborators(
             ioDispatcher = ioDispatcher,
             enterUpcoming = upcomingPremiere::enterCountdown,
             tryEnterUpcoming = upcomingPremiere::tryEnterCountdown,
+            resumeFrom = { videoId -> viewHistory.resumePosition(videoId, accountWatch) },
         )
 
     val recovery =
