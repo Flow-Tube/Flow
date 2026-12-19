@@ -238,6 +238,7 @@ internal fun FullMusicPlayerContent(
                 positionState = positionState,
                 active = lyricLineActive(isPlayerSheetExpanded, showLyricsSheet || lyricsInPlaceShown, playerCovered, videoShowing),
                 showLine = !lyricsInPlaceShown,
+                color = lyricsAccent,
                 onClick = onLyricsButton,
             )
         val slots =
@@ -413,6 +414,8 @@ internal fun FullMusicPlayerContent(
             animatedArtwork = animatedArtwork.takeUnless { coverOverPlayerArt }.placedAt(cover.holdsLoop),
             immersiveArt = immersiveArt,
             controlScheme = controlScheme,
+            lyricsColour = lyricsColour,
+            accentTitle = accentTitle,
             lyricsAccent = lyricsAccent,
             positionState = positionState,
             layout = layout,

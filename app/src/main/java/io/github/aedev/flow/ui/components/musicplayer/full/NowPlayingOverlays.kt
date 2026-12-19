@@ -7,9 +7,11 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.common.lyricsAccentColor
 import io.github.aedev.flow.ui.components.musicplayer.common.playerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerColorScheme
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.DEFAULT_LYRICS_TEXT_SIZE
@@ -30,6 +32,8 @@ internal fun NowPlayingOverlays(
     animatedArtwork: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
     controlScheme: ColorScheme,
+    lyricsColour: LyricsColour,
+    accentTitle: Boolean,
     lyricsAccent: Color,
     positionState: State<Long>,
     layout: MusicPlayerLayout,
@@ -50,6 +54,7 @@ internal fun NowPlayingOverlays(
         val darkScheme = rememberMusicPlayerColorScheme(palette, MusicPlayerBackgroundStyle.IMMERSIVE)
         val darkBackdrop = remember(palette) { playerBackdropColors(palette.base, palette.accent, light = false) }
         val lightPlayer = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+        val coverControls = if (lightPlayer) darkScheme else controlScheme
         MaterialTheme(colorScheme = if (lightPlayer) darkScheme else MaterialTheme.colorScheme) {
             FullscreenCover(
                 cover = cover,
@@ -58,7 +63,9 @@ internal fun NowPlayingOverlays(
                 backdrop = darkBackdrop,
                 animatedArtwork = animatedArtwork,
                 immersiveArt = immersiveArt,
-                controlScheme = if (lightPlayer) darkScheme else controlScheme,
+                controlScheme = coverControls,
+                lyricLineColor = lyricsAccentColor(lyricsColour, MaterialTheme.colorScheme, coverControls),
+                titleColor = if (accentTitle) coverControls.primary else MaterialTheme.colorScheme.onSurface,
                 uiState = uiState,
                 viewModel = viewModel,
                 positionState = positionState,

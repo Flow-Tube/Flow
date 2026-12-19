@@ -45,6 +45,7 @@ fun MediaRow(
     supportingColor: Color = MaterialTheme.colorScheme.primary,
     titleMaxLines: Int = 2,
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
     titlePending: Boolean = false,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -101,7 +102,7 @@ fun MediaRow(
                     text = title,
                     style = titleStyle,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = titleColor,
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
