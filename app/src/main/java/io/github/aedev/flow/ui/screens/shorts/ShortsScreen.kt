@@ -40,18 +40,12 @@ import io.github.aedev.flow.data.model.toVideo
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
-import io.github.aedev.flow.ui.components.shared.CommentSortFilter
-import io.github.aedev.flow.ui.components.shared.FlowCommentsBottomSheet
 import io.github.aedev.flow.ui.components.shared.FlowDescriptionBottomSheet
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.MediaSheetSlot
-import io.github.aedev.flow.ui.components.shared.applyVideoCommentFilters
 import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
-import io.github.aedev.flow.ui.components.shared.oldestCommentsNote
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
-import io.github.aedev.flow.ui.components.shared.timedCommentOrders
-import io.github.aedev.flow.ui.components.shared.videoCommentSortFor
 import io.github.aedev.flow.ui.components.shorts.SHORTS_SHEET_HEIGHT_FRACTION
 import io.github.aedev.flow.ui.components.shorts.ShortsDownloadSheet
 import io.github.aedev.flow.ui.components.shorts.ShortsReelActions
@@ -121,20 +115,7 @@ fun ShortsScreen(
     var showDescriptionSheet by remember { mutableStateOf(false) }
     var keyHoldActive by remember { mutableStateOf(false) }
     val settingsSheet = remember { ShortsSettingsSheetState() }
-    var commentSortFilter by remember { mutableStateOf(CommentSortFilter.TOP) }
-    val comments by viewModel.commentsState.collectAsState()
-    val isLoadingComments by viewModel.isLoadingComments.collectAsState()
-    val commentSortOptions by viewModel.commentSortOptions.collectAsState()
-    val isLoadingMoreComments by viewModel.isLoadingMoreComments.collectAsState()
-    val hasMoreComments by viewModel.hasMoreComments.collectAsState()
-    val commentTotalText by viewModel.commentTotalText.collectAsState()
-    val commentsDisabled by viewModel.commentsDisabled.collectAsState()
-    val oldestCommentsCapped by viewModel.oldestCommentsCapped.collectAsState()
     val descriptionPages by viewModel.shortDescriptionPages.collectAsState()
-    val visibleComments =
-        remember(comments, commentSortFilter) {
-            applyVideoCommentFilters(comments, commentSortFilter)
-        }
 
     LaunchedEffect(source) { viewModel.load(source) }
 
@@ -231,7 +212,6 @@ fun ShortsScreen(
                             ShortsReelActions(
                                 onChannelClick = { onChannelClick(short.channelId) },
                                 onCommentsClick = {
-                                    commentSortFilter = CommentSortFilter.TOP
                                     viewModel.loadComments(short.id)
                                     showCommentsSheet = true
                                 },
@@ -261,50 +241,19 @@ fun ShortsScreen(
             }
         }
 
-        if (showCommentsSheet) {
+        val commentedShort = uiState.shorts.getOrNull(uiState.currentIndex)
+        if (showCommentsSheet && commentedShort != null) {
             DisposableEffect(Unit) { onDispose { sheetInsets.release() } }
-            FlowCommentsBottomSheet(
-                comments = visibleComments,
-                isLoading = isLoadingComments,
-                selectedFilter = commentSortFilter,
-                sortOptions = commentSortOptions,
-                sortNote = oldestCommentsNote(commentSortFilter, oldestCommentsCapped, comments.size),
-                totalText = commentTotalText,
-                showTimed = true,
-                onFilterChanged = { filter ->
-                    commentSortFilter = filter
-                    uiState.shorts.getOrNull(uiState.currentIndex)?.id?.let { videoId ->
-                        if (filter == CommentSortFilter.TIMED) {
-                            viewModel.selectTimedComments(videoId, timedCommentOrders(commentSortOptions))
-                        } else {
-                            videoCommentSortFor(commentSortOptions, filter)?.let { sort ->
-                                if (filter == CommentSortFilter.OLDEST) {
-                                    viewModel.selectOldestComments(videoId, sort)
-                                } else {
-                                    viewModel.selectCommentSort(videoId, sort)
-                                }
-                            }
-                        }
-                    }
-                },
-                isLoadingMore = isLoadingMoreComments,
-                hasMore = hasMoreComments,
-                onLoadMore = {
-                    uiState.shorts
-                        .getOrNull(uiState.currentIndex)
-                        ?.id
-                        ?.let(viewModel::loadMoreComments)
-                },
-                onLoadReplies = { viewModel.loadCommentReplies(it) },
+            ShortsCommentsSheet(
+                short = commentedShort,
+                viewModel = viewModel,
                 onAuthorClick = { authorChannelRef ->
                     showCommentsSheet = false
                     onChannelClick(authorChannelRef)
                 },
                 expandedHeight = sheetExpandedHeight,
                 onSheetProgressChange = { progress -> sheetInsets.follow(sheetExpandedHeightPx * progress) },
-                dismissOnOutsideTap = true,
                 onDismiss = { showCommentsSheet = false },
-                isDisabled = commentsDisabled,
             )
         }
 

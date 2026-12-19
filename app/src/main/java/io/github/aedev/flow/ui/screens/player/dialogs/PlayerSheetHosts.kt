@@ -56,6 +56,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.TranscriptTrackChoice
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentSaves
 import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentsTimedFollow
 import io.github.aedev.flow.ui.screens.player.state.selectCommentSort
 import io.github.aedev.flow.ui.screens.player.state.transcriptTrackUrl
@@ -305,18 +306,19 @@ internal fun PlayerSleepTimerSheetHost(
 
 @Composable
 internal fun PlayerCommentsPanelHost(
-    videoId: String,
+    video: Video,
     screenState: PlayerScreenState,
     viewModel: VideoPlayerViewModel,
     commentsUiState: PlayerCommentsUiState,
-    artworkUrl: String?,
     onNavigateToChannel: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     canFollowVideo: Boolean = true,
+    canSaveComments: Boolean = true,
 ) {
+    val saves = if (canSaveComments) rememberPlayerCommentSaves(video, viewModel) else null
     PlayerCommentsPanel(
-        comments = commentsUiState.visibleComments(screenState),
+        comments = commentsUiState.visibleComments(screenState, saves),
         isLoading = commentsUiState.isLoading,
         isLoadingMore = commentsUiState.isLoadingMore,
         hasMore = commentsUiState.hasMore,
@@ -324,11 +326,11 @@ internal fun PlayerCommentsPanelHost(
         sortOptions = commentsUiState.sortOptions,
         sortNote = oldestCommentsNote(screenState.commentSortFilter, commentsUiState.oldestCapped, commentsUiState.comments.size),
         totalText = commentsUiState.totalText,
-        artworkUrl = artworkUrl,
+        artworkUrl = video.thumbnailUrl,
         showTimed = true,
         timedFollow = if (canFollowVideo) rememberPlayerCommentsTimedFollow(viewModel, screenState) else null,
         onFilterChanged = { filter ->
-            commentsUiState.selectCommentSort(filter, videoId, screenState, viewModel)
+            commentsUiState.selectCommentSort(filter, video.id, screenState, viewModel)
         },
         onSeekMs = { EnhancedPlayerManager.getInstance().seekTo(it, exact = true) },
         onLoadReplies = { viewModel.loadCommentReplies(it) },
@@ -337,12 +339,13 @@ internal fun PlayerCommentsPanelHost(
             onClose()
             onNavigateToChannel(authorChannelRef)
         },
-        onLoadMore = { viewModel.loadMoreComments(videoId) },
+        onLoadMore = { viewModel.loadMoreComments(video.id) },
         onClose = onClose,
         modifier = modifier,
         listState = screenState.commentsListState,
         threadState = screenState.commentThreads,
         isDisabled = commentsUiState.isDisabled,
+        saves = saves,
     )
 }
 

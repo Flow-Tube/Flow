@@ -5,11 +5,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.aedev.flow.data.comments.toSavedCommentTarget
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.ui.components.shared.CommentSortFilter
 import io.github.aedev.flow.ui.components.shared.CommentsTimedFollow
 import io.github.aedev.flow.ui.components.shared.applyVideoCommentFilters
+import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
+import io.github.aedev.flow.ui.components.shared.savedcomments.rememberCommentSaves
+import io.github.aedev.flow.ui.components.shared.savedcomments.rememberSavedCommentRows
 import io.github.aedev.flow.ui.components.shared.timedCommentMarks
 import io.github.aedev.flow.ui.components.shared.timedCommentOrders
 import io.github.aedev.flow.ui.components.shared.videoCommentSortFor
@@ -76,10 +81,28 @@ fun rememberPlayerCommentsTimedFollow(
     }
 }
 
-/** The rows the selected chip shows, out of the pages loaded so far. */
+/** The comments kept on this device under [video], named as well as the player knows it by the time one is saved. */
 @Composable
-fun PlayerCommentsUiState.visibleComments(screenState: PlayerScreenState): List<Comment> {
+fun rememberPlayerCommentSaves(
+    video: Video,
+    viewModel: VideoPlayerViewModel,
+): CommentSaves =
+    rememberCommentSaves(video.id) {
+        val loaded =
+            viewModel.uiState.value.cachedVideo
+                ?.takeIf { it.id == video.id && it.title.isNotBlank() }
+        (loaded ?: video).toSavedCommentTarget()
+    }
+
+/** The rows the selected chip shows: the saved ones for Saved, and otherwise out of the pages loaded so far. */
+@Composable
+fun PlayerCommentsUiState.visibleComments(
+    screenState: PlayerScreenState,
+    saves: CommentSaves?,
+): List<Comment> {
     val filter = screenState.commentSortFilter
+    val savedRows = rememberSavedCommentRows(saves, filter == CommentSortFilter.SAVED, comments)
+    if (filter == CommentSortFilter.SAVED) return savedRows
     // Only Timed reads the length, so a live stream's growing duration recomposes nothing here.
     val durationMs = if (filter == CommentSortFilter.TIMED) screenState.duration else 0L
     return remember(comments, filter, durationMs) {
@@ -106,7 +129,7 @@ fun PlayerCommentsUiState.seekBarCommentMarks(
  * Applies a chip.
  *
  * Top and Newest are separate continuations, so picking one re-requests the section. Oldest reads
- * Newest to its end, and Timed asks YouTube for its Timed list.
+ * Newest to its end, and Timed asks YouTube for its Timed list. Saved is on this device already.
  */
 fun PlayerCommentsUiState.selectCommentSort(
     filter: CommentSortFilter,
@@ -115,6 +138,7 @@ fun PlayerCommentsUiState.selectCommentSort(
     viewModel: VideoPlayerViewModel,
 ) {
     screenState.changeCommentSort(filter)
+    if (filter == CommentSortFilter.SAVED) return
     if (filter == CommentSortFilter.TIMED) {
         viewModel.selectTimedComments(videoId, timedCommentOrders(sortOptions))
         return

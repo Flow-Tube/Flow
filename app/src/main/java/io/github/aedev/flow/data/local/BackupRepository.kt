@@ -19,6 +19,7 @@ import io.github.aedev.flow.data.backup.NewPipeSubscriptionExport
 import io.github.aedev.flow.data.local.entity.NoteEntity
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
+import io.github.aedev.flow.data.local.entity.SavedCommentEntity
 import io.github.aedev.flow.data.local.entity.SubscriptionGroupEntity
 import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.model.Video
@@ -81,6 +82,7 @@ data class BackupData(
     val videos: List<VideoEntity>? = emptyList(),
     val subscriptionGroups: List<SubscriptionGroupEntity>? = emptyList(),
     val notes: List<NoteEntity>? = emptyList(),
+    val savedComments: List<SavedCommentEntity>? = emptyList(),
     val likedVideos: List<LikedVideoInfo>? = emptyList(),
     val contentPreferences: ContentPreferencesBackup? = null,
     val settings: SettingsBackup? = null,
@@ -273,6 +275,7 @@ class BackupRepository(
             videos = database.videoDao().getAllVideos(),
             subscriptionGroups = database.subscriptionGroupDao().getAllGroupsOnce(),
             notes = database.noteDao().getAll(),
+            savedComments = database.savedCommentDao().getAll(),
             likedVideos = likedVideosRepo.getAllLikedVideos().first(),
             contentPreferences = getContentPreferencesBackup(),
             settings = getMergedSettingsBackup(),
@@ -1453,6 +1456,7 @@ class BackupRepository(
                         videos = null,
                         subscriptionGroups = null,
                         notes = null,
+                        savedComments = null,
                         likedVideos = if (RollbackPart.LIKES in parts) likedVideosRepo.getAllLikedVideos().first() else null,
                         contentPreferences = null,
                         settings = if (RollbackPart.SETTINGS in parts) getMergedSettingsBackup() else null,
@@ -1581,6 +1585,11 @@ class BackupRepository(
             backupData.notes?.let { notes ->
                 if (notes.isNotEmpty()) {
                     database.noteDao().upsertAll(notes)
+                }
+            }
+            backupData.savedComments?.let { comments ->
+                if (comments.isNotEmpty()) {
+                    database.savedCommentDao().upsertAll(comments)
                 }
             }
         }

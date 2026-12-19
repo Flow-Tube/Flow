@@ -61,6 +61,11 @@ object DatabaseModule {
     ): io.github.aedev.flow.data.local.dao.NoteDao = database.noteDao()
 
     @Provides
+    fun provideSavedCommentDao(
+        @ProfileDb database: AppDatabase,
+    ): io.github.aedev.flow.data.local.dao.SavedCommentDao = database.savedCommentDao()
+
+    @Provides
     fun provideCacheDao(
         @ProfileDb database: AppDatabase,
     ): io.github.aedev.flow.data.local.dao.CacheDao = database.cacheDao()

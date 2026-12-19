@@ -7,7 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.aedev.flow.data.comments.toSavedCommentTarget
 import io.github.aedev.flow.data.community.PostCommentsLoader
+import io.github.aedev.flow.ui.components.shared.savedcomments.rememberCommentSaves
+import io.github.aedev.flow.ui.components.shared.savedcomments.rememberSavedCommentRows
 
 /** The comments sheet of the post [loader] has open; nothing while no post is open. */
 @Composable
@@ -18,7 +21,16 @@ fun MediaPostCommentsSheet(
     val state by loader.state.collectAsStateWithLifecycle()
     val post = state.activePost ?: return
     var sort by rememberSaveable(post.id) { mutableStateOf(CommentSortFilter.TOP) }
-    val comments = remember(state.comments, sort) { if (sort == CommentSortFilter.OLDEST) oldestFirst(state.comments) else state.comments }
+    val saves = rememberCommentSaves(post.id) { post.toSavedCommentTarget() }
+    val savedRows = rememberSavedCommentRows(saves, sort == CommentSortFilter.SAVED, state.comments)
+    val comments =
+        remember(state.comments, sort, savedRows) {
+            when (sort) {
+                CommentSortFilter.SAVED -> savedRows
+                CommentSortFilter.OLDEST -> oldestFirst(state.comments)
+                else -> state.comments
+            }
+        }
 
     FlowCommentsBottomSheet(
         comments = comments,
@@ -28,7 +40,9 @@ fun MediaPostCommentsSheet(
         sortOptions = state.sortOptions,
         sortNote = oldestCommentsNote(sort, state.oldestCapped, state.comments.size),
         onFilterChanged = { filter ->
-            if (filter != sort) {
+            if (filter == CommentSortFilter.SAVED) {
+                sort = filter
+            } else if (filter != sort) {
                 videoCommentSortFor(state.sortOptions, filter)?.let { order ->
                     sort = filter
                     if (filter == CommentSortFilter.OLDEST) loader.selectOldest(order) else loader.selectSort(order)
@@ -41,5 +55,6 @@ fun MediaPostCommentsSheet(
         onLoadReplies = loader::loadReplies,
         onLoadMoreReplies = loader::loadMoreReplies,
         onAuthorClick = { channelId -> if (channelId.isNotBlank()) onAuthorClick(channelId) },
+        saves = saves,
     )
 }

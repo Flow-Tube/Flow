@@ -30,6 +30,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.hasTranscriptTrack
+import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentSaves
 import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentsTimedFollow
 import io.github.aedev.flow.ui.screens.player.state.visibleComments
 
@@ -57,8 +58,6 @@ internal fun PlayerBottomSheetsContainer(
     hostedInSidePanel: Boolean = false,
     onMediaSheetProgressChange: (Float) -> Unit = {},
 ) {
-    val visibleComments = commentsUiState.visibleComments(screenState)
-
     val handleSeek: (Long) -> Unit =
         remember {
             { positionMs -> EnhancedPlayerManager.getInstance().seekTo(positionMs, exact = true) }
@@ -74,8 +73,9 @@ internal fun PlayerBottomSheetsContainer(
 
     // Comments Bottom Sheet
     if (screenState.activeSheet == PlayerSheet.Comments() && commentsEnabled && !hostedInSidePanel) {
+        val commentSaves = rememberPlayerCommentSaves(completeVideo, viewModel)
         FlowCommentsBottomSheet(
-            comments = visibleComments,
+            comments = commentsUiState.visibleComments(screenState, commentSaves),
             isLoading = commentsUiState.isLoading,
             selectedFilter = screenState.commentSortFilter,
             sortOptions = commentsUiState.sortOptions,
@@ -102,6 +102,7 @@ internal fun PlayerBottomSheetsContainer(
             listState = screenState.commentsListState,
             threadState = screenState.commentThreads,
             isDisabled = commentsUiState.isDisabled,
+            saves = commentSaves,
         )
     }
 
