@@ -44,6 +44,7 @@ class YouTubeAccountSync
                         if (wait > 0L) pendingWrites.drain()
                         likes.run()
                         subscriptions.run()
+                        likes.runFullWhenDue()
                     }
                 }
             }

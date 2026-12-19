@@ -91,13 +91,13 @@ class LikeSyncPlanTest {
     }
 
     @Test
-    fun `likes are read in full on the first run, when asked, and then only every six hours`() {
-        val record = LikeSyncRecord(scanAtMs = 1_000L)
+    fun `likes are read in full until one read set their order, and then only every six hours`() {
+        val record = LikeSyncRecord(scanAtMs = 1_000L, ordered = true)
 
         assertThat(likesReadInFull(null, nowMs = 1_000L)).isTrue()
         assertThat(likesReadInFull(record, nowMs = 1_000L + FULL_LIKES_READ_MS - 1)).isFalse()
         assertThat(likesReadInFull(record, nowMs = 1_000L + FULL_LIKES_READ_MS)).isTrue()
-        assertThat(likesReadInFull(record, nowMs = 2_000L, forced = true)).isTrue()
+        assertThat(likesReadInFull(record.copy(ordered = false), nowMs = 2_000L)).isTrue()
     }
 
     @Test
@@ -127,8 +127,51 @@ class LikeSyncPlanTest {
         val asVideo = LikedVideoInfo("s", "s", "", "", likedAt = 5L, isMusic = false)
         val video = LikedVideoInfo("v", "v", "", "", likedAt = 4L, isMusic = false)
 
-        val flipped = songsLikedAsVideos(listOf(like("s", music = true), like("v")), listOf(asVideo, video))
+        val corrected =
+            likeCorrections(
+                listOf(like("s", music = true), like("v")),
+                listOf(asVideo, video),
+                dates =
+                    mapOf(
+                        "s" to 5L,
+                        "v" to 4L,
+                    ),
+            )
 
-        assertThat(flipped).containsExactly(asVideo.copy(isMusic = true))
+        assertThat(corrected).containsExactly(asVideo.copy(isMusic = true))
+    }
+
+    private fun order(dates: Map<String, Long>) = dates.entries.sortedByDescending { it.value }.map { it.key }
+
+    @Test
+    fun `new likes are dated in the account's order, each between the likes around it`() {
+        val fresh = likeDates(listOf(like("a"), like("b"), like("c")), emptyMap(), now, fixOrder = false)
+        assertThat(fresh).containsExactly("a", now, "b", now - 1, "c", now - 2)
+
+        val known = mapOf("b" to 500L, "d" to 300L)
+        val between = likeDates(listOf("a", "b", "c", "d", "e").map { like(it) }, known, now, fixOrder = false)
+        assertThat(order(between)).containsExactly("a", "b", "c", "d", "e").inOrder()
+        assertThat(between).containsAtLeastEntriesIn(known)
+    }
+
+    @Test
+    fun `an old like made again in the official apps does not age the ones below it`() {
+        val known = mapOf("liked in Flow long ago" to 10L, "c" to 800L)
+        val dates = likeDates(listOf("liked in Flow long ago", "new", "c").map { like(it) }, known, now, fixOrder = false)
+
+        assertThat(dates.getValue("new")).isEqualTo(801L)
+    }
+
+    @Test
+    fun `likes imported in two goes are put in the account's order, keeping the dates of those made in Flow`() {
+        val account = listOf("flow", "first go 1", "first go 2", "second go 1", "second go 2").map { like(it) } + like("song", music = true)
+        val known =
+            mapOf("flow" to 100L, "first go 1" to 500L, "first go 2" to 499L, "second go 1" to 900L, "second go 2" to 899L, "song" to 700L)
+
+        val dates = likeDates(account, known, now, fixOrder = true)
+
+        assertThat(order(dates - "song")).containsExactly("flow", "first go 1", "first go 2", "second go 1", "second go 2").inOrder()
+        assertThat(dates).containsAtLeast("flow", 100L, "song", 700L)
+        assertThat(likeDates(account, dates, now, fixOrder = true)).isEqualTo(dates)
     }
 }

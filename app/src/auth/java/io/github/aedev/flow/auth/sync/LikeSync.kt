@@ -26,8 +26,8 @@ internal class LikesRead(
 /**
  * Brings Flow's likes in step with the account's, both ways, as [planLikeSync] lays out: likes made in YouTube's apps
  * are added to Flow, ones removed there are removed in Flow, and a rating made in Flow the account does not show yet is
- * sent again. Likes are read in full every [FULL_LIKES_READ_MS] (removals need the whole list); runs in between read
- * only the first page of each list, where new likes land. Runs only while the account page's sync switch is on.
+ * sent again. [run] reads the first page of each list, where new likes land; [runFullWhenDue] reads them in full every
+ * [FULL_LIKES_READ_MS], which takes minutes on a long list. Runs only while the account page's sync switch is on.
  */
 @Singleton
 class LikeSync
@@ -42,7 +42,12 @@ class LikeSync
     ) {
         private val running = Mutex()
 
-        /** Brings likes in step; [full] reads every page now instead of when [FULL_LIKES_READ_MS] has passed. */
+        suspend fun runFullWhenDue() {
+            val account = accounts.current?.accountKey ?: return
+            if (likesReadInFull(state.read(account), System.currentTimeMillis())) run(full = true)
+        }
+
+        /** Brings likes in step from the first pages, or with [full] from every page. */
         suspend fun run(full: Boolean = false) {
             if (!running.tryLock()) return
             try {
@@ -52,22 +57,23 @@ class LikeSync
             }
         }
 
-        private suspend fun sync(forceFull: Boolean) {
+        private suspend fun sync(full: Boolean) {
             if (!settings.mirrorActions.first()) return
             accounts.ensureRestoring()
             accounts.awaitRestored()
             val account = accounts.current?.accountKey ?: return
             val record = state.read(account)
-            val now = System.currentTimeMillis()
-            val full = likesReadInFull(record, now, forceFull)
             val read = read(if (full) MAX_PAGES else 1) ?: return
+            val now = System.currentTimeMillis()
             val liked = likes.getAllLikedVideos().first()
             val local =
                 liked.associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
                     likes.dislikedVideoIds().associateWith { LocalRating.DISLIKED }
             val plan = planLikeSync(read.likes, read.complete, read.top, local, record, now)
-            apply(plan, local, now)
-            songsLikedAsVideos(read.likes, liked).forEach { likes.likeVideo(it) }
+            val fixOrder = read.complete && record?.ordered != true
+            val dates = likeDates(read.likes, liked.associate { it.videoId to it.likedAt }, now, fixOrder)
+            apply(plan, local, dates)
+            likes.restoreLikes(likeCorrections(read.likes, liked, dates))
             val resent = plan.resend.filter { (id, vote) -> actions.sendRating(id, vote.rating, vote.music) }
             val taken = plan.settled + resent.mapValues { it.value.atMs }
             state.write(account) { latest ->
@@ -78,6 +84,7 @@ class LikeSync
                     scanAtMs = if (read.complete) now else latest?.scanAtMs ?: 0L,
                     pending = pending,
                     top = plan.top,
+                    ordered = latest?.ordered == true || fixOrder,
                 )
             }
             lastRun = LikeSyncResult(read.likes.size, read.complete, plan.like.size, plan.drop.size, resent.size, plan.resend.size)
@@ -90,10 +97,9 @@ class LikeSync
         private suspend fun apply(
             plan: LikeSyncPlan,
             local: Map<String, LocalRating>,
-            now: Long,
+            dates: Map<String, Long>,
         ) {
-            // The account lists its newest like first; each new one is dated a moment apart to keep that order.
-            val added = plan.like.mapIndexed { index, like -> like.toLikedInfo(now - index) }
+            val added = plan.like.map { it.toLikedInfo(dates.getValue(it.video.id)) }
             likes.importLikes(added.filter { local[it.videoId] == null })
             added.filter { local[it.videoId] == LocalRating.DISLIKED }.forEach { likes.likeVideo(it) }
             if (plan.drop.isEmpty()) return

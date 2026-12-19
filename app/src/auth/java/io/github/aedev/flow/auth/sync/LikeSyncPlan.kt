@@ -23,6 +23,8 @@ internal data class LikeSyncRecord(
     val pending: Map<String, PendingVote> = emptyMap(),
     /** The first page of Liked videos as last read, newest first. */
     val top: List<String> = emptyList(),
+    /** Flow's likes were put in the account's order once; ones imported before that were all dated when they came in. */
+    val ordered: Boolean = false,
 )
 
 /** One of the account's likes: a song when it is in Liked music. */
@@ -120,12 +122,11 @@ internal const val PENDING_MAX_MS = 7 * 24 * 60 * 60_000L
 /** Likes are read in full at most this often; in between only their first pages, where new likes land. */
 internal const val FULL_LIKES_READ_MS = 6 * 60 * 60_000L
 
-/** Whether this run reads the account's likes in full: first run, [forced], or the last full read is [FULL_LIKES_READ_MS] old. */
+/** Whether the account's likes are due a full read: none yet or none that set the order, or [FULL_LIKES_READ_MS] has passed. */
 internal fun likesReadInFull(
     record: LikeSyncRecord?,
     nowMs: Long,
-    forced: Boolean = false,
-): Boolean = forced || record == null || nowMs - record.scanAtMs >= FULL_LIKES_READ_MS
+): Boolean = record == null || !record.ordered || nowMs - record.scanAtMs >= FULL_LIKES_READ_MS
 
 /**
  * The likes of the last first page [before] that are gone from the account, judged from a first page only: a like
@@ -158,13 +159,62 @@ internal fun withMissing(
 }
 
 /**
- * Flow's likes that YouTube Music lists among the account's liked songs but Flow keeps as video likes, so Flow's Liked
- * music misses them: they become song likes, keeping their place.
+ * When each like of [account] counts as made, so Flow's lists, which sort by date, keep the account's order: YouTube
+ * gives the order but no dates. Songs follow Liked music and the rest Liked videos, as Flow lists them apart. A like
+ * Flow lacks ([likedAt] has no date for it) goes between its neighbours; with [fixOrder] one Flow holds that is dated
+ * newer than the like above it is moved down to it as well.
  */
-internal fun songsLikedAsVideos(
+internal fun likeDates(
+    account: List<AccountLike>,
+    likedAt: Map<String, Long>,
+    nowMs: Long,
+    fixOrder: Boolean,
+): Map<String, Long> {
+    val (songs, videos) = account.partition { it.music }
+    return datesInOrder(songs.map { it.video.id }, likedAt, nowMs, fixOrder) +
+        datesInOrder(videos.map { it.video.id }, likedAt, nowMs, fixOrder)
+}
+
+private fun datesInOrder(
+    newestFirst: List<String>,
+    likedAt: Map<String, Long>,
+    nowMs: Long,
+    fixOrder: Boolean,
+): Map<String, Long> {
+    val below = LongArray(newestFirst.size)
+    var older = Long.MIN_VALUE
+    for (index in newestFirst.indices.reversed()) {
+        below[index] = older
+        likedAt[newestFirst[index]]?.let { older = it }
+    }
+    var newer = nowMs + 1
+    return newestFirst.withIndex().associate { (index, id) ->
+        val own = likedAt[id]
+        val date =
+            when {
+                fixOrder -> minOf(own ?: Long.MAX_VALUE, newer - 1)
+                own != null -> own
+                below[index] == Long.MIN_VALUE -> newer - 1
+                else -> maxOf(newer - 1, below[index] + 1)
+            }
+        newer = minOf(newer, date)
+        id to date
+    }
+}
+
+/**
+ * [liked], Flow's own likes, that a read of the account's puts right: dated as [dates] says, and turned into a song like
+ * when YouTube Music lists it among the liked songs, or Flow's Liked music would miss it.
+ */
+internal fun likeCorrections(
     account: List<AccountLike>,
     liked: List<LikedVideoInfo>,
+    dates: Map<String, Long>,
 ): List<LikedVideoInfo> {
     val songs = account.filter { it.music }.mapTo(HashSet()) { it.video.id }
-    return liked.filter { !it.isMusic && it.videoId in songs }.map { it.copy(isMusic = true) }
+    return liked.mapNotNull { like ->
+        like
+            .copy(isMusic = like.isMusic || like.videoId in songs, likedAt = dates[like.videoId] ?: like.likedAt)
+            .takeIf { it != like }
+    }
 }
