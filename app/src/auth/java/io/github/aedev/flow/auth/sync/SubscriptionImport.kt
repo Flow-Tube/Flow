@@ -52,6 +52,7 @@ class SubscriptionImport
         /** Every channel the account follows, page by page; [ChannelsRead.Complete] only when the last page was reached. */
         internal suspend fun read(): ChannelsRead {
             val channels = LinkedHashMap<String, Channel>()
+            val bells = HashMap<String, AccountBell>()
             var fields = buildJsonObject { put("browseId", CHANNELS_BROWSE_ID) }
             repeat(MAX_PAGES) {
                 val body =
@@ -70,7 +71,8 @@ class SubscriptionImport
                     }
                 val page = subscribedChannels(body)
                 page.channels.forEach { channels.putIfAbsent(it.id, it) }
-                if (page.continuation == null) return ChannelsRead.Complete(channels.values.toList())
+                bells += page.bells
+                if (page.continuation == null) return ChannelsRead.Complete(channels.values.toList(), bells)
                 fields = buildJsonObject { put("continuation", page.continuation) }
             }
             return ChannelsRead.Partial(channels.values.toList())
@@ -104,6 +106,7 @@ class SubscriptionImport
 internal sealed interface ChannelsRead {
     class Complete(
         val channels: List<Channel>,
+        val bells: Map<String, AccountBell>,
     ) : ChannelsRead
 
     class Partial(
@@ -118,11 +121,13 @@ internal sealed interface ChannelsRead {
 internal class ChannelsPage(
     val channels: List<Channel>,
     val continuation: String?,
+    val bells: Map<String, AccountBell>,
 )
 
 /** Every channel row anywhere in the subscriptions page, and the page's next token. */
 internal fun subscribedChannels(response: JsonObject): ChannelsPage {
     val channels = mutableListOf<Channel>()
+    val bells = HashMap<String, AccountBell>()
     var continuation: String? = null
 
     fun walk(node: JsonElement) {
@@ -134,7 +139,10 @@ internal fun subscribedChannels(response: JsonObject): ChannelsPage {
                         node.toFeedItem(
                             FeedItemOwner(),
                         ) as? FeedItem.RelatedChannelItem
-                    )?.let { channels += it.channel.copy(isMusic = artist) }
+                    )?.let { row ->
+                        channels += row.channel.copy(isMusic = artist)
+                        accountBell(node.getValue("channelRenderer"))?.let { bells[row.channel.id] = it }
+                    }
                     return
                 }
                 val token = ((node["continuationCommand"] as? JsonObject)?.get("token") as? JsonPrimitive)?.contentOrNull
@@ -152,7 +160,7 @@ internal fun subscribedChannels(response: JsonObject): ChannelsPage {
         }
     }
     walk(response)
-    return ChannelsPage(channels, continuation)
+    return ChannelsPage(channels, continuation, bells)
 }
 
 /** An official artist channel: YouTube marks it with the verified-artist badge, and Flow lists its follow under music. */

@@ -29,6 +29,7 @@ class SubscriptionSync
         private val reader: SubscriptionImport,
         private val subscriptions: SubscriptionRepository,
         private val state: SubscriptionSyncState,
+        private val bells: BellSync,
     ) {
         private val running = Mutex()
 
@@ -72,13 +73,13 @@ class SubscriptionSync
             }
             val seen = read.channels.mapTo(HashSet()) { it.id } - plan.unsubscribeOnAccount
             state.write(account) { latest ->
-                SubscriptionSyncRecord(
+                (latest ?: SubscriptionSyncRecord()).copy(
                     seen = seen,
                     pending = plan.pending,
                     scanAtMs = System.currentTimeMillis(),
-                    aliases = latest?.aliases.orEmpty(),
                 )
             }
+            bells.onRead(account, read.bells)
         }
     }
 

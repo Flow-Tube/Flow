@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * What the last complete read of the account's subscriptions found. [seen] and the keys of [aliases] are the account's
- * channel ids; [pending] and the values of [aliases] are the ids Flow keeps its follows under.
+ * channel ids; [pending], the values of [aliases] and the keys of the bell maps are the ids Flow keeps its follows under.
  */
 @Serializable
 internal data class SubscriptionSyncRecord(
@@ -13,6 +13,12 @@ internal data class SubscriptionSyncRecord(
     val pending: Set<String> = emptySet(),
     val scanAtMs: Long = 0L,
     val aliases: Map<String, String> = emptyMap(),
+    /** Each channel's bell on the account at the last read, on only for all uploads; null before the first read of them. */
+    val bells: Map<String, Boolean>? = null,
+    /** Bells turned on or off in Flow that the account does not have yet. */
+    val pendingBells: Map<String, Boolean> = emptyMap(),
+    /** What a bell Flow turned on was set to before, to go back to when it is turned off. */
+    val bellsBefore: Map<String, BellSetting> = emptyMap(),
 )
 
 internal class SubscriptionSyncPlan(

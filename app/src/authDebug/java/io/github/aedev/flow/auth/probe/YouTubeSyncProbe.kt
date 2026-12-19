@@ -3,27 +3,44 @@ package io.github.aedev.flow.auth.probe
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
+import io.github.aedev.flow.auth.history.WatchPings
+import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.sync.AccountBell
+import io.github.aedev.flow.auth.sync.BellSetting
 import io.github.aedev.flow.auth.sync.ChannelsRead
 import io.github.aedev.flow.auth.sync.Held
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.auth.sync.SubscriptionImport
+import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.WATCH_LATER_SETTLE_MS
 import io.github.aedev.flow.auth.sync.WatchLaterSync
 import io.github.aedev.flow.auth.sync.WatchLaterSyncState
+import io.github.aedev.flow.auth.sync.WatchPageRating
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
+import io.github.aedev.flow.auth.sync.accountDislikes
 import io.github.aedev.flow.auth.sync.follow
 import io.github.aedev.flow.auth.sync.watchLaterHeld
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import kotlin.math.abs
 
 /**
  * Debug builds only: the YouTube side of the sync, checked on a phone with Flow's real code. Every run takes out what
@@ -130,7 +147,145 @@ internal class YouTubeSyncProbe(
         return result()
     }
 
+    /** [videoId] watched to [PLACE_S] as another app would report it, then opened in Flow with and without a place of its own. */
+    suspend fun resumeRun(
+        videoId: String,
+        progress: WatchProgressSync,
+        library: AccountLibrary,
+    ): String {
+        progress.run()
+        if (progress.resumePositionMs(videoId, 0L, null) != null) {
+            step("start", false, "pick a video not in the account's history")
+            return result()
+        }
+        val flowPlayedAt = System.currentTimeMillis()
+        val fields =
+            buildJsonObject {
+                put("videoId", videoId)
+                put("contentCheckOk", true)
+                put("racyCheckOk", true)
+            }
+        val player = accounts.call("player", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB))
+        val tracking = (player as? SignedResult.Ok)?.body?.let(WatchPings::tracking)
+        step("watch reported", tracking != null, "$videoId to $PLACE_S s")
+        if (tracking == null) return result()
+        try {
+            val cpn = WatchPings.cpn()
+            WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
+            WatchPings.watchtime(tracking.watchtimeUrl, cpn, PLACE_S)?.let { accounts.ping(it, videoId) }
+            var place: Long? = null
+            val read =
+                until {
+                    progress.run()
+                    place = progress.resumePositionMs(videoId, 0L, null)
+                    place != null
+                }
+            step("a video new to Flow goes on from there", read && abs((place ?: 0L) - PLACE_S * 1_000) < 5_000, place)
+            step("over an earlier place in Flow", progress.resumePositionMs(videoId, 20_000L, flowPlayedAt) == place, null)
+            val later = progress.resumePositionMs(videoId, 20_000L, System.currentTimeMillis() + 1_000L)
+            step("not over a later watch in Flow", later == null, later)
+        } finally {
+            library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() }
+            library.remove(AccountList.HISTORY, setOf(videoId))
+        }
+        return result()
+    }
+
+    /** [videoId] disliked on YouTube alone, then taken back there: Flow follows each when the video is opened. */
+    suspend fun dislikeRun(
+        videoId: String,
+        rating: WatchPageRating,
+        likes: LikedVideosRepository,
+    ): String {
+        suspend fun page() = YouTube.watchNextJson(videoId).getOrNull()
+
+        suspend fun rate(endpoint: String) =
+            accounts.call(endpoint, buildJsonObject { putJsonObject("target") { put("videoId", videoId) } }) is SignedResult.Ok
+
+        suspend fun opened(disliked: Boolean): Boolean =
+            until { page()?.let { accountDislikes(it) == disliked && rating.onWatchPage(videoId, it) == Unit } == true }
+        if (likes.getLikeState(videoId).first() != null || page()?.let(::accountDislikes) != false) {
+            step("start", false, "pick a video rated on neither side")
+            return result()
+        }
+        try {
+            step("disliked on YouTube", rate("like/dislike"), null)
+            opened(true)
+            step("disliked in Flow", likes.getLikeState(videoId).first() == "DISLIKED", likes.getLikeState(videoId).first())
+            step("taken back on YouTube", rate("like/removelike"), null)
+            opened(false)
+            step("taken back in Flow", likes.getLikeState(videoId).first() == null, likes.getLikeState(videoId).first())
+        } finally {
+            rate("like/removelike")
+            likes.removeLikeState(videoId)
+        }
+        return result()
+    }
+
+    /** How the bells stand on each side. Reads only. */
+    suspend fun bellsCount(
+        reader: SubscriptionImport,
+        subscriptions: SubscriptionRepository,
+    ): String {
+        val bells = (reader.read() as? ChannelsRead.Complete)?.bells
+        val flow = subscriptions.notifyingChannelIds().first()
+        val all = bells.orEmpty().filterValues { it.setting == BellSetting.ALL }.keys
+        step("bells read", !bells.isNullOrEmpty(), "${bells?.size}: ${bells?.values?.groupingBy { it.setting }?.eachCount()}")
+        step("every token there", bells.orEmpty().values.all { it.tokens.size == BellSetting.entries.size }, null)
+        step("on in Flow", true, "${flow.size}, of them all uploads on the account ${flow.count { it in all }}")
+        return result()
+    }
+
+    /** The bell of [channelId] turned on and off on YouTube, then in Flow; both sides end as they were. */
+    suspend fun bellRun(
+        channelId: String,
+        sync: SubscriptionSync,
+        reader: SubscriptionImport,
+        subscriptions: SubscriptionRepository,
+    ): String {
+        suspend fun bell() = (reader.read() as? ChannelsRead.Complete)?.bells?.get(channelId)
+
+        suspend fun inFlow() = channelId in subscriptions.notifyingChannelIds().first()
+
+        suspend fun setOnYouTube(
+            bell: AccountBell,
+            setting: BellSetting,
+        ) = accounts.call(
+            "notification/modify_channel_preference",
+            buildJsonObject { put("params", bell.tokens.getValue(setting)) },
+            CallPurpose.PERSONAL,
+        ) is SignedResult.Ok
+
+        sync.run()
+        val start = bell()
+        if (start == null || start.setting == BellSetting.ALL || inFlow()) {
+            step("start", false, "pick a followed channel whose bell is off on both sides; now ${start?.setting}")
+            return result()
+        }
+        try {
+            for (setting in listOf(BellSetting.ALL, start.setting)) {
+                val changed = setOnYouTube(start, setting) && until { bell()?.setting == setting }
+                val followed =
+                    until {
+                        sync.run()
+                        inFlow() == (setting == BellSetting.ALL)
+                    }
+                step("$setting on YouTube reaches Flow", changed && followed, "changed $changed")
+            }
+            subscriptions.updateNotificationState(channelId, true)
+            step("turned on in Flow, all uploads on YouTube", until { bell()?.setting == BellSetting.ALL }, null)
+            subscriptions.updateNotificationState(channelId, false)
+            step("turned off in Flow, as it was on YouTube", until { bell()?.setting == start.setting }, start.setting)
+        } finally {
+            subscriptions.setBellsFromAccount(mapOf(channelId to false))
+            setOnYouTube(start, start.setting)
+        }
+        step("both as they were", until { bell()?.setting == start.setting } && !inFlow(), start.setting)
+        return result()
+    }
+
     private companion object {
+        const val PLACE_S = 120.0
         const val WATCH_LATER = "WL"
         const val ATTEMPTS = 12
         const val WAIT_MS = 5_000L

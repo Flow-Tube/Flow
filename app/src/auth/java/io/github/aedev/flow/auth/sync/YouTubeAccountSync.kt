@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.data.account.AccountSync
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,8 @@ class YouTubeAccountSync
     constructor(
         private val likes: LikeSync,
         private val subscriptions: SubscriptionSync,
+        private val bells: BellSync,
+        private val follows: SubscriptionRepository,
         private val watchLater: WatchLaterSync,
         private val pendingWrites: PendingWrites,
         private val progress: WatchProgressSync,
@@ -63,6 +66,15 @@ class YouTubeAccountSync
 
         override fun install() {
             ProcessLifecycleOwner.get().lifecycle.addObserver(foreground)
+            scope.launch(PerformanceDispatcher.networkIO) {
+                follows.bellsTapped.collect { tap ->
+                    if (!bells.onTap(tap)) {
+                        // A channel just followed in Flow has to reach the account before its bell can be read there.
+                        delay(NEW_FOLLOW_WAIT_MS)
+                        subscriptions.run()
+                    }
+                }
+            }
         }
 
         private companion object {
@@ -70,6 +82,8 @@ class YouTubeAccountSync
 
             /** One page of history, about two megabytes before compression. */
             const val PROGRESS_EVERY_MS = 2 * 60_000L
+
+            const val NEW_FOLLOW_WAIT_MS = 5_000L
 
             /** The read is about a megabyte a page, so it waits for the first screen to load before it starts. */
             const val COLD_START_WAIT_MS = 10_000L

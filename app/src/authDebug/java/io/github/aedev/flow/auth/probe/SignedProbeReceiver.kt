@@ -8,6 +8,7 @@ import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.sapisidHash
 import io.github.aedev.flow.auth.sync.LikeSync
@@ -17,6 +18,7 @@ import io.github.aedev.flow.auth.sync.SubscriptionImport
 import io.github.aedev.flow.auth.sync.SubscriptionSync
 import io.github.aedev.flow.auth.sync.WatchLaterSync
 import io.github.aedev.flow.auth.sync.WatchLaterSyncState
+import io.github.aedev.flow.auth.sync.WatchPageRating
 import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
@@ -77,6 +79,10 @@ class SignedProbeReceiver : BroadcastReceiver() {
     @Inject lateinit var signer: AuthRequestSigner
 
     @Inject lateinit var pendingWrites: PendingWrites
+
+    @Inject lateinit var watchProgress: WatchProgressSync
+
+    @Inject lateinit var watchRating: WatchPageRating
 
     @Inject lateinit var watchLaterSync: WatchLaterSync
 
@@ -160,7 +166,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
-     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic, watchlater (arg = a video neither side holds), follow (arg = a channel not followed).
+     * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic, watchlater (arg = a video neither side holds), follow (arg = a channel not followed),
+     * resume (arg = a video never watched), dislike (arg = an unrated video), bell (arg = a followed channel), bells.
      */
     private suspend fun syncProbe(
         test: String,
@@ -181,6 +188,10 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
             "watchlater" -> youTubeSync().watchLaterRun(arg, watchLaterSync, watchLaterState, flowPlaylists)
             "follow" -> youTubeSync().followRun(arg, accountActions, pendingWrites, subscriptionReader)
+            "resume" -> youTubeSync().resumeRun(arg, watchProgress, library)
+            "dislike" -> youTubeSync().dislikeRun(arg, watchRating, likedVideos)
+            "bell" -> youTubeSync().bellRun(arg, subscriptionSync, subscriptionReader, subscriptions)
+            "bells" -> youTubeSync().bellsCount(subscriptionReader, subscriptions)
             "pending" -> librarySync().pendingRun(arg, pendingWrites)
             "likedmusic" -> librarySync().likedMusicRun(likedVideos)
             "historyremove" -> librarySync().historyRemoveRun(arg)
