@@ -19,7 +19,7 @@ import io.github.aedev.flow.ui.components.shared.savedcomments.rememberSavedComm
 import io.github.aedev.flow.ui.components.shared.timedCommentOrders
 import io.github.aedev.flow.ui.components.shared.videoCommentSortFor
 
-/** The comments of the Short on screen. Each opening starts on Top, since the sheet leaves composition when closed. */
+/** The comments of the Short on screen. Each opening starts on [openOn], since the sheet leaves composition when closed. */
 @Composable
 internal fun ShortsCommentsSheet(
     short: ShortVideo,
@@ -28,6 +28,7 @@ internal fun ShortsCommentsSheet(
     expandedHeight: Dp?,
     onSheetProgressChange: (Float) -> Unit,
     onDismiss: () -> Unit,
+    openOn: CommentSortFilter = CommentSortFilter.TOP,
 ) {
     val comments by viewModel.commentsState.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoadingComments.collectAsStateWithLifecycle()
@@ -37,7 +38,7 @@ internal fun ShortsCommentsSheet(
     val totalText by viewModel.commentTotalText.collectAsStateWithLifecycle()
     val isDisabled by viewModel.commentsDisabled.collectAsStateWithLifecycle()
     val oldestCapped by viewModel.oldestCommentsCapped.collectAsStateWithLifecycle()
-    var filter by remember { mutableStateOf(CommentSortFilter.TOP) }
+    var filter by remember { mutableStateOf(openOn) }
     val saves = rememberCommentSaves(short.id) { short.toSavedCommentTarget() }
     val savedRows = rememberSavedCommentRows(saves, filter == CommentSortFilter.SAVED, comments)
     val visibleComments =

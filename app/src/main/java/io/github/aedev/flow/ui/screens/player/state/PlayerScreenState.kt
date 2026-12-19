@@ -179,6 +179,13 @@ class PlayerScreenState(
         commentsPlace.resetScroll()
     }
 
+    /** Opens the comments of [videoId] on its Saved chip. */
+    internal fun openSavedComments(videoId: String) {
+        commentsPlace.resetFor(videoId)
+        changeCommentSort(CommentSortFilter.SAVED)
+        open(PlayerSheet.Comments())
+    }
+
     internal fun open(sheet: PlayerSheet) {
         activeSheet = sheet
     }

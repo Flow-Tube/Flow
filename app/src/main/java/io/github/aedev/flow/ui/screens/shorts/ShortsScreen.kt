@@ -40,12 +40,14 @@ import io.github.aedev.flow.data.model.toVideo
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
+import io.github.aedev.flow.ui.components.shared.CommentSortFilter
 import io.github.aedev.flow.ui.components.shared.FlowDescriptionBottomSheet
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.MediaSheetSlot
 import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
+import io.github.aedev.flow.ui.components.shared.savedcomments.OpenOnSavedCommentsEffect
 import io.github.aedev.flow.ui.components.shorts.SHORTS_SHEET_HEIGHT_FRACTION
 import io.github.aedev.flow.ui.components.shorts.ShortsDownloadSheet
 import io.github.aedev.flow.ui.components.shorts.ShortsReelActions
@@ -112,6 +114,7 @@ fun ShortsScreen(
     }
 
     var showCommentsSheet by remember { mutableStateOf(false) }
+    var commentsOpenOn by remember { mutableStateOf(CommentSortFilter.TOP) }
     var showDescriptionSheet by remember { mutableStateOf(false) }
     var keyHoldActive by remember { mutableStateOf(false) }
     val settingsSheet = remember { ShortsSettingsSheetState() }
@@ -212,6 +215,7 @@ fun ShortsScreen(
                             ShortsReelActions(
                                 onChannelClick = { onChannelClick(short.channelId) },
                                 onCommentsClick = {
+                                    commentsOpenOn = CommentSortFilter.TOP
                                     viewModel.loadComments(short.id)
                                     showCommentsSheet = true
                                 },
@@ -242,6 +246,11 @@ fun ShortsScreen(
         }
 
         val commentedShort = uiState.shorts.getOrNull(uiState.currentIndex)
+        OpenOnSavedCommentsEffect(commentedShort?.id) {
+            commentsOpenOn = CommentSortFilter.SAVED
+            commentedShort?.id?.let(viewModel::loadComments)
+            showCommentsSheet = true
+        }
         if (showCommentsSheet && commentedShort != null) {
             DisposableEffect(Unit) { onDispose { sheetInsets.release() } }
             ShortsCommentsSheet(
@@ -254,6 +263,7 @@ fun ShortsScreen(
                 expandedHeight = sheetExpandedHeight,
                 onSheetProgressChange = { progress -> sheetInsets.follow(sheetExpandedHeightPx * progress) },
                 onDismiss = { showCommentsSheet = false },
+                openOn = commentsOpenOn,
             )
         }
 

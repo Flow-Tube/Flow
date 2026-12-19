@@ -19,6 +19,16 @@ class SavedCommentsRepository
         fun observeFor(targetId: String): Flow<List<SavedComment>> =
             dao.observeFor(targetId).map { rows -> rows.map { it.toSavedComment() } }
 
+        /** Newest save first. */
+        fun observeAll(): Flow<List<SavedComment>> = dao.observeAll().map { rows -> rows.map { it.toSavedComment() } }
+
+        fun observeCount(): Flow<Int> = dao.observeCount()
+
+        suspend fun delete(id: String) = dao.deleteById(id)
+
+        /** Puts a deleted comment back as it was, in its old place. */
+        suspend fun restore(comment: SavedComment) = dao.upsert(comment.toEntity())
+
         /** Saves [comment], or forgets it when it is saved already. True when it is the first one ever kept. */
         suspend fun toggle(
             comment: Comment,

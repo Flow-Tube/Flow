@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.shared.savedcomments
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,6 +45,22 @@ fun rememberCommentSaves(
         CommentSaves(saved) { comment ->
             viewModel.toggle(comment, currentTarget()) { quickActions.announce(savedOnDevice) }
         }
+    }
+}
+
+/** Runs [onOpen] once when the Saved comments page has asked for the comments of [targetId], now on screen. */
+@Composable
+fun OpenOnSavedCommentsEffect(
+    targetId: String?,
+    onOpen: () -> Unit,
+) {
+    val viewModel = sharedCommentSavesViewModel()
+    val requested by viewModel.openTarget.collectAsStateWithLifecycle()
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    LaunchedEffect(requested, targetId) {
+        if (requested == null || requested != targetId) return@LaunchedEffect
+        viewModel.onOpenedOnSaved()
+        currentOnOpen()
     }
 }
 

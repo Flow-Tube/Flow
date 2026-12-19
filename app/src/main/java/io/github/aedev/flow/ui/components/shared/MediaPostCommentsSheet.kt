@@ -12,15 +12,16 @@ import io.github.aedev.flow.data.community.PostCommentsLoader
 import io.github.aedev.flow.ui.components.shared.savedcomments.rememberCommentSaves
 import io.github.aedev.flow.ui.components.shared.savedcomments.rememberSavedCommentRows
 
-/** The comments sheet of the post [loader] has open; nothing while no post is open. */
+/** The comments sheet of the post [loader] has open, starting on [openOn]; nothing while no post is open. */
 @Composable
 fun MediaPostCommentsSheet(
     loader: PostCommentsLoader,
     onAuthorClick: (channelId: String) -> Unit,
+    openOn: CommentSortFilter = CommentSortFilter.TOP,
 ) {
     val state by loader.state.collectAsStateWithLifecycle()
     val post = state.activePost ?: return
-    var sort by rememberSaveable(post.id) { mutableStateOf(CommentSortFilter.TOP) }
+    var sort by rememberSaveable(post.id) { mutableStateOf(openOn) }
     val saves = rememberCommentSaves(post.id) { post.toSavedCommentTarget() }
     val savedRows = rememberSavedCommentRows(saves, sort == CommentSortFilter.SAVED, state.comments)
     val comments =

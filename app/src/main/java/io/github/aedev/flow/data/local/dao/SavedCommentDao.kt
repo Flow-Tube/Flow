@@ -12,6 +12,12 @@ interface SavedCommentDao {
     fun observeFor(targetId: String): Flow<List<SavedCommentEntity>>
 
     @Query("SELECT * FROM saved_comments ORDER BY savedAt DESC")
+    fun observeAll(): Flow<List<SavedCommentEntity>>
+
+    @Query("SELECT COUNT(*) FROM saved_comments")
+    fun observeCount(): Flow<Int>
+
+    @Query("SELECT * FROM saved_comments ORDER BY savedAt DESC")
     suspend fun getAll(): List<SavedCommentEntity>
 
     @Query("SELECT COUNT(*) FROM saved_comments")

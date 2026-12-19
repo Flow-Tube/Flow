@@ -145,7 +145,8 @@ fun OfflineMonitor(
                 route.startsWith("player") ||
                 route.startsWith("musicPlayer") ||
                 route == "settings" ||
-                route == "notes"
+                route == "notes" ||
+                route == "savedComments"
         if (isSafeRoute) return@LaunchedEffect
 
         delay(OFFLINE_NOTICE_DELAY_MS)
