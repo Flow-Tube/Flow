@@ -2228,7 +2228,7 @@
     <string name="player_appearance_animated_artwork_wifi_title">僅在 Wi-Fi 下顯示動態封面</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">使用行動數據時，維持靜態封面</string>
     <string name="music_normalize_volume_title">音量標準化</string>
-    <string name="music_normalize_volume_desc">將每首曲目調整至 YouTube Music 的響度標準</string>
+    <string name="music_normalize_volume_desc">將較大聲的歌曲調降，讓每首歌的音量相近</string>
     <string name="section_other_versions">其他版本</string>
     <string name="music_blocked_artists_title">已封鎖的藝人</string>
     <string name="music_blocked_artists_empty">沒有已封鎖的藝人</string>
@@ -5472,7 +5472,7 @@
     <string name="player_appearance_immersive_look_title">沉浸式外觀</string>
     <string name="player_appearance_immersive_look_subtitle">填滿畫面或顯示完整封面</string>
     <string name="player_appearance_immersive_look_fill">填滿</string>
-    <string name="player_appearance_immersive_look_whole_cover">完整封面</string>
+    <string name="player_appearance_immersive_look_whole_cover">背景襯底</string>
     <string name="player_appearance_lyric_line_title">單行歌詞</string>
     <string name="player_appearance_lyric_line_subtitle">在標題上方顯示正在演唱的歌詞</string>
     <string name="player_appearance_cover_tap_title">點選封面</string>
@@ -5818,4 +5818,28 @@
         <item quantity="other">快轉 %d 秒</item>
     </plurals>
     <string name="settings_keywords_notification_seek">通知、鎖定畫面、倒轉、快轉、跳轉</string>
+    <string name="settings_nav_colours_title">導覽列顏色</string>
+    <string name="settings_nav_colours_summary">使用你的主題色，或在開啟歌曲時使用音樂播放器的顏色</string>
+    <string name="settings_nav_colours_theme">目前主題</string>
+    <string name="settings_nav_colours_music">音樂播放器</string>
+    <string name="settings_keywords_nav_colours">顏色、色彩、主題、封面、背景、底部列</string>
+    <string name="save_comment">儲存留言</string>
+    <string name="comment_saved_on_device">留言只儲存在這部裝置上</string>
+    <string name="no_saved_comments">沒有已儲存的留言</string>
+    <string name="saved_comments_title">已儲存的留言</string>
+    <string name="saved_comments_library_subtitle">你用大拇指儲存的留言</string>
+    <plurals name="saved_comments_count">
+        <item quantity="one">%d comentario</item>
+        <item quantity="many">%d comentarios</item>
+        <item quantity="other">%d 則留言</item>
+    </plurals>
+    <string name="saved_comments_search_placeholder">搜尋已儲存的留言</string>
+    <string name="saved_comments_empty_body">點選留言上的大拇指，即可儲存在這部裝置上</string>
+    <string name="saved_comments_no_match">沒有相符的已儲存留言</string>
+    <string name="saved_comment_remove">移除已儲存的留言</string>
+    <string name="saved_comment_removed">已移除留言</string>
+    <string name="lyrics_source_saved">已儲存的歌詞</string>
+    <string name="settings_quality_sizes">在畫質選單中顯示檔案大小</string>
+    <string name="settings_quality_sizes_summary">每種畫質大約會用掉多少流量</string>
+    <string name="details_data_use">各畫質的流量用量</string>
 </resources>
