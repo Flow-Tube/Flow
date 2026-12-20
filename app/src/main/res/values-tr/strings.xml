@@ -2935,7 +2935,7 @@
     <string name="music_content_language_dialog_title">İçerik dilini seç</string>
     <string name="music_content_country_title">İçerik ülkesi</string>
     <string name="music_normalize_volume_title">Ses düzeyini normalleştir</string>
-    <string name="music_normalize_volume_desc">Her parçayı YouTube Music ses şiddeti hedefine göre dengeler</string>
+    <string name="music_normalize_volume_desc">Yüksek sesli şarkıları kısın, böylece her şarkı benzer bir seviyede çalsın</string>
     <string name="music_audio_offload_title">Audio offload</string>
     <string name="music_audio_offload_desc">Pil tasarrufu sağlar. Bazı telefonlarda bu açıkken ses gelmeyebilir</string>
     <string name="section_other_versions">Diğer sürümler</string>
@@ -5899,4 +5899,8 @@
     <string name="saved_comments_no_match">Eşleşen kaydedilmiş yorum yok</string>
     <string name="saved_comment_remove">Kaydedilmiş yorumu kaldır</string>
     <string name="saved_comment_removed">Yorum kaldırıldı</string>
+    <string name="lyrics_source_saved">Kaydedilen şarkı sözleri</string>
+    <string name="settings_quality_sizes">Kalite menüsünde boyutları göster</string>
+    <string name="settings_quality_sizes_summary">Her kalitenin yaklaşık olarak ne kadar veri kullandığı</string>
+    <string name="details_data_use">Kaliteye göre veri kullanımı</string>
 </resources>
