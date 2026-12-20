@@ -2849,7 +2849,7 @@
     <string name="music_content_language_dialog_title">Məzmun dilini seçin</string>
     <string name="music_content_country_title">Məzmun ölkəsi</string>
     <string name="music_normalize_volume_title">Səsi normallaşdır</string>
-    <string name="music_normalize_volume_desc">Hər treki YouTube Music səs hədəfinə uyğunlaşdır</string>
+    <string name="music_normalize_volume_desc">Hər mahnının eyni səviyyədə səslənməsi üçün səs-küylü mahnıları qısın</string>
     <string name="music_audio_offload_title">Səsin aparat emalı</string>
     <string name="music_audio_offload_desc">Batareyaya qənaət edir. Bəzi telefonlarda bu açıqdırsa səssiz oynadıla bilər</string>
     <string name="section_other_versions">Digər versiyalar</string>
@@ -5815,7 +5815,7 @@
     <string name="open_in_external_player">Başqa oynadıcıda aç</string>
     <string name="external_player_unavailable">Bu video başqa oynadıcıda açıla bilməz</string>
     <string name="lyrics_animation_apple_music">Apple Music</string>
-    <string name="lyrics_animation_apple_music_detail">Sözlər yumşaq qalxır, qısa saxlanılan sözlər böyüyür</string>
+    <string name="lyrics_animation_apple_music_detail">Sözlər yavaşca qalxır, qısa saxlanılan sözlər böyüyür</string>
     <string name="lyrics_animation_braccato">Braccato</string>
     <string name="lyrics_animation_braccato_detail">Hərflər aşağı dalğada hərəkət edir</string>
     <string name="player_appearance_behind_art_title">Örtüyün arxası</string>
@@ -5856,7 +5856,7 @@
     <string name="player_appearance_music_video_artwork_length_title">Musiqi videosu örtüyü</string>
     <string name="player_appearance_music_video_artwork_short_clips">Qısa kliplər</string>
     <string name="player_appearance_music_video_artwork_full_video">Tam video</string>
-    <string name="player_appearance_music_video_artwork_full_video_cost">Bütün videonu endirir, mahnı başına təxminən 25-35 MB</string>
+    <string name="player_appearance_music_video_artwork_full_video_cost">Bütün videonu yükləyir, mahnı başına təxminən 25-35 MB</string>
     <string name="player_settings_notification_seek">Bildirişdə geri və irəli çəkmə</string>
     <string name="player_settings_notification_seek_subtitle">Əvvəlki və növbəti əvəzinə</string>
     <plurals name="video_notification_seek_back">
@@ -5893,4 +5893,8 @@
     <string name="settings_nav_colours_theme">Aktiv kolorit</string>
     <string name="settings_nav_colours_music">Musiqi səsləndirici</string>
     <string name="settings_keywords_notification_seek">bildiriş, kilid ekranı, geri çək, irəli, çevirmə</string>
+    <string name="lyrics_source_saved">Saxlanılan sözlər</string>
+    <string name="settings_quality_sizes">Keyfiyyət menyusunda həcmləri göstər</string>
+    <string name="settings_quality_sizes_summary">Hər keyfiyyətin nə qədər məlumat istifadə etdiyi haqqında</string>
+    <string name="details_data_use">Keyfiyyətə görə məlumatın istifadəsi</string>
 </resources>
