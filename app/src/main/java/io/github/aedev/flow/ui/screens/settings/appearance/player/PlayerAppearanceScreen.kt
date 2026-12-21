@@ -239,14 +239,13 @@ internal fun PlayerAppearanceScreen(
                         viewModel.immersiveMovingReflection,
                         viewModel::setImmersiveMovingReflection,
                     )
-                } else {
-                    toggleGroup(
-                        PlayerAppearanceIndex.immersiveBehindArt,
-                        behindArtOptions,
-                        viewModel.immersiveBehindArt,
-                        viewModel::setImmersiveBehindArt,
-                    )
                 }
+                toggleGroup(
+                    PlayerAppearanceIndex.immersiveBehindArt,
+                    behindArtOptions,
+                    viewModel.immersiveBehindArt,
+                    viewModel::setImmersiveBehindArt,
+                )
             }
             switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
             switch(PlayerAppearanceIndex.accentTitle, viewModel.accentTitle, viewModel::setAccentTitle)

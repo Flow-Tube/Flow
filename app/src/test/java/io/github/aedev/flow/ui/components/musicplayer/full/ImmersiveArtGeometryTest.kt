@@ -132,4 +132,12 @@ class ImmersiveArtGeometryTest {
         assertEquals(1344, ImmersiveArtGeometry.fillStartWidth(1920, 1080))
         assertEquals(1792, ImmersiveArtGeometry.fillStartWidth(2560, 1600))
     }
+
+    @Test
+    fun `a cover leaves room beside it only in a window wider than the cover`() {
+        assertEquals(false, ImmersiveArtGeometry.coverLeavesSides(1080, 2400))
+        assertEquals(false, ImmersiveArtGeometry.coverLeavesSides(1080, 1543))
+        assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(2400, 1080))
+        assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(2560, 1600))
+    }
 }
