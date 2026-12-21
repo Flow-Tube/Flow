@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.profile
 
+import io.github.aedev.flow.player.ShutdownSteps
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,20 +16,12 @@ sealed interface SwitchResult {
 }
 
 /** What a switch does, in the order [ProfileSwitcher] runs it; the app's implementation is [AppProfileSwitchSteps]. */
-interface ProfileSwitchSteps {
+interface ProfileSwitchSteps : ShutdownSteps {
     suspend fun refusal(target: String): SwitchRefusal?
 
     fun closeGate(target: String)
 
     fun reopenGate()
-
-    fun finishOpenSessions()
-
-    suspend fun saveQueue()
-
-    suspend fun stopPlayback()
-
-    suspend fun awaitWrites()
 
     /** Keeps the leaving profile's data for the master backup, which reads a closed profile from it. */
     suspend fun writeSlice()
