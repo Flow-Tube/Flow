@@ -72,22 +72,26 @@ fun rememberMediaArtworkTint(
     }
 }
 
-/** The tint [rememberMediaArtworkTint] builds from an artwork colour, for callers that already hold the [seed]. */
+/**
+ * The tint [rememberMediaArtworkTint] builds from an artwork colour, for callers that already hold the [seed].
+ * [maxChroma] caps how colourful every tone may be (CIELAB a*b* distance), for a quieter take on the same hue.
+ */
 fun artworkTintOf(
     seed: Color,
     scheme: ColorScheme,
+    maxChroma: Double = Double.POSITIVE_INFINITY,
 ): MediaArtworkTint {
     val dark = scheme.surface.tone() < MID_TONE
-    val container = seed.withTone(if (dark) CONTAINER_TONE_DARK else CONTAINER_TONE_LIGHT)
+    val container = seed.withTone(if (dark) CONTAINER_TONE_DARK else CONTAINER_TONE_LIGHT, maxChroma)
     val onContainer =
         ensureContrastOn(
-            color = seed.withTone(if (dark) CONTENT_TONE_DARK else CONTENT_TONE_LIGHT),
+            color = seed.withTone(if (dark) CONTENT_TONE_DARK else CONTENT_TONE_LIGHT, maxChroma),
             surface = container,
             minRatio = BODY_CONTRAST,
         )
     val accent =
         ensureContrastOn(
-            color = seed.withTone(if (dark) ACCENT_TONE_DARK else ACCENT_TONE_LIGHT),
+            color = seed.withTone(if (dark) ACCENT_TONE_DARK else ACCENT_TONE_LIGHT, maxChroma),
             surface = container,
             minRatio = BODY_CONTRAST,
         )
@@ -95,6 +99,6 @@ fun artworkTintOf(
         container = container,
         onContainer = onContainer,
         accent = accent,
-        raised = seed.withTone(if (dark) RAISED_TONE_DARK else RAISED_TONE_LIGHT),
+        raised = seed.withTone(if (dark) RAISED_TONE_DARK else RAISED_TONE_LIGHT, maxChroma),
     )
 }

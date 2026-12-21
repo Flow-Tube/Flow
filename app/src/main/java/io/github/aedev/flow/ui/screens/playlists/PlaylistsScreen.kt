@@ -78,11 +78,14 @@ fun PlaylistsScreen(
     val videoState by viewModel.uiState.collectAsStateWithLifecycle()
     val musicState by musicViewModel.uiState.collectAsStateWithLifecycle()
     val listOrder by viewModel.listOrder.collectAsStateWithLifecycle()
-    val compact by viewModel.compactLayout.collectAsStateWithLifecycle()
+    val videoCompact by viewModel.videoCompactLayout.collectAsStateWithLifecycle()
+    val musicCompact by viewModel.musicCompactLayout.collectAsStateWithLifecycle()
     val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
+    val cardColour by viewModel.cardColour.collectAsStateWithLifecycle()
     val rememberedShowMusic by viewModel.showMusic.collectAsStateWithLifecycle()
     val contentKind: MediaKind? =
         fixedKind ?: rememberedShowMusic?.let { showMusic -> if (showMusic) MediaKind.Music else MediaKind.Videos }
+    val compact = if (contentKind == MediaKind.Music) musicCompact else videoCompact
     var ownershipFilter by rememberSaveable { mutableStateOf(PlaylistOwnershipFilter.All) }
     var reordering by rememberSaveable { mutableStateOf(false) }
     var creationTarget by remember { mutableStateOf<PlaylistCreationTarget?>(null) }
@@ -183,7 +186,7 @@ fun PlaylistsScreen(
                                 Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.playlists_reorder))
                             }
                         }
-                        IconButton(onClick = { viewModel.setCompactLayout(!compact) }) {
+                        IconButton(onClick = { viewModel.setCompactLayout(music = contentKind == MediaKind.Music, compact = !compact) }) {
                             Icon(
                                 imageVector = if (compact) Icons.Rounded.GridView else Icons.Rounded.ViewAgenda,
                                 contentDescription =
@@ -244,6 +247,7 @@ fun PlaylistsScreen(
                                 ownedMusicIds = ownedMusicPlaylistIds,
                                 compact = compact,
                                 compactCards = compactCards,
+                                cardColour = cardColour,
                                 actions =
                                     remember(onVideoPlaylistClick, onMusicPlaylistClick, onPlayPlaylist) {
                                         PlaylistsGridActions(

@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
@@ -59,6 +60,12 @@ internal fun resolveMigratedHideWatchedPreference(
     splitValue: Boolean?,
     legacyValue: Boolean?,
 ): Boolean = splitValue ?: legacyValue ?: false
+
+/** Music playlists keep their own list or grid choice; until it is made they follow the one both kinds shared. */
+internal fun resolveMusicPlaylistsCompactLayout(
+    musicValue: Boolean?,
+    sharedValue: Boolean?,
+): Boolean = musicValue ?: sharedValue ?: false
 
 internal val Context.playerPreferencesDataStore: DataStore<Preferences> by safePreferencesDataStore(
     name = "player_preferences",
@@ -206,6 +213,8 @@ class PlayerPreferences(
         val PLAYLIST_LIST_ORDER = stringPreferencesKey("playlist_list_order")
         val PLAYLISTS_COMPACT_LAYOUT = booleanPreferencesKey("playlists_compact_layout")
         val PLAYLISTS_COMPACT_CARDS = booleanPreferencesKey("playlists_compact_cards")
+        val PLAYLISTS_COMPACT_LAYOUT_MUSIC = booleanPreferencesKey("playlists_compact_layout_music")
+        val PLAYLISTS_CARD_COLOUR = stringPreferencesKey("playlists_card_colour")
         val PLAYLISTS_SHOW_MUSIC = booleanPreferencesKey("playlists_show_music")
         val HOME_SHORTS_SHELF_ENABLED = booleanPreferencesKey("home_shorts_shelf_enabled")
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
@@ -1737,6 +1746,22 @@ class PlayerPreferences(
         }
     }
 
+    /** The list or grid choice for music playlists (#2769); [playlistsCompactLayout] stays the video one. */
+    val musicPlaylistsCompactLayout: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                resolveMusicPlaylistsCompactLayout(
+                    musicValue = preferences[Keys.PLAYLISTS_COMPACT_LAYOUT_MUSIC],
+                    sharedValue = preferences[Keys.PLAYLISTS_COMPACT_LAYOUT],
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setMusicPlaylistsCompactLayout(compact: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.PLAYLISTS_COMPACT_LAYOUT_MUSIC] = compact
+        }
+    }
+
     /** Compact playlists drawn as cards with a Play button instead of plain rows. */
     val playlistsCompactCards: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -1746,6 +1771,18 @@ class PlayerPreferences(
     suspend fun setPlaylistsCompactCards(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.PLAYLISTS_COMPACT_CARDS] = enabled
+        }
+    }
+
+    /** Where the playlist cards take their colour from (#2769). */
+    val playlistCardColour: Flow<PlaylistCardColour> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> PlaylistCardColour.fromStored(preferences[Keys.PLAYLISTS_CARD_COLOUR]) }
+            .distinctUntilChanged()
+
+    suspend fun setPlaylistCardColour(colour: PlaylistCardColour) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.PLAYLISTS_CARD_COLOUR] = colour.name
         }
     }
 

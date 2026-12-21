@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.data.playlist.PlaylistImport
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
@@ -35,8 +36,12 @@ class PlaylistsViewModel
         val listOrder: StateFlow<PlaylistListOrder> =
             preferences.playlistListOrder.stateIn(viewModelScope, sharing, PlaylistListOrder.NEWEST)
 
-        val compactLayout: StateFlow<Boolean> = preferences.playlistsCompactLayout.stateIn(viewModelScope, sharing, false)
+        val videoCompactLayout: StateFlow<Boolean> = preferences.playlistsCompactLayout.stateIn(viewModelScope, sharing, false)
+        val musicCompactLayout: StateFlow<Boolean> =
+            preferences.musicPlaylistsCompactLayout.stateIn(viewModelScope, sharing, false)
         val compactCards: StateFlow<Boolean> = preferences.playlistsCompactCards.stateIn(viewModelScope, sharing, false)
+        val cardColour: StateFlow<PlaylistCardColour> =
+            preferences.playlistCardColour.stateIn(viewModelScope, sharing, PlaylistCardColour.ARTWORK)
 
         /** Null until read, so the page never flashes Videos before switching to a remembered Music. */
         val showMusic: StateFlow<Boolean?> = preferences.playlistsShowMusic.stateIn(viewModelScope, sharing, null)
@@ -87,8 +92,14 @@ class PlaylistsViewModel
             viewModelScope.launch { preferences.setPlaylistListOrder(order) }
         }
 
-        fun setCompactLayout(compact: Boolean) {
-            viewModelScope.launch { preferences.setPlaylistsCompactLayout(compact) }
+        /** Music and video playlists each keep their own list or grid choice (#2769). */
+        fun setCompactLayout(
+            music: Boolean,
+            compact: Boolean,
+        ) {
+            viewModelScope.launch {
+                if (music) preferences.setMusicPlaylistsCompactLayout(compact) else preferences.setPlaylistsCompactLayout(compact)
+            }
         }
 
         fun setShowMusic(showMusic: Boolean) {

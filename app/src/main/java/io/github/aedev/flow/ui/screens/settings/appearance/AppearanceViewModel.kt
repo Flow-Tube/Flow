@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.platform.AppIconController
 import io.github.aedev.flow.platform.AppUiMode
 import io.github.aedev.flow.ui.components.layout.navigation.NavigationVisibility
@@ -59,6 +60,7 @@ class AppearanceViewModel
         val libraryPreviews = preferences.libraryShelfPreviewsEnabled.asState(true)
         val separatePlaylists = preferences.separatePlaylistKinds.asState(false)
         val playlistCards = preferences.playlistsCompactCards.asState(false)
+        val playlistCardColour = preferences.playlistCardColour.asState(PlaylistCardColour.ARTWORK)
         val appLogo = preferences.showAppLogoIcon.asState(true)
         val topBarProfile = preferences.showProfileInTopBar.asState(true)
         val topBarHideOnScroll = preferences.topBarHideOnScroll.asState(true)
@@ -156,6 +158,8 @@ class AppearanceViewModel
         fun setSeparatePlaylists(enabled: Boolean) = write { preferences.setSeparatePlaylistKinds(enabled) }
 
         fun setPlaylistCards(enabled: Boolean) = write { preferences.setPlaylistsCompactCards(enabled) }
+
+        fun setPlaylistCardColour(colour: PlaylistCardColour) = write { preferences.setPlaylistCardColour(colour) }
 
         fun setAppLogo(enabled: Boolean) = write { preferences.setShowAppLogoIcon(enabled) }
 
