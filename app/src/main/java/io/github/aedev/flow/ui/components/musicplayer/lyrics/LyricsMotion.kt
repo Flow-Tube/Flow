@@ -19,7 +19,8 @@ internal enum class LetterSplit {
  * of the word) and how long the line takes to let go once the next one starts. Letters rise on [riseEasing]
  * and settle on [fallEasing]; letters of words held past [letterPopMinMs] grow by [letterPop] at their crest;
  * [wobble] nudges each word as it starts, [shrinkingGlow] gives long words a glow that shrinks away, and
- * a line letting go keeps these running for up to [effectsTailMs].
+ * a line letting go keeps these running for up to [effectsTailMs]. With [heldWordEmphasis], the words split
+ * letter by letter move as a [HeldWordEmphasis] instead of on the wave.
  */
 internal class LyricsMotion(
     val letters: LetterSplit,
@@ -43,6 +44,7 @@ internal class LyricsMotion(
     val wobble: Boolean = false,
     val shrinkingGlow: Boolean = false,
     val effectsTailMs: Int = 0,
+    val heldWordEmphasis: Boolean = false,
 )
 
 /** Flow's own: letters rise as the front reaches them, held notes grow, sung-apart runs climb. */
@@ -65,7 +67,8 @@ internal val CadenceMotion =
 
 /**
  * In the manner of Apple Music: each word rises a little as the soft front lights it and stays up, and a short
- * word held for a second or more rises letter by letter and swells while it lasts.
+ * word held for a second or more lifts letter by letter, its letters swelling and spreading while the words
+ * around it stay where they are.
  */
 internal val AppleMusicMotion =
     LyricsMotion(
@@ -75,7 +78,7 @@ internal val AppleMusicMotion =
         settle = 1f,
         rippleMinMs = 500f,
         rippleMaxMs = 1_100f,
-        swellPeak = 0.1f,
+        swellPeak = 0f,
         swellMinMs = EMPHASIS_MIN_MS.toFloat(),
         swellFullMs = 1_600f,
         crescendo = false,
@@ -83,6 +86,7 @@ internal val AppleMusicMotion =
         exitMs = 600,
         exitFillMs = 180f,
         swellSplitWordsOnly = true,
+        heldWordEmphasis = true,
     )
 
 /**

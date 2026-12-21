@@ -74,6 +74,9 @@ internal class KaraokeWord(
 
     /** When the word this one is written together with starts to wobble, or [Long.MIN_VALUE] for never. */
     var wobbleStartMs = Long.MIN_VALUE
+
+    /** How the word lifts letter by letter when Apple Music holds it, or null when it doesn't. */
+    var emphasis: HeldWordEmphasis? = null
 }
 
 /**
@@ -143,6 +146,8 @@ internal fun buildKaraokeGeometry(
         val total = inks.sumOf { (it[1] - it[0]).toDouble() }.toFloat().coerceAtLeast(1f)
         placedWords[wordIndex].inkWidth = total
         var cursor = 0f
+        var letterCount = 0
+        var anyRtl = false
         parts.forEachIndexed { i, (row, first, last) ->
             val fraction = (inks[i][1] - inks[i][0]) / total
             val rtl = rows[row].layout.getBidiRunDirection(first) == ResolvedTextDirection.Rtl
@@ -156,6 +161,8 @@ internal fun buildKaraokeGeometry(
                 } else {
                     null
                 }
+            letterCount += letters?.size ?: 0
+            anyRtl = anyRtl || rtl
             val glow =
                 if (held) {
                     measurer.measure(
@@ -182,6 +189,9 @@ internal fun buildKaraokeGeometry(
                     letters = letters,
                 )
             cursor += fraction
+        }
+        if (letterSplit == LetterSplit.EMPHASIS && letterCount > 0 && !anyRtl) {
+            placedWords[wordIndex].emphasis = heldWordEmphasis(duration, letterCount)
         }
     }
 

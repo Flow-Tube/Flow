@@ -42,6 +42,7 @@ internal class CadenceFrame {
     var overscan = 0f
     var glow = false
     var motion = CadenceMotion
+    val pose = HeldLetterPose()
 
     /** The unsung colour of a line letting go, read as it draws, or unspecified to keep [CadenceInk.unsung]. */
     var restingUnsung = Color.Unspecified
@@ -232,14 +233,16 @@ private fun DrawScope.drawCell(
     val start = cell.startFraction
     val end = cell.startFraction + cell.widthFraction
     val letters = cell.letters
+    val emphasis = if (frame.motion.heldWordEmphasis) word?.emphasis else null
     val perLetter =
         letters != null &&
             word != null &&
             frame.liftClock != Long.MIN_VALUE &&
             frame.wordClock(frame.liftClock, word).let { clock ->
                 val feather = frame.featherPx / 2f / word.inkWidth
-                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather) &&
-                    clock < rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
+                val settled =
+                    emphasis?.endMs(word.startMs, letters.size) ?: rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
+                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather) && clock < settled
             }
     withTransform({
         wobble(word, cell.groupCx + geometry.cellDx[index], frame)
@@ -250,12 +253,19 @@ private fun DrawScope.drawCell(
             val front = brush?.x ?: 0f
             val clock = frame.wordClock(frame.liftClock, word!!)
             val feather = frame.featherPx / 2f / word.inkWidth
-            letters!!.forEach { letter ->
-                val phase = ripplePhase(clock, word.startMs, word.endMs, letter.from, letter.to, feather, frame.motion)
-                val lift = if (frame.lineLift == 0f) 0f else rippleLiftAt(phase, frame.motion) * frame.peakPx * frame.lineLift
-                val pop = 1f + (letterPopScale(phase, word.endMs - word.startMs, frame.motion) - 1f) * frame.lineLift
-                translate(left = letter.dx, top = letter.dy - lift) {
-                    brush?.moveTo(front - letter.dx)
+            letters!!.forEachIndexed { i, letter ->
+                if (emphasis != null) {
+                    emphasis.pose(frame.pose, clock, word.startMs, i, letters.size, frame.peakPx, frame.fontPx, frame.lineLift)
+                } else {
+                    val phase = ripplePhase(clock, word.startMs, word.endMs, letter.from, letter.to, feather, frame.motion)
+                    frame.pose.liftPx = if (frame.lineLift == 0f) 0f else rippleLiftAt(phase, frame.motion) * frame.peakPx * frame.lineLift
+                    frame.pose.dxPx = 0f
+                    frame.pose.scale = 1f + (letterPopScale(phase, word.endMs - word.startMs, frame.motion) - 1f) * frame.lineLift
+                }
+                val pop = frame.pose.scale
+                val dx = letter.dx + frame.pose.dxPx
+                translate(left = dx, top = letter.dy - frame.pose.liftPx) {
+                    brush?.moveTo(front - dx)
                     if (pop == 1f) {
                         paint(letter.layout, color, brush)
                     } else {
@@ -296,13 +306,15 @@ private fun DrawScope.drawGlow(
 ) {
     val cell = geometry.cells[index]
     val glowLayout = cell.glow ?: return
-    val level = heldNoteGlowLevel(progress)
+    val word = geometry.words.getOrNull(cell.word)
+    val emphasis = if (frame.motion.heldWordEmphasis) word?.emphasis else null
+    val level = if (emphasis != null && word != null) emphasis.glowLevel(frame.liftClock, word.startMs) else heldNoteGlowLevel(progress)
     if (level < 0) return
     val row = geometry.rows[cell.row]
-    val lift = liftPx(geometry.words.getOrNull(cell.word), cell.startFraction, cell.startFraction + cell.widthFraction, frame)
+    val lift = liftPx(word, cell.startFraction, cell.startFraction + cell.widthFraction, frame)
     val grow = geometry.cellScale[index]
     withTransform({
-        wobble(geometry.words.getOrNull(cell.word), cell.groupCx + geometry.cellDx[index], frame)
+        wobble(word, cell.groupCx + geometry.cellDx[index], frame)
         translate(geometry.cellDx[index], row.dy)
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {
