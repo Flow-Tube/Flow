@@ -162,8 +162,8 @@ internal fun KaraokeLine(
     // Plain holder, written from draw: the last position the line was drawn at while current.
     val lastSungPosition = remember { LongArray(1) { Long.MIN_VALUE } }
     val lineLift = remember { Animatable(0f) }
-    // 1 when the line is not letting go: Cadence runs it from 0 once the next line starts.
-    val exit = remember { Animatable(1f) }
+    // How long ago, in ms, the line started letting go once the next line started, or -1 when it isn't.
+    val exit = remember { Animatable(-1f) }
     val wasCurrent = remember { BooleanArray(1) }
 
     LaunchedEffect(isCurrent, isPlaying) {
@@ -189,11 +189,14 @@ internal fun KaraokeLine(
         val letGo = cadence && !isCurrent && wasCurrent[0] && panelActive
         wasCurrent[0] = isCurrent
         if (!letGo) {
-            exit.snapTo(1f)
+            exit.snapTo(-1f)
             return@LaunchedEffect
         }
+        val motion = letterMotion ?: CadenceMotion
+        val total = motion.exitMs + effectsTailMs(words, lastSungPosition[0], motion)
         exit.snapTo(0f)
-        exit.animateTo(1f, tween(letterMotion?.exitMs ?: CADENCE_EXIT_MS, easing = LinearEasing))
+        exit.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
+        exit.snapTo(-1f)
     }
     LaunchedEffect(isCurrent, moving, panelActive) {
         val target = if (isCurrent && moving) 1f else 0f
@@ -242,7 +245,7 @@ internal fun KaraokeLine(
                 }
             }
         val cadenceInk =
-            remember(sungColor, unsungColor, feather, glows, cadence) {
+            remember(sungColor, unsungColor, feather, glows, letterMotion) {
                 if (!cadence) {
                     null
                 } else {
@@ -255,6 +258,7 @@ internal fun KaraokeLine(
                         fadeForward = frontBrush(feather, sungColor, clear),
                         fadeBackward = frontBrush(feather, clear, sungColor),
                         glows = glows,
+                        shrinkingGlows = if (letterMotion?.shrinkingGlow == true) shrinkingGlows(sungColor, glowPx, glowAlpha) else null,
                     )
                 }
             }
@@ -281,13 +285,23 @@ internal fun KaraokeLine(
             val lift = lineLift.value
             // The lift's spring overshoots, so the clip has to reach past its resting height.
             val overscan = liftPx * 2f
-            if (cadenceInk != null && (isCurrent || lift != 0f || exit.value < 1f)) {
+            val exitMs = exit.value
+            val exiting = !isCurrent && exitMs >= 0f
+            if (cadenceInk != null && (isCurrent || lift != 0f || exiting)) {
                 frame.position = if (isCurrent) position else lastSungPosition[0]
-                frame.liftClock = frame.position
-                frame.exit = if (isCurrent) -1f else exit.value
-                frame.lineLift = lift
                 frame.motion = letterMotion ?: CadenceMotion
+                // A style whose effects outlast the line keeps their clock running while the line lets go.
+                val effectsRun = exiting && frame.motion.effectsTailMs > 0 && frame.position != Long.MIN_VALUE
+                frame.liftClock = if (effectsRun) frame.position + exitMs.toLong() else frame.position
+                frame.exit =
+                    when {
+                        isCurrent -> -1f
+                        exiting -> (exitMs / frame.motion.exitMs).coerceAtMost(1f)
+                        else -> 1f
+                    }
+                frame.lineLift = lift
                 frame.peakPx = fontPx * frame.motion.peakEm
+                frame.fontPx = fontPx
                 frame.featherPx = feather
                 frame.anchor = anchor
                 // Grown words reach above the row as well as the lift does.
