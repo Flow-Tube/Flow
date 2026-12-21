@@ -207,12 +207,14 @@
     <string name="player_appearance_lyrics_backdrop_hide">Hide the art</string>
     <string name="player_appearance_lyrics_backdrop_dim">Dim the art</string>
     <string name="player_appearance_immersive_look_title">Immersive look</string>
-    <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
+    <string name="player_appearance_immersive_look_subtitle">How the cover sits behind the controls</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
     <string name="player_appearance_immersive_look_whole_cover">Backdrop</string>
     <string name="player_appearance_immersive_look_reflection">Reflection</string>
-    <string name="player_appearance_full_artwork_title">Full artwork</string>
-    <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
+    <string name="player_appearance_immersive_look_fade">Fade</string>
+    <string name="player_appearance_immersive_look_ambient">Ambient</string>
+    <string name="player_appearance_shade_title">Shade</string>
+    <string name="player_appearance_shade_subtitle">Darken the art behind the controls</string>
     <string name="player_appearance_behind_art_title">Behind the art</string>
     <string name="player_appearance_behind_art_subtitle">What fills the space around the cover</string>
     <string name="player_appearance_behind_art_blur">Blur</string>

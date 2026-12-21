@@ -232,7 +232,9 @@ internal fun PlayerAppearanceScreen(
                     value = lookLabel,
                     onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
                 )
-                switch(PlayerAppearanceIndex.immersiveFullArtwork, viewModel.immersiveFullArtwork, viewModel::setImmersiveFullArtwork)
+                if (immersiveLook != ImmersiveArtworkLook.FILL) {
+                    switch(PlayerAppearanceIndex.immersiveShade, viewModel.immersiveShade, viewModel::setImmersiveShade)
+                }
                 if (immersiveLook == ImmersiveArtworkLook.REFLECTION) {
                     switch(
                         PlayerAppearanceIndex.immersiveMovingReflection,

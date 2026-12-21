@@ -34,8 +34,8 @@ internal fun ImmersiveBackground(
     immersiveArt: ImmersiveArt,
 ) {
     // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
-    // its own blurred continuation and a scrim so the controls stay readable. Full
-    // artwork (#2439) drops all three and shows the art itself behind the controls.
+    // its own blurred continuation and a scrim so the controls stay readable. Fill
+    // (#2439) drops all three and shows the art itself behind the controls.
     val cover = rememberLoadedCover(thumbnailUrl)
     val layers = immersiveLayers(immersiveArt, artworkAtStart)
     if (layers.blur) {
@@ -43,8 +43,8 @@ internal fun ImmersiveBackground(
     } else if (layers.reflection) {
         BesideReflection { BehindArt(immersiveArt.behind, cover, ground) }
     }
-    when (immersiveArt.look) {
-        ImmersiveArtworkLook.FILL -> {
+    when {
+        immersiveArt.look.fills() -> {
             ImmersiveArtworkLayer(
                 thumbnailUrl = cover,
                 atStart = artworkAtStart,
@@ -54,7 +54,11 @@ internal fun ImmersiveBackground(
             )
         }
 
-        ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
+        layers.ambient -> {
+            AmbientArtworkLayer(thumbnailUrl = cover, animatedArtwork = animatedArtwork)
+        }
+
+        else -> {
             val loopFrames =
                 if (layers.reflection && animatedArtwork != null) {
                     remember(cover, immersiveArt.movingReflection) { ReflectionFrames(immersiveArt.movingReflection) }

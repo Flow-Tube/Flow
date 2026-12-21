@@ -31,6 +31,9 @@ internal object ImmersiveArtGeometry {
     /** Full artwork crops a loop's sides by at most this: enough for a 9:16 Canvas to cover a 20:9 screen (#2439). */
     const val LOOP_MAX_ZOOM = 1.35f
 
+    /** Ambient centres the cover in a band at most this many times the window's width tall. */
+    const val AMBIENT_BAND_RATIO = 1.6f
+
     /** The share of the details side a whole cover's shade takes to come in. */
     private const val SHADE_RAMP_FRACTION = 0.2f
 
@@ -82,12 +85,28 @@ internal object ImmersiveArtGeometry {
         height: Int,
         look: ImmersiveArtworkLook,
     ): IntRange {
-        if (look == ImmersiveArtworkLook.FILL) {
+        if (look.fills()) {
             val art = fillStartWidth(width, height)
             return (art * START_FADE_START).toInt()..art
         }
         val cover = wholeCoverSide(width, height, atStart = true)
         return cover..cover + ((width - cover) * SHADE_RAMP_FRACTION).toInt()
+    }
+
+    /**
+     * Ambient's art of [aspect] (width over height; unknown takes a square) in a tall window: whole, as wide as fits,
+     * centred in a band from the top as tall as [AMBIENT_BAND_RATIO] widths, or the window if it is shorter.
+     */
+    fun ambientRect(
+        width: Int,
+        height: Int,
+        aspect: Float,
+    ): IntRect {
+        val shape = if (aspect > 0f) aspect else 1f
+        val band = minOf(height, (width * AMBIENT_BAND_RATIO).toInt())
+        val itemWidth = minOf(width.toFloat(), band * shape).toInt()
+        val itemHeight = minOf(band, (itemWidth / shape).toInt())
+        return IntRect(IntOffset((width - itemWidth) / 2, (band - itemHeight) / 2), IntSize(itemWidth, itemHeight))
     }
 
     /** Centred across a tall window and down a landscape one, so a capped square never hugs one side. */

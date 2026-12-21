@@ -32,7 +32,19 @@ internal fun immersiveLookLabel(look: ImmersiveArtworkLook): Int =
         ImmersiveArtworkLook.FILL -> R.string.player_appearance_immersive_look_fill
         ImmersiveArtworkLook.WHOLE_COVER -> R.string.player_appearance_immersive_look_whole_cover
         ImmersiveArtworkLook.REFLECTION -> R.string.player_appearance_immersive_look_reflection
+        ImmersiveArtworkLook.FADE -> R.string.player_appearance_immersive_look_fade
+        ImmersiveArtworkLook.AMBIENT -> R.string.player_appearance_immersive_look_ambient
     }
+
+/** The Immersive looks in the order the picker lists them. */
+internal val ImmersiveLookOrder =
+    listOf(
+        ImmersiveArtworkLook.FILL,
+        ImmersiveArtworkLook.FADE,
+        ImmersiveArtworkLook.AMBIENT,
+        ImmersiveArtworkLook.WHOLE_COVER,
+        ImmersiveArtworkLook.REFLECTION,
+    )
 
 @StringRes
 internal fun musicBackgroundLabel(style: MusicPlayerBackgroundStyle): Int =

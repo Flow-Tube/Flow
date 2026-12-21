@@ -37,9 +37,9 @@ internal fun ImmersiveArtworkLayer(
     thumbnailUrl: String?,
     atStart: Boolean,
     animatedArtwork: (@Composable () -> Unit)?,
-    // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
+    // Off for a portrait Fill, whose art ends on a clean edge instead of melting into the blur.
     fade: Boolean = true,
-    // Full artwork with Fill: the loop and the still grow towards the whole portrait screen, each up to its own zoom.
+    // Fill in portrait: the loop and the still grow towards the whole screen, each up to its own zoom.
     fillScreen: Boolean = false,
 ) {
     val stillUnderLoop = remember { StillUnderLoop() }
@@ -127,7 +127,7 @@ internal class StillUnderLoop {
 }
 
 @Composable
-private fun Modifier.hiddenUnderLoop(still: StillUnderLoop?): Modifier {
+internal fun Modifier.hiddenUnderLoop(still: StillUnderLoop?): Modifier {
     if (still == null) return this
     val alpha =
         animateFloatAsState(
