@@ -6,25 +6,15 @@ import android.os.Build
 import android.os.SystemClock
 import android.window.SplashScreen
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.aedev.flow.data.backup.BackupCoordinator
-import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
-import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
-import io.github.aedev.flow.data.scrobble.Scrobbler
-import io.github.aedev.flow.data.stats.VideoStatsRecorder
-import io.github.aedev.flow.discord.DiscordPresenceController
 import io.github.aedev.flow.notification.NotificationHelper
 import io.github.aedev.flow.notification.WellbeingAlarms
-import io.github.aedev.flow.player.EnhancedMusicPlayerManager
-import io.github.aedev.flow.player.MusicResumeTracker
-import io.github.aedev.flow.player.PlaybackShutdown
+import io.github.aedev.flow.player.AppShutdownSteps
+import io.github.aedev.flow.player.ShutdownSteps
 import io.github.aedev.flow.service.MusicServiceState
-import io.github.aedev.flow.sync.SyncManager
-import io.github.aedev.flow.sync2.service.LinkedSync
 import io.github.aedev.flow.utils.potoken.PoTokenGenerator
 import io.github.aedev.flow.widget.core.state.clearNowPlayingSnapshot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import javax.inject.Inject
 
@@ -33,17 +23,10 @@ class AppProfileSwitchSteps
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
-        private val musicResumeTracker: MusicResumeTracker,
-        private val scrobbler: Scrobbler,
-        private val musicBrainEngine: MusicBrainEngine,
-        private val neuroEngine: FlowNeuroEngine,
-        private val videoStats: VideoStatsRecorder,
-        private val sync: dagger.Lazy<SyncManager>,
-        private val linked: dagger.Lazy<LinkedSync>,
-        private val backups: dagger.Lazy<BackupCoordinator>,
-        private val discord: DiscordPresenceController,
+        private val shutdown: AppShutdownSteps,
         private val slices: dagger.Lazy<ProfileSlices>,
-    ) : ProfileSwitchSteps {
+    ) : ProfileSwitchSteps,
+        ShutdownSteps by shutdown {
         private val registry: ProfileRegistry get() = ActiveProfile.registry(context)
 
         override suspend fun refusal(target: String): SwitchRefusal? =
@@ -54,9 +37,9 @@ class AppProfileSwitchSteps
                 MusicServiceState.isCarConnected -> SwitchRefusal.CAR_CONNECTED
 
                 // Both write this profile's data until they finish; the restart would cut them off halfway.
-                sync.get().isBusy || linked.get().syncing.value -> SwitchRefusal.SYNC_RUNNING
+                shutdown.syncing -> SwitchRefusal.SYNC_RUNNING
 
-                backups.get().isRunning -> SwitchRefusal.BACKUP_RUNNING
+                shutdown.backingUp -> SwitchRefusal.BACKUP_RUNNING
 
                 registry.state
                     .first()
@@ -78,21 +61,6 @@ class AppProfileSwitchSteps
             SwitchIntentQueue.drop()
         }
 
-        override fun finishOpenSessions() = BeforeProfileSwitch.run()
-
-        override suspend fun saveQueue() = EnhancedMusicPlayerManager.persistQueueNow()
-
-        override suspend fun stopPlayback() = PlaybackShutdown.stopForSwitch(context)
-
-        // The music brain goes after the service has stopped: stopping finalizes the listen session it learns from.
-        override suspend fun awaitWrites() {
-            musicResumeTracker.awaitWrites()
-            scrobbler.awaitWrites()
-            musicBrainEngine.awaitWrites()
-            neuroEngine.awaitWrites()
-            videoStats.awaitWrites()
-        }
-
         override suspend fun writeSlice() = slices.get().writeSwitchSlice()
 
         override suspend fun cancelProfileWork() {
@@ -101,8 +69,7 @@ class AppProfileSwitchSteps
             NotificationHelper.cancelProfileNotifications(context)
             // The Now Playing widgets would keep this profile's last track until the next one plays something.
             context.clearNowPlayingSnapshot()
-            // Discord would show this profile's last track until its gateway noticed the process was gone.
-            withTimeoutOrNull(DISCORD_TIMEOUT_MS) { discord.endForSwitch() }
+            shutdown.endDiscord()
         }
 
         override suspend fun clearCaches() {
@@ -130,7 +97,5 @@ class AppProfileSwitchSteps
             Runtime.getRuntime().exit(0)
         }
     }
-
-private const val DISCORD_TIMEOUT_MS = 2_000L
 
 private const val MIN_SWITCHING_SCREEN_MS = 500L
