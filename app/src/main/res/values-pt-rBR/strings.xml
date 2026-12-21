@@ -3396,7 +3396,7 @@
         <item quantity="many">%d de notas deletadas</item>
         <item quantity="other">%d notas deletadas</item>
     </plurals>
-    <string name="taste_learning_paused">Deep Flow está ativado, aprendizado está pausado</string>
+    <string name="taste_learning_paused">Deep Flow está ativo, o aprendizado está em pausa</string>
     <string name="deep_flow_scrobble_subtitle">Continue enviando audições para Last.fm, Libre.fm e ListenBrainz</string>
     <string name="notif_type_shorts">Shorts</string>
     <string name="notif_type_shorts_subtitle">Incluir Shorts nos alertas de novos vídeos de inscrições</string>
@@ -4221,8 +4221,8 @@
     <string name="player_appearance_follow_light_theme_subtitle">Fundos das artes ficam claros</string>
     <string name="music_service_disabled">Não é possível reproduzir as música. O serviço de música do Flow está desativado neste dispositivo.</string>
     <string name="deep_flow_scrobble_title">Registrar durante Flow Profundo</string>
-    <string name="deep_flow_on_search_subtitle">Um interruptor do Flow Profundo acima das pesquisas recentes</string>
-    <string name="deep_flow_long_press_hint">Pressione e segure o logotipo ou o nome do Flow na tela inicial para ativar o Flow Profundo</string>
+    <string name="deep_flow_on_search_subtitle">Um interruptor do Deep Flow acima das pesquisas recentes</string>
+    <string name="deep_flow_long_press_hint">Pressione e segure o logotipo ou o nome do Flow na tela inicial para ativar o Deep Flow</string>
     <string name="icon_name_expressive_scallop">Recorte em ondas</string>
     <string name="icon_name_expressive_sky">Céu Nublado</string>
     <string name="queue_swipe_subtitle">Para músicas seguintes</string>
@@ -4711,7 +4711,7 @@
     <string name="recent_searches_show_all">Mostrar tudo</string>
     <string name="subscription_posts_empty">Nenhuma postagem nos últimos 30 dias</string>
     <string name="settings_haptics_ignore_system_title">Ignorar a configuração do sistema</string>
-    <string name="settings_haptics_ignore_system_summary">Vibrar mesmo quand o feedback de t oque estiver desativado</string>
+    <string name="settings_haptics_ignore_system_summary">Vibrar mesmo quando o feedback de toque estiver desativado</string>
     <string name="player_appearance_paid_promotion_subtitle">Informar quando um criador declarar promoção paga</string>
     <string name="paid_promotion_label">Inclui promoção paga</string>
     <string name="stats_for_nerds">Estatísticas para nerds</string>
