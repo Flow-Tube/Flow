@@ -131,4 +131,22 @@
     <string name="saved">সংরক্ষিত</string>
     <string name="playlist_filter_owned">নিজস্ব</string>
     <string name="playlist_creation_menu_open">প্লেলিস্ট তৈরি করুন</string>
+    <string name="liked">লাইক করা হয়েছে</string>
+    <string name="liked_videos">লাইক</string>
+    <string name="playlist_creation_menu_close">প্লেলিস্ট তৈরির মেনু বন্ধ করুন</string>
+    <string name="add_to_library">লাইব্রেরি তে অ্যাড করুন</string>
+    <string name="saved_to_library">লাইব্রেরিতে সেভ করা হয়েছে</string>
+    <string name="failed_to_save_to_library">লাইব্রেরিতে সেভ করতে ব্যর্থ</string>
+    <string name="open">অপেন</string>
+    <string name="up_next">পরবর্তী</string>
+    <string name="lyrics">লিরিক্স</string>
+    <string name="music_player_tab_up_next">পরবর্তী</string>
+    <string name="music_player_tab_lyrics">লিরিক্স</string>
+    <string name="music_player_lyrics_full_screen">পুরো স্ক্রিনে লিরিক্স</string>
+    <string name="lyrics_open_page">লিরিক্স পেজ অপেন করুন</string>
+    <string name="lyrics_on_cover_expand">লিরিক্স প্রসারিত করুন</string>
+    <string name="lyrics_play_from_line">এই লাইন থেকে প্লে করুন</string>
+    <string name="lyrics_show_translation">অনুবাদ</string>
+    <string name="lyrics_auto_romanize">এই ডিভাইসে রোমানাইজ করুন</string>
+    <string name="search_age_check_music_results">এই সার্চের জন্য YouTube আপনাকে সাইন ইন করতে বলছে। YouTube Music-এর ফলাফল দেখাচ্ছে।</string>
 </resources>
