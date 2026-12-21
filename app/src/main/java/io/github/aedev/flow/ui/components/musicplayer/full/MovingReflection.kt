@@ -66,6 +66,9 @@ internal class ReflectionFrames(
 
     private var frame: Bitmap? = null
 
+    /** The bar that was left out of [image], so a mirror made before the bars were measured is made again. */
+    private var sourceBar = 0f
+
     /**
      * Copies the centre square of the loop's frame, as the cover's square shows it without the [bar] at its top and
      * bottom, into [pixels] at [SAMPLE_PX].
@@ -91,10 +94,17 @@ internal class ReflectionFrames(
     fun publish(
         loop: Any,
         mirror: ImageBitmap,
+        bar: Float,
     ) {
         image = mirror
         source = loop
+        sourceBar = bar
     }
+
+    fun holds(
+        loop: Any,
+        bar: Float,
+    ): Boolean = source == loop && sourceBar == bar
 
     /** Hands back to the cover's own mirror, unless another loop has taken over by now. */
     fun release(loop: Any) {
@@ -120,15 +130,17 @@ internal fun ReflectionSampling(
 ) {
     val currentView by rememberUpdatedState(view)
     val currentBar by rememberUpdatedState(bar)
+    val barNow = bar()
     DisposableEffect(frames, loop) { onDispose { frames.release(loop) } }
-    LaunchedEffect(frames, loop, running) {
+    LaunchedEffect(frames, loop, running, barNow) {
         if (!running) return@LaunchedEffect
         if (loop.musicVideo != null) delay(MUSIC_VIDEO_SETTLE_MS)
         val pixels = IntArray(SAMPLE_PX * SAMPLE_PX)
         var darkFrames = 0
-        while (isActive && (frames.moving || frames.source != loop)) {
+        while (isActive && (frames.moving || !frames.holds(loop, currentBar()))) {
             val ratio = frames.belowRatio
-            val captured = ratio > 0f && frames.capture(currentView(), currentBar(), pixels)
+            val barUsed = currentBar()
+            val captured = ratio > 0f && frames.capture(currentView(), barUsed, pixels)
             val tooDark = captured && !frames.moving && darkFrames < DARK_FRAME_TRIES && LetterboxTrim.isDark(pixels)
             if (tooDark) darkFrames++
             if (captured && !tooDark) {
@@ -138,7 +150,7 @@ internal fun ReflectionSampling(
                         val out = ReflectionBleed.render(pixels, SAMPLE_PX, SAMPLE_PX, below, fadeIn = false)
                         Bitmap.createBitmap(out, SAMPLE_PX, out.size / SAMPLE_PX, Bitmap.Config.ARGB_8888).asImageBitmap()
                     }
-                frames.publish(loop, mirror)
+                frames.publish(loop, mirror, barUsed)
             }
             delay(SAMPLE_INTERVAL_MS)
         }
