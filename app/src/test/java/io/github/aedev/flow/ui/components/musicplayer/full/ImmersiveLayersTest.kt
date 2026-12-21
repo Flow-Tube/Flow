@@ -18,9 +18,9 @@ class ImmersiveLayersTest {
     }
 
     @Test
-    fun `fill covers a portrait screen with no shade or fade, and draws as fade in landscape`() {
+    fun `fill covers a portrait screen with nothing behind it, no shade or fade, and draws as fade in landscape`() {
         assertEquals(
-            ImmersiveLayers(blur = true, shade = false, fade = false, fillScreen = true),
+            ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = true),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL), atStart = false),
         )
         assertEquals(fade, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL, shade = false), atStart = true))

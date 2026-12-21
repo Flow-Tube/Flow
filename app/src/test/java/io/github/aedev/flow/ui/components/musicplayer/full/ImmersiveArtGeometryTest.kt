@@ -75,29 +75,22 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `under Fill a tall canvas keeps its whole width and grows past the still's box`() {
+    fun `under Fade a tall canvas keeps its whole width and grows past the still's box`() {
         assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = false))
         assertEquals(IntRect(0, 0, 1080, 1920), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 9f / 16f, fillScreen = false))
     }
 
     @Test
-    fun `under Fill a loop taller than the window is the only one cropped`() {
+    fun `under Fade a loop taller than the window is the only one cropped`() {
         assertEquals(IntRect(0, 0, 1080, 1200), ImmersiveArtGeometry.fillLoopRect(1080, 1200, 9f / 16f, fillScreen = false))
     }
 
     @Test
-    fun `Full artwork covers the screen with a 9 to 16 canvas, and stops a wider loop at its zoom cap`() {
-        assertEquals(IntRect(0, 0, 1080, 2400), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 9f / 16f, fillScreen = true))
-        assertEquals(IntRect(0, 0, 1080, 1944), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 3f / 4f, fillScreen = true))
-        assertEquals(IntRect(0, 0, 1080, 1458), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 1f, fillScreen = true))
-    }
-
-    @Test
-    fun `Full artwork never shows a loop smaller than Fill does without it`() {
-        assertEquals(
-            ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = false),
-            ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = true),
-        )
+    fun `Fill covers the whole screen with a loop of any shape, music videos included`() {
+        listOf(9f / 16f, 3f / 4f, 1f, 16f / 9f).forEach { aspect ->
+            assertEquals(IntRect(0, 0, 1080, 2400), ImmersiveArtGeometry.fillLoopRect(1080, 2400, aspect, fillScreen = true))
+        }
+        assertEquals(IntRect(0, 0, 1080, 2400), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = true))
     }
 
     @Test

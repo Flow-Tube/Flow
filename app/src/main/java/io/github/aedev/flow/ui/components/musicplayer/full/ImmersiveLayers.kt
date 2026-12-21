@@ -45,8 +45,8 @@ internal fun immersiveLayers(
     val fillScreen = !atStart && art.look == ImmersiveArtworkLook.FILL
     val wholeCover = !fill && !reflection && !ambient
     return ImmersiveLayers(
-        // A full-screen Fill still stops at its zoom cap, with the blurred cover below it.
-        blur = !reflection,
+        // Nothing shows through a Fill that covers the screen.
+        blur = !reflection && !fillScreen,
         shade = if (art.look == ImmersiveArtworkLook.FILL) !fillScreen else art.shade,
         fade = (fill && !fillScreen) || (wholeCover && !atStart),
         fillScreen = fillScreen,
