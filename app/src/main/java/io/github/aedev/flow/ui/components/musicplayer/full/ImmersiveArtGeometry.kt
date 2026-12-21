@@ -64,6 +64,15 @@ internal object ImmersiveArtGeometry {
         }
 
     /**
+     * Whether a whole cover at the top of a [width] x [height] window leaves room on both sides of it, as on a tablet
+     * or in a landscape full screen, where Reflection's mirror is no wider than the cover (#2439).
+     */
+    fun coverLeavesSides(
+        width: Int,
+        height: Int,
+    ): Boolean = wholeCoverSide(width, height, atStart = false) < width
+
+    /**
      * Where Immersive's shade comes in across a landscape window, measured from the art's side: from nothing at
      * the first value to its full strength at the last. It comes in exactly where Fill's art fades out, or past
      * the whole cover's edge, so the art itself is never darkened and the shade has no edge of its own (#2439).

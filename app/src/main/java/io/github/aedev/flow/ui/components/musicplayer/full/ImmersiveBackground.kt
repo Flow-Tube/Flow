@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -38,11 +39,9 @@ internal fun ImmersiveBackground(
     val cover = rememberLoadedCover(thumbnailUrl)
     val layers = immersiveLayers(immersiveArt, artworkAtStart)
     if (layers.blur) {
-        when (immersiveArt.behind) {
-            ImmersiveBehindArt.BLUR -> BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
-            ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, ground, moving = false, running = false)
-            ImmersiveBehindArt.PLAIN -> Unit
-        }
+        BehindArt(immersiveArt.behind, cover, ground)
+    } else if (layers.reflection) {
+        BesideReflection { BehindArt(immersiveArt.behind, cover, ground) }
     }
     when (immersiveArt.look) {
         ImmersiveArtworkLook.FILL -> {
@@ -105,6 +104,27 @@ internal fun ImmersiveBackground(
                     if (alpha > 0f) drawRect(dimColor, alpha = alpha)
                 },
         )
+    }
+}
+
+@Composable
+private fun BehindArt(
+    behind: ImmersiveBehindArt,
+    cover: String?,
+    ground: Color,
+) {
+    when (behind) {
+        ImmersiveBehindArt.BLUR -> BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+        ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, ground, moving = false, running = false)
+        ImmersiveBehindArt.PLAIN -> Unit
+    }
+}
+
+/** Reflection's mirror is only as wide as the cover, so a wider window shows [content] on both sides of it. */
+@Composable
+private fun BesideReflection(content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (ImmersiveArtGeometry.coverLeavesSides(constraints.maxWidth, constraints.maxHeight)) content()
     }
 }
 
