@@ -53,4 +53,22 @@ class LetterboxTrimTest {
     fun `the zoom never passes its cap`() {
         assertThat(LetterboxTrim.extraScale(1080f, 1920f, 1920f, 1080f, 0.3f)).isEqualTo(LetterboxTrim.MAX_ZOOM)
     }
+
+    @Test
+    fun `a still keeps only its picture rows, each dark edge measured on its own`() {
+        val uneven = IntArray(180) { if (it < 10 || it >= 173) 0 else 150 }
+        assertThat(LetterboxTrim.pictureRows(uneven, height = 720)).isEqualTo(44 until 688)
+    }
+
+    @Test
+    fun `a still with no bars, slivers, or a dark scene keeps every row`() {
+        assertThat(LetterboxTrim.pictureRows(IntArray(180) { 150 }, height = 720)).isEqualTo(0 until 720)
+        assertThat(LetterboxTrim.pictureRows(IntArray(180) { if (it < 2) 0 else 150 }, height = 720)).isEqualTo(0 until 720)
+        assertThat(LetterboxTrim.pictureRows(IntArray(180) { 20 }, height = 720)).isEqualTo(0 until 720)
+    }
+
+    @Test
+    fun `a dark edge wider than a bar is the picture's own`() {
+        assertThat(LetterboxTrim.pictureRows(IntArray(180) { if (it < 60) 0 else 150 }, height = 720)).isEqualTo(0 until 720)
+    }
 }

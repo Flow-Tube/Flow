@@ -80,6 +80,10 @@ private const val NEXT_COVER_WAIT_MS = 500
 /** How long after a clip starts its frame is measured for bars. */
 private const val BAR_SAMPLE_DELAY_MS = 250L
 
+/** How often, and how many times, a clip that opens on black is looked at again for its bars. */
+private const val BAR_RETRY_MS = 500L
+private const val BAR_SAMPLE_TRIES = 12
+
 /** How long a held frame outlives the move it was taken for: past the end of the cover's slide. */
 private const val MOVE_HOLD_MS = 1_500L
 
@@ -281,11 +285,21 @@ internal fun PlayerAnimatedArtwork(
                     }
                 }
 
-                // Each clip's first frame, once, a moment after it starts so its own picture is on the surface.
+                // Each clip once, a moment after it starts so its own picture is on the surface. Many music videos
+                // open on black, which can't show the bars, so it tries again until the picture comes in.
                 private fun measureBars() {
                     if (video.musicVideo == null || !hasFrame) return
                     val clip = player.currentMediaItemIndex
-                    letterbox.view?.postDelayed({ letterbox.sample(clip) }, BAR_SAMPLE_DELAY_MS)
+                    val attempt =
+                        object : Runnable {
+                            var tries = 0
+
+                            override fun run() {
+                                if (player.currentMediaItemIndex != clip || letterbox.sample(clip)) return
+                                if (++tries < BAR_SAMPLE_TRIES) letterbox.view?.postDelayed(this, BAR_RETRY_MS)
+                            }
+                        }
+                    letterbox.view?.postDelayed(attempt, BAR_SAMPLE_DELAY_MS)
                 }
 
                 override fun onPlayerError(error: PlaybackException) = reportFailure(error.errorCode)
