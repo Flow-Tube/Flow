@@ -23,6 +23,7 @@ internal class CadenceInk(
     val fadeForward: FrontBrush,
     val fadeBackward: FrontBrush,
     val glows: Array<Shadow>,
+    val shrinkingGlows: Array<Shadow>? = null,
 ) {
     val layered = needsUnsungLayer(unsung)
     val solidUnsung = unsung.copy(alpha = 1f)
@@ -35,6 +36,7 @@ internal class CadenceFrame {
     var exit = -1f
     var lineLift = 0f
     var peakPx = 0f
+    var fontPx = 0f
     var featherPx = 0f
     var anchor = 0f
     var overscan = 0f
@@ -79,6 +81,9 @@ internal fun DrawScope.drawCadenceLine(
             for (index in geometry.cells.indices) {
                 val cell = geometry.cells[index]
                 val cellProgress = cellFillProgress(cell, fillProgress(geometry, index, frame))
+                if (frame.glow && ink.shrinkingGlows != null) {
+                    drawShrinkingGlow(geometry, index, frame, ink.shrinkingGlows, cellProgress, cellLiftPx(geometry, index, frame))
+                }
                 when {
                     cellProgress >= 1f -> {
                         drawCell(geometry, index, frame, ink.sung, null)
@@ -111,7 +116,11 @@ internal fun DrawScope.drawCadenceLine(
         val cell = geometry.cells[index]
         val progress = fillProgress(geometry, index, frame)
         val cellProgress = cellFillProgress(cell, progress)
-        if (frame.glow) drawGlow(geometry, index, frame, ink.glows, progress)
+        if (frame.glow && ink.shrinkingGlows != null) {
+            drawShrinkingGlow(geometry, index, frame, ink.shrinkingGlows, cellProgress, cellLiftPx(geometry, index, frame))
+        } else if (frame.glow) {
+            drawGlow(geometry, index, frame, ink.glows, progress)
+        }
         when {
             cellProgress >= 1f -> drawCell(geometry, index, frame, ink.sung, null)
             cellProgress <= 0f -> if (!ink.layered) drawCell(geometry, index, frame, ink.unsung, null)
@@ -187,6 +196,15 @@ private fun reflowRows(
     }
 }
 
+private fun cellLiftPx(
+    geometry: KaraokeGeometry,
+    index: Int,
+    frame: CadenceFrame,
+): Float {
+    val cell = geometry.cells[index]
+    return liftPx(geometry.words.getOrNull(cell.word), cell.startFraction, cell.startFraction + cell.widthFraction, frame)
+}
+
 /** How high a span of a word stands, from its share [from] to [to] of the word, in pixels. */
 private fun liftPx(
     word: KaraokeWord?,
@@ -224,16 +242,27 @@ private fun DrawScope.drawCell(
                     clock < rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
             }
     withTransform({
+        wobble(word, cell.groupCx + geometry.cellDx[index], frame)
         translate(geometry.cellDx[index], row.dy)
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {
         if (perLetter) {
             val front = brush?.x ?: 0f
+            val clock = frame.wordClock(frame.liftClock, word!!)
+            val feather = frame.featherPx / 2f / word.inkWidth
             letters!!.forEach { letter ->
-                val lift = liftPx(word, letter.from, letter.to, frame)
+                val phase = ripplePhase(clock, word.startMs, word.endMs, letter.from, letter.to, feather, frame.motion)
+                val lift = if (frame.lineLift == 0f) 0f else rippleLiftAt(phase, frame.motion) * frame.peakPx * frame.lineLift
+                val pop = 1f + (letterPopScale(phase, word.endMs - word.startMs, frame.motion) - 1f) * frame.lineLift
                 translate(left = letter.dx, top = letter.dy - lift) {
                     brush?.moveTo(front - letter.dx)
-                    paint(letter.layout, color, brush)
+                    if (pop == 1f) {
+                        paint(letter.layout, color, brush)
+                    } else {
+                        withTransform({ scale(pop, pop, Offset(letter.layout.size.width / 2f, letter.layout.firstBaseline)) }) {
+                            paint(letter.layout, color, brush)
+                        }
+                    }
                 }
             }
         } else {
@@ -273,6 +302,7 @@ private fun DrawScope.drawGlow(
     val lift = liftPx(geometry.words.getOrNull(cell.word), cell.startFraction, cell.startFraction + cell.widthFraction, frame)
     val grow = geometry.cellScale[index]
     withTransform({
+        wobble(geometry.words.getOrNull(cell.word), cell.groupCx + geometry.cellDx[index], frame)
         translate(geometry.cellDx[index], row.dy)
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {

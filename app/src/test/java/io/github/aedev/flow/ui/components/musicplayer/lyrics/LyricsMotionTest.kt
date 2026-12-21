@@ -38,11 +38,9 @@ class LyricsMotionTest {
     }
 
     @Test
-    fun `a Braccato note held past a second and a half swells more than Cadence's`() {
-        val braccato = heldNoteSwell(1_500, 0, 3_000, BraccatoMotion)
-        val cadence = heldNoteSwell(1_500, 0, 3_000)
-        assertTrue(braccato > cadence)
-        assertEquals(1f, heldNoteSwell(500, 0, 1_000, BraccatoMotion), 0f)
+    fun `a Braccato word held past a second and a half pops letter by letter instead of swelling whole`() {
+        assertEquals(1f, heldNoteSwell(1_500, 0, 3_000, BraccatoMotion), 0f)
+        assertEquals(1.11f, letterPopScale(BraccatoMotion.crest, 3_000, BraccatoMotion), 1e-4f)
     }
 
     @Test

@@ -36,6 +36,9 @@ internal class KaraokeCell(
 ) {
     var clipLeft = 0f
     var clipRight = 0f
+
+    /** The middle of the ink of the word this cell's wobble moves with, on this row. */
+    var groupCx = 0f
 }
 
 /**
@@ -68,6 +71,9 @@ internal class KaraokeWord(
 
     /** Whether the word rises letter by letter. */
     var split = false
+
+    /** When the word this one is written together with starts to wobble, or [Long.MIN_VALUE] for never. */
+    var wobbleStartMs = Long.MIN_VALUE
 }
 
 /**
@@ -206,7 +212,10 @@ internal fun buildKaraokeGeometry(
             cell.clipRight = bounds[i * 2 + 1]
         }
     }
-    markHyphenRuns(placed.map { words[it].text.trim() }, placed.map { ranges[it]!! }, placedWords)
+    val placedTexts = placed.map { words[it].text.trim() }
+    val placedRanges = placed.map { ranges[it]!! }
+    markHyphenRuns(placedTexts, placedRanges, placedWords)
+    markWobbleGroups(placedTexts, placedRanges, placedWords, cells)
     val rowOrder =
         rows.indices.map { row ->
             cells.indices
