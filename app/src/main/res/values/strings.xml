@@ -5004,7 +5004,9 @@
     <string name="settings_nav_style_summary">Full width, or floating above the page</string>
     <string name="settings_nav_style_standard">Standard</string>
     <string name="settings_nav_style_floating">Floating</string>
-    <string name="settings_keywords_nav_colours">color, colour, theme, artwork, background, bottom bar</string>
+    <plurals name="settings_keywords_nav_colours">
+        <item quantity="one">color, theme, artwork, background, bottom bar</item>
+    </plurals>
     <string name="settings_nav_colours_title">Bar colours</string>
     <string name="settings_nav_colours_summary">Your theme, or the music player while a song is open</string>
     <string name="settings_nav_colours_theme">Active theme</string>
@@ -5759,7 +5761,9 @@
     <string name="settings_playlist_cards_keywords">playlist, card, compact, list, play, rows</string>
     <string name="settings_playlist_card_colour_title">Card colour</string>
     <string name="settings_playlist_card_colour_summary">How much of the cover\'s colour the cards take</string>
-    <string name="settings_playlist_card_colour_keywords">playlist, card, colour, color, tint, soft, theme</string>
+    <plurals name="settings_playlist_card_colour_keywords">
+        <item quantity="one">playlist, card, color, tint, soft, theme</item>
+    </plurals>
     <string name="settings_playlist_card_colour_artwork">Artwork</string>
     <string name="settings_playlist_card_colour_soft">Soft</string>
     <string name="settings_playlist_card_colour_theme">Theme</string>
