@@ -87,8 +87,8 @@ private const val MOVE_HOLD_MS = 1_500L
 private const val HELD_FRAME_MAX_PX = 720f
 
 /**
- * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, or
- * under [fill] at full width, growing towards the whole screen for [fillScreen].
+ * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, under
+ * [fill] at full width, growing towards the whole screen for [fillScreen], or centred and faded for [ambient].
  */
 @Immutable
 internal class WholeLoop(
@@ -97,6 +97,7 @@ internal class WholeLoop(
     val still: StillUnderLoop,
     val fill: Boolean = false,
     val fillScreen: Boolean = false,
+    val ambient: Boolean = false,
 )
 
 /** Set by the art layer that shows the loop whole; elsewhere the loop fills its box. Read where the loop is placed, so it follows a move. */
@@ -352,16 +353,17 @@ internal fun PlayerAnimatedArtwork(
         }
         val loopRect =
             whole?.let {
-                if (it.fill) {
-                    ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, shownAspect, it.fillScreen, it.atStart)
-                } else {
-                    ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
+                when {
+                    it.ambient -> ImmersiveArtGeometry.ambientRect(widthPx, heightPx, shownAspect)
+                    it.fill -> ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, shownAspect, it.fillScreen, it.atStart)
+                    else -> ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
                 }
             }
         val loopBox =
             when {
                 whole == null || loopRect == null -> Modifier.fillMaxSize()
                 whole.fillScreen && loopRect.bottom < heightPx -> Modifier.placedIn(loopRect, whole).fullArtworkBottomFade()
+                whole.ambient -> Modifier.placedIn(loopRect, whole).ambientFade()
                 else -> Modifier.placedIn(loopRect, whole)
             }
         if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = alpha })

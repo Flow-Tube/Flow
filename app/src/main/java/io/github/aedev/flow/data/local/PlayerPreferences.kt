@@ -265,6 +265,8 @@ class PlayerPreferences(
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
         val IMMERSIVE_MOVING_REFLECTION = booleanPreferencesKey("immersive_moving_reflection")
+        val IMMERSIVE_LOOK = stringPreferencesKey("immersive_look")
+        val IMMERSIVE_SHADE = booleanPreferencesKey("immersive_shade")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
         val MUSIC_PLAYER_ACCENT_TITLE = booleanPreferencesKey("music_player_accent_title")
@@ -6105,20 +6107,34 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_COLOUR] = colour.name }
     }
 
-    /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
+    /** How Immersive Artwork draws the art: covering the screen, fading out, centred, whole, or over its own reflection. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
-        context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
+        context.playerPreferencesDataStore.data
+            .map {
+                ImmersiveLookSettings.look(
+                    stored = it[Keys.IMMERSIVE_LOOK],
+                    legacyLook = it[Keys.IMMERSIVE_ARTWORK_LOOK],
+                    legacyFull = it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false,
+                )
+            }.distinctUntilChanged()
 
     suspend fun setImmersiveArtworkLook(look: ImmersiveArtworkLook) {
-        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_ARTWORK_LOOK] = look.name }
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_LOOK] = look.name }
     }
 
-    /** Whether Immersive Artwork drops its blurred copy, shade and fade, so the artwork shows in full behind the controls. */
-    val immersiveFullArtwork: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false }
+    /** Whether Immersive Artwork darkens the art behind the controls, in every look but Fill. */
+    val immersiveShade: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map {
+                ImmersiveLookSettings.shade(
+                    stored = it[Keys.IMMERSIVE_SHADE],
+                    legacyLook = it[Keys.IMMERSIVE_ARTWORK_LOOK],
+                    legacyFull = it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false,
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setImmersiveFullArtwork(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
+    suspend fun setImmersiveShade(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_SHADE] = enabled }
     }
 
     /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, or plain ground. */
@@ -7104,10 +7120,13 @@ enum class ImmersiveBehindArt {
     }
 }
 
+/** How Immersive Artwork draws the art. Stored by name; [FADE] and [AMBIENT] came last, so older versions read them as Fill. */
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,
     REFLECTION,
+    FADE,
+    AMBIENT,
     ;
 
     companion object {

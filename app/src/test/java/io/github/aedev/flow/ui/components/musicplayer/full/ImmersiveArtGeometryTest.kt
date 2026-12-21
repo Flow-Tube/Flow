@@ -140,4 +140,25 @@ class ImmersiveArtGeometryTest {
         assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(2400, 1080))
         assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(2560, 1600))
     }
+
+    @Test
+    fun `ambient centres the whole art in a band as tall as 1_6 widths`() {
+        assertEquals(IntRect(0, 324, 1080, 1404), ImmersiveArtGeometry.ambientRect(1080, 2400, 1f))
+        assertEquals(IntRect(0, 560, 1080, 1167), ImmersiveArtGeometry.ambientRect(1080, 2400, 16f / 9f))
+        assertEquals(IntRect(54, 0, 1026, 1728), ImmersiveArtGeometry.ambientRect(1080, 2400, 9f / 16f))
+        assertEquals(ImmersiveArtGeometry.ambientRect(1080, 2400, 1f), ImmersiveArtGeometry.ambientRect(1080, 2400, 0f))
+    }
+
+    @Test
+    fun `in a short window ambient's band is the window`() {
+        assertEquals(IntRect(140, 0, 940, 800), ImmersiveArtGeometry.ambientRect(1080, 800, 1f))
+    }
+
+    @Test
+    fun `fade takes fill's landscape shade`() {
+        assertEquals(
+            ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FILL),
+            ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FADE),
+        )
+    }
 }

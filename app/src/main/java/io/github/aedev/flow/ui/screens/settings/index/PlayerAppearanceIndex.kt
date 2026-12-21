@@ -102,11 +102,11 @@ internal object PlayerAppearanceIndex {
             R.string.settings_section_music_player,
             revealVia = musicBackground.key,
         )
-    val immersiveFullArtwork =
+    val immersiveShade =
         entry(
-            "music_immersive_full_artwork",
-            R.string.player_appearance_full_artwork_title,
-            R.string.player_appearance_full_artwork_subtitle,
+            "music_immersive_shade",
+            R.string.player_appearance_shade_title,
+            R.string.player_appearance_shade_subtitle,
             R.string.settings_section_music_player,
             revealVia = musicBackground.key,
         )
@@ -488,7 +488,7 @@ internal object PlayerAppearanceIndex {
             lyricsOnCover,
             lyricsBackdrop,
             immersiveLook,
-            immersiveFullArtwork,
+            immersiveShade,
             immersiveBehindArt,
             immersiveMovingReflection,
             hideTitle,

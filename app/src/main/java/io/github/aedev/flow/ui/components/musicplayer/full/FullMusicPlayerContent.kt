@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MusicButtonStyle
@@ -216,7 +215,7 @@ internal fun FullMusicPlayerContent(
                     isPlayerSheetExpanded && !sheetDragged && !showLyricsSheet && !queueCoversArtwork &&
                         (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
                 // Whole cover plays the square loop, which lands on the uncropped still.
-                tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look == ImmersiveArtworkLook.FILL,
+                tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look.fills(),
                 shown = artworkDragPreview == null && previewDirection == null,
                 moveSignal = cover.open,
                 viewModel = artworkViewModel,

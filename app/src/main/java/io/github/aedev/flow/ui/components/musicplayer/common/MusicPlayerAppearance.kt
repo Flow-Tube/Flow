@@ -23,11 +23,11 @@ import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.ui.components.shared.MediaPalette
 import io.github.aedev.flow.ui.components.shared.rememberMediaPalette
 
-/** How Immersive Artwork draws: its [look], and whether it shows the art [full], with no blur, shade or fade. */
+/** How Immersive Artwork draws: its [look], and whether a [shade] darkens the art behind the controls. */
 @Immutable
 data class ImmersiveArt(
-    val look: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
-    val full: Boolean = false,
+    val look: ImmersiveArtworkLook = ImmersiveArtworkLook.FADE,
+    val shade: Boolean = true,
     val behind: ImmersiveBehindArt = ImmersiveBehindArt.BLUR,
     val movingReflection: Boolean = false,
 )
@@ -93,8 +93,8 @@ internal fun rememberMusicPlayerAppearance(
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
     val lyricsBackdrop by playerPreferences.musicLyricsBackdrop.collectAsState(initial = LyricsBackdrop.HIDE_ART)
     val lyricsColour by playerPreferences.musicLyricsColour.collectAsState(initial = LyricsColour.ARTWORK)
-    val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FILL)
-    val fullArtwork by playerPreferences.immersiveFullArtwork.collectAsState(initial = false)
+    val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FADE)
+    val immersiveShade by playerPreferences.immersiveShade.collectAsState(initial = true)
     val behindArt by playerPreferences.immersiveBehindArt.collectAsState(initial = ImmersiveBehindArt.BLUR)
     val movingReflection by playerPreferences.immersiveMovingReflection.collectAsState(initial = false)
     val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
@@ -121,7 +121,7 @@ internal fun rememberMusicPlayerAppearance(
         inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover),
         lyricsBackdrop = lyricsBackdrop,
         lyricsColour = lyricsColour,
-        immersiveArt = ImmersiveArt(immersiveLook, fullArtwork, behindArt, movingReflection),
+        immersiveArt = ImmersiveArt(immersiveLook, immersiveShade, behindArt, movingReflection),
         lyricLine = lyricLine,
         hideTitle = hideTitle,
         accentTitle = accentTitle,
