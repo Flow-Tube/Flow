@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.lyrics
 
+import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.data.lyrics.WordTimestamp
 import java.text.Normalizer
 
@@ -50,6 +51,28 @@ internal fun synthesizeWordTimings(
         val start = cursor
         cursor += duration
         WordTimestamp(text = token, startTime = start, endTime = cursor)
+    }
+}
+
+/** A line's word timings, and whether they were [guessed] from the line's start because it has none. */
+internal class LineWordTimings(
+    val words: List<WordTimestamp>,
+    val guessed: Boolean,
+)
+
+/** The timings a line is sung with: its own when it has them, matched to [mainText] when that is romanized. */
+internal fun lineWordTimings(
+    item: LyricsEntry,
+    mainText: String,
+    romanized: Boolean,
+    nextLineMs: Long?,
+): LineWordTimings {
+    val source = item.words?.takeIf { it.isNotEmpty() }
+    val given = if (romanized) source?.let { romanizedWordTimings(mainText, it) } else source
+    return if (given != null) {
+        LineWordTimings(splitTrailingHyphenWord(sanitizeWordTimestamps(given)).first, guessed = false)
+    } else {
+        LineWordTimings(synthesizeWordTimings(mainText, item.time, nextLineMs), guessed = true)
     }
 }
 
