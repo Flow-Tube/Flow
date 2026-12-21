@@ -6137,7 +6137,7 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_SHADE] = enabled }
     }
 
-    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, or plain ground. */
+    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, plain ground, Liquid or Blur + gradient. */
     val immersiveBehindArt: Flow<ImmersiveBehindArt> =
         context.playerPreferencesDataStore.data.map { ImmersiveBehindArt.fromStored(it[Keys.IMMERSIVE_BEHIND_ART]) }
 
@@ -7113,6 +7113,8 @@ enum class ImmersiveBehindArt {
     BLUR,
     COVER_COLOURS,
     PLAIN,
+    LIQUID,
+    BLUR_GRADIENT,
     ;
 
     companion object {

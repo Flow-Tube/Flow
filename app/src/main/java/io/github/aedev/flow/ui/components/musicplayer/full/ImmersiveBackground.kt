@@ -20,14 +20,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 
 /** The Immersive background style: the art itself at the top of the screen, what sits behind it, its shade and its dim. */
 @Composable
 internal fun ImmersiveBackground(
     thumbnailUrl: String?,
-    ground: Color,
+    backdrop: PlayerBackdropColors,
     artworkAtStart: Boolean,
     animatedArtwork: (@Composable () -> Unit)?,
+    motionRunning: Boolean,
     dim: () -> Float,
     dimWithScrim: Boolean,
     hiddenArt: (@Composable () -> Unit)?,
@@ -36,12 +38,18 @@ internal fun ImmersiveBackground(
     // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
     // its own blurred continuation and a scrim so the controls stay readable. Fill
     // (#2439) drops all three and shows the art itself behind the controls.
+    val ground = backdrop.ground
     val cover = rememberLoadedCover(thumbnailUrl)
     val layers = immersiveLayers(immersiveArt, artworkAtStart)
+    // Liquid stops while lyrics in place hide the whole background.
+    val currentDim by rememberUpdatedState(dim)
+    val hidesArt by rememberUpdatedState(hiddenArt != null && !dimWithScrim)
+    val artHidden by remember { derivedStateOf { hidesArt && currentDim() >= 1f } }
+    val behindRunning = motionRunning && !artHidden
     if (layers.blur) {
-        BehindArt(immersiveArt.behind, cover, ground)
+        BehindArt(immersiveArt.behind, cover, backdrop, behindRunning)
     } else if (layers.reflection) {
-        BesideReflection { BehindArt(immersiveArt.behind, cover, ground) }
+        BesideReflection { BehindArt(immersiveArt.behind, cover, backdrop, behindRunning) }
     }
     when {
         immersiveArt.look.fills() -> {
@@ -111,16 +119,20 @@ internal fun ImmersiveBackground(
     }
 }
 
+/** What sits behind the art; only Liquid moves, and only while [running]. */
 @Composable
 private fun BehindArt(
     behind: ImmersiveBehindArt,
     cover: String?,
-    ground: Color,
+    backdrop: PlayerBackdropColors,
+    running: Boolean,
 ) {
     when (behind) {
         ImmersiveBehindArt.BLUR -> BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
-        ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, ground, moving = false, running = false)
+        ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, backdrop.ground, moving = false, running = false)
         ImmersiveBehindArt.PLAIN -> Unit
+        ImmersiveBehindArt.LIQUID -> LiquidCoverLayer(thumbnailUrl = cover, ground = backdrop.ground, running = running)
+        ImmersiveBehindArt.BLUR_GRADIENT -> BlurGradientBackgroundLayer(cover, backdrop)
     }
 }
 

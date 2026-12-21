@@ -47,7 +47,7 @@ fun PlayerBackground(
     preloadCovers: List<String> = emptyList(),
     // Shapes only: whose shape the background draws.
     trackId: String = "",
-    // Moving colours only: whether the field may drift, false while the player is hidden or the song paused.
+    // Moving colours, Liquid and Immersive's Liquid behind the art: whether they may move, false while the player is hidden or the song paused.
     motionRunning: Boolean = false,
     // Immersive only: how far the art fades into the ground, read while drawing so a fade never recomposes.
     dim: () -> Float = { 0f },
@@ -165,7 +165,17 @@ private fun PlayerBackgroundLayers(
         }
 
         MusicPlayerBackgroundStyle.IMMERSIVE -> {
-            ImmersiveBackground(thumbnailUrl, ground, artworkAtStart, animatedArtwork, dim, dimWithScrim, hiddenArt, immersiveArt)
+            ImmersiveBackground(
+                thumbnailUrl,
+                backdrop,
+                artworkAtStart,
+                animatedArtwork,
+                motionRunning,
+                dim,
+                dimWithScrim,
+                hiddenArt,
+                immersiveArt,
+            )
         }
 
         MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {

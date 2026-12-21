@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.GestureOverlayStyle
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
@@ -37,6 +38,7 @@ internal enum class PreviewSheet {
     LYRICS_ANIMATION,
     ARTWORK_SOURCES,
     LYRICS_COLOUR,
+    BEHIND_ART,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -166,6 +168,20 @@ internal fun PlayerAppearanceSheets(
                     },
                 selected = colour,
                 onSelect = viewModel::setLyricsColour,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.BEHIND_ART -> {
+            val behind by viewModel.immersiveBehindArt.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_appearance_behind_art_title),
+                options =
+                    ImmersiveBehindArt.entries.map {
+                        FlowChoice(it, stringResource(immersiveBehindArtLabel(it)), stringResource(immersiveBehindArtDetail(it)))
+                    },
+                selected = behind,
+                onSelect = viewModel::setImmersiveBehindArt,
                 onDismiss = onDismiss,
             )
         }

@@ -5,6 +5,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.MiniBarBackground
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.SeekbarPaddingMode
@@ -34,6 +35,26 @@ internal fun immersiveLookLabel(look: ImmersiveArtworkLook): Int =
         ImmersiveArtworkLook.REFLECTION -> R.string.player_appearance_immersive_look_reflection
         ImmersiveArtworkLook.FADE -> R.string.player_appearance_immersive_look_fade
         ImmersiveArtworkLook.AMBIENT -> R.string.player_appearance_immersive_look_ambient
+    }
+
+@StringRes
+internal fun immersiveBehindArtLabel(behind: ImmersiveBehindArt): Int =
+    when (behind) {
+        ImmersiveBehindArt.BLUR -> R.string.player_appearance_behind_art_blur
+        ImmersiveBehindArt.COVER_COLOURS -> R.string.player_appearance_behind_art_colours
+        ImmersiveBehindArt.PLAIN -> R.string.player_appearance_behind_art_plain
+        ImmersiveBehindArt.LIQUID -> R.string.player_appearance_behind_art_liquid
+        ImmersiveBehindArt.BLUR_GRADIENT -> R.string.player_appearance_behind_art_blur_gradient
+    }
+
+@StringRes
+internal fun immersiveBehindArtDetail(behind: ImmersiveBehindArt): Int =
+    when (behind) {
+        ImmersiveBehindArt.BLUR -> R.string.player_appearance_behind_art_blur_detail
+        ImmersiveBehindArt.COVER_COLOURS -> R.string.player_appearance_behind_art_colours_detail
+        ImmersiveBehindArt.PLAIN -> R.string.player_appearance_behind_art_plain_detail
+        ImmersiveBehindArt.LIQUID -> R.string.player_appearance_behind_art_liquid_detail
+        ImmersiveBehindArt.BLUR_GRADIENT -> R.string.player_appearance_behind_art_blur_gradient_detail
     }
 
 /** The Immersive looks in the order the picker lists them. */

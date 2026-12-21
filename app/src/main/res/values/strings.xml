@@ -217,9 +217,16 @@
     <string name="player_appearance_shade_subtitle">Darken the art behind the controls</string>
     <string name="player_appearance_behind_art_title">Behind the art</string>
     <string name="player_appearance_behind_art_subtitle">What fills the space around the cover</string>
-    <string name="player_appearance_behind_art_blur">Blur</string>
+    <string name="player_appearance_behind_art_blur">Blurred artwork</string>
     <string name="player_appearance_behind_art_colours">Cover colors</string>
     <string name="player_appearance_behind_art_plain">Plain</string>
+    <string name="player_appearance_behind_art_liquid">Liquid</string>
+    <string name="player_appearance_behind_art_blur_gradient">Blur + gradient</string>
+    <string name="player_appearance_behind_art_blur_detail">The cover, softly blurred</string>
+    <string name="player_appearance_behind_art_colours_detail">Soft colors from the cover</string>
+    <string name="player_appearance_behind_art_plain_detail">The player\'s plain background</string>
+    <string name="player_appearance_behind_art_liquid_detail">The cover\'s colors, slowly turning</string>
+    <string name="player_appearance_behind_art_blur_gradient_detail">The blurred cover under a tinted gradient</string>
     <string name="player_appearance_moving_reflection_title">Moving reflection</string>
     <string name="player_appearance_moving_reflection_subtitle">The mirror follows animated artwork. Uses more battery</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>

@@ -337,7 +337,10 @@ internal fun FullMusicPlayerContent(
                     .takeIf { immersiveBackground && isPlayerSheetExpanded }
                     .orEmpty(),
             trackId = track.videoId,
-            motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !playerCovered,
+            // A full-screen cover that shares this background leaves it on show.
+            motionRunning =
+                isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !queueCoversArtwork &&
+                    (!coverFullscreen || coverOverPlayerArt),
             dim = { lyricsDim.value },
             dimWithScrim = lyricsBackdrop == LyricsBackdrop.DIM_ART,
             hiddenArt = { InPlaceLyricsGroundLayer(hideArtGround, running = lyricsActive && !sheetDragged && uiState.isPlaying) },

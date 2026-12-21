@@ -15,7 +15,6 @@ import io.github.aedev.flow.data.local.DEFAULT_PORTRAIT_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.IdleProgressBar
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
-import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsBackdrop
 import io.github.aedev.flow.data.local.MAX_FULLSCREEN_SEEKBAR_PADDING_DP
 import io.github.aedev.flow.data.local.MAX_PORTRAIT_SEEKBAR_PADDING_DP
@@ -69,6 +68,7 @@ internal fun PlayerAppearanceScreen(
     val musicBackground by viewModel.musicBackground.collectAsStateWithLifecycle()
     val buttonStyle by viewModel.musicButtonStyle.collectAsStateWithLifecycle()
     val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
+    val behindArt by viewModel.immersiveBehindArt.collectAsStateWithLifecycle()
     val hideMusicArtwork by viewModel.hideMusicArtwork.collectAsStateWithLifecycle()
     val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
     val artworkControlColors by viewModel.artworkControlColors.collectAsStateWithLifecycle()
@@ -135,12 +135,6 @@ internal fun PlayerAppearanceScreen(
             FlowToggleOption(LyricsBackdrop.HIDE_ART, stringResource(R.string.player_appearance_lyrics_backdrop_hide)),
             FlowToggleOption(LyricsBackdrop.DIM_ART, stringResource(R.string.player_appearance_lyrics_backdrop_dim)),
         )
-    val behindArtOptions =
-        listOf(
-            FlowToggleOption(ImmersiveBehindArt.BLUR, stringResource(R.string.player_appearance_behind_art_blur)),
-            FlowToggleOption(ImmersiveBehindArt.COVER_COLOURS, stringResource(R.string.player_appearance_behind_art_colours)),
-            FlowToggleOption(ImmersiveBehindArt.PLAIN, stringResource(R.string.player_appearance_behind_art_plain)),
-        )
     val buttonStyleOptions =
         listOf(
             FlowToggleOption(MusicButtonStyle.MODERN, stringResource(R.string.player_appearance_button_style_modern)),
@@ -168,6 +162,7 @@ internal fun PlayerAppearanceScreen(
     val sliderLabel = stringResource(sliderStyleLabel(sliderStyle))
     val backgroundLabel = stringResource(musicBackgroundLabel(musicBackground))
     val lookLabel = stringResource(immersiveLookLabel(immersiveLook))
+    val behindArtLabel = stringResource(immersiveBehindArtLabel(behindArt))
     val gestureLabel = stringResource(gestureOverlayLabel(gestureOverlay))
     val swipeLeftLabel = stringResource(miniBarSwipeLeft.labelRes)
     val swipeRightLabel = stringResource(miniBarSwipeRight.labelRes)
@@ -242,11 +237,10 @@ internal fun PlayerAppearanceScreen(
                         viewModel::setImmersiveMovingReflection,
                     )
                 }
-                toggleGroup(
+                nav(
                     PlayerAppearanceIndex.immersiveBehindArt,
-                    behindArtOptions,
-                    viewModel.immersiveBehindArt,
-                    viewModel::setImmersiveBehindArt,
+                    value = behindArtLabel,
+                    onClick = { sheet = PreviewSheet.BEHIND_ART },
                 )
             }
             switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)
