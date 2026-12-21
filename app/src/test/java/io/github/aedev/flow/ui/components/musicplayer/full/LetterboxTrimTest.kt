@@ -6,20 +6,38 @@ import org.junit.Test
 class LetterboxTrimTest {
     private fun frame(
         bars: Int,
-        rows: Int = 48,
+        rows: Int = 96,
         picture: Int = 180,
     ) = IntArray(rows) { if (it < bars || it >= rows - bars) 8 else picture }
 
     @Test
-    fun `even dark bands at the top and bottom are measured as bars`() {
-        assertThat(LetterboxTrim.barFraction(frame(bars = 6))).isWithin(0.001f).of(0.125f)
+    fun `even dark bands at the top and bottom are measured as bars, with the blended row`() {
+        assertThat(LetterboxTrim.barFraction(frame(bars = 12))).isWithin(0.001f).of(13f / 96f)
     }
 
     @Test
-    fun `uneven bands count as the thinner one, and slivers count as none`() {
-        val uneven = IntArray(48) { if (it < 2 || it >= 42) 8 else 180 }
-        assertThat(LetterboxTrim.barFraction(uneven)).isWithin(0.001f).of(2f / 48f)
+    fun `uneven bands zoom past the thicker one, and slivers count as none`() {
+        val uneven = IntArray(96) { if (it < 5 || it >= 92) 8 else 180 }
+        assertThat(LetterboxTrim.barFraction(uneven)).isWithin(0.001f).of(6f / 96f)
         assertThat(LetterboxTrim.barFraction(frame(bars = 1))).isEqualTo(0f)
+    }
+
+    @Test
+    fun `a dark edge without a bar at the other one is picture`() {
+        val darkTopOnly = IntArray(96) { if (it < 8) 8 else 180 }
+        assertThat(LetterboxTrim.barFraction(darkTopOnly)).isEqualTo(0f)
+    }
+
+    @Test
+    fun `a dark scene at one edge over a thin bar keeps to the bar`() {
+        val darkBottom = IntArray(96) { if (it < 4 || it >= 60) 8 else 180 }
+        assertThat(LetterboxTrim.barFraction(darkBottom)).isWithin(0.001f).of(5f / 96f)
+    }
+
+    @Test
+    fun `a logo reaching into a bar leaves the row dark, and a picture row with dark patches reads bright`() {
+        assertThat(LetterboxTrim.rowLevel(IntArray(32) { if (it < 6) 255 else 4 })).isEqualTo(4)
+        assertThat(LetterboxTrim.rowLevel(IntArray(32) { if (it < 10) 10 else 120 })).isEqualTo(120)
     }
 
     @Test

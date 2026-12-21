@@ -29,8 +29,10 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 
 @Composable
 internal fun ImmersiveArtworkLayer(
@@ -145,8 +147,19 @@ private fun ImmersiveStill(
         transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(durationMillis = 1, delayMillis = 400)) },
         label = "playerImmersiveArt",
     ) { targetUrl ->
+        val context = LocalContext.current
+        val model =
+            remember(targetUrl) {
+                targetUrl?.let {
+                    ImageRequest
+                        .Builder(context)
+                        .data(it)
+                        .withoutStillBars(it)
+                        .build()
+                }
+            }
         AsyncImage(
-            model = targetUrl,
+            model = model,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
