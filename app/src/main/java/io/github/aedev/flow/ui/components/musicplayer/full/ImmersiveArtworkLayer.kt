@@ -37,9 +37,9 @@ internal fun ImmersiveArtworkLayer(
     thumbnailUrl: String?,
     atStart: Boolean,
     animatedArtwork: (@Composable () -> Unit)?,
-    // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
+    // Off for a portrait Fill, whose art covers the screen and so has no edge to melt.
     fade: Boolean = true,
-    // Full artwork with Fill: the loop and the still grow towards the whole portrait screen, each up to its own zoom.
+    // Fill in portrait: the loop and the still cover the whole screen, cropped to fit.
     fillScreen: Boolean = false,
 ) {
     val stillUnderLoop = remember { StillUnderLoop() }
@@ -55,11 +55,7 @@ internal fun ImmersiveArtworkLayer(
     // over a parent box leaves a TextureView's frames unmasked, ending the loop on a hard edge.
     val loopOwnShape = animatedArtwork != null
     Box(modifier = box.hiddenUnderLoop(stillUnderLoop).then(if (fade) Modifier.immersiveFade(atStart) else Modifier)) {
-        if (fillScreen) {
-            FullArtworkStillLayer(thumbnailUrl)
-        } else {
-            ImmersiveStill(thumbnailUrl, if (atStart) Alignment.Center else Alignment.TopCenter)
-        }
+        ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
         if (!loopOwnShape) animatedArtwork?.invoke()
     }
     if (loopOwnShape) {
@@ -127,7 +123,7 @@ internal class StillUnderLoop {
 }
 
 @Composable
-private fun Modifier.hiddenUnderLoop(still: StillUnderLoop?): Modifier {
+internal fun Modifier.hiddenUnderLoop(still: StillUnderLoop?): Modifier {
     if (still == null) return this
     val alpha =
         animateFloatAsState(

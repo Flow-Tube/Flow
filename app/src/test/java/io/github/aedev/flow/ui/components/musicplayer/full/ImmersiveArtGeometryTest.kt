@@ -75,29 +75,22 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `under Fill a tall canvas keeps its whole width and grows past the still's box`() {
+    fun `under Fade a tall canvas keeps its whole width and grows past the still's box`() {
         assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = false))
         assertEquals(IntRect(0, 0, 1080, 1920), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 9f / 16f, fillScreen = false))
     }
 
     @Test
-    fun `under Fill a loop taller than the window is the only one cropped`() {
+    fun `under Fade a loop taller than the window is the only one cropped`() {
         assertEquals(IntRect(0, 0, 1080, 1200), ImmersiveArtGeometry.fillLoopRect(1080, 1200, 9f / 16f, fillScreen = false))
     }
 
     @Test
-    fun `Full artwork covers the screen with a 9 to 16 canvas, and stops a wider loop at its zoom cap`() {
-        assertEquals(IntRect(0, 0, 1080, 2400), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 9f / 16f, fillScreen = true))
-        assertEquals(IntRect(0, 0, 1080, 1944), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 3f / 4f, fillScreen = true))
-        assertEquals(IntRect(0, 0, 1080, 1458), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 1f, fillScreen = true))
-    }
-
-    @Test
-    fun `Full artwork never shows a loop smaller than Fill does without it`() {
-        assertEquals(
-            ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = false),
-            ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = true),
-        )
+    fun `Fill covers the whole screen with a loop of any shape, music videos included`() {
+        listOf(9f / 16f, 3f / 4f, 1f, 16f / 9f).forEach { aspect ->
+            assertEquals(IntRect(0, 0, 1080, 2400), ImmersiveArtGeometry.fillLoopRect(1080, 2400, aspect, fillScreen = true))
+        }
+        assertEquals(IntRect(0, 0, 1080, 2400), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = true))
     }
 
     @Test
@@ -131,5 +124,34 @@ class ImmersiveArtGeometryTest {
         assertEquals(1488, ImmersiveArtGeometry.fillStartWidth(2400, 1080))
         assertEquals(1344, ImmersiveArtGeometry.fillStartWidth(1920, 1080))
         assertEquals(1792, ImmersiveArtGeometry.fillStartWidth(2560, 1600))
+    }
+
+    @Test
+    fun `a cover leaves room beside it only in a window wider than the cover`() {
+        assertEquals(false, ImmersiveArtGeometry.coverLeavesSides(1080, 2400))
+        assertEquals(false, ImmersiveArtGeometry.coverLeavesSides(1080, 1543))
+        assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(2400, 1080))
+        assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(2560, 1600))
+    }
+
+    @Test
+    fun `ambient centres the whole art in a band as tall as 1_6 widths`() {
+        assertEquals(IntRect(0, 324, 1080, 1404), ImmersiveArtGeometry.ambientRect(1080, 2400, 1f))
+        assertEquals(IntRect(0, 560, 1080, 1167), ImmersiveArtGeometry.ambientRect(1080, 2400, 16f / 9f))
+        assertEquals(IntRect(54, 0, 1026, 1728), ImmersiveArtGeometry.ambientRect(1080, 2400, 9f / 16f))
+        assertEquals(ImmersiveArtGeometry.ambientRect(1080, 2400, 1f), ImmersiveArtGeometry.ambientRect(1080, 2400, 0f))
+    }
+
+    @Test
+    fun `in a short window ambient's band is the window`() {
+        assertEquals(IntRect(140, 0, 940, 800), ImmersiveArtGeometry.ambientRect(1080, 800, 1f))
+    }
+
+    @Test
+    fun `fade takes fill's landscape shade`() {
+        assertEquals(
+            ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FILL),
+            ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FADE),
+        )
     }
 }

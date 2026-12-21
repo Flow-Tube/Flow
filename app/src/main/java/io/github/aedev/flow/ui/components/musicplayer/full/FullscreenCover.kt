@@ -200,6 +200,7 @@ internal fun FullscreenCover(
                     style = MusicPlayerBackgroundStyle.IMMERSIVE,
                     backdrop = backdrop,
                     animatedArtwork = animatedArtwork,
+                    motionRunning = cover.settled && uiState.isPlaying && !underSheet,
                     immersiveArt = immersiveArt,
                 )
             }

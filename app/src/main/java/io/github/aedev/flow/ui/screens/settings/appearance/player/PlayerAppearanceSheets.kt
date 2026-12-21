@@ -6,13 +6,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.GestureOverlayStyle
-import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.SliderStyle
+import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationDetail
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationLabel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsColourDetail
@@ -37,6 +38,7 @@ internal enum class PreviewSheet {
     LYRICS_ANIMATION,
     ARTWORK_SOURCES,
     LYRICS_COLOUR,
+    BEHIND_ART,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -77,23 +79,17 @@ internal fun PlayerAppearanceSheets(
 
         PreviewSheet.IMMERSIVE_LOOK -> {
             val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
+            val shade by viewModel.immersiveShade.collectAsStateWithLifecycle()
+            val behind by viewModel.immersiveBehindArt.collectAsStateWithLifecycle()
             val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
             SettingsPreviewSheet(
                 title = stringResource(R.string.player_appearance_immersive_look_title),
-                options = ImmersiveArtworkLook.entries,
+                options = ImmersiveLookOrder,
                 selected = immersiveLook,
                 label = { stringResource(immersiveLookLabel(it)) },
                 onSelect = viewModel::setImmersiveLook,
                 onDismiss = onDismiss,
-                preview = {
-                    MusicBackgroundPreview(
-                        MusicPlayerBackgroundStyle.IMMERSIVE,
-                        followLightTheme,
-                        it,
-                        ImmersiveLookPreviewHeight,
-                        R.drawable.ic_flow_logo,
-                    )
-                },
+                preview = { ImmersiveLookPreview(ImmersiveArt(it, shade, behind), followLightTheme) },
             )
         }
 
@@ -172,6 +168,20 @@ internal fun PlayerAppearanceSheets(
                     },
                 selected = colour,
                 onSelect = viewModel::setLyricsColour,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.BEHIND_ART -> {
+            val behind by viewModel.immersiveBehindArt.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_appearance_behind_art_title),
+                options =
+                    ImmersiveBehindArt.entries.map {
+                        FlowChoice(it, stringResource(immersiveBehindArtLabel(it)), stringResource(immersiveBehindArtDetail(it)))
+                    },
+                selected = behind,
+                onSelect = viewModel::setImmersiveBehindArt,
                 onDismiss = onDismiss,
             )
         }
