@@ -36,6 +36,7 @@ import io.github.aedev.flow.data.local.HomeViewMode
 import io.github.aedev.flow.data.local.LoadingAnimation
 import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.platform.AppUiMode
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsPage
@@ -135,6 +136,8 @@ internal fun AppearanceScreen(
             FlowToggleOption(ThumbnailSize.DEFAULT, stringResource(R.string.settings_thumbnail_size_default)),
             FlowToggleOption(ThumbnailSize.SMALL, stringResource(R.string.settings_thumbnail_size_small)),
         )
+    val cardColourOptions =
+        PlaylistCardColour.entries.map { colour -> FlowToggleOption(colour, stringResource(playlistCardColourLabel(colour))) }
     val artworkOptions =
         listOf(
             FlowToggleOption(GridItemSize.BIG, stringResource(R.string.content_settings_grid_big_title)),
@@ -235,6 +238,14 @@ internal fun AppearanceScreen(
             switch(AppearanceIndex.libraryPreviews, libraryPreviews, viewModel::setLibraryPreviews)
             switch(AppearanceIndex.separatePlaylists, separatePlaylists, viewModel::setSeparatePlaylists)
             switch(AppearanceIndex.playlistCards, playlistCards, viewModel::setPlaylistCards)
+            if (playlistCards) {
+                toggleGroup(
+                    AppearanceIndex.playlistCardColour,
+                    cardColourOptions,
+                    viewModel.playlistCardColour,
+                    viewModel::setPlaylistCardColour,
+                )
+            }
             switch(AppearanceIndex.appLogo, appLogo, viewModel::setAppLogo)
             switch(AppearanceIndex.topBarProfile, topBarProfile, viewModel::setTopBarProfile)
             switch(
@@ -322,27 +333,6 @@ private fun newSettingsWindowLabel(hours: Int): String =
     }
 
 private const val HOURS_PER_DAY = 24
-
-private fun loadingAnimationLabel(animation: LoadingAnimation): Int =
-    when (animation) {
-        LoadingAnimation.PULSE -> R.string.loading_animation_pulse
-        LoadingAnimation.SUBTLE_PULSE -> R.string.loading_animation_subtle_pulse
-        LoadingAnimation.SHIMMER -> R.string.loading_animation_shimmer
-    }
-
-private fun interfaceModeLabel(mode: AppUiMode): Int =
-    when (mode) {
-        AppUiMode.AUTOMATIC -> R.string.interface_mode_automatic
-        AppUiMode.MOBILE -> R.string.interface_mode_mobile
-        AppUiMode.TV -> R.string.interface_mode_tv
-    }
-
-private fun interfaceModeSummary(mode: AppUiMode): Int =
-    when (mode) {
-        AppUiMode.AUTOMATIC -> R.string.interface_mode_automatic_summary
-        AppUiMode.MOBILE -> R.string.interface_mode_mobile_summary
-        AppUiMode.TV -> R.string.interface_mode_tv_summary
-    }
 
 @Composable
 private fun fontLabel(font: AppFontSelection): String =

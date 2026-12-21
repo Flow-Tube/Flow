@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.ui.components.PlaylistCard
 import io.github.aedev.flow.ui.components.PlaylistCardLayout
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
@@ -55,6 +56,7 @@ internal fun PlaylistsGrid(
     compact: Boolean,
     actions: PlaylistsGridActions,
     compactCards: Boolean = false,
+    cardColour: PlaylistCardColour = PlaylistCardColour.ARTWORK,
 ) {
     val cards = compact && compactCards
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -102,7 +104,7 @@ internal fun PlaylistsGrid(
         ) {
             when {
                 playlists.isEmpty() -> emptyPlaylists(kind)
-                compact -> compactPlaylists(kind, playlists, ownedMusicIds, actions, cards)
+                compact -> compactPlaylists(kind, playlists, ownedMusicIds, actions, cards, cardColour)
                 kind == MediaKind.Videos -> videoPlaylistCards(playlists, videoCards, partialRows, actions)
                 else -> musicPlaylistCards(playlists, ownedMusicIds, actions)
             }
@@ -136,6 +138,7 @@ private fun LazyGridScope.compactPlaylists(
     ownedMusicIds: Set<String>,
     actions: PlaylistsGridActions,
     cards: Boolean,
+    cardColour: PlaylistCardColour,
 ) {
     val isMusic = kind == MediaKind.Music
     items(
@@ -159,6 +162,7 @@ private fun LazyGridScope.compactPlaylists(
                 isMusic = isMusic,
                 onClick = onClick,
                 onPlay = actions.onPlay?.let { play -> { play(playlist) } },
+                colour = cardColour,
                 trailing = { tint -> menu(tint) },
             )
         } else {

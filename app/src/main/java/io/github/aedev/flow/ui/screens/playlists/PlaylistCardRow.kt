@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -31,7 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.ui.components.shared.ArtworkThumbnail
+import io.github.aedev.flow.ui.components.shared.MediaArtworkTint
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
 import io.github.aedev.flow.ui.components.shared.artworkTintOf
 import io.github.aedev.flow.ui.components.shared.rememberArtworkAccent
@@ -42,9 +45,25 @@ private val CardPadding = 12.dp
 private val CardGap = 12.dp
 private const val SQUARE = 1f
 
+/** How colourful a Soft card may get (CIELAB a*b* distance): enough to read as the cover's hue, well short of it. */
+internal const val SOFT_CARD_MAX_CHROMA = 10.0
+
+/** The card's tint for [colour] from the cover's [accent]; null keeps the theme's own surface. */
+internal fun playlistCardTint(
+    accent: Color?,
+    colour: PlaylistCardColour,
+    scheme: ColorScheme,
+): MediaArtworkTint? =
+    when {
+        accent == null || colour == PlaylistCardColour.THEME -> null
+        colour == PlaylistCardColour.SOFT -> artworkTintOf(accent, scheme, maxChroma = SOFT_CARD_MAX_CHROMA)
+        else -> artworkTintOf(accent, scheme)
+    }
+
 /**
  * One playlist as a card, the optional look of the compact layout (#2769). Once the cover has
- * loaded, the card takes its colour; until then, and with no cover, it keeps the theme's surface.
+ * loaded, the card takes its colour as [colour] asks; until then, with no cover, and under
+ * [PlaylistCardColour.THEME], it keeps the theme's surface and the cover's colour is never read.
  * [trailing] gets the ink of the card, or null on the theme's surface.
  */
 @Composable
@@ -54,13 +73,14 @@ internal fun PlaylistCardRow(
     onClick: () -> Unit,
     onPlay: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    colour: PlaylistCardColour = PlaylistCardColour.ARTWORK,
     trailing: @Composable RowScope.(tint: Color?) -> Unit,
 ) {
     val thumbnailUrl = playlist.thumbnailUrl.ifBlank { null }
     var loadedCover by remember(thumbnailUrl) { mutableStateOf<String?>(null) }
-    val accent = rememberArtworkAccent(loadedCover)
+    val accent = rememberArtworkAccent(loadedCover.takeIf { colour != PlaylistCardColour.THEME })
     val scheme = MaterialTheme.colorScheme
-    val tint = remember(accent, scheme) { accent?.let { artworkTintOf(it, scheme) } }
+    val tint = remember(accent, colour, scheme) { playlistCardTint(accent, colour, scheme) }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
