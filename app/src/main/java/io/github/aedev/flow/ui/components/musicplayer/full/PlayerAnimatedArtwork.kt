@@ -88,7 +88,7 @@ private const val HELD_FRAME_MAX_PX = 720f
 
 /**
  * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, under
- * [fill] at full width, growing towards the whole screen for [fillScreen], or centred and faded for [ambient].
+ * [fill] at full width, covering the whole screen for [fillScreen], or centred and faded for [ambient].
  */
 @Immutable
 internal class WholeLoop(
@@ -362,7 +362,6 @@ internal fun PlayerAnimatedArtwork(
         val loopBox =
             when {
                 whole == null || loopRect == null -> Modifier.fillMaxSize()
-                whole.fillScreen && loopRect.bottom < heightPx -> Modifier.placedIn(loopRect, whole).fullArtworkBottomFade()
                 whole.ambient -> Modifier.placedIn(loopRect, whole).ambientFade()
                 else -> Modifier.placedIn(loopRect, whole)
             }
