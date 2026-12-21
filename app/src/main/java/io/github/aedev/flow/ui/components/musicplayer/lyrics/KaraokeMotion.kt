@@ -79,16 +79,34 @@ internal fun rippleLift(
     to: Float,
     feather: Float,
     motion: LyricsMotion = CadenceMotion,
+): Float = rippleLiftAt(ripplePhase(positionMs, wordStartMs, wordEndMs, from, to, feather, motion), motion)
+
+/** How far through its wave the letter from [from] to [to] is: 0 as it starts to rise, 1 once it has settled. */
+internal fun ripplePhase(
+    positionMs: Long,
+    wordStartMs: Long,
+    wordEndMs: Long,
+    from: Float,
+    to: Float,
+    feather: Float,
+    motion: LyricsMotion = CadenceMotion,
 ): Float {
     val touch = rippleTouchMs(wordStartMs, wordEndMs, from, feather)
     val lit = wordStartMs + (wordEndMs - wordStartMs).coerceAtLeast(1) * (to + feather)
+    val wave = ((lit - touch) / motion.crest).coerceIn(motion.rippleMinMs, motion.rippleMaxMs)
+    return (positionMs - touch) / wave
+}
+
+/** The lift, as a share of the peak, at [phase] of a letter's wave. */
+internal fun rippleLiftAt(
+    phase: Float,
+    motion: LyricsMotion = CadenceMotion,
+): Float {
     val crest = motion.crest
-    val wave = ((lit - touch) / crest).coerceIn(motion.rippleMinMs, motion.rippleMaxMs)
-    val progress = (positionMs - touch) / wave
     return when {
-        progress <= 0f -> 0f
-        progress < crest -> FastOutSlowInEasing.transform(progress / crest)
-        progress < 1f -> 1f - (1f - motion.settle) * LinearOutSlowInEasing.transform((progress - crest) / (1f - crest))
+        phase <= 0f -> 0f
+        phase < crest -> motion.riseEasing.transform(phase / crest)
+        phase < 1f -> 1f - (1f - motion.settle) * motion.fallEasing.transform((phase - crest) / (1f - crest))
         else -> motion.settle
     }
 }

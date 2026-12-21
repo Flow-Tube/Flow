@@ -36,6 +36,9 @@ internal class KaraokeCell(
 ) {
     var clipLeft = 0f
     var clipRight = 0f
+
+    /** The middle of the ink of the word this cell's wobble moves with, on this row. */
+    var groupCx = 0f
 }
 
 /**
@@ -68,6 +71,12 @@ internal class KaraokeWord(
 
     /** Whether the word rises letter by letter. */
     var split = false
+
+    /** When the word this one is written together with starts to wobble, or [Long.MIN_VALUE] for never. */
+    var wobbleStartMs = Long.MIN_VALUE
+
+    /** How the word lifts letter by letter when Apple Music holds it, or null when it doesn't. */
+    var emphasis: HeldWordEmphasis? = null
 }
 
 /**
@@ -80,6 +89,7 @@ internal class KaraokeGeometry(
     val words: List<KaraokeWord>,
     val cells: List<KaraokeCell>,
     val rowOrder: List<IntArray> = emptyList(),
+    val timingsGuessed: Boolean = false,
 ) {
     val cellDx = FloatArray(cells.size)
     val cellScale = FloatArray(cells.size)
@@ -93,6 +103,7 @@ internal fun buildKaraokeGeometry(
     words: List<WordTimestamp>,
     ranges: List<IntRange?>,
     letterSplit: LetterSplit? = null,
+    timingsGuessed: Boolean = false,
 ): KaraokeGeometry {
     val text = full.layoutInput.text.text
     val width = full.layoutInput.constraints.maxWidth
@@ -116,11 +127,12 @@ internal fun buildKaraokeGeometry(
     placed.forEachIndexed { wordIndex, original ->
         val range = ranges[original]!!
         val duration = words[original].endTime - words[original].startTime
-        val held = duration >= HELD_NOTE_MS
+        val held = isHeldNote(duration, timingsGuessed)
+        val wordText = text.substring(range.first, minOf(range.last + 1, text.length))
         val splitLetters =
             when (letterSplit) {
                 LetterSplit.ALL -> true
-                LetterSplit.EMPHASIS -> isEmphasisWord(text.substring(range.first, minOf(range.last + 1, text.length)), duration)
+                LetterSplit.EMPHASIS -> !timingsGuessed && isEmphasisWord(wordText, duration)
                 null -> false
             }
         val parts =
@@ -134,6 +146,8 @@ internal fun buildKaraokeGeometry(
         val total = inks.sumOf { (it[1] - it[0]).toDouble() }.toFloat().coerceAtLeast(1f)
         placedWords[wordIndex].inkWidth = total
         var cursor = 0f
+        var letterCount = 0
+        var anyRtl = false
         parts.forEachIndexed { i, (row, first, last) ->
             val fraction = (inks[i][1] - inks[i][0]) / total
             val rtl = rows[row].layout.getBidiRunDirection(first) == ResolvedTextDirection.Rtl
@@ -147,6 +161,8 @@ internal fun buildKaraokeGeometry(
                 } else {
                     null
                 }
+            letterCount += letters?.size ?: 0
+            anyRtl = anyRtl || rtl
             val glow =
                 if (held) {
                     measurer.measure(
@@ -173,6 +189,9 @@ internal fun buildKaraokeGeometry(
                     letters = letters,
                 )
             cursor += fraction
+        }
+        if (letterSplit == LetterSplit.EMPHASIS && letterCount > 0 && !anyRtl) {
+            placedWords[wordIndex].emphasis = heldWordEmphasis(duration, letterCount)
         }
     }
 
@@ -203,7 +222,10 @@ internal fun buildKaraokeGeometry(
             cell.clipRight = bounds[i * 2 + 1]
         }
     }
-    markHyphenRuns(placed.map { words[it].text.trim() }, placed.map { ranges[it]!! }, placedWords)
+    val placedTexts = placed.map { words[it].text.trim() }
+    val placedRanges = placed.map { ranges[it]!! }
+    markHyphenRuns(placedTexts, placedRanges, placedWords)
+    markWobbleGroups(placedTexts, placedRanges, placedWords, cells)
     val rowOrder =
         rows.indices.map { row ->
             cells.indices
@@ -211,8 +233,14 @@ internal fun buildKaraokeGeometry(
                 .sortedBy { cells[it].inkLeft }
                 .toIntArray()
         }
-    return KaraokeGeometry(rows, placedWords, cells, rowOrder)
+    return KaraokeGeometry(rows, placedWords, cells, rowOrder, timingsGuessed)
 }
+
+/** Whether a word glows while sung. Guessed timings say nothing about how long a word is held. */
+internal fun isHeldNote(
+    durationMs: Long,
+    timingsGuessed: Boolean,
+): Boolean = !timingsGuessed && durationMs >= HELD_NOTE_MS
 
 /**
  * Syllables of one hyphenated word sung apart ("so-", "o-", "o" written "so-o-o") follow each other

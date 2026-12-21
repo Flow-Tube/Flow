@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 
@@ -22,6 +23,7 @@ internal class CadenceInk(
     val fadeForward: FrontBrush,
     val fadeBackward: FrontBrush,
     val glows: Array<Shadow>,
+    val shrinkingGlows: Array<Shadow>? = null,
 ) {
     val layered = needsUnsungLayer(unsung)
     val solidUnsung = unsung.copy(alpha = 1f)
@@ -34,11 +36,16 @@ internal class CadenceFrame {
     var exit = -1f
     var lineLift = 0f
     var peakPx = 0f
+    var fontPx = 0f
     var featherPx = 0f
     var anchor = 0f
     var overscan = 0f
     var glow = false
     var motion = CadenceMotion
+    val pose = HeldLetterPose()
+
+    /** The unsung colour of a line letting go, read as it draws, or unspecified to keep [CadenceInk.unsung]. */
+    var restingUnsung = Color.Unspecified
 
     /** [clock] as [word]'s trailing front sees it: a style whose fill lags the timing reads the word later. */
     fun wordClock(
@@ -61,12 +68,13 @@ internal fun DrawScope.drawCadenceLine(
     reflowRows(geometry, frame)
     val exiting = frame.exit >= 0f
     if (exiting) {
-        if (ink.layered) {
-            withAlphaLayer(ink.unsung.alpha, frame.overscan) {
-                for (index in geometry.cells.indices) drawCell(geometry, index, frame, ink.solidUnsung, null)
+        val unsung = if (frame.restingUnsung.isSpecified) frame.restingUnsung else ink.unsung
+        if (needsUnsungLayer(unsung)) {
+            withAlphaLayer(unsung.alpha, frame.overscan) {
+                for (index in geometry.cells.indices) drawCell(geometry, index, frame, unsung.copy(alpha = 1f), null)
             }
         } else {
-            for (index in geometry.cells.indices) drawCell(geometry, index, frame, ink.unsung, null)
+            for (index in geometry.cells.indices) drawCell(geometry, index, frame, unsung, null)
         }
         val litAlpha = exitLitAlpha(frame.exit, frame.motion)
         if (litAlpha <= 0f) return
@@ -74,6 +82,9 @@ internal fun DrawScope.drawCadenceLine(
             for (index in geometry.cells.indices) {
                 val cell = geometry.cells[index]
                 val cellProgress = cellFillProgress(cell, fillProgress(geometry, index, frame))
+                if (frame.glow && ink.shrinkingGlows != null) {
+                    drawShrinkingGlow(geometry, index, frame, ink.shrinkingGlows, cellProgress, cellLiftPx(geometry, index, frame))
+                }
                 when {
                     cellProgress >= 1f -> {
                         drawCell(geometry, index, frame, ink.sung, null)
@@ -106,7 +117,11 @@ internal fun DrawScope.drawCadenceLine(
         val cell = geometry.cells[index]
         val progress = fillProgress(geometry, index, frame)
         val cellProgress = cellFillProgress(cell, progress)
-        if (frame.glow) drawGlow(geometry, index, frame, ink.glows, progress)
+        if (frame.glow && ink.shrinkingGlows != null) {
+            drawShrinkingGlow(geometry, index, frame, ink.shrinkingGlows, cellProgress, cellLiftPx(geometry, index, frame))
+        } else if (frame.glow) {
+            drawGlow(geometry, index, frame, ink.glows, progress)
+        }
         when {
             cellProgress >= 1f -> drawCell(geometry, index, frame, ink.sung, null)
             cellProgress <= 0f -> if (!ink.layered) drawCell(geometry, index, frame, ink.unsung, null)
@@ -158,7 +173,7 @@ private fun reflowRows(
         val word = geometry.words[index]
         val motion = frame.motion
         val grown =
-            if (frame.position == Long.MIN_VALUE || (motion.swellSplitWordsOnly && !word.split)) {
+            if (frame.position == Long.MIN_VALUE || geometry.timingsGuessed || (motion.swellSplitWordsOnly && !word.split)) {
                 1f
             } else {
                 val swell = heldNoteSwell(frame.position, word.startMs, word.endMs, motion)
@@ -180,6 +195,15 @@ private fun reflowRows(
         val shift = -pushed * frame.anchor
         order.forEach { geometry.cellDx[it] += shift }
     }
+}
+
+private fun cellLiftPx(
+    geometry: KaraokeGeometry,
+    index: Int,
+    frame: CadenceFrame,
+): Float {
+    val cell = geometry.cells[index]
+    return liftPx(geometry.words.getOrNull(cell.word), cell.startFraction, cell.startFraction + cell.widthFraction, frame)
 }
 
 /** How high a span of a word stands, from its share [from] to [to] of the word, in pixels. */
@@ -209,26 +233,46 @@ private fun DrawScope.drawCell(
     val start = cell.startFraction
     val end = cell.startFraction + cell.widthFraction
     val letters = cell.letters
+    val emphasis = if (frame.motion.heldWordEmphasis) word?.emphasis else null
     val perLetter =
         letters != null &&
             word != null &&
             frame.liftClock != Long.MIN_VALUE &&
             frame.wordClock(frame.liftClock, word).let { clock ->
                 val feather = frame.featherPx / 2f / word.inkWidth
-                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather) &&
-                    clock < rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
+                val settled =
+                    emphasis?.endMs(word.startMs, letters.size) ?: rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
+                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather) && clock < settled
             }
     withTransform({
+        wobble(word, cell.groupCx + geometry.cellDx[index], frame)
         translate(geometry.cellDx[index], row.dy)
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {
         if (perLetter) {
             val front = brush?.x ?: 0f
-            letters!!.forEach { letter ->
-                val lift = liftPx(word, letter.from, letter.to, frame)
-                translate(left = letter.dx, top = letter.dy - lift) {
-                    brush?.moveTo(front - letter.dx)
-                    paint(letter.layout, color, brush)
+            val clock = frame.wordClock(frame.liftClock, word!!)
+            val feather = frame.featherPx / 2f / word.inkWidth
+            letters!!.forEachIndexed { i, letter ->
+                if (emphasis != null) {
+                    emphasis.pose(frame.pose, clock, word.startMs, i, letters.size, frame.peakPx, frame.fontPx, frame.lineLift)
+                } else {
+                    val phase = ripplePhase(clock, word.startMs, word.endMs, letter.from, letter.to, feather, frame.motion)
+                    frame.pose.liftPx = if (frame.lineLift == 0f) 0f else rippleLiftAt(phase, frame.motion) * frame.peakPx * frame.lineLift
+                    frame.pose.dxPx = 0f
+                    frame.pose.scale = 1f + (letterPopScale(phase, word.endMs - word.startMs, frame.motion) - 1f) * frame.lineLift
+                }
+                val pop = frame.pose.scale
+                val dx = letter.dx + frame.pose.dxPx
+                translate(left = dx, top = letter.dy - frame.pose.liftPx) {
+                    brush?.moveTo(front - dx)
+                    if (pop == 1f) {
+                        paint(letter.layout, color, brush)
+                    } else {
+                        withTransform({ scale(pop, pop, Offset(letter.layout.size.width / 2f, letter.layout.firstBaseline)) }) {
+                            paint(letter.layout, color, brush)
+                        }
+                    }
                 }
             }
         } else {
@@ -262,12 +306,15 @@ private fun DrawScope.drawGlow(
 ) {
     val cell = geometry.cells[index]
     val glowLayout = cell.glow ?: return
-    val level = heldNoteGlowLevel(progress)
+    val word = geometry.words.getOrNull(cell.word)
+    val emphasis = if (frame.motion.heldWordEmphasis) word?.emphasis else null
+    val level = if (emphasis != null && word != null) emphasis.glowLevel(frame.liftClock, word.startMs) else heldNoteGlowLevel(progress)
     if (level < 0) return
     val row = geometry.rows[cell.row]
-    val lift = liftPx(geometry.words.getOrNull(cell.word), cell.startFraction, cell.startFraction + cell.widthFraction, frame)
+    val lift = liftPx(word, cell.startFraction, cell.startFraction + cell.widthFraction, frame)
     val grow = geometry.cellScale[index]
     withTransform({
+        wobble(word, cell.groupCx + geometry.cellDx[index], frame)
         translate(geometry.cellDx[index], row.dy)
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {
