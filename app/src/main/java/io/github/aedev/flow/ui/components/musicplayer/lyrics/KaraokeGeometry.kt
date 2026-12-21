@@ -80,6 +80,7 @@ internal class KaraokeGeometry(
     val words: List<KaraokeWord>,
     val cells: List<KaraokeCell>,
     val rowOrder: List<IntArray> = emptyList(),
+    val timingsGuessed: Boolean = false,
 ) {
     val cellDx = FloatArray(cells.size)
     val cellScale = FloatArray(cells.size)
@@ -93,6 +94,7 @@ internal fun buildKaraokeGeometry(
     words: List<WordTimestamp>,
     ranges: List<IntRange?>,
     letterSplit: LetterSplit? = null,
+    timingsGuessed: Boolean = false,
 ): KaraokeGeometry {
     val text = full.layoutInput.text.text
     val width = full.layoutInput.constraints.maxWidth
@@ -116,11 +118,12 @@ internal fun buildKaraokeGeometry(
     placed.forEachIndexed { wordIndex, original ->
         val range = ranges[original]!!
         val duration = words[original].endTime - words[original].startTime
-        val held = duration >= HELD_NOTE_MS
+        val held = isHeldNote(duration, timingsGuessed)
+        val wordText = text.substring(range.first, minOf(range.last + 1, text.length))
         val splitLetters =
             when (letterSplit) {
                 LetterSplit.ALL -> true
-                LetterSplit.EMPHASIS -> isEmphasisWord(text.substring(range.first, minOf(range.last + 1, text.length)), duration)
+                LetterSplit.EMPHASIS -> !timingsGuessed && isEmphasisWord(wordText, duration)
                 null -> false
             }
         val parts =
@@ -211,8 +214,14 @@ internal fun buildKaraokeGeometry(
                 .sortedBy { cells[it].inkLeft }
                 .toIntArray()
         }
-    return KaraokeGeometry(rows, placedWords, cells, rowOrder)
+    return KaraokeGeometry(rows, placedWords, cells, rowOrder, timingsGuessed)
 }
+
+/** Whether a word glows while sung. Guessed timings say nothing about how long a word is held. */
+internal fun isHeldNote(
+    durationMs: Long,
+    timingsGuessed: Boolean,
+): Boolean = !timingsGuessed && durationMs >= HELD_NOTE_MS
 
 /**
  * Syllables of one hyphenated word sung apart ("so-", "o-", "o" written "so-o-o") follow each other

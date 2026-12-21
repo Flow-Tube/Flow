@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 
@@ -40,6 +41,9 @@ internal class CadenceFrame {
     var glow = false
     var motion = CadenceMotion
 
+    /** The unsung colour of a line letting go, read as it draws, or unspecified to keep [CadenceInk.unsung]. */
+    var restingUnsung = Color.Unspecified
+
     /** [clock] as [word]'s trailing front sees it: a style whose fill lags the timing reads the word later. */
     fun wordClock(
         clock: Long,
@@ -61,12 +65,13 @@ internal fun DrawScope.drawCadenceLine(
     reflowRows(geometry, frame)
     val exiting = frame.exit >= 0f
     if (exiting) {
-        if (ink.layered) {
-            withAlphaLayer(ink.unsung.alpha, frame.overscan) {
-                for (index in geometry.cells.indices) drawCell(geometry, index, frame, ink.solidUnsung, null)
+        val unsung = if (frame.restingUnsung.isSpecified) frame.restingUnsung else ink.unsung
+        if (needsUnsungLayer(unsung)) {
+            withAlphaLayer(unsung.alpha, frame.overscan) {
+                for (index in geometry.cells.indices) drawCell(geometry, index, frame, unsung.copy(alpha = 1f), null)
             }
         } else {
-            for (index in geometry.cells.indices) drawCell(geometry, index, frame, ink.unsung, null)
+            for (index in geometry.cells.indices) drawCell(geometry, index, frame, unsung, null)
         }
         val litAlpha = exitLitAlpha(frame.exit, frame.motion)
         if (litAlpha <= 0f) return
@@ -158,7 +163,7 @@ private fun reflowRows(
         val word = geometry.words[index]
         val motion = frame.motion
         val grown =
-            if (frame.position == Long.MIN_VALUE || (motion.swellSplitWordsOnly && !word.split)) {
+            if (frame.position == Long.MIN_VALUE || geometry.timingsGuessed || (motion.swellSplitWordsOnly && !word.split)) {
                 1f
             } else {
                 val swell = heldNoteSwell(frame.position, word.startMs, word.endMs, motion)

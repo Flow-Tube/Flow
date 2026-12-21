@@ -148,6 +148,9 @@ internal fun KaraokeLine(
     modifier: Modifier = Modifier,
     animationStyle: LyricsAnimationStyle = LyricsAnimationStyle.CLASSIC,
     glow: LyricsGlow = LyricsGlow.NORMAL,
+    timingsGuessed: Boolean = false,
+    panelActive: Boolean = true,
+    restingInk: (() -> Color)? = null,
 ) {
     val moving = motionEnabled && animationStyle != LyricsAnimationStyle.CALM
     val letterMotion = if (motionEnabled) lyricsMotion(animationStyle) else null
@@ -181,8 +184,9 @@ internal fun KaraokeLine(
             }
         }
     }
-    LaunchedEffect(isCurrent, cadence) {
-        val letGo = cadence && !isCurrent && wasCurrent[0]
+    LaunchedEffect(isCurrent, cadence, panelActive) {
+        // A panel being hidden is not a line ending: nothing should animate where it can't be seen.
+        val letGo = cadence && !isCurrent && wasCurrent[0] && panelActive
         wasCurrent[0] = isCurrent
         if (!letGo) {
             exit.snapTo(1f)
@@ -191,9 +195,14 @@ internal fun KaraokeLine(
         exit.snapTo(0f)
         exit.animateTo(1f, tween(letterMotion?.exitMs ?: CADENCE_EXIT_MS, easing = LinearEasing))
     }
-    LaunchedEffect(isCurrent, moving) {
+    LaunchedEffect(isCurrent, moving, panelActive) {
+        val target = if (isCurrent && moving) 1f else 0f
+        if (!panelActive) {
+            lineLift.snapTo(target)
+            return@LaunchedEffect
+        }
         lineLift.animateTo(
-            targetValue = if (isCurrent && moving) 1f else 0f,
+            targetValue = target,
             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
         )
     }
@@ -211,8 +220,8 @@ internal fun KaraokeLine(
         val ranges = remember(text, words, isBackground) { wordCharRanges(text, words, isBackground) }
         val letterSplit = letterMotion?.letters?.takeUnless { isBackground }
         val geometry =
-            remember(layout, words, ranges, letterSplit) {
-                buildKaraokeGeometry(measurer, layout, style, words, ranges, letterSplit)
+            remember(layout, words, ranges, letterSplit, timingsGuessed) {
+                buildKaraokeGeometry(measurer, layout, style, words, ranges, letterSplit, timingsGuessed)
             }
         val fontPx = with(density) { style.fontSize.toPx() }
         val feather = fontPx * FEATHER_EM
@@ -284,14 +293,16 @@ internal fun KaraokeLine(
                 // Grown words reach above the row as well as the lift does.
                 frame.overscan = liftPx * 2f + fontPx * 0.25f
                 frame.glow = glow != LyricsGlow.OFF
+                frame.restingUnsung = if (isCurrent) Color.Unspecified else restingInk?.invoke() ?: Color.Unspecified
                 drawCadenceLine(geometry, cadenceInk, frame)
                 return@Canvas
             }
             if (!isCurrent && lift == 0f) {
-                if (layered) {
-                    withAlphaLayer(unsungColor.alpha, overscan) { drawText(layout, color = solidUnsung) }
+                val resting = restingInk?.invoke() ?: unsungColor
+                if (needsUnsungLayer(resting)) {
+                    withAlphaLayer(resting.alpha, overscan) { drawText(layout, color = resting.copy(alpha = 1f)) }
                 } else {
-                    drawText(layout, color = unsungColor)
+                    drawText(layout, color = resting)
                 }
                 return@Canvas
             }

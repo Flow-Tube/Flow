@@ -27,19 +27,47 @@ internal class LyricsPanelState(
     var currentPosition by mutableLongStateOf(initialPosition)
         private set
     var deferredCurrentLineIndex by mutableIntStateOf(0)
+        private set
     var lastPreviewTime by mutableLongStateOf(0L)
     var isAutoScrollEnabled by mutableStateOf(true)
     var userManualOffset by mutableFloatStateOf(0f)
 
+    /** The line shown before [deferredCurrentLineIndex], and whether a seek or a tap moved it there. */
+    var previousLineIndex = 0
+        private set
+    var lastMoveWasSeek = false
+        private set
+
     private var previousScrollActiveIndices = emptySet<Int>()
     private var lastMainMaxSeen = -1
     private var previousPosition = initialPosition
+    private var seekPending = false
+
+    private fun moveTo(
+        index: Int,
+        seek: Boolean,
+    ) {
+        previousLineIndex = deferredCurrentLineIndex
+        lastMoveWasSeek = seek
+        if (seek) seekPending = false
+        deferredCurrentLineIndex = index
+    }
+
+    /** The panel follows the scroll target as the song moves on; a seek just seen makes this move a seek. */
+    fun follow(index: Int) {
+        if (index == deferredCurrentLineIndex) return
+        moveTo(index, seekPending)
+        seekPending = false
+    }
 
     fun reset() {
         activeLineIndices = emptySet()
         previousScrollActiveIndices = emptySet()
         scrollTargetIndex = -1
         deferredCurrentLineIndex = 0
+        previousLineIndex = 0
+        lastMoveWasSeek = false
+        seekPending = false
         isAutoScrollEnabled = true
         userManualOffset = 0f
         lastMainMaxSeen = -1
@@ -52,7 +80,7 @@ internal class LyricsPanelState(
     /** A tap on a synced line: follow that line from now on. */
     fun jumpTo(index: Int) {
         scrollTargetIndex = index
-        deferredCurrentLineIndex = index
+        moveTo(index, seek = true)
         lastMainMaxSeen = index
         isAutoScrollEnabled = true
         lastPreviewTime = 0L
@@ -67,22 +95,36 @@ internal class LyricsPanelState(
         lastPreviewTime = nowMs
     }
 
+    /**
+     * [smoothLines] styles light a line a little before it starts and scroll further ahead of the song
+     * (see [activeLinesAhead] and [lyricsScrollLeadMs]).
+     */
     fun advance(
         lines: List<LyricsEntry>,
         position: Long,
         hasWordTimings: Boolean,
+        smoothLines: Boolean = false,
     ) {
         if (previousPosition - position > 2000L && isAutoScrollEnabled) {
             val seekTarget = mainLineAt(lines, position) ?: 0
             scrollTargetIndex = seekTarget
             lastMainMaxSeen = seekTarget
-            deferredCurrentLineIndex = seekTarget
+            moveTo(seekTarget, seek = true)
+        } else if (position - previousPosition > 2000L) {
+            seekPending = true
         }
         previousPosition = position
         currentPosition = position
 
-        val initialActiveIndices = findActiveLineIndices(lines, position)
-        val scrollActiveRaw = findActiveLineIndices(lines, position + if (hasWordTimings) 0L else 250L)
+        val initialActiveIndices =
+            if (smoothLines) activeLinesAhead(lines, position, hasWordTimings) else findActiveLineIndices(lines, position)
+        val scrollLead =
+            when {
+                smoothLines -> lyricsScrollLeadMs(lines, position)
+                hasWordTimings -> 0L
+                else -> 250L
+            }
+        val scrollActiveRaw = findActiveLineIndices(lines, position + scrollLead)
         val scrollActiveIndices = withMainLinesOfBackground(lines, scrollActiveRaw)
         val newActiveIndices = withMainLinesOfBackground(lines, initialActiveIndices)
 
@@ -142,7 +184,7 @@ internal class LyricsPanelState(
     fun resync(lines: List<LyricsEntry>) {
         val target = mainLineAt(lines, currentPosition) ?: scrollTargetIndex
         if (target != -1) {
-            deferredCurrentLineIndex = target
+            moveTo(target, seek = true)
             scrollTargetIndex = target
             lastMainMaxSeen = target
         }
