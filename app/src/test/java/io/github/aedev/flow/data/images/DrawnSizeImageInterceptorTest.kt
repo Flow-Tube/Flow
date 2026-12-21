@@ -137,4 +137,30 @@ class DrawnSizeImageInterceptorTest {
 
             assertThat(chain.fetched).containsExactly(plain)
         }
+
+    @Test
+    fun `a plain hq720 link a video lacks falls back to sddefault, then hqdefault`() =
+        runTest {
+            val interceptor = DrawnSizeImageInterceptor()
+            val start = request(url("hq720"))
+            val missing = setOf(url("hq720"), url("sddefault"))
+            val first = FakeChain(start, row, { if (it in missing) notFound(start) else null })
+            val second = FakeChain(start, row, { if (it in missing) notFound(start) else null })
+
+            assertThat(interceptor.intercept(first)).isInstanceOf(SuccessResult::class.java)
+            interceptor.intercept(second)
+
+            assertThat(first.fetched).containsExactly(url("hq720"), url("sddefault"), url("hqdefault")).inOrder()
+            assertThat(second.fetched).containsExactly(url("hqdefault"))
+        }
+
+    @Test
+    fun `a plain hqdefault link passes through untouched`() =
+        runTest {
+            val chain = FakeChain(request(url("hqdefault")), row, { null })
+
+            DrawnSizeImageInterceptor().intercept(chain)
+
+            assertThat(chain.fetched).containsExactly(url("hqdefault"))
+        }
 }
