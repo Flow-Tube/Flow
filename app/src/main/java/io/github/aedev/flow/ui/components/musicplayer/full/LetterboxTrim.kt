@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import android.graphics.Bitmap
 import android.view.TextureView
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -14,7 +15,7 @@ import kotlin.math.ceil
  */
 internal object LetterboxTrim {
     const val SAMPLE_WIDTH = 32
-    const val SAMPLE_HEIGHT = 48
+    const val SAMPLE_HEIGHT = 96
 
     /** The brightest a row can be and still count as part of a bar. */
     private const val BAR_LUMA = 28
@@ -22,10 +23,7 @@ internal object LetterboxTrim {
     /** A frame with nothing brighter than this is a dark scene, which can't tell bars from picture. */
     private const val CONTENT_LUMA = 56
 
-    /** Bars thinner than this are left alone. */
-    private const val MIN_BAR = 0.04f
-
-    /** A still's dark edge thinner than this is left alone, and one wider is its picture. */
+    /** A dark edge thinner than this is left alone, and one wider is the picture's own dark part. */
     private const val MIN_EDGE = 0.02f
     private const val MAX_EDGE = 0.2f
 
@@ -33,15 +31,21 @@ internal object LetterboxTrim {
     const val MAX_ZOOM = 1.6f
 
     /**
-     * The share of the frame's height each bar takes, from the brightest pixel of each of its rows, top to bottom:
-     * the thinner of the two dark edges, as a letterbox is even. 0 for none, null when the frame is too dark to say.
+     * The share of the frame's height to zoom past at each edge, from its rows' brightness top to bottom, so both bars
+     * go: the thicker one, as an encoded letterbox is often a little uneven, and one sample row more, since the row
+     * where bar and picture blend still reads as picture. A frame needs both edges dark to have bars, and an edge wider
+     * than [MAX_EDGE] is the picture's own dark part, so the thinner one is used then. 0 for none, null when the frame
+     * is too dark to say.
      */
     fun barFraction(rowLuma: IntArray): Float? {
         if (rowLuma.isEmpty() || rowLuma.max() < CONTENT_LUMA) return null
+        val rows = rowLuma.size
         val top = rowLuma.indexOfFirst { it > BAR_LUMA }
-        val bottom = rowLuma.size - 1 - rowLuma.indexOfLast { it > BAR_LUMA }
-        val bar = minOf(top, bottom).toFloat() / rowLuma.size
-        return if (bar < MIN_BAR) 0f else bar
+        val bottom = rows - 1 - rowLuma.indexOfLast { it > BAR_LUMA }
+        val thin = minOf(top, bottom)
+        if (thin.toFloat() / rows !in MIN_EDGE..MAX_EDGE) return 0f
+        val thick = maxOf(top, bottom)
+        return ((if (thick.toFloat() / rows <= MAX_EDGE) thick else thin) + 1f) / rows
     }
 
     /**
@@ -84,6 +88,17 @@ internal object LetterboxTrim {
         return (trimmed / cover).coerceIn(1f, MAX_ZOOM)
     }
 
+    /** Each row's brightness in [image], top to bottom, as [rowLevel] reads it. */
+    fun rowLevels(image: Bitmap): IntArray =
+        IntArray(image.height) { y -> rowLevel(IntArray(image.width) { x -> luma(image.getPixel(x, y)) }) }
+
+    /**
+     * A row's brightness as the level a quarter of it passes, not its brightest pixel: a logo can reach into a bar,
+     * and a bright highlight next to one bleeds into it when the frame is scaled down, and either would make bar rows
+     * read as picture.
+     */
+    fun rowLevel(luma: IntArray): Int = luma.sorted()[luma.size * 3 / 4]
+
     /** Whether the frame's [pixels] are all as dark as a fade from black, so they say nothing about the picture. */
     fun isDark(pixels: IntArray): Boolean = pixels.none { luma(it) >= CONTENT_LUMA }
 
@@ -113,7 +128,7 @@ internal class LetterboxProbe {
         val texture = view?.videoSurfaceView as? TextureView ?: return true
         if (!texture.isAvailable) return false
         val frame = texture.getBitmap(LetterboxTrim.SAMPLE_WIDTH, LetterboxTrim.SAMPLE_HEIGHT) ?: return false
-        val rows = IntArray(frame.height) { y -> (0 until frame.width).maxOf { x -> LetterboxTrim.luma(frame.getPixel(x, y)) } }
+        val rows = LetterboxTrim.rowLevels(frame)
         frame.recycle()
         val found = LetterboxTrim.barFraction(rows) ?: return false
         sampled += clip

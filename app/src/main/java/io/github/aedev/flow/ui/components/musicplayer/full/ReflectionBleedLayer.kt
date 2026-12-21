@@ -34,8 +34,6 @@ private const val WORK_WIDTH = 360
 
 private const val CACHE_SIZE = 4
 
-private const val BAR_SAMPLE_ROWS = 180
-
 private data class BleedKey(
     val url: String,
     val side: Int,
@@ -106,12 +104,13 @@ private suspend fun buildBleed(
         ImageRequest
             .Builder(context)
             .data(url)
+            .withoutStillBars(url)
             .allowHardware(false)
             .size(work)
             .build()
     val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return null
     return withContext(Dispatchers.Default) {
-        val source = withoutBars(result.image.toBitmap())
+        val source = result.image.toBitmap()
         val crop = minOf(source.width, source.height)
         val square = Bitmap.createBitmap(source, (source.width - crop) / 2, (source.height - crop) / 2, crop, crop)
         val scaled = Bitmap.createScaledBitmap(square, work, work, true)
@@ -122,14 +121,4 @@ private suspend fun buildBleed(
         val rows = pixels.size / work
         Bitmap.createBitmap(pixels, work, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
-}
-
-/** A video thumbnail can carry a film's black bars; mirrored, the bottom one would open the reflection with a black band. */
-private fun withoutBars(source: Bitmap): Bitmap {
-    val sample = Bitmap.createScaledBitmap(source, LetterboxTrim.SAMPLE_WIDTH, BAR_SAMPLE_ROWS, true)
-    val rows = IntArray(sample.height) { y -> (0 until sample.width).maxOf { x -> LetterboxTrim.luma(sample.getPixel(x, y)) } }
-    if (sample !== source) sample.recycle()
-    val picture = LetterboxTrim.pictureRows(rows, source.height)
-    if (picture.first == 0 && picture.last == source.height - 1) return source
-    return Bitmap.createBitmap(source, 0, picture.first, source.width, picture.last - picture.first + 1)
 }
