@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,15 +33,28 @@ class PlayerBackEffectsTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var sheet: PlayerDraggableState
+    private lateinit var screen: PlayerScreenState
+    private val tabletop = mutableStateOf(false)
 
     private fun setContent() {
         rule.setContent {
             val scope = rememberCoroutineScope()
             sheet = remember { PlayerDraggableState(Animatable(0f), Animatable(0f), Animatable(0f), scope) }
+            screen = remember { PlayerScreenState() }
+            AutomaticFullscreenEffect(
+                isLandscape = false,
+                isLargeWindow = false,
+                isTabletop = tabletop.value,
+                isInPipMode = false,
+                windowShared = false,
+                playerSheetState = sheet,
+                screenState = screen,
+            )
             PlayerBackEffects(
                 playerSheetState = sheet,
-                screenState = remember { PlayerScreenState() },
+                screenState = screen,
                 isInPipMode = false,
+                isTabletop = tabletop.value,
             )
         }
         rule.waitForIdle()
@@ -58,6 +72,30 @@ class PlayerBackEffectsTest {
         }
         rule.waitForIdle()
         return release
+    }
+
+    @Test
+    fun `tabletop waits for the player to settle and respects Back until the next fold`() {
+        setContent()
+        rule.runOnIdle {
+            sheet.isDragging = true
+            tabletop.value = true
+        }
+        rule.runOnIdle {
+            assertThat(screen.isFullscreen).isFalse()
+            sheet.isDragging = false
+        }
+        rule.runOnIdle {
+            assertThat(screen.isFullscreen).isTrue()
+            backDispatcher.onBackPressed()
+        }
+        rule.runOnIdle {
+            assertThat(screen.isFullscreen).isFalse()
+            assertThat(sheet.currentValue).isEqualTo(PlayerSheetValue.Expanded)
+            tabletop.value = false
+        }
+        rule.runOnIdle { tabletop.value = true }
+        rule.runOnIdle { assertThat(screen.isFullscreen).isTrue() }
     }
 
     @Test

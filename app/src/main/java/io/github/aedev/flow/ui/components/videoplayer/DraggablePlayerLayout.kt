@@ -107,6 +107,7 @@ fun DraggablePlayerLayout(
     miniControls: @Composable (() -> Float) -> Unit,
     progress: () -> Float,
     isFullscreen: Boolean,
+    isTabletop: Boolean = false,
     thumbnailUrl: String? = null,
     topPadding: Dp = 56.dp,
     bottomPadding: Dp = 0.dp,
@@ -170,7 +171,7 @@ fun DraggablePlayerLayout(
         ) {
             val screenWidth = constraints.maxWidth.toFloat()
             val screenHeight = constraints.maxHeight.toFloat()
-            val showImmersiveFullscreen = rememberImmersiveFullscreen(state, isFullscreen, isLandscape, isLargeWindow)
+            val showImmersiveFullscreen = rememberImmersiveFullscreen(state, isFullscreen, isLandscape, isLargeWindow, isTabletop)
 
             val geometry =
                 computeDraggablePlayerGeometry(
@@ -330,8 +331,8 @@ fun DraggablePlayerLayout(
 
             // While immersive in portrait the video already sits at the centre, so an exit starts its
             // slide from there; landscape rotates instead and has no slide.
-            LaunchedEffect(showImmersiveFullscreen, isLandscape) {
-                if (showImmersiveFullscreen) state.snapPortraitFullscreen(if (isLandscape) 0f else 1f)
+            LaunchedEffect(showImmersiveFullscreen, isLandscape, isTabletop) {
+                if (showImmersiveFullscreen) state.snapPortraitFullscreen(if (isLandscape || isTabletop) 0f else 1f)
             }
             val portraitFsEnabled =
                 !isLandscape && !isLargeWindow && !isFullscreen &&

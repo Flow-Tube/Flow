@@ -20,6 +20,7 @@ class PlayerScreenStateTest {
             "isTouchLocked" to false,
             "lockOverlayRevealSignal" to 0,
             "isFullscreen" to false,
+            "openedForTabletop" to false,
             "isFullscreenPortrait" to false,
             "isScrubbing" to false,
             "isSeekDragging" to false,
@@ -94,6 +95,7 @@ class PlayerScreenStateTest {
     private val resetForNewVideoLeaves =
         setOf(
             "isFullscreen",
+            "openedForTabletop",
             "bufferedPosition",
             "brightnessLevel",
             "volumeLevel",
@@ -127,6 +129,7 @@ class PlayerScreenStateTest {
             "isTouchLocked" to isTouchLocked,
             "lockOverlayRevealSignal" to lockOverlayRevealSignal,
             "isFullscreen" to isFullscreen,
+            "openedForTabletop" to openedForTabletop,
             "isFullscreenPortrait" to isFullscreenPortrait,
             "isScrubbing" to isScrubbing,
             "isSeekDragging" to isSeekDragging,
@@ -169,7 +172,7 @@ class PlayerScreenStateTest {
         showControls = false
         isTouchLocked = true
         lockOverlayRevealSignal = 3
-        isFullscreen = true
+        followTabletop(true)
         isFullscreenPortrait = true
         lastInteractionTimestamp = 1L
         isScrubbing = true
@@ -460,6 +463,31 @@ class PlayerScreenStateTest {
         state.toggleFullscreen()
         assertThat(state.isFullscreen).isFalse()
         assertThat(state.isFullscreenPortrait).isFalse()
+    }
+
+    @Test
+    fun `unfolding restores the page but keeps an existing fullscreen session`() {
+        val state = PlayerScreenState()
+        state.followTabletop(true)
+        assertThat(state.isFullscreen).isTrue()
+        state.followTabletop(false)
+        assertThat(state.isFullscreen).isFalse()
+
+        state.toggleFullscreen()
+        state.followTabletop(true)
+        state.followTabletop(false)
+        assertThat(state.isFullscreen).isTrue()
+    }
+
+    @Test
+    fun `a fullscreen choice made while folded survives unfolding`() {
+        val state = PlayerScreenState()
+        state.followTabletop(true)
+        state.toggleFullscreen()
+        assertThat(state.isFullscreen).isFalse()
+        state.toggleFullscreen()
+        state.followTabletop(false)
+        assertThat(state.isFullscreen).isTrue()
     }
 
     @Test

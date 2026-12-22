@@ -102,13 +102,14 @@ internal fun rememberImmersiveFullscreen(
     isFullscreen: Boolean,
     isLandscape: Boolean,
     isLargeWindow: Boolean,
+    isTabletop: Boolean,
 ): Boolean {
     LaunchedEffect(isFullscreen) {
         if (!isFullscreen) state.settlePortraitFullscreen()
     }
     val atCentre by remember(state) { derivedStateOf { state.portraitFsFraction >= 0.999f } }
     val isExpanded = state.currentValue == PlayerSheetValue.Expanded
-    val slidingIn = isFullscreen && !isLandscape && !isLargeWindow && isExpanded && !atCentre
+    val slidingIn = isFullscreen && !isLandscape && !isLargeWindow && !isTabletop && isExpanded && !atCentre
     LaunchedEffect(slidingIn) {
         if (slidingIn) state.animatePortraitFullscreen(1f, 0f)
     }
