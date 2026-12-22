@@ -4581,4 +4581,5 @@
     <string name="lyrics_animation_apple_music_detail">Слова тихо поднимаются, короткие слова, удерживаемые, набухают</string>
     <string name="player_appearance_lyrics_backdrop_dim">Приглушить свет</string>
     <string name="player_appearance_lyrics_backdrop_hide">Скрыть искусство</string>
+    <string name="subscriptions_pin_channel">Закрепить</string>
 </resources>
