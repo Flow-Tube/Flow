@@ -5916,7 +5916,7 @@
     <string name="player_appearance_behind_art_blur_gradient_detail">Bulanık kapak, renklendirilmiş bir gradient altında</string>
     <string name="settings_playlist_card_colour_title">Kart rengi</string>
     <string name="settings_playlist_card_colour_summary">Kartların kapak renginden ne kadarını aldığı</string>
-    <string name="settings_playlist_card_colour_keywords">çalma listesi, kart, renk, renk tonu, yumuşak ton, tema</string>
+    <string name="settings_playlist_card_colour_keywords">çalma listesi, kart, renk, ton, yumuşak, tema</string>
     <string name="settings_playlist_card_colour_artwork">Görsel</string>
     <string name="settings_playlist_card_colour_soft">Yumuşak</string>
     <string name="settings_playlist_card_colour_theme">Tema</string>
