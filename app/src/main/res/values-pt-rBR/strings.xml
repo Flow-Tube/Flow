@@ -6078,4 +6078,5 @@
     <string name="settings_playlist_card_colour_artwork">Arte</string>
     <string name="settings_playlist_card_colour_soft">Suave</string>
     <string name="settings_playlist_card_colour_theme">Tema</string>
+    <string name="lyrics_animation_apple_music">Apple Music</string>
 </resources>
