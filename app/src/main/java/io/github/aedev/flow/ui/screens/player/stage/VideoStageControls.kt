@@ -1,14 +1,19 @@
 package io.github.aedev.flow.ui.screens.player.stage
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -39,7 +44,7 @@ import kotlinx.coroutines.flow.flowOf
 /** The transport controls the expanded player mounts once its surfaces are at rest. */
 @UnstableApi
 @Composable
-internal fun VideoStageControls(
+internal fun BoxScope.VideoStageControls(
     session: VideoPlayerStageSession,
     collapseFraction: () -> Float,
     videoAspectRatio: Float,
@@ -80,8 +85,9 @@ internal fun VideoStageControls(
     val configuration = LocalConfiguration.current
     // A split-screen or freeform window never turns, so fullscreen there follows the window's shape.
     val windowShared = rememberIsInSplitOrFreeformWindow()
+    val tabletop = session.tabletop
     val isPortraitFullscreenLayout =
-        usesPortraitFullscreenLayout(
+        tabletop?.portraitControls ?: usesPortraitFullscreenLayout(
             isFullscreen = session.isFullscreenShown,
             isFullscreenPortrait = screenState.isFullscreenPortrait,
             videoAspectRatio = videoAspectRatio,
@@ -117,7 +123,7 @@ internal fun VideoStageControls(
     }.collectAsStateWithLifecycle(initialValue = false)
     val controlsState =
         PlayerControlsUiState(
-            isVisible = !sidePanelOpening && (screenState.showControls || screenState.isTouchLocked),
+            isVisible = !sidePanelOpening && (session.controlsVisible || screenState.isTouchLocked),
             isPlaying = playerState.playWhenReady,
             hasEnded = playerState.hasEnded,
             isBuffering = playerState.isBuffering,
@@ -291,21 +297,24 @@ internal fun VideoStageControls(
                 screenState.onInteraction()
             },
         )
+    val controlsPane =
+        if (tabletop == null) Modifier else Modifier.align(Alignment.BottomCenter).height(tabletop.controlsHeight).clipToBounds()
+    // The lock's touch shield must still cover both halves of the screen.
     PlayerControlsOverlay(
         state = controlsState,
         actions = controlsActions,
         currentPosition = { screenState.currentPosition },
         modifier =
-            Modifier
+            (if (screenState.isTouchLocked) Modifier else controlsPane)
                 .fadedOutByCollapse(collapseFraction)
                 .videoStageKeyboardShortcuts(session, controlsActions, controlsState.hasPrevious, controlsState.hasNext),
         bufferedPercentage = bufferedFraction,
-        windowInsets = WindowInsets(0, 0, 0, 0),
+        windowInsets = if (tabletop == null) WindowInsets(0, 0, 0, 0) else WindowInsets.navigationBars,
         isLayerPlaced = { collapseFraction() < BODY_CONTENT_MAX_EXPAND_FRACTION },
         hideAtOnce = sidePanelOpening,
     )
 
-    AutoplayCountdownOverlay()
+    AutoplayCountdownOverlay(modifier = controlsPane)
 
     PlayerSaveShareSheets(saveShare) { subject ->
         playerViewModel.openInExternalPlayer(subject.videoId, subject.title, subject.isShort, subject.isLive)

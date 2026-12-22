@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -30,6 +31,7 @@ import io.github.aedev.flow.ui.screens.player.state.*
 import io.github.aedev.flow.ui.screens.player.state.supportingPaneReserve
 import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
+import io.github.aedev.flow.ui.utils.flowWindowDpSize
 import io.github.aedev.flow.ui.utils.rememberIsInPipMode
 import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -123,7 +125,17 @@ fun VideoPlayerHost(
     val isLargeWindow = windowLayoutMode != PlayerLayoutMode.COMPACT
     val isTwoPaneWindow = windowLayoutMode == PlayerLayoutMode.WIDE
     val windowShared = rememberIsInSplitOrFreeformWindow()
-    val paneScaffoldDirective = calculatePaneScaffoldDirective(flowWindowAdaptiveInfo())
+    val isInPipWindow = rememberIsInPipMode()
+    val pipForcedFullscreen = remember { mutableStateOf(false) }
+    val adaptiveInfo = flowWindowAdaptiveInfo()
+    val tabletopLayout =
+        when {
+            windowShared || playerUiState.isUpcoming -> null
+            isInPipWindow || localIsInPipMode || isEnteringPip || pipForcedFullscreen.value -> null
+            else -> tabletopPlayerLayout(adaptiveInfo.windowPosture, flowWindowDpSize(), LocalDensity.current)
+        }
+    val tabletop = tabletopLayout?.takeIf { screenState.isFullscreen && playerSheetState.currentValue == PlayerSheetValue.Expanded }
+    val paneScaffoldDirective = calculatePaneScaffoldDirective(adaptiveInfo)
     val detailPaneWidth = if (isTwoPaneWindow) paneScaffoldDirective.supportingPaneReserve() else 0.dp
     val playerLayoutMode =
         playerLayoutModeFor(
@@ -143,7 +155,6 @@ fun VideoPlayerHost(
     val effectiveVideoAspectRatio = mediaSheetGeometry.effectiveVideoAspectRatio
     val videoBand = belowVideoBand(prefs.idleProgressBar, isTwoPaneWindow)
     var expandedPlayerBottomPx by remember { mutableStateOf<() -> Float>({ 0f }) }
-    val pipForcedFullscreen = remember { mutableStateOf(false) }
 
     PlayerScreenStateEffects(
         videoId = video.id,
@@ -154,7 +165,6 @@ fun VideoPlayerHost(
     )
 
     val progressProvider = remember(screenState) { { screenState.playbackFraction() } }
-    val sponsorSkipBottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
     val updateBrightnessLevel =
         brightnessLevelUpdater(
@@ -164,9 +174,10 @@ fun VideoPlayerHost(
             scope = scope,
         )
 
-    PhoneLandscapeFullscreenEffect(
+    AutomaticFullscreenEffect(
         isLandscape = isLandscape,
         isLargeWindow = isLargeWindow,
+        isTabletop = tabletopLayout != null,
         isInPipMode = localIsInPipMode,
         windowShared = windowShared,
         playerSheetState = playerSheetState,
@@ -182,7 +193,6 @@ fun VideoPlayerHost(
 
     AutoplayCommentsHoldEffect(screenState = screenState, viewModel = playerViewModel)
 
-    // ===== EFFECTS =====
     PlayerSheetSessionEffects(
         playerSheetState = playerSheetState,
         uiState = playerUiState,
@@ -208,6 +218,7 @@ fun VideoPlayerHost(
         playerSheetState = playerSheetState,
         screenState = screenState,
         isInPipMode = localIsInPipMode,
+        isTabletop = tabletop != null,
     )
 
     val isMinimized by remember(playerSheetState) {
@@ -231,7 +242,7 @@ fun VideoPlayerHost(
         screenState = screenState,
         showsPreciseProgress =
             !isMinimized && !localIsInPipMode &&
-                (screenState.showControls || !screenState.isFullscreen),
+                (tabletop != null || screenState.showControls || !screenState.isFullscreen),
     )
 
     PlaybackRefocusEffect(
@@ -263,15 +274,14 @@ fun VideoPlayerHost(
         playerViewModel = playerViewModel,
     )
 
-    // A PiP window shows only the video from its first frame and never turns (#1671).
-    val isInPipWindow = rememberIsInPipMode()
     val fullscreenShown =
         rememberShownFullscreen(
             isFullscreen = screenState.isFullscreen || isInPipWindow,
             isFullscreenPortrait = screenState.isFullscreenPortrait,
             videoAspectRatio = effectiveVideoAspectRatio,
             windowIsLandscape = isLandscape,
-            rotationHonoured = !isInPipWindow && !windowShared && !isLargeWindow && !context.orientationRequestIgnored(config),
+            rotationHonoured =
+                tabletopLayout == null && !isInPipWindow && !windowShared && !isLargeWindow && !context.orientationRequestIgnored(config),
         )
     VideoPlayerSessionEffects(
         video = video,
@@ -286,6 +296,7 @@ fun VideoPlayerHost(
         isLandscape = isLandscape,
         isLargeWindow = isLargeWindow,
         windowShared = windowShared,
+        isTabletop = tabletopLayout != null,
         fullscreenShown = fullscreenShown,
         effectiveVideoAspectRatio = effectiveVideoAspectRatio,
         localIsInPipMode = localIsInPipMode,
@@ -295,12 +306,11 @@ fun VideoPlayerHost(
         rememberSubtitleLanguage = rememberSubtitleLanguage,
     )
 
-    // ===== UI =====
     val floatingSponsorSkipBottomPadding =
-        if (fullscreenShown) {
-            maxOf(sponsorSkipBottomInset + 128.dp, 136.dp)
-        } else {
-            56.dp
+        when {
+            tabletop != null -> 16.dp
+            fullscreenShown -> maxOf(WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 128.dp, 136.dp)
+            else -> 56.dp
         }
 
     val stageSession =
@@ -319,6 +329,7 @@ fun VideoPlayerHost(
             audioSystemInfo = audioSystemInfo,
             pipPreferences = pipPreferences,
             isFullscreenShown = fullscreenShown,
+            tabletop = tabletop,
             ambient = rememberPlayerAmbient(prefs, fullscreenShown, expandedSurfacesMounted, localIsInPipMode, playerLayoutMode),
         )
 
@@ -336,7 +347,7 @@ fun VideoPlayerHost(
                 maxWidth = maxWidth,
                 maxHeight = maxHeight,
             )
-        val canUseFullscreenSidePanel = screenState.isFullscreen && maxWidth > maxHeight
+        val canUseFullscreenSidePanel = screenState.isFullscreen && tabletop == null && maxWidth > maxHeight
         val sidePanelState =
             rememberFullscreenSidePanelState(
                 screenState = screenState,
@@ -354,8 +365,9 @@ fun VideoPlayerHost(
             state = playerSheetState,
             progress = progressProvider,
             isFullscreen = fullscreenShown,
+            isTabletop = tabletop != null,
             thumbnailUrl =
-                if (prefs.ambientModeEnabled && screenState.isFullscreenFitted && !playerState.showsSpherical) {
+                if (tabletop == null && prefs.ambientModeEnabled && screenState.isFullscreenFitted && !playerState.showsSpherical) {
                     video.thumbnailUrl.takeIf { it.isNotEmpty() }
                         ?: ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(video.id)
                 } else {
@@ -477,7 +489,7 @@ fun VideoPlayerHost(
         VideoPlayerDialogs(
             session = stageSession,
             completeVideo = video,
-            mediaSheetHeights = mediaSheetHeights,
+            mediaSheetHeights = tabletop?.let { mediaSheetHeights.copy(expanded = it.controlsHeight) } ?: mediaSheetHeights,
             onMediaSheetProgressChange = mediaSheetGeometry.onProgressChange,
             canUseFullscreenSidePanel = canUseFullscreenSidePanel,
             playerLayoutMode = playerLayoutMode,

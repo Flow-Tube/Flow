@@ -38,6 +38,7 @@ internal fun VideoPlayerSessionEffects(
     isLandscape: Boolean,
     isLargeWindow: Boolean,
     windowShared: Boolean,
+    isTabletop: Boolean,
     fullscreenShown: Boolean,
     effectiveVideoAspectRatio: Float,
     localIsInPipMode: Boolean,
@@ -48,10 +49,13 @@ internal fun VideoPlayerSessionEffects(
 ) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
+    // Don't request a turn across the fold, including the frame before an automatic entry is undone.
+    val holdTabletopOrientation = isTabletop || screenState.openedForTabletop
     PlayerSheetCollapseSyncEffects(
         playerSheetState = playerSheetState,
         screenState = screenState,
         isFullscreenShown = fullscreenShown,
+        isTabletop = isTabletop && screenState.isFullscreen,
     )
     FullscreenEffect(
         isFullscreen = screenState.isFullscreen,
@@ -61,10 +65,10 @@ internal fun VideoPlayerSessionEffects(
         fullscreenBrightnessLevel = {
             if (prefs.rememberBrightnessEnabled) screenState.brightnessLevel else null
         },
-        suppressFullscreenRequest = pipForcedFullscreen.value,
+        suppressFullscreenRequest = pipForcedFullscreen.value || holdTabletopOrientation,
         isPortrait = screenState.isFullscreenPortrait,
         isLargeWindow = isLargeWindow,
-        windowShared = windowShared,
+        windowShared = windowShared || holdTabletopOrientation,
         isSheetCollapsed = playerSheetState.currentValue == PlayerSheetValue.Collapsed,
         // The bars belong to the whole screen and every app on it, not to a shared window.
         hideSystemBars =
@@ -138,24 +142,27 @@ internal fun VideoPlayerSessionEffects(
         rememberLanguage = rememberSubtitleLanguage,
     )
 
-    OrientationListenerEffect(
-        context = context,
-        isExpanded =
-            tiltFollowsWindow(
-                isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
-                windowShared = windowShared,
-                isLargeWindow = isLargeWindow,
-            ),
-        isFullscreen = screenState.isFullscreen,
-        videoAspectRatio = effectiveVideoAspectRatio,
-        isPortraitFullscreen = screenState.isFullscreenPortrait,
-        ignoreRotationLock = prefs.tiltFullscreenRotationLocked && !context.orientationRequestIgnored(config),
-        onEnterFullscreen = { screenState.isFullscreen = true },
-        onExitFullscreen = {
-            screenState.isFullscreen = false
-            screenState.isFullscreenPortrait = false
-        },
-    )
+    // Removing the listener also cancels any delayed tilt exit queued just before the fold.
+    if (!holdTabletopOrientation) {
+        OrientationListenerEffect(
+            context = context,
+            isExpanded =
+                tiltFollowsWindow(
+                    isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+                    windowShared = windowShared,
+                    isLargeWindow = isLargeWindow,
+                ),
+            isFullscreen = screenState.isFullscreen,
+            videoAspectRatio = effectiveVideoAspectRatio,
+            isPortraitFullscreen = screenState.isFullscreenPortrait,
+            ignoreRotationLock = prefs.tiltFullscreenRotationLocked && !context.orientationRequestIgnored(config),
+            onEnterFullscreen = { screenState.isFullscreen = true },
+            onExitFullscreen = {
+                screenState.isFullscreen = false
+                screenState.isFullscreenPortrait = false
+            },
+        )
+    }
 
     KeepScreenOnEffect(
         isPlaying = playerState.playWhenReady && !playerState.hasEnded,

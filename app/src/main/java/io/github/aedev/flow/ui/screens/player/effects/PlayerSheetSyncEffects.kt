@@ -42,6 +42,7 @@ internal fun PlayerSheetCollapseSyncEffects(
     playerSheetState: PlayerDraggableState,
     screenState: PlayerScreenState,
     isFullscreenShown: Boolean,
+    isTabletop: Boolean,
 ) {
     // A collapse hands the video to the mini player's controls: the full controls fade out as soon
     // as it starts instead of shrinking with the video, and come back only if the drag is called off.
@@ -74,16 +75,16 @@ internal fun PlayerSheetCollapseSyncEffects(
         }
     }
 
-    LaunchedEffect(screenState.isFullscreen) {
+    LaunchedEffect(screenState.isFullscreen, isTabletop) {
         screenState.dismissMediaSheets()
         screenState.moreVideosDragY = 0f
     }
 
     // A released exit drag holds the video where the finger left it until the window has turned,
     // instead of snapping back to the centre for the length of the rotation.
-    LaunchedEffect(isFullscreenShown) {
+    LaunchedEffect(isFullscreenShown, isTabletop) {
         screenState.exitDragOffsetY = 0f
-        if (!isFullscreenShown) {
+        if (!isFullscreenShown || isTabletop) {
             screenState.zoomScale = 1f
             screenState.zoomOffsetX = 0f
             screenState.zoomOffsetY = 0f
@@ -146,22 +147,26 @@ internal fun LiveChatVisibilityEffect(
     }
 }
 
-/**
- * A window with no room for a detail layout beside or under the video has nothing to show in
- * landscape but the video, so it goes fullscreen on its own rather than letterboxing the page.
- */
 @Composable
-internal fun PhoneLandscapeFullscreenEffect(
+internal fun AutomaticFullscreenEffect(
     isLandscape: Boolean,
     isLargeWindow: Boolean,
+    isTabletop: Boolean,
     isInPipMode: Boolean,
     windowShared: Boolean,
     playerSheetState: PlayerDraggableState,
     screenState: PlayerScreenState,
 ) {
-    LaunchedEffect(isLandscape, isLargeWindow, isInPipMode, windowShared) {
+    // Wait for the open from a thumbnail or mini player, and don't re-enter after an explicit Back.
+    val tabletop = isTabletop && playerSheetState.currentValue == PlayerSheetValue.Expanded
+    LaunchedEffect(tabletop, playerSheetState, screenState) {
+        if (tabletop) snapshotFlow { playerSheetState.isSettled && playerSheetState.openOrigin == null }.first { it }
+        screenState.followTabletop(tabletop)
+    }
+
+    LaunchedEffect(isLandscape, isLargeWindow, isInPipMode, windowShared, isTabletop) {
         val expanded = playerSheetState.currentValue == PlayerSheetValue.Expanded
-        if (landscapeOpensFullscreen(isLandscape, isLargeWindow, isInPipMode, windowShared, expanded)) {
+        if (!isTabletop && landscapeOpensFullscreen(isLandscape, isLargeWindow, isInPipMode, windowShared, expanded)) {
             screenState.isFullscreen = true
         }
     }
@@ -209,7 +214,7 @@ internal fun OpenInFullscreenEffect(
                 wasExpanded = wasExpanded || isExpanded
                 ready || (wasExpanded && !isExpanded)
             }.first
-        if (expanded && !currentIsInPipMode && !screenState.isFullscreen) {
+        if (expanded && !currentIsInPipMode && (!screenState.isFullscreen || screenState.openedForTabletop)) {
             screenState.isFullscreenPortrait = false
             screenState.isFullscreen = true
         }
