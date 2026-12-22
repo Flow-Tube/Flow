@@ -5910,9 +5910,7 @@
     <string name="player_appearance_behind_art_blur_gradient_detail">Çalarlı qradiyent altında bulanıqlaşdırılmış örtük</string>
     <string name="settings_playlist_card_colour_title">Kart rəngi</string>
     <string name="settings_playlist_card_colour_summary">Kartların örtüyün rəngini nə qədər alması</string>
-    <plurals name="settings_playlist_card_colour_keywords">
-        <item quantity="one">pleylist, kart, rəng, çalar, xəfif, kolorit</item>
-    </plurals>
+    <string name="settings_playlist_card_colour_keywords">pleylist, kart, rəng, çalar, xəfif, kolorit</string>
     <string name="settings_playlist_card_colour_artwork">Təsvir</string>
     <string name="settings_playlist_card_colour_soft">Xəfif</string>
     <string name="settings_playlist_card_colour_theme">Kolorit</string>

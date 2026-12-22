@@ -6115,9 +6115,7 @@
     <string name="settings_keep_animations_title">Mantener las animaciones</string>
     <string name="settings_keep_animations_summary">Animar incluso cuando las animaciones del sistema están desactivadas</string>
     <string name="settings_keep_animations_keywords">animaciones, movimiento, transiciones, quitar animaciones, escala de duración de animaciones</string>
-    <plurals name="settings_keywords_nav_colours">
-        <item quantity="one">color, tema, carátula, fondo, barra inferior</item>
-    </plurals>
+    <string name="settings_keywords_nav_colours">color, tema, carátula, fondo, barra inferior</string>
     <string name="settings_nav_colours_title">Colores de la barra</string>
     <string name="settings_nav_colours_summary">Tu tema o el del reproductor de música mientras hay una canción abierta</string>
     <string name="settings_nav_colours_theme">Tema activo</string>
@@ -6138,9 +6136,7 @@
     <string name="details_data_use">Uso de datos por calidad</string>
     <string name="settings_playlist_card_colour_title">Color de tarjeta</string>
     <string name="settings_playlist_card_colour_summary">Cuánto color de la carátula toman las tarjetas</string>
-    <plurals name="settings_playlist_card_colour_keywords">
-        <item quantity="one">lista, tarjeta, color, tinte, suave, tema</item>
-    </plurals>
+    <string name="settings_playlist_card_colour_keywords">lista, tarjeta, color, tinte, suave, tema</string>
     <string name="settings_playlist_card_colour_artwork">Carátula</string>
     <string name="settings_playlist_card_colour_soft">Suave</string>
     <string name="settings_playlist_card_colour_theme">Tema</string>
