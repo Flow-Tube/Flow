@@ -17,7 +17,7 @@
     <string name="library_section_header">Ваш контент</string>
     <string name="library_history_label">История</string>
     <string name="library_playlists_label">Плейлисты</string>
-    <string name="library_music_playlists_label">Музыкальные плейлисты</string>
+    <string name="library_music_playlists_label">Музыкальный плейлист</string>
     <string name="library_music_playlists_subtitle">Ваши музыкальные коллекции</string>
     <string name="library_liked_videos_label">Нравится</string>
     <string name="library_saved_shorts_label">Сохраненные Shorts</string>
@@ -110,7 +110,7 @@
     <string name="tab_videos">Видео</string>
     <string name="tab_music">Музыка</string>
     <string name="empty_offline_title">%1$s офлайн</string>
-    <string name="empty_offline_body">Здесь появятся ваши загрузки.\nНаслаждайтесь контентом даже без интернета.</string>
+    <string name="empty_offline_body">Здесь появятся ваши %1$s загрузки.\nНаслаждайтесь контентом даже без интернета.</string>
     <string name="action_go_to_home">На главную</string>
     <string name="action_delete">Удалить</string>
     <string name="downloads_title">Загрузки</string>
@@ -675,7 +675,7 @@
     <string name="content_settings_video_card_actions_title">Кнопки «Нравится» и «Не нравится» на карточке видео</string>
     <string name="content_settings_video_card_actions_subtitle">Кнопки «Нравится» и «Не нравится» на карточках для настройки вашей ленты</string>
     <string name="content_settings_show_app_logo_title">Отображать логотип приложения</string>
-    <string name="content_settings_show_app_logo_subtitle">Показывать логотип Flow на верхней панели главной страницы.</string>
+    <string name="content_settings_show_app_logo_subtitle">Показывать логотип Flow на верхней панели главной страницы</string>
     <string name="player_settings_shorts_background_play">Фоновое воспроизведение Shorts</string>
     <string name="player_settings_shorts_background_play_subtitle">Продолжать воспроизведение Shorts, когда приложение свернуто</string>
     <string name="currently_following">Текущие подписки</string>
@@ -805,7 +805,7 @@
     <string name="content_settings_video_title_lines_title">Заголовки видео</string>
     <string name="content_settings_video_title_lines_subtitle">Сколько строк отображать для названий видео в проигрывателе</string>
     <string name="content_settings_video_card_mark_watched_title">Кнопка «Отметить как просмотренное» на карточке видео</string>
-    <string name="content_settings_video_card_mark_watched_subtitle">Кнопка с изображением глаза на карточках, позволяющая отмечать видео как просмотренные.</string>
+    <string name="content_settings_video_card_mark_watched_subtitle">Кнопка с изображением глаза на карточках, позволяющая отмечать видео как просмотренные</string>
     <string name="content_settings_comments_enabled_title">Комментарии</string>
     <string name="content_settings_comments_enabled_subtitle">Показывать комментарии под видео</string>
     <string name="content_settings_comments_preview_title">Предварительный просмотр комментариев</string>
@@ -819,7 +819,7 @@
     <string name="content_settings_subs_show_live_subtitle">Показывать прямые и недавние трансляции в ленте</string>
     <string name="content_settings_nav_order_title">Порядок вкладок и вкладка по умолчанию</string>
     <string name="content_settings_subs_show_live_title">Трансляции в подписках</string>
-    <string name="content_settings_nav_order_subtitle">Перетащите, чтобы изменить порядок. Выберите вкладку Flow</string>
+    <string name="content_settings_nav_order_subtitle">Перетащите, чтобы изменить порядок. Выберите вкладку Flow.</string>
     <string name="proxy_settings_title">Настройка прокси</string>
     <string name="proxy_settings_enabled">Включить прокси</string>
     <string name="proxy_settings_username">Логин</string>
@@ -1004,7 +1004,7 @@
     <string name="recognition_history_empty">Здесь появятся распознанные треки</string>
     <string name="local_media_rescan">Пересканировать</string>
     <string name="local_media_scanning">Сканирование устройства…</string>
-    <string name="local_media_empty_title">Медиафайлы не найдены</string>
+    <string name="local_media_empty_title">%1$s Медиафайлы не найдены</string>
     <string name="local_media_permission_body">Разрешите доступ к медиа, чтобы Flow мог находить и воспроизводить локальные видео и музыку.</string>
     <string name="history_tab_local_videos">Видео на устройстве</string>
     <string name="history_tab_local_music">Музыка на устройстве</string>
@@ -1407,7 +1407,7 @@
     <string name="permissions_header">Разрешения</string>
     <string name="files_access_title">Доступ к файлам</string>
     <string name="files_access_granted_subtitle">Доступно</string>
-    <string name="files_access_denied_subtitle">Нажмите, чтобы разрешить, чтобы все загрузки были в списке.</string>
+    <string name="files_access_denied_subtitle">Нажмите, чтобы разрешить, чтобы все загрузки были в списке</string>
     <string name="media_access_title">Доступ к фото и видео</string>
     <string name="media_access_granted_subtitle">Доступ предоставлен</string>
     <string name="media_access_denied_subtitle">Нажмите, чтобы разрешить</string>
@@ -1752,7 +1752,7 @@
     <string name="subscriptions_compact_header">Перейти к каналам, на которые вы недавно подписались.</string>
     <string name="subscriptions_compact_header_with_music">Музыкальные каналы сгруппированы в строке, чтобы лента оставалась компактной.</string>
     <string name="content_settings_shorts_player_prompt_title">Предлагать Shorts-плеер</string>
-    <string name="content_settings_shorts_player_prompt_subtitle">Спросите, прежде чем открывать видео продолжительностью менее 2 минут в виде коротких видео.</string>
+    <string name="content_settings_shorts_player_prompt_subtitle">Спросите, прежде чем открывать видео продолжительностью менее 2 минут в виде коротких видео</string>
     <string name="common_topics_to_block">Часто блокируемые темы</string>
     <string name="onboarding_interests_hint">Выберите не менее %1$d тем для настройки ленты. Осталось выбрать: %2$d.</string>
     <string name="onboarding_interests_ready">Отличный выбор! Эти параметры всегда можно изменить в настройках.</string>
@@ -1842,7 +1842,7 @@
     <string name="search_filter_all">Все</string>
     <string name="search_toggle_view_mode">Вид результатов поиска</string>
     <string name="content_settings_home_reselect_refresh_title">Обновлять вкладку «Главная» при повторном нажатии</string>
-    <string name="content_settings_home_reselect_refresh_subtitle">Снова нажмите «Главная» в верхней части экрана, чтобы перезагрузить страницу.</string>
+    <string name="content_settings_home_reselect_refresh_subtitle">Снова нажмите «Главная» в верхней части экрана, чтобы перезагрузить страницу</string>
     <string name="settings_home_nav_tab_subtitle">Показывать вкладку «Главная» в нижней панели навигации</string>
     <string name="settings_home_nav_tab_title">Вкладка «Главная»</string>
     <string name="channel_metadata_unavailable">Информация о канале недоступна</string>
@@ -2484,9 +2484,9 @@
         <item quantity="other">Каждые %1$d мин</item>
     </plurals>
     <plurals name="sleep_timer_minutes">
-        <item quantity="one">%1$d мин</item>
-        <item quantity="few">%1$d мин</item>
-        <item quantity="many">%1$d мин</item>
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
         <item quantity="other">%1$d мин</item>
     </plurals>
     <plurals name="currently_searches_template">
@@ -2527,9 +2527,9 @@
     </plurals>
     <string name="playlist_downloads_queued">В очереди загрузки: %1$d из %2$d</string>
     <plurals name="remove_selected_videos_title">
-        <item quantity="one">Удалить %1$d видео?</item>
-        <item quantity="few">Удалить %1$d видео?</item>
-        <item quantity="many">Удалить %1$d видео?</item>
+        <item quantity="one">Удалить %1$d видеоролик?</item>
+        <item quantity="few">Удалить %1$d видеоролика?</item>
+        <item quantity="many">Удалить %1$d видеороликов?</item>
         <item quantity="other">Удалить %1$d видео?</item>
     </plurals>
     <plurals name="onboarding_channels_added_count">
@@ -2638,7 +2638,10 @@
     <string name="search_filter_unwatched">Непросмотренный</string>
     <string name="search_filter_watched">Просмотрено</string>
     <plurals name="search_watch_empty_unwatched">
-        <item quantity="one">Здесь нет непросмотренных видео</item>
+        <item quantity="one">Здесь нет просмотренного видеоролика</item>
+        <item quantity="few">Здесь нет просмотренногых видеороликов</item>
+        <item quantity="many">Здесь нет просмотренных видеоролика</item>
+        <item quantity="other">Здесь нет просмотренных видеоролика</item>
     </plurals>
     <string name="search_feature_hd">HD</string>
     <string name="search_feature_4k">4K</string>
@@ -2684,7 +2687,10 @@
     <string name="search_filter_group_duration">Продолжительность</string>
     <string name="search_filter_group_upload_date">Дата загрузки</string>
     <plurals name="search_watch_empty_watched">
-        <item quantity="one">Здесь нет просмотренных видео</item>
+        <item quantity="one">Здесь нет просмотренного видеоролика</item>
+        <item quantity="few">Здесь нет просмотренных видеоролика</item>
+        <item quantity="many">Здесь нет просмотренных видеороликов</item>
+        <item quantity="other">Здесь нет просмотренных видео</item>
     </plurals>
     <string name="search_feature_subtitles">Субтитры/СС</string>
     <string name="search_results_estimated">Результаты по %1$s</string>
@@ -2827,14 +2833,14 @@
     <string name="content_settings_home_columns_subtitle">Автоматически подгоняется под размер экрана. Выберите значение для фиксации.</string>
     <string name="content_settings_home_columns_auto">Авто</string>
     <string name="content_settings_video_card_progress_title">Показать ход просмотра</string>
-    <string name="content_settings_video_card_progress_subtitle">На миниатюрах видео отображается полоса, показывающая, сколько времени вы посмотрели.</string>
+    <string name="content_settings_video_card_progress_subtitle">На миниатюрах видео отображается полоса, показывающая, сколько времени вы посмотрели</string>
     <string name="content_settings_home_subscriptions_title">Подписки на главной странице</string>
-    <string name="content_settings_home_subscriptions_subtitle">Смешивайте видео с каналов, на которые вы подписаны, на главной странице.</string>
+    <string name="content_settings_home_subscriptions_subtitle">Смешивайте видео с каналов, на которые вы подписаны, на главной странице</string>
     <string name="settings_section_watch_history">История просмотров</string>
     <string name="pause_watch_history_title">Пауза, просмотр истории</string>
-    <string name="pause_watch_history_subtitle">Прекратить сохранять просмотренные материалы. Deep Flow также приостанавливает обучение.</string>
+    <string name="pause_watch_history_subtitle">Прекратить сохранять просмотренные материалы. Deep Flow также приостанавливает обучение</string>
     <string name="content_settings_channel_shorts_tab_title">Вкладка «Шортс» на каналах</string>
-    <string name="content_settings_channel_shorts_tab_subtitle">Сохраняйте вкладку «Шортс» на канале, пока короткие видео скрыты.</string>
+    <string name="content_settings_channel_shorts_tab_subtitle">Сохраняйте вкладку «Шортс» на канале, пока короткие видео скрыты</string>
     <string name="content_settings_hide_watched_shorts_title">Скрыть просмотренные шортсы</string>
     <string name="content_settings_hide_watched_shorts_subtitle">Храните отработанные шортсы вне полок и лотка для подачи шортс</string>
     <string name="settings_open_music_player_on_play_title">Открыть полноэкранный плеер, чтобы прослушать новые песни</string>
@@ -2842,7 +2848,7 @@
     <string name="content_settings_live_chat_enabled_title">Онлайн-чат</string>
     <string name="content_settings_live_chat_enabled_subtitle">Отображение чата в прямых трансляциях</string>
     <string name="content_settings_subs_collaborations_title">Колоборации</string>
-    <string name="content_settings_subs_collaborations_subtitle">Видео, созданные каналами на которые вы подписаны.</string>
+    <string name="content_settings_subs_collaborations_subtitle">Видео, созданные каналами на которые вы подписаны</string>
     <string name="nav_rail_expand">Развернуть навигацию</string>
     <string name="nav_rail_collapse">Свернуть навигацию</string>
     <string name="nav_rail_state_expanded">Расширенный</string>
@@ -2853,16 +2859,19 @@
     <string name="category_fashion">Мода</string>
     <string name="categories_chart_source">Музыкальные чарты YouTube</string>
     <plurals name="categories_rate_limited">
-        <item quantity="one">В данный момент YouTube ограничивает количество запросов. Попробуйте ещё раз через несколько минут.</item>
+        <item quantity="one">В данный момент YouTube ограничивает запрос. Попробуйте ещё раз через несколько минут.</item>
+        <item quantity="few">В данный момент YouTube ограничивает количество запросов. Попробуйте ещё раз через несколько минут.</item>
+        <item quantity="many">В данный момент YouTube ограничивает большое количество запросов. Попробуйте ещё раз через несколько минут.</item>
+        <item quantity="other">В данный момент YouTube ограничивает большое количество запросов. Попробуйте ещё раз через несколько минут.</item>
     </plurals>
     <string name="categories_shelf_see_all">Посмотреть все</string>
     <string name="categories_shelf_back">Вернуться ко всем полкам</string>
     <string name="proxy_settings_bypass_vpn">Отключите прокси в VPN</string>
-    <string name="proxy_settings_bypass_vpn_subtitle">Подключится напрямую, когда VPN включен.</string>
+    <string name="proxy_settings_bypass_vpn_subtitle">Подключится напрямую, когда VPN включен</string>
     <string name="proxy_settings_vpn_paused">Прокси приостановлен</string>
     <string name="proxy_settings_vpn_paused_subtitle">VPN включен, поэтому трафик передается напрямую.</string>
     <string name="player_settings_start_paused">Запуск видео приостановлен</string>
-    <string name="player_settings_start_paused_subtitle">Открыть видео, не запуская его до нажатия кнопки воспроизведения.</string>
+    <string name="player_settings_start_paused_subtitle">Открыть видео, не запуская его до нажатия кнопки воспроизведения</string>
     <string name="player_settings_sponsorblock_video">SponsorBlock для этого видео</string>
     <string name="player_settings_video_codec_fallback">Резервный кодек</string>
     <string name="player_settings_video_codec_fallback_auto">Автоматический</string>
@@ -2907,7 +2916,7 @@
     <string name="cache_videos_size_title">Размер видеокэша</string>
     <string name="cache_songs_size_title">Размер кэша песен</string>
     <string name="cache_artwork_size_title">Размер кэша произведений</string>
-    <string name="cache_size_applies_on_restart">Применяется при следующем запуске Flow</string>
+    <string name="cache_size_applies_on_restart">Применяется при следующем запуске Flow.</string>
     <string name="shorts_linked_video">Тематические видео</string>
     <string name="import_label_newpipe_subscriptions">Подписки NewPipe</string>
     <string name="import_label_youtube_subscriptions">подписки на YouTube</string>
@@ -2970,7 +2979,7 @@
     <string name="download_location_not_writable">Сохранить там невозможно. Использовать %1$s</string>
     <string name="support_flow_open_collective">Поддержка Flow на Open Collective</string>
     <string name="about_notices">Уведомления об открытом исходном коде</string>
-    <string name="about_notices_summary">Списки слов и код из других проектов.</string>
+    <string name="about_notices_summary">Списки слов и код из других проектов</string>
     <string name="playlist_downloading_template">Загрузка: %1$s</string>
     <string name="playlist_download_queue_empty">Не удалось добавить в очередь загрузки из этого плейлиста</string>
     <string name="onboarding_channels_results_header">Каналы</string>
@@ -2994,9 +3003,9 @@
     <string name="onboarding_get_started">Начать</string>
     <string name="onboarding_start_watching">Начать просмотр</string>
     <plurals name="onboarding_pick_more">
-        <item quantity="one">Выберите %d и больше</item>
+        <item quantity="one">Выберите %d или больше</item>
         <item quantity="few">Выберите %d и больше</item>
-        <item quantity="many">Выберите %d и больше</item>
+        <item quantity="many">Выберите %d или еще больше</item>
         <item quantity="other">Выберите %d и больше</item>
     </plurals>
     <string name="onboarding_welcome_title">Сделайте Flow своим</string>
@@ -3024,7 +3033,7 @@
     <string name="player_appearance_artwork_control_colors_title">Адаптивный цвет кнопок</string>
     <string name="player_appearance_plain_control_colors_title">Цвета кнопок управления</string>
     <string name="channel_about_links">Ссылки</string>
-    <string name="sync_collection_notes">Примечаниz</string>
+    <string name="sync_collection_notes">Примечания</string>
     <string name="note_insert_time">Вставить %1$s</string>
     <string name="notes_title">Примечания</string>
     <string name="mini_bar_swipe_subtitle">Для музыкальной панели и фоновой видеопанели</string>
@@ -3047,7 +3056,7 @@
         <item quantity="many">%d импортов</item>
         <item quantity="other">%d импортов</item>
     </plurals>
-    <string name="link_cannot_open">Ни одно приложение на этом устройстве не может открыть эту ссылку.</string>
+    <string name="link_cannot_open">Ни одно приложение на этом устройстве не может открыть эту ссылку</string>
     <string name="equalizer_frequency_label">F</string>
     <string name="equalizer_gain_label">G</string>
     <string name="equalizer_q_label">Q</string>
@@ -3194,9 +3203,9 @@
     <string name="content_settings_library_previews_title">Предварительный просмотр библиотеки</string>
     <string name="content_settings_library_previews_subtitle">Отображать ряд элементов под каждым разделом библиотеки</string>
     <plurals name="remove_incomplete_downloads_message">
-        <item quantity="one">Удалить %1$d изприостановленных, недавшихся или частично загруженных файлов? Завершенные загрузки затронуты не будут.</item>
-        <item quantity="few">Удалить %1$d изприостановленных, недавшихся или частично загруженных файлов? Завершенные загрузки затронуты не будут.</item>
-        <item quantity="many">Удалить %1$d изприостановленных, недавшихся или частично загруженных файлов? Завершенные загрузки затронуты не будут.</item>
+        <item quantity="one">Удалить %1$d из приостановленных, недавшихся или частично загруженных файлов? Завершеннае загрузка затронута не будет.</item>
+        <item quantity="few">Удалить %1$d из приостановленных, недавшихся и частично загруженных файлов? Завершенные загрузки затронуты не будут.</item>
+        <item quantity="many">Удалить %1$d из приостановленных, недавшихся или частично загруженных файлов? Завершенные загрузки затронуты не будут.</item>
         <item quantity="other">Удалить %1$d изприостановленных, недавшихся или частично загруженных файлов? Завершенные загрузки затронуты не будут.</item>
     </plurals>
     <string name="subtitle_forced">принудительно</string>
@@ -3279,9 +3288,9 @@
     <string name="diagnostics_reset_session_done">Сеанс YouTube сброшен. Откройте видео заново, чтобы попробовать еще раз.</string>
     <string name="reset">Перезагрузить</string>
     <plurals name="merge_playlist_success">
-        <item quantity="one">"Добавлена  %1$d песня в \"%2$s\""</item>
-        <item quantity="few">"Добавлена  %1$d песни в \"%2$s\""</item>
-        <item quantity="many">"Добавлена  %1$d песен в \"%2$s\""</item>
+        <item quantity="one">Добавлена %1$d песня в \"%2$s\"</item>
+        <item quantity="few">Добавлена %1$d песни в \"%2$s\"</item>
+        <item quantity="many">Добавлена %1$d песен в \"%2$s\"</item>
         <item quantity="other">"Добавлена  %1$d песен в \"%2$s\""</item>
     </plurals>
     <plurals name="taste_topic_breadth_detail">
@@ -3301,15 +3310,15 @@
     <string name="widget_open_player">Открыть плеер</string>
     <string name="widget_short_badge">Шортс</string>
     <plurals name="widget_minutes_left">
-        <item quantity="one">Осталось %d мин.</item>
-        <item quantity="few">Осталось %d мин.</item>
-        <item quantity="many">Осталось %d мин.</item>
+        <item quantity="one">Осталось %d минута</item>
+        <item quantity="few">Осталось %d минуты</item>
+        <item quantity="many">Осталось %d минут</item>
         <item quantity="other">Осталось %d мин.</item>
     </plurals>
     <plurals name="widget_downloads_in_progress">
         <item quantity="one">Загрузка: %d</item>
-        <item quantity="few">Загрузка: %d</item>
-        <item quantity="many">Загрузка: %d</item>
+        <item quantity="few">Загрузка %d</item>
+        <item quantity="many">Загрузка; %d</item>
         <item quantity="other">Загрузка: %d</item>
     </plurals>
     <string name="widget_browse_downloads">Просмотр загрузок</string>
@@ -3331,9 +3340,9 @@
         <item quantity="other">%d песен</item>
     </plurals>
     <plurals name="widget_playlist_videos">
-        <item quantity="one">%d видео</item>
-        <item quantity="few">%d видео</item>
-        <item quantity="many">%d видео</item>
+        <item quantity="one">%d видеоролик</item>
+        <item quantity="few">%d видеоролика</item>
+        <item quantity="many">%d видеороликов</item>
         <item quantity="other">%d видео</item>
     </plurals>
     <string name="widget_week_label">Ваша неделя</string>
@@ -3345,9 +3354,9 @@
     <string name="settings_widgets_add_header">Добавить на главный экран</string>
     <string name="settings_widgets_footer">Нажмите на элемент, чтобы разместить его, или выполните долгое нажатие на главном экране.</string>
     <plurals name="ui_downloading_videos">
-        <item quantity="one">Скачивается %1$d видеоролик</item>
-        <item quantity="few">Скачивается %1$d видеоролика</item>
-        <item quantity="many">Скачивается %1$d видеороликов</item>
+        <item quantity="one">Скачивается %1$d видеоролик…</item>
+        <item quantity="few">Скачивается %1$d видеоролика…</item>
+        <item quantity="many">Скачивается %1$d видеороликов…</item>
         <item quantity="other">Скачивается %1$d видеороликов</item>
     </plurals>
     <plurals name="toast_downloaded_tracks_from_playlist">
@@ -3369,9 +3378,9 @@
         <item quantity="other">%1$d новых видео от ваших подписок</item>
     </plurals>
     <plurals name="duration_minutes">
-        <item quantity="one">%1$d мин.</item>
-        <item quantity="few">%1$d мин.</item>
-        <item quantity="many">%1$d мин.</item>
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
         <item quantity="other">%1$d мин.</item>
     </plurals>
     <string name="settings_widgets_unsupported">Ваш лаунчер не может добавлять виджеты для приложений. Чтобы добавить виджет, нажмите и удерживайте свободное место на главном экране.</string>
@@ -3525,7 +3534,7 @@
     <string name="download_failed_refused">YouTube отклонил загрузку. Попробуйте позже.</string>
     <string name="settings_navigation_bar_title">Панель навигации</string>
     <string name="font_import_too_large">Размер файлов шрифтов может достигать %1$d МБ</string>
-    <string name="settings_shorts_tab_disabled_summary">В разделе «Ленты и контент» функция показа коротких роликов отключена.</string>
+    <string name="settings_shorts_tab_disabled_summary">В разделе «Ленты и контент» функция показа коротких роликов отключена</string>
     <string name="settings_content_country_summary">Страна, используемая для отображения трендов, графиков и рекомендаций</string>
     <string name="thumbnail_quality_low_desc">Минимум данных, более щадящий режим для карт большого объёма</string>
     <string name="settings_keywords_thumbnails">миниатюра, изображения, экономия трафика, использование данных, скрыть миниатюры, без изображений</string>
@@ -3791,13 +3800,13 @@
     <string name="lyrics_provider_youtube_captions_desc">Линейная синхронизация · титры к видео</string>
     <string name="lyrics_provider_youtube_music_desc">Обычный текст · вкладка «Тексты»</string>
     <string name="dearrow_random_frame">Используйте видеокадр</string>
-    <string name="settings_pause_music_muted_summary">Возобновите, когда громкость вернется.</string>
-    <string name="music_watch_video_desc">Откройте музыкальное видео в видеоплеере.</string>
-    <string name="player_appearance_animated_artwork_wifi_title">Анимированные изображения доступны только по Wi-Fi.</string>
-    <string name="music_persona_empty">Включите музыку — и Engine начнёт учиться.</string>
+    <string name="settings_pause_music_muted_summary">Возобновите, когда громкость вернется</string>
+    <string name="music_watch_video_desc">Откройте музыкальное видео в видеоплеере</string>
+    <string name="player_appearance_animated_artwork_wifi_title">Анимированные изображения доступны только по Wi-Fi</string>
+    <string name="music_persona_empty">Включите музыку — и Engine начнёт учиться</string>
     <string name="section_top_artists_in">Лучшие артисты в %1$s</string>
-    <string name="eq_band_title">"Группа  %1$d"</string>
-    <string name="note_placeholder">"Написать  примечание для себя…"</string>
+    <string name="eq_band_title">Группа %1$d</string>
+    <string name="note_placeholder">Написать примечание для себя…</string>
     <string name="playlist_move_to_music">перейти в музыку</string>
     <string name="playlist_move_to_videos">перенести в видео</string>
     <string name="playlist_moved_to_music">Перенесено в раздел «Музыка»</string>
@@ -3808,8 +3817,8 @@
         <item quantity="many">%1$d секунд</item>
         <item quantity="other">%1$d секунд</item>
     </plurals>
-    <string name="download_failed_unavailable">Это видео сейчас нельзя скачать.</string>
-    <string name="download_failed_unreadable">Загруженный файл не удалось прочитать.</string>
+    <string name="download_failed_unavailable">Это видео сейчас нельзя скачать</string>
+    <string name="download_failed_unreadable">Загруженный файл не удалось прочитать</string>
     <string name="music_search_no_results">По запросу \"%1$s\" ничего не найдено</string>
     <string name="settings_keywords_sponsorblock">пропускать спонсоров, рекламу, отдельные сегменты, вступление, концовку</string>
     <string name="settings_backup_source_youtube">YouTube и Google Takeout</string>
@@ -3899,8 +3908,8 @@
     <string name="music_playback_warning_rate_limited">YouTube ограничивает эту сеть. Попробуйте позже.</string>
     <string name="music_playback_warning_members_or_paid">Для прослушивания этой песни на YouTube требуется подписка или покупка.</string>
     <string name="settings_keywords_style">темный режим, ночной режим, светлый режим, AMOLED, чистый черный, OLED</string>
-    <string name="settings_keywords_original_titles">непереведенный, автоматический перевод, перевод, оригинальный язык, заголовки, описания</string>
-    <string name="thumbnail_quality_high_desc">Самый острый, использует больше всего данных.</string>
+    <string name="settings_keywords_original_titles">непереведенный, автоматический перевод, переводчик, оригинальный язык, заголовки, описания</string>
+    <string name="thumbnail_quality_high_desc">Самый острый, использует больше всего данных</string>
     <string name="settings_keywords_quality">разрешение, 1080p, 4K, HD, расход данных</string>
     <string name="settings_segment_colour">Цвет для %1$s</string>
     <string name="settings_backup_source_newpipe">NewPipe</string>
@@ -3912,7 +3921,7 @@
     <string name="settings_diagnostics_model">Модель</string>
     <string name="diagnostics_record_home_snapshots">Создавать снимки Flow</string>
     <string name="settings_section_home_snapshots">Твои снимки Flow</string>
-    <string name="settings_theme_follow_system_summary">Подобрать светлый или темный режим в соответствии с настройками вашего устройства.</string>
+    <string name="settings_theme_follow_system_summary">Подобрать светлый или темный режим в соответствии с настройками вашего устройства</string>
     <string name="settings_keywords_history">недавние поисковые запросы, конфиденциальность, забыть, удалить, автозаполнение</string>
     <string name="settings_keywords_wellbeing">время перед экраном, цифровое благополучие, сон, время отхода ко сну, перерыв, время просмотра, использование</string>
     <string name="device_info_build">Версия билда</string>
@@ -4472,15 +4481,15 @@
     <string name="keyboard_shortcut_faster">Быстрее</string>
     <string name="scrobbling_import_offer_title">Создавайте свою музыку с помощью %1$s?</string>
     <string name="scrobbling_import_action">Импорт</string>
-    <string name="diagnostics_no_home_snapshot">Показ c вашим снимком в начале.</string>
+    <string name="diagnostics_no_home_snapshot">Показ c вашим снимком в начале</string>
     <string name="settings_theme_role_surface">Surface</string>
     <string name="taste_interests_footer">Повысьте приоритет темы, чтобы видеть её чаще, или заблокируйте её, чтобы не видеть совсем.</string>
     <string name="taste_evidence_some">Просмотрено несколько раз</string>
     <string name="taste_item_actions">Больше вариантов для %1$s</string>
-    <string name="recap_insight_night_owl_body">Значительная часть вашего времени приходилась на поздний вечер или ночь.</string>
-    <string name="recap_insight_early_bird_body">Вы любите начинать день пораньше.</string>
-    <string name="recap_insight_weekend_body">Выходные — это время, когда вы устраиваетесь поудобнее.</string>
-    <string name="recap_insight_marathon_body">Прошёл как минимум один день, превысивший три часа.</string>
+    <string name="recap_insight_night_owl_body">Значительная часть вашего времени приходилась на поздний вечер или ночь</string>
+    <string name="recap_insight_early_bird_body">Вы любите начинать день пораньше</string>
+    <string name="recap_insight_weekend_body">Выходные — это время, когда вы устраиваетесь поудобнее</string>
+    <string name="recap_insight_marathon_body">Прошёл как минимум один день, превысивший три часа</string>
     <string name="recap_story_intro">Ваш %1$s в Flow</string>
     <string name="playlist_import_empty">В этом плейлисте нет видео для импорта</string>
     <string name="playlist_import_unreadable">Не удалось прочитать этот файлы</string>
@@ -4491,17 +4500,17 @@
         <item quantity="other">Импортировано: %1$s, %2$d видеороликов</item>
     </plurals>
     <string name="home_chip_description">Показать %1$s на главной странице</string>
-    <string name="home_chip_empty_title">Здесь сейчас ничего нет.</string>
+    <string name="home_chip_empty_title">Здесь сейчас ничего нет</string>
     <string name="settings_keywords_scrobbling">scrobble scrobbling last.fm lastfm libre.fm librefm listenbrainz</string>
     <string name="scrobbling_listenbrainz">ListenBrainz</string>
     <plurals name="scrobbling_waiting">
         <item quantity="one">%d в ожидании</item>
-        <item quantity="few">%d в ожидании</item>
-        <item quantity="many">%d в ожидании</item>
+        <item quantity="few">%d :в ожидании</item>
+        <item quantity="many">%d;в ожидании</item>
         <item quantity="other">%d в ожидании</item>
     </plurals>
     <string name="content_settings_remove_watched_watch_later_title">Удалить просмотренные видео</string>
-    <string name="content_settings_remove_watched_watch_later_subtitle">Удаляйте видео из раздела «Смотреть позже» после того, как досмотрите их.</string>
+    <string name="content_settings_remove_watched_watch_later_subtitle">Удаляйте видео из раздела «Смотреть позже» после того, как досмотрите их</string>
     <plurals name="watch_later_watched_removed">
         <item quantity="one">Удалено %d просматриваемое видео</item>
         <item quantity="few">Удалено %d просмотренных видео</item>
@@ -4549,12 +4558,12 @@
     <string name="lyrics_blur_other_lines">Размыть другие строки</string>
     <string name="lyrics_blur_other_lines_summary">Выключите чтобы все строки были четкими</string>
     <string name="lyrics_animation">Анимация текста</string>
-    <string name="lyrics_animation_cadence">Темп</string>
+    <string name="lyrics_animation_cadence">Каденция</string>
     <string name="lyrics_animation_classic">Классическая</string>
     <string name="lyrics_animation_calm">Спокойная</string>
     <string name="lyrics_animation_calm_detail">Только заполнение, без движения</string>
     <string name="lyrics_animation_apple_music">Apple Music</string>
-    <string name="lyrics_colour">Цвет текста</string>
+    <string name="lyrics_colour">Цвет текста песни</string>
     <string name="lyrics_colour_artwork">Обложка</string>
     <string name="lyrics_colour_neutral">Нейтральный</string>
     <string name="lyrics_colour_controls_detail">Соответствует кнопке воспроизведения</string>
@@ -4563,4 +4572,13 @@
     <string name="lyrics_glow_normal">Нормальное</string>
     <string name="lyrics_glow_bright">Ярко</string>
     <string name="lyrics_on_lock_screen">Текст на экране блокировки</string>
+    <string name="premiered_date_template">Премьера %1$s</string>
+    <string name="lyrics_on_cover_expand">Развернуть текст</string>
+    <string name="lyrics_background_moving_detail">Мягкие цвета, которые меняются под музыку</string>
+    <string name="lyrics_animation_summary">Как движутся синхронизированные строки во время пения</string>
+    <string name="lyrics_animation_cadence_detail">Буквы взмывают ввысь, когда их воспевают</string>
+    <string name="lyrics_animation_classic_detail">Слова поднимаются, наполняя</string>
+    <string name="lyrics_animation_apple_music_detail">Слова тихо поднимаются, короткие слова, удерживаемые, набухают</string>
+    <string name="player_appearance_lyrics_backdrop_dim">Приглушить свет</string>
+    <string name="player_appearance_lyrics_backdrop_hide">Скрыть искусство</string>
 </resources>
