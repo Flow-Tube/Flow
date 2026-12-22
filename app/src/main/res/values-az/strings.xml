@@ -255,7 +255,7 @@
     <string name="search">Axtar</string>
     <string name="settings">Tənzimləmələr</string>
     <string name="select_artist">Sənətçi Seç</string>
-    <string name="description">Təsvir</string>
+    <string name="description">Açıqlama</string>
     <string name="copy_description">Təsviri kopyala</string>
     <string name="description_copied">Təsvir buferə kopyalandı</string>
     <string name="title_copied">Başlıq buferə kopyalandı</string>
@@ -1005,7 +1005,7 @@
     <string name="action_comments">Şərhlər</string>
     <string name="action_save">Saxla</string>
     <string name="action_share">Paylaş</string>
-    <string name="action_description">Təsvir</string>
+    <string name="action_description">Açıqlama</string>
     <string name="action_subscribe">Abunə ol</string>
     <string name="action_search">Axtar</string>
     <string name="content_preferences_title">Məzmun Tərcihləri</string>
@@ -1855,7 +1855,7 @@
     <string name="datetime_format_iso_hint">ISO 8601</string>
     <string name="datetime_context_lists">Siyahılar və kartlar</string>
     <string name="datetime_context_watch">İzləmə səhifəsi</string>
-    <string name="datetime_context_description">Təsvir</string>
+    <string name="datetime_context_description">Açıqlama</string>
     <string name="datetime_override_default">İlkin</string>
     <string name="datetime_override_relative">Nisbi</string>
     <string name="datetime_override_exact">Dəqiq</string>
@@ -5523,7 +5523,7 @@
     <string name="scrobbling_open_data_summary">ListenBrainz və MusicBrainz-dən oxşar sənətçilər və mahnılar</string>
     <string name="music_home_similar_discover">Oynatdığınıza bənzəyir</string>
     <string name="player_appearance_immersive_look_title">Əhatəli görünüş</string>
-    <string name="player_appearance_immersive_look_subtitle">Ekranı doldurun və ya örtüyü tam göstərin</string>
+    <string name="player_appearance_immersive_look_subtitle">Örtüyün idarəetmələrin arxasında necə dayanması</string>
     <string name="player_appearance_immersive_look_fill">Doldur</string>
     <string name="player_appearance_immersive_look_whole_cover">Arxa plan</string>
     <string name="player_appearance_lyric_line_title">Mahnı sözü sətri</string>
@@ -5820,7 +5820,7 @@
     <string name="lyrics_animation_braccato_detail">Hərflər aşağı dalğada hərəkət edir</string>
     <string name="player_appearance_behind_art_title">Örtüyün arxası</string>
     <string name="player_appearance_behind_art_subtitle">Örtüyün ətrafındakı sahəni nə doldurur</string>
-    <string name="player_appearance_behind_art_blur">Bulanıq</string>
+    <string name="player_appearance_behind_art_blur">Bulanıq təsvir</string>
     <string name="player_appearance_behind_art_colours">Örtük rəngləri</string>
     <string name="player_appearance_behind_art_plain">Sadə</string>
     <string name="player_appearance_moving_reflection_title">Hərəkətli əks</string>
@@ -5887,7 +5887,7 @@
     <string name="player_settings_sheet_speed_fast">Sürətli</string>
     <string name="player_settings_sheet_speed_fast_detail">Hər iki oynadıcı üçün təxminən üçdə bir daha sürətli</string>
     <string name="player_settings_sheet_speed_keywords">sürət, sürətli, yavaş, animasiya, sürüşdür, yığcamlaşdırmaq, genişləndirmək, kiçik oynadıcı, kiçik zolaq</string>
-    <string name="settings_keywords_nav_colours">rəng, rəng, kolorit, üzlük, fon, alt zolaq</string>
+    <string name="settings_keywords_nav_colours">rəng, kolorit, üzlük, fon, alt zolaq</string>
     <string name="settings_nav_colours_title">Zolaq rəngləri</string>
     <string name="settings_nav_colours_summary">Mahnı açıq olarkən mövzunuz və ya musiqi səsləndirici</string>
     <string name="settings_nav_colours_theme">Aktiv kolorit</string>
@@ -5897,4 +5897,23 @@
     <string name="settings_quality_sizes">Keyfiyyət menyusunda həcmləri göstər</string>
     <string name="settings_quality_sizes_summary">Hər keyfiyyətin nə qədər məlumat istifadə etdiyi haqqında</string>
     <string name="details_data_use">Keyfiyyətə görə məlumatın istifadəsi</string>
+    <string name="player_appearance_immersive_look_fade">Soldurma</string>
+    <string name="player_appearance_immersive_look_ambient">Ətraf mühit</string>
+    <string name="player_appearance_shade_title">Kölgə</string>
+    <string name="player_appearance_shade_subtitle">İdarəetmələrin arxasındakı təsviri qaraldır</string>
+    <string name="player_appearance_behind_art_liquid">Maye</string>
+    <string name="player_appearance_behind_art_blur_gradient">Bulanıqlıq + qradiyent</string>
+    <string name="player_appearance_behind_art_blur_detail">Örtük, xəfif bulanıq</string>
+    <string name="player_appearance_behind_art_colours_detail">Örtükdən xəfif rənglər</string>
+    <string name="player_appearance_behind_art_plain_detail">Oynadıcının sadə fonu</string>
+    <string name="player_appearance_behind_art_liquid_detail">Örtüyün rəngləri, yavaş-yavaş dönən</string>
+    <string name="player_appearance_behind_art_blur_gradient_detail">Çalarlı qradiyent altında bulanıqlaşdırılmış örtük</string>
+    <string name="settings_playlist_card_colour_title">Kart rəngi</string>
+    <string name="settings_playlist_card_colour_summary">Kartların örtüyün rəngini nə qədər alması</string>
+    <plurals name="settings_playlist_card_colour_keywords">
+        <item quantity="one">pleylist, kart, rəng, çalar, xəfif, kolorit</item>
+    </plurals>
+    <string name="settings_playlist_card_colour_artwork">Təsvir</string>
+    <string name="settings_playlist_card_colour_soft">Xəfif</string>
+    <string name="settings_playlist_card_colour_theme">Kolorit</string>
 </resources>
