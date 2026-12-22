@@ -5777,7 +5777,7 @@
     <string name="scrobbling_open_data_summary">Artistes et titres similaires issus de ListenBrainz et MusicBrainz</string>
     <string name="music_home_similar_discover">Un peu comme ce à quoi vous jouez</string>
     <string name="player_appearance_immersive_look_title">Une expérience immersive</string>
-    <string name="player_appearance_immersive_look_subtitle">Afficher en plein écran ou afficher la pochette dans son intégralité</string>
+    <string name="player_appearance_immersive_look_subtitle">Comment le cache se place derrière les commandes</string>
     <string name="player_appearance_immersive_look_fill">Remplir</string>
     <string name="player_appearance_immersive_look_whole_cover">Contexte</string>
     <string name="player_appearance_lyric_line_title">Ligne lyrique</string>
@@ -6155,4 +6155,5 @@
     <string name="settings_playlist_cards_summary">Afficher les playlists compactes sous forme de cartes</string>
     <string name="settings_playlist_cards_keywords">liste de lecture, fiche, format compact, liste, lecture, lignes, playlist</string>
     <string name="player_appearance_animated_artwork_source_canvas_desc">Le Canvas du morceau</string>
+    <string name="player_appearance_immersive_look_fade">Fondu</string>
 </resources>
