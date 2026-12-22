@@ -1171,7 +1171,7 @@
     <string name="player_appearance_style_title">Style de barre de progression musicale</string>
     <string name="player_appearance_style_subtitle">Sélectionnez le style visuel de la barre de recherche</string>
     <string name="player_background_style_title">Arrière-plan du lecteur musical</string>
-    <string name="player_background_style_blur_gradient">Flou + dégradé</string>
+    <string name="player_background_style_blur_gradient">Flou + Dégradé</string>
     <string name="player_background_style_blur">Pochette floutée</string>
     <string name="player_background_style_gradient">Dégradé de palette</string>
     <string name="player_background_style_immersive">Pochette immersive</string>
@@ -5988,7 +5988,7 @@
     <string name="player_appearance_immersive_look_reflection">Réflexion</string>
     <string name="player_appearance_behind_art_title">Derrière l\'illustration</string>
     <string name="player_appearance_behind_art_subtitle">Ce qui remplit l\'espace autour de l\'illustration</string>
-    <string name="player_appearance_behind_art_blur">Flou</string>
+    <string name="player_appearance_behind_art_blur">Illustration floue</string>
     <string name="player_appearance_behind_art_colours">Couleurs de la pochette</string>
     <string name="player_appearance_behind_art_plain">Nature</string>
     <string name="player_appearance_moving_reflection_title">Réflexion émouvante</string>
@@ -6156,4 +6156,20 @@
     <string name="settings_playlist_cards_keywords">liste de lecture, fiche, format compact, liste, lecture, lignes, playlist</string>
     <string name="player_appearance_animated_artwork_source_canvas_desc">Le Canvas du morceau</string>
     <string name="player_appearance_immersive_look_fade">Fondu</string>
+    <string name="player_appearance_immersive_look_ambient">Ambiance</string>
+    <string name="player_appearance_shade_title">Ombre</string>
+    <string name="player_appearance_shade_subtitle">Assombrir l\'illustration située derrière les commandes</string>
+    <string name="player_appearance_behind_art_liquid">Liquide</string>
+    <string name="player_appearance_behind_art_blur_gradient">Flou + dégradé</string>
+    <string name="player_appearance_behind_art_blur_detail">La pochette, légèrement floue</string>
+    <string name="player_appearance_behind_art_colours_detail">Les couleurs douces de la pochette</string>
+    <string name="player_appearance_behind_art_plain_detail">L\'arrière-plan uni du lecteur</string>
+    <string name="player_appearance_behind_art_liquid_detail">Les couleurs de la pochette, qui changent peu à peu</string>
+    <string name="player_appearance_behind_art_blur_gradient_detail">La pochette floue sous un dégradé teinté</string>
+    <string name="settings_playlist_card_colour_title">Couleur de la carte</string>
+    <string name="settings_playlist_card_colour_summary">Dans quelle mesure la couleur de la pochette se retrouve sur les cartes</string>
+    <string name="settings_playlist_card_colour_keywords">playlist, liste de lecture, carte, couleur, teinte, nuance, doux, thème</string>
+    <string name="settings_playlist_card_colour_artwork">Illustration</string>
+    <string name="settings_playlist_card_colour_soft">Doux</string>
+    <string name="settings_playlist_card_colour_theme">Thème</string>
 </resources>
