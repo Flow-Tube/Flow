@@ -6172,4 +6172,28 @@
     <string name="settings_playlist_card_colour_artwork">Illustration</string>
     <string name="settings_playlist_card_colour_soft">Doux</string>
     <string name="settings_playlist_card_colour_theme">Thème</string>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">Ajout de %1$d vidéo à « %2$s »</item>
+        <item quantity="many">%1$d vidéos ont été ajoutées à « %2$s »</item>
+        <item quantity="other">%1$d vidéos ont été ajoutées à « %2$s »</item>
+    </plurals>
+    <string name="merge_playlist_nothing_new">Tout ce qui se trouve ici est déjà dans « %1$s »</string>
+    <string name="error_servers_unreachable">Impossible d\'accéder aux serveurs vidéo de YouTube</string>
+    <string name="error_servers_unreachable_hint">Votre connexion fonctionne, mais ces serveurs n\'ont pas répondu. Appuyez sur « Réessayer » ou changez de réseau.</string>
+    <string name="playlists_merge">Fusionner des playlists</string>
+    <string name="playlists_merge_confirm">Fusionner</string>
+    <string name="playlists_merge_order">Les doublons sont ignorés. Ordre : %1$s</string>
+    <string name="playlists_merge_delete_originals">Supprimer les originaux</string>
+    <string name="playlists_merge_source_failed">Impossible de charger « %1$s » ; aucune fusion n\'a donc été effectuée</string>
+    <string name="playlists_merge_empty">Ces playlists sont vides</string>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">%1$d morceau a été ajouté à « %2$s » et les fichiers d\'origine ont été supprimés</item>
+        <item quantity="many">%1$d morceaux ont été ajoutés à « %2$s » et les fichiers d\'origine ont été supprimés</item>
+        <item quantity="other">%1$d morceaux ont été ajoutés à « %2$s » et les fichiers d\'origine ont été supprimés</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">Ajout de %1$d vidéo à « %2$s » et suppression des fichiers d\'origine</item>
+        <item quantity="many">%1$d vidéos ont été ajoutées à « %2$s » et les fichiers d\'origine ont été supprimés</item>
+        <item quantity="other">%1$d vidéos ont été ajoutées à « %2$s » et les fichiers d\'origine ont été supprimés</item>
+    </plurals>
 </resources>
