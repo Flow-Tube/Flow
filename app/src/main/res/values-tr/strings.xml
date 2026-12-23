@@ -3728,7 +3728,7 @@
     <string name="settings_backup_summary">Dışa aktarma, içe aktarma ve otomatik yedeklemeler</string>
     <string name="settings_history_summary">Arama geçmişi ve öneriler</string>
     <string name="settings_downloads_summary">İndirme konumları, varsayılanlar ve medya önbelleği</string>
-    <string name="settings_network_summary">Uzak trafik için proxy</string>
+    <string name="settings_network_summary">Yayın istemcisi ve proxy</string>
     <string name="settings_wellbeing_summary">İzleme süresi ve mola hatırlatıcıları</string>
     <string name="settings_about_summary">Sürüm, lisans ve bağlantılar</string>
     <string name="settings_theme_summary">Palet ve açık veya koyu tarz</string>
@@ -5920,4 +5920,39 @@
     <string name="settings_playlist_card_colour_artwork">Görsel</string>
     <string name="settings_playlist_card_colour_soft">Yumuşak</string>
     <string name="settings_playlist_card_colour_theme">Tema</string>
+    <string name="icon_name_clapper">Clapper</string>
+    <string name="icon_name_clapper_dark">Clapper Dark</string>
+    <string name="icon_name_neon">Neon</string>
+    <string name="icon_name_aurora">Aurora</string>
+    <string name="icon_name_mallow">Mallow</string>
+    <string name="icon_name_wafer">Wafer</string>
+    <string name="icon_name_baklava">Baklava</string>
+    <string name="icon_name_gummy">Gummy</string>
+    <string name="icon_name_donut">Donat</string>
+    <string name="icon_name_cane">Candy Cane</string>
+    <string name="icon_name_telly">Telly</string>
+    <string name="icon_name_mixtape">Mixtape</string>
+    <string name="icon_name_bauhaus">Bauhaus</string>
+    <string name="icon_name_tide">Tide</string>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">“%2$s” listesine %1$d video eklendi</item>
+        <item quantity="other">“%2$s” listesine %1$d video eklendi</item>
+    </plurals>
+    <string name="merge_playlist_nothing_new">Buradaki her şey zaten “%1$s” içinde</string>
+    <string name="error_servers_unreachable">YouTube\'un video sunucularına ulaşılamadı</string>
+    <string name="error_servers_unreachable_hint">Bağlantınız çalışıyor ancak bu sunucular yanıt vermedi. Yeniden Dene\'ye dokunun veya ağ değiştirin.</string>
+    <string name="playlists_merge">Çalma listelerini birleştir</string>
+    <string name="playlists_merge_confirm">Birleştir</string>
+    <string name="playlists_merge_order">Yinelenenler atlanır. Sıra: %1$s</string>
+    <string name="playlists_merge_delete_originals">Orijinalleri sil</string>
+    <string name="playlists_merge_source_failed">“%1$s” yüklenemedi, bu yüzden hiçbir şey birleştirilmedi</string>
+    <string name="playlists_merge_empty">Bu çalma listeleri boş</string>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">“%2$s” listesine %1$d şarkı eklendi ve orijinaller silindi</item>
+        <item quantity="other">“%2$s” listesine %1$d şarkı eklendi ve orijinaller silindi</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">“%2$s” listesine %1$d video eklendi ve orijinaller silindi</item>
+        <item quantity="other">“%2$s” listesine %1$d video eklendi ve orijinaller silindi</item>
+    </plurals>
 </resources>
