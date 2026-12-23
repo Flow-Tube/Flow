@@ -69,7 +69,7 @@ class PlaylistMergerTest {
             val message = merger.merge(request("two", "one"))
 
             imported("b", "c", "a")
-            assertThat(message.pluralRes).isEqualTo(R.plurals.merge_playlist_success)
+            assertThat(message.pluralRes).isEqualTo(R.plurals.merge_playlist_videos_success)
             assertThat(message.count).isEqualTo(3)
             assertThat(message.undo).isNull()
             coVerify(exactly = 0) { library.takePlaylists(any()) }
@@ -83,7 +83,7 @@ class PlaylistMergerTest {
 
             val message = merger.merge(request("one", "two", deleteOriginals = true))
 
-            assertThat(message.pluralRes).isEqualTo(R.plurals.playlists_merged_originals_deleted)
+            assertThat(message.pluralRes).isEqualTo(R.plurals.playlists_merged_videos_originals_deleted)
             assertThat(message.undo).isEqualTo(QuickActionUndo.PlaylistDeletion(taken))
         }
 

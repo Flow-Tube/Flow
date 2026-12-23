@@ -4053,6 +4053,10 @@
         <item quantity="one">Added %1$d song to “%2$s”</item>
         <item quantity="other">Added %1$d songs to “%2$s”</item>
     </plurals>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">Added %1$d video to “%2$s”</item>
+        <item quantity="other">Added %1$d videos to “%2$s”</item>
+    </plurals>
     <string name="merge_playlist_nothing_new">Everything here is already in “%1$s”</string>
     <string name="merge_playlist_no_playlists">No playlists yet. Create one first!</string>
     <!-- Profile Export/Import Toasts -->
@@ -5752,13 +5756,17 @@
     <string name="playlists_sort_custom">Custom order</string>
     <string name="playlists_merge">Merge playlists</string>
     <string name="playlists_merge_confirm">Merge</string>
-    <string name="playlists_merge_order">In this order: %1$s. Duplicates are skipped.</string>
+    <string name="playlists_merge_order">Duplicates are skipped. Order: %1$s</string>
     <string name="playlists_merge_delete_originals">Delete originals</string>
     <string name="playlists_merge_source_failed">Couldn\'t load “%1$s”, so nothing was merged</string>
     <string name="playlists_merge_empty">These playlists are empty</string>
     <plurals name="playlists_merged_originals_deleted">
         <item quantity="one">Added %1$d song to “%2$s” and deleted the originals</item>
         <item quantity="other">Added %1$d songs to “%2$s” and deleted the originals</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">Added %1$d video to “%2$s” and deleted the originals</item>
+        <item quantity="other">Added %1$d videos to “%2$s” and deleted the originals</item>
     </plurals>
     <string name="playlists_reorder">Reorder playlists</string>
     <string name="playlists_show_list">Show as list</string>

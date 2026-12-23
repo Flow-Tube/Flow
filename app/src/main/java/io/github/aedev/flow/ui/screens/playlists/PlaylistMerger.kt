@@ -49,9 +49,8 @@ class PlaylistMerger
                 } else {
                     library.importPlaylist(request.name, request.description, videos, request.isMusic)
                     val deleted = if (request.deleteOriginals) deleteOriginals(request.playlistIds) else emptyList()
-                    val merged = R.plurals.merge_playlist_success
                     PlaylistUiMessage(
-                        pluralRes = if (deleted.isEmpty()) merged else R.plurals.playlists_merged_originals_deleted,
+                        pluralRes = mergedMessage(request.isMusic, originalsDeleted = deleted.isNotEmpty()),
                         count = videos.size,
                         args = listOf(videos.size, request.name),
                         undo = deleted.takeIf { it.isNotEmpty() }?.let(QuickActionUndo::PlaylistDeletion),
@@ -62,6 +61,17 @@ class PlaylistMerger
             } catch (e: Exception) {
                 Log.w(TAG, "Merging ${request.playlistIds.size} playlists failed", e)
                 PlaylistUiMessage(stringRes = R.string.toast_failed_to_merge_playlist)
+            }
+
+        private fun mergedMessage(
+            isMusic: Boolean,
+            originalsDeleted: Boolean,
+        ): Int =
+            when {
+                isMusic && originalsDeleted -> R.plurals.playlists_merged_originals_deleted
+                isMusic -> R.plurals.merge_playlist_success
+                originalsDeleted -> R.plurals.playlists_merged_videos_originals_deleted
+                else -> R.plurals.merge_playlist_videos_success
             }
 
         private suspend fun deleteOriginals(ids: List<String>) =

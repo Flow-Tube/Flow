@@ -83,7 +83,7 @@ class PlaylistLibraryActionsTest {
 
             actions.mergeInto("target")
 
-            assertThat(messages.single().pluralRes).isEqualTo(R.plurals.merge_playlist_success)
+            assertThat(messages.single().pluralRes).isEqualTo(R.plurals.merge_playlist_videos_success)
             assertThat(messages.single().count).isEqualTo(1)
         }
 
