@@ -5750,6 +5750,16 @@
     <string name="playlists_sort_oldest">Oldest</string>
     <string name="playlists_sort_name">Name</string>
     <string name="playlists_sort_custom">Custom order</string>
+    <string name="playlists_merge">Merge playlists</string>
+    <string name="playlists_merge_confirm">Merge</string>
+    <string name="playlists_merge_order">In this order: %1$s. Duplicates are skipped.</string>
+    <string name="playlists_merge_delete_originals">Delete originals</string>
+    <string name="playlists_merge_source_failed">Couldn\'t load “%1$s”, so nothing was merged</string>
+    <string name="playlists_merge_empty">These playlists are empty</string>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">Added %1$d song to “%2$s” and deleted the originals</item>
+        <item quantity="other">Added %1$d songs to “%2$s” and deleted the originals</item>
+    </plurals>
     <string name="playlists_reorder">Reorder playlists</string>
     <string name="playlists_show_list">Show as list</string>
     <string name="playlists_show_grid">Show as grid</string>

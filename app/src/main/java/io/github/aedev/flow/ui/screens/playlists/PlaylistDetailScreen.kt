@@ -371,7 +371,7 @@ fun PlaylistDetailScreen(
     )
 }
 
-private fun PlaylistUiMessage.resolve(context: Context): String =
+internal fun PlaylistUiMessage.resolve(context: Context): String =
     when {
         pluralRes != 0 -> context.resources.getQuantityString(pluralRes, count, *args.toTypedArray())
         args.isEmpty() -> context.getString(stringRes)

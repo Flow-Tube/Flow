@@ -23,6 +23,7 @@ import io.github.aedev.flow.ui.components.layout.floatAboveBottomChrome
 class FlowSelectionAction(
     val icon: ImageVector,
     val label: String,
+    val enabled: Boolean = true,
     val onClick: () -> Unit,
 )
 
@@ -71,7 +72,7 @@ fun FlowSelectionToolbar(
             },
         ) {
             actions.forEach { action ->
-                IconButton(onClick = action.onClick) {
+                IconButton(onClick = action.onClick, enabled = action.enabled) {
                     Icon(
                         imageVector = action.icon,
                         contentDescription = action.label,

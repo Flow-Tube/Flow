@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.rounded.GridView
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -88,6 +90,8 @@ fun PlaylistsScreen(
     val compact = if (contentKind == MediaKind.Music) musicCompact else videoCompact
     var ownershipFilter by rememberSaveable { mutableStateOf(PlaylistOwnershipFilter.All) }
     var reordering by rememberSaveable { mutableStateOf(false) }
+    var selection by rememberSaveable(stateSaver = PlaylistSelection.Saver) { mutableStateOf(PlaylistSelection()) }
+    var merging by rememberSaveable { mutableStateOf(false) }
     var creationTarget by remember { mutableStateOf<PlaylistCreationTarget?>(null) }
     var videoToDelete by remember { mutableStateOf<PlaylistInfo?>(null) }
     var musicToRename by remember { mutableStateOf<PlaylistInfo?>(null) }
@@ -111,7 +115,10 @@ fun PlaylistsScreen(
         }
     val isReordering = reordering && listOrder == PlaylistListOrder.CUSTOM
 
+    val selectedPlaylists = selection.among(visiblePlaylists)
+
     fun selectKind(kind: MediaKind) {
+        selection = PlaylistSelection()
         viewModel.setShowMusic(kind == MediaKind.Music)
     }
 
@@ -161,26 +168,45 @@ fun PlaylistsScreen(
         }
     }
 
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { message -> quickActions.announce(message.resolve(context), message.undo) }
+    }
+
     BackHandler(enabled = isReordering) { reordering = false }
+    BackHandler(enabled = selection.active) { selection = PlaylistSelection() }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             FlowTopBar(
                 title =
-                    stringResource(
-                        when {
-                            isReordering -> R.string.playlists_reorder
-                            fixedKind == MediaKind.Videos -> R.string.library_video_playlists
-                            fixedKind == MediaKind.Music -> R.string.library_music_playlists
-                            else -> R.string.library_playlists_label
-                        },
-                    ),
-                onBack = if (isReordering) ({ reordering = false }) else onBackClick,
+                    if (selection.active) {
+                        pluralStringResource(R.plurals.selected_count_template, selectedPlaylists.size, selectedPlaylists.size)
+                    } else {
+                        stringResource(
+                            when {
+                                isReordering -> R.string.playlists_reorder
+                                fixedKind == MediaKind.Videos -> R.string.library_video_playlists
+                                fixedKind == MediaKind.Music -> R.string.library_music_playlists
+                                else -> R.string.library_playlists_label
+                            },
+                        )
+                    },
+                onBack =
+                    when {
+                        selection.active -> ({ selection = PlaylistSelection() })
+                        isReordering -> ({ reordering = false })
+                        else -> onBackClick
+                    },
                 actions = {
                     if (isReordering) {
                         TextButton(onClick = { reordering = false }) { Text(stringResource(R.string.done)) }
-                    } else {
+                    } else if (!selection.active) {
+                        if (visiblePlaylists.size > 1) {
+                            IconButton(onClick = { selection = PlaylistSelection(active = true) }) {
+                                Icon(Icons.Default.Checklist, contentDescription = stringResource(R.string.select_videos))
+                            }
+                        }
                         if (listOrder == PlaylistListOrder.CUSTOM) {
                             IconButton(onClick = { reordering = true }) {
                                 Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.playlists_reorder))
@@ -248,6 +274,7 @@ fun PlaylistsScreen(
                                 compact = compact,
                                 compactCards = compactCards,
                                 cardColour = cardColour,
+                                selection = selection,
                                 actions =
                                     remember(onVideoPlaylistClick, onMusicPlaylistClick, onPlayPlaylist) {
                                         PlaylistsGridActions(
@@ -257,6 +284,7 @@ fun PlaylistsScreen(
                                             onMusicDownload = musicViewModel::downloadPlaylist,
                                             onMusicRename = { musicToRename = it },
                                             onMusicDelete = { musicToDelete = it },
+                                            onSelect = { selection = selection.toggled(it.id) },
                                             onPlay = onPlayPlaylist,
                                         )
                                     },
@@ -266,7 +294,14 @@ fun PlaylistsScreen(
                 }
             }
 
-            if (!isReordering) {
+            PlaylistsSelectionToolbar(
+                visible = selectedPlaylists.isNotEmpty(),
+                count = selectedPlaylists.size,
+                onMerge = { merging = true },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+
+            if (!isReordering && !selection.active) {
                 PlaylistCreationFabMenu(
                     onCreateVideo = { creationTarget = PlaylistCreationTarget.Video },
                     onCreateMusic = { creationTarget = PlaylistCreationTarget.Music },
@@ -299,6 +334,26 @@ fun PlaylistsScreen(
                     musicViewModel.createPlaylist(name, description)
                 }
                 creationTarget = null
+            },
+        )
+    }
+
+    if (merging && selectedPlaylists.isNotEmpty()) {
+        MergePlaylistsDialog(
+            playlists = selectedPlaylists,
+            onDismiss = { merging = false },
+            onConfirm = { name, description, deleteOriginals ->
+                viewModel.mergePlaylists(
+                    PlaylistMergeRequest(
+                        playlistIds = selectedPlaylists.map(PlaylistInfo::id),
+                        name = name,
+                        description = description,
+                        isMusic = contentKind == MediaKind.Music,
+                        deleteOriginals = deleteOriginals,
+                    ),
+                )
+                merging = false
+                selection = PlaylistSelection()
             },
         )
     }

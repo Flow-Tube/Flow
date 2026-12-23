@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.playlists
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,10 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
@@ -37,6 +40,7 @@ import io.github.aedev.flow.ui.components.shared.ArtworkThumbnail
 import io.github.aedev.flow.ui.components.shared.MediaArtworkTint
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
 import io.github.aedev.flow.ui.components.shared.artworkTintOf
+import io.github.aedev.flow.ui.components.shared.onMenuKey
 import io.github.aedev.flow.ui.components.shared.rememberArtworkAccent
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
@@ -73,6 +77,7 @@ internal fun PlaylistCardRow(
     onClick: () -> Unit,
     onPlay: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     colour: PlaylistCardColour = PlaylistCardColour.ARTWORK,
     trailing: @Composable RowScope.(tint: Color?) -> Unit,
 ) {
@@ -82,8 +87,12 @@ internal fun PlaylistCardRow(
     val scheme = MaterialTheme.colorScheme
     val tint = remember(accent, colour, scheme) { playlistCardTint(accent, colour, scheme) }
     Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.extraLarge)
+                .then(if (onLongClick != null) Modifier.onMenuKey(onLongClick) else Modifier)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
         shape = MaterialTheme.shapes.extraLarge,
         color = tint?.container ?: scheme.surfaceContainer,
         contentColor = tint?.onContainer ?: scheme.onSurface,

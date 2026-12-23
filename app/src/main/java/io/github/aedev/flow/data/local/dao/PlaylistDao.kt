@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local.dao
 import androidx.room.*
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
+import io.github.aedev.flow.data.local.entity.StoredPlaylist
 import io.github.aedev.flow.data.local.entity.VideoEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -178,6 +179,24 @@ interface PlaylistDao {
         updatePlaylistThumbnail(playlistId, getFirstVideoThumbnail(playlistId) ?: fallbackThumbnail)
         return added.size
     }
+
+    @Query("SELECT * FROM playlist_video_cross_ref WHERE playlistId = :playlistId")
+    suspend fun getPlaylistEntries(playlistId: String): List<PlaylistVideoCrossRef>
+
+    @Query("SELECT id FROM playlists")
+    suspend fun getPlaylistIds(): List<String>
+
+    /** Deletes [playlistIds] as one change and returns them with their entries, so it can be undone. */
+    @Transaction
+    suspend fun takePlaylists(playlistIds: List<String>): List<StoredPlaylist> =
+        playlistIds.mapNotNull { id ->
+            getPlaylist(id)?.let { playlist ->
+                StoredPlaylist(playlist, getPlaylistEntries(id)).also { deletePlaylist(id) }
+            }
+        }
+
+    @Transaction
+    suspend fun restorePlaylists(playlists: List<StoredPlaylist>) = playlists.forEach { insertPlaylistWithVideos(it.playlist, it.entries) }
 
     /** Puts entries back where they were, with their original position and date added. */
     @Transaction

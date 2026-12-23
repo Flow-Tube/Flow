@@ -5,6 +5,7 @@ import io.github.aedev.flow.data.local.dao.PlaylistWithCount
 import io.github.aedev.flow.data.local.dao.VideoDao
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
+import io.github.aedev.flow.data.local.entity.StoredPlaylist
 import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.local.entity.coverUrl
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -341,6 +342,17 @@ class PlaylistRepository
             playlistDao.deletePlaylist(playlistId)
             covers.delete(playlistId)
         }
+
+        /**
+         * Deletes [playlistIds] and returns what [restorePlaylists] needs to put them back. Their picked
+         * covers stay on disk for that, until the next call finds their playlists gone.
+         */
+        suspend fun takePlaylists(playlistIds: List<String>): List<StoredPlaylist> {
+            covers.deleteAllExcept(playlistDao.getPlaylistIds())
+            return playlistDao.takePlaylists(playlistIds)
+        }
+
+        suspend fun restorePlaylists(playlists: List<StoredPlaylist>) = playlistDao.restorePlaylists(playlists)
 
         /** Sets the cover the viewer chose, a song's image URL; null goes back to the first entry's. */
         suspend fun setCustomCover(

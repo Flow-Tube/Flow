@@ -11,10 +11,13 @@ import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.data.playlist.PlaylistImport
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,9 +30,13 @@ class PlaylistsViewModel
         private val repository: PlaylistRepository,
         private val transfer: PlaylistTransfer,
         private val preferences: PlayerPreferences,
+        private val merger: PlaylistMerger,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(PlaylistsUiState(isLoading = true))
         val uiState: StateFlow<PlaylistsUiState> = _uiState.asStateFlow()
+
+        private val _messages = Channel<PlaylistUiMessage>(Channel.BUFFERED)
+        val messages: Flow<PlaylistUiMessage> = _messages.receiveAsFlow()
 
         private val sharing = SharingStarted.WhileSubscribed(5_000)
 
@@ -77,6 +84,10 @@ class PlaylistsViewModel
                     isPrivate = true,
                 )
             }
+        }
+
+        fun mergePlaylists(request: PlaylistMergeRequest) {
+            viewModelScope.launch { _messages.send(merger.merge(request)) }
         }
 
         /** Imports the playlist files or zips at [sources]; the result says what to tell the viewer and where to go. */

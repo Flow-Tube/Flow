@@ -5,6 +5,7 @@ import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
+import io.github.aedev.flow.data.local.entity.StoredPlaylist
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.RemovedQueueEntry
@@ -40,6 +41,11 @@ sealed interface QuickActionUndo {
 
     data class PlaylistRemoval(
         val entries: List<PlaylistVideoCrossRef>,
+    ) : QuickActionUndo
+
+    /** Whole playlists deleted after they were merged into a new one. */
+    data class PlaylistDeletion(
+        val playlists: List<StoredPlaylist>,
     ) : QuickActionUndo
 
     /** Likes taken off the Liked videos or Liked music page. */
