@@ -10,13 +10,13 @@ internal suspend fun mergeVideosIntoPlaylist(
     targetPlaylistId: String,
 ): PlaylistUiMessage =
     try {
-        repository.addVideosToPlaylist(targetPlaylistId, videos)
-        val targetInfo = repository.getPlaylistInfo(targetPlaylistId)
-        PlaylistUiMessage(
-            pluralRes = R.plurals.merge_playlist_success,
-            count = videos.size,
-            args = listOf(videos.size, targetInfo?.name ?: ""),
-        )
+        val added = repository.addVideosToPlaylist(targetPlaylistId, videos)
+        val name = repository.getPlaylistInfo(targetPlaylistId)?.name.orEmpty()
+        if (added == 0) {
+            PlaylistUiMessage(stringRes = R.string.merge_playlist_nothing_new, args = listOf(name))
+        } else {
+            PlaylistUiMessage(pluralRes = R.plurals.merge_playlist_videos_success, count = added, args = listOf(added, name))
+        }
     } catch (_: Exception) {
         PlaylistUiMessage(stringRes = R.string.toast_failed_to_merge_playlist)
     }

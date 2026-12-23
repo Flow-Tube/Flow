@@ -368,6 +368,10 @@ class QuickActionsViewModel
                             playlistRepository.restorePlaylistVideos(undo.entries)
                         }
 
+                        is QuickActionUndo.PlaylistDeletion -> {
+                            playlistRepository.restorePlaylists(undo.playlists)
+                        }
+
                         is QuickActionUndo.Unlike -> {
                             likedMedia.restore(undo.likes)
                         }
