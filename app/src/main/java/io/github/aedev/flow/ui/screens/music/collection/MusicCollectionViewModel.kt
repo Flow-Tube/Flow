@@ -164,6 +164,8 @@ class MusicCollectionViewModel
                             state.copy(details = current.appending(page.first, page.second), isLoadingMore = false)
                         }
                     }
+                    val loaded = _state.value
+                    if (page != null && loaded.isSaved && !loaded.isOwn) loaded.details?.let { storeSavedCopy(it) }
                 }
         }
 
@@ -478,9 +480,14 @@ class MusicCollectionViewModel
                     needsFullRefresh(savedIds, remote, lastSyncedAt(), System.currentTimeMillis()) -> loadAll()
                     else -> null
                 }
-            if (complete == null || complete.continuation != null) return
+            if (complete != null) storeSavedCopy(complete)
+        }
+
+        /** Makes the saved songs those of [complete], which has to be the whole playlist. */
+        private suspend fun storeSavedCopy(complete: PlaylistDetails) {
+            if (complete.continuation != null) return
             runCatching {
-                savedCopyRefresh(savedIds, complete)?.let { tracks ->
+                savedCopyRefresh(playlists.getPlaylistVideoIds(collectionId), complete)?.let { tracks ->
                     playlists.syncSavedPlaylistVideos(collectionId, tracks.map { it.toStoredVideo() })
                 }
                 syncState.markSynced(collectionId, System.currentTimeMillis())

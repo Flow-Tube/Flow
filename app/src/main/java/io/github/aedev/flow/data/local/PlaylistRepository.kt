@@ -271,44 +271,39 @@ class PlaylistRepository
             return playlistId
         }
 
-        suspend fun saveExternalVideoPlaylist(
+        /**
+         * Saves a playlist or album the viewer does not own together with its [videos], as one change:
+         * saved in two, it could stay in the library with no songs in it (#2972).
+         */
+        suspend fun saveExternalPlaylist(
             id: String,
             name: String,
             description: String,
             thumbnailUrl: String,
+            isMusic: Boolean,
+            videos: List<Video>,
         ) {
-            val entity =
-                PlaylistEntity(
-                    id = id,
-                    name = name,
-                    description = description,
-                    thumbnailUrl = thumbnailUrl,
-                    isPrivate = false,
-                    createdAt = System.currentTimeMillis(),
-                    isMusic = false,
-                    isUserCreated = false,
-                )
-            playlistDao.insertPlaylist(entity)
-        }
-
-        suspend fun saveExternalMusicPlaylist(
-            id: String,
-            name: String,
-            description: String,
-            thumbnailUrl: String,
-        ) {
-            val entity =
-                PlaylistEntity(
-                    id = id,
-                    name = name,
-                    description = description,
-                    thumbnailUrl = thumbnailUrl,
-                    isPrivate = false,
-                    createdAt = System.currentTimeMillis(),
-                    isMusic = true,
-                    isUserCreated = false,
-                )
-            playlistDao.insertPlaylist(entity)
+            require(videos.isNotEmpty()) { "Nothing to save in $id" }
+            val now = System.currentTimeMillis()
+            val entries = videos.distinctBy { it.id }
+            videoDao.mergeMetadata(entries.map(::normalizedEntity))
+            playlistDao.insertPlaylistWithVideos(
+                playlist =
+                    PlaylistEntity(
+                        id = id,
+                        name = name,
+                        description = description,
+                        thumbnailUrl = entries.first().thumbnailUrl.ifEmpty { thumbnailUrl },
+                        isPrivate = false,
+                        createdAt = now,
+                        isMusic = isMusic,
+                        isUserCreated = false,
+                    ),
+                entries =
+                    entries.mapIndexed { index, video ->
+                        PlaylistVideoCrossRef(playlistId = id, videoId = video.id, position = index.toLong(), addedAt = now)
+                    },
+            )
         }
 
         /** Moves a stored playlist to the music library, or back to the video library. */

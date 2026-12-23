@@ -243,6 +243,23 @@ class MusicCollectionViewModelTest {
     }
 
     @Test
+    fun `scrolling a saved playlist to its end refreshes the saved copy`() {
+        val id = "PLsaved"
+        coEvery { playlists.getPlaylistEntity(id) } returns entity(id, own = false)
+        every { playlists.getPlaylistVideosWithAddedAtFlow(id) } returns flowOf(listOf(video("a")))
+        coEvery { playlists.getPlaylistVideoIds(id) } returns listOf("a")
+        coEvery { syncState.syncedAt(id) } returns System.currentTimeMillis()
+        coEvery { YouTubeMusicService.fetchPlaylistDetails(id) } returns remote(id, listOf(track("a")), continuation = "next")
+        coEvery { YouTubeMusicService.fetchPlaylistContinuation(id, "next") } returns (listOf(track("b")) to null)
+        val viewModel = viewModel(id)
+        runBlocking { withTimeout(SETTLE_TIMEOUT_MS) { viewModel.state.first { it.details?.continuation == "next" } } }
+
+        viewModel.loadMore()
+
+        coVerify(timeout = SETTLE_TIMEOUT_MS) { playlists.syncSavedPlaylistVideos(id, match { it.map(Video::id) == listOf("a", "b") }) }
+    }
+
+    @Test
     fun `an empty last page ends the list instead of failing it`() {
         val id = "PLremote"
         coEvery { playlists.getPlaylistEntity(id) } returns null
