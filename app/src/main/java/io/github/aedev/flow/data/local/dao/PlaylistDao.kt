@@ -160,22 +160,23 @@ interface PlaylistDao {
 
     /**
      * Appends [videoIds] after the playlist's last position as one change, so observers re-query once
-     * and never see a half-added list. A video already in the playlist keeps its place.
+     * and never see a half-added list. A video already in the playlist keeps its place. Returns how
+     * many were added.
      */
     @Transaction
     suspend fun appendPlaylistVideos(
         playlistId: String,
         videoIds: List<String>,
         fallbackThumbnail: String,
-    ) {
+    ): Int {
         val alreadyInPlaylist = getVideoIdsInPlaylist(playlistId).toHashSet()
         var nextPosition = (getMaxPlaylistPosition(playlistId) ?: -1L) + 1L
-        videoIds.forEach { videoId ->
-            if (alreadyInPlaylist.add(videoId)) {
-                insertPlaylistVideoCrossRef(PlaylistVideoCrossRef(playlistId = playlistId, videoId = videoId, position = nextPosition++))
-            }
+        val added = videoIds.filter { alreadyInPlaylist.add(it) }
+        added.forEach { videoId ->
+            insertPlaylistVideoCrossRef(PlaylistVideoCrossRef(playlistId = playlistId, videoId = videoId, position = nextPosition++))
         }
         updatePlaylistThumbnail(playlistId, getFirstVideoThumbnail(playlistId) ?: fallbackThumbnail)
+        return added.size
     }
 
     /** Puts entries back where they were, with their original position and date added. */

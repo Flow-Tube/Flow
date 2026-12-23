@@ -75,4 +75,25 @@ class PlaylistLibraryActionsTest {
             assertThat(state.value.isSaved).isFalse()
             assertThat(messages.single().stringRes).isEqualTo(R.string.toast_failed_to_save_playlist)
         }
+
+    @Test
+    fun `merging copies the whole playlist and counts only new videos`() =
+        runTest {
+            coEvery { repository.addVideosToPlaylist("target", whole) } returns 1
+
+            actions.mergeInto("target")
+
+            assertThat(messages.single().pluralRes).isEqualTo(R.plurals.merge_playlist_success)
+            assertThat(messages.single().count).isEqualTo(1)
+        }
+
+    @Test
+    fun `merging into a playlist that has everything says so`() =
+        runTest {
+            coEvery { repository.addVideosToPlaylist("target", whole) } returns 0
+
+            actions.mergeInto("target")
+
+            assertThat(messages.single().stringRes).isEqualTo(R.string.merge_playlist_nothing_new)
+        }
 }

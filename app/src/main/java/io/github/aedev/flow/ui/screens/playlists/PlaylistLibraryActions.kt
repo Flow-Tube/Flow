@@ -56,10 +56,10 @@ internal class PlaylistLibraryActions(
         send(PlaylistUiMessage(stringRes = R.string.ui_playlist_removed_from_library))
     }
 
-    suspend fun mergeInto(targetPlaylistId: String) = send(mergeVideosIntoPlaylist(repository, uiState.value.videos, targetPlaylistId))
+    suspend fun mergeInto(targetPlaylistId: String) = send(mergeVideosIntoPlaylist(repository, loadedState().videos, targetPlaylistId))
 
     suspend fun createAndMerge(
         name: String,
         description: String,
-    ) = send(createVideoPlaylistAndMerge(repository, uiState.value.videos, name, description))
+    ) = send(createVideoPlaylistAndMerge(repository, loadedState().videos, name, description))
 }

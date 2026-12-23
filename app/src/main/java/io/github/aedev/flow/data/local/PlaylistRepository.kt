@@ -371,14 +371,15 @@ class PlaylistRepository
         /**
          * Appends [videos] to the end of the playlist, preserving the order they are given in.
          * Positions are a plain ascending ordering key here, unlike the negative "newest first"
-         * timestamps Watch Later and Saved Shorts stamp on their own rows.
+         * timestamps Watch Later and Saved Shorts stamp on their own rows. Returns how many were added;
+         * the rest were in the playlist already.
          */
         suspend fun addVideosToPlaylist(
             targetPlaylistId: String,
             videos: List<Video>,
-        ) {
-            if (videos.isEmpty()) return
-            try {
+        ): Int {
+            if (videos.isEmpty()) return 0
+            return try {
                 videoDao.mergeMetadata(videos.map(::normalizedEntity))
                 playlistDao.appendPlaylistVideos(targetPlaylistId, videos.map { it.id }, videos.first().thumbnailUrl)
             } catch (e: Exception) {

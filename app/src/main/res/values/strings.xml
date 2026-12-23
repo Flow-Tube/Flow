@@ -4053,6 +4053,7 @@
         <item quantity="one">Added %1$d song to “%2$s”</item>
         <item quantity="other">Added %1$d songs to “%2$s”</item>
     </plurals>
+    <string name="merge_playlist_nothing_new">Everything here is already in “%1$s”</string>
     <string name="merge_playlist_no_playlists">No playlists yet. Create one first!</string>
     <!-- Profile Export/Import Toasts -->
     <string name="profile_export_success">Profile exported successfully</string>

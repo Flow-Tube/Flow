@@ -412,6 +412,7 @@ class MusicCollectionViewModelTest {
         every { playlists.observePlaylistEntity(id) } returns flowOf(entity(id, own = true))
         every { playlists.getPlaylistVideosWithAddedAtFlow(id) } returns flowOf(listOf(video("a"), video("b")))
         coEvery { playlists.createPlaylist(any(), any(), any(), any(), any()) } just runs
+        coEvery { playlists.addVideosToPlaylist(any(), any()) } returns 2
         coEvery { playlists.getPlaylistInfo(any()) } answers {
             PlaylistInfo(
                 id = firstArg(),
