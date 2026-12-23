@@ -4680,7 +4680,7 @@
     <string name="settings_backup_summary">Exportation, importation et sauvegardes automatiques</string>
     <string name="settings_history_summary">Historique de recherche et suggestions</string>
     <string name="settings_downloads_summary">Emplacements de téléchargement, paramètres par défaut et cache multimédia</string>
-    <string name="settings_network_summary">Proxy pour le trafic distant</string>
+    <string name="settings_network_summary">Client de streaming et proxy</string>
     <string name="settings_wellbeing_summary">Temps de visionnage et rappels de pause</string>
     <string name="settings_about_summary">Version, licence et liens</string>
     <string name="settings_theme_summary">Palette et style clair ou sombre</string>
@@ -6196,4 +6196,18 @@
         <item quantity="many">%1$d vidéos ont été ajoutées à « %2$s » et les fichiers d\'origine ont été supprimés</item>
         <item quantity="other">%1$d vidéos ont été ajoutées à « %2$s » et les fichiers d\'origine ont été supprimés</item>
     </plurals>
+    <string name="icon_name_clapper">Clap</string>
+    <string name="icon_name_clapper_dark">Clapper Dark</string>
+    <string name="icon_name_neon">Néon</string>
+    <string name="icon_name_aurora">Aurora</string>
+    <string name="icon_name_mallow">Mauve</string>
+    <string name="icon_name_wafer">Obtentions végétales</string>
+    <string name="icon_name_baklava">Baklava</string>
+    <string name="icon_name_gummy">Gomme</string>
+    <string name="icon_name_donut">Beignet</string>
+    <string name="icon_name_cane">Sucre d\'orge</string>
+    <string name="icon_name_telly">Télé</string>
+    <string name="icon_name_mixtape">Compilation</string>
+    <string name="icon_name_bauhaus">Bauhaus</string>
+    <string name="icon_name_tide">Marée</string>
 </resources>
