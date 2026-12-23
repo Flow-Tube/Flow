@@ -231,6 +231,34 @@ class MusicCollectionViewModelTest {
     }
 
     @Test
+    fun `a saved playlist stored without its songs gets them on the next open`() {
+        val id = "PLsaved"
+        coEvery { playlists.getPlaylistEntity(id) } returns entity(id, own = false)
+        every { playlists.getPlaylistVideosWithAddedAtFlow(id) } returns flowOf(emptyList())
+        coEvery { YouTubeMusicService.fetchPlaylistDetails(id) } returns remote(id, listOf(track("a"), track("b")))
+
+        viewModel(id)
+
+        coVerify(timeout = SETTLE_TIMEOUT_MS) { playlists.syncSavedPlaylistVideos(id, match { it.map(Video::id) == listOf("a", "b") }) }
+    }
+
+    @Test
+    fun `an empty last page ends the list instead of failing it`() {
+        val id = "PLremote"
+        coEvery { playlists.getPlaylistEntity(id) } returns null
+        coEvery { YouTubeMusicService.fetchPlaylistDetails(id) } returns remote(id, listOf(track("a")), continuation = "next")
+        coEvery { YouTubeMusicService.fetchPlaylistContinuation(id, "next") } returns (emptyList<MusicTrack>() to null)
+        val viewModel = viewModel(id)
+        viewModel.settled()
+
+        viewModel.loadMore()
+
+        val ended = runBlocking { withTimeout(2_000) { viewModel.state.first { it.details?.continuation == null && !it.isLoadingMore } } }
+        assertThat(ended.moreFailed).isFalse()
+        assertThat(ended.details?.tracks?.map { it.videoId }).containsExactly("a")
+    }
+
+    @Test
     fun `a failed load shows an error and Retry loads again`() {
         val id = "PLremote"
         coEvery { playlists.getPlaylistEntity(id) } returns null
@@ -251,7 +279,7 @@ class MusicCollectionViewModelTest {
         val id = "PLremote"
         coEvery { playlists.getPlaylistEntity(id) } returns null
         coEvery { YouTubeMusicService.fetchPlaylistDetails(id) } returns remote(id, listOf(track("a")), continuation = "next")
-        coEvery { YouTubeMusicService.fetchPlaylistContinuation(id, "next") } returns (emptyList<MusicTrack>() to null)
+        coEvery { YouTubeMusicService.fetchPlaylistContinuation(id, "next") } returns null
         val viewModel = viewModel(id)
         viewModel.settled()
 

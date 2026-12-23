@@ -191,7 +191,8 @@ object InnertubeMusicService {
                     trackCount = tracks.size,
                     description = null,
                     tracks = tracks,
-                    continuation = page.songsContinuation ?: page.continuation,
+                    // The page's own token leads to related shelves, never to more songs (#2972).
+                    continuation = page.songsContinuation,
                     totalTrackCount = page.trackCount,
                 )
             } catch (e: Exception) {
@@ -430,17 +431,17 @@ object InnertubeMusicService {
     suspend fun fetchPlaylistContinuation(
         playlistId: String,
         continuation: String,
-    ): Pair<List<MusicTrack>, String?> =
+    ): Pair<List<MusicTrack>, String?>? =
         withContext(Dispatchers.IO) {
             try {
                 val result = YouTube.playlistContinuation(continuation)
-                val page = result.getOrNull() ?: return@withContext emptyList<MusicTrack>() to null
+                val page = result.getOrNull() ?: return@withContext null
 
                 val tracks = page.songs.mapNotNull { convertToMusicTrack(it) }
                 tracks to page.continuation
             } catch (e: Exception) {
                 e.printStackTrace()
-                emptyList<MusicTrack>() to null
+                null
             }
         }
 

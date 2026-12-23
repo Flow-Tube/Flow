@@ -157,18 +157,19 @@ object YouTubeMusicService {
         }
 
     /**
-     * Fetch more tracks for a playlist using a continuation token
+     * The tracks behind a playlist's [continuation] token and the token after them, null after the
+     * last page. Null when the page could not be loaded, so the same token can be tried again.
      */
     suspend fun fetchPlaylistContinuation(
         playlistId: String,
         continuation: String,
-    ): Pair<List<MusicTrack>, String?> =
+    ): Pair<List<MusicTrack>, String?>? =
         withContext(Dispatchers.IO) {
             try {
                 InnertubeMusicService.fetchPlaylistContinuation(playlistId, continuation)
             } catch (e: Exception) {
                 Log.e(TAG, "Error fetching continuation for $playlistId", e)
-                emptyList<MusicTrack>() to null
+                null
             }
         }
 
