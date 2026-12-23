@@ -6075,4 +6075,32 @@
     <string name="settings_playlist_card_colour_soft">Suave</string>
     <string name="settings_playlist_card_colour_theme">Tema</string>
     <string name="lyrics_animation_apple_music">Apple Music</string>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">%1$d vídeo adicionado a \"%2$s\" e deletado o original</item>
+        <item quantity="many">%1$d vídeos adicionados a \"%2$s\" e deletado os originais</item>
+        <item quantity="other">%1$d vídeos adicionados a \"%2$s\" e deletado os originais</item>
+    </plurals>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">%1$d música adicionada a \"%2$s\" e deletada a original</item>
+        <item quantity="many">%1$d músicas adicionadas a \"%2$s\" e deletadas as originais</item>
+        <item quantity="other">%1$d músicas adicionadas a \"%2$s\" e deletadas as originais</item>
+    </plurals>
+    <string name="playlists_merge_empty">Essas playlists estão vazias</string>
+    <string name="playlists_merge_source_failed">Não foi possível carregar “%1$s”, então nada foi mesclado</string>
+    <string name="playlists_merge_delete_originals">Deletar originais</string>
+    <string name="playlists_merge_order">Duplicatas são ignoradas. Ordem: %1$s</string>
+    <string name="playlists_merge_confirm">Mesclar</string>
+    <string name="playlists_merge">Mesclar playlists</string>
+    <string name="error_servers_unreachable_hint">Sua conexão funciona, mas estes servidores não responderam. Tente novamente ou troque de rede.</string>
+    <string name="error_servers_unreachable">Não foi possível alcançar os servidores de vídeo do YouTube</string>
+    <string name="merge_playlist_nothing_new">Tudo aqui já está em “%1$s”</string>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">%1$d vídeo adicionado a “%2$s”</item>
+        <item quantity="many">%1$d vídeos adicionados a “%2$s”</item>
+        <item quantity="other">%1$d vídeos adicionados a “%2$s”</item>
+    </plurals>
+    <string name="player_settings_overlay_fullscreen_actions">Barra de ações em tela cheia</string>
+    <string name="player_settings_sheet_speed_keywords">velocidade, rápido, devagar, animação, deslizar, colapso, expandir, mini player, minibar</string>
+    <string name="lyrics_provider_limusic_desc">Sincronia de palavras - letras da comunidade por vídeo</string>
+    <string name="lyrics_provider_limusic">Limusic</string>
 </resources>
