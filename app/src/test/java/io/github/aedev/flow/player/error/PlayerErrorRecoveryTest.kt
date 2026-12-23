@@ -1,11 +1,15 @@
 package io.github.aedev.flow.player.error
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.ParserException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.R
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.player.stream.ClientGateTracker
 import io.mockk.every
@@ -15,6 +19,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 /**
  * What the player does with a failing stream: which URL it marks failed, whether it reloads,
@@ -26,6 +31,7 @@ class PlayerErrorRecoveryTest {
     private val failedUrls = mutableListOf<String>()
     private var errorCount = 0
     private var adaptive = true
+    private var online = true
     private var gatedCodecFallback = false
     private var currentVideo = RecoveryStreams.noVideo()
     private var currentAudio = RecoveryStreams.noAudio()
@@ -42,6 +48,8 @@ class PlayerErrorRecoveryTest {
             onPlaybackShutdown = { events += "shutdown" },
             onStreamExpired = { events += "fresh-streams" },
             onPlaybackAbandoned = { events += "abandoned" },
+            onServersUnreachable = { events += "unreachable" },
+            isOnline = { online },
             onDecoderGaveUp = { events += "decoder-gave-up" },
             rememberPlaybackForRecovery = { events += "remember" },
             onGatedCodecFallback = { position ->
@@ -49,8 +57,10 @@ class PlayerErrorRecoveryTest {
                 gatedCodecFallback
             },
             getFailedStreamUrls = { failedUrls.toSet() },
-            markStreamFailed = { failedUrls += it },
-            incrementStreamErrors = { errorCount++ },
+            markStreamFailed = {
+                failedUrls += it
+                errorCount++
+            },
             getStreamErrorCount = { errorCount },
             isAdaptiveQualityEnabled = { adaptive },
             getManualQualityHeight = { null },
@@ -202,29 +212,63 @@ class PlayerErrorRecoveryTest {
         assertThat(events).containsExactly("recovering", "reload").inOrder()
     }
 
-    @Test
-    fun `a network error reloads, then marks the stream failed and downgrades once the budget is spent`() {
-        playing1080()
-        val dropped = error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, "connection reset")
-
-        handler.handleError(dropped, player)
-        handler.handleError(dropped, player)
-
-        assertThat(failedUrls).containsExactly(RecoveryStreams.url(137))
-        assertThat(events).containsExactly("recovering", "reload", "downgrade").inOrder()
+    private fun unreachable(cause: IOException = SocketTimeoutException()): PlaybackException {
+        val uri = mockk<Uri> { every { this@mockk.toString() } returns RecoveryStreams.url(137) }
+        val open =
+            HttpDataSource.HttpDataSourceException(
+                IOException(cause),
+                DataSpec.Builder().setUri(uri).build(),
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                HttpDataSource.HttpDataSourceException.TYPE_OPEN,
+            )
+        return error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, "timeout", open)
     }
 
     @Test
-    fun `with a manual quality a spent network budget reloads the same quality`() {
-        adaptive = false
+    fun `servers that never answer get one reload and one fresh set of links before the error`() {
         playing1080()
-        val dropped = error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, "timeout")
 
-        handler.handleError(dropped, player)
-        handler.handleError(dropped, player)
+        repeat(3) { handler.handleError(unreachable(), player) }
 
+        assertThat(events).containsExactly("recovering", "reload", "recovering", "fresh-streams", "shutdown", "unreachable").inOrder()
+        assertThat(state.value.error).isEqualTo("s:${R.string.error_servers_unreachable}")
+        assertThat(handler.hasGivenUp()).isTrue()
         assertThat(failedUrls).isEmpty()
-        assertThat(events).containsExactly("recovering", "reload", "reload-stream 0 manual-quality-network").inOrder()
+    }
+
+    @Test
+    fun `fresh links for the same video do not start the count over, a retry does`() {
+        playing1080()
+        state.value = state.value.copy(currentVideoId = "vid")
+        repeat(2) { handler.handleError(unreachable(), player) }
+        handler.resetForNewVideo("vid")
+
+        handler.handleError(unreachable(), player)
+        assertThat(handler.hasGivenUp()).isTrue()
+
+        handler.onPlaybackRequested()
+        assertThat(handler.hasGivenUp()).isFalse()
+    }
+
+    @Test
+    fun `without a network the player keeps waiting for it`() {
+        online = false
+        playing1080()
+
+        repeat(5) { handler.handleError(unreachable(), player) }
+
+        assertThat(events.toSet()).containsExactly("recovering", "reload")
+        assertThat(handler.hasGivenUp()).isFalse()
+    }
+
+    @Test
+    fun `a dropped connection reloads and never lowers the quality`() {
+        playing1080()
+
+        repeat(3) { handler.handleError(error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, "connection reset"), player) }
+
+        assertThat(events.toSet()).containsExactly("recovering", "reload")
+        assertThat(failedUrls).isEmpty()
     }
 
     @Test

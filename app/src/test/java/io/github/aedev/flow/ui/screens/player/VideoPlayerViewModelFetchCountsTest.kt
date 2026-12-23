@@ -195,6 +195,21 @@ class VideoPlayerViewModelFetchCountsTest {
         }
 
     @Test
+    fun `servers that can't be reached show an error without marking the video as failed`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.playVideo(video("vid_a"))
+            advanceUntilIdle()
+            forgetRecordedCalls()
+
+            assertThat(harness.serversUnreachableEvent.tryEmit(Unit)).isTrue()
+            runCurrent()
+
+            assertThat(viewModel.uiState.value.error).isEqualTo("res:${R.string.error_servers_unreachable}")
+            coVerify(exactly = 0) { harness.playerPreferences.markPlaybackFailed(any()) }
+        }
+
+    @Test
     fun `retrying a video starts the player's refused-stream budget over`() =
         runTest {
             val viewModel = newViewModel()

@@ -96,6 +96,7 @@ internal class VideoPlayerViewModelHarness(
 
     val playerState = MutableStateFlow(EnhancedPlayerState())
     val playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val serversUnreachableEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val queueVideos = MutableStateFlow<List<Video>>(emptyList())
     val soundOnlyHeld = MutableStateFlow(false)
     val videoQueueStore = mockk<io.github.aedev.flow.data.video.VideoQueueStore>(relaxed = true)
@@ -114,6 +115,7 @@ internal class VideoPlayerViewModelHarness(
         every { EnhancedPlayerManager.getInstance() } returns playerManager
         every { playerManager.playerState } returns playerState
         every { playerManager.playbackAbandonedEvent } returns playbackAbandonedEvent
+        every { playerManager.serversUnreachableEvent } returns serversUnreachableEvent
         every { playerManager.queueVideos } returns queueVideos
         every { playerManager.soundOnlyHeld } returns soundOnlyHeld
         every { playerManager.holdSoundOnly(any()) } answers { soundOnlyHeld.value = firstArg() }

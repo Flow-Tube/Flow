@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.player
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
@@ -34,7 +35,10 @@ internal class PlaybackRecoveryController(
                     ?.let { videoId -> abandonReportedPlayback(videoId) }
             }.launchIn(scope)
         playerManager.decoderFailureEvent
-            .onEach { reportDecoderFailure() }
+            .onEach { showFailure(R.string.error_video_decoder_failed, R.string.error_video_decoder_failed_hint) }
+            .launchIn(scope)
+        playerManager.serversUnreachableEvent
+            .onEach { showFailure(R.string.error_servers_unreachable, R.string.error_servers_unreachable_hint) }
             .launchIn(scope)
     }
 
@@ -64,14 +68,17 @@ internal class PlaybackRecoveryController(
         }
     }
 
-    /** A device fault, not a broken video, so the video is not marked unplayable. */
-    private fun reportDecoderFailure() {
+    /** The device or the network is at fault, not the video, so the video is not marked as failed. */
+    private fun showFailure(
+        @StringRes message: Int,
+        @StringRes hint: Int,
+    ) {
         cancelLoad()
         uiState.update {
             it.copy(
                 isLoading = false,
-                error = context.getString(R.string.error_video_decoder_failed),
-                errorHint = context.getString(R.string.error_video_decoder_failed_hint),
+                error = context.getString(message),
+                errorHint = context.getString(hint),
                 errorOffersSessionReset = false,
             )
         }
