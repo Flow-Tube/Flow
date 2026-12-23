@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap
  * A googlevideo url names every server holding its stream in `mn`, the first being the one in its
  * host. When a network can't reach that one, the same signed url opens on the next with only the
  * host changed, so a song moves on instead of waiting on a server that never answers (#1974).
- * Servers are remembered as unreachable for [forgetAfterMs], since a route can come back.
+ * Servers are remembered as unreachable for [forgetAfterMs], since a route can come back, and by the
+ * name in `mn`: each video gets another `rr` machine of the same server, on the same dead route.
  */
 internal class StreamHostFallback(
     private val forgetAfterMs: Long = FORGET_AFTER_MS,
@@ -17,7 +18,7 @@ internal class StreamHostFallback(
     private val unreachable = ConcurrentHashMap<String, Long>()
 
     fun markUnreachable(url: String) {
-        hostOf(url)?.let { unreachable[it] = clock() }
+        hostOf(url)?.let { unreachable[serverOf(it)] = clock() }
     }
 
     /** [url] on the first server it names that can be reached, or null when none is left. */
@@ -31,7 +32,7 @@ internal class StreamHostFallback(
     fun routeOrOldest(url: String): String {
         route(url)?.let { return it }
         val host = hostOf(url) ?: return url
-        val oldest = (listOf(host) + otherHosts(url, host)).minBy { unreachable[it] ?: 0L }
+        val oldest = (listOf(host) + otherHosts(url, host)).minBy { unreachable[serverOf(it)] ?: 0L }
         return url.onHost(host, oldest)
     }
 
@@ -49,10 +50,13 @@ internal class StreamHostFallback(
         to: String,
     ): String = replaceFirst("://$from/", "://$to/")
 
+    private fun serverOf(host: String): String = host.substringAfter(SERVER_SEPARATOR)
+
     private fun isUnreachable(host: String): Boolean {
-        val markedAt = unreachable[host] ?: return false
+        val server = serverOf(host)
+        val markedAt = unreachable[server] ?: return false
         if (clock() - markedAt < forgetAfterMs) return true
-        unreachable.remove(host, markedAt)
+        unreachable.remove(server, markedAt)
         return false
     }
 

@@ -60,6 +60,14 @@ class StreamHostFallbackTest {
     }
 
     @Test
+    fun `another video on a different machine of the same server skips it too`() {
+        hosts.markUnreachable(url)
+        val otherVideo = url.replace("rr3---", "rr5---").replace("id=o-A", "id=o-B")
+
+        assertThat(hosts.route(otherVideo)).isEqualTo(otherVideo.replace("rr5---sn-gwpa-itqed.", "rr5---sn-gwpa-qxae."))
+    }
+
+    @Test
     fun `only the host changes, never the signed query`() {
         hosts.markUnreachable(url)
 
