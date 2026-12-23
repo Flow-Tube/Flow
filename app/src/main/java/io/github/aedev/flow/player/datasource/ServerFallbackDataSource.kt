@@ -92,8 +92,7 @@ internal class ServerFallbackDataSource(
             error: IOException,
         ) {
             val stream = streamOf(url) ?: return
-            val timedOut = generateSequence<Throwable>(error) { it.cause }.take(MAX_CAUSE_DEPTH).any { it is SocketTimeoutException }
-            if (timedOut && served[stream] == null) timeouts[stream] = Timeout(error, clock())
+            if (error.hasTimeout() && served[stream] == null) timeouts[stream] = Timeout(error, clock())
         }
 
         /** The timeout to repeat for [url] instead of waiting it out again, or null to open it. */
@@ -101,6 +100,12 @@ internal class ServerFallbackDataSource(
             val stream = streamOf(url) ?: return null
             return timeouts[stream]?.takeIf { clock() - it.atMs in 0 until LOAD_RETRIES_MS }?.error
         }
+
+        /** With several addresses OkHttp throws the last failure and keeps the others, a timeout too, as suppressed. */
+        private fun IOException.hasTimeout(): Boolean =
+            generateSequence<Throwable>(this) { it.cause }
+                .take(MAX_CAUSE_DEPTH)
+                .any { it is SocketTimeoutException || it.suppressed.any { other -> other is SocketTimeoutException } }
 
         private fun streamOf(url: String): String? = StreamFile.of(url)?.setId
 

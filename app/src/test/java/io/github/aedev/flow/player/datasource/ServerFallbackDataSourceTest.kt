@@ -105,6 +105,19 @@ class ServerFallbackDataSourceTest {
     }
 
     @Test
+    fun `a timeout hidden behind a second address with no route counts too`() {
+        val noRoute = ConnectException().apply { addSuppressed(SocketTimeoutException()) }
+        failures[firstServer] = noRoute
+        failures[secondServer] = noRoute
+        openFails()
+        opened.clear()
+
+        openFails()
+
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
     fun `a stream that already played keeps its retries`() {
         source.open(spec())
         failures[firstServer] = SocketTimeoutException()
