@@ -3829,7 +3829,7 @@
     <string name="settings_backup_summary">İxrac, idxal və avtomatik nüsxələr</string>
     <string name="settings_history_summary">Axtarış tarixçəsi və təkliflər</string>
     <string name="settings_downloads_summary">Yükləmə yerləri, standartlar və media keşi</string>
-    <string name="settings_network_summary">Uzaqdakı trafik üçün proksi</string>
+    <string name="settings_network_summary">Yayım müştərisi və proksi</string>
     <string name="settings_wellbeing_summary">İzləmə vaxtı və fasilə xatırlatmaları</string>
     <string name="settings_about_summary">Versiya, lisenziya və linklər</string>
     <string name="settings_theme_summary">Palitra və işıqlı və ya qaranlıq tərz</string>
@@ -5914,4 +5914,25 @@
     <string name="settings_playlist_card_colour_artwork">Təsvir</string>
     <string name="settings_playlist_card_colour_soft">Xəfif</string>
     <string name="settings_playlist_card_colour_theme">Kolorit</string>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">“%2$s” qovluğuna %1$d video əlavə edildi</item>
+        <item quantity="other">“%2$s” qovluğuna %1$d video əlavə edildi</item>
+    </plurals>
+    <string name="merge_playlist_nothing_new">Buradakı hər şey artıq “%1$s” bölməsindədir</string>
+    <string name="error_servers_unreachable">YouTube-un video serverlərinə çatmaq olmadı</string>
+    <string name="error_servers_unreachable_hint">Bağlantınız işləyir, lakin bu serverlər cavab vermədi. \"Təkrar cəhd edin\" və ya şəbəkələri dəyişdirin.</string>
+    <string name="playlists_merge">Pleylistləri birləşdir</string>
+    <string name="playlists_merge_confirm">Birləşdir</string>
+    <string name="playlists_merge_order">Dublikatları ötürür. Sıra: %1$s</string>
+    <string name="playlists_merge_delete_originals">Orijinalları sil</string>
+    <string name="playlists_merge_source_failed">“%1$s” yüklənə bilmədi, ona görə də heç nə birləşdirilmədi</string>
+    <string name="playlists_merge_empty">Bu pleylistlər boşdur</string>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">“%2$s” albomuna %1$d mahnı əlavə edildi və orijinalları silindi</item>
+        <item quantity="other">“%2$s” albomuna %1$d mahnı əlavə edildi və orijinalları silindi</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">“%2$s” qovluğuna %1$d video əlavə edildi və orijinallar silindi</item>
+        <item quantity="other">“%2$s” qovluğuna %1$d video əlavə edildi və orijinallar silindi</item>
+    </plurals>
 </resources>
