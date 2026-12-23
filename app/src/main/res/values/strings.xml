@@ -1234,6 +1234,20 @@
     <string name="icon_name_expressive_cookie">Night Cookie</string>
     <string name="icon_name_expressive_oval">Oval</string>
     <string name="icon_name_expressive_pill">Pill</string>
+    <string name="icon_name_clapper">Clapper</string>
+    <string name="icon_name_clapper_dark">Clapper Dark</string>
+    <string name="icon_name_neon">Neon</string>
+    <string name="icon_name_aurora">Aurora</string>
+    <string name="icon_name_mallow">Mallow</string>
+    <string name="icon_name_wafer">Wafer</string>
+    <string name="icon_name_baklava">Baklava</string>
+    <string name="icon_name_gummy">Gummy</string>
+    <string name="icon_name_donut">Donut</string>
+    <string name="icon_name_cane">Candy Cane</string>
+    <string name="icon_name_telly">Telly</string>
+    <string name="icon_name_mixtape">Mixtape</string>
+    <string name="icon_name_bauhaus">Bauhaus</string>
+    <string name="icon_name_tide">Tide</string>
     <!-- Player Appearance -->
     <string name="player_appearance_title">Player Appearance</string>
     <string name="player_appearance_header">Customize Player Controls</string>

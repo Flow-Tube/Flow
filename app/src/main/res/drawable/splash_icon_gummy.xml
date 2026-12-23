@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher art trimmed to a circle, because HyperOS draws splash icons without the circular mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8333"
+        android:scaleY="0.8333">
+        <path
+            android:fillColor="@color/icon_bg_gummy"
+            android:pathData="M54,18a36,36 0 1,0 0,72a36,36 0 1,0 0,-72Z" />
+        <path
+            android:strokeColor="#F2B53C"
+            android:strokeWidth="15"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M44.7,77L51.7,38H74.2M48,58.5H66.7" />
+        <path
+            android:strokeColor="#B3001F"
+            android:strokeWidth="15.0"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+        <path
+            android:strokeColor="#BF0524"
+            android:strokeWidth="13.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M42.8,74.36L49.8,35.36H72.3M46.1,55.86H64.8" />
+        <path
+            android:strokeColor="#CB0B29"
+            android:strokeWidth="12.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M43.1,74.72L50.1,35.72H72.6M46.4,56.22H65.1" />
+        <path
+            android:strokeColor="#D7102E"
+            android:strokeWidth="11.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M43.4,75.08L50.4,36.08H72.9M46.7,56.58H65.4" />
+        <path
+            android:strokeColor="#E01835"
+            android:strokeWidth="10.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M43.7,75.44L50.7,36.44H73.2M47,56.94H65.7" />
+        <path
+            android:strokeColor="#E8223D"
+            android:strokeWidth="9.0"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M44,75.8L51,36.8H73.5M47.3,57.3H66" />
+        <path
+            android:strokeColor="#F02B45"
+            android:strokeWidth="7.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M44.3,76.16L51.3,37.16H73.8M47.6,57.66H66.3" />
+        <path
+            android:strokeColor="#F6364E"
+            android:strokeWidth="6.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M44.6,76.52L51.6,37.52H74.1M47.9,58.02H66.6" />
+        <path
+            android:strokeColor="#F9465A"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M44.9,76.88L51.9,37.88H74.4M48.2,58.38H66.9" />
+        <path
+            android:strokeColor="#FC5667"
+            android:strokeWidth="4.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M45.2,77.24L52.2,38.24H74.7M48.5,58.74H67.2" />
+        <path
+            android:strokeColor="#FF6673"
+            android:strokeWidth="3.0"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M45.5,77.6L52.5,38.6H75M48.8,59.1H67.5" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeAlpha="0.85"
+            android:strokeWidth="2.2"
+            android:strokeLineCap="round"
+            android:pathData="M40.6,69L46,38.5M51.5,30.8H60M53,51.6H58" />
+    </group>
+</vector>
