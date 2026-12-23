@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.player.audio.LoudnessGain
+import io.github.aedev.flow.player.datasource.ServerFallbackDataSource
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import io.github.aedev.flow.player.renderer.SpeedHold
 import io.github.aedev.flow.player.stream.ResolvedCaption
@@ -162,7 +163,7 @@ class ShortsPlayerPool private constructor() {
 
         val appContext = context.applicationContext
         Log.d(TAG, "Initializing 3-player pool for Shorts")
-        dataSourceFactory = DefaultDataSource.Factory(appContext, YouTubeHttpDataSource.Factory())
+        dataSourceFactory = DefaultDataSource.Factory(appContext, ServerFallbackDataSource.Factory(YouTubeHttpDataSource.Factory()))
         sharedCache.attach(appContext)
         val preferences = PlayerPreferences(appContext)
         preferenceObservers.start(

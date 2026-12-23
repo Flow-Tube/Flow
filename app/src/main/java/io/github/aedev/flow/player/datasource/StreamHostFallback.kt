@@ -24,13 +24,30 @@ internal class StreamHostFallback(
     fun route(url: String): String? {
         val host = hostOf(url) ?: return url
         if (!isUnreachable(host)) return url
-        val prefix = host.substringBefore(SERVER_SEPARATOR, missingDelimiterValue = "")
-        if (prefix.isEmpty() || !host.endsWith(GOOGLEVIDEO_SUFFIX)) return null
-        return servers(url)
-            .map { "$prefix$SERVER_SEPARATOR$it$GOOGLEVIDEO_SUFFIX" }
-            .firstOrNull { it != host && !isUnreachable(it) }
-            ?.let { url.replaceFirst("://$host/", "://$it/") }
+        return otherHosts(url, host).firstOrNull { !isUnreachable(it) }?.let { url.onHost(host, it) }
     }
+
+    /** Like [route], but with none left it goes back to the server that failed longest ago. */
+    fun routeOrOldest(url: String): String {
+        route(url)?.let { return it }
+        val host = hostOf(url) ?: return url
+        val oldest = (listOf(host) + otherHosts(url, host)).minBy { unreachable[it] ?: 0L }
+        return url.onHost(host, oldest)
+    }
+
+    private fun otherHosts(
+        url: String,
+        host: String,
+    ): List<String> {
+        val prefix = host.substringBefore(SERVER_SEPARATOR, missingDelimiterValue = "")
+        if (prefix.isEmpty() || !host.endsWith(GOOGLEVIDEO_SUFFIX)) return emptyList()
+        return servers(url).map { "$prefix$SERVER_SEPARATOR$it$GOOGLEVIDEO_SUFFIX" }.filter { it != host }
+    }
+
+    private fun String.onHost(
+        from: String,
+        to: String,
+    ): String = replaceFirst("://$from/", "://$to/")
 
     private fun isUnreachable(host: String): Boolean {
         val markedAt = unreachable[host] ?: return false
@@ -53,9 +70,12 @@ internal class StreamHostFallback(
 
     private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
 
-    private companion object {
-        const val FORGET_AFTER_MS = 10 * 60 * 1000L
-        const val SERVER_SEPARATOR = "---"
-        const val GOOGLEVIDEO_SUFFIX = ".googlevideo.com"
+    companion object {
+        /** What music, videos and Shorts share, so a server one of them can't reach is skipped by all. */
+        val shared = StreamHostFallback()
+
+        private const val FORGET_AFTER_MS = 10 * 60 * 1000L
+        private const val SERVER_SEPARATOR = "---"
+        private const val GOOGLEVIDEO_SUFFIX = ".googlevideo.com"
     }
 }

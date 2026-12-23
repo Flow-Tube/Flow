@@ -31,6 +31,19 @@ class StreamHostFallbackTest {
     }
 
     @Test
+    fun `with every server unreachable the one that failed longest ago is tried again`() {
+        val second = url.replace("rr3---sn-gwpa-itqed.", "rr3---sn-gwpa-qxae.")
+        hosts.markUnreachable(url)
+        now += 15_000L
+        hosts.markUnreachable(second)
+        assertThat(hosts.routeOrOldest(url)).isEqualTo(url)
+
+        now += 15_000L
+        hosts.markUnreachable(url)
+        assertThat(hosts.routeOrOldest(url)).isEqualTo(second)
+    }
+
+    @Test
     fun `a url naming no other server has no route once its server is unreachable`() {
         val single = "https://rr1---sn-abc.googlevideo.com/videoplayback?id=o-A&sig=abc"
         hosts.markUnreachable(single)
