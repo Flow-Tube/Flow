@@ -663,6 +663,11 @@ class EnhancedPlayerManager private constructor() {
     private val _playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val playbackAbandonedEvent: SharedFlow<Unit> = _playbackAbandonedEvent.asSharedFlow()
 
+    private val _serversUnreachableEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The player gave up because no server holding the video answered. */
+    val serversUnreachableEvent: SharedFlow<Unit> = _serversUnreachableEvent.asSharedFlow()
+
     private val _decoderFailureEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val decoderFailureEvent: SharedFlow<Unit> = _decoderFailureEvent.asSharedFlow()
 
@@ -820,8 +825,10 @@ class EnhancedPlayerManager private constructor() {
                 onQualityDowngrade = { attemptQualityDowngrade() },
                 onPlaybackShutdown = { onPlaybackShutdown() },
                 isPlayingDeviceFile = { currentLocalFilePath != null },
+                isOnline = { NetworkState.isOnline(context.applicationContext) },
                 onStreamExpired = { onStreamsDenied() },
                 onPlaybackAbandoned = { if (!skipAbandonedVideo()) scope.launch { _playbackAbandonedEvent.emit(Unit) } },
+                onServersUnreachable = { if (!skipAbandonedVideo()) scope.launch { _serversUnreachableEvent.emit(Unit) } },
                 onDecoderGaveUp = { scope.launch { _decoderFailureEvent.emit(Unit) } },
                 rememberPlaybackForRecovery = { player?.let { captureClearedMediaRecovery(it, restoresOnForeground = false) } },
                 onGatedCodecFallback = { position -> qualityManager?.fallbackToAlternateCodec(position) ?: false },
@@ -833,7 +840,6 @@ class EnhancedPlayerManager private constructor() {
                     } ?: emptySet()
                 },
                 markStreamFailed = { url -> qualityManager?.markStreamFailed(url) },
-                incrementStreamErrors = { qualityManager?.let { it.streamErrorCount } },
                 getStreamErrorCount = { qualityManager?.streamErrorCount ?: 0 },
                 isAdaptiveQualityEnabled = { qualityManager?.isAdaptiveQualityEnabled ?: true },
                 getManualQualityHeight = { qualityManager?.manualQualityHeight },
@@ -1550,7 +1556,7 @@ class EnhancedPlayerManager private constructor() {
         lastLiveEdgeRecoveryMs = 0L
         qualityManager?.resetForNewVideo()
         playbackTracker?.reset()
-        errorHandler?.resetForNewVideo()
+        errorHandler?.resetForNewVideo(videoId)
         mediaLoader?.releaseSabr()
         currentSabrInfo = null
         sabrPreferred = false
@@ -1925,7 +1931,10 @@ class EnhancedPlayerManager private constructor() {
     }
 
     /** A user asked for playback (play, retry): the denied-stream budget starts over. */
-    fun resetStreamRecovery() = denialReloads.onPlaybackRequested()
+    fun resetStreamRecovery() {
+        denialReloads.onPlaybackRequested()
+        errorHandler?.onPlaybackRequested()
+    }
 
     fun onStreamLoadStarted(videoId: String) = denialReloads.onLoadStarted(videoId)
 

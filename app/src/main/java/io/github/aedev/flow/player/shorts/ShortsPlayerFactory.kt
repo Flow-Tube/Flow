@@ -27,6 +27,7 @@ import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.cache.StreamIdentityCacheKeyFactory
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.config.VideoSizeCap
+import io.github.aedev.flow.player.datasource.ServerFallbackDataSource
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.renderer.CustomRenderersFactory
@@ -47,8 +48,9 @@ internal object ShortsPlayerFactory {
             .Factory()
             .setCache(cache)
             .setCacheKeyFactory(StreamIdentityCacheKeyFactory)
-            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(appContext, YouTubeHttpDataSource.Factory()))
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            .setUpstreamDataSourceFactory(
+                DefaultDataSource.Factory(appContext, ServerFallbackDataSource.Factory(YouTubeHttpDataSource.Factory())),
+            ).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
     fun mediaSession(
         context: Context,

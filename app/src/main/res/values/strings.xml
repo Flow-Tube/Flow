@@ -4804,6 +4804,8 @@
     <string name="error_playback_retry_hint">Try again later or check your network connection.</string>
     <string name="error_video_decoder_failed">The video decoder stopped working</string>
     <string name="error_video_decoder_failed_hint">Tap Retry to load the video again.</string>
+    <string name="error_servers_unreachable">Couldn\'t reach YouTube\'s video servers</string>
+    <string name="error_servers_unreachable_hint">Your connection works, but these servers didn\'t answer. Tap Retry or switch networks.</string>
     <string name="download_waiting_for_wifi">Waiting for WiFi</string>
     <string name="download_waiting_network">Waiting for network</string>
     <string name="notification_download_waiting_network">Waiting for network. It resumes on its own.</string>

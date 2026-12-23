@@ -74,7 +74,7 @@ class DownloadUtil
                 ?: withContext(Dispatchers.IO) { runCatching { downloadDao.completedAudioLoudnessGain(videoId) }.getOrNull() }
                     ?.also { savedGains[videoId] = it }
 
-        private val streamHosts = StreamHostFallback()
+        private val streamHosts = StreamHostFallback.shared
 
         private val okHttpClient: OkHttpClient by lazy {
             AppProxyManager.buildLive(
