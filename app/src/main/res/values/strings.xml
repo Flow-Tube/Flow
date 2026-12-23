@@ -4929,7 +4929,7 @@
     <string name="settings_backup_summary">Export, import and automatic backups</string>
     <string name="settings_history_summary">Search history and suggestions</string>
     <string name="settings_downloads_summary">Download locations, defaults and media cache</string>
-    <string name="settings_network_summary">Proxy for remote traffic</string>
+    <string name="settings_network_summary">Stream client and proxy</string>
     <string name="settings_wellbeing_summary">Watch time and break reminders</string>
     <string name="settings_about_summary">Version, licence and links</string>
     <string name="settings_theme_summary">Palette and light or dark style</string>
