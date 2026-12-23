@@ -5470,7 +5470,7 @@
     <string name="scrobbling_open_data">使用開放音樂資料</string>
     <string name="scrobbling_open_data_summary">使用 ListenBrainz 和 MusicBrainz 提供的相似藝人與歌曲</string>
     <string name="player_appearance_immersive_look_title">沉浸式外觀</string>
-    <string name="player_appearance_immersive_look_subtitle">填滿畫面或顯示完整封面</string>
+    <string name="player_appearance_immersive_look_subtitle">封面在控制項後方的呈現方式</string>
     <string name="player_appearance_immersive_look_fill">填滿</string>
     <string name="player_appearance_immersive_look_whole_cover">背景襯底</string>
     <string name="player_appearance_lyric_line_title">單行歌詞</string>
@@ -5780,7 +5780,7 @@
     <string name="player_background_style_liquid">液態</string>
     <string name="player_appearance_behind_art_title">封面後方</string>
     <string name="player_appearance_behind_art_subtitle">封面周圍空間的填滿方式</string>
-    <string name="player_appearance_behind_art_blur">模糊</string>
+    <string name="player_appearance_behind_art_blur">模糊化封面</string>
     <string name="player_appearance_behind_art_colours">封面色彩</string>
     <string name="player_appearance_behind_art_plain">素面</string>
     <string name="player_appearance_moving_reflection_title">動態倒影</string>
@@ -5842,4 +5842,21 @@
     <string name="settings_quality_sizes">在畫質選單中顯示檔案大小</string>
     <string name="settings_quality_sizes_summary">每種畫質大約會用掉多少流量</string>
     <string name="details_data_use">各畫質的流量用量</string>
+    <string name="settings_playlist_card_colour_title">卡片顏色</string>
+    <string name="settings_playlist_card_colour_summary">卡片帶入封面顏色的程度</string>
+    <string name="settings_playlist_card_colour_keywords">播放清單、卡片、顏色、色彩、色調、柔和、主題</string>
+    <string name="settings_playlist_card_colour_artwork">封面</string>
+    <string name="settings_playlist_card_colour_soft">柔和</string>
+    <string name="settings_playlist_card_colour_theme">主題</string>
+    <string name="player_appearance_immersive_look_fade">漸隱</string>
+    <string name="player_appearance_immersive_look_ambient">氛圍</string>
+    <string name="player_appearance_shade_title">暗化</string>
+    <string name="player_appearance_shade_subtitle">調暗控制項後方的封面</string>
+    <string name="player_appearance_behind_art_liquid">液態</string>
+    <string name="player_appearance_behind_art_blur_gradient">模糊＋漸層</string>
+    <string name="player_appearance_behind_art_blur_detail">柔和模糊的封面</string>
+    <string name="player_appearance_behind_art_colours_detail">取自封面的柔和色彩</string>
+    <string name="player_appearance_behind_art_plain_detail">播放器的素面背景</string>
+    <string name="player_appearance_behind_art_liquid_detail">封面色彩緩緩漸變</string>
+    <string name="player_appearance_behind_art_blur_gradient_detail">模糊封面疊上一層彩色漸層</string>
 </resources>
