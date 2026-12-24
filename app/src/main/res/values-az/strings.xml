@@ -5935,4 +5935,18 @@
         <item quantity="one">“%2$s” qovluğuna %1$d video əlavə edildi və orijinallar silindi</item>
         <item quantity="other">“%2$s” qovluğuna %1$d video əlavə edildi və orijinallar silindi</item>
     </plurals>
+    <string name="icon_name_clapper">Klaper</string>
+    <string name="icon_name_clapper_dark">Tünd Klaper</string>
+    <string name="icon_name_neon">Neon</string>
+    <string name="icon_name_aurora">Avrora</string>
+    <string name="icon_name_mallow">Marşmelou</string>
+    <string name="icon_name_wafer">Vafli</string>
+    <string name="icon_name_baklava">Paxlava</string>
+    <string name="icon_name_gummy">Marmelad</string>
+    <string name="icon_name_donut">Ponçik</string>
+    <string name="icon_name_cane">Şəkər çubuğu</string>
+    <string name="icon_name_telly">Telly</string>
+    <string name="icon_name_mixtape">Miksteyp</string>
+    <string name="icon_name_bauhaus">Bauhauz</string>
+    <string name="icon_name_tide">Qabarma</string>
 </resources>
