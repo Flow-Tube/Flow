@@ -6103,4 +6103,22 @@
     <string name="player_settings_sheet_speed_keywords">velocidade, rápido, devagar, animação, deslizar, colapso, expandir, mini player, minibar</string>
     <string name="lyrics_provider_limusic_desc">Sincronia de palavras - letras da comunidade por vídeo</string>
     <string name="lyrics_provider_limusic">Limusic</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">Um toque segura a barra. Arraste para avançar ou retroceder proporcionalmente</string>
+    <string name="settings_thumbnail_size_keywords">miniatura, tamanho, pequena, bem pequena, compacta, shorts, lista, linhas</string>
+    <string name="player_settings_controls_show_delay_dialog_body">Esperar permite que um toque duplo avance ou retroceda sem mostrar os controles na tela</string>
+    <plurals name="video_notification_seek_back">
+        <item quantity="one">Voltou %d segundo</item>
+        <item quantity="many">Voltou %d segundos</item>
+        <item quantity="other">Voltou %d segundos</item>
+    </plurals>
+    <plurals name="video_notification_seek_forward">
+        <item quantity="one">Avançou %d segundo</item>
+        <item quantity="many">Avançou %d segundos</item>
+        <item quantity="other">Avançou %d segundos</item>
+    </plurals>
+    <string name="settings_nav_bouncy_pill_title">Destaque saltitante</string>
+    <string name="settings_nav_bouncy_pill_summary">O destaque salta enquanto se move entre abas</string>
+    <string name="settings_seek_crossfade_title">Transição ao avançar</string>
+    <string name="settings_seek_crossfade_summary">Mescla com o novo local da música quando você avança ou retrocede</string>
+    <string name="settings_seek_crossfade_duration_title">Tamanho da transição ao avançar ou retroceder</string>
 </resources>
