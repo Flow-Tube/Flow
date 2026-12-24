@@ -1723,7 +1723,7 @@
     <string name="settings_wellbeing_title">使用健康管理</string>
     <string name="settings_history_summary">搜尋記錄與建議內容</string>
     <string name="settings_downloads_summary">下載位置、預設設定與媒體快取</string>
-    <string name="settings_network_summary">遠端流量的 Proxy 設定</string>
+    <string name="settings_network_summary">串流用戶端和代理伺服器</string>
     <string name="settings_wellbeing_summary">觀看時間與休息提醒</string>
     <string name="settings_about_summary">版本、授權條款與相關連結</string>
     <string name="settings_item_diagnostics">診斷工具</string>
@@ -5859,4 +5859,39 @@
     <string name="player_appearance_behind_art_plain_detail">播放器的素面背景</string>
     <string name="player_appearance_behind_art_liquid_detail">封面色彩緩緩漸變</string>
     <string name="player_appearance_behind_art_blur_gradient_detail">模糊封面疊上一層彩色漸層</string>
+    <string name="playlists_merge">合併播放清單</string>
+    <string name="playlists_merge_confirm">合併</string>
+    <string name="playlists_merge_order">重複項目會略過。順序：%1$s</string>
+    <string name="playlists_merge_delete_originals">刪除原播放清單</string>
+    <string name="playlists_merge_empty">這些播放清單是空的</string>
+    <string name="playlists_merge_source_failed">無法載入「%1$s」，因此沒有合併任何內容</string>
+    <string name="merge_playlist_nothing_new">這些內容都已經在「%1$s」中</string>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">Added %1$d video to “%2$s”</item>
+        <item quantity="other">已將 %1$d 部影片加入「%2$s」</item>
+    </plurals>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">Added %1$d song to “%2$s” and deleted the originals</item>
+        <item quantity="other">已將 %1$d 首歌曲加入「%2$s」，並刪除原播放清單</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">Added %1$d video to “%2$s” and deleted the originals</item>
+        <item quantity="other">已將 %1$d 部影片加入「%2$s」，並刪除原播放清單</item>
+    </plurals>
+    <string name="error_servers_unreachable">無法連上影片伺服器</string>
+    <string name="error_servers_unreachable_hint">你的網路連線正常，但這些伺服器沒有回應。請點選「重試」或切換網路。</string>
+    <string name="icon_name_clapper">場記板</string>
+    <string name="icon_name_clapper_dark">暗色場記板</string>
+    <string name="icon_name_neon">霓虹</string>
+    <string name="icon_name_aurora">極光</string>
+    <string name="icon_name_mallow">棉花糖</string>
+    <string name="icon_name_wafer">威化餅</string>
+    <string name="icon_name_baklava">果仁蜜餅</string>
+    <string name="icon_name_gummy">軟糖</string>
+    <string name="icon_name_donut">甜甜圈</string>
+    <string name="icon_name_cane">拐杖糖</string>
+    <string name="icon_name_telly">小電視</string>
+    <string name="icon_name_mixtape">混音帶</string>
+    <string name="icon_name_bauhaus">包浩斯</string>
+    <string name="icon_name_tide">潮汐</string>
 </resources>
