@@ -17,6 +17,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
+import io.github.aedev.flow.data.music.artwork.ArtworkChoice
+import io.github.aedev.flow.data.music.artwork.ArtworkChoiceStore
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
@@ -32,6 +34,7 @@ import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +59,7 @@ class AnimatedArtworkViewModel
         @ApplicationContext private val context: Context,
         private val repository: AnimatedArtworkRepository,
         private val preferences: PlayerPreferences,
+        private val choices: ArtworkChoiceStore,
         @MusicCache musicCache: SimpleCache,
     ) : ViewModel() {
         val isEnabled: StateFlow<Boolean> =
@@ -85,6 +89,11 @@ class AnimatedArtworkViewModel
 
         /** The loops of the song last [load]ed, or null while there are none to show. */
         internal val loop: StateFlow<LoadedLoop?> = loaded.asStateFlow()
+
+        private val _nothingFoundFor = MutableStateFlow<String?>(null)
+
+        /** The song whose lookup last finished with no loop, so its menu can say so. */
+        val nothingFoundFor: StateFlow<String?> = _nothingFoundFor.asStateFlow()
 
         val dataSourceFactory: DataSource.Factory =
             CacheDataSource
@@ -126,16 +135,19 @@ class AnimatedArtworkViewModel
             replayedVideoId = null
             lookup?.cancel()
             loaded.value = null
+            _nothingFoundFor.value = null
             lookup =
                 viewModelScope.launch {
+                    val choice = choices.choiceFor(track.videoId).first()
                     var failure: Exception? = null
                     for (waitMs in ATTEMPT_WAITS_MS) {
                         delay(waitMs)
                         if (!mayLookUp()) break
                         try {
-                            val found = repository.loopFor(track, sources, musicVideo)
+                            val found = repository.loopFor(track, sources, musicVideo, choice)
                             if (found == null) Log.w(TAG, "No $sources loop for ${track.videoId}")
                             loaded.value = found?.let { LoadedLoop(track.videoId, it) }
+                            if (found == null) _nothingFoundFor.value = track.videoId
                             return@launch
                         } catch (e: CancellationException) {
                             throw e
@@ -146,6 +158,22 @@ class AnimatedArtworkViewModel
                     failure?.let { Log.w(TAG, "$sources lookup for ${track.videoId} failed: ${it.message}") }
                     forgetLoaded()
                 }
+        }
+
+        fun choiceFor(songId: String): Flow<ArtworkChoice?> = choices.choiceFor(songId)
+
+        /** Sets [track]'s own artwork choice, or clears it with null, and shows the result while the song still plays. */
+        fun choose(
+            track: MusicTrack,
+            choice: ArtworkChoice?,
+        ) {
+            viewModelScope.launch {
+                choices.choose(track.videoId, choice)
+                val showing = loadedTrack
+                if (showing != null && showing.videoId != track.videoId) return@launch
+                forgetLoaded()
+                load(showing ?: track, sources.value, musicVideoOptions.value)
+            }
         }
 
         /** The song left the screen: an unfinished lookup stops, and starts over when it shows again. */

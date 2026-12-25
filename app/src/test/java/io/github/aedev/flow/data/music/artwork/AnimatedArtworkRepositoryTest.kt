@@ -99,6 +99,27 @@ class AnimatedArtworkRepositoryTest {
         )
 
     @Test
+    fun `a song's own choice asks only its source, whatever the order says`() =
+        runTest {
+            val order = listOf(ArtworkSource.APPLE_MUSIC)
+
+            assertThat(repository.loopFor(antiHero, order, choice = ArtworkChoice(ArtworkSource.MUSIC_VIDEO))).isEqualTo(musicVideo)
+            assertThat(repository.loopFor(antiHero, order, choice = ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
+            assertThat(requests).isEmpty()
+        }
+
+    @Test
+    fun `a still cover asks nothing, and a chosen source with no loop falls back to nothing else`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", null) }
+
+            assertThat(repository.loopFor(antiHero, choice = ArtworkChoice(source = null))).isNull()
+            assertThat(canvasRequests).isEmpty()
+            assertThat(repository.loopFor(antiHero, choice = ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS))).isNull()
+            assertThat(requests).isEmpty()
+        }
+
+    @Test
     fun `a song is asked for by title, artist, album and length in the viewer's storefront`() =
         runTest {
             assertThat(repository.loopFor(antiHero)?.square).isEqualTo(loop)

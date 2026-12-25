@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.BackupRepository
+import io.github.aedev.flow.data.music.artwork.ArtworkChoiceStore
 import io.github.aedev.flow.data.recommendation.music.FavouriteArtistsStore
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.stats.LinkedWatchTime
@@ -36,11 +37,14 @@ class ProfileSlices
         private val videoStats: VideoStatsRecorder,
         private val linkedWatchTime: LinkedWatchTime,
         private val favouriteArtists: FavouriteArtistsStore,
+        private val artworkChoices: ArtworkChoiceStore,
         private val linkedReset: LinkedReset,
     ) {
         /** The whole running profile. */
         suspend fun export(uri: Uri): Result<Unit> =
-            measured("export") { repository.exportMasterBackup(uri, musicBrainBytes(), recapBytes(), favouriteArtists.export()) }
+            measured("export") {
+                repository.exportMasterBackup(uri, musicBrainBytes(), recapBytes(), favouriteArtists.export(), artworkChoices.export())
+            }
 
         suspend fun export(file: File): Result<Unit> = export(Uri.fromFile(file)).also { logSize(file) }
 
@@ -148,6 +152,7 @@ class ProfileSlices
                 onMusicBrain = { bytes -> musicBrain.importBrainFromStream(bytes.inputStream()) },
                 onRecap = ::restoreRecap,
                 onFavouriteArtists = favouriteArtists::restore,
+                onArtworkChoices = artworkChoices::restore,
             )
 
         /** A seed or restore that waited for the running profile; see [PendingSlice]. */

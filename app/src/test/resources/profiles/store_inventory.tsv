@@ -3,6 +3,7 @@ prefs_datastore	player_preferences	main:data/local/PlayerPreferences.kt	PROFILE	
 prefs_datastore	flow_preferences	main:data/local/LocalDataManager.kt	PROFILE	settings	Mixed: theme and wellbeing stay; update-check keys and auto_backup_last_run move to device_preferences.
 prefs_datastore	app_font	main:data/local/AppFontPreferences.kt	PROFILE	settings	Appearance. The imported font files stay device-wide.
 prefs_datastore	audio_settings	main:data/local/AudioSettingsPersistence.kt	PROFILE	settings	Equalizer, music pitch and speed; backed up and synced as a setting.
+prefs_datastore	artwork_choices	main:data/music/artwork/ArtworkChoiceStore.kt	PROFILE	settings	Animated artwork picked for single songs; backed up, not synced.
 prefs_datastore	app_ui_mode	main:data/local/AppUiModePreferences.kt	DEVICE	-	TV or phone is a property of the hardware.
 prefs_datastore	local_media	main:data/localmedia/LocalMediaPreferences.kt	DEVICE	-	Describes the device's media folders.
 prefs_datastore	subscriptions	main:data/local/SubscriptionRepository.kt	PROFILE	library	Followed channels.

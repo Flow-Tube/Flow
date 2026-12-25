@@ -134,7 +134,7 @@ internal fun FullMusicPlayerContent(
         onDispose { onLyricsShownChange(false) }
     }
 
-    FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded)
+    FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded, artworkViewModel)
 
     NowPlayingEffects(track, isPlayerSheetExpanded, viewModel)
 

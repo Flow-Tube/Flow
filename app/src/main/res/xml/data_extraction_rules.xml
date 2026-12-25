@@ -13,6 +13,7 @@
         <include domain="file" path="datastore/app_font.preferences_pb" />
         <include domain="file" path="datastore/app_ui_mode.preferences_pb" />
         <include domain="file" path="datastore/audio_settings.preferences_pb" />
+        <include domain="file" path="datastore/artwork_choices.preferences_pb" />
         <include domain="file" path="datastore/local_media.preferences_pb" />
         <include domain="sharedpref" path="flow_language_prefs.xml" />
         <include domain="file" path="datastore/profiles_registry.json" />
@@ -26,6 +27,7 @@
         <include domain="file" path="datastore/app_font.preferences_pb" />
         <include domain="file" path="datastore/app_ui_mode.preferences_pb" />
         <include domain="file" path="datastore/audio_settings.preferences_pb" />
+        <include domain="file" path="datastore/artwork_choices.preferences_pb" />
         <include domain="file" path="datastore/local_media.preferences_pb" />
         <include domain="sharedpref" path="flow_language_prefs.xml" />
         <include domain="file" path="datastore/profiles_registry.json" />

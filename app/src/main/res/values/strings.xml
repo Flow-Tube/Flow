@@ -2893,6 +2893,11 @@
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="animated_artwork_wifi_only_toast">Animated artwork plays on Wi-Fi only</string>
+    <string name="animated_artwork_automatic">Automatic</string>
+    <string name="animated_artwork_automatic_desc">Your order from Settings</string>
+    <string name="animated_artwork_still">Still cover</string>
+    <string name="animated_artwork_still_desc">No animation for this song</string>
+    <string name="animated_artwork_nothing_found">Nothing found for this song</string>
     <string name="player_appearance_animated_artwork_sources_title">Animated artwork sources</string>
     <string name="player_appearance_animated_artwork_sources_subtitle">Tried in this order until one has a loop</string>
     <string name="player_appearance_animated_artwork_sources_none">None</string>

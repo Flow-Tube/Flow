@@ -74,15 +74,19 @@ class AnimatedArtworkRepository internal constructor(
     /**
      * The first loop [sources] have for [row], asked in order and stopping at the first one found: its album's
      * HLS loops from Apple Music, its Spotify Canvas, or clips of its official music video. Null when none has
-     * one. A music video plays as [musicVideo] asks. Throws when a source could not answer and none after it found a
+     * one. A music video plays as [musicVideo] asks. A [choice] made for the song replaces the order: only its
+     * source is asked, or none at all to keep the cover still. Throws when a source could not answer and none after it found a
      * loop.
      */
     internal suspend fun loopFor(
         row: MusicTrack,
         sources: List<ArtworkSource> = listOf(ArtworkSource.APPLE_MUSIC),
         musicVideo: MusicVideoArtworkOptions = MusicVideoArtworkOptions(),
+        choice: ArtworkChoice? = null,
     ): AnimatedLoop? =
         lock.withLock {
+            val asked = if (choice == null) sources.distinct() else listOfNotNull(choice.source)
+            if (asked.isEmpty()) return@withLock null
             val track = withKnownLength(AnimatedArtworkLookup.withKnownAlbum(row))
 
             suspend fun album() = remembered(AnimatedArtworkLookup.key(track)) { lookUp(track, mutableSetOf()) }
@@ -94,7 +98,7 @@ class AnimatedArtworkRepository internal constructor(
                 }
 
             var failure: Exception? = null
-            for (source in sources.distinct()) {
+            for (source in asked) {
                 try {
                     val found =
                         when (source) {

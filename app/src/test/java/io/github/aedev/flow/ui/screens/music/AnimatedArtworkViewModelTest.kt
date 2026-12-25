@@ -6,6 +6,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
 import io.github.aedev.flow.data.music.artwork.AnimatedLoop
+import io.github.aedev.flow.data.music.artwork.ArtworkChoice
+import io.github.aedev.flow.data.music.artwork.ArtworkChoiceStore
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
@@ -41,11 +43,18 @@ class AnimatedArtworkViewModelTest {
             every { animatedArtworkSources } returns flowOf(ArtworkSourceOrder.Default)
             every { animatedArtworkQuality } returns flowOf(ArtworkLoopQuality.AUTO)
         }
+    private val chosen = MutableStateFlow<ArtworkChoice?>(null)
+    private val choices: ArtworkChoiceStore =
+        mockk {
+            every { choiceFor(any()) } returns chosen
+            coEvery { choose(any(), any()) } answers { chosen.value = secondArg() }
+        }
     private val song = MusicTrack(videoId = "song", title = "Salt Line", artist = "Harbour Lights", thumbnailUrl = "", duration = 200)
     private val other = song.copy(videoId = "other", title = "Tide Table")
     private val found = AnimatedLoop("https://example.org/loop.m3u8", null)
 
-    private fun viewModel() = AnimatedArtworkViewModel(mockk<Context>(relaxed = true), repository, preferences, mockk(relaxed = true))
+    private fun viewModel() =
+        AnimatedArtworkViewModel(mockk<Context>(relaxed = true), repository, preferences, choices, mockk(relaxed = true))
 
     private fun AnimatedArtworkViewModel.shownUrl(videoId: String) = loop.value?.videoFor(videoId, tallSpace = false)?.url
 
@@ -65,6 +74,27 @@ class AnimatedArtworkViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkAll()
+    }
+
+    @Test
+    fun `a choice is saved and looked up at once, and says when it finds nothing`() {
+        val still = ArtworkChoice(source = null)
+        coEvery { repository.loopFor(song) } returns found
+        coEvery { repository.loopFor(song, choice = still) } returns null
+        val viewModel = viewModel()
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
+        advanceTo(1)
+        assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
+
+        viewModel.choose(song, still)
+        advanceTo(2)
+        assertThat(viewModel.loop.value).isNull()
+        assertThat(viewModel.nothingFoundFor.value).isEqualTo("song")
+
+        viewModel.choose(song, null)
+        advanceTo(3)
+        assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
+        assertThat(viewModel.nothingFoundFor.value).isNull()
     }
 
     @Test
