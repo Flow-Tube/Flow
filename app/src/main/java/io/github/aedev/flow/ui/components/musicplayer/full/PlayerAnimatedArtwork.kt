@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import android.view.LayoutInflater
-import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -12,7 +11,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,10 +35,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
@@ -86,9 +81,6 @@ private const val BAR_SAMPLE_TRIES = 12
 
 /** How long a held frame outlives the move it was taken for: past the end of the cover's slide. */
 private const val MOVE_HOLD_MS = 1_500L
-
-/** The held frame is only seen mid-fade, so a smaller copy is enough. */
-private const val HELD_FRAME_MAX_PX = 720f
 
 /**
  * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, under
@@ -218,8 +210,7 @@ private fun AnimatedLoop(
  * and frees its decoder; the view keeps showing the frame. [shown] hides it without tearing it down,
  * as during an artwork swipe. [quality] caps how sharp an Apple loop it fetches; a Canvas has one size.
  * A music video plays its clips one after another through [musicVideoDataSourceFactory], then starts over.
- * It lays [hold]'s frame underneath, where it shows only while a move to another place leaves the view
- * blank, until the new surface draws.
+ * It lays [hold]'s frame underneath, drawn only while a move to another place leaves the view blank.
  */
 @OptIn(UnstableApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -261,7 +252,12 @@ internal fun PlayerAnimatedArtwork(
                 }
         }
     DisposableEffect(player) { onDispose { player.release() } }
-    SideEffect { hold?.drawn = hasFrame }
+    SideEffect {
+        if (!leaving) {
+            hold?.drawn = hasFrame
+            hold?.bar = letterbox.bar
+        }
+    }
     LocalReflectionFrames.current?.let { frames ->
         ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bar = { letterbox.bar }) { letterbox.view }
     }
@@ -271,6 +267,7 @@ internal fun PlayerAnimatedArtwork(
             object : Player.Listener {
                 override fun onRenderedFirstFrame() {
                     hasFrame = true
+                    letterbox.view?.let { hold?.onLoopDrawn(it) }
                     measureBars()
                 }
 
@@ -379,7 +376,7 @@ internal fun PlayerAnimatedArtwork(
                 whole.ambient -> Modifier.placedIn(loopRect, whole).ambientFade()
                 else -> Modifier.placedIn(loopRect, whole)
             }
-        if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = alpha })
+        if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = if (hold.loopBlank) alpha else 0f })
         AndroidView(
             factory = { viewContext ->
                 // A TextureView, unlike a SurfaceView, fades and clips with the artwork around it.
@@ -393,13 +390,13 @@ internal fun PlayerAnimatedArtwork(
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     subtitleView?.visibility = View.GONE
                     this.player = player
-                    hold?.view = this
+                    hold?.follow(this)
                     letterbox.view = this
                 }
             },
             onRelease = {
                 it.player = null
-                hold?.view = null
+                hold?.release(it)
                 letterbox.view = null
             },
             modifier =
@@ -429,27 +426,3 @@ private fun Modifier.placedIn(
         val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
     }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart, whole = !whole.fill) else Modifier)
-
-/** A copy of the loop's frame, taken before it moves: a TextureView draws nothing from detach until its new surface gets a frame. */
-@Stable
-internal class LoopFrameHold {
-    var view: PlayerView? = null
-    var drawn = false
-    var frame by mutableStateOf<ImageBitmap?>(null)
-
-    fun capture() {
-        val texture = view?.videoSurfaceView as? TextureView ?: return
-        if (!drawn || !texture.isAvailable || texture.width == 0 || texture.height == 0) return
-        val scale = minOf(1f, HELD_FRAME_MAX_PX / maxOf(texture.width, texture.height))
-        frame = texture.getBitmap((texture.width * scale).toInt(), (texture.height * scale).toInt())?.asImageBitmap()
-    }
-}
-
-@Composable
-private fun HeldFrame(
-    hold: LoopFrameHold,
-    modifier: Modifier,
-) {
-    val frame = hold.frame ?: return
-    Image(bitmap = frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
-}
