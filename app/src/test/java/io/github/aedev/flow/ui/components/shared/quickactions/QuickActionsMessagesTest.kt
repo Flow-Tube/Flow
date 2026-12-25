@@ -152,7 +152,7 @@ class QuickActionsMessagesTest {
             assertThat(messages.map { it.text }).containsExactly(R.string.shorts_unsaved)
             viewModel.undo(messages.single().undo!!)
             testDispatcher.scheduler.advanceUntilIdle()
-            coVerify { playlistRepository.restorePlaylistVideos(listOf(entry)) }
+            coVerify { feedback.restorePlaylistVideos(listOf(entry)) }
         }
 
     @Test

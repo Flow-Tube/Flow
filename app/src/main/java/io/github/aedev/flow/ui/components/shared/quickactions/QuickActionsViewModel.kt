@@ -332,7 +332,7 @@ class QuickActionsViewModel
                         }
 
                         is QuickActionUndo.PlaylistRemoval -> {
-                            playlistRepository.restorePlaylistVideos(undo.entries)
+                            feedback.restorePlaylistVideos(undo.entries)
                         }
 
                         is QuickActionUndo.Unlike -> {

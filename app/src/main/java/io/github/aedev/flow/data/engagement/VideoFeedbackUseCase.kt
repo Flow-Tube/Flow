@@ -3,10 +3,11 @@ package io.github.aedev.flow.data.engagement
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
-import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchLaterCleanup
+import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.recommendation.BlockedChannelNames
@@ -15,11 +16,7 @@ import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.stats.LedgerAction
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
-import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import java.util.Optional
 import javax.inject.Inject
 
 /** A channel a block applied to, named as the viewer knows it. */
@@ -43,11 +40,8 @@ class VideoFeedbackUseCase
         private val videoStats: VideoStatsRecorder,
         private val watchLaterCleanup: WatchLaterCleanup,
         private val blockedNames: BlockedChannelNames,
-        @ApplicationScope private val scope: CoroutineScope,
-        accountPlaylists: Optional<AccountPlaylists>,
+        private val accountWatchLater: AccountWatchLater,
     ) {
-        private val account = accountPlaylists.orElse(null)
-
         /** Adds [video] to Watch later, or takes it out; returns whether it is saved afterwards. */
         suspend fun toggleWatchLater(video: Video): Boolean {
             if (saveToWatchLater(video)) return true
@@ -74,13 +68,15 @@ class VideoFeedbackUseCase
             setOnAccount(video, saved)
         }
 
-        /** The same change to the signed-in account's own Watch later, in the background; none without an account. */
         private fun setOnAccount(
             video: Video,
             saved: Boolean,
-        ) {
-            val account = account ?: return
-            scope.launch { runCatching { account.setSaved(ACCOUNT_WATCH_LATER_ID, video.id, saved) } }
+        ) = accountWatchLater.set(listOf(video.id), saved)
+
+        /** Puts back what a removal from a playlist took out, on the account too when it was Watch later. */
+        suspend fun restorePlaylistVideos(entries: List<PlaylistVideoCrossRef>) {
+            playlistRepository.restorePlaylistVideos(entries)
+            accountWatchLater.putBack(entries.filter { it.playlistId == PlaylistRepository.WATCH_LATER_ID }.map { it.videoId })
         }
 
         /**
@@ -168,7 +164,7 @@ class VideoFeedbackUseCase
 
         /** Puts back everything [undo] recorded, newest change first. */
         suspend fun undo(undo: FeedbackUndo) {
-            if (undo.watchLater.isNotEmpty()) playlistRepository.restorePlaylistVideos(undo.watchLater)
+            if (undo.watchLater.isNotEmpty()) restorePlaylistVideos(undo.watchLater)
             undo.history?.let { before ->
                 val entry = before.entry
                 if (entry == null) viewHistory.clearVideoHistory(undo.video.id) else viewHistory.restoreEntry(entry)
@@ -178,5 +174,3 @@ class VideoFeedbackUseCase
             if (undo.returnsToFeeds) FeedInvalidationBus.emit(FeedInvalidationBus.Event.Restored(undo.video))
         }
     }
-
-private const val ACCOUNT_WATCH_LATER_ID = "WL"
