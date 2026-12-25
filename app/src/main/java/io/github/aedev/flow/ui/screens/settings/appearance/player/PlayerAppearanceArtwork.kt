@@ -16,6 +16,7 @@ import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.switch
 import io.github.aedev.flow.ui.components.settings.toggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
+import io.github.aedev.flow.ui.components.shared.artworkSourceLabel
 import io.github.aedev.flow.ui.screens.settings.index.PlayerAppearanceIndex
 
 /** The choices the animated artwork rows offer, resolved once per screen. */
@@ -48,20 +49,6 @@ internal fun rememberArtworkOptions(): ArtworkOptions =
             ),
         fullVideoCost = stringResource(R.string.player_appearance_music_video_artwork_full_video_cost),
     )
-
-internal fun artworkSourceLabel(source: ArtworkSource): Int =
-    when (source) {
-        ArtworkSource.APPLE_MUSIC -> R.string.player_appearance_animated_artwork_source_apple
-        ArtworkSource.SPOTIFY_CANVAS -> R.string.player_appearance_animated_artwork_source_canvas
-        ArtworkSource.MUSIC_VIDEO -> R.string.player_appearance_animated_artwork_source_music_video
-    }
-
-internal fun artworkSourceDescription(source: ArtworkSource): Int =
-    when (source) {
-        ArtworkSource.APPLE_MUSIC -> R.string.player_appearance_animated_artwork_source_apple_desc
-        ArtworkSource.SPOTIFY_CANVAS -> R.string.player_appearance_animated_artwork_source_canvas_desc
-        ArtworkSource.MUSIC_VIDEO -> R.string.player_appearance_animated_artwork_source_music_video_desc
-    }
 
 private fun artworkQualityLabel(quality: ArtworkLoopQuality): Int =
     when (quality) {

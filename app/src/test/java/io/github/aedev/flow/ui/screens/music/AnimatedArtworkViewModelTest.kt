@@ -6,6 +6,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.artwork.AnimatedArtworkRepository
 import io.github.aedev.flow.data.music.artwork.AnimatedLoop
+import io.github.aedev.flow.data.music.artwork.ArtworkChoice
+import io.github.aedev.flow.data.music.artwork.ArtworkChoiceStore
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSource
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
@@ -41,11 +43,18 @@ class AnimatedArtworkViewModelTest {
             every { animatedArtworkSources } returns flowOf(ArtworkSourceOrder.Default)
             every { animatedArtworkQuality } returns flowOf(ArtworkLoopQuality.AUTO)
         }
+    private val chosen = MutableStateFlow<ArtworkChoice?>(null)
+    private val choices: ArtworkChoiceStore =
+        mockk {
+            every { choiceFor(any()) } returns chosen
+            coEvery { choose(any(), any()) } answers { chosen.value = secondArg() }
+        }
     private val song = MusicTrack(videoId = "song", title = "Salt Line", artist = "Harbour Lights", thumbnailUrl = "", duration = 200)
     private val other = song.copy(videoId = "other", title = "Tide Table")
     private val found = AnimatedLoop("https://example.org/loop.m3u8", null)
 
-    private fun viewModel() = AnimatedArtworkViewModel(mockk<Context>(relaxed = true), repository, preferences, mockk(relaxed = true))
+    private fun viewModel() =
+        AnimatedArtworkViewModel(mockk<Context>(relaxed = true), repository, preferences, choices, mockk(relaxed = true))
 
     private fun AnimatedArtworkViewModel.shownUrl(videoId: String) = loop.value?.videoFor(videoId, tallSpace = false)?.url
 
@@ -65,6 +74,43 @@ class AnimatedArtworkViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkAll()
+    }
+
+    @Test
+    fun `a choice is saved and looked up at once, and says when it finds nothing`() {
+        val still = ArtworkChoice(source = null)
+        coEvery { repository.loopFor(song) } returns found
+        coEvery { repository.loopFor(song, choice = still) } returns null
+        val viewModel = viewModel()
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
+        advanceTo(1)
+        assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
+
+        viewModel.choose(song, still)
+        advanceTo(2)
+        assertThat(viewModel.loop.value).isNull()
+        assertThat(viewModel.nothingFoundFor.value).isEqualTo("song")
+
+        viewModel.choose(song, null)
+        advanceTo(3)
+        assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
+        assertThat(viewModel.nothingFoundFor.value).isNull()
+    }
+
+    @Test
+    fun `a choice for a song that no longer plays is saved without touching the one that does`() {
+        coEvery { repository.loopFor(other) } returns found
+        val viewModel = viewModel()
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
+        viewModel.load(other, listOf(ArtworkSource.APPLE_MUSIC))
+        advanceTo(1)
+
+        viewModel.choose(song, ArtworkChoice(source = null))
+        advanceTo(2)
+
+        coVerify(exactly = 1) { choices.choose("song", ArtworkChoice(source = null)) }
+        assertThat(viewModel.shownUrl("other")).isEqualTo(found.square)
+        coVerify(exactly = 1) { repository.loopFor(other) }
     }
 
     @Test
@@ -247,7 +293,7 @@ class AnimatedArtworkViewModelTest {
         viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
 
-        coVerify(exactly = 0) { repository.forget(any()) }
+        coVerify(exactly = 0) { repository.forget(any(), any()) }
         coVerify(exactly = 1) { repository.loopFor(song) }
         assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
     }
@@ -265,7 +311,7 @@ class AnimatedArtworkViewModelTest {
         assertThat(viewModel.loop.value).isNull()
         advanceTo(10_000)
         assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
-        coVerify(exactly = 0) { repository.forget(any()) }
+        coVerify(exactly = 0) { repository.forget(any(), any()) }
 
         viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
         advanceTo(60_000)

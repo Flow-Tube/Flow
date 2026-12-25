@@ -16,7 +16,14 @@ class MasterBackupZipTest {
 
     // The entry names today's importMasterBackup reads; it ignores every other entry.
     private val todaysEntries =
-        setOf("app_data.json", "engine_brain.json", "music_brain.json", "recap_stats.json", "favourite_artists.json")
+        setOf(
+            "app_data.json",
+            "engine_brain.json",
+            "music_brain.json",
+            "recap_stats.json",
+            "favourite_artists.json",
+            "artwork_choices.json",
+        )
 
     @After
     fun tearDown() {

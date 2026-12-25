@@ -33,7 +33,7 @@ internal data class MusicVideoStream(
  * A song's official music video as its motion artwork, for songs the artwork service has no loop
  * for. A signed-in YouTube Music pairs a song with its video in the song's own `/next` answer; an
  * anonymous one never does, so without a session, or when that answer has no pairing, the video is
- * looked for with one video search and taken only when it is the song's own official video. The
+ * looked for with up to three video searches and taken only when it is the song's own official video. The
  * pairing, found or not, is kept for the session. The video plays muted and apart from the song, as
  * a few short clips or whole, from one stream with a direct URL no taller than the chosen quality; a
  * video that only plays over SABR is skipped. Its URLs expire, so a resolved stream is reused for a
@@ -83,16 +83,21 @@ class MusicVideoArtwork internal constructor(
     private val pairings = HashMap<String, Pairing>()
     private val streams = HashMap<StreamKey, Resolved>()
 
+    /** The videos listeners picked themselves, by song, apart from [pairings] so a song set back to its own video finds it. */
+    private val picked = HashMap<String, String>()
+
     /**
-     * [track]'s music video, as [options] ask, or null when it has no official video or none that plays here. Throws
+     * [track]'s music video, or the [pickedVideoId] a listener chose for it, as [options] ask, or null when it has no official video or none that plays here. Throws
      * when no lookup could answer.
      */
     internal suspend fun loopFor(
         track: MusicTrack,
         options: MusicVideoArtworkOptions = MusicVideoArtworkOptions(),
+        pickedVideoId: String? = null,
     ): AnimatedLoop? =
         lock.withLock {
-            val videoId = pairedVideo(track) ?: return@withLock null
+            if (pickedVideoId != null) picked[track.videoId] = pickedVideoId else picked.remove(track.videoId)
+            val videoId = pickedVideoId ?: pairedVideo(track) ?: return@withLock null
             val key = StreamKey(videoId, options.quality.maxHeight)
             val kept = streams[key]?.takeIf { now() - it.atMs < if (it.stream != null) STREAM_REUSE_MS else NO_STREAM_REUSE_MS }
             val stream =
@@ -111,12 +116,15 @@ class MusicVideoArtwork internal constructor(
 
     /** Drops the streams resolved for [songId]'s video, whose URL no longer plays, so the next ask resolves it again. */
     internal suspend fun forgetStream(songId: String) {
-        lock.withLock { pairings[songId]?.videoId?.let(::dropStreams) }
+        lock.withLock { (picked[songId] ?: pairings[songId]?.videoId)?.let(::dropStreams) }
     }
 
     /** Drops everything kept for [songId], so its pairing is asked about again. */
     internal suspend fun forget(songId: String) {
-        lock.withLock { pairings.remove(songId)?.videoId?.let(::dropStreams) }
+        lock.withLock {
+            picked.remove(songId)?.let(::dropStreams)
+            pairings.remove(songId)?.videoId?.let(::dropStreams)
+        }
     }
 
     private fun dropStreams(videoId: String) {
@@ -141,7 +149,8 @@ class MusicVideoArtwork internal constructor(
                 }
             if (paired != null) return keep(songId, paired)
         }
-        val found = MusicVideoMatch.officialVideo(track, searchVideos(AnimatedArtworkLookup.songSearch(track)))
+        val searches = AnimatedArtworkLookup.videoSearches(track)
+        val found = searches.firstNotNullOfOrNull { MusicVideoMatch.officialVideo(track, searchVideos(it)) }
         // A miss is kept only when every lookup answered: the pairing might yet have one.
         if (found == null && pairingFailed) return null
         return keep(songId, found)

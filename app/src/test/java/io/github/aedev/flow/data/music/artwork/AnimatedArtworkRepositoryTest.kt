@@ -92,11 +92,48 @@ class AnimatedArtworkRepositoryTest {
             cache = cache,
             storefront = { "US" },
             now = { clock },
-            musicVideoLoop = { track, _ ->
-                musicVideoAsks += track.videoId
+            musicVideoLoop = { track, _, picked ->
+                musicVideoAsks += picked ?: track.videoId
                 musicVideo
             },
         )
+
+    @Test
+    fun `a song's own choice asks only its source, whatever the order says`() =
+        runTest {
+            val order = listOf(ArtworkSource.APPLE_MUSIC)
+
+            assertThat(repository.loopFor(antiHero, order, choice = ArtworkChoice(ArtworkSource.MUSIC_VIDEO))).isEqualTo(musicVideo)
+            assertThat(repository.loopFor(antiHero, order, choice = ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
+            assertThat(requests).isEmpty()
+        }
+
+    @Test
+    fun `a picked result asks about itself alone, and once`() =
+        runTest {
+            val release = ArtworkChoice(ArtworkSource.APPLE_MUSIC, ArtworkPick("Midnights", id = "1649434004"))
+            val canvas =
+                ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS, ArtworkPick("Lavender", words = ArtworkWords("Lavender", "Taylor", "Mid")))
+            val video = ArtworkChoice(ArtworkSource.MUSIC_VIDEO, ArtworkPick("Live", id = "liveVideo"))
+
+            listOf(release, release, canvas, canvas, video).forEach { repository.loopFor(antiHero, choice = it) }
+
+            assertThat(requests.map { it["id"] }).containsExactly("1649434004")
+            assertThat(canvasRequests).hasSize(1)
+            assertThat(canvasRequests.single()).containsAtLeast("s", "Lavender", "a", "Taylor", "al", "Mid")
+            assertThat(musicVideoAsks).containsExactly("liveVideo")
+        }
+
+    @Test
+    fun `a still cover asks nothing, and a chosen source with no loop falls back to nothing else`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", null) }
+
+            assertThat(repository.loopFor(antiHero, choice = ArtworkChoice(source = null))).isNull()
+            assertThat(canvasRequests).isEmpty()
+            assertThat(repository.loopFor(antiHero, choice = ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS))).isNull()
+            assertThat(requests).isEmpty()
+        }
 
     @Test
     fun `a song is asked for by title, artist, album and length in the viewer's storefront`() =
@@ -623,6 +660,11 @@ class AnimatedArtworkRepositoryTest {
                 }
 
             assertThat(repository.loopFor(video, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
+            assertThat(canvasRequests.map { it["d"] }).containsExactly("308", "201").inOrder()
+
+            val searched = ArtworkPick("Anti-Hero", words = ArtworkWords("Anti-Hero", "Taylor Swift"))
+            canvasRequests.clear()
+            assertThat(repository.loopFor(video, choice = ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS, searched))?.isCanvas).isTrue()
             assertThat(canvasRequests.map { it["d"] }).containsExactly("308", "201").inOrder()
             assertThat(canvasRequests.last()["al"]).isEqualTo("Midnights")
         }

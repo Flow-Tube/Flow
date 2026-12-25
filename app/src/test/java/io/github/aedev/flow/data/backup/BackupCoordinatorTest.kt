@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.BackupRepository
+import io.github.aedev.flow.data.music.artwork.ArtworkChoiceStore
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.MasterRestored
 import io.github.aedev.flow.data.profile.ProfileSlices
@@ -110,12 +111,14 @@ class BackupCoordinatorTest {
         runBlocking {
             val picks = "[]".toByteArray()
             coEvery { favourites.export() } returns picks
-            coEvery { repository.exportMasterBackup(first, any(), any(), picks) } returns Result.success(Unit)
+            coEvery { repository.exportMasterBackup(first, any(), any(), picks, any()) } returns Result.success(Unit)
             val restore = slot<suspend (ByteArray) -> Unit>()
-            coEvery { repository.importMasterBackup(second, any(), any(), capture(restore)) } coAnswers {
+            coEvery { repository.importMasterBackup(second, any(), any(), capture(restore), any()) } coAnswers {
                 restore.captured(picks)
                 Result.success(Unit)
             }
+            val chosen = "[]".toByteArray()
+            val artworkChoices: ArtworkChoiceStore = mockk(relaxed = true) { coEvery { export() } returns chosen }
             val realSlices =
                 ProfileSlices(
                     context,
@@ -124,13 +127,14 @@ class BackupCoordinatorTest {
                     mockk(relaxed = true),
                     mockk(relaxed = true),
                     favourites,
+                    artworkChoices,
                     linkedReset,
                 )
 
             realSlices.export(first)
             realSlices.import(second)
 
-            coVerify { repository.exportMasterBackup(first, any(), any(), picks) }
+            coVerify { repository.exportMasterBackup(first, any(), any(), picks, chosen) }
             coVerify { favourites.restore(picks) }
         }
 

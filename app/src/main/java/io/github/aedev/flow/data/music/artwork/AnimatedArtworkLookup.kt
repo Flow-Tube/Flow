@@ -51,6 +51,8 @@ internal data class CatalogSong(
     val collectionName: String? = null,
     val collectionArtistName: String? = null,
     val trackCount: Int = 0,
+    val releaseDate: String? = null,
+    val artworkUrl100: String? = null,
 )
 
 /**
@@ -154,6 +156,21 @@ internal object AnimatedArtworkLookup {
             track.duration.takeIf { it > 0 }?.let { put("d", it.toString()) }
         }
 
+    /** [row] under the words a listener typed, keeping its length, which the Canvas service matches on. */
+    fun asSearched(
+        row: MusicTrack,
+        words: ArtworkWords,
+    ): MusicTrack = row.copy(title = words.title, artist = words.artist, artists = emptyList(), album = words.album)
+
+    /** A release is one entry whoever picked it; searched words answer for the song's length too. */
+    fun pickKey(
+        row: MusicTrack,
+        pick: ArtworkPick,
+    ): String {
+        val words = pick.words ?: return "$PICK_KEY_PREFIX${pick.id}"
+        return "$PICK_KEY_PREFIX${words.artist}/${words.title}/${words.album}/${row.duration}"
+    }
+
     fun accepts(
         track: MusicTrack,
         answer: ArtworkAnswer,
@@ -163,6 +180,38 @@ internal object AnimatedArtworkLookup {
         val artists = credited(track)
         return musicTitleKey(name, artists) == musicTitleKey(track.title, artists) &&
             musicArtistKey(artist).contains(musicArtistKey(artist(track)))
+    }
+
+    /**
+     * Whether [title] is the same song and [artists] name anyone [track] credits, whoever comes first. Film songs
+     * often credit all their singers in one name, so names are compared one by one (#2968).
+     */
+    fun sharesArtist(
+        track: MusicTrack,
+        title: String,
+        artists: List<String>,
+    ): Boolean {
+        val credited = credited(track)
+        if (musicTitleKey(title, credited) != musicTitleKey(track.title, credited)) return false
+        return (nameKeys(credited) intersect nameKeys(artists)).isNotEmpty() ||
+            accepts(track, ArtworkAnswer(title, artists.joinToString()))
+    }
+
+    private fun nameKeys(artists: List<String>): Set<String> =
+        artists
+            .flatMap { it.split(ARTIST_SEPARATOR) }
+            .map(::musicArtistKey)
+            .filter(String::isNotBlank)
+            .toSet()
+
+    /**
+     * What to search for, in turn, when looking for [track]'s video: with its artist, then with its
+     * album, which finds a video under other credits, then by its title alone.
+     */
+    fun videoSearches(track: MusicTrack): List<String> {
+        val title = musicBaseTitle(track.title)
+        val album = musicBaseTitle(withKnownAlbum(track).album)
+        return listOf(songSearch(track), "$title $album".trim(), title).distinct()
     }
 
     fun songSearch(track: MusicTrack): String = "${musicBaseTitle(track.title)} ${artist(track).removeSuffix(TOPIC_SUFFIX).trim()}"
@@ -238,6 +287,8 @@ internal object AnimatedArtworkLookup {
 
     // Answers kept under the shorter title before #2816 may belong to another version, so they are never read.
     private const val CANVAS_KEY_PREFIX = "song-canvas:"
+
+    private const val PICK_KEY_PREFIX = "pick:"
 
     private const val UNKNOWN_ALBUM = "Unknown Album"
     private val ARTIST_SEPARATOR = Regex("""\s*[,&]\s*""")
