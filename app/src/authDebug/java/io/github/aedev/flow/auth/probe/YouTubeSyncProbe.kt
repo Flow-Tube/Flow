@@ -5,12 +5,12 @@ import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.history.WatchPings
 import io.github.aedev.flow.auth.history.WatchProgressSync
+import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.AccountBell
 import io.github.aedev.flow.auth.sync.BellSetting
 import io.github.aedev.flow.auth.sync.ChannelsRead
-import io.github.aedev.flow.auth.sync.Held
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.auth.sync.SubscriptionImport
@@ -23,7 +23,6 @@ import io.github.aedev.flow.auth.sync.YouTubeAccountActions
 import io.github.aedev.flow.auth.sync.accountDislikes
 import io.github.aedev.flow.auth.sync.follow
 import io.github.aedev.flow.auth.sync.watchLaterHeld
-import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -61,8 +60,8 @@ internal class YouTubeSyncProbe(
 
     private fun result(): String = steps.joinToString(",", "[", "]")
 
-    private suspend fun held(vararg videoIds: String): Held? {
-        val fields = buildJsonObject { putJsonArray("videoIds") { videoIds.forEach { add(it) } } }
+    private suspend fun held(videoId: String): Boolean? {
+        val fields = buildJsonObject { putJsonArray("videoIds") { add(videoId) } }
         return (
             accounts.call(
                 "playlist/get_add_to_playlist",
@@ -89,7 +88,7 @@ internal class YouTubeSyncProbe(
         playlists: PlaylistRepository,
     ): String {
         val account = accounts.current?.accountKey
-        if (account == null || held(videoId) != Held.NONE || playlists.isInWatchLater(videoId)) {
+        if (account == null || held(videoId) != false || playlists.isInWatchLater(videoId)) {
             step("start", false, "signed in ${account != null}; the video must be in neither list")
             return result()
         }
@@ -102,21 +101,31 @@ internal class YouTubeSyncProbe(
                 listOf(PlaylistVideoCrossRef(PlaylistRepository.WATCH_LATER_ID, videoId, -savedAt, savedAt)),
             )
             accounts.editPlaylist(WATCH_LATER, videoId, saved = true)
-            step("saved on YouTube", until { held(videoId) == Held.ALL }, held(videoId))
-            others.firstOrNull { held(it) == Held.ALL }?.let { step("two at once", held(videoId, it) == Held.ALL, held(videoId, it)) }
-            sync.run()
-            step("kept while both hold it", playlists.isInWatchLater(videoId), "seen ${state.read(account)?.seen?.size}")
+            step("saved on YouTube", until { held(videoId) == true }, held(videoId))
+            until {
+                sync.run()
+                videoId in state.read(account)?.seen.orEmpty()
+            }
+            val record = state.read(account)
+            step(
+                "kept while both hold it",
+                playlists.isInWatchLater(videoId) && videoId in record?.seen.orEmpty(),
+                "seen ${record?.seen?.size}",
+            )
             accounts.editPlaylist(WATCH_LATER, videoId, saved = false)
-            step("taken out on YouTube", until { held(videoId) == Held.NONE }, held(videoId))
-            others.firstOrNull { held(it) == Held.ALL }?.let { step("one of two", held(videoId, it) == Held.SOME, held(videoId, it)) }
-            val removed = sync.run()
+            step("taken out on YouTube", until { held(videoId) == false }, held(videoId))
+            var removed = emptySet<String>()
+            until {
+                removed = sync.run()
+                removed.isNotEmpty()
+            }
             step("gone from Flow", removed == setOf(videoId) && !playlists.isInWatchLater(videoId), removed)
             step("the others stay", playlists.watchLaterSavedAt().keys == others, "${others.size} others")
         } finally {
             playlists.removeFromWatchLater(videoId)
             accounts.editPlaylist(WATCH_LATER, videoId, saved = false)
         }
-        step("cleaned up", until { held(videoId) == Held.NONE }, held(videoId))
+        step("cleaned up", until { held(videoId) == false }, held(videoId))
         return result()
     }
 
@@ -151,7 +160,8 @@ internal class YouTubeSyncProbe(
     suspend fun resumeRun(
         videoId: String,
         progress: WatchProgressSync,
-        library: AccountLibrary,
+        library: YouTubeLibrary,
+        keep: Boolean,
     ): String {
         progress.run()
         if (progress.resumePositionMs(videoId, 0L, null) != null) {
@@ -185,9 +195,25 @@ internal class YouTubeSyncProbe(
             val later = progress.resumePositionMs(videoId, 20_000L, System.currentTimeMillis() + 1_000L)
             step("not over a later watch in Flow", later == null, later)
         } finally {
-            library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() }
-            library.remove(AccountList.HISTORY, setOf(videoId))
+            if (!keep) unwatch(videoId, library)
         }
+        return result()
+    }
+
+    /** Takes [videoId] out of the account's history. */
+    suspend fun unwatch(
+        videoId: String,
+        library: YouTubeLibrary,
+    ): String {
+        library.forget(AccountList.HISTORY)
+        val listed =
+            library
+                .read(AccountList.HISTORY)
+                .first { it.videos.isNotEmpty() }
+                .videos
+                .any { it.id == videoId }
+        library.remove(AccountList.HISTORY, setOf(videoId))
+        step("taken out of history", listed, videoId)
         return result()
     }
 

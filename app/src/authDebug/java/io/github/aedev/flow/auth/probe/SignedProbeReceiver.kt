@@ -167,7 +167,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
      * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic, watchlater (arg = a video neither side holds), follow (arg = a channel not followed),
-     * resume (arg = a video never watched), dislike (arg = an unrated video), bell (arg = a followed channel), bells.
+     * resume (arg = a video never watched; with +keep the watch stays, for a look in the player, until unwatch), dislike (arg = an unrated video), bell (arg = a followed channel), bells.
      */
     private suspend fun syncProbe(
         test: String,
@@ -177,27 +177,98 @@ class SignedProbeReceiver : BroadcastReceiver() {
         accounts.awaitRestored()
         val probe = AccountSyncProbe(accounts, playlists, library)
         return when (test) {
-            "playlist" -> probe.playlistRun(arg.split(','))
-            "likes" -> probe.likesRun()
-            "musiclike" -> probe.musicLikeRun()
-            "history" -> probe.historyRun(arg)
-            "artist" -> probe.artistRun(arg)
-            "subs" -> probe.subscriptionsRun(subscriptionSync, subscriptionReader, subscriptions)
-            "kinds" -> librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
-            "album" -> librarySync().albumRun(arg)
-            "contents" -> librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
-            "watchlater" -> youTubeSync().watchLaterRun(arg, watchLaterSync, watchLaterState, flowPlaylists)
-            "follow" -> youTubeSync().followRun(arg, accountActions, pendingWrites, subscriptionReader)
-            "resume" -> youTubeSync().resumeRun(arg, watchProgress, library)
-            "dislike" -> youTubeSync().dislikeRun(arg, watchRating, likedVideos)
-            "bell" -> youTubeSync().bellRun(arg, subscriptionSync, subscriptionReader, subscriptions)
-            "bells" -> youTubeSync().bellsCount(subscriptionReader, subscriptions)
-            "pending" -> librarySync().pendingRun(arg, pendingWrites)
-            "likedmusic" -> librarySync().likedMusicRun(likedVideos)
-            "historyremove" -> librarySync().historyRemoveRun(arg)
-            "musiclib" -> librarySync().musicLibraryRun(subscriptionSync, subscriptions, subscriptionReader)
-            "likesync" -> librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
-            else -> """[{"step":"unknown test $test"}]"""
+            "playlist" -> {
+                probe.playlistRun(arg.split(','))
+            }
+
+            "likes" -> {
+                probe.likesRun()
+            }
+
+            "musiclike" -> {
+                probe.musicLikeRun()
+            }
+
+            "history" -> {
+                probe.historyRun(arg)
+            }
+
+            "artist" -> {
+                probe.artistRun(arg)
+            }
+
+            "subs" -> {
+                probe.subscriptionsRun(subscriptionSync, subscriptionReader, subscriptions)
+            }
+
+            "kinds" -> {
+                librarySync().kindsRun(arg.substringBefore(','), arg.substringAfter(','))
+            }
+
+            "album" -> {
+                librarySync().albumRun(arg)
+            }
+
+            "contents" -> {
+                librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
+            }
+
+            "watchlater" -> {
+                youTubeSync().watchLaterRun(arg, watchLaterSync, watchLaterState, flowPlaylists)
+            }
+
+            "follow" -> {
+                youTubeSync().followRun(arg, accountActions, pendingWrites, subscriptionReader)
+            }
+
+            "resume" -> {
+                youTubeSync().resumeRun(
+                    arg.substringBefore('+'),
+                    watchProgress,
+                    library as YouTubeLibrary,
+                    keep = arg.endsWith("+keep"),
+                )
+            }
+
+            "unwatch" -> {
+                youTubeSync().unwatch(arg, library as YouTubeLibrary)
+            }
+
+            "dislike" -> {
+                youTubeSync().dislikeRun(arg, watchRating, likedVideos)
+            }
+
+            "bell" -> {
+                youTubeSync().bellRun(arg, subscriptionSync, subscriptionReader, subscriptions)
+            }
+
+            "bells" -> {
+                youTubeSync().bellsCount(subscriptionReader, subscriptions)
+            }
+
+            "pending" -> {
+                librarySync().pendingRun(arg, pendingWrites)
+            }
+
+            "likedmusic" -> {
+                librarySync().likedMusicRun(likedVideos)
+            }
+
+            "historyremove" -> {
+                librarySync().historyRemoveRun(arg)
+            }
+
+            "musiclib" -> {
+                librarySync().musicLibraryRun(subscriptionSync, subscriptions, subscriptionReader)
+            }
+
+            "likesync" -> {
+                librarySync().likeSyncRun(arg, likeSync, likeSyncState, accountActions, likedVideos)
+            }
+
+            else -> {
+                """[{"step":"unknown test $test"}]"""
+            }
         }
     }
 

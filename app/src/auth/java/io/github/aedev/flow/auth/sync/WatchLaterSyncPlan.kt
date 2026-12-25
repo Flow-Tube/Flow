@@ -10,15 +10,14 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 internal data class WatchLaterSyncRecord(
     val seen: Set<String> = emptySet(),
+    /** When each video of Flow's list was last asked about. */
+    val askedAt: Map<String, Long> = emptyMap(),
 )
 
 internal class WatchLaterSyncPlan(
     val remove: Set<String>,
     val seen: Set<String>,
 )
-
-/** How many of the videos asked about are in the account's Watch later. */
-internal enum class Held { ALL, SOME, NONE }
 
 /** A save this recent may not show on every YouTube server yet, so its absence says nothing. */
 internal const val WATCH_LATER_SETTLE_MS = 10 * 60_000L
@@ -44,30 +43,23 @@ internal fun planWatchLaterSync(
 }
 
 /**
- * Which of [ids] the account holds, from as few questions as it takes: [ask] answers for a whole group, and only a
- * mixed group is split. Stops after [budget] questions or the first without an answer; the rest are left out.
+ * The videos of [own] to ask about in one run, at most [budget]: YouTube answers for one video at a time, so the list is
+ * gone through over several runs, those asked about longest ago (or never) first, then the newest saves.
  */
-internal suspend fun heldEach(
-    ids: List<String>,
+internal fun watchLaterToAsk(
+    own: Map<String, Long>,
+    record: WatchLaterSyncRecord?,
     budget: Int,
-    ask: suspend (List<String>) -> Held?,
-): Map<String, Boolean> {
-    val found = HashMap<String, Boolean>()
-    val groups = ArrayDeque(ids.chunked(HELD_GROUP))
-    var left = budget
-    while (groups.isNotEmpty() && left-- > 0) {
-        val group = groups.removeFirst()
-        when (ask(group) ?: return found) {
-            Held.ALL -> group.forEach { found[it] = true }
-            Held.NONE -> group.forEach { found[it] = false }
-            Held.SOME -> if (group.size > 1) group.chunked((group.size + 1) / 2).forEach(groups::addLast)
-        }
-    }
-    return found
+): List<String> {
+    val askedAt = record?.askedAt.orEmpty()
+    return own.entries
+        .sortedWith(compareBy<Map.Entry<String, Long>> { askedAt[it.key] ?: 0L }.thenByDescending { it.value })
+        .take(budget)
+        .map { it.key }
 }
 
-/** Watch later's own answer in a `playlist/get_add_to_playlist` body, null when it is not there. */
-internal fun watchLaterHeld(body: JsonObject): Held? =
+/** Whether the account's Watch later holds the video a `playlist/get_add_to_playlist` body is for; null when it does not say. */
+internal fun watchLaterHeld(body: JsonObject): Boolean? =
     body["contents"]
         .arrayOrNull()
         .orEmpty()
@@ -81,6 +73,10 @@ internal fun watchLaterHeld(body: JsonObject): Held? =
                 .orEmpty()
         }.mapNotNull { it.objectOrNull()?.get("playlistAddToOptionRenderer").objectOrNull() }
         .firstOrNull { it["playlistId"].stringOrNull() == "WL" }
-        ?.let { option -> Held.entries.firstOrNull { it.name == option["containsSelectedVideos"].stringOrNull() } }
-
-private const val HELD_GROUP = 50
+        ?.let { option ->
+            when (option["containsSelectedVideos"].stringOrNull()) {
+                "ALL" -> true
+                "NONE" -> false
+                else -> null
+            }
+        }

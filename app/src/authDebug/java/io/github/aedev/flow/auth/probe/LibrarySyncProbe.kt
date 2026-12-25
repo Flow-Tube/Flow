@@ -171,8 +171,16 @@ internal class LibrarySyncProbe(
 
         suspend fun inFlow() = likes.getLikeState(videoId).first() == "LIKED"
 
+        // A run already going (the app's own full read takes minutes) makes this one step aside, so it is tried until it ran.
         suspend fun syncNow(full: Boolean = false): String {
-            sync.run(full)
+            val before = sync.lastRun
+            withTimeoutOrNull(SYNC_TURN_MS) {
+                while (true) {
+                    sync.run(full)
+                    if (sync.lastRun !== before) break
+                    delay(SYNC_RETRY_MS)
+                }
+            }
             return sync.lastRun.toString()
         }
 
@@ -465,6 +473,8 @@ internal class LibrarySyncProbe(
             .orEmpty()
 
     private companion object {
+        const val SYNC_TURN_MS = 10 * 60_000L
+        const val SYNC_RETRY_MS = 3_000L
         const val READ_WAIT_MS = 30_000L
         const val WATCH_LATER = "WL"
         const val SETTLE_MS = 3_000L

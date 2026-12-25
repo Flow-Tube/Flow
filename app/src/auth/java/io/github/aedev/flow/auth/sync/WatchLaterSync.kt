@@ -48,16 +48,18 @@ class WatchLaterSync
             val own = playlists.watchLaterSavedAt()
             if (own.isEmpty()) return emptySet()
             val record = state.read(account)
-            val (known, unknown) = own.keys.partition { it in record?.seen.orEmpty() }
-            val held = heldEach(known, MAX_QUESTIONS, ::ask) + heldEach(unknown, MAX_QUESTIONS, ::ask)
-            val plan = planWatchLaterSync(own, held, record, System.currentTimeMillis())
+            val held = HashMap<String, Boolean>()
+            for (videoId in watchLaterToAsk(own, record, MAX_QUESTIONS)) held[videoId] = ask(videoId) ?: break
+            val now = System.currentTimeMillis()
+            val plan = planWatchLaterSync(own, held, record, now)
             plan.remove.forEach { playlists.removeFromWatchLater(it) }
-            state.write(account) { WatchLaterSyncRecord(plan.seen) }
+            val askedAt = record?.askedAt.orEmpty().filterKeys { it in own && it !in plan.remove } + held.keys.associateWith { now }
+            state.write(account) { WatchLaterSyncRecord(plan.seen, askedAt - plan.remove) }
             return plan.remove
         }
 
-        private suspend fun ask(videoIds: List<String>): Held? {
-            val fields = buildJsonObject { putJsonArray("videoIds") { videoIds.forEach { add(it) } } }
+        private suspend fun ask(videoId: String): Boolean? {
+            val fields = buildJsonObject { putJsonArray("videoIds") { add(videoId) } }
             val result = accounts.call("playlist/get_add_to_playlist", fields, CallPurpose.PERSONAL)
             return (result as? SignedResult.Ok)?.body?.let(::watchLaterHeld)
         }

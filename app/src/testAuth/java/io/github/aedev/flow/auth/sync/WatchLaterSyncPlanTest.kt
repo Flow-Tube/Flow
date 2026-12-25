@@ -1,7 +1,6 @@
 package io.github.aedev.flow.auth.sync
 
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
@@ -46,26 +45,13 @@ class WatchLaterSyncPlanTest {
     }
 
     @Test
-    fun `only a mixed group is asked about in parts`() =
-        runTest {
-            val ids = (1..8).map { "v$it" }
-            var questions = 0
-            val held =
-                heldEach(ids, budget = 20) { group ->
-                    questions++
-                    when (group.count { it != "v3" }) {
-                        group.size -> Held.ALL
-                        0 -> Held.NONE
-                        else -> Held.SOME
-                    }
-                }
+    fun `the list is gone through a few videos a run, longest unasked first`() {
+        val own = mapOf("old" to 1L, "new" to 5L, "asked" to 9L, "never" to 3L)
+        val record = WatchLaterSyncRecord(askedAt = mapOf("asked" to 100L, "old" to 50L))
 
-            assertThat(held).isEqualTo(ids.associateWith { it != "v3" })
-            assertThat(questions).isEqualTo(7)
-            assertThat(heldEach(ids, budget = 20) { Held.ALL }).hasSize(8)
-            assertThat(heldEach(ids, budget = 20) { null }).isEmpty()
-            assertThat(heldEach(ids, budget = 1) { Held.SOME }).isEmpty()
-        }
+        assertThat(watchLaterToAsk(own, record, budget = 3)).containsExactly("new", "never", "old").inOrder()
+        assertThat(watchLaterToAsk(own, null, budget = 9)).containsExactly("asked", "new", "never", "old").inOrder()
+    }
 
     @Test
     fun `the answer is read from Watch later's own row`() {
@@ -76,7 +62,8 @@ class WatchLaterSyncPlanTest {
             held: String,
         ) = """{"playlistAddToOptionRenderer":{"playlistId":"$id","containsSelectedVideos":"$held"}}"""
 
-        assertThat(watchLaterHeld(body(row("PL1", "ALL") + "," + row("WL", "SOME")))).isEqualTo(Held.SOME)
+        assertThat(watchLaterHeld(body(row("PL1", "NONE") + "," + row("WL", "ALL")))).isTrue()
+        assertThat(watchLaterHeld(body(row("PL1", "ALL") + "," + row("WL", "NONE")))).isFalse()
         assertThat(watchLaterHeld(body(row("PL1", "ALL")))).isNull()
     }
 }
