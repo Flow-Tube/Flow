@@ -2191,7 +2191,7 @@
     <string name="eq_preset_pop">流行音樂</string>
     <string name="eq_preset_rnb">R &amp; B</string>
     <string name="eq_preset_rock">石頭</string>
-    <string name="eq_preset_vocal">聲樂同播客</string>
+    <string name="eq_preset_vocal">聲樂及播客</string>
     <string name="eq_my_curve">我嘅曲線</string>
     <string name="eq_not_saved">未儲存</string>
     <string name="eq_edited">編輯咗</string>
@@ -2264,7 +2264,7 @@
     </plurals>
     <string name="eq_settings_section">聲</string>
     <string name="eq_settings_summary">預設、頻段同 AutoEQ 匯入</string>
-    <string name="eq_settings_keywords">均衡器，均衡器，低音，高音，自動均衡器，前置放大器，聲音</string>
+    <string name="eq_settings_keywords">均衡器,eq,bass,低音,高音,自動均衡器,前置放大器,聲音</string>
     <string name="eq_reset_done">曲線重設</string>
     <string name="now_playing">而家玩緊</string>
     <string name="voice_search_prompt">講嘢嚟搜尋音樂</string>
@@ -2429,15 +2429,15 @@
     <string name="done">搞掂</string>
     <string name="playlist_queue">播放清單隊列</string>
     <string name="next_up">下一個</string>
-    <string name="cast_to_tv">演到電視</string>
-    <string name="cast_connecting">連接緊去鑄造裝置⋯</string>
-    <string name="cast_connected">鑄造</string>
-    <string name="cast_disconnected">演員斷線</string>
+    <string name="cast_to_tv">投放到電視</string>
+    <string name="cast_connecting">連接緊去投放裝置⋯</string>
+    <string name="cast_connected">投放中</string>
+    <string name="cast_disconnected">投放已中斷連線</string>
     <string name="dlna_cast_to_device">投放到裝置</string>
     <string name="dlna_no_devices">喺呢個網絡上面搵唔到 DLNA/UPnP 渲染器。\n\n確保你部電視或者媒體播放器（ VLC 、 Kodi 等）喺同一個 Wi-Fi 網絡上面，同埋啟用咗媒體渲染器模式。</string>
     <string name="dlna_searching">搵緊 DLNA 裝置 ...</string>
-    <string name="dlna_now_casting">而家鑄造： %1$s</string>
-    <string name="dlna_stop_casting">停止鑄造</string>
+    <string name="dlna_now_casting">正在投放： %1$s</string>
+    <string name="dlna_stop_casting">停止投放</string>
     <string name="subtitle_customization_title">字幕自訂</string>
     <string name="subtitle_preview_text">預覽字幕文字</string>
     <string name="subtitle_font_size_template">字體大小： %1$d</string>
@@ -2564,7 +2564,7 @@
     <string name="linked_last_sync_never">呢部裝置仲未同步</string>
     <string name="linked_sync_now">而家同步</string>
     <string name="linked_syncing">同步緊 …</string>
-    <string name="linked_syncing_notification">同你嘅連結裝置同步緊⋯</string>
+    <string name="linked_syncing_notification">同步緊已連接連結裝置⋯</string>
     <plurals name="linked_received">
         <item quantity="other">收到 %1$d由 %2$s 嘅變動</item>
     </plurals>
@@ -2663,7 +2663,7 @@
     <string name="sync_default_only_title">切換去 %1$s 嚟同步</string>
     <string name="sync_devices_subtitle">透過本地 Wi-Fi 同步圖書館、記錄同個人檔案</string>
     <string name="sync_notification_title">同步緊裝置</string>
-    <string name="sync_notification_text">透過本地 Wi-Fi 轉移你嘅圖書館⋯</string>
+    <string name="sync_notification_text">正在透過本機 Wi-Fi 轉移你嘅媒體庫 ⋯</string>
     <string name="sync_notification_channel">裝置同步</string>
     <string name="sync_collection_playlists">播放清單</string>
     <string name="sync_collection_watch_history">睇歷史</string>
@@ -2876,8 +2876,8 @@
     <string name="player_seek_seconds_forward">+ %1$d</string>
     <string name="player_seek_seconds_back">- %1$d</string>
     <string name="player_settings_overlay_controls">重疊控制項</string>
-    <string name="player_settings_overlay_cast">鑄造按鈕</string>
-    <string name="player_settings_overlay_cast_subtitle">喺影片播放器重疊圖上面顯示投射掣</string>
+    <string name="player_settings_overlay_cast">投放按鈕</string>
+    <string name="player_settings_overlay_cast_subtitle">喺影片播放器圖層上面顯示投放按鈕</string>
     <string name="player_settings_overlay_cc">閉合字幕按鈕</string>
     <string name="player_settings_overlay_cc_subtitle">喺影片播放器重疊圖上面顯示 CC 掣</string>
     <string name="player_settings_overlay_pip">圖中圖按鈕</string>
@@ -3004,7 +3004,7 @@
     <string name="reset">重設</string>
     <string name="diagnostics_no_crashes">冇墜機報告</string>
     <string name="diagnostics_no_session_logs">呢個工作階段冇警告或者錯誤。</string>
-    <string name="diagnostics_loading">閱讀記錄⋯</string>
+    <string name="diagnostics_loading">正在讀取記錄⋯</string>
     <string name="diagnostics_copied">報告複製咗去剪貼簿</string>
     <string name="add_all_to_playlist">加入我嘅播放清單</string>
     <string name="merge_playlist_dialog_title">將所有歌曲加入 …</string>
@@ -3368,7 +3368,7 @@
     <string name="ui_instrumental">工具</string>
     <string name="ui_playlist_empty">播放清單係空嘅</string>
     <plurals name="ui_downloading_videos">
-        <item quantity="other">下載緊 %1$d影片⋯</item>
+        <item quantity="other">下載緊 %1$d 條影片⋯</item>
     </plurals>
     <string name="ui_playlist_saved_to_library">播放清單儲存咗去媒體庫</string>
     <string name="ui_playlist_removed_from_library">喺媒體庫入面移除咗播放清單</string>
@@ -3758,7 +3758,7 @@
     <string name="settings_keywords_theme">深色模式、夜間模式、淺色模式、顏色、調色板、口音</string>
     <string name="settings_keywords_style">深色模式、夜間模式、淺色模式、 amoled 、純黑、 oled</string>
     <string name="settings_keywords_app_icon">啟動器，主畫面圖示，標誌</string>
-    <string name="settings_keywords_interface_mode">電視，電視，靠背，平板電腦布局</string>
+    <string name="settings_keywords_interface_mode">電視,tv,靠背,平板電腦布局</string>
     <string name="settings_keywords_nav_bar">底部欄，標籤，導航軌</string>
     <string name="settings_apply">套用</string>
     <string name="settings_custom_theme_saved">儲存咗自訂主題</string>
@@ -3793,7 +3793,7 @@
     <string name="settings_keywords_captions">字幕， cc ，字幕</string>
     <string name="settings_keywords_next_prev">跳過，上一個影片，下一個影片，撳兩下</string>
     <string name="settings_keywords_gestures">滑動，雙擊，觸摸</string>
-    <string name="settings_keywords_tilt_fullscreen">旋轉，旋轉鎖定，自動旋轉，橫向，橫向</string>
+    <string name="settings_keywords_tilt_fullscreen">旋轉,旋轉鎖定,自動旋轉,橫向,打橫</string>
     <string name="settings_speed_preset_hint">例如1.35</string>
     <string name="settings_speed_preset_add">加入預設</string>
     <string name="settings_buffer_min">最低緩衝區</string>
@@ -3868,7 +3868,7 @@
     <string name="settings_backup_source_metrolist">大都會名單</string>
     <string name="settings_backup_one_copy">每個備份都會取代資料夾入面嘅上一個。</string>
     <string name="settings_backup_needs_folder">揀個資料夾先</string>
-    <string name="settings_keywords_backup">匯出、匯入、還原、轉移、轉移、外賣、新管道、自由管、免費管</string>
+    <string name="settings_keywords_backup">匯出,匯入,還原,轉移,移交,拎走, newpipe, libretube, freetube</string>
     <string name="settings_quick_download_quality">下載質素</string>
     <string name="settings_quick_download_quality_summary">你下載嗰陣揀咗先</string>
     <string name="settings_music_download_quality">歌曲下載質素</string>
@@ -3997,7 +3997,7 @@
     <string name="settings_theme_role_outline">輪廓</string>
     <string name="settings_theme_role_error">錯誤</string>
     <string name="settings_theme_color_with_opacity">%1$s · %2$d %% 不透明度</string>
-    <string name="settings_keywords_custom_themes">自訂主題、調色板、顏色、顏色、匯入、匯出、分享、桌面</string>
+    <string name="settings_keywords_custom_themes">自訂主題,調色板,顏色,色彩,匯入,匯出,分享,桌面</string>
     <plurals name="settings_custom_theme_imported">
         <item quantity="other">%1$d主題匯入咗</item>
     </plurals>
@@ -4060,7 +4060,7 @@
     <string name="taste_starter_searches_detail">%1$s 。用到 Flow 學識你睇嘅嘢。</string>
     <string name="recap_title">Flow 總結</string>
     <string name="recap_summary">你睇同聽嘅嘢，逐個月</string>
-    <string name="recap_keywords">包裝，統計，統計，總結，年份回顧，觀看時間，聽時間，最多人觀看，頂尖藝人</string>
+    <string name="recap_keywords">包裝,統計,總計,總結,年份回顧,觀看時長,聽聽時長,最多人睇,頂尖藝人</string>
     <string name="recap_period_month">月</string>
     <string name="recap_period_year">年</string>
     <string name="recap_period_all">所有時間</string>
@@ -4414,4 +4414,9 @@
     <string name="keyboard_shortcut_exit_fullscreen">全螢幕退出</string>
     <string name="keyboard_shortcut_faster">快啲</string>
     <string name="keyboard_shortcut_slower">慢啲</string>
+    <string name="dlna_google_cast_unsupported">未支援 Chromecast 同其他 Google 投放裝置</string>
+    <string name="dlna_cast_no_stream">無法投放此影片</string>
+    <string name="cast_to_tv_desc">喺電視或喇叭上播放佇列</string>
+    <string name="cast_song_unavailable">無法投放 %1$s，已略過</string>
+    <string name="cast_connection_lost">與 %1$s 的連線已斷開</string>
 </resources>
