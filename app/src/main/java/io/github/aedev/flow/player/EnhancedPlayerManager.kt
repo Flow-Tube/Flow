@@ -56,6 +56,7 @@ import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
 import io.github.aedev.flow.player.error.ReloadBackoff
+import io.github.aedev.flow.player.error.StreamDenialClassifier
 import io.github.aedev.flow.player.error.awaitReloadTurn
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
 import io.github.aedev.flow.player.factory.LoadControlFactory
@@ -103,8 +104,10 @@ import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.player.stream.ResolvedStreamData
 import io.github.aedev.flow.player.stream.ServicePlaybackStreamSelector
 import io.github.aedev.flow.player.stream.StableVolumeVariants
+import io.github.aedev.flow.player.stream.StallSnapshot
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoCodecUtils
+import io.github.aedev.flow.player.stream.VideoStallLog
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.stream.model.VideoStream
@@ -237,6 +240,7 @@ class EnhancedPlayerManager private constructor() {
     private var pendingLiveDisplaySeekAtMs: Long = 0L
     private var pendingInitialLiveEdgeSeek = false
     private val liveSessionLog = LiveSessionLog(LiveTrafficMeter::snapshot)
+    private val videoStallLog = VideoStallLog(::stallSnapshot)
     private var livePegRule: LivePegPolicy.Rule? = null
     private var liveHasPlayed = false
     private var liveRebuffering = false
@@ -1151,6 +1155,7 @@ class EnhancedPlayerManager private constructor() {
                     if (playbackState == Player.STATE_BUFFERING) {
                         logBandwidthInfo()
                         liveSessionLog.onBuffering()
+                        if (player?.playWhenReady == true) videoStallLog.onBuffering()
                         if (currentIsLiveStream && liveHasPlayed) liveRebuffering = true
                         if (isSabrSessionOnly()) sabrStall.onBuffering(::isSabrSessionStalled, ::downshiftSabrSession)
                     }
@@ -1158,6 +1163,7 @@ class EnhancedPlayerManager private constructor() {
                     if (playbackState == Player.STATE_READY) {
                         sabrStall.onReady()
                         liveSessionLog.onReady()
+                        videoStallLog.onReady()
                         liveHasPlayed = true
                         if (liveRebuffering) {
                             liveRebuffering = false
@@ -1203,6 +1209,7 @@ class EnhancedPlayerManager private constructor() {
                             releaseAdvanceWakeLock()
                             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) selfStarted.mark(preloaded.data.enrichedVideo.id)
                             promotePreloadedItem()
+                            videoStallLog.start(currentVideoId, playing = player?.playbackState == Player.STATE_READY)
                         }
                     }
                 }
@@ -1223,6 +1230,7 @@ class EnhancedPlayerManager private constructor() {
                         _seekEvent.tryEmit(Unit)
                         preload.onSeek()
                         sabrStall.onSeek()
+                        videoStallLog.onSeek()
                     }
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emitCompletionOnAdvance(oldPosition)
                 }
@@ -1656,6 +1664,7 @@ class EnhancedPlayerManager private constructor() {
         audioOnly: Boolean = false,
         playWhenReady: Boolean = !isStartPausedArmed(currentVideoId),
     ): Boolean {
+        videoStallLog.start(currentVideoId.takeUnless { currentIsLiveStream })
         FlowCrashHandler.recordPhase(
             "video-item",
             VideoLoadBreadcrumb.start(
@@ -3850,6 +3859,19 @@ class EnhancedPlayerManager private constructor() {
     private fun autoLadderStreams(streams: List<VideoStream>): List<VideoStream> =
         VideoDecoderSupport.forAuto(streams).filter(videoSizeCap::fits)
 
+    private fun stallSnapshot(): StallSnapshot {
+        val format = player?.videoFormat
+        return StallSnapshot(
+            positionMs = player?.currentPosition ?: 0L,
+            bufferedAheadMs = player?.totalBufferedDuration ?: 0L,
+            height = format?.height ?: 0,
+            codec = format?.let { VideoCodecUtils.codecKeyFromMimeType(it.sampleMimeType.orEmpty()) } ?: "audio",
+            client = if (isSabrSessionOnly()) "sabr" else StreamDenialClassifier.clientOf(currentVideoStream?.content) ?: "none",
+            bitsPerSecond = getBandwidthEstimate(),
+            network = appContext?.let(NetworkState::kind) ?: "unknown",
+        )
+    }
+
     fun logBandwidthInfo() {
         val mbps = getBandwidthEstimate() / 1_000_000.0
         Log.d(TAG, "Bandwidth: ${"%.2f".format(mbps)} Mbps")
@@ -3872,6 +3894,7 @@ class EnhancedPlayerManager private constructor() {
 
     fun clearCurrentVideo() {
         preload.clear()
+        videoStallLog.stop()
         audioOnlyMode.reset()
         setVideoTracksDisabled(false)
         updateLivePlaybackMode(isLive = false)
