@@ -5955,4 +5955,14 @@
         <item quantity="one">“%2$s” listesine %1$d video eklendi ve orijinaller silindi</item>
         <item quantity="other">“%2$s” listesine %1$d video eklendi ve orijinaller silindi</item>
     </plurals>
+    <string name="animated_artwork_automatic">Otomatik</string>
+    <string name="animated_artwork_automatic_desc">Ayarlar\'daki sıralamanız</string>
+    <string name="animated_artwork_still">Sabit kapak</string>
+    <string name="animated_artwork_still_desc">Bu şarkı için animasyon yok</string>
+    <string name="animated_artwork_nothing_found">Bu şarkı için hiçbir şey bulunamadı</string>
+    <string name="animated_artwork_search">Başka birini ara</string>
+    <string name="animated_artwork_search_empty">Hiçbir şey bulunamadı. Başka sözcükler deneyin.</string>
+    <string name="animated_artwork_search_failed">Bazı kaynaklar yanıt vermedi. Tekrar deneyin.</string>
+    <string name="animated_artwork_search_no_loop">Burada hareketli görsel yok</string>
+    <string name="animated_artwork_search_check_failed">Bunu kontrol edemedim. Tekrar deneyin.</string>
 </resources>
