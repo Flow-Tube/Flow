@@ -98,6 +98,22 @@ class AnimatedArtworkViewModelTest {
     }
 
     @Test
+    fun `a choice for a song that no longer plays is saved without touching the one that does`() {
+        coEvery { repository.loopFor(other) } returns found
+        val viewModel = viewModel()
+        viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
+        viewModel.load(other, listOf(ArtworkSource.APPLE_MUSIC))
+        advanceTo(1)
+
+        viewModel.choose(song, ArtworkChoice(source = null))
+        advanceTo(2)
+
+        coVerify(exactly = 1) { choices.choose("song", ArtworkChoice(source = null)) }
+        assertThat(viewModel.shownUrl("other")).isEqualTo(found.square)
+        coVerify(exactly = 1) { repository.loopFor(other) }
+    }
+
+    @Test
     fun `a failed lookup is tried again at 20 s and shows the loop it finds`() {
         coEvery { repository.loopFor(song) } throws IOException("503") andThen found
         val viewModel = viewModel()

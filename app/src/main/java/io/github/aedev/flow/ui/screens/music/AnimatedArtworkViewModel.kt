@@ -116,6 +116,9 @@ class AnimatedArtworkViewModel
         }
 
         private var loadedTrack: MusicTrack? = null
+
+        /** The song last asked for, still known after its lookup failed. */
+        private var lastTrack: MusicTrack? = null
         private var loadedSources: List<ArtworkSource>? = null
         private var loadedMusicVideo = MusicVideoArtworkOptions()
         private var lookup: Job? = null
@@ -130,6 +133,7 @@ class AnimatedArtworkViewModel
             if (track == loadedTrack && sources == loadedSources && musicVideo == loadedMusicVideo) return
             if (track.videoId != loadedTrack?.videoId) reResolvedVideoId = null
             loadedTrack = track
+            lastTrack = track
             loadedSources = sources
             loadedMusicVideo = musicVideo
             replayedVideoId = null
@@ -169,10 +173,9 @@ class AnimatedArtworkViewModel
         ) {
             viewModelScope.launch {
                 choices.choose(track.videoId, choice)
-                val showing = loadedTrack
-                if (showing != null && showing.videoId != track.videoId) return@launch
+                val playing = lastTrack?.takeIf { it.videoId == track.videoId } ?: return@launch
                 forgetLoaded()
-                load(showing ?: track, sources.value, musicVideoOptions.value)
+                load(playing, sources.value, musicVideoOptions.value)
             }
         }
 

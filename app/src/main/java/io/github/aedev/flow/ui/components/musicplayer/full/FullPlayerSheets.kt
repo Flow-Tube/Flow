@@ -33,7 +33,9 @@ internal class FullPlayerSheetState {
     var sleepTimer by mutableStateOf(false)
     var artists by mutableStateOf(emptyList<MusicArtist>())
     var castPicker by mutableStateOf(false)
-    var animatedArtwork by mutableStateOf(false)
+
+    /** The song the sheet was opened for, which it stays on when the next one starts. */
+    var animatedArtwork by mutableStateOf<MusicTrack?>(null)
 
     /** Opens what an action row button that isn't a toggle stands for. */
     fun open(button: PlayerRowButton) {
@@ -95,15 +97,15 @@ internal fun FullPlayerSheets(
             crossfadePause = if (crossfadeOn) CrossfadePauseRow(crossfadePaused, crossfade::toggle) else null,
             onCastClick = cast::openPicker,
             animatedArtwork =
-                if (artworkOn) AnimatedArtworkRow(artworkChoiceLabel(artworkChoice)) { state.animatedArtwork = true } else null,
+                if (artworkOn) AnimatedArtworkRow(artworkChoiceLabel(artworkChoice)) { state.animatedArtwork = currentTrack } else null,
         )
     }
 
-    if (state.animatedArtwork && currentTrack != null) {
+    state.animatedArtwork?.let { track ->
         AnimatedArtworkSheet(
-            track = currentTrack,
+            track = track,
             viewModel = artworkViewModel,
-            onDismiss = { state.animatedArtwork = false },
+            onDismiss = { state.animatedArtwork = null },
         )
     }
 

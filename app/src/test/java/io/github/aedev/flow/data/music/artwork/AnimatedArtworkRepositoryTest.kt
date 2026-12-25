@@ -661,6 +661,11 @@ class AnimatedArtworkRepositoryTest {
 
             assertThat(repository.loopFor(video, listOf(ArtworkSource.SPOTIFY_CANVAS))?.isCanvas).isTrue()
             assertThat(canvasRequests.map { it["d"] }).containsExactly("308", "201").inOrder()
+
+            val searched = ArtworkPick("Anti-Hero", words = ArtworkWords("Anti-Hero", "Taylor Swift"))
+            canvasRequests.clear()
+            assertThat(repository.loopFor(video, choice = ArtworkChoice(ArtworkSource.SPOTIFY_CANVAS, searched))?.isCanvas).isTrue()
+            assertThat(canvasRequests.map { it["d"] }).containsExactly("308", "201").inOrder()
             assertThat(canvasRequests.last()["al"]).isEqualTo("Midnights")
         }
 

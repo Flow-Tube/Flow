@@ -137,7 +137,7 @@ class AnimatedArtworkRepository internal constructor(
             ArtworkSource.SPOTIFY_CANVAS -> {
                 pick.words?.let { words ->
                     remembered(AnimatedArtworkLookup.pickKey(row, pick), missTtlMs = CANVAS_MISSING_TTL_MS) {
-                        fetchCanvas(AnimatedArtworkLookup.canvasParams(AnimatedArtworkLookup.asSearched(row, words))).loop()
+                        canvas(AnimatedArtworkLookup.asSearched(row, words))
                     }
                 }
             }
