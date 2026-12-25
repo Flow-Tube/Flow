@@ -277,7 +277,7 @@ class AnimatedArtworkViewModelTest {
         viewModel.load(song, listOf(ArtworkSource.APPLE_MUSIC))
         advanceTo(0)
 
-        coVerify(exactly = 0) { repository.forget(any()) }
+        coVerify(exactly = 0) { repository.forget(any(), any()) }
         coVerify(exactly = 1) { repository.loopFor(song) }
         assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
     }
@@ -295,7 +295,7 @@ class AnimatedArtworkViewModelTest {
         assertThat(viewModel.loop.value).isNull()
         advanceTo(10_000)
         assertThat(viewModel.shownUrl("song")).isEqualTo(found.square)
-        coVerify(exactly = 0) { repository.forget(any()) }
+        coVerify(exactly = 0) { repository.forget(any(), any()) }
 
         viewModel.onLoopFailed(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
         advanceTo(60_000)

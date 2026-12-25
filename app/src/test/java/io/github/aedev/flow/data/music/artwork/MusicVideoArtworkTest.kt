@@ -75,6 +75,19 @@ class MusicVideoArtworkTest {
         }
 
     @Test
+    fun `a picked video plays without a search, resolves again when dropped, and leaves the song's own video alone`() =
+        runTest {
+            assertThat(artwork.loopFor(song, pickedVideoId = "picked")?.musicVideo?.videoId).isEqualTo("picked")
+            assertThat(searched).isEmpty()
+
+            artwork.forgetStream(song.videoId)
+            artwork.loopFor(song, pickedVideoId = "picked")
+            assertThat(resolved).containsExactly("picked", "picked")
+
+            assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("found")
+        }
+
+    @Test
     fun `without a session the video is searched for and the pairing is never asked`() =
         runTest {
             assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("found")

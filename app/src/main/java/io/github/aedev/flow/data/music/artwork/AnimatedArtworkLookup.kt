@@ -51,6 +51,8 @@ internal data class CatalogSong(
     val collectionName: String? = null,
     val collectionArtistName: String? = null,
     val trackCount: Int = 0,
+    val releaseDate: String? = null,
+    val artworkUrl100: String? = null,
 )
 
 /**
@@ -153,6 +155,21 @@ internal object AnimatedArtworkLookup {
             track.album.takeIf(String::isNotBlank)?.let { put("al", it) }
             track.duration.takeIf { it > 0 }?.let { put("d", it.toString()) }
         }
+
+    /** [row] under the words a listener typed, keeping its length, which the Canvas service matches on. */
+    fun asSearched(
+        row: MusicTrack,
+        words: ArtworkWords,
+    ): MusicTrack = row.copy(title = words.title, artist = words.artist, artists = emptyList(), album = words.album)
+
+    /** A release is one entry whoever picked it; searched words answer for the song's length too. */
+    fun pickKey(
+        row: MusicTrack,
+        pick: ArtworkPick,
+    ): String {
+        val words = pick.words ?: return "$PICK_KEY_PREFIX${pick.id}"
+        return "$PICK_KEY_PREFIX${words.artist}/${words.title}/${words.album}/${row.duration}"
+    }
 
     fun accepts(
         track: MusicTrack,
@@ -261,6 +278,8 @@ internal object AnimatedArtworkLookup {
 
     // Answers kept under the shorter title before #2816 may belong to another version, so they are never read.
     private const val CANVAS_KEY_PREFIX = "song-canvas:"
+
+    private const val PICK_KEY_PREFIX = "pick:"
 
     private const val UNKNOWN_ALBUM = "Unknown Album"
     private val ARTIST_SEPARATOR = Regex("""\s*[,&]\s*""")

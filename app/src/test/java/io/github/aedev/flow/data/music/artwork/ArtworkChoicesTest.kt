@@ -17,6 +17,21 @@ class ArtworkChoicesTest {
     }
 
     @Test
+    fun `a picked search result is kept with its choice`() {
+        val picks =
+            mapOf(
+                "a" to ArtworkChoice(ArtworkSource.APPLE_MUSIC, ArtworkPick("Midnights", id = "1649434004")),
+                "b" to
+                    ArtworkChoice(
+                        ArtworkSource.SPOTIFY_CANVAS,
+                        ArtworkPick("Anti-Hero", words = ArtworkWords("Anti-Hero", "Taylor Swift")),
+                    ),
+            )
+
+        assertThat(ArtworkChoices.decode(ArtworkChoices.encode(picks))).isEqualTo(picks)
+    }
+
+    @Test
     fun `a source this version does not know drops only its own song`() {
         assertThat(ArtworkChoices.decode("""{"a":{"source":"TIDAL"},"b":{"source":"SPOTIFY_CANVAS","new":1}}"""))
             .containsExactly("b", canvas)

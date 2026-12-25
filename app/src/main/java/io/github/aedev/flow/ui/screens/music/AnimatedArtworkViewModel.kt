@@ -189,7 +189,7 @@ class AnimatedArtworkViewModel
                 val turnOn = !preferences.animatedArtwork.first()
                 if (turnOn && loaded.value == null) {
                     // The button is the way to ask again about a song that showed no loop, kept miss or not (#2816).
-                    loadedTrack?.let { repository.forget(it) }
+                    loadedTrack?.let { repository.forget(it, choices.choiceFor(it.videoId).first()) }
                     forgetLoaded()
                 }
                 preferences.setAnimatedArtwork(turnOn)
@@ -234,7 +234,7 @@ class AnimatedArtworkViewModel
                 return
             }
             Log.w(TAG, "Loop for ${track.videoId} would not play: ${PlaybackException.getErrorCodeName(errorCode)}")
-            viewModelScope.launch { repository.forget(track) }
+            viewModelScope.launch { repository.forget(track, choices.choiceFor(track.videoId).first()) }
         }
 
         // Nothing was decided for this song, so asking again later is allowed.

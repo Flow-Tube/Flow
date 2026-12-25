@@ -83,16 +83,21 @@ class MusicVideoArtwork internal constructor(
     private val pairings = HashMap<String, Pairing>()
     private val streams = HashMap<StreamKey, Resolved>()
 
+    /** The videos listeners picked themselves, by song, apart from [pairings] so a song set back to its own video finds it. */
+    private val picked = HashMap<String, String>()
+
     /**
-     * [track]'s music video, as [options] ask, or null when it has no official video or none that plays here. Throws
+     * [track]'s music video, or the [pickedVideoId] a listener chose for it, as [options] ask, or null when it has no official video or none that plays here. Throws
      * when no lookup could answer.
      */
     internal suspend fun loopFor(
         track: MusicTrack,
         options: MusicVideoArtworkOptions = MusicVideoArtworkOptions(),
+        pickedVideoId: String? = null,
     ): AnimatedLoop? =
         lock.withLock {
-            val videoId = pairedVideo(track) ?: return@withLock null
+            if (pickedVideoId != null) picked[track.videoId] = pickedVideoId else picked.remove(track.videoId)
+            val videoId = pickedVideoId ?: pairedVideo(track) ?: return@withLock null
             val key = StreamKey(videoId, options.quality.maxHeight)
             val kept = streams[key]?.takeIf { now() - it.atMs < if (it.stream != null) STREAM_REUSE_MS else NO_STREAM_REUSE_MS }
             val stream =
@@ -111,12 +116,15 @@ class MusicVideoArtwork internal constructor(
 
     /** Drops the streams resolved for [songId]'s video, whose URL no longer plays, so the next ask resolves it again. */
     internal suspend fun forgetStream(songId: String) {
-        lock.withLock { pairings[songId]?.videoId?.let(::dropStreams) }
+        lock.withLock { (picked[songId] ?: pairings[songId]?.videoId)?.let(::dropStreams) }
     }
 
     /** Drops everything kept for [songId], so its pairing is asked about again. */
     internal suspend fun forget(songId: String) {
-        lock.withLock { pairings.remove(songId)?.videoId?.let(::dropStreams) }
+        lock.withLock {
+            picked.remove(songId)?.let(::dropStreams)
+            pairings.remove(songId)?.videoId?.let(::dropStreams)
+        }
     }
 
     private fun dropStreams(videoId: String) {
