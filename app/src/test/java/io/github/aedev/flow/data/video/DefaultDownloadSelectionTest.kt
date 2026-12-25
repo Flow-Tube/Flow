@@ -28,11 +28,19 @@ class DefaultDownloadSelectionTest {
 
     @Test
     fun `the preferred codec comes first, then the download priority`() {
-        assertThat(DefaultDownloadSelection.rankCodecs(listOf("av1", "h264", "vp9"), preferred = "av1"))
+        assertThat(DefaultDownloadSelection.rankCodecs(listOf("av1", "h264", "vp9"), preferred = "av1", sdk = 35))
             .containsExactly("av1", "vp9", "h264")
             .inOrder()
-        assertThat(DefaultDownloadSelection.rankCodecs(listOf("av1", "h264", "vp9"), preferred = null))
+        assertThat(DefaultDownloadSelection.rankCodecs(listOf("av1", "h264", "vp9"), preferred = null, sdk = 35))
             .containsExactly("vp9", "h264", "av1")
             .inOrder()
+    }
+
+    @Test
+    fun `before Android 12 h264 comes first unless vp9 is the preferred codec`() {
+        assertThat(DefaultDownloadSelection.rankCodecs(listOf("av1", "h264", "vp9"), preferred = null, sdk = 30))
+            .containsExactly("h264", "vp9", "av1")
+            .inOrder()
+        assertThat(DefaultDownloadSelection.rankCodecs(listOf("h264", "vp9"), preferred = "vp9", sdk = 30).first()).isEqualTo("vp9")
     }
 }

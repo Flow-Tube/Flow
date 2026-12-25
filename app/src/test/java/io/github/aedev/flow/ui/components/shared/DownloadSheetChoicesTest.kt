@@ -40,7 +40,7 @@ class DownloadSheetChoicesTest {
     )
 
     private fun qualities(vararg formats: Format) =
-        DownloadSheetChoices.qualities(DownloadStreamPolicy.buildDownloadVideoFormats(formats.toList()))
+        DownloadSheetChoices.qualities(DownloadStreamPolicy.buildDownloadVideoFormats(formats.toList(), sdk = 35))
 
     private val ladder =
         qualities(
