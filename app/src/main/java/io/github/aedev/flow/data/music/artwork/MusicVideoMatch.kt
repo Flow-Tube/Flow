@@ -14,7 +14,7 @@ import kotlin.math.abs
  */
 internal object MusicVideoMatch {
     private const val MIN_LENGTH_SHARE = 0.75
-    private const val ROWS_READ = 10
+    private const val ROWS_READ = 20
 
     private val OTHER_TAKE =
         Regex(

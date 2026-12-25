@@ -182,7 +182,10 @@ internal object AnimatedArtworkLookup {
             musicArtistKey(artist).contains(musicArtistKey(artist(track)))
     }
 
-    /** Whether [title] is the same song and [artists] name anyone [track] credits, whoever comes first. */
+    /**
+     * Whether [title] is the same song and [artists] name anyone [track] credits, whoever comes first. Film songs
+     * often credit all their singers in one name, so names are compared one by one (#2968).
+     */
     fun sharesArtist(
         track: MusicTrack,
         title: String,
@@ -190,10 +193,16 @@ internal object AnimatedArtworkLookup {
     ): Boolean {
         val credited = credited(track)
         if (musicTitleKey(title, credited) != musicTitleKey(track.title, credited)) return false
-        val named = artists.flatMap { it.split(ARTIST_SEPARATOR) }.map(::musicArtistKey).toSet()
-        return credited.any { musicArtistKey(it).let { key -> key.isNotBlank() && key in named } } ||
+        return (nameKeys(credited) intersect nameKeys(artists)).isNotEmpty() ||
             accepts(track, ArtworkAnswer(title, artists.joinToString()))
     }
+
+    private fun nameKeys(artists: List<String>): Set<String> =
+        artists
+            .flatMap { it.split(ARTIST_SEPARATOR) }
+            .map(::musicArtistKey)
+            .filter(String::isNotBlank)
+            .toSet()
 
     /**
      * What to search for, in turn, when looking for [track]'s video: with its artist, then with its

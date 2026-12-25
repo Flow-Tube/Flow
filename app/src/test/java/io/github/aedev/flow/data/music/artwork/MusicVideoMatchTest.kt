@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.music.artwork
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.innertube.models.Artist
 import io.github.aedev.flow.innertube.models.SongItem
@@ -60,6 +61,16 @@ class MusicVideoMatchTest {
         assertThat(MusicVideoMatch.officialVideo(song, listOf(row("film", "Allah Maaf Kare", "Shilpa Rao & Sonu Nigam", seconds = 201))))
             .isEqualTo("film")
         assertThat(MusicVideoMatch.officialVideo(song, listOf(row("other", "Allah Maaf Kare", "Someone Else", seconds = 231)))).isNull()
+    }
+
+    @Test
+    fun `a song that credits all its singers in one name finds a video far down the page`() {
+        val credits = "SUZANNE,SAUMAYA RAO, SAJID-WAJID, WAJID,SHABIR AHMAD"
+        val song = greedy.copy(title = "LE LE MAZAA LE", artist = credits, artists = listOf(MusicArtist(credits)), duration = 251)
+        val fans = List(18) { row("fan$it", "Le Le Mazaa Le", "Some Fan", type = MUSIC_VIDEO_TYPE_UGC) }
+        val film = row("film", "LE LE MAZAA LE", "Sowmya Raoh, WAJID,SHABIR AHMAD", seconds = 272)
+
+        assertThat(MusicVideoMatch.officialVideo(song, fans + film)).isEqualTo("film")
     }
 
     @Test
