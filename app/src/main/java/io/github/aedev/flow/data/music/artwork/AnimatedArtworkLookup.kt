@@ -165,6 +165,29 @@ internal object AnimatedArtworkLookup {
             musicArtistKey(artist).contains(musicArtistKey(artist(track)))
     }
 
+    /** Whether [title] is the same song and [artists] name anyone [track] credits, whoever comes first. */
+    fun sharesArtist(
+        track: MusicTrack,
+        title: String,
+        artists: List<String>,
+    ): Boolean {
+        val credited = credited(track)
+        if (musicTitleKey(title, credited) != musicTitleKey(track.title, credited)) return false
+        val named = artists.flatMap { it.split(ARTIST_SEPARATOR) }.map(::musicArtistKey).toSet()
+        return credited.any { musicArtistKey(it).let { key -> key.isNotBlank() && key in named } } ||
+            accepts(track, ArtworkAnswer(title, artists.joinToString()))
+    }
+
+    /**
+     * What to search for, in turn, when looking for [track]'s video: with its artist, then with its
+     * album, which finds a video under other credits, then by its title alone.
+     */
+    fun videoSearches(track: MusicTrack): List<String> {
+        val title = musicBaseTitle(track.title)
+        val album = musicBaseTitle(withKnownAlbum(track).album)
+        return listOf(songSearch(track), "$title $album".trim(), title).distinct()
+    }
+
     fun songSearch(track: MusicTrack): String = "${musicBaseTitle(track.title)} ${artist(track).removeSuffix(TOPIC_SUFFIX).trim()}"
 
     /**

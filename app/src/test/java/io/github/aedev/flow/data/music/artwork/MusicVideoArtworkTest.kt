@@ -103,7 +103,24 @@ class MusicVideoArtworkTest {
             assertThat(artwork.loopFor(lonely)).isNull()
             assertThat(artwork.loopFor(lonely)).isNull()
 
-            assertThat(searched).hasSize(2)
+            assertThat(searched)
+                .containsExactly("Blinding Lights The Weeknd", "Lonely The Weeknd", "Lonely")
+                .inOrder()
+        }
+
+    @Test
+    fun `a miss is searched for with the album, then the title alone, and stops at the first video`() =
+        runTest {
+            val filmSong = song.copy(title = "Blinding Lights", album = "After Hours")
+            searchAnswer = { if (searched.size < 2) emptyList() else listOf(officialRow) }
+
+            assertThat(artwork.loopFor(filmSong)?.musicVideo?.videoId).isEqualTo("found")
+            assertThat(searched).containsExactly("Blinding Lights The Weeknd", "Blinding Lights After Hours").inOrder()
+
+            searched.clear()
+            searchAnswer = { emptyList() }
+            assertThat(artwork.loopFor(filmSong.copy(videoId = "none", album = "Unknown Album"))).isNull()
+            assertThat(searched).containsExactly("Blinding Lights The Weeknd", "Blinding Lights").inOrder()
         }
 
     @Test

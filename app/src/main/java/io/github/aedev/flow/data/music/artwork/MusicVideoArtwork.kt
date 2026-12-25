@@ -33,7 +33,7 @@ internal data class MusicVideoStream(
  * A song's official music video as its motion artwork, for songs the artwork service has no loop
  * for. A signed-in YouTube Music pairs a song with its video in the song's own `/next` answer; an
  * anonymous one never does, so without a session, or when that answer has no pairing, the video is
- * looked for with one video search and taken only when it is the song's own official video. The
+ * looked for with up to three video searches and taken only when it is the song's own official video. The
  * pairing, found or not, is kept for the session. The video plays muted and apart from the song, as
  * a few short clips or whole, from one stream with a direct URL no taller than the chosen quality; a
  * video that only plays over SABR is skipped. Its URLs expire, so a resolved stream is reused for a
@@ -141,7 +141,8 @@ class MusicVideoArtwork internal constructor(
                 }
             if (paired != null) return keep(songId, paired)
         }
-        val found = MusicVideoMatch.officialVideo(track, searchVideos(AnimatedArtworkLookup.songSearch(track)))
+        val searches = AnimatedArtworkLookup.videoSearches(track)
+        val found = searches.firstNotNullOfOrNull { MusicVideoMatch.officialVideo(track, searchVideos(it)) }
         // A miss is kept only when every lookup answered: the pairing might yet have one.
         if (found == null && pairingFailed) return null
         return keep(songId, found)
