@@ -33,5 +33,5 @@ suspend fun ViewHistory.resumePosition(
 ): Long {
     val own = getPlaybackPosition(videoId).first()
     if (account == null) return own
-    return account.resumePositionMs(videoId, own, getVideoHistory(videoId).first()?.timestamp) ?: own
+    return account.resumePositionMs(videoId, own, playedAtMs(videoId, getVideoHistory(videoId).first()?.timestamp)) ?: own
 }

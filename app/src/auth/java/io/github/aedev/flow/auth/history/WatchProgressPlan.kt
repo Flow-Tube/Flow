@@ -72,8 +72,9 @@ internal fun WatchMark.resumeOver(
 }
 
 /**
- * The place of each video on a page of the account's history, newest first. YouTube's bar never shows under a tenth,
- * so a video without a start time is left out unless it was watched to the end.
+ * The place of each video on a page of the account's history, newest first. A row gives either a start time or only
+ * its bar, a whole percent rounded down; the bar never shows under a tenth, so a bare tenth says nothing, while a
+ * longer bar on a video of known length gives a place at most a hundredth early.
  */
 internal fun parseWatchProgress(body: JsonElement): Map<String, WatchedTo> {
     val found = LinkedHashMap<String, WatchedTo>()
@@ -88,10 +89,14 @@ internal fun parseWatchProgress(body: JsonElement): Map<String, WatchedTo> {
                 }
                 val id = (video["contentId"] as? JsonPrimitive)?.contentOrNull ?: return
                 val start = video.firstInt("startTimeSeconds")
+                val image = video["contentImage"]
+                val percent = image?.firstInt("startPercent") ?: 0
+                val length = image?.lengthSeconds()
                 val to =
                     when {
                         start != null && start > 0 -> WatchedTo.Seconds(start)
-                        (video["contentImage"]?.firstInt("startPercent") ?: 0) >= 100 -> WatchedTo.End
+                        percent >= 100 -> WatchedTo.End
+                        percent > BAR_FLOOR_PERCENT && length != null -> WatchedTo.Seconds(length * percent / 100)
                         else -> null
                     }
                 if (to != null) found.putIfAbsent(id, to)
@@ -114,6 +119,32 @@ private fun JsonElement.firstInt(key: String): Int? =
         is JsonArray -> firstNotNullOfOrNull { it.firstInt(key) }
         else -> null
     }
+
+/** The length on a thumbnail's badge, such as 10:35 or 1:02:03. */
+private fun JsonElement.lengthSeconds(): Int? =
+    when (this) {
+        is JsonObject -> {
+            val badge = (this["thumbnailBadgeViewModel"] as? JsonObject)?.get("text") as? JsonPrimitive
+            badge?.contentOrNull?.let(::clockSeconds) ?: values.firstNotNullOfOrNull { it.lengthSeconds() }
+        }
+
+        is JsonArray -> {
+            firstNotNullOfOrNull { it.lengthSeconds() }
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private fun clockSeconds(text: String): Int? {
+    if (!ClockPattern.matches(text)) return null
+    return text.split(':').fold(0) { total, part -> total * 60 + part.toInt() }
+}
+
+private val ClockPattern = Regex("""(\d+:)?\d{1,2}:\d{2}""")
+
+private const val BAR_FLOOR_PERCENT = 10
 
 private const val MARKS_KEPT = 300
 

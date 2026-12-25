@@ -53,16 +53,32 @@ class WatchProgressPlanTest {
     }
 
     @Test
-    fun `places are read from the bar and the link, and a bare tenth says nothing`() {
+    fun `places are read from the link or the bar, and a bare tenth says nothing`() {
         fun row(
             id: String,
             percent: Int,
             start: Int?,
-        ) = """{"lockupViewModel":{"contentId":"$id","contentImage":{"bar":{"startPercent":$percent}},""" +
+            length: String = "10:35",
+        ) = """{"lockupViewModel":{"contentId":"$id","contentImage":{"overlays":[{"badges":[{"thumbnailBadgeViewModel":""" +
+            """{"text":"$length"}}],"bar":{"startPercent":$percent}}]},""" +
             """"tap":{"watchEndpoint":{"videoId":"$id"${start?.let { ",\"startTimeSeconds\":$it" }.orEmpty()}}}}}"""
 
-        val page = Json.parseToJsonElement("[${row("half", 53, 1326)},${row("done", 100, null)},${row("begun", 10, null)}]")
+        val page =
+            Json.parseToJsonElement(
+                "[${row("half", 53, 1326)},${row("done", 100, null)},${row("begun", 10, null)}," +
+                    "${row("bar", 32, null)},${row("long", 50, null, "1:02:03")},${row("live", 40, null, "LIVE")}]",
+            )
 
-        assertThat(parseWatchProgress(page)).containsExactly("half", WatchedTo.Seconds(1326), "done", WatchedTo.End).inOrder()
+        assertThat(parseWatchProgress(page))
+            .containsExactly(
+                "half",
+                WatchedTo.Seconds(1326),
+                "done",
+                WatchedTo.End,
+                "bar",
+                WatchedTo.Seconds(203),
+                "long",
+                WatchedTo.Seconds(1861),
+            ).inOrder()
     }
 }
