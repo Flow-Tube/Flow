@@ -53,7 +53,7 @@ private const val MAX_IMPORTED_NAME_CHARACTERS = 1_000
 private const val MAX_TAKEOUT_ENTRY_NAME_CHARACTERS = 4_096
 private const val MAX_TAKEOUT_LEAF_NAME_CHARACTERS = 512
 private const val MAX_TAKEOUT_PLAYLISTS = 2_000
-private val LIBRARY_COLUMNS = 3..8
+private const val MIN_LIBRARY_COLUMNS = 3
 
 internal fun isYouTubeTakeoutCsvEntry(entryName: String): Boolean =
     youTubeTakeoutSegments(entryName)?.last()?.endsWith(".csv", ignoreCase = true) == true
@@ -145,7 +145,7 @@ internal fun readYouTubeTakeoutCsv(
             )
         }
 
-        header.fields.size in LIBRARY_COLUMNS && header.fields.toLibrarySong() == null && firstSong != null -> {
+        header.fields.size >= MIN_LIBRARY_COLUMNS && header.fields.toLibrarySong() == null && firstSong != null -> {
             csvReader.readRows(
                 first = firstSong,
                 weight = { it.videoId.length + it.title.length + it.album.length + it.artists.length },
@@ -285,11 +285,12 @@ private fun List<String>.toPlaylistInfo(): TakeoutPlaylistInfo? {
 
 /**
  * A row of the YouTube Music library's songs file: the video id, then the title, album and artists.
- * The account's own uploads (`video metadata`) also start with a video id, but run longer and carry
- * timestamps and channel ids, which no library row does.
+ * Every row has as many artist columns as the song with the most artists, so the width has no upper
+ * limit. The account's own uploads (`video metadata`) also start with a video id, but carry timestamps
+ * and channel ids, which no library row does.
  */
 private fun List<String>.toLibrarySong(): TakeoutLibrarySong? {
-    if (size !in LIBRARY_COLUMNS) return null
+    if (size < MIN_LIBRARY_COLUMNS) return null
     val videoId = this[0].trim().trimStart('\uFEFF')
     if (!youtubeVideoIdPattern.matches(videoId)) return null
     val rest = drop(1).map(String::trim)
