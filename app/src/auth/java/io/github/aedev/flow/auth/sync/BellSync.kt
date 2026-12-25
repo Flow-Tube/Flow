@@ -66,6 +66,7 @@ class BellSync
                 current.copy(
                     bells = onAccount + current.bells.orEmpty().filterKeys { it in settling },
                     pendingBells = current.pendingBells.filter { (id, on) -> id in local && onAccount[id] != on },
+                    bellsAdopted = true,
                 )
             }
             plan.send.forEach { (id, on) -> send(account, id, on, bells.getValue(id)) }

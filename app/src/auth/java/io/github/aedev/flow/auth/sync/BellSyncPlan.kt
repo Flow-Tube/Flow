@@ -34,10 +34,11 @@ internal class BellSyncPlan(
 )
 
 /**
- * Compares the bells read from the [account] with [local], Flow's own, and [record], the last read. Only a change moves:
- * the first read records how both sides stand and sets nothing, since turning on every bell the account has would start
- * alerts from all those channels at once. After it, a bell changed on the account is changed in Flow, and one changed
- * in Flow is the newer choice until the account has it. [settling] are bells sent so lately that a read may be older.
+ * Compares the bells read from the [account] with [local], Flow's own, and [record], the last read. The first time, the
+ * two are put together: a bell on for all uploads on the account is turned on in Flow, and one on in Flow is sent to
+ * the account, so no side loses a bell. After it only a change moves: a bell changed on the account is changed in Flow,
+ * and one changed in Flow is the newer choice until the account has it. [settling] are bells sent so lately that a read
+ * may be older.
  */
 internal fun planBellSync(
     account: Map<String, Boolean>,
@@ -46,16 +47,18 @@ internal fun planBellSync(
     settling: Set<String>,
 ): BellSyncPlan {
     val pending = record?.pendingBells.orEmpty()
-    val before = record?.bells
+    val waiting = pending.filter { (id, on) -> account[id] != null && account[id] != on }
+    val before = record?.bells?.takeIf { record.bellsAdopted }
+    if (before == null) {
+        val set = account.filter { (id, on) -> on && id !in pending && id !in settling && local[id] == false }
+        val send = local.filter { (id, on) -> on && id !in pending && account[id] == false }
+        return BellSyncPlan(set = set, send = waiting + send)
+    }
     val set =
-        if (before == null) {
-            emptyMap()
-        } else {
-            account.filter { (id, on) ->
-                id !in pending && id !in settling && before[id] != on && local[id] != null && local[id] != on
-            }
+        account.filter { (id, on) ->
+            id !in pending && id !in settling && before[id] != on && local[id] != null && local[id] != on
         }
-    return BellSyncPlan(set = set, send = pending.filter { (id, on) -> account[id] != null && account[id] != on })
+    return BellSyncPlan(set = set, send = waiting)
 }
 
 /** The bell in a channel row of the subscriptions page, null when the row has none. */

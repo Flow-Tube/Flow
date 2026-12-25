@@ -19,6 +19,8 @@ internal data class SubscriptionSyncRecord(
     val pendingBells: Map<String, Boolean> = emptyMap(),
     /** What a bell Flow turned on was set to before, to go back to when it is turned off. */
     val bellsBefore: Map<String, BellSetting> = emptyMap(),
+    /** Whether the bells on each side were put together once, after which only changes move. */
+    val bellsAdopted: Boolean = false,
 )
 
 internal class SubscriptionSyncPlan(

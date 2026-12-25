@@ -5,14 +5,29 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class BellSyncPlanTest {
-    private val read = SubscriptionSyncRecord(bells = mapOf("a" to false, "b" to true))
+    private val read = SubscriptionSyncRecord(bells = mapOf("a" to false, "b" to true), bellsAdopted = true)
 
     @Test
-    fun `the first read turns nothing on`() {
-        val plan = planBellSync(mapOf("a" to true, "b" to true), mapOf("a" to false, "b" to false), SubscriptionSyncRecord(), emptySet())
+    fun `the first time, each side gets the other's bells and nothing is turned off`() {
+        val account = mapOf("a" to true, "b" to false, "c" to true, "d" to false)
+        val local = mapOf("a" to false, "b" to true, "c" to true, "d" to false)
+
+        listOf(null, SubscriptionSyncRecord(), SubscriptionSyncRecord(bells = account)).forEach { record ->
+            val plan = planBellSync(account, local, record, emptySet())
+
+            assertThat(plan.set).containsExactly("a", true)
+            assertThat(plan.send).containsExactly("b", true)
+        }
+    }
+
+    @Test
+    fun `the first time, a bell Flow is still sending or just sent is left to that`() {
+        val waiting = SubscriptionSyncRecord(pendingBells = mapOf("a" to false))
+
+        val plan = planBellSync(mapOf("a" to true, "b" to true), mapOf("a" to false, "b" to false), waiting, setOf("b"))
 
         assertThat(plan.set).isEmpty()
-        assertThat(plan.send).isEmpty()
+        assertThat(plan.send).containsExactly("a", false)
     }
 
     @Test
