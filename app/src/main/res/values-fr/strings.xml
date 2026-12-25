@@ -6210,4 +6210,14 @@
     <string name="icon_name_mixtape">Compilation</string>
     <string name="icon_name_bauhaus">Bauhaus</string>
     <string name="icon_name_tide">Marée</string>
+    <string name="animated_artwork_automatic">Automatique</string>
+    <string name="animated_artwork_automatic_desc">Votre commande dans les Paramètres</string>
+    <string name="animated_artwork_still">Toujours en couverture</string>
+    <string name="animated_artwork_still_desc">Aucune animation pour ce titre</string>
+    <string name="animated_artwork_nothing_found">Aucun résultat trouvé pour ce titre</string>
+    <string name="animated_artwork_search">Rechercher un autre</string>
+    <string name="animated_artwork_search_empty">Aucun résultat trouvé. Essayez d\'autres mots.</string>
+    <string name="animated_artwork_search_failed">Certaines sources n\'ont pas répondu. Réessayez.</string>
+    <string name="animated_artwork_search_no_loop">Aucune illustration animée ici</string>
+    <string name="animated_artwork_search_check_failed">Impossible de vérifier celui-ci. Réessayez.</string>
 </resources>
