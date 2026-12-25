@@ -45,6 +45,12 @@ interface AccountActions {
         kind: WatchKind = WatchKind.VIDEO,
     )
 
+    /** The viewer paused [videoId] at [positionMs]. */
+    fun onWatchPaused(
+        videoId: String,
+        positionMs: Long,
+    ) {}
+
     /** A listen of a song began playing; [positionOf] reads how far into it the player is, or null once another one plays. */
     fun onSongStarted(
         videoId: String,

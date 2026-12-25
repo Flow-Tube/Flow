@@ -200,6 +200,103 @@ internal class YouTubeSyncProbe(
         return result()
     }
 
+    /**
+     * Plays [videoId] to the account as [variant] does, in real time, then reads the history until YouTube shows a place
+     * for it: "flow" is what Flow sent before, "app" what it sends now (elapsed time, a ping each 20 s, one on pause).
+     */
+    suspend fun pingRun(
+        videoId: String,
+        variant: String,
+    ): String {
+        val fields =
+            buildJsonObject {
+                put("videoId", videoId)
+                put("contentCheckOk", true)
+                put("racyCheckOk", true)
+            }
+        accounts.ensureRestoring()
+        accounts.awaitRestored()
+        val player = accounts.call("player", fields, CallPurpose.PERSONAL)
+        val tracking = (player as? SignedResult.Ok)?.body?.let(WatchPings::tracking)
+        step("tracking", tracking != null, "$variant ${player::class.simpleName}")
+        if (tracking == null) return result()
+        val cpn = WatchPings.cpn()
+        val started = android.os.SystemClock.elapsedRealtime()
+
+        fun rt() = (android.os.SystemClock.elapsedRealtime() - started) / 1000.0
+
+        suspend fun watch(
+            from: Double,
+            to: Double,
+        ) = WatchPings.watchtime(tracking.watchtimeUrl, cpn, to, fromSeconds = from)?.let { accounts.ping(it, videoId) }
+        val sent = mutableListOf<Any?>()
+        when (variant) {
+            "flow" -> {
+                delay(13_000)
+                sent += WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
+                sent += watch(0.0, 13.0)
+                delay(30_000)
+                sent += watch(13.0, 43.0)
+            }
+
+            else -> {
+                delay(10_000)
+                sent += WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
+                sent += WatchPings.watchtime(tracking.watchtimeUrl, cpn, 10.0, elapsedSeconds = 10.0)?.let { accounts.ping(it, videoId) }
+                var at = 10.0
+                repeat(PING_STEPS) {
+                    delay(PING_STEP_MS)
+                    val to = at + PING_STEP_MS / 1000.0
+                    val url = WatchPings.watchtime(tracking.watchtimeUrl, cpn, to, fromSeconds = at, elapsedSeconds = rt())
+                    sent += url?.let { accounts.ping(it, videoId) }
+                    at = to
+                }
+                delay(5_000)
+                val paused =
+                    WatchPings.watchtime(
+                        tracking.watchtimeUrl,
+                        cpn,
+                        at + 5,
+                        fromSeconds = at,
+                        elapsedSeconds = rt(),
+                        paused = true,
+                    )
+                sent += paused?.let { accounts.ping(it, videoId) }
+            }
+        }
+        step("pinged", sent.all { it == true }, sent)
+        var found: Any? = null
+        var read = false
+        repeat(READ_ROUNDS) {
+            if (read) return@repeat
+            read =
+                until {
+                    val body =
+                        (
+                            accounts.call(
+                                "browse",
+                                buildJsonObject { put("browseId", "FEhistory") },
+                                CallPurpose.PERSONAL,
+                            ) as? SignedResult.Ok
+                        )?.body
+                    val text = body?.toString().orEmpty()
+                    val at = text.indexOf("\"$videoId\"")
+                    found =
+                        if (at < 0) {
+                            "not listed"
+                        } else {
+                            Regex(
+                                "\"(startTimeSeconds|startPercent)\":\"?(\\d+)",
+                            ).findAll(text.substring(at, minOf(text.length, at + 6_000))).firstOrNull()?.value
+                                ?: "listed, no place"
+                        }
+                    found.toString().startsWith("\"start")
+                }
+        }
+        step("place shown", read, found)
+        return result()
+    }
+
     /** Takes [videoId] out of the account's history. */
     suspend fun unwatch(
         videoId: String,
@@ -311,6 +408,10 @@ internal class YouTubeSyncProbe(
     }
 
     private companion object {
+        const val PING_STEPS = 2
+        const val PING_STEP_MS = 20_000L
+        const val READ_ROUNDS = 3
+
         const val PLACE_S = 120.0
         const val WATCH_LATER = "WL"
         const val ATTEMPTS = 12

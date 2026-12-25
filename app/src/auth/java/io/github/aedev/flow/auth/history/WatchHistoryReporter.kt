@@ -31,9 +31,10 @@ import kotlin.math.abs
 /**
  * Puts what the viewer watches in Flow into the account's history: videos and songs once they have played for
  * [THRESHOLD_MS], Shorts after [SHORT_THRESHOLD_MS]. One account read of the player answer gives the tracking URLs, then
- * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. A video is reported
- * once per app run, a song on every play, and neither while the viewer has history reporting off. While the reported
- * video plays on, a watchtime ping every [WATCHTIME_STEP_MS] of progress keeps the account's resume point with it.
+ * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. A video or song is
+ * reported on every play, a Short once per app run, and none while the viewer has history reporting off. While the
+ * reported video plays on, a watchtime ping every [WATCHTIME_STEP_MS] of progress, and one where it is paused, keep the
+ * account's resume point with it, so YouTube's apps go on from where Flow stopped.
  */
 @Singleton
 class WatchHistoryReporter
@@ -44,7 +45,7 @@ class WatchHistoryReporter
         @ApplicationScope private val scope: CoroutineScope,
         private val pendingWrites: PendingWrites,
     ) {
-        private val reported =
+        private val reportedShorts =
             object : LinkedHashMap<String, Unit>() {
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Unit>?) = size > REMEMBERED
             }
@@ -55,40 +56,60 @@ class WatchHistoryReporter
             kind: WatchKind,
         ) {
             watching?.takeIf { it.videoId == videoId }?.let { watch ->
-                if (abs(positionMs - watch.pingedMs) < WATCHTIME_STEP_MS) return
-                val from = watch.pingedMs
-                watch.pingedMs = positionMs
-                scope.launch(PerformanceDispatcher.networkIO) { pingWatchtime(watch, from, positionMs) }
+                if (abs(positionMs - watch.pingedMs) >= WATCHTIME_STEP_MS) follow(watch, positionMs, paused = false)
                 return
             }
-            val threshold = if (kind == WatchKind.SHORT) SHORT_THRESHOLD_MS else THRESHOLD_MS
-            if (positionMs < threshold || !claim(videoId)) return
-            scope.launch(PerformanceDispatcher.networkIO) { report(videoId, positionMs, music = false, followOn = kind != WatchKind.SHORT) }
+            val short = kind == WatchKind.SHORT
+            if (positionMs < (if (short) SHORT_THRESHOLD_MS else THRESHOLD_MS)) return
+            if (if (short) !claimShort(videoId) else !claimPlay(videoId)) return
+            scope.launch(PerformanceDispatcher.networkIO) { report(videoId, positionMs, music = false, followOn = !short) }
+        }
+
+        /** The viewer paused [videoId] at [positionMs]: the account's resume point goes there. */
+        fun onPaused(
+            videoId: String,
+            positionMs: Long,
+        ) {
+            val watch = watching?.takeIf { it.videoId == videoId } ?: return
+            if (abs(positionMs - watch.pingedMs) >= MIN_PAUSE_MOVE_MS) follow(watch, positionMs, paused = true)
         }
 
         private class Watch(
             val videoId: String,
             val cpn: String,
             val watchtimeUrl: String,
+            val startedAt: Long,
             @Volatile var pingedMs: Long,
         )
 
         @Volatile
         private var watching: Watch? = null
 
-        private suspend fun pingWatchtime(
+        private fun follow(
             watch: Watch,
-            fromMs: Long,
-            toMs: Long,
+            positionMs: Long,
+            paused: Boolean,
         ) {
-            if (!settings.reportHistory.first()) return
-            val url = WatchPings.watchtime(watch.watchtimeUrl, watch.cpn, toMs / 1000.0, fromSeconds = (fromMs.coerceAtMost(toMs)) / 1000.0)
-            url?.let { ping(it, watch.videoId, music = false) }
+            val from = watch.pingedMs
+            watch.pingedMs = positionMs
+            scope.launch(PerformanceDispatcher.networkIO) {
+                if (!settings.reportHistory.first()) return@launch
+                val url =
+                    WatchPings.watchtime(
+                        watch.watchtimeUrl,
+                        watch.cpn,
+                        positionMs / 1000.0,
+                        fromSeconds = from.coerceAtMost(positionMs) / 1000.0,
+                        elapsedSeconds = (SystemClock.elapsedRealtime() - watch.startedAt) / 1000.0,
+                        paused = paused,
+                    )
+                url?.let { ping(it, watch.videoId, music = false) }
+            }
         }
 
         @Volatile
         private var song: Job? = null
-        private val songPlays = HashMap<String, Long>()
+        private val plays = HashMap<String, Long>()
 
         /**
          * A song counts once it has played [THRESHOLD_MS]: from then on its position is checked as often as it could
@@ -118,12 +139,12 @@ class WatchHistoryReporter
         }
 
         private fun claimPlay(videoId: String): Boolean =
-            synchronized(songPlays) {
+            synchronized(plays) {
                 val now = SystemClock.elapsedRealtime()
-                val last = songPlays[videoId]
+                val last = plays[videoId]
                 if (last != null && now - last < SAME_PLAY_MS) return false
-                songPlays[videoId] = now
-                if (songPlays.size > REMEMBERED) songPlays.entries.removeAll { now - it.value >= SAME_PLAY_MS }
+                plays[videoId] = now
+                if (plays.size > REMEMBERED) plays.entries.removeAll { now - it.value >= SAME_PLAY_MS }
                 true
             }
 
@@ -156,9 +177,12 @@ class WatchHistoryReporter
             val tracking = (result as? SignedResult.Ok)?.body?.let(WatchPings::tracking) ?: return
             val cpn = WatchPings.cpn()
             val client = musicClient
+            val startedAt = SystemClock.elapsedRealtime() - positionMs
             WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { ping(it, videoId, music) }
-            WatchPings.watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client)?.let { ping(it, videoId, music) }
-            if (followOn) watching = Watch(videoId, cpn, tracking.watchtimeUrl, positionMs)
+            WatchPings
+                .watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client, elapsedSeconds = positionMs / 1000.0)
+                ?.let { ping(it, videoId, music) }
+            if (followOn) watching = Watch(videoId, cpn, tracking.watchtimeUrl, startedAt, positionMs)
         }
 
         /** Sends a stats ping, keeping it for later when the network did not take it. */
@@ -172,9 +196,9 @@ class WatchHistoryReporter
             }
         }
 
-        private fun claim(videoId: String): Boolean =
-            synchronized(reported) {
-                if (videoId in reported) false else true.also { reported[videoId] = Unit }
+        private fun claimShort(videoId: String): Boolean =
+            synchronized(reportedShorts) {
+                if (videoId in reportedShorts) false else true.also { reportedShorts[videoId] = Unit }
             }
 
         private companion object {
@@ -184,6 +208,7 @@ class WatchHistoryReporter
             const val MIN_CHECK_MS = 1_000L
             const val MAX_WAIT_MS = 30 * 60_000L
             const val SAME_PLAY_MS = 60_000L
-            const val WATCHTIME_STEP_MS = 30_000L
+            const val WATCHTIME_STEP_MS = 20_000L
+            const val MIN_PAUSE_MOVE_MS = 1_000L
         }
     }

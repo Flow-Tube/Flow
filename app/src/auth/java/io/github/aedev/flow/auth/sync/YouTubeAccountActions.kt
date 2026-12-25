@@ -111,6 +111,11 @@ class YouTubeAccountActions
             kind: WatchKind,
         ) = history.onProgress(videoId, positionMs, kind)
 
+        override fun onWatchPaused(
+            videoId: String,
+            positionMs: Long,
+        ) = history.onPaused(videoId, positionMs)
+
         override fun onSongStarted(
             videoId: String,
             positionOf: () -> Long?,

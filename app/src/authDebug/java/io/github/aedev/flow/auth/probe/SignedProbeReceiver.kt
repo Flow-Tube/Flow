@@ -230,6 +230,10 @@ class SignedProbeReceiver : BroadcastReceiver() {
                 )
             }
 
+            "pingtest" -> {
+                youTubeSync().pingRun(arg.substringBefore('+'), arg.substringAfter('+'))
+            }
+
             "unwatch" -> {
                 youTubeSync().unwatch(arg, library as YouTubeLibrary)
             }

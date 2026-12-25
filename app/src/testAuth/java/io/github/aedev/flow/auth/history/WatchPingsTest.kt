@@ -48,6 +48,19 @@ class WatchPingsTest {
     }
 
     @Test
+    fun `a ping says how long the watch has gone on, and where it was paused`() {
+        val base = "https://s.youtube.com/api/stats/watchtime?docid=x"
+        val playing = WatchPings.watchtime(base, "CPN", 72.0, fromSeconds = 52.0, elapsedSeconds = 75.25)!!
+        val paused = WatchPings.watchtime(base, "CPN", 80.0, fromSeconds = 72.0, elapsedSeconds = 83.0, paused = true)!!
+
+        assertThat(playing.queryParameter("rt")).isEqualTo("75.250")
+        assertThat(playing.queryParameter("state")).isEqualTo("playing")
+        assertThat(paused.queryParameter("state")).isEqualTo("paused")
+        assertThat(paused.queryParameter("cmt")).isEqualTo("80.000")
+        assertThat(WatchPings.watchtime(base, "CPN", 10.0)!!.queryParameter("rt")).isNull()
+    }
+
+    @Test
     fun `cookies only ever go to youtube stats hosts over https`() {
         assertThat(WatchPings.playback("http://s.youtube.com/api/stats/playback", "c")).isNull()
         assertThat(WatchPings.playback("https://evil.example/api/stats/playback", "c")).isNull()

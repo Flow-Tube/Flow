@@ -269,6 +269,8 @@ class VideoPlayerViewModel
                 .onEach(requests::onPlayerStateChanged)
                 .launchIn(viewModelScope)
 
+            this.accountActions?.let(::reportPauses)
+
             playerManager.playbackCompletedEvent
                 .onEach { completion ->
                     watchSessions.markCompleted(completion)
@@ -387,6 +389,16 @@ class VideoPlayerViewModel
             )
             if (!isShort && !LocalMediaIds.isLocal(videoId)) accountActions?.onWatchProgress(videoId, position, duration)
             viewModelScope.launch { watchLaterCleanup.onProgress(videoId, position, duration) }
+        }
+
+        private fun reportPauses(actions: AccountActions) {
+            var playing: String? = null
+            playerManager.playerState
+                .onEach { state ->
+                    val paused = playing?.takeIf { it == state.currentVideoId && !state.playWhenReady }
+                    playing = state.currentVideoId?.takeIf { state.playWhenReady }
+                    if (paused != null) actions.onWatchPaused(paused, playerManager.getCurrentPosition())
+                }.launchIn(viewModelScope)
         }
 
         /** The app is going to the background: the recap gets the open session's progress so far. */

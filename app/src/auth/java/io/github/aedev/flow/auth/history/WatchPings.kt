@@ -43,25 +43,34 @@ internal object WatchPings {
             ?.setQueryParameter("cmt", "0")
             ?.build()
 
+    /**
+     * The stretch from [fromSeconds] to [watchedSeconds] played; [elapsedSeconds] is how long the watch has been going in
+     * real time, which YouTube needs before it keeps the place as where to resume. [paused] says playback stopped there.
+     */
     fun watchtime(
         baseUrl: String,
         cpn: String,
         watchedSeconds: Double,
         client: YouTubeClient? = null,
         fromSeconds: Double = 0.0,
+        elapsedSeconds: Double? = null,
+        paused: Boolean = false,
     ): HttpUrl? {
-        val seconds = String.format(Locale.ROOT, "%.3f", watchedSeconds)
+        val seconds = seconds(watchedSeconds)
         return allowed(baseUrl)
             ?.newBuilder()
             ?.naming(client)
             ?.setQueryParameter("ver", "2")
             ?.setQueryParameter("cpn", cpn)
-            ?.setQueryParameter("st", if (fromSeconds > 0.0) String.format(Locale.ROOT, "%.3f", fromSeconds) else "0")
+            ?.setQueryParameter("st", if (fromSeconds > 0.0) seconds(fromSeconds) else "0")
             ?.setQueryParameter("et", seconds)
             ?.setQueryParameter("cmt", seconds)
-            ?.setQueryParameter("state", "playing")
+            ?.setQueryParameter("state", if (paused) "paused" else "playing")
+            ?.apply { elapsedSeconds?.let { setQueryParameter("rt", seconds(it)) } }
             ?.build()
     }
+
+    private fun seconds(value: Double) = String.format(Locale.ROOT, "%.3f", value)
 
     /** Names the [client] the watch was played as, so YouTube Music's own history gets a song's play. */
     private fun HttpUrl.Builder.naming(client: YouTubeClient?): HttpUrl.Builder =
