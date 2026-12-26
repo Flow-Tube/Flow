@@ -103,9 +103,15 @@ final class FlowNeuroEngine: ObservableObject {
         "over", "after", "only", "very", "best", "top", "most", "make", "made", "one", "two"
     ]
 
+    private var activeProfileId: String = FlowProfile.defaultID
+
     private var fileURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("FlowData", isDirectory: true)
+        let dir = activeProfileId == FlowProfile.defaultID
+            ? base
+            : base.appendingPathComponent("profiles", isDirectory: true)
+                .appendingPathComponent(activeProfileId, isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         }
@@ -116,10 +122,20 @@ final class FlowNeuroEngine: ObservableObject {
         load()
     }
 
+    func switchToProfile(id: String, saveCurrent: Bool = true) {
+        guard id != activeProfileId else { return }
+        if saveCurrent {
+            save()
+        }
+        activeProfileId = id
+        state = BrainState()
+        load()
+    }
+
     // MARK: - Learning Signals
 
     func recordWatch(video: VideoItem, completionRatio: Double) {
-        guard LocalStore.shared.settings.neuroEnabled else { return }
+        guard LocalStore.shared.settings.neuroEnabled, !LocalStore.shared.isIncognito else { return }
         let weightScale = video.isShort ? Const.shortsLearningPenalty * 15.0 : 1.0
         let reward = max(0.05, min(1.0, completionRatio)) * weightScale
         let tokens = extractTokens(from: video)
@@ -135,7 +151,7 @@ final class FlowNeuroEngine: ObservableObject {
     }
 
     func recordLike(video: VideoItem) {
-        guard LocalStore.shared.settings.neuroEnabled else { return }
+        guard LocalStore.shared.settings.neuroEnabled, !LocalStore.shared.isIncognito else { return }
         updateVectors(tokens: extractTokens(from: video), delta: 0.55)
         updateChannel(id: video.channelId, name: video.channelName, target: 0.95)
         state.totalInteractions += 1
@@ -144,7 +160,7 @@ final class FlowNeuroEngine: ObservableObject {
 
     /// Soft negative signal when a viewer skips out of a video within the first seconds.
     func recordEarlySkip(video: VideoItem, watchedSeconds: Double) {
-        guard LocalStore.shared.settings.neuroEnabled, !video.isMusic, !video.isShort else { return }
+        guard LocalStore.shared.settings.neuroEnabled, !LocalStore.shared.isIncognito, !video.isMusic, !video.isShort else { return }
         guard watchedSeconds >= 2 && watchedSeconds < 20 else { return }
         let tokens = extractTokens(from: video)
         updateVectors(tokens: tokens, delta: -0.08, bucketDelta: -0.06)
@@ -158,7 +174,7 @@ final class FlowNeuroEngine: ObservableObject {
     }
 
     func recordSearch(query: String) {
-        guard LocalStore.shared.settings.neuroEnabled else { return }
+        guard LocalStore.shared.settings.neuroEnabled, !LocalStore.shared.isIncognito else { return }
         let tokens = tokenize(query)
         updateVectors(tokens: tokens, delta: 0.25)
         save()
@@ -167,7 +183,7 @@ final class FlowNeuroEngine: ObservableObject {
     /// Batch-learns from an entire imported YouTube watch history in one disk write.
     /// Applies recency decay so older watches still shape taste without drowning recent interests.
     func recordBatchWatches(_ entries: [(video: VideoItem, date: Date)]) {
-        guard !entries.isEmpty else { return }
+        guard !entries.isEmpty, !LocalStore.shared.isIncognito else { return }
         let now = Date()
         for (idx, item) in entries.enumerated() {
             let ageDays = max(0, now.timeIntervalSince(item.date) / 86400.0)
@@ -190,7 +206,7 @@ final class FlowNeuroEngine: ObservableObject {
 
     /// Batch-learns from an entire imported YouTube search history in one disk write.
     func recordBatchSearches(_ queries: [String]) {
-        guard !queries.isEmpty else { return }
+        guard !queries.isEmpty, !LocalStore.shared.isIncognito else { return }
         for query in queries {
             let tokens = tokenize(query)
             updateVectors(tokens: tokens, delta: 0.22)
@@ -251,6 +267,7 @@ final class FlowNeuroEngine: ObservableObject {
     }
 
     func recordNotInterested(video: VideoItem) {
+        guard !LocalStore.shared.isIncognito else { return }
         let tokens = extractTokens(from: video)
         updateVectors(tokens: tokens, delta: Const.notInterestedGlobalRate, bucketDelta: Const.notInterestedTimeRate)
         if !video.channelId.isEmpty {
@@ -272,7 +289,7 @@ final class FlowNeuroEngine: ObservableObject {
     }
 
     func blockChannel(channelId: String, name: String) {
-        guard !channelId.isEmpty else { return }
+        guard !channelId.isEmpty, !LocalStore.shared.isIncognito else { return }
         if !state.suppressedChannelIDs.contains(channelId) {
             state.suppressedChannelIDs.append(channelId)
             if state.suppressedChannelIDs.count > Const.maxSuppressedChannels {
@@ -285,6 +302,7 @@ final class FlowNeuroEngine: ObservableObject {
     }
 
     func recordImpressions(_ videoIDs: [String]) {
+        guard !LocalStore.shared.isIncognito else { return }
         for id in videoIDs {
             state.impressionCounts[id] = (state.impressionCounts[id] ?? 0) + 1
         }
@@ -422,6 +440,92 @@ final class FlowNeuroEngine: ObservableObject {
 
     var currentBucketName: String {
         TimeBucket.current().displayName
+    }
+
+    var blockedTopics: [(String, Double)] {
+        state.rejectionWeights
+            .filter { $0.value > 0.05 }
+            .sorted { $0.value > $1.value }
+            .map { ($0.key, $0.value) }
+    }
+
+    var suppressedChannels: [(id: String, name: String)] {
+        state.suppressedChannelIDs.map { (id: $0, name: state.channelNames[$0] ?? $0) }
+    }
+
+    func addOrBoostTopic(_ raw: String, weight: Double = 4.0) {
+        let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !cleaned.isEmpty else { return }
+        let tokens = tokenize(cleaned)
+        let targets = tokens.isEmpty ? [cleaned] : tokens
+        let bucket = TimeBucket.current().rawValue
+        var bucketMap = state.bucketTopics[bucket] ?? [:]
+
+        for tok in targets {
+            let clamped = max(0.2, min(25.0, weight))
+            state.globalTopics[tok] = min(50.0, max(state.globalTopics[tok] ?? 0, clamped))
+            bucketMap[tok] = min(25.0, max(bucketMap[tok] ?? 0, clamped * 0.6))
+            state.rejectionWeights.removeValue(forKey: tok)
+            state.documentFrequency[tok] = max(1, state.documentFrequency[tok] ?? 1)
+        }
+        state.bucketTopics[bucket] = bucketMap
+        state.totalDocuments = max(state.totalDocuments, 1)
+        state.totalInteractions += 1
+        save()
+    }
+
+    func setTopicWeight(_ topic: String, weight: Double) {
+        let key = topic.lowercased()
+        if weight <= 0.05 {
+            removeTopic(key)
+            return
+        }
+        state.globalTopics[key] = max(0.1, min(50.0, weight))
+        let bucket = TimeBucket.current().rawValue
+        var bucketMap = state.bucketTopics[bucket] ?? [:]
+        bucketMap[key] = max(0.1, min(25.0, weight * 0.6))
+        state.bucketTopics[bucket] = bucketMap
+        save()
+    }
+
+    func blockTopic(_ raw: String) {
+        let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !cleaned.isEmpty else { return }
+        let tokens = tokenize(cleaned)
+        let targets = tokens.isEmpty ? [cleaned] : tokens
+        for tok in targets {
+            removeTopic(tok)
+            state.rejectionWeights[tok] = max(state.rejectionWeights[tok] ?? 0, 5.0)
+        }
+        state.lastRejectionDate = Date()
+        save()
+    }
+
+    func unblockTopic(_ topic: String) {
+        state.rejectionWeights.removeValue(forKey: topic.lowercased())
+        save()
+    }
+
+    func setChannelAffinity(id: String, score: Double) {
+        guard !id.isEmpty else { return }
+        state.channelScores[id] = max(0.0, min(1.0, score))
+        save()
+    }
+
+    func removeChannelAffinity(id: String) {
+        state.channelScores.removeValue(forKey: id)
+        save()
+    }
+
+    func unblockChannel(id: String) {
+        state.suppressedChannelIDs.removeAll(where: { $0 == id })
+        state.channelScores[id] = Const.neutralChannelScore
+        save()
+    }
+
+    func clearSuppressedVideos() {
+        state.suppressedVideoIDs.removeAll()
+        save()
     }
 
     func removeTopic(_ topic: String) {

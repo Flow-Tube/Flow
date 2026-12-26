@@ -17,6 +17,16 @@ final class LocalStore: ObservableObject {
     @Published var seenUploadIDs: [String: [String]] = [:]
     @Published var settings: AppSettings = AppSettings()
 
+    // Multi-profile & Incognito state
+    @Published var profiles: [FlowProfile] = [FlowProfile.defaultProfile]
+    @Published var activeProfileId: String = FlowProfile.defaultID
+    @Published var isIncognito: Bool = false
+    @Published var profileRevision: Int = 0
+
+    var activeProfile: FlowProfile {
+        profiles.first(where: { $0.id == activeProfileId }) ?? profiles.first ?? FlowProfile.defaultProfile
+    }
+
     var unreadNotificationCount: Int {
         notifications.filter { !$0.isRead }.count
     }
@@ -51,8 +61,30 @@ final class LocalStore: ObservableObject {
         return dir
     }
 
+    private var profilesFileURL: URL {
+        baseDirectory.appendingPathComponent("profiles.json")
+    }
+
+    private func profileDirectory(for id: String) -> URL {
+        if id == FlowProfile.defaultID {
+            return baseDirectory
+        }
+        let dir = baseDirectory
+            .appendingPathComponent("profiles", isDirectory: true)
+            .appendingPathComponent(id, isDirectory: true)
+        if !fm.fileExists(atPath: dir.path) {
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        return dir
+    }
+
     private var stateFileURL: URL {
-        baseDirectory.appendingPathComponent("store.json")
+        profileDirectory(for: activeProfileId).appendingPathComponent("store.json")
+    }
+
+    private struct ProfilesRegistry: Codable {
+        var profiles: [FlowProfile]
+        var activeProfileId: String
     }
 
     private struct Snapshot: Codable {
@@ -69,7 +101,124 @@ final class LocalStore: ObservableObject {
     }
 
     private init() {
+        loadProfilesRegistry()
         load()
+        FlowNeuroEngine.shared.switchToProfile(id: activeProfileId, saveCurrent: false)
+        HomeFeedCache.shared.switchToProfile(id: activeProfileId)
+    }
+
+    private func loadProfilesRegistry() {
+        guard let data = try? Data(contentsOf: profilesFileURL),
+              let reg = try? decoder.decode(ProfilesRegistry.self, from: data),
+              !reg.profiles.isEmpty else {
+            profiles = [FlowProfile.defaultProfile]
+            activeProfileId = FlowProfile.defaultID
+            return
+        }
+        profiles = reg.profiles
+        activeProfileId = reg.profiles.contains(where: { $0.id == reg.activeProfileId })
+            ? reg.activeProfileId
+            : reg.profiles[0].id
+    }
+
+    private func saveProfilesRegistry() {
+        let reg = ProfilesRegistry(profiles: profiles, activeProfileId: activeProfileId)
+        guard let data = try? encoder.encode(reg) else { return }
+        try? data.write(to: profilesFileURL, options: [.atomic])
+    }
+
+    // MARK: - Profile & Incognito Actions
+
+    func setIncognito(_ enabled: Bool) {
+        guard isIncognito != enabled else { return }
+        isIncognito = enabled
+        profileRevision += 1
+    }
+
+    func createProfile(name: String, colorName: String, switchImmediately: Bool = true) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let safeColor = FlowProfile.paletteNames.contains(colorName) ? colorName : "blue"
+        let profile = FlowProfile(id: UUID().uuidString, name: trimmed, colorName: safeColor)
+        profiles.append(profile)
+        saveProfilesRegistry()
+        if switchImmediately {
+            switchProfile(to: profile.id)
+        }
+    }
+
+    func updateProfile(id: String, name: String, colorName: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let idx = profiles.firstIndex(where: { $0.id == id }) else { return }
+        profiles[idx].name = trimmed
+        if FlowProfile.paletteNames.contains(colorName) {
+            profiles[idx].colorName = colorName
+        }
+        saveProfilesRegistry()
+    }
+
+    func deleteProfile(id: String) {
+        guard profiles.count > 1,
+              let idx = profiles.firstIndex(where: { $0.id == id }) else { return }
+        let wasActive = (activeProfileId == id)
+        profiles.remove(at: idx)
+        if id != FlowProfile.defaultID {
+            let dir = baseDirectory
+                .appendingPathComponent("profiles", isDirectory: true)
+                .appendingPathComponent(id, isDirectory: true)
+            try? fm.removeItem(at: dir)
+        }
+        if wasActive {
+            let nextID = profiles[0].id
+            activeProfileId = nextID
+            isIncognito = false
+            saveProfilesRegistry()
+            let sharedDownloads = downloads
+            load()
+            downloads = sharedDownloads
+            FlowNeuroEngine.shared.switchToProfile(id: nextID, saveCurrent: false)
+            HomeFeedCache.shared.switchToProfile(id: nextID)
+            profileRevision += 1
+        } else {
+            saveProfilesRegistry()
+        }
+    }
+
+    func switchProfile(to id: String) {
+        guard profiles.contains(where: { $0.id == id }) else { return }
+        if activeProfileId == id && !isIncognito { return }
+        if !isIncognito {
+            save()
+        }
+        let sharedDownloads = downloads
+        let sharedSettings = settings
+        activeProfileId = id
+        isIncognito = false
+        saveProfilesRegistry()
+        history = []
+        favorites = []
+        subscriptions = []
+        playlists = []
+        bookmarkedShorts = []
+        recentSearches = []
+        notifications = []
+        seenUploadIDs = [:]
+        load()
+        // Keep shared device downloads accessible across profiles and inherit theme/quality if new profile is empty.
+        if downloads.isEmpty && !sharedDownloads.isEmpty {
+            downloads = sharedDownloads
+        } else {
+            var seen = Set(downloads.map(\.video.id))
+            for dl in sharedDownloads where seen.insert(dl.video.id).inserted {
+                downloads.append(dl)
+            }
+        }
+        if !fm.fileExists(atPath: stateFileURL.path) {
+            settings = sharedSettings
+        }
+        FlowNeuroEngine.shared.switchToProfile(id: id, saveCurrent: !isIncognito)
+        HomeFeedCache.shared.switchToProfile(id: id)
+        profileRevision += 1
     }
 
     func load() {
@@ -127,6 +276,7 @@ final class LocalStore: ObservableObject {
     // MARK: - History & Resume Positions
 
     func recordHistory(video: VideoItem, positionSeconds: Double, durationSeconds: Double) {
+        guard !isIncognito else { return }
         let ratio = durationSeconds > 0 ? min(1.0, max(0.0, positionSeconds / durationSeconds)) : 0
         if let idx = history.firstIndex(where: { $0.video.id == video.id }) {
             var entry = history.remove(at: idx)
@@ -156,8 +306,15 @@ final class LocalStore: ObservableObject {
 
     func resumePosition(for videoId: String) -> Double {
         guard let entry = history.first(where: { $0.video.id == videoId }) else { return 0 }
-        if entry.completionRatio >= 0.92 { return 0 }
+        if entry.positionSeconds < 10 || entry.completionRatio >= 0.92 { return 0 }
         return entry.positionSeconds
+    }
+
+    func clearResumePosition(for videoId: String) {
+        guard let idx = history.firstIndex(where: { $0.video.id == videoId }) else { return }
+        history[idx].positionSeconds = 0
+        history[idx].completionRatio = 0
+        save()
     }
 
     var continueWatching: [HistoryEntry] {
@@ -381,6 +538,7 @@ final class LocalStore: ObservableObject {
     // MARK: - Recent Searches
 
     func addRecentSearch(_ query: String) {
+        guard !isIncognito else { return }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         recentSearches.removeAll { $0.caseInsensitiveCompare(trimmed) == .orderedSame }

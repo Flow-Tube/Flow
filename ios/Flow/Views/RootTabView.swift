@@ -49,10 +49,17 @@ struct RootTabView: View {
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
+                player.saveProgressNow()
                 if store.settings.faceIDLockEnabled { isUnlocked = false }
                 notifier.scheduleBackgroundRefresh()
             } else if newPhase == .active && store.settings.faceIDLockEnabled && !isUnlocked {
                 authenticate()
+            }
+        }
+        .onChange(of: player.shouldOpenShortsTab) { _, shouldOpen in
+            if shouldOpen {
+                selectedTab = .shorts
+                player.shouldOpenShortsTab = false
             }
         }
     }
@@ -96,7 +103,7 @@ struct RootTabView: View {
                         }
                 }
             }
-            Tab("You", systemImage: "person.crop.circle.fill", value: FlowTab.you) {
+            Tab(store.isIncognito ? "Incognito" : "You", systemImage: store.isIncognito ? "eyeglasses" : "person.crop.circle.fill", value: FlowTab.you) {
                 NavigationStack {
                     LibraryView()
                         .navigationDestination(for: AppRoute.self) { route in

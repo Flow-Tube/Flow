@@ -466,6 +466,9 @@ final class FlowFeedEngine {
         case .tech: return (["tech review iphone ai software"], "Tech")
         case .sports: return (["sports highlights match"], "Sports")
         case .home:
+            if store.isIncognito {
+                return (["trending videos", "popular science technology", "new music 2026"], "Incognito")
+            }
             let cachedPlanned = HomeFeedCache.shared.plannedQueries()
             if store.settings.appleAIEnabled && !cachedPlanned.isEmpty {
                 return (Array(cachedPlanned.prefix(4)), "Apple AI + Neuro")
@@ -493,15 +496,16 @@ final class FlowFeedEngine {
         store: LocalStore,
         neuro: FlowNeuroEngine
     ) -> AsyncStream<HomeFeedUpdate> {
-        let snapshot = neuro.rankSnapshot(subscribedChannelIDs: store.subscribedChannelIDs)
-        let subscriptions = Array(store.subscriptions.shuffled().prefix(category == .subs ? 15 : 6))
+        let isIncognito = store.isIncognito
+        let snapshot = neuro.rankSnapshot(subscribedChannelIDs: isIncognito ? [] : store.subscribedChannelIDs)
+        let subscriptions = isIncognito ? [] : Array(store.subscriptions.shuffled().prefix(category == .subs ? 15 : 6))
         let planned = immediateQueries(for: category, store: store, neuro: neuro)
-        let topTopics = neuro.topTopics.prefix(8).map(\.0)
-        let recentTitles = Array(neuro.recentWatchedTitles.prefix(10))
-        let shouldPlanNextRefresh = (category == .home && store.settings.appleAIEnabled)
+        let topTopics = isIncognito ? [] : neuro.topTopics.prefix(8).map(\.0)
+        let recentTitles = isIncognito ? [] : Array(neuro.recentWatchedTitles.prefix(10))
+        let shouldPlanNextRefresh = (!isIncognito && category == .home && store.settings.appleAIEnabled)
 
         // Pick 2 recent good watches (>= 50% completion) to pull related videos from
-        let goodWatchIDs = store.history
+        let goodWatchIDs = isIncognito ? [] : store.history
             .filter { !$0.video.isShort && $0.completionRatio >= 0.50 }
             .prefix(2)
             .map(\.video.id)

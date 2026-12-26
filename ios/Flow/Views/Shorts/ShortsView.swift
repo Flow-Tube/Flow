@@ -204,7 +204,8 @@ struct ShortsView: View {
                                     shortsPlayer: shortsPlayer,
                                     viewportSize: pageSize,
                                     topInset: topInset,
-                                    bottomInset: bottomInset
+                                    bottomInset: bottomInset,
+                                    onDismissShort: { dismissAndAdvance(from: item.id) }
                                 )
                                 .frame(width: pageSize.width, height: pageSize.height)
                                 .clipped()
@@ -246,6 +247,9 @@ struct ShortsView: View {
                 .padding(.top, max(topInset, 12) + 6)
             }
             .onAppear {
+                if consumePendingShort() {
+                    return
+                }
                 if shorts.isEmpty {
                     Task { await loadInitialShorts() }
                 } else {
@@ -259,6 +263,9 @@ struct ShortsView: View {
                         }
                     }
                 }
+            }
+            .onChange(of: player.pendingShortID) { _, _ in
+                _ = consumePendingShort()
             }
             .onChange(of: activeShortID) { _, newID in
                 guard let newID, let match = shorts.first(where: { $0.id == newID }) else { return }
@@ -277,6 +284,38 @@ struct ShortsView: View {
             }
         }
         .ignoresSafeArea()
+    }
+
+    @discardableResult
+    private func consumePendingShort() -> Bool {
+        guard let targetID = player.pendingShortID else { return false }
+        let incoming = player.pendingShortQueue
+        player.pendingShortID = nil
+        player.pendingShortQueue = []
+
+        var seen = Set<String>()
+        var merged: [VideoItem] = []
+        for item in incoming where seen.insert(item.id).inserted {
+            merged.append(item)
+        }
+        for existing in shorts where seen.insert(existing.id).inserted {
+            merged.append(existing)
+        }
+        shorts = merged
+        activeShortID = targetID
+        errorMessage = nil
+        isLoading = false
+
+        if let match = shorts.first(where: { $0.id == targetID }) {
+            player.player.pause()
+            player.isPlaying = false
+            shortsPlayer.activate(short: match)
+        }
+        // Top up feed in the background if opened from a single Short or small shelf.
+        if shorts.count < 8 {
+            Task { await loadMoreShorts() }
+        }
+        return true
     }
 
     private func loadInitialShorts() async {
@@ -303,6 +342,25 @@ struct ShortsView: View {
         }
     }
 
+    private func dismissAndAdvance(from shortID: String) {
+        guard let idx = shorts.firstIndex(where: { $0.id == shortID }) else { return }
+        let nextID: String?
+        if idx + 1 < shorts.count {
+            nextID = shorts[idx + 1].id
+        } else if idx > 0 {
+            nextID = shorts[idx - 1].id
+        } else {
+            nextID = nil
+        }
+        shorts.remove(at: idx)
+        activeShortID = nextID
+        if let nextID, let match = shorts.first(where: { $0.id == nextID }) {
+            shortsPlayer.activate(short: match)
+        } else {
+            shortsPlayer.pause()
+        }
+    }
+
     private func loadMoreShorts() async {
         guard !isLoading, !isLoadingMore else { return }
         isLoadingMore = true
@@ -324,13 +382,16 @@ private struct ShortCardView: View {
     let viewportSize: CGSize
     let topInset: CGFloat
     let bottomInset: CGFloat
+    let onDismissShort: () -> Void
 
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: FlowPlayerManager
     @EnvironmentObject private var neuro: FlowNeuroEngine
+    @EnvironmentObject private var downloads: DownloadManager
 
     @State private var togglePiP = false
     @State private var showLikeBurst = false
+    @State private var showChannelSheet = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -415,7 +476,7 @@ private struct ShortCardView: View {
 
                         Button("Full Player") {
                             shortsPlayer.pause()
-                            player.playVideo(short)
+                            player.playVideo(short, forceVideoPlayer: true)
                         }
                         .flowGlassProminentButtonStyle()
                     }
@@ -427,20 +488,25 @@ private struct ShortCardView: View {
             HStack(alignment: .bottom, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     if !short.channelName.isEmpty {
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(Color.white.opacity(0.25))
-                                .frame(width: 28, height: 28)
-                                .overlay(
-                                    Text(String(short.channelName.prefix(1)).uppercased())
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(.white)
+                        Button {
+                            if !short.channelId.isEmpty {
+                                showChannelSheet = true
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                ChannelAvatarView(
+                                    channelId: short.channelId,
+                                    channelName: short.channelName,
+                                    avatarURL: short.channelAvatarURL,
+                                    size: 28
                                 )
-                            Text(short.channelName)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
+                                Text(store.resolvedChannelName(channelId: short.channelId, current: short.channelName))
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                            }
                         }
+                        .buttonStyle(.plain)
                     }
                     Text(short.title)
                         .font(.subheadline.weight(.semibold))
@@ -480,12 +546,115 @@ private struct ShortCardView: View {
                         accessibility: "Open Short in full video player"
                     ) {
                         shortsPlayer.pause()
-                        player.playVideo(short)
+                        player.playVideo(short, forceVideoPlayer: true)
                     }
+
+                    Menu {
+                        Button {
+                            shortsPlayer.pause()
+                            player.playVideo(short, forceVideoPlayer: true)
+                        } label: {
+                            Label("Open in Full Player", systemImage: "play.rectangle.fill")
+                        }
+
+                        Button {
+                            store.toggleShortBookmark(short)
+                        } label: {
+                            Label(
+                                store.isShortBookmarked(short.id) ? "Remove Bookmark" : "Save Short",
+                                systemImage: store.isShortBookmarked(short.id) ? "bookmark.slash" : "bookmark"
+                            )
+                        }
+
+                        if !store.playlists.isEmpty {
+                            Menu("Add to Playlist") {
+                                ForEach(store.playlists) { pl in
+                                    Button(pl.name) {
+                                        store.addVideo(short, toPlaylist: pl.id)
+                                    }
+                                }
+                            }
+                        }
+
+                        if !short.channelId.isEmpty {
+                            Button {
+                                showChannelSheet = true
+                            } label: {
+                                Label("Open Channel", systemImage: "person.crop.circle")
+                            }
+                        }
+
+                        Button {
+                            Task { await downloads.download(video: short, audioOnly: false) }
+                        } label: {
+                            Label("Download Video", systemImage: "arrow.down.circle")
+                        }
+
+                        Button {
+                            Task { await downloads.download(video: short, audioOnly: true) }
+                        } label: {
+                            Label("Download Audio", systemImage: "waveform.circle")
+                        }
+
+                        if let shareURL = URL(string: "https://youtube.com/shorts/\(short.id)") {
+                            ShareLink(item: shareURL) {
+                                Label("Share Short", systemImage: "square.and.arrow.up")
+                            }
+                        }
+
+                        Button {
+                            shortsPlayer.toggleMute()
+                        } label: {
+                            Label(shortsPlayer.isMuted ? "Unmute" : "Mute", systemImage: shortsPlayer.isMuted ? "speaker.wave.2" : "speaker.slash")
+                        }
+
+                        Divider()
+
+                        Button(role: .destructive) {
+                            neuro.recordNotInterested(video: short)
+                            onDismissShort()
+                        } label: {
+                            Label("Not Interested", systemImage: "hand.thumbsdown")
+                        }
+
+                        if !short.channelId.isEmpty {
+                            Button(role: .destructive) {
+                                neuro.blockChannel(channelId: short.channelId, name: short.channelName)
+                                onDismissShort()
+                            } label: {
+                                Label("Don't Recommend Channel", systemImage: "person.crop.circle.badge.xmark")
+                            }
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 46, height: 46)
+                                .flowGlassCapsule(interactive: true)
+                            Text("More")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .frame(width: 54)
+                    }
+                    .accessibilityLabel("More options for Short")
                 }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, max(bottomInset, 34) + 74)
+        }
+        .sheet(isPresented: $showChannelSheet) {
+            NavigationStack {
+                ChannelView(channelId: short.channelId, fallbackName: short.channelName)
+                    .environmentObject(store)
+                    .environmentObject(player)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { showChannelSheet = false }
+                        }
+                    }
+            }
         }
     }
 

@@ -501,6 +501,22 @@ enum VideoQualityCap: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum ResumePlaybackMode: String, Codable, CaseIterable, Identifiable {
+    case ask
+    case auto
+    case off
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .ask: return "Ask to Resume"
+        case .auto: return "Always Resume"
+        case .off: return "Start from Beginning"
+        }
+    }
+}
+
 struct AppSettings: Codable, Equatable {
     var theme: FlowThemeID = .system
     var regionCode: String = Locale.current.region?.identifier ?? "US"
@@ -520,6 +536,7 @@ struct AppSettings: Codable, Equatable {
     var defaultPlaybackSpeed: Double = 1.0
     var preferHLS: Bool = true
     var preferredQuality: VideoQualityCap = .auto
+    var resumePlaybackMode: ResumePlaybackMode = .ask
     var faceIDLockEnabled: Bool = false
     var neuroEnabled: Bool = true
     var appleAIEnabled: Bool = true
@@ -532,7 +549,7 @@ struct AppSettings: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case theme, regionCode, languageCode, sponsorBlockEnabled, sponsorBlockActions
         case deArrowEnabled, returnYouTubeDislikeEnabled, backgroundAudioEnabled
-        case autoplayEnabled, defaultPlaybackSpeed, preferHLS, preferredQuality
+        case autoplayEnabled, defaultPlaybackSpeed, preferHLS, preferredQuality, resumePlaybackMode
         case faceIDLockEnabled, neuroEnabled, appleAIEnabled, subscriptionNotificationsEnabled
     }
 
@@ -552,10 +569,32 @@ struct AppSettings: Codable, Equatable {
         defaultPlaybackSpeed = try c.decodeIfPresent(Double.self, forKey: .defaultPlaybackSpeed) ?? 1.0
         preferHLS = try c.decodeIfPresent(Bool.self, forKey: .preferHLS) ?? true
         preferredQuality = try c.decodeIfPresent(VideoQualityCap.self, forKey: .preferredQuality) ?? .auto
+        resumePlaybackMode = try c.decodeIfPresent(ResumePlaybackMode.self, forKey: .resumePlaybackMode) ?? .ask
         faceIDLockEnabled = try c.decodeIfPresent(Bool.self, forKey: .faceIDLockEnabled) ?? false
         neuroEnabled = try c.decodeIfPresent(Bool.self, forKey: .neuroEnabled) ?? true
         appleAIEnabled = try c.decodeIfPresent(Bool.self, forKey: .appleAIEnabled) ?? true
         subscriptionNotificationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .subscriptionNotificationsEnabled) ?? false
+    }
+}
+
+// MARK: - Local Profiles
+
+struct FlowProfile: Identifiable, Hashable, Codable {
+    static let defaultID = "default"
+    static let paletteNames = ["teal", "red", "blue", "purple", "orange", "green", "pink", "indigo"]
+
+    let id: String
+    var name: String
+    var colorName: String
+    var createdAt: Date = Date()
+
+    static var defaultProfile: FlowProfile {
+        FlowProfile(id: defaultID, name: "Personal", colorName: "teal")
+    }
+
+    var initial: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(trimmed.prefix(1)).uppercased().isEmpty ? "F" : String(trimmed.prefix(1)).uppercased()
     }
 }
 

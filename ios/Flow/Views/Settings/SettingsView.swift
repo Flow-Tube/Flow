@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var showExporter = false
     @State private var showImporter = false
     @State private var showWipeConfirm = false
+    @State private var showProfileSwitcher = false
     @State private var backupDocument: FlowJSONDocument?
     @State private var statusMessage: String?
 
@@ -72,6 +73,35 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Profiles & Incognito") {
+                Button {
+                    showProfileSwitcher = true
+                } label: {
+                    HStack {
+                        settingsLabel(
+                            store.isIncognito ? "Incognito Active" : store.activeProfile.name,
+                            icon: store.isIncognito ? "eyeglasses" : "person.crop.circle.fill",
+                            color: store.isIncognito ? .gray : FlowProfile.swiftUIColor(for: store.activeProfile.colorName)
+                        )
+                        .foregroundStyle(.primary)
+                        Spacer()
+                        Text("\(store.profiles.count) profiles")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                Toggle(isOn: Binding(
+                    get: { store.isIncognito },
+                    set: { store.setIncognito($0) }
+                )) {
+                    settingsLabel("Incognito Mode", icon: "eyeglasses", color: .secondary)
+                }
+            }
+
             Section("Playback & Quality") {
                 Picker(selection: $store.settings.preferredQuality) {
                     ForEach(VideoQualityCap.allCases) { cap in
@@ -91,6 +121,14 @@ struct SettingsView: View {
 
                 Toggle(isOn: $store.settings.backgroundAudioEnabled) {
                     settingsLabel("Background Audio", icon: "headphones", color: .purple)
+                }
+
+                Picker(selection: $store.settings.resumePlaybackMode) {
+                    ForEach(ResumePlaybackMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                } label: {
+                    settingsLabel("Continue Playing", icon: "clock.arrow.circlepath", color: .red)
                 }
 
                 Picker(selection: $store.settings.defaultPlaybackSpeed) {
@@ -222,6 +260,12 @@ struct SettingsView: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Settings")
+        .sheet(isPresented: $showProfileSwitcher) {
+            ProfileSwitcherSheet()
+                .environmentObject(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .onChange(of: store.settings) { _, _ in
             store.save()
         }

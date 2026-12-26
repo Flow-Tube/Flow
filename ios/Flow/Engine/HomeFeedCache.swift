@@ -21,6 +21,7 @@ final class HomeFeedCache {
     }
 
     private var payload = DiskPayload()
+    private var activeProfileId: String = FlowProfile.defaultID
     private let lock = NSLock()
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
@@ -34,8 +35,15 @@ final class HomeFeedCache {
     }()
 
     private var fileURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("FlowData", isDirectory: true)
+        lock.lock()
+        let pid = activeProfileId
+        lock.unlock()
+        let dir = pid == FlowProfile.defaultID
+            ? base
+            : base.appendingPathComponent("profiles", isDirectory: true)
+                .appendingPathComponent(pid, isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         }
@@ -44,6 +52,19 @@ final class HomeFeedCache {
 
     private init() {
         loadFromDisk()
+    }
+
+    func switchToProfile(id: String) {
+        lock.lock()
+        let changed = activeProfileId != id
+        activeProfileId = id
+        if changed {
+            payload = DiskPayload()
+        }
+        lock.unlock()
+        if changed {
+            loadFromDisk()
+        }
     }
 
     func feed(for category: HomeCategoryTab) -> CachedCategoryFeed? {

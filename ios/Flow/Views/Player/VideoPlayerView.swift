@@ -39,6 +39,42 @@ struct VideoPlayerView: View {
                 VStack(spacing: 0) {
                     videoViewport(isFull: showFull, containerSize: geo.size)
 
+                    if let resumeSecs = player.resumePromptSeconds, !showFull {
+                        HStack(spacing: 10) {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                            Text("Resume from \(FlowFormat.duration(resumeSecs))?")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Button("Resume") {
+                                player.acceptResumePrompt()
+                            }
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.white, in: Capsule())
+                            .buttonStyle(.plain)
+
+                            Button {
+                                player.dismissResumePrompt()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white.opacity(0.8))
+                                    .frame(width: 26, height: 26)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Dismiss resume prompt")
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(Color.black.opacity(0.88))
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+
                     if !showFull {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 14) {
@@ -96,9 +132,14 @@ struct VideoPlayerView: View {
                     VideoSummarySheet(
                         video: video,
                         descriptionText: player.currentResolution?.descriptionText ?? video.descriptionSnippet,
-                        chapters: player.chapters
+                        chapters: player.chapters,
+                        topComments: Array(player.comments.prefix(8))
                     )
+                    .environmentObject(player)
+                    .environmentObject(store)
                     .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(Color(.systemBackground))
                 }
             }
             .onAppear {
@@ -572,6 +613,7 @@ struct VideoPlayerView: View {
 
                     Button {
                         showSummary = true
+                        Task { await player.loadCommentsIfNeeded() }
                     } label: {
                         Label("Summarize", systemImage: "sparkles")
                             .font(.caption.weight(.semibold))
@@ -888,131 +930,353 @@ private struct VideoSummarySheet: View {
     let video: VideoItem
     let descriptionText: String
     let chapters: [ChapterItem]
+    let topComments: [CommentItem]
+
+    @EnvironmentObject private var player: FlowPlayerManager
+    @EnvironmentObject private var store: LocalStore
+    @Environment(\.dismiss) private var dismiss
 
     @State private var result: VideoSummaryResult?
+    @State private var messages: [SummaryChatMessage] = []
     @State private var isLoading = true
     @State private var question = ""
     @State private var isAsking = false
-    @State private var qaItems: [(q: String, a: String)] = []
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if isLoading {
-                        VStack(spacing: 12) {
-                            ProgressView()
-                                .scaleEffect(1.2)
-                            Text("Summarizing with on-device AI…")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 48)
-                    } else if let result {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sparkles")
-                                .foregroundStyle(.tint)
-                            Text(result.engineName)
-                                .font(.caption.weight(.bold))
-                            Text("• \(result.sourceNote)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
+        VStack(spacing: 0) {
+            // Solid opaque YouTube Ask-style header (no Liquid Glass)
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.red.opacity(0.14))
+                        .frame(width: 30, height: 30)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.red)
+                }
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Summary")
-                                .font(.headline)
-                            Text(result.summaryText)
-                                .font(.subheadline)
-                                .lineSpacing(3)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Ask")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(result.map { "\($0.engineName) • \($0.sourceNote)" } ?? "Reading full video context…")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
 
-                        if !result.bulletPoints.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Key Takeaways")
-                                    .font(.headline)
-                                ForEach(Array(result.bulletPoints.enumerated()), id: \.offset) { _, point in
-                                    HStack(alignment: .top, spacing: 8) {
-                                        Text("•")
-                                            .fontWeight(.bold)
-                                            .foregroundStyle(.tint)
-                                        Text(point)
-                                            .font(.subheadline)
+                Spacer()
+
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 30, height: 30)
+                        .background(Color(.tertiarySystemBackground), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close chat")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color(.secondarySystemBackground))
+
+            Divider()
+
+            // Solid chat transcript
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        if isLoading {
+                            VStack(spacing: 12) {
+                                ProgressView()
+                                    .scaleEffect(1.1)
+                                Text("Reading full transcript, chapters & description…")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 48)
+                        } else {
+                            // Video context card
+                            HStack(spacing: 10) {
+                                AsyncThumbView(url: video.highResThumbnailURL, cornerRadius: 8, maxPixelSize: 220)
+                                    .frame(width: 72, height: 40)
+                                    .clipped()
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(video.title)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(2)
+                                    if video.durationSeconds > 0 {
+                                        Text(FlowFormat.duration(video.durationSeconds))
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(.secondary)
                                     }
                                 }
+                                Spacer(minLength: 0)
                             }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
+                            .padding(10)
+                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Ask About This Video")
-                                .font(.headline)
-
-                            HStack(spacing: 8) {
-                                TextField("Ask a question…", text: $question)
-                                    .textFieldStyle(.roundedBorder)
-                                    .submitLabel(.send)
-                                    .onSubmit { submitQuestion() }
-
-                                Button {
-                                    submitQuestion()
-                                } label: {
-                                    if isAsking {
-                                        ProgressView()
-                                    } else {
-                                        Image(systemName: "arrow.up.circle.fill")
-                                            .font(.title2)
-                                    }
-                                }
-                                .disabled(isAsking || question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            ForEach(messages) { message in
+                                chatBubble(message)
+                                    .id(message.id)
                             }
 
-                            ForEach(Array(qaItems.enumerated()), id: \.offset) { _, pair in
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(pair.q)
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(.secondary)
-                                    Text(pair.a)
+                            if isAsking {
+                                HStack(spacing: 8) {
+                                    ProgressView()
+                                        .scaleEffect(0.85)
+                                    Text("Thinking…")
                                         .font(.subheadline)
+                                        .foregroundStyle(.secondary)
                                 }
-                                .padding(10)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .flowGlassRounded(cornerRadius: 12)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .id("typing-indicator")
+                            }
+                        }
+                    }
+                    .padding(14)
+                }
+                .background(Color(.systemBackground))
+                .onChange(of: messages.count) { _, _ in
+                    if let last = messages.last {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
+                    }
+                }
+                .onChange(of: isAsking) { _, asking in
+                    if asking {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo("typing-indicator", anchor: .bottom)
+                        }
+                    }
+                }
+            }
+
+            Divider()
+
+            // Suggested prompt chips + solid pinned chat input bar
+            VStack(spacing: 8) {
+                if let suggestions = result?.promptSuggestions, !suggestions.isEmpty, !isLoading {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(suggestions, id: \.self) { prompt in
+                                Button {
+                                    submitQuestion(prompt)
+                                } label: {
+                                    Text(prompt)
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(.primary)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 7)
+                                        .background(Color(.tertiarySystemBackground), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(isAsking)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    TextField("Ask about this video…", text: $question, axis: .vertical)
+                        .lineLimit(1...4)
+                        .font(.subheadline)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .submitLabel(.send)
+                        .onSubmit { submitQuestion() }
+
+                    Button {
+                        submitQuestion()
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(canSend ? Color(.systemBackground) : Color.secondary)
+                            .frame(width: 36, height: 36)
+                            .background(canSend ? Color.primary : Color(.tertiarySystemBackground), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canSend)
+                    .accessibilityLabel("Send message")
+                }
+                .padding(.horizontal, 14)
+            }
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+            .background(Color(.secondarySystemBackground))
+        }
+        .background(Color(.systemBackground))
+        .task {
+            isLoading = true
+            let summary = await VideoSummarizerService.shared.summarize(
+                video: video,
+                description: descriptionText,
+                chapters: chapters,
+                topComments: topComments,
+                appleAIEnabled: store.settings.appleAIEnabled
+            )
+            result = summary
+
+            var initialText = summary.summaryText
+            if !summary.bulletPoints.isEmpty {
+                initialText += "\n\n" + summary.bulletPoints.map { "• \($0)" }.joined(separator: "\n")
+            }
+            let chips = VideoSummarizerService.extractTimestamps(from: initialText)
+            messages = [
+                SummaryChatMessage(isUser: false, text: initialText, timestamps: chips)
+            ]
+            isLoading = false
+        }
+    }
+
+    private var canSend: Bool {
+        !isLoading && !isAsking && !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    @ViewBuilder
+    private func chatBubble(_ message: SummaryChatMessage) -> some View {
+        HStack {
+            if message.isUser { Spacer(minLength: 44) }
+
+            VStack(alignment: .leading, spacing: 8) {
+                if !message.isUser {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.red)
+                        Text("Flow AI")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                TimestampedMessageText(
+                    text: message.text,
+                    isUser: message.isUser
+                ) { seconds in
+                    player.seek(to: seconds)
+                    if !player.isPlaying {
+                        player.player.play()
+                        player.isPlaying = true
+                    }
+                }
+
+                if !message.isUser && !message.timestamps.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(message.timestamps.prefix(10)) { chip in
+                                Button {
+                                    player.seek(to: chip.seconds)
+                                    if !player.isPlaying {
+                                        player.player.play()
+                                        player.isPlaying = true
+                                    }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "play.fill")
+                                            .font(.system(size: 8))
+                                        Text(chip.label)
+                                            .font(.caption2.weight(.bold).monospacedDigit())
+                                    }
+                                    .foregroundStyle(.blue)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(Color.blue.opacity(0.12), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
                 }
-                .padding()
             }
-            .navigationTitle("AI Summary")
-            .navigationBarTitleDisplayMode(.inline)
-            .task {
-                isLoading = true
-                result = await VideoSummarizerService.shared.summarize(
-                    video: video,
-                    description: descriptionText,
-                    chapters: chapters
-                )
-                isLoading = false
-            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(
+                message.isUser ? Color.primary : Color(.secondarySystemBackground),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+
+            if !message.isUser { Spacer(minLength: 20) }
         }
     }
 
-    private func submitQuestion() {
-        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, let ctx = result?.contextText else { return }
-        question = ""
+    private func submitQuestion(_ override: String? = nil) {
+        let q = (override ?? question).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, let ctx = result?.contextText, !isAsking else { return }
+        if override == nil { question = "" }
+
+        let historyTurns = messages.map { (isUser: $0.isUser, text: $0.text) }
+        messages.append(SummaryChatMessage(isUser: true, text: q, timestamps: []))
         isAsking = true
+
         Task {
-            let answer = await VideoSummarizerService.shared.ask(question: q, videoTitle: video.title, context: ctx)
-            qaItems.insert((q: q, a: answer), at: 0)
+            let answer = await VideoSummarizerService.shared.ask(
+                question: q,
+                videoTitle: video.title,
+                context: ctx,
+                history: historyTurns,
+                appleAIEnabled: store.settings.appleAIEnabled
+            )
+            let chips = VideoSummarizerService.extractTimestamps(from: answer)
+            messages.append(SummaryChatMessage(isUser: false, text: answer, timestamps: chips))
             isAsking = false
         }
+    }
+}
+
+/// Renders assistant text with inline clickable `[M:SS]` / `[H:MM:SS]` timestamp links
+/// that seek the active AVPlayer directly.
+private struct TimestampedMessageText: View {
+    let text: String
+    let isUser: Bool
+    let onSeek: (Double) -> Void
+
+    var body: some View {
+        Text(attributedText)
+            .font(.subheadline)
+            .lineSpacing(3)
+            .foregroundStyle(isUser ? Color(.systemBackground) : Color.primary)
+            .tint(isUser ? Color(.systemBackground) : Color.blue)
+            .environment(\.openURL, OpenURLAction { url in
+                if url.scheme == "flowseek",
+                   let host = url.host,
+                   let secs = Double(host) {
+                    onSeek(secs)
+                    return .handled
+                }
+                return .systemAction
+            })
+    }
+
+    private var attributedText: AttributedString {
+        var result = AttributedString(text)
+        guard !isUser else { return result }
+        let pattern = #"\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return result }
+        let nsText = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: nsText.length))
+        for match in matches.reversed() {
+            let label = nsText.substring(with: match.range(at: 1))
+            let secs = FlowFormat.parseDuration(label)
+            guard secs >= 0,
+                  let swiftRange = Range(match.range, in: text),
+                  let attrRange = Range(swiftRange, in: result),
+                  let url = URL(string: "flowseek://\(secs)") else { continue }
+            result[attrRange].link = url
+            result[attrRange].foregroundColor = .blue
+            result[attrRange].font = .subheadline.weight(.semibold).monospacedDigit()
+        }
+        return result
     }
 }

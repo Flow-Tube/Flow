@@ -44,6 +44,10 @@ final class FlowPlayerManager: ObservableObject {
 
     @Published var isVideoSheetPresented: Bool = false
     @Published var isMusicSheetPresented: Bool = false
+    @Published var resumePromptSeconds: Double? = nil
+    @Published var pendingShortID: String?
+    @Published var pendingShortQueue: [VideoItem] = []
+    @Published var shouldOpenShortsTab: Bool = false
 
     @Published var sleepTimerRemaining: Int? = nil
 
@@ -55,6 +59,7 @@ final class FlowPlayerManager: ObservableObject {
     private var lastSavedHistoryAt: Date = .distantPast
     private var sleepTimerTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
+    private var resumePromptTask: Task<Void, Never>?
     private var currentLoadToken = UUID()
 
     private init() {
@@ -67,7 +72,11 @@ final class FlowPlayerManager: ObservableObject {
 
     // MARK: - Playback Entry Points
 
-    func playVideo(_ video: VideoItem, openPlayer: Bool = true, queue newQueue: [VideoItem]? = nil) {
+    func playVideo(_ video: VideoItem, openPlayer: Bool = true, queue newQueue: [VideoItem]? = nil, startFromBeginning: Bool = false, forceVideoPlayer: Bool = false) {
+        if video.isShort && openPlayer && !forceVideoPlayer {
+            openShort(video, inQueue: newQueue ?? [video])
+            return
+        }
         if let newQueue {
             queue = newQueue
             queueIndex = newQueue.firstIndex(where: { $0.id == video.id }) ?? 0
@@ -90,8 +99,72 @@ final class FlowPlayerManager: ObservableObject {
         }
 
         Task {
-            await loadAndStart(video: video, audioOnly: video.isMusic)
+            await loadAndStart(video: video, audioOnly: video.isMusic, startFromBeginning: startFromBeginning)
         }
+    }
+
+    func acceptResumePrompt() {
+        guard let target = resumePromptSeconds else { return }
+        dismissResumePrompt()
+        seek(to: target)
+        if !isPlaying {
+            player.play()
+            player.rate = Float(playbackSpeed)
+            isPlaying = true
+        }
+        updateNowPlayingPlaybackState()
+    }
+
+    func dismissResumePrompt() {
+        resumePromptTask?.cancel()
+        resumePromptSeconds = nil
+    }
+
+    func saveProgressNow() {
+        saveCurrentProgress()
+    }
+
+    private func resolveResumeBehavior(for videoId: String, isLive: Bool, startFromBeginning: Bool) -> Double {
+        dismissResumePrompt()
+        guard !isLive, !startFromBeginning else { return 0 }
+        let saved = LocalStore.shared.resumePosition(for: videoId)
+        guard saved >= 10 else { return 0 }
+
+        switch LocalStore.shared.settings.resumePlaybackMode {
+        case .auto:
+            return saved
+        case .ask:
+            resumePromptSeconds = saved
+            resumePromptTask = Task {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                if !Task.isCancelled {
+                    resumePromptSeconds = nil
+                }
+            }
+            return 0
+        case .off:
+            return 0
+        }
+    }
+
+    /// Opens a Short directly inside the vertical full-screen Shorts tab player (never the 16:9 video player).
+    func openShort(_ short: VideoItem, inQueue list: [VideoItem] = []) {
+        var copy = short
+        copy.isShort = true
+        var ordered = list.filter { $0.id != copy.id }.map { item -> VideoItem in
+            var s = item
+            s.isShort = true
+            return s
+        }
+        ordered.insert(copy, at: 0)
+        // Pause main video/music playback cleanly while watching Shorts.
+        player.pause()
+        isPlaying = false
+        isVideoSheetPresented = false
+        isMusicSheetPresented = false
+        pendingShortQueue = ordered
+        pendingShortID = copy.id
+        shouldOpenShortsTab = true
     }
 
     func playMusic(_ track: VideoItem, inQueue tracks: [VideoItem]) {
@@ -126,12 +199,13 @@ final class FlowPlayerManager: ObservableObject {
         }
     }
 
-    private func loadAndStart(video: VideoItem, audioOnly: Bool) async {
+    private func loadAndStart(video: VideoItem, audioOnly: Bool, startFromBeginning: Bool = false) async {
         let token = UUID()
         currentLoadToken = token
 
         evaluateSwitchOutcome()
         saveCurrentProgress()
+        dismissResumePrompt()
         currentVideo = video
         currentResolution = nil
         selectedQuality = nil
@@ -154,7 +228,8 @@ final class FlowPlayerManager: ObservableObject {
         if let offline = LocalStore.shared.download(for: video.id) {
             let localURL = LocalStore.shared.localURL(for: offline)
             sponsorSegments = offline.sponsorSegments
-            startAsset(url: localURL, userAgent: nil, resumeSeconds: LocalStore.shared.resumePosition(for: video.id))
+            let resume = resolveResumeBehavior(for: video.id, isLive: false, startFromBeginning: startFromBeginning)
+            startAsset(url: localURL, userAgent: nil, resumeSeconds: resume)
             isLoading = false
             updateNowPlaying(video: video)
             return
@@ -209,11 +284,13 @@ final class FlowPlayerManager: ObservableObject {
             }
 
             selectedQuality = option
-            let resume = resolution.isLive ? 0 : LocalStore.shared.resumePosition(for: video.id)
+            let resume = resolveResumeBehavior(for: video.id, isLive: resolution.isLive, startFromBeginning: startFromBeginning)
             startAsset(url: streamURL, userAgent: option.userAgent, resumeSeconds: resume, qualityCap: preferredCap)
             isLoading = false
             updateNowPlaying(video: updatedVideo)
-            LocalStore.shared.recordHistory(video: updatedVideo, positionSeconds: resume, durationSeconds: duration)
+            if resume > 0 || startFromBeginning {
+                LocalStore.shared.recordHistory(video: updatedVideo, positionSeconds: resume, durationSeconds: duration)
+            }
 
             // Fetch auxiliary metadata cleanly
             if let next = await nextTask, currentLoadToken == token {

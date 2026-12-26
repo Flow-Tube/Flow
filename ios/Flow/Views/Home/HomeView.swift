@@ -34,25 +34,27 @@ struct HomeView: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    if let offlineBannerMessage {
+                    if store.isIncognito {
+                        incognitoBanner
+                    } else if let offlineBannerMessage {
                         offlineBanner(offlineBannerMessage)
                             .padding(.top, 8)
                     }
 
-                    if store.subscriptions.isEmpty && neuro.state.totalInteractions < 5 && selectedCategory == .home {
+                    if !store.isIncognito && store.subscriptions.isEmpty && neuro.state.totalInteractions < 5 && selectedCategory == .home {
                         onboardingBanner
                             .padding(.top, 8)
                     }
 
-                    if !store.continueWatching.isEmpty && selectedCategory == .home {
+                    if !store.isIncognito && !store.continueWatching.isEmpty && selectedCategory == .home {
                         continueWatchingShelf
                     }
 
-                    if !subShelf.isEmpty && selectedCategory == .home {
+                    if !store.isIncognito && !subShelf.isEmpty && selectedCategory == .home {
                         subscriptionsShelf
                     }
 
-                    if let topicLabel, selectedCategory == .home {
+                    if !store.isIncognito, let topicLabel, selectedCategory == .home {
                         HStack(spacing: 6) {
                             Image(systemName: "sparkles")
                                 .font(.caption2)
@@ -174,10 +176,52 @@ struct HomeView: View {
                 startFeedLoad(resetExisting: false)
             }
         }
+        .onChange(of: store.profileRevision) { _, _ in
+            if store.isIncognito {
+                videos = []
+                shorts = []
+                subShelf = []
+                topicLabel = nil
+                continuationToken = nil
+                startFeedLoad(resetExisting: true)
+            } else {
+                restoreFromCache(for: selectedCategory)
+                startFeedLoad(resetExisting: videos.isEmpty)
+            }
+        }
         .onDisappear {
             // Keep cache persisted; do not leak active paging requests.
             loadMoreTask?.cancel()
         }
+    }
+
+    private var incognitoBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "eyeglasses")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("You're incognito")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                Text("Watch history, searches & taste learning are paused")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            Spacer()
+            Button("Turn off") {
+                store.setIncognito(false)
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Color.white.opacity(0.18), in: Capsule())
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.black.opacity(0.88))
     }
 
     // MARK: - YouTube-Style Top Bar
@@ -318,7 +362,7 @@ struct HomeView: View {
                 } else {
                     ForEach(shorts.prefix(isRegularWidth ? 8 : 4)) { short in
                         Button {
-                            player.playVideo(short)
+                            player.openShort(short, inQueue: shorts)
                         } label: {
                             Color.clear
                                 .aspectRatio(9.0 / 14.0, contentMode: .fit)
@@ -421,9 +465,31 @@ struct HomeView: View {
                                     .foregroundStyle(.primary)
                                     .lineLimit(2)
                                     .frame(width: 210, alignment: .leading)
+                                Text("Resume at \(FlowFormat.duration(entry.positionSeconds))")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 210, alignment: .leading)
                             }
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                player.playVideo(entry.video)
+                            } label: {
+                                Label("Resume from \(FlowFormat.duration(entry.positionSeconds))", systemImage: "play.fill")
+                            }
+                            Button {
+                                player.playVideo(entry.video, startFromBeginning: true)
+                            } label: {
+                                Label("Start from Beginning", systemImage: "arrow.counterclockwise")
+                            }
+                            Divider()
+                            Button(role: .destructive) {
+                                store.clearResumePosition(for: entry.video.id)
+                            } label: {
+                                Label("Remove from Continue Watching", systemImage: "xmark.circle")
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, 14)
@@ -478,6 +544,16 @@ struct HomeView: View {
     // MARK: - Progressive Cache-First Feed Loading (cancel-safe, append-only)
 
     private func restoreFromCache(for category: HomeCategoryTab) {
+        if store.isIncognito {
+            videos = []
+            shorts = []
+            subShelf = []
+            topicLabel = nil
+            engineLabel = "Incognito"
+            continuationToken = nil
+            errorMessage = nil
+            return
+        }
         if let cached = HomeFeedCache.shared.feed(for: category) {
             videos = cached.videos.filter { !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId) }
             shorts = cached.shorts.filter { !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId) }
@@ -660,6 +736,7 @@ struct HomeView: View {
     }
 
     private func persistCache(for category: HomeCategoryTab) {
+        guard !store.isIncognito else { return }
         HomeFeedCache.shared.saveFeed(
             HomeFeedCache.CachedCategoryFeed(
                 videos: videos,

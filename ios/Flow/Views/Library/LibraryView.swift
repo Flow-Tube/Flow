@@ -15,6 +15,7 @@ struct LibraryView: View {
     @State private var selectedFilter: LibraryFilter = .all
     @State private var showNewPlaylistAlert = false
     @State private var newPlaylistName = ""
+    @State private var showProfileSwitcher = false
 
     var body: some View {
         ScrollView {
@@ -23,7 +24,9 @@ struct LibraryView: View {
                 profileHeader
                 quickActionPills
 
-                if !store.history.isEmpty {
+                if store.isIncognito {
+                    incognitoPausedCard
+                } else if !store.history.isEmpty {
                     historyCarousel
                 }
 
@@ -41,6 +44,12 @@ struct LibraryView: View {
             .padding(.bottom, 110)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showProfileSwitcher) {
+            ProfileSwitcherSheet()
+                .environmentObject(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .alert("New Playlist", isPresented: $showNewPlaylistAlert) {
             TextField("Playlist name", text: $newPlaylistName)
             Button("Create") {
@@ -106,32 +115,101 @@ struct LibraryView: View {
     // MARK: - Profile Header
 
     private var profileHeader: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(Color.teal.opacity(0.85))
-                    .frame(width: 64, height: 64)
-                Image(systemName: "play.fill")
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.white)
-            }
+        Button {
+            showProfileSwitcher = true
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(store.isIncognito
+                              ? Color.secondary.opacity(0.35)
+                              : FlowProfile.swiftUIColor(for: store.activeProfile.colorName))
+                        .frame(width: 64, height: 64)
+                    if store.isIncognito {
+                        Image(systemName: "eyeglasses")
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(.white)
+                    } else {
+                        Text(store.activeProfile.initial)
+                            .font(.title.bold())
+                            .foregroundStyle(.white)
+                    }
+                }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Flow Library")
-                    .font(.title2.weight(.bold))
-                Text("\(store.history.count) watched • \(store.subscriptions.count) subs • On-device")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(store.isIncognito ? "You're incognito" : store.activeProfile.name)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(store.isIncognito
+                         ? "History & taste paused • Tap to exit"
+                         : "\(store.history.count) watched • \(store.subscriptions.count) subs • \(store.profiles.count) profile\(store.profiles.count == 1 ? "" : "s")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var incognitoPausedCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "eyeglasses")
+                .font(.title3)
+                .foregroundStyle(.primary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Incognito Mode is On")
+                    .font(.subheadline.weight(.semibold))
+                Text("Videos and searches won't be saved to your profile or affect recommendations.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
             Spacer()
         }
+        .padding(14)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 14)
     }
 
     private var quickActionPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
+                Button {
+                    showProfileSwitcher = true
+                } label: {
+                    Label("Switch account", systemImage: "person.2.crop.square.stack")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(Color(.secondarySystemBackground), in: Capsule())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    store.setIncognito(!store.isIncognito)
+                } label: {
+                    Label(
+                        store.isIncognito ? "Turn off Incognito" : "Turn on Incognito",
+                        systemImage: "eyeglasses"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(store.isIncognito ? Color(.systemBackground) : Color.primary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(
+                        store.isIncognito ? Color.primary : Color(.secondarySystemBackground),
+                        in: Capsule()
+                    )
+                }
+                .buttonStyle(.plain)
+
                 NavigationLink(value: AppRoute.subscriptions) {
                     Label("Subscriptions", systemImage: "person.2")
                         .font(.subheadline.weight(.semibold))

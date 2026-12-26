@@ -47,7 +47,7 @@ struct ChannelView: View {
                     case .shorts:
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                             ForEach(data.shorts) { s in
-                                CompactShortTile(video: s)
+                                CompactShortTile(video: s, queue: data.shorts)
                             }
                         }
                         .padding(.horizontal)
@@ -147,11 +147,12 @@ struct ChannelView: View {
 
 private struct CompactShortTile: View {
     let video: VideoItem
+    var queue: [VideoItem] = []
     @EnvironmentObject private var player: FlowPlayerManager
 
     var body: some View {
         Button {
-            player.playVideo(video)
+            player.openShort(video, inQueue: queue.isEmpty ? [video] : queue)
         } label: {
             ZStack(alignment: .bottomLeading) {
                 AsyncThumbView(url: video.highResThumbnailURL, cornerRadius: 12)
