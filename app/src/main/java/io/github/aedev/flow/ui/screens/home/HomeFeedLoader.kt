@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -317,7 +318,7 @@ internal class HomeFeedLoader(
                         .mapTo(session.relatedPickIds) { it.video.id }
 
                     if (finalMix.isEmpty()) {
-                        settleWithoutFeed(error = null)
+                        settleWithoutFeed()
                         return@launch
                     }
                     val relatedMetrics =
@@ -440,7 +441,7 @@ internal class HomeFeedLoader(
                     throw cancellation
                 } catch (e: Exception) {
                     Log.w(HOME_LOG_TAG, "Home feed load failed: ${e::class.simpleName}: ${e.message}")
-                    settleWithoutFeed(error = appContext.getString(R.string.error_failed_to_load_feed))
+                    settleWithoutFeed()
                 }
             }
     }
@@ -461,27 +462,14 @@ internal class HomeFeedLoader(
 
     /**
      * Nothing to fall back to: the trending kiosk this used to load is retired, and the charts
-     * that replaced it belong on Explore, not mixed into the feed. The screen settles empty and
-     * offers a refresh instead of filling itself with unrelated content. A feed already on
-     * screen stays, still loading more, and the viewer is told the refresh failed (#1317).
+     * that replaced it belong on Explore, not mixed into the feed. An empty page shows the error
+     * with Retry. A feed already on screen stays, still loading more, and the viewer is told the
+     * refresh failed (#1317).
      */
-    private fun settleWithoutFeed(error: String?) {
+    private fun settleWithoutFeed() {
         session.cachedOnScreenIds = null
-        var keptFeed = false
-        uiState.update {
-            keptFeed = it.isFlowFeed && it.videos.isNotEmpty()
-            if (keptFeed) {
-                it.copy(isLoading = false, isRefreshing = false)
-            } else {
-                it.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    hasMorePages = false,
-                    isFlowFeed = false,
-                    error = error,
-                )
-            }
-        }
-        if (keptFeed) onRefreshFailed()
+        val error = appContext.getString(R.string.error_failed_to_load_feed)
+        val settled = uiState.updateAndGet { it.settledWithoutFeed(error) }
+        if (settled.error == null) onRefreshFailed()
     }
 }
