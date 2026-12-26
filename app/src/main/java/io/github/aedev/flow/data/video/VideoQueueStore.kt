@@ -47,6 +47,10 @@ internal data class StoredQueueItem(
     val duration: Int,
     val isMusic: Boolean = false,
     val isShort: Boolean = false,
+    val viewCount: Long = 0,
+    val uploadDate: String = "",
+    val timestamp: Long = 0,
+    val timestampIsExact: Boolean = false,
 )
 
 /** Keeps the video queue across process death, the way the music player keeps its own. */
@@ -96,7 +100,21 @@ internal fun List<Video>.toStoredQueue(
 
 internal fun StoredQueue.toSavedQueue() = SavedVideoQueue(items.map { it.toVideo() }, index, title, source)
 
-private fun Video.toStored() = StoredQueueItem(id, title, channelName, channelId, thumbnailUrl, duration, isMusic, isShort)
+private fun Video.toStored() =
+    StoredQueueItem(
+        id = id,
+        title = title,
+        channelName = channelName,
+        channelId = channelId,
+        thumbnailUrl = thumbnailUrl,
+        duration = duration,
+        isMusic = isMusic,
+        isShort = isShort,
+        viewCount = viewCount,
+        uploadDate = uploadDate,
+        timestamp = timestamp,
+        timestampIsExact = timestampIsExact,
+    )
 
 private fun StoredQueueItem.toVideo() =
     Video(
@@ -106,8 +124,10 @@ private fun StoredQueueItem.toVideo() =
         channelId = channelId,
         thumbnailUrl = thumbnailUrl,
         duration = duration,
-        viewCount = 0,
-        uploadDate = "",
+        viewCount = viewCount,
+        uploadDate = uploadDate,
+        timestamp = timestamp,
+        timestampIsExact = timestampIsExact,
         isMusic = isMusic,
         isShort = isShort,
     )

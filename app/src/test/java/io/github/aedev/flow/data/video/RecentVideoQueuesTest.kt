@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.queue.QueueSourceSpec
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Test
 import java.io.File
@@ -57,6 +58,32 @@ class RecentVideoQueuesTest {
     @After
     fun tearDown() {
         root.deleteRecursively()
+    }
+
+    @Test
+    fun `the restored videos keep their upload date and views`() =
+        runTest {
+            val dated =
+                video("a").copy(
+                    viewCount = 131_000,
+                    uploadDate = "7 years ago",
+                    timestamp = 1_562_000_000_000,
+                    timestampIsExact = true,
+                )
+            play(listOf(dated, video("b")), 0, "Weekend builds")
+
+            assertThat(queues().find("a")?.videos).isEqualTo(listOf(dated, video("b")))
+        }
+
+    @Test
+    fun `a list kept without dates shows none instead of the current time`() {
+        val old = """{"items":[{"id":"a","title":"A","channelName":"C","channelId":"UC1","thumbnailUrl":"","duration":61}],"index":0}"""
+
+        val stored = Json.decodeFromString<StoredQueue>(old)
+        val video = stored.toSavedQueue().videos.single()
+
+        assertThat(video.uploadDate).isEmpty()
+        assertThat(video.timestamp).isEqualTo(0)
     }
 
     @Test
