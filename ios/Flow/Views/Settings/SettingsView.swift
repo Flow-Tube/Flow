@@ -123,6 +123,10 @@ struct SettingsView: View {
                     settingsLabel("Background Audio", icon: "headphones", color: .purple)
                 }
 
+                Toggle(isOn: $store.settings.autoPiPEnabled) {
+                    settingsLabel("Picture in Picture on Exit", icon: "pip.enter", color: .teal)
+                }
+
                 Picker(selection: $store.settings.resumePlaybackMode) {
                     ForEach(ResumePlaybackMode.allCases) { mode in
                         Text(mode.displayName).tag(mode)

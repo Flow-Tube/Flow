@@ -68,25 +68,35 @@ struct SubscriptionsView: View {
     }
 
     private func loadFeed() async {
+        guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
-        var collected: [VideoItem] = []
-        var hydratedInfos: [ChannelInfo] = []
+
         let targets = Array(store.subscriptions.prefix(12))
-        await withTaskGroup(of: (ChannelInfo?, [VideoItem]).self) { group in
-            for ch in targets {
-                group.addTask {
-                    let page = try? await InnerTubeService.shared.fetchChannel(channelId: ch.id, fallbackName: ch.name)
-                    return (page?.info, Array((page?.videos ?? []).prefix(5)))
+        let task = Task { () -> ([ChannelInfo], [VideoItem]) in
+            var collected: [VideoItem] = []
+            var hydratedInfos: [ChannelInfo] = []
+            await withTaskGroup(of: (ChannelInfo?, [VideoItem]).self) { group in
+                for ch in targets {
+                    group.addTask {
+                        let page = try? await InnerTubeService.shared.fetchChannel(channelId: ch.id, fallbackName: ch.name)
+                        return (page?.info, Array((page?.videos ?? []).prefix(5)))
+                    }
+                }
+                for await (info, batch) in group {
+                    if let info { hydratedInfos.append(info) }
+                    collected.append(contentsOf: batch)
                 }
             }
-            for await (info, batch) in group {
-                if let info { hydratedInfos.append(info) }
-                collected.append(contentsOf: batch)
-            }
+            return (hydratedInfos, collected)
         }
+
+        let (hydratedInfos, collected) = await task.value
         store.updateChannelInfoBatch(hydratedInfos)
         var seen = Set<String>()
-        feed = collected.filter { seen.insert($0.id).inserted }
+        let unique = collected.filter { seen.insert($0.id).inserted }
+        if !unique.isEmpty {
+            feed = unique
+        }
     }
 }

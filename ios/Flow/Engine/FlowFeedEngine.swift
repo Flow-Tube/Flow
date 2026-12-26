@@ -494,12 +494,22 @@ final class FlowFeedEngine {
     func streamFeed(
         for category: HomeCategoryTab,
         store: LocalStore,
-        neuro: FlowNeuroEngine
+        neuro: FlowNeuroEngine,
+        isManualRefresh: Bool = false
     ) -> AsyncStream<HomeFeedUpdate> {
         let isIncognito = store.isIncognito
         let snapshot = neuro.rankSnapshot(subscribedChannelIDs: isIncognito ? [] : store.subscribedChannelIDs)
         let subscriptions = isIncognito ? [] : Array(store.subscriptions.shuffled().prefix(category == .subs ? 15 : 6))
-        let planned = immediateQueries(for: category, store: store, neuro: neuro)
+        var planned = immediateQueries(for: category, store: store, neuro: neuro)
+        if isManualRefresh && category == .home && !isIncognito {
+            var rotated = Array(neuro.topTopics.shuffled().prefix(4).map(\.0))
+            if rotated.count < 3 {
+                rotated.append(contentsOf: explorationTopics.shuffled().prefix(2))
+            }
+            if !rotated.isEmpty {
+                planned = (Array(rotated.prefix(4)), planned.label)
+            }
+        }
         let topTopics = isIncognito ? [] : neuro.topTopics.prefix(8).map(\.0)
         let recentTitles = isIncognito ? [] : Array(neuro.recentWatchedTitles.prefix(10))
         let shouldPlanNextRefresh = (!isIncognito && category == .home && store.settings.appleAIEnabled)
@@ -507,13 +517,17 @@ final class FlowFeedEngine {
         // Pick 2 recent good watches (>= 50% completion) to pull related videos from
         let goodWatchIDs = isIncognito ? [] : store.history
             .filter { !$0.video.isShort && $0.completionRatio >= 0.50 }
+            .prefix(isManualRefresh ? 8 : 2)
+            .shuffled()
             .prefix(2)
             .map(\.video.id)
 
         // Pick 1 exploration topic not already dominating topTopics
-        let exploreQuery = explorationTopics.first { topic in
+        let explorePool = explorationTopics.filter { topic in
             !topTopics.contains(where: { topic.lowercased().contains($0.lowercased()) })
-        } ?? explorationTopics.randomElement() ?? "science documentary"
+        }
+        let exploreQuery = (isManualRefresh ? explorePool.randomElement() : explorePool.first)
+            ?? explorationTopics.randomElement() ?? "science documentary"
 
         return AsyncStream { continuation in
             let work = Task {
@@ -688,9 +702,13 @@ final class FlowFeedEngine {
                         // F) Shorts shelf
                         group.addTask {
                             guard !Task.isCancelled else { return .none }
-                            if let shorts = try? await InnerTubeService.shared.fetchShortsFeed(), !shorts.isEmpty {
+                            let shortsQuery = isManualRefresh
+                                ? (["trending shorts", "#shorts viral", "#shorts comedy", "#shorts tech", "#shorts music"].randomElement() ?? "trending shorts")
+                                : "trending shorts"
+                            if let shorts = try? await InnerTubeService.shared.fetchShortsFeed(query: shortsQuery), !shorts.isEmpty {
                                 guard !Task.isCancelled else { return .none }
-                                continuation.yield(.shortsBatch(Array(shorts.prefix(10))))
+                                let items = isManualRefresh ? Array(shorts.shuffled().prefix(10)) : Array(shorts.prefix(10))
+                                continuation.yield(.shortsBatch(items))
                             }
                             return .none
                         }

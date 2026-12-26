@@ -81,13 +81,27 @@ struct MusicView: View {
     }
 
     private func loadMusic() async {
+        guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
+        let task = Task {
+            try await InnerTubeService.shared.fetchMusicHome()
+        }
         defer { isLoading = false }
         do {
-            shelves = try await InnerTubeService.shared.fetchMusicHome()
+            let fetched = try await task.value
+            if !fetched.isEmpty {
+                shelves = fetched
+            } else if shelves.isEmpty {
+                errorMessage = "No music results returned right now."
+            }
+        } catch is CancellationError {
+            return
         } catch {
-            errorMessage = error.localizedDescription
+            if (error as NSError).code == NSURLErrorCancelled { return }
+            if shelves.isEmpty {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 }

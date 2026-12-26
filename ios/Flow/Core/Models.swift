@@ -532,6 +532,7 @@ struct AppSettings: Codable, Equatable {
     var deArrowEnabled: Bool = true
     var returnYouTubeDislikeEnabled: Bool = true
     var backgroundAudioEnabled: Bool = true
+    var autoPiPEnabled: Bool = true
     var autoplayEnabled: Bool = true
     var defaultPlaybackSpeed: Double = 1.0
     var preferHLS: Bool = true
@@ -548,7 +549,7 @@ struct AppSettings: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case theme, regionCode, languageCode, sponsorBlockEnabled, sponsorBlockActions
-        case deArrowEnabled, returnYouTubeDislikeEnabled, backgroundAudioEnabled
+        case deArrowEnabled, returnYouTubeDislikeEnabled, backgroundAudioEnabled, autoPiPEnabled
         case autoplayEnabled, defaultPlaybackSpeed, preferHLS, preferredQuality, resumePlaybackMode
         case faceIDLockEnabled, neuroEnabled, appleAIEnabled, subscriptionNotificationsEnabled
     }
@@ -565,6 +566,7 @@ struct AppSettings: Codable, Equatable {
         deArrowEnabled = try c.decodeIfPresent(Bool.self, forKey: .deArrowEnabled) ?? true
         returnYouTubeDislikeEnabled = try c.decodeIfPresent(Bool.self, forKey: .returnYouTubeDislikeEnabled) ?? true
         backgroundAudioEnabled = try c.decodeIfPresent(Bool.self, forKey: .backgroundAudioEnabled) ?? true
+        autoPiPEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoPiPEnabled) ?? true
         autoplayEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoplayEnabled) ?? true
         defaultPlaybackSpeed = try c.decodeIfPresent(Double.self, forKey: .defaultPlaybackSpeed) ?? 1.0
         preferHLS = try c.decodeIfPresent(Bool.self, forKey: .preferHLS) ?? true

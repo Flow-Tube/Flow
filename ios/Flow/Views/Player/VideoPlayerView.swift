@@ -174,7 +174,11 @@ struct VideoPlayerView: View {
             VideoSurfaceView(
                 player: player.player,
                 togglePiPTrigger: $togglePiP,
-                videoGravity: fillMode ? .resizeAspectFill : .resizeAspect
+                videoGravity: fillMode ? .resizeAspectFill : .resizeAspect,
+                autoPiPEnabled: store.settings.autoPiPEnabled,
+                onRestoreFromPiP: {
+                    player.isVideoSheetPresented = true
+                }
             )
 
             // Split gesture layer: single tap toggles controls, double tap seeks -10/+10, hold plays 2x
@@ -810,6 +814,10 @@ struct VideoPlayerView: View {
                         }
                     }
                     Toggle("Fill Screen (Zoom Crop)", isOn: $fillMode)
+                    Toggle("Auto PiP on Exit", isOn: $store.settings.autoPiPEnabled)
+                        .onChange(of: store.settings.autoPiPEnabled) { _, _ in
+                            store.save()
+                        }
                 }
             }
             .navigationTitle("Quality & Playback")

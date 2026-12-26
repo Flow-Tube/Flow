@@ -400,7 +400,7 @@ actor VideoSummarizerService {
     // MARK: - Multi-Client Timestamped Transcript Fetch
 
     private func fetchTranscriptSegments(videoId: String) async -> [TranscriptSegment] {
-        let clients: [YouTubeClientConfig] = [.web, .android]
+        let clients: [YouTubeClientConfig] = [.web, .androidMobile, .iPadOS]
         for client in clients {
             if let segs = await fetchCaptions(videoId: videoId, client: client), !segs.isEmpty {
                 return mergeIntoReadableChunks(segs)

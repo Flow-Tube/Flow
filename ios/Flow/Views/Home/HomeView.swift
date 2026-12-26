@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var engineLabel: String = "FlowNeuro"
     @State private var continuationToken: String?
     @State private var pagedCount: Int = 0
+    @State private var consecutiveEmptyPages: Int = 0
     @State private var isLoading: Bool = false
     @State private var isLoadingMore: Bool = false
     @State private var errorMessage: String?
@@ -159,6 +160,22 @@ struct HomeView: View {
                             .onAppear {
                                 triggerLoadMoreIfNeeded()
                             }
+
+                        if !isLoading && !isLoadingMore && !videos.isEmpty && consecutiveEmptyPages >= 2 {
+                            Button {
+                                consecutiveEmptyPages = 0
+                                triggerLoadMoreIfNeeded()
+                            } label: {
+                                Label("Load more videos", systemImage: "arrow.clockwise")
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 9)
+                                    .background(Color(.secondarySystemBackground), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 4)
+                        }
                     }
                 }
                 .padding(.bottom, 110)
@@ -605,6 +622,7 @@ struct HomeView: View {
         feedTask?.cancel()
         loadMoreTask?.cancel()
         isLoadingMore = false
+        consecutiveEmptyPages = 0
 
         let category = selectedCategory
         let loadID = UUID()
@@ -617,22 +635,61 @@ struct HomeView: View {
         engineLabel = plan.label
         topicLabel = category == .home ? neuro.topTopics.first?.0.capitalized : nil
 
-        let stream = FlowFeedEngine.shared.streamFeed(for: category, store: store, neuro: neuro)
-        // Fresh pull-to-refresh swaps cleanly when first batch arrives.
-        var clearedOld = false
-        for await update in stream {
-            guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else { return }
-            if case .videosBatch = update, !clearedOld {
-                clearedOld = true
-                videos = []
-                subShelf = []
-                continuationToken = nil
+        let stream = FlowFeedEngine.shared.streamFeed(
+            for: category,
+            store: store,
+            neuro: neuro,
+            isManualRefresh: true
+        )
+
+        // Detach the stream consumption from SwiftUI's volatile .refreshable Task
+        // so layout updates when swapping cards never cancel or freeze the spinner!
+        let task = Task { @MainActor in
+            var clearedVideos = false
+            var clearedShorts = false
+            var clearedSubs = false
+            defer {
+                if activeLoadID == loadID {
+                    isLoading = false
+                }
             }
-            apply(update, category: category)
+            for await update in stream {
+                guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else { return }
+                switch update {
+                case .videosBatch:
+                    if !clearedVideos {
+                        clearedVideos = true
+                        videos = []
+                        continuationToken = nil
+                        pagedCount = 0
+                    }
+                case .shortsBatch:
+                    if !clearedShorts {
+                        clearedShorts = true
+                        shorts = []
+                    }
+                case .subscriptionShelfBatch:
+                    if !clearedSubs {
+                        clearedSubs = true
+                        subShelf = []
+                    }
+                case .finished:
+                    break
+                }
+                apply(update, category: category)
+            }
         }
+        feedTask = task
+        // Wait until the detached refresh task finishes without propagating cancellation crashes.
+        await task.value
     }
 
     private func consume(stream: AsyncStream<HomeFeedUpdate>, category: HomeCategoryTab, loadID: UUID) async {
+        defer {
+            if activeLoadID == loadID {
+                isLoading = false
+            }
+        }
         for await update in stream {
             guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else { return }
             apply(update, category: category)
@@ -717,10 +774,22 @@ struct HomeView: View {
             let unique = result.videos.filter {
                 !existingIDs.contains($0.id) && !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId)
             }
-            videos.append(contentsOf: unique)
-            continuationToken = result.nextToken
-            isLoadingMore = false
-            persistCache(for: category)
+            if unique.isEmpty {
+                consecutiveEmptyPages += 1
+                continuationToken = nil
+                isLoadingMore = false
+                persistCache(for: category)
+                if consecutiveEmptyPages < 2 {
+                    // Auto-retry next fallback query once if YouTube returned only duplicates.
+                    triggerLoadMoreIfNeeded()
+                }
+            } else {
+                consecutiveEmptyPages = 0
+                videos.append(contentsOf: unique)
+                continuationToken = result.nextToken
+                isLoadingMore = false
+                persistCache(for: category)
+            }
         }
     }
 

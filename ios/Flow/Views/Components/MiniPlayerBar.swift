@@ -6,6 +6,7 @@ import AVFoundation
 /// Hovers above the bottom navigation bar (no wide bar!) and snaps smoothly to screen corners.
 struct FloatingMiniPlayer: View {
     @EnvironmentObject private var player: FlowPlayerManager
+    @EnvironmentObject private var store: LocalStore
 
     private enum Corner {
         case topLeft, topRight, bottomLeft, bottomRight
@@ -140,9 +141,17 @@ struct FloatingMiniPlayer: View {
                     }
                 }
             } else {
-                MiniVideoLayerView(player: player.player)
-                    .frame(width: cardWidth, height: cardHeight)
-                    .allowsHitTesting(false)
+                VideoSurfaceView(
+                    player: player.player,
+                    togglePiPTrigger: .constant(false),
+                    videoGravity: .resizeAspectFill,
+                    autoPiPEnabled: store.settings.autoPiPEnabled,
+                    onRestoreFromPiP: {
+                        player.isVideoSheetPresented = true
+                    }
+                )
+                .frame(width: cardWidth, height: cardHeight)
+                .allowsHitTesting(false)
             }
 
             // Center circular translucent play/pause button
@@ -215,42 +224,5 @@ struct FloatingMiniPlayer: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Mini player: \(player.currentVideo?.title ?? "")")
-    }
-}
-
-/// Lightweight AVPlayerLayer wrapper without a competing AVPictureInPictureController,
-/// so the floating mini player never interferes with VideoPlayerView's system PiP.
-private struct MiniVideoLayerView: UIViewRepresentable {
-    let player: AVPlayer
-
-    func makeUIView(context: Context) -> MiniPlayerLayerUIView {
-        MiniPlayerLayerUIView(player: player)
-    }
-
-    func updateUIView(_ uiView: MiniPlayerLayerUIView, context: Context) {
-        if uiView.playerLayer.player !== player {
-            uiView.playerLayer.player = player
-        }
-    }
-
-    final class MiniPlayerLayerUIView: UIView {
-        let playerLayer: AVPlayerLayer
-
-        init(player: AVPlayer) {
-            self.playerLayer = AVPlayerLayer(player: player)
-            super.init(frame: .zero)
-            backgroundColor = .black
-            playerLayer.videoGravity = .resizeAspectFill
-            layer.addSublayer(playerLayer)
-        }
-
-        required init?(coder: NSCoder) {
-            fatalError("init(coder:) has not been implemented")
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            playerLayer.frame = bounds
-        }
     }
 }
