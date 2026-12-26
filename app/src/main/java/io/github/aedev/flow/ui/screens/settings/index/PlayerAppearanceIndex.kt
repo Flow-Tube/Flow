@@ -13,12 +13,14 @@ internal object PlayerAppearanceIndex {
         title: Int,
         summary: Int? = null,
         section: Int,
+        keywords: Int? = null,
         revealVia: String? = null,
         availability: SettingAvailability = SettingAvailability.Always,
     ) = SettingEntry(
         key = "player_appearance.$key",
         title = title,
         summary = summary,
+        keywords = keywords,
         section = section,
         revealVia = revealVia,
         destination = page,
@@ -328,12 +330,12 @@ internal object PlayerAppearanceIndex {
             R.string.player_adaptive_size_subtitle,
             R.string.settings_section_video_player,
         )
-    val fullscreenZoomToFill =
+    val fullscreenPictureSize =
         entry(
-            "fullscreen_zoom_to_fill",
-            R.string.player_fullscreen_zoom_to_fill_title,
-            R.string.player_fullscreen_zoom_to_fill_subtitle,
-            R.string.settings_section_video_player,
+            "fullscreen_picture_size",
+            R.string.player_fullscreen_picture_size_title,
+            section = R.string.settings_section_video_player,
+            keywords = R.string.player_fullscreen_zoom_to_fill_title,
         )
     val scrollAway =
         entry(
@@ -521,7 +523,7 @@ internal object PlayerAppearanceIndex {
             queueSwipeLeft,
             queueSwipeRight,
             adaptiveSize,
-            fullscreenZoomToFill,
+            fullscreenPictureSize,
             scrollAway,
             ambientMode,
             ambientGlow,

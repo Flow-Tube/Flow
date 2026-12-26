@@ -354,7 +354,7 @@ fun VideoPlayerHost(
             progress = progressProvider,
             isFullscreen = fullscreenShown,
             thumbnailUrl =
-                if (prefs.ambientModeEnabled && screenState.fitChosen && !playerState.showsSpherical) {
+                if (prefs.ambientModeEnabled && screenState.isFullscreenFitted && !playerState.showsSpherical) {
                     video.thumbnailUrl.takeIf { it.isNotEmpty() }
                         ?: ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(video.id)
                 } else {

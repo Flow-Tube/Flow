@@ -46,7 +46,10 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerResizeMode
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.effectiveResizeMode
+import io.github.aedev.flow.ui.screens.player.state.pictureSizeOf
+import io.github.aedev.flow.ui.screens.player.state.toResizeMode
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.abs
 
 /**
@@ -91,7 +94,7 @@ internal fun VideoStage(
             isFullscreen = session.isFullscreenShown && !localIsInPipMode,
             spherical = spherical,
             override = screenState.resizeModeOverride,
-            zoomToFill = prefs.fullscreenZoomToFill,
+            startMode = prefs.fullscreenStartSize.toResizeMode(),
             videoAspectRatio = videoAspectRatio,
             portraitLayout =
                 usesPortraitFullscreenLayout(
@@ -104,6 +107,12 @@ internal fun VideoStage(
             croppedByPanel = croppedByPanel && !localIsInPipMode,
         )
     SideEffect { screenState.resizeModeOnScreen = resizeMode }
+    // The button, a pinch and the player menu all pick a size through the override.
+    LaunchedEffect(screenState, playerPreferences) {
+        snapshotFlow { screenState.resizeModeOverride }
+            .filterNotNull()
+            .collect { mode -> playerPreferences.setFullscreenLastPictureSize(pictureSizeOf(mode)) }
+    }
     // Only a fitted picture has bars to fill; a zoomed or stretched one already fills the box.
     val fillAspectRatio by rememberUpdatedState(
         if (spherical || !(screenState.isFullscreen || isLandscapeWindow) || resizeMode != PlayerResizeMode.FIT) 0f else videoAspectRatio,
