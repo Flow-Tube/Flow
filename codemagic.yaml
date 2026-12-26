@@ -9,6 +9,12 @@ workflows:
       vars:
         XCODE_SCHEME: "Flow"
 
+    when:
+      changeset:
+        includes:
+          - "ios/**/*"
+          - "codemagic.yaml"
+
     triggering:
       events:
         - push
@@ -20,11 +26,6 @@ workflows:
           include: true
           source: true
       cancel_previous_builds: false
-      when:
-        changeset:
-          includes:
-            - "ios/"
-            - "codemagic.yaml"
 
     scripts:
       - name: Compute unique iOS version and tag
