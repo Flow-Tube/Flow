@@ -42,6 +42,7 @@ internal fun ContentSettingsScreen(
     val searchShorts by viewModel.searchShorts.collectAsStateWithLifecycle()
     val subsAllChip by viewModel.subsAllChip.collectAsStateWithLifecycle()
     val subsHasGroupChip by viewModel.subsHasGroupChip.collectAsStateWithLifecycle()
+    val subsGroups by viewModel.subsGroups.collectAsStateWithLifecycle()
     val hideWatchedHome by viewModel.hideWatchedHome.collectAsStateWithLifecycle()
     val hideWatchedSubs by viewModel.hideWatchedSubs.collectAsStateWithLifecycle()
     val hideWatchedShorts by viewModel.hideWatchedShorts.collectAsStateWithLifecycle()
@@ -60,6 +61,9 @@ internal fun ContentSettingsScreen(
         onBack = onBack,
         highlight = highlight,
     ) {
+        group(key = "content.everywhere", header = R.string.settings_section_everywhere) {
+            switch(ContentIndex.hideMembersOnly, viewModel.hideMembersOnly, viewModel::setHideMembersOnly)
+        }
         group(key = "content.home", header = R.string.settings_section_home) {
             switch(ContentIndex.homeFeed, viewModel.homeFeed, viewModel::setHomeFeed)
             switch(ContentIndex.refreshOnReselect, viewModel.refreshOnReselect, viewModel::setRefreshOnReselect)
@@ -94,20 +98,22 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.subsUpcoming, viewModel.subsUpcoming, viewModel::setSubsUpcoming)
             switch(ContentIndex.subsCollaborations, viewModel.subsCollaborations, viewModel::setSubsCollaborations)
             switch(ContentIndex.subsPostsChip, viewModel.subsPostsChip, viewModel::setSubsPostsChip)
+            switch(ContentIndex.subsGroups, viewModel.subsGroups, viewModel::setSubsGroups)
             row(ContentIndex.subsAllChip.key) { shape ->
                 FlowSwitchRow(
                     title = stringResource(ContentIndex.subsAllChip.title),
                     supportingText = stringResource(R.string.content_settings_subs_all_chip_subtitle),
                     checked = subsAllChip || !subsHasGroupChip,
                     onCheckedChange = viewModel::setSubsAllChip,
-                    enabled = subsHasGroupChip,
+                    enabled = subsGroups && subsHasGroupChip,
                     shape = shape,
                 )
             }
-            switch(ContentIndex.subsUngrouped, viewModel.subsUngrouped, viewModel::setSubsUngrouped)
+            switch(ContentIndex.subsUngrouped, viewModel.subsUngrouped, viewModel::setSubsUngrouped, enabled = subsGroups)
             switch(ContentIndex.hideWatchedSubs, viewModel.hideWatchedSubs, viewModel::setHideWatchedSubs)
             switch(ContentIndex.hideUnplayableSubs, viewModel.hideUnplayableSubs, viewModel::setHideUnplayableSubs)
             switch(ContentIndex.subsRefreshOnStartup, viewModel.subsRefreshOnStartup, viewModel::setSubsRefreshOnStartup)
+            switch(ContentIndex.subsRefreshWhenOpened, viewModel.subsRefreshWhenOpened, viewModel::setSubsRefreshWhenOpened)
             switch(ContentIndex.subsCheckedCount, viewModel.subsCheckedCount, viewModel::setSubsCheckedCount)
             switch(ContentIndex.subsSearchGlobal, viewModel.subsSearchGlobal, viewModel::setSubsSearchGlobal)
         }
@@ -188,6 +194,10 @@ internal fun ContentSettingsScreen(
                     WatchedThreshold.PERCENT_99,
                     WatchedThreshold.PERCENT_95,
                     WatchedThreshold.PERCENT_90,
+                    WatchedThreshold.PERCENT_85,
+                    WatchedThreshold.PERCENT_80,
+                    WatchedThreshold.PERCENT_75,
+                    WatchedThreshold.PERCENT_70,
                 ).map { FlowChoice(it, watchedThresholdLabel(it)) },
             selected = threshold,
             onSelect = viewModel::setWatchedThreshold,
@@ -265,6 +275,10 @@ private fun sharedLinkActionLabel(action: SharedLinkAction): String =
 @Composable
 private fun watchedThresholdLabel(threshold: WatchedThreshold): String =
     when (threshold) {
+        WatchedThreshold.PERCENT_70 -> stringResource(R.string.content_settings_watched_threshold_70)
+        WatchedThreshold.PERCENT_75 -> stringResource(R.string.content_settings_watched_threshold_75)
+        WatchedThreshold.PERCENT_80 -> stringResource(R.string.content_settings_watched_threshold_80)
+        WatchedThreshold.PERCENT_85 -> stringResource(R.string.content_settings_watched_threshold_85)
         WatchedThreshold.PERCENT_90 -> stringResource(R.string.content_settings_watched_threshold_90)
         WatchedThreshold.PERCENT_95 -> stringResource(R.string.content_settings_watched_threshold_95)
         WatchedThreshold.PERCENT_99 -> stringResource(R.string.content_settings_watched_threshold_99)

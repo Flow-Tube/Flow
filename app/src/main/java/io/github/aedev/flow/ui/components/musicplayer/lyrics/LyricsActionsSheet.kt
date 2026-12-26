@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.FormatAlignCenter
 import androidx.compose.material.icons.outlined.FormatAlignLeft
 import androidx.compose.material.icons.outlined.FormatAlignRight
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Share
@@ -62,6 +63,7 @@ import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
+import io.github.aedev.flow.ui.components.shared.lyricsSourceName
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionRow
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsGroup
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsSheet
@@ -86,6 +88,8 @@ internal fun LyricsActionsSheet(
     onDisplayChange: (LyricsDisplayOptions) -> Unit,
     onAdjustSync: () -> Unit,
     onDismiss: () -> Unit,
+    // Surfaces that show lyrics outside the lyrics page offer it from here.
+    onOpenLyricsPage: (() -> Unit)? = null,
 ) {
     var showBackgroundChoice by remember { mutableStateOf(false) }
     var showAnimationChoice by remember { mutableStateOf(false) }
@@ -135,6 +139,16 @@ internal fun LyricsActionsSheet(
             title = null,
             rows =
                 buildList {
+                    if (onOpenLyricsPage != null) {
+                        add(
+                            lyricsRow(
+                                "page",
+                                Icons.Outlined.OpenInFull,
+                                stringResource(R.string.lyrics_open_page),
+                                onClick = run(onOpenLyricsPage),
+                            ),
+                        )
+                    }
                     add(
                         lyricsRow(
                             key = "refresh",
@@ -144,7 +158,7 @@ internal fun LyricsActionsSheet(
                                 providerName.takeIf { it.isNotBlank() }?.let {
                                     stringResource(
                                         R.string.lyrics_current_source,
-                                        it,
+                                        lyricsSourceName(it),
                                     )
                                 },
                             onClick = run(onRefresh),

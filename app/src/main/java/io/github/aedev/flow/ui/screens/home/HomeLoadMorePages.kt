@@ -71,29 +71,33 @@ internal class HomeLoadMorePages(
             val relatedTo = HashMap<String, String>()
             val queries = HashMap<String, String>()
             val requestFailed = AtomicBoolean(false)
+            val subjects = PageSubjects(cooled = FlowNeuroEngine.cooledSubjects())
+            held?.origins?.values?.forEach { origin ->
+                if (origin.kind == HomeCardOrigin.Kind.SEARCH) origin.detail?.let { subjects.placed(searchSubject(it)) }
+            }
 
-            val reserveSearchIds = HashSet<String>()
+            val searchLaneIds = HashSet<String>()
+
+            val backlogIds = HashSet<String>()
+
+            val memoryIds = HashSet<String>()
 
             fun origins() =
-                pageOrigins(
-                    page,
-                    {
-                        when (it) {
-                            in session.relatedPickIds -> FeedSource.RELATED
-                            in reserveSearchIds -> FeedSource.DISCOVERY
-                            else -> null
-                        }
-                    },
-                    relatedTo,
-                    queries,
-                    userSubs,
-                ) + held?.origins.orEmpty()
+                (
+                    pageOrigins(
+                        page,
+                        { loadMoreLane(it, session.relatedPickIds, searchLaneIds, backlogIds, memoryIds) },
+                        relatedTo,
+                        queries,
+                        userSubs,
+                    ) + held?.origins.orEmpty()
+                ).entered(HomeCardOrigin.Entry.LATER)
 
             suspend fun finish(): PrefetchAttempt =
                 when (val outcome = loadMoreOutcome(page.size, lastAttempt, requestFailed.get())) {
                     LoadMoreOutcome.APPENDED -> {
                         val appended = appendLoadMorePage(page, generation, origins())
-                        appended?.let { persistentHomeFeedCache.saveLastFeed(it) }
+                        appended?.let { persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins) }
                         PrefetchAttempt(if (appended != null) LoadMoreOutcome.APPENDED else LoadMoreOutcome.EXHAUSTED)
                     }
 
@@ -106,16 +110,17 @@ internal class HomeLoadMorePages(
                     }
                 }
 
-            sources.fillPageFromChannelMemory(page, channelCounts, pageIds, userSubs, now)
+            sources.fillPageFromChannelMemory(page, channelCounts, pageIds, userSubs, now)?.let(memoryIds::add)
 
-            val reserveAdded = sources.fillPageFromReserve(page, channelCounts, pageIds, userSubs, now, reserveSearchIds)
-            reserveSearchIds.forEach { id -> session.searchPages.queryOf(id)?.let { queries[id] = it } }
+            val reserveAdded = sources.fillPageFromReserve(page, channelCounts, pageIds, userSubs, now, searchLaneIds, subjects)
+            searchLaneIds.forEach { id -> session.searchPages.queryOf(id)?.let { queries[id] = it } }
             if (page.size >= HOME_LOAD_MORE_PAGE_SIZE) {
                 Log.d(HOME_LOG_TAG, "Load-more filled from reserve: +$reserveAdded")
                 return finish()
             }
 
-            val graphSeedCount = sources.fillPageFromRelatedGraph(page, channelCounts, pageIds, now, userSubs, taste, brain, relatedTo)
+            val graphSeedCount =
+                sources.fillPageFromRelatedGraph(page, channelCounts, pageIds, now, userSubs, taste, brain, relatedTo, subjects)
             if (page.size >= HOME_LOAD_MORE_PAGE_SIZE) {
                 Log.d(HOME_LOG_TAG, "Load-more filled from reserve/graph: reserve=$reserveAdded graphSeeds=$graphSeedCount")
                 return finish()
@@ -181,6 +186,7 @@ internal class HomeLoadMorePages(
                         .filterValid()
                         .filterWatched(session.watchedVideoIds.value)
                         .filterRecentHomeSuggestion(now)
+                        .let { FlowNeuroEngine.splitLive(it).live }
                 if (newVideos.isEmpty()) return
                 val rankedDiscovery =
                     FlowNeuroEngine
@@ -196,12 +202,27 @@ internal class HomeLoadMorePages(
                     channelCounts = channelCounts,
                     usedVideoIds = pageIds,
                     targetSize = HOME_LOAD_MORE_PAGE_SIZE,
+                    subjects = subjects.Lane(FeedSource.DISCOVERY) { video -> queries[video.id]?.let(::searchSubject) },
                 )
                 persistentHomeFeedCache.saveReserve(
                     cacheCandidates(FeedSource.DISCOVERY, rankedDiscovery, pageIds),
                 )
             }
             addDiscovery(rawVideos)
+
+            // Every regular source had its turn: what the cap held back fills the page before any wider fetch.
+            suspend fun fillFromWaiting() {
+                if (page.size >= HOME_LOAD_MORE_PAGE_SIZE) return
+                val start = page.size
+                addUniquePageVideos(subjects.waiting(), page, channelCounts, pageIds, HOME_LOAD_MORE_PAGE_SIZE)
+                val late = page.drop(start)
+                late.forEach { video ->
+                    if (subjects.sourceOf(video.id) == FeedSource.RELATED) session.relatedPickIds += video.id else searchLaneIds += video.id
+                    if (video.id !in queries) session.searchPages.queryOf(video.id)?.let { queries[video.id] = it }
+                }
+                if (late.isNotEmpty()) runCatching { persistentHomeFeedCache.consumeReserve(late.map { it.id }) }
+            }
+            fillFromWaiting()
 
             // Still short: the next pages of searches already made, before any wider related pass (#907).
             repeat(DEEPER_SEARCH_PAGES) {
@@ -217,6 +238,7 @@ internal class HomeLoadMorePages(
                     session.subsBacklog.filterNot {
                         exclusions.hidesFromRecommendations(it) || NeuroScoring.isRecentlySeen(brain.feedHistory[it.id], now)
                     }
+                val backlogStart = page.size
                 addUniquePageVideos(
                     candidates = session.subsBacklog,
                     targetList = page,
@@ -224,8 +246,11 @@ internal class HomeLoadMorePages(
                     usedVideoIds = pageIds,
                     targetSize = HOME_LOAD_MORE_PAGE_SIZE,
                 )
+                page.drop(backlogStart).mapTo(backlogIds) { it.id }
                 session.subsBacklog = session.subsBacklog.filterNot { pageIds.contains(it.id) }
             }
+
+            fillFromWaiting()
 
             // Never run dry: when every other source thinned out, escalate with a
             // wider related pass — more seeds, drawn from the feed itself and saved
@@ -276,6 +301,7 @@ internal class HomeLoadMorePages(
         val followed = session.subscriptionScope().boosted
         var updatedSnapshot: List<Video>? = null
         var appendedPage = emptyList<Video>()
+        val topics = FlowNeuroEngine.primaryTopics(page + uiState.value.videos.takeLast(CHANNEL_GAP))
         uiState.update { state ->
             if (!homePrefetchQueue.isCurrent(generation)) return@update state
             val existingVideoIds = state.videos.mapTo(HashSet()) { it.id }
@@ -284,21 +310,28 @@ internal class HomeLoadMorePages(
                     .filterWatched(session.watchedVideoIds.value)
                     .filterNot { it.id in existingVideoIds || exclusions.hidesFromRecommendations(it) }
             if (appendedPage.isEmpty()) return@update state
-            val tailChannels = state.videos.takeLast(CHANNEL_GAP).map { it.channelId }
+            val tail = state.videos.takeLast(CHANNEL_GAP)
+            val keysOf = { video: Video -> subjectKeys(origins[video.id] ?: state.origins[video.id], topics[video.id]) }
             val updated =
                 state.videos +
-                    spaceByChannel(
-                        rhythmBySource(appendedPage, isSubscribed = { it.channelId in followed }),
+                    spaceBySubject(
+                        rhythmBySource(
+                            appendedPage,
+                            isSubscribed = { it.channelId in followed },
+                            sourceOf = { origins[it.id]?.lane() },
+                        ),
+                        keysOf,
                         gap = CHANNEL_GAP,
-                        seedRecent = tailChannels,
+                        recentChannels = tail.map { it.channelId },
+                        recentSubjects = tail.map(keysOf),
                     )
             updatedSnapshot = updated
             HomeFeedCache.update(updated, state.shorts)
-            val appendedIds = appendedPage.mapTo(HashSet()) { it.id }
+            val onScreen = updated.mapTo(HashSet()) { it.id }
             state.copy(
                 videos = updated,
                 hasMorePages = true,
-                origins = state.origins + origins.filterKeys { it in appendedIds },
+                origins = (state.origins + origins).filterKeys { it in onScreen },
             )
         }
         if (appendedPage.isEmpty()) return null

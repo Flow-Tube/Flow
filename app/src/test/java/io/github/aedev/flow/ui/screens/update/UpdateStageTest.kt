@@ -22,15 +22,15 @@ class UpdateStageTest {
     }
 
     @Test
-    fun `a rejected install is offered again as a failure`() {
-        assertThat(updateStage(UpdateDownload.Ready, canInstall = true, install = InstallPhase.Failed))
-            .isEqualTo(UpdateStage.Failed(UpdateFailure.INSTALL))
+    fun `a rejected install keeps its reason and retries the install`() {
+        assertThat(updateStage(UpdateDownload.Ready, canInstall = true, install = InstallPhase.Failed(UpdateFailure.CONFLICT)))
+            .isEqualTo(UpdateStage.Failed(UpdateFailure.CONFLICT, retriesInstall = true))
     }
 
     @Test
-    fun `the system confirmation keeps the page locked`() {
+    fun `a waiting confirmation can be shown again`() {
         assertThat(updateStage(UpdateDownload.Ready, canInstall = true, install = InstallPhase.Confirming))
-            .isEqualTo(UpdateStage.Installing(null))
+            .isEqualTo(UpdateStage.Confirming)
     }
 
     @Test

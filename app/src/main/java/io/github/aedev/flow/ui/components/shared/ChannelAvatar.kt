@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.aedev.flow.data.images.ImageLoadFailure
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
 private const val AVATAR_TAG = "ChannelAvatarImage"
@@ -52,8 +54,18 @@ fun ChannelAvatarImage(
         mutableStateOf<Any>(initial)
     }
     var didRetry by remember(url) { mutableStateOf(false) }
+    var waitingForNetwork by remember(url) { mutableStateOf(false) }
+    var networkRetries by remember(url) { mutableIntStateOf(0) }
 
-    when (val model = currentModel) {
+    if (waitingForNetwork) {
+        val online = LocalNetworkOnline.current.value
+        RetryWhenReachable(afterMs = QUICK_NETWORK_RETRY_MS.takeIf { online && networkRetries == 0 }) {
+            networkRetries++
+            waitingForNetwork = false
+        }
+    }
+
+    when (val model = if (waitingForNetwork) Icons.Default.AccountCircle else currentModel) {
         is ImageVector -> {
             Image(
                 imageVector = model,
@@ -75,7 +87,9 @@ fun ChannelAvatarImage(
                 contentScale = ContentScale.Crop,
                 onError = { errorResult ->
                     val errMsg = errorResult.result.throwable?.message ?: "unknown error"
-                    if (!didRetry) {
+                    if (ImageLoadFailure.isNetwork(errorResult.result.throwable)) {
+                        waitingForNetwork = true
+                    } else if (!didRetry) {
                         didRetry = true
                         val src =
                             currentModel as? String ?: run {

@@ -20,6 +20,7 @@ private const val OUTER_FRAMES = 2
 private const val CAUSE_FRAMES = 4
 private const val MAX_CAUSE_HEADER_CHARS = 400
 private const val CAUSED_BY = "Caused by: "
+private const val OUT_OF_MEMORY = "OutOfMemoryError"
 private const val FULL_TRACE = "Full Stack Trace:"
 private const val FRAME_PREFIX = "at "
 private const val R8_SOURCE = "r8-map-id-"
@@ -195,7 +196,10 @@ private fun exceptionName(header: String): String? =
  */
 fun CrashSummary.issueUrl(): String {
     // The version rides in the title too: a link opened outside the browser can arrive as a title alone (#1942).
-    val title = "[Bug]: $headline" + (location?.let { " in $it" } ?: "") + (appVersion?.let { " (${it.substringBefore(' ')})" } ?: "")
+    // An OutOfMemoryError's frame is only where the next allocation failed, so naming it filed every
+    // one as a new issue; one title lets the form's duplicate search find the open report (#2645).
+    val titleLocation = location.takeUnless { headline == OUT_OF_MEMORY }
+    val title = "[Bug]: $headline" + (titleLocation?.let { " in $it" } ?: "") + (appVersion?.let { " (${it.substringBefore(' ')})" } ?: "")
     val error = exception + (message?.let { ": $it" } ?: "")
     val cause =
         rootCause

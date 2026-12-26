@@ -8,6 +8,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.BackupRepository
 import io.github.aedev.flow.data.local.LocalDataManager
 import io.github.aedev.flow.data.local.NO_LIKES
+import io.github.aedev.flow.data.local.SPOTIFY_MAX_SONGS_PER_PLAYLIST
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
 import io.github.aedev.flow.data.profile.ProfileRegistry
 import io.github.aedev.flow.data.profile.ProfileSlices
@@ -44,8 +45,10 @@ sealed interface BackupOperation {
         val total: Int,
     ) : BackupOperation
 
+    /** [offersReport] when [BackupCoordinator.importReport] holds what this import couldn't bring over. */
     data class Succeeded(
         val message: String,
+        val offersReport: Boolean = false,
     ) : BackupOperation
 
     data class Failed(
@@ -75,12 +78,16 @@ class BackupCoordinator
         private val linkedReset: LinkedReset,
         private val slices: ProfileSlices,
         private val playlistTransfer: PlaylistTransfer,
+        private val spotifyImporter: SpotifyPlaylistImporter,
     ) {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val _operation = MutableStateFlow<BackupOperation>(BackupOperation.Idle)
         val operation: StateFlow<BackupOperation> = _operation.asStateFlow()
 
         val isRunning: Boolean get() = _operation.value is BackupOperation.Running
+
+        private val _importReport = MutableStateFlow<ImportReport?>(null)
+        val importReport: StateFlow<ImportReport?> = _importReport.asStateFlow()
 
         private var confirmed: (() -> Boolean)? = null
 
@@ -316,6 +323,58 @@ class BackupCoordinator
                     }
                 },
             )
+        }
+
+        fun importSpotifyPlaylists(uris: List<Uri>): Boolean {
+            val label = context.getString(R.string.import_spotify_playlists)
+            return run(label) {
+                _importReport.value = null
+                spotifyImporter.import(uris) { current, total -> progress(label, current, total) }.fold(
+                    onSuccess = ::spotifyResult,
+                    onFailure = { error ->
+                        if (error.message == SpotifyPlaylistImporter.NO_SPOTIFY_SONGS) {
+                            BackupOperation.Failed(context.getString(R.string.spotify_import_no_songs))
+                        } else {
+                            BackupOperation.Failed(importErrorMessage(error))
+                        }
+                    },
+                )
+            }
+        }
+
+        private fun spotifyResult(outcome: SpotifyImportOutcome): BackupOperation {
+            if (outcome.matched == 0 && outcome.stoppedEarly) {
+                return BackupOperation.Failed(context.getString(R.string.spotify_import_unreachable))
+            }
+            _importReport.value = outcome.misses.takeIf { it.isNotEmpty() }?.let(::ImportReport)
+            val message =
+                buildList {
+                    if (outcome.playlists == 0) {
+                        add(context.getString(R.string.spotify_import_none_found, outcome.total))
+                    } else {
+                        val playlists = outcome.playlists
+                        add(
+                            context.resources.getQuantityString(
+                                R.plurals.spotify_import_result,
+                                playlists,
+                                playlists,
+                                outcome.matched,
+                                outcome.total,
+                            ),
+                        )
+                    }
+                    if (outcome.stoppedEarly) add(context.getString(R.string.spotify_import_stopped))
+                    if (outcome.overLimit > 0) {
+                        add(
+                            context.getString(
+                                R.string.spotify_import_over_limit,
+                                SPOTIFY_MAX_SONGS_PER_PLAYLIST,
+                                SPOTIFY_MAX_SONGS_PER_IMPORT,
+                            ),
+                        )
+                    }
+                }.joinToString(". ")
+            return BackupOperation.Succeeded(message, offersReport = _importReport.value != null)
         }
 
         private fun importCounted(

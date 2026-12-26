@@ -126,16 +126,14 @@ private fun VideoHistoryEntry.toItem(
         id = videoId,
         title = title,
         subtitle = channelName,
-        open = actionStartActivity(if (isShort) WidgetDeepLink.playShort(context, videoId) else WidgetDeepLink.playVideo(context, videoId)),
+        open = actionStartActivity(WidgetDeepLink.playVideo(context, videoId)),
         thumbnail = images[videoId],
         badge =
             when {
-                isShort -> context.getString(R.string.widget_short_badge)
                 left != null -> context.resources.getQuantityString(R.plurals.widget_minutes_left, left, left)
                 duration > 0L -> formatDurationMillis(duration)
                 else -> null
             },
-        emphasizedBadge = isShort,
         progress = watchedFraction(position, duration),
         placeholderIcon = R.drawable.ic_widget_history,
     )

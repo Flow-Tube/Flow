@@ -51,7 +51,7 @@ class NetworkConnectivityObserver(
             .build()
 
     /**
-     * One callback shape for both entry points below, so the polled and the pushed answer agree.
+     * The callback [startObserving] registers.
      *
      * [onAvailable] deliberately re-reads capabilities rather than emitting `true`: a network can be
      * available and still not reach the internet (captive portal), which is the case a media app
@@ -117,14 +117,39 @@ class NetworkConnectivityObserver(
     }
 
     /**
-     * Get network connectivity as a Flow for reactive observation.
+     * Whether this app can reach the internet, re-read whenever its default network or a block on it
+     * changes. A general network callback cannot tell: a network the system keeps the app off (a
+     * firewall rule, Data Saver, a standby bucket) still reports internet.
      */
-    fun observeConnectivity(): Flow<Boolean> =
+    fun observeReachability(): Flow<Boolean> =
         callbackFlow {
-            val callback = connectivityCallback { trySend(it) }
+            val callback =
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        trySend(checkCurrentConnectivity())
+                    }
+
+                    override fun onLost(network: Network) {
+                        trySend(checkCurrentConnectivity())
+                    }
+
+                    override fun onCapabilitiesChanged(
+                        network: Network,
+                        networkCapabilities: NetworkCapabilities,
+                    ) {
+                        trySend(checkCurrentConnectivity())
+                    }
+
+                    override fun onBlockedStatusChanged(
+                        network: Network,
+                        blocked: Boolean,
+                    ) {
+                        trySend(checkCurrentConnectivity())
+                    }
+                }
 
             trySend(checkCurrentConnectivity())
-            connectivityManager.registerNetworkCallback(networkRequest(), callback)
+            connectivityManager.registerDefaultNetworkCallback(callback)
 
             awaitClose {
                 connectivityManager.unregisterNetworkCallback(callback)

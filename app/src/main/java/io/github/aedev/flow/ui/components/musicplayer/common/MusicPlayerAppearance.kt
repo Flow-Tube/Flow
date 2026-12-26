@@ -7,12 +7,37 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
+import io.github.aedev.flow.data.local.LyricsBackdrop
+import io.github.aedev.flow.data.local.LyricsColour
+import io.github.aedev.flow.data.local.MusicButtonStyle
+import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlainControlColors
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PlayerRowButton
+import io.github.aedev.flow.data.local.defaultPlayerRowButtons
 import io.github.aedev.flow.ui.components.shared.MediaPalette
 import io.github.aedev.flow.ui.components.shared.rememberMediaPalette
+
+/** How Immersive Artwork draws: its [look], and whether a [shade] darkens the art behind the controls. */
+@Immutable
+data class ImmersiveArt(
+    val look: ImmersiveArtworkLook = ImmersiveArtworkLook.FADE,
+    val shade: Boolean = true,
+    val behind: ImmersiveBehindArt = ImmersiveBehindArt.BLUR,
+    val movingReflection: Boolean = false,
+)
+
+/** How the transport draws: Modern's [split] buttons, or Classic's [plainPlay] button with no shape behind it. */
+@Immutable
+internal class MusicTransport(
+    val split: Boolean = false,
+    val plainPlay: Boolean = false,
+)
 
 /**
  * How the full music player looks for the track on show: the cover's palette, the background style
@@ -24,11 +49,25 @@ internal class MusicPlayerAppearance(
     val backdrop: PlayerBackdropColors,
     val backgroundStyle: MusicPlayerBackgroundStyle,
     val hideArtwork: Boolean,
-    val sleepTimerButton: Boolean,
-    val splitTransport: Boolean,
-    val lyricsOnCover: Boolean,
+    val rowButtons: List<PlayerRowButton>,
+    val transport: MusicTransport,
+    val buttonStyle: MusicButtonStyle,
+    val inPlaceLyrics: InPlaceLyricsSettings,
+    val lyricsBackdrop: LyricsBackdrop,
+    val lyricsColour: LyricsColour,
+    val immersiveArt: ImmersiveArt,
+    val lyricLine: Boolean,
+    val hideTitle: Boolean,
+    val accentTitle: Boolean,
+    val coverTap: MusicCoverTap,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
+)
+
+/** The user's in-place lyrics switch: lyrics in the cover's place on a phone. */
+@Immutable
+internal data class InPlaceLyricsSettings(
+    val onCover: Boolean = false,
 )
 
 /**
@@ -47,9 +86,21 @@ internal fun rememberMusicPlayerAppearance(
     )
     val backgroundStyle = style ?: chosenStyle
     val hideArtwork by playerPreferences.hideMusicPlayerArtwork.collectAsState(initial = false)
-    val sleepTimerButton by playerPreferences.musicSleepTimerButton.collectAsState(initial = false)
+    val rowButtons by playerPreferences.musicPlayerButtons.collectAsState(initial = defaultPlayerRowButtons(sleepTimerButton = false))
     val splitTransport by playerPreferences.musicSplitTransport.collectAsState(initial = true)
+    val plainPlay by playerPreferences.musicClassicPlainPlay.collectAsState(initial = false)
+    val buttonStyle by playerPreferences.musicButtonStyle.collectAsState(initial = MusicButtonStyle.MODERN)
     val lyricsOnCover by playerPreferences.immersiveLyricsOnCover.collectAsState(initial = false)
+    val lyricsBackdrop by playerPreferences.musicLyricsBackdrop.collectAsState(initial = LyricsBackdrop.HIDE_ART)
+    val lyricsColour by playerPreferences.musicLyricsColour.collectAsState(initial = LyricsColour.ARTWORK)
+    val immersiveLook by playerPreferences.immersiveArtworkLook.collectAsState(initial = ImmersiveArtworkLook.FADE)
+    val immersiveShade by playerPreferences.immersiveShade.collectAsState(initial = true)
+    val behindArt by playerPreferences.immersiveBehindArt.collectAsState(initial = ImmersiveBehindArt.BLUR)
+    val movingReflection by playerPreferences.immersiveMovingReflection.collectAsState(initial = false)
+    val lyricLine by playerPreferences.musicPlayerLyricLine.collectAsState(initial = false)
+    val hideTitle by playerPreferences.musicPlayerHideTitle.collectAsState(initial = false)
+    val accentTitle by playerPreferences.musicPlayerAccentTitle.collectAsState(initial = false)
+    val coverTap by playerPreferences.musicCoverTap.collectAsState(initial = MusicCoverTap.FULLSCREEN)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val palette = rememberMediaPalette(thumbnailUrl)
     val lightPlayer = musicPlayerTurnsLight(backgroundStyle, followLightTheme, MaterialTheme.colorScheme.surface)
@@ -64,13 +115,36 @@ internal fun rememberMusicPlayerAppearance(
         backdrop = backdrop,
         backgroundStyle = backgroundStyle,
         hideArtwork = hideArtwork,
-        sleepTimerButton = sleepTimerButton,
-        splitTransport = splitTransport,
-        lyricsOnCover = lyricsOnCover,
+        rowButtons = rowButtons,
+        transport = MusicTransport(split = splitTransport, plainPlay = plainPlay),
+        buttonStyle = buttonStyle,
+        inPlaceLyrics = InPlaceLyricsSettings(lyricsOnCover),
+        lyricsBackdrop = lyricsBackdrop,
+        lyricsColour = lyricsColour,
+        immersiveArt = ImmersiveArt(immersiveLook, immersiveShade, behindArt, movingReflection),
+        lyricLine = lyricLine,
+        hideTitle = hideTitle,
+        accentTitle = accentTitle,
+        coverTap = coverTap,
         playerScheme = playerScheme,
         controlScheme = controlScheme,
     )
 }
+
+/**
+ * The colour sung lyrics take for [colour]: the player's accent, which follows the artwork, the [controlScheme]'s
+ * accent, or the player's plain text colour.
+ */
+internal fun lyricsAccentColor(
+    colour: LyricsColour,
+    playerScheme: ColorScheme,
+    controlScheme: ColorScheme,
+): Color =
+    when (colour) {
+        LyricsColour.ARTWORK -> playerScheme.primary
+        LyricsColour.CONTROLS -> controlScheme.primary
+        LyricsColour.NEUTRAL -> playerScheme.onSurface
+    }
 
 /** Whether the transport draws as a split button, for a host that reads nothing else of the player's look. */
 @Composable

@@ -8,8 +8,9 @@ import io.github.aedev.flow.data.paging.SearchResultItem
 import io.github.aedev.flow.data.paging.isHiddenBy
 import io.github.aedev.flow.data.paging.withoutHidden
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
-import io.github.aedev.flow.ui.screens.history.withoutHidden
+import io.github.aedev.flow.ui.screens.history.HistoryRow
 import org.junit.Test
+import io.github.aedev.flow.ui.screens.history.isHiddenBy as rowIsHiddenBy
 
 class HiddenContentTest {
     private fun video(
@@ -85,9 +86,9 @@ class HiddenContentTest {
             )
         val entries =
             listOf("v1" to "UCa", "v2" to "UCb", "v3" to "UCb", "v4" to "UCc").map { (id, channel) ->
-                VideoHistoryEntry(id, 0, 0, 0, id, "", channelId = channel)
+                HistoryRow(VideoHistoryEntry(id, 0, 0, 0, id, "", channelId = channel), shortVideo = null)
             }
 
-        assertThat(entries.withoutHidden(hidden).map { it.videoId }).containsExactly("v4")
+        assertThat(entries.filterNot { it.rowIsHiddenBy(hidden) }.map { it.entry.videoId }).containsExactly("v4")
     }
 }

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.lyrics
 
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -56,13 +57,13 @@ class AmllLyricsProvider(
         withContext(Dispatchers.IO) {
             runCatching {
                 require(title.isNotBlank() && artist.isNotBlank()) { "AMLL needs a title and an artist" }
-                val request = LyricsMatching.Song(title, artist, duration)
-                val cleanArtist = LyricsMatching.cleanArtist(artist)
+                val request = SongMatching.Song(title, artist, duration)
+                val cleanArtist = SongMatching.cleanArtist(artist)
                 val url =
                     "$BASE_URL/search"
                         .toHttpUrl()
                         .newBuilder()
-                        .addQueryParameter("musicName", LyricsMatching.cleanTitle(title))
+                        .addQueryParameter("musicName", SongMatching.cleanTitle(title))
                         .addQueryParameter("artistName", cleanArtist)
                         .build()
                 val items =
@@ -120,12 +121,12 @@ class AmllLyricsProvider(
         /** The entry naming the requested song under any of its names. */
         fun pick(
             items: List<Item>,
-            request: LyricsMatching.Song,
+            request: SongMatching.Song,
         ): Item? {
             val names = items.flatMap { item -> item.musicNames.map { name -> item to name } }
-            return LyricsMatching
+            return SongMatching
                 .best(names, request, describe = { (item, name) ->
-                    LyricsMatching.Song(name, item.artistNames.joinToString(", "), 0)
+                    SongMatching.Song(name, item.artistNames.joinToString(", "), 0)
                 })
                 ?.first
         }

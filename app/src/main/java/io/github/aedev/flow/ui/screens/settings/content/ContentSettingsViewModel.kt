@@ -35,6 +35,7 @@ class ContentSettingsViewModel
         val subsLive = preferences.subscriptionShowLive.asState(true)
         val subsUpcoming = preferences.subscriptionShowUpcoming.asState(true)
         val subsPostsChip = preferences.subscriptionPostsChip.asState(true)
+        val subsGroups = preferences.subscriptionGroupsEnabled.asState(true)
         val subsUngrouped = preferences.subscriptionUngroupedEnabled.asState(false)
         val subsAllChip = preferences.subscriptionAllChip.asState(true)
 
@@ -46,7 +47,9 @@ class ContentSettingsViewModel
         val subsCollaborations = preferences.subscriptionCollaborationsEnabled.asState(true)
         val hideWatchedSubs = preferences.hideWatchedVideosFromSubscriptions.asState(false)
         val hideUnplayableSubs = preferences.hideUnplayableVideosFromSubscriptions.asState(false)
+        val hideMembersOnly = preferences.hideMembersOnly.asState(false)
         val subsRefreshOnStartup = preferences.subscriptionRefreshOnStartup.asState(false)
+        val subsRefreshWhenOpened = preferences.subscriptionRefreshWhenOpened.asState(true)
         val subsCheckedCount = preferences.subscriptionShowCheckedVideoCount.asState(true)
         val subsSearchGlobal = preferences.subsSearchOpensGlobal.asState(false)
         val channelVideosTab = preferences.channelOpensOnVideos.asState(false)
@@ -98,6 +101,8 @@ class ContentSettingsViewModel
 
         fun setSubsPostsChip(value: Boolean) = write { preferences.setSubscriptionPostsChip(value) }
 
+        fun setSubsGroups(value: Boolean) = write { preferences.setSubscriptionGroupsEnabled(value) }
+
         fun setSubsUngrouped(value: Boolean) = write { preferences.setSubscriptionUngroupedEnabled(value) }
 
         fun setSubsAllChip(value: Boolean) = write { preferences.setSubscriptionAllChip(value) }
@@ -108,7 +113,11 @@ class ContentSettingsViewModel
 
         fun setHideUnplayableSubs(value: Boolean) = write { preferences.setHideUnplayableVideosFromSubscriptions(value) }
 
+        fun setHideMembersOnly(value: Boolean) = write { preferences.setHideMembersOnly(value) }
+
         fun setSubsRefreshOnStartup(value: Boolean) = write { preferences.setSubscriptionRefreshOnStartup(value) }
+
+        fun setSubsRefreshWhenOpened(value: Boolean) = write { preferences.setSubscriptionRefreshWhenOpened(value) }
 
         fun setSubsCheckedCount(value: Boolean) = write { preferences.setSubscriptionShowCheckedVideoCount(value) }
 

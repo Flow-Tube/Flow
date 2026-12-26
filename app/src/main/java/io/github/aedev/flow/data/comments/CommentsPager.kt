@@ -134,6 +134,12 @@ internal class CommentsPager(
         startLoad(videoId, sortToken = null)
     }
 
+    /** [load], unless [videoId]'s comments are already showing, loading, or turned off. */
+    fun ensureLoaded(videoId: String) {
+        if (loadingVideoId == videoId && (loadJob?.isActive == true || _comments.value.isNotEmpty() || _isDisabled.value)) return
+        load(videoId)
+    }
+
     /**
      * Reloads the section in the order [sort] names, which is a different continuation entirely.
      * Picking the order already showing keeps what has loaded.
@@ -142,7 +148,9 @@ internal class CommentsPager(
         videoId: String,
         sort: VideoCommentSort,
     ) {
-        val sameSection = loadingVideoId == videoId && activeSortToken == sort.token
+        // The first page comes in the order YouTube marks as selected, so that order is already showing.
+        val showing = activeSortToken ?: _sortOptions.value.firstOrNull { it.selected }?.token
+        val sameSection = loadingVideoId == videoId && showing == sort.token
         if (sameSection && loadJob?.isActive == true) return
         if (sameSection && _comments.value.isNotEmpty()) return
         startLoad(videoId, sortToken = sort.token)

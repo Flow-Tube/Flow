@@ -72,6 +72,7 @@ internal class FlowMediaNavigator(
     private val navController: NavHostController,
     private val beforeNavigate: () -> Unit,
     private val shortsExitRoute: () -> String,
+    private val disableShortsPlayer: () -> Boolean,
 ) : MediaNavigator {
     override fun openChannel(channelId: String) {
         if (channelId.isBlank()) return
@@ -96,6 +97,14 @@ internal class FlowMediaNavigator(
         navController.navigate(searchRoute(query, SearchFilter.DEFAULT, depth = 1))
     }
 
+    override val opensMusicSearch = true
+
+    override fun openMusicSearch(query: String) {
+        if (query.isBlank()) return
+        beforeNavigate()
+        navController.navigate("musicSearch?query=${Uri.encode(query.trim())}")
+    }
+
     override fun openEqualizer() {
         beforeNavigate()
         if (navController.currentBackStackEntry?.destination?.route == EQUALIZER_ROUTE) return
@@ -115,6 +124,10 @@ internal class FlowMediaNavigator(
 
             destination is LinkDestination.Page && destination.playsVideo -> {
                 openPlayer { navController.navigate(destination.route) }
+            }
+
+            destination is LinkDestination.Short && !opensInShortsPlayer(true, disableShortsPlayer()) -> {
+                openPlayer { navController.navigateToPlayer(destination.videoId) }
             }
 
             destination is LinkDestination.Short -> {

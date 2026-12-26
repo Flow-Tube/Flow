@@ -72,6 +72,7 @@ internal fun ChannelAvatarItem(
     isPinned: Boolean = false,
     hasNewUploads: Boolean = false,
     onTogglePin: (() -> Unit)? = null,
+    groupsEnabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     var menuOpen by remember { mutableStateOf(false) }
@@ -99,7 +100,7 @@ internal fun ChannelAvatarItem(
                     rememberChannelOrganizeActions(
                         target = remember(channel) { channel.takeUnless { it.isMusic }?.toOrganizeTarget() },
                         isSubscribed = true,
-                    ),
+                    ).withoutGroupsUnless(groupsEnabled),
             )
         }
         Box(
@@ -115,7 +116,7 @@ internal fun ChannelAvatarItem(
                         .clip(subscriptionAvatarShape(channel.isMusic))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            ChannelGroupBadge(channelId = channel.id)
+            if (groupsEnabled) ChannelGroupBadge(channelId = channel.id)
             if (channel.isMusic) {
                 ChannelTypeBadge(
                     icon = Icons.Default.MusicNote,

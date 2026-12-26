@@ -56,7 +56,6 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 // The same header column as the video playlist page, so both read as one design.
 private val HeaderPaneWidth = 360.dp
-private const val PAGE_AHEAD_ITEMS = 4
 
 /** Where a music page sends the viewer: back, the player, an artist, another collection, the queue. */
 class MusicCollectionCallbacks(
@@ -198,18 +197,8 @@ private fun CollectionContent(
         }
     val exitSelection = { selectedKeys = null }
 
-    val nearEnd by remember {
-        derivedStateOf {
-            (
-                listState.layoutInfo.visibleItemsInfo
-                    .lastOrNull()
-                    ?.index ?: 0
-            ) >=
-                listState.layoutInfo.totalItemsCount - PAGE_AHEAD_ITEMS
-        }
-    }
-    LaunchedEffect(nearEnd, details.tracks.size, state.isLoadingMore) {
-        if (nearEnd && details.continuation != null && !state.isLoadingMore && !state.moreFailed) viewModel.loadMore()
+    LoadMoreNearEnd(listState, details.tracks.size, details.continuation != null && !state.isLoadingMore && !state.moreFailed) {
+        viewModel.loadMore()
     }
     LaunchedEffect(searchQuery) { if (isSearching) listState.scrollToItem(0) }
     LaunchedEffect(sorted) { selectedKeys = selectedKeys?.intersect(sorted.mapTo(HashSet()) { it.first }) }
@@ -257,6 +246,7 @@ private fun CollectionContent(
                     onAddSongs = { sheet = CollectionSheet.AddSongs },
                     onAddAll = { sheet = CollectionSheet.AddTo(null) },
                     onEdit = { sheet = CollectionSheet.Edit },
+                    onCover = { sheet = CollectionSheet.Cover },
                     onDelete = { sheet = CollectionSheet.Delete },
                     onExport = { exportLauncher.launch(viewModel.exportFileName) },
                     onSaveAsPlaylist = viewModel::saveAsPlaylist,
@@ -396,15 +386,5 @@ private fun CollectionContent(
                 sheet = null
             },
         )
-    }
-}
-
-/** Pairs each song with a key that survives reordering: its id, told apart for duplicates. */
-private fun List<MusicTrack>.withStableKeys(): List<Pair<String, MusicTrack>> {
-    val seen = HashMap<String, Int>()
-    return map { track ->
-        val occurrence = (seen[track.videoId] ?: 0) + 1
-        seen[track.videoId] = occurrence
-        "${track.videoId}#$occurrence" to track
     }
 }

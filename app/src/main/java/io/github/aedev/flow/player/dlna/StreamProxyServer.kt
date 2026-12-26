@@ -4,15 +4,21 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.util.Log
 import android.webkit.MimeTypeMap
+import io.github.aedev.flow.player.datasource.GoogleVideoRequestPolicy
+import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
@@ -55,6 +61,7 @@ class StreamProxyServer private constructor() {
         private const val TAG = "StreamProxy"
         private const val BUFFER_SIZE = 64 * 1024 // 64KB chunks
         private const val MAX_CONNECTIONS = 8
+        const val LOOPBACK_HOST = "127.0.0.1"
 
         @Volatile
         private var instance: StreamProxyServer? = null
@@ -79,6 +86,15 @@ class StreamProxyServer private constructor() {
     private var serverSocket: ServerSocket? = null
     private val isRunning = AtomicBoolean(false)
     private var localPort: Int = 0
+    private var boundLoopback = false
+
+    private val _activity = MutableStateFlow(ProxyActivity())
+
+    /** Requests in progress and handled so far, changing at the start and end of each one. */
+    val activity: StateFlow<ProxyActivity> = _activity.asStateFlow()
+
+    /** Whether anything on the network can reach this proxy, as a cast needs, or only this phone. */
+    val servesNetwork: Boolean get() = isRunning.get() && !boundLoopback
 
     /**
      * Map of path → StreamEntry.
@@ -98,44 +114,64 @@ class StreamProxyServer private constructor() {
 
     private val localFiles = ConcurrentHashMap<String, LocalCastFile>()
 
-    /**
-     * Starts the proxy server on a random available port.
-     * Must be called before registerStream().
-     */
+    /** Starts listening on every interface, as a renderer elsewhere on the network needs; see [bind]. */
     fun start() {
-        if (isRunning.get()) return
+        scope.launch { bind(loopbackOnly = false) }
+    }
 
-        scope.launch {
-            try {
-                serverSocket = ServerSocket(0, MAX_CONNECTIONS, InetAddress.getByName("0.0.0.0"))
-                localPort = serverSocket!!.localPort
-                isRunning.set(true)
-
-                Log.i(TAG, "Proxy started on port $localPort")
-
-                while (isRunning.get()) {
-                    try {
-                        val clientSocket = serverSocket?.accept() ?: break
-                        scope.launch {
-                            handleClient(clientSocket)
-                        }
-                    } catch (e: SocketException) {
-                        if (isRunning.get()) {
-                            Log.e(TAG, "Accept error", e)
-                        }
-                    }
+    /**
+     * Listens on a random port from now on, and returns false when no socket could be opened.
+     * [loopbackOnly] serves apps on this phone alone. A listener already on every interface is
+     * kept as it is, and a loopback one asked to serve the network reopens on the same port, so
+     * the URLs handed out before keep working.
+     */
+    @Synchronized
+    fun bind(loopbackOnly: Boolean): Boolean {
+        if (isRunning.get() && (loopbackOnly || !boundLoopback)) return true
+        val port = if (isRunning.get()) localPort else 0
+        isRunning.set(false)
+        runCatching { serverSocket?.close() }
+        val address = InetAddress.getByName(if (loopbackOnly) LOOPBACK_HOST else "0.0.0.0")
+        val socket =
+            runCatching {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(address, port), MAX_CONNECTIONS)
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Proxy server error", e)
-            } finally {
-                isRunning.set(false)
+            }.recoverCatching { ServerSocket(0, MAX_CONNECTIONS, address) }
+                .getOrElse {
+                    Log.e(TAG, "Proxy could not listen", it)
+                    return false
+                }
+        serverSocket = socket
+        localPort = socket.localPort
+        boundLoopback = loopbackOnly
+        isRunning.set(true)
+        Log.i(TAG, "Proxy listening on ${address.hostAddress}:$localPort")
+        scope.launch { accept(socket) }
+        return true
+    }
+
+    private fun accept(socket: ServerSocket) {
+        try {
+            while (isRunning.get() && serverSocket === socket) {
+                try {
+                    val clientSocket = socket.accept()
+                    scope.launch { handleClient(clientSocket) }
+                } catch (e: SocketException) {
+                    if (socket.isClosed) break
+                    Log.e(TAG, "Accept error", e)
+                }
             }
+        } finally {
+            synchronized(this) { if (serverSocket === socket) isRunning.set(false) }
         }
     }
 
     /**
      * Stops the proxy server and clears all registered streams.
      */
+    @Synchronized
     fun stop() {
         isRunning.set(false)
         streams.clear()
@@ -178,9 +214,10 @@ class StreamProxyServer private constructor() {
                 .take(8)
         val path = "/s/$pathId.${CastPlaylists.segmentFileExtension(contentType)}"
 
-        val contentLength = probeContentLength(realUrl, headers)
+        val upstream = upstreamHeaders(realUrl, headers)
+        val contentLength = probeContentLength(realUrl, upstream)
 
-        streams[path] = StreamEntry(realUrl, contentType, contentLength, headers)
+        streams[path] = StreamEntry(realUrl, contentType, contentLength, upstream)
 
         val proxyUrl = "http://$host:$localPort$path"
         Log.i(TAG, "Registered stream: $proxyUrl → ${realUrl.take(80)}...")
@@ -240,7 +277,9 @@ class StreamProxyServer private constructor() {
         val proxyAudioUrl = registerStream(audioUrl, host, audioMime)
         val audioMediaPath = "/h/audio_$sessionId.m3u8"
         val audioMediaPlaylist =
-            audioSegmentRanges?.let { CastPlaylists.buildSegmentedMediaPlaylist(http, proxyAudioUrl, audioUrl, audioMime, it) }
+            audioSegmentRanges?.let {
+                CastPlaylists.buildSegmentedMediaPlaylist(http, upstreamHeaders(audioUrl), proxyAudioUrl, audioUrl, audioMime, it)
+            }
                 ?: CastPlaylists.buildMediaPlaylist(proxyAudioUrl, durationSec, targetDuration)
         hlsPlaylists[audioMediaPath] = audioMediaPlaylist
 
@@ -258,7 +297,14 @@ class StreamProxyServer private constructor() {
                 val videoMediaPath = "/h/v${variant.height}p_${sessionId}_$index.m3u8"
                 val videoMediaPlaylist =
                     variant.segmentRanges?.let {
-                        CastPlaylists.buildSegmentedMediaPlaylist(http, proxyVideoUrl, variant.url, variant.mime, it)
+                        CastPlaylists.buildSegmentedMediaPlaylist(
+                            http,
+                            upstreamHeaders(variant.url),
+                            proxyVideoUrl,
+                            variant.url,
+                            variant.mime,
+                            it,
+                        )
                     } ?: CastPlaylists.buildMediaPlaylist(proxyVideoUrl, durationSec, targetDuration)
                 hlsPlaylists[videoMediaPath] = videoMediaPlaylist
 
@@ -301,17 +347,18 @@ class StreamProxyServer private constructor() {
      * Supports GET (with optional Range header) and HEAD.
      */
     private fun handleClient(clientSocket: Socket) {
+        _activity.update { it.copy(open = it.open + 1, handled = it.handled + 1) }
         try {
             clientSocket.soTimeout = 30_000
 
             val input = clientSocket.getInputStream()
             val output = clientSocket.getOutputStream()
 
-            val requestLine = readLine(input) ?: return
+            val requestLine = ProxyHttp.readLine(input) ?: return
             val headers = mutableMapOf<String, String>()
 
             while (true) {
-                val line = readLine(input) ?: break
+                val line = ProxyHttp.readLine(input) ?: break
                 if (line.isEmpty()) break
                 val colonIdx = line.indexOf(':')
                 if (colonIdx > 0) {
@@ -324,7 +371,7 @@ class StreamProxyServer private constructor() {
 
             val parts = requestLine.split(" ")
             if (parts.size < 2) {
-                sendError(output, 400, "Bad Request")
+                ProxyHttp.sendError(output, 400, "Bad Request")
                 return
             }
 
@@ -337,13 +384,12 @@ class StreamProxyServer private constructor() {
                 val playlist = hlsPlaylists[path]
                 if (playlist == null) {
                     Log.w(TAG, "Unknown HLS playlist path: $path")
-                    sendError(output, 404, "Not Found")
+                    ProxyHttp.sendError(output, 404, "Not Found")
                     return
                 }
                 when (method) {
-                    "HEAD" -> handlePlaylistHead(output, playlist)
-                    "GET" -> handlePlaylistGet(output, playlist)
-                    else -> sendError(output, 405, "Method Not Allowed")
+                    "HEAD", "GET" -> ProxyHttp.servePlaylist(output, playlist, head = method == "HEAD")
+                    else -> ProxyHttp.sendError(output, 405, "Method Not Allowed")
                 }
                 return
             }
@@ -351,7 +397,7 @@ class StreamProxyServer private constructor() {
             localFiles[path]?.let { file ->
                 val served =
                     method in setOf("GET", "HEAD") && LocalCastSource.serve(file, output, headers["range"], head = method == "HEAD")
-                if (!served) sendError(output, if (method in setOf("GET", "HEAD")) 404 else 405, "Not Served")
+                if (!served) ProxyHttp.sendError(output, if (method in setOf("GET", "HEAD")) 404 else 405, "Not Served")
                 return
             }
 
@@ -359,63 +405,24 @@ class StreamProxyServer private constructor() {
             val streamEntry = streams[path]
             if (streamEntry == null) {
                 Log.w(TAG, "Unknown path: $path")
-                sendError(output, 404, "Not Found")
+                ProxyHttp.sendError(output, 404, "Not Found")
                 return
             }
 
             when (method) {
                 "HEAD" -> handleHead(output, streamEntry)
                 "GET" -> handleGet(output, streamEntry, headers["range"])
-                else -> sendError(output, 405, "Method Not Allowed")
+                else -> ProxyHttp.sendError(output, 405, "Method Not Allowed")
             }
         } catch (e: Exception) {
             Log.w(TAG, "Client handler error: ${e.message}")
         } finally {
+            _activity.update { it.copy(open = it.open - 1) }
             try {
                 clientSocket.close()
             } catch (_: Exception) {
             }
         }
-    }
-
-    // ── HLS playlist serving ──────────────────────────────────────────────────
-
-    private fun handlePlaylistHead(
-        output: OutputStream,
-        playlist: String,
-    ) {
-        val bytes = playlist.toByteArray(Charsets.UTF_8)
-        val headers =
-            buildString {
-                append("HTTP/1.1 200 OK\r\n")
-                append("Content-Type: application/vnd.apple.mpegurl\r\n")
-                append("Content-Length: ${bytes.size}\r\n")
-                append("Access-Control-Allow-Origin: *\r\n")
-                append("Connection: close\r\n")
-                append("\r\n")
-            }
-        output.write(headers.toByteArray())
-        output.flush()
-    }
-
-    private fun handlePlaylistGet(
-        output: OutputStream,
-        playlist: String,
-    ) {
-        val bytes = playlist.toByteArray(Charsets.UTF_8)
-        val headers =
-            buildString {
-                append("HTTP/1.1 200 OK\r\n")
-                append("Content-Type: application/vnd.apple.mpegurl\r\n")
-                append("Content-Length: ${bytes.size}\r\n")
-                append("Access-Control-Allow-Origin: *\r\n")
-                append("Connection: close\r\n")
-                append("\r\n")
-            }
-        output.write(headers.toByteArray())
-        output.write(bytes)
-        output.flush()
-        Log.d(TAG, "Served HLS playlist (${bytes.size} bytes)")
     }
 
     // ── Direct stream proxy ───────────────────────────────────────────────────
@@ -465,14 +472,14 @@ class StreamProxyServer private constructor() {
 
             if (!response.isSuccessful && response.code != 206) {
                 Log.e(TAG, "YouTube returned ${response.code} for ${entry.realUrl.take(80)}")
-                sendError(output, response.code, "Upstream Error")
+                ProxyHttp.sendError(output, response.code, "Upstream Error")
                 response.close()
                 return
             }
 
             val body =
                 response.body ?: run {
-                    sendError(output, 502, "No Body")
+                    ProxyHttp.sendError(output, 502, "No Body")
                     response.close()
                     return
                 }
@@ -529,7 +536,7 @@ class StreamProxyServer private constructor() {
         } catch (e: Exception) {
             Log.e(TAG, "GET handler error: ${e.message}")
             try {
-                sendError(output, 502, "Proxy Error")
+                ProxyHttp.sendError(output, 502, "Proxy Error")
             } catch (_: Exception) {
             }
         }
@@ -537,18 +544,11 @@ class StreamProxyServer private constructor() {
 
     // ── Utility ───────────────────────────────────────────────────────────────
 
-    private fun sendError(
-        output: OutputStream,
-        code: Int,
-        message: String,
-    ) {
-        val response = "HTTP/1.1 $code $message\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-        try {
-            output.write(response.toByteArray())
-            output.flush()
-        } catch (_: Exception) {
-        }
-    }
+    /** Without headers of its own, a googlevideo URL is fetched as the client that minted it would. */
+    private fun upstreamHeaders(
+        url: String,
+        given: Map<String, String> = emptyMap(),
+    ): Map<String, String> = given.ifEmpty { GoogleVideoRequestPolicy.mediaHeaders(url, YouTubeHttpDataSource.DEFAULT_USER_AGENT) }
 
     private fun probeContentLength(
         url: String,
@@ -570,20 +570,10 @@ class StreamProxyServer private constructor() {
             Log.d(TAG, "Content length probe failed: ${e.message}")
             -1
         }
-
-    private fun readLine(input: InputStream): String? {
-        val sb = StringBuilder()
-        while (true) {
-            val b = input.read()
-            if (b == -1) return if (sb.isEmpty()) null else sb.toString()
-            if (b == '\r'.code) {
-                val next = input.read()
-                if (next == '\n'.code) return sb.toString()
-                sb.append('\r')
-                if (next != -1) sb.append(next.toChar())
-            } else {
-                sb.append(b.toChar())
-            }
-        }
-    }
 }
+
+/** [open] requests in progress, and [handled] since the proxy was created. */
+data class ProxyActivity(
+    val open: Int = 0,
+    val handled: Long = 0,
+)

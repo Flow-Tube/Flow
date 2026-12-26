@@ -28,8 +28,10 @@ import io.github.aedev.flow.data.subscriptions.ChannelRssClient
 import io.github.aedev.flow.data.subscriptions.ChannelRssParser
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
 import io.github.aedev.flow.data.subscriptions.fetchSubscriptionPlayerMetadata
+import io.github.aedev.flow.data.subscriptions.withCheckLookup
 import io.github.aedev.flow.data.video.ChannelAutoDownloader
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -237,6 +239,7 @@ class SubscriptionCheckWorker(
                         (alerts + downloads.map { it.video }).distinctBy { it.videoId },
                         PerformanceDispatcher.networkIO,
                     ) { entry -> lookUp(entry)?.also { lookedUp[entry.videoId] = it } }
+                foldLookupsIntoFeed(lookedUp.values)
                 val alertIds = alerts.mapTo(HashSet()) { it.videoId }
                 val uniqueVideos = classified.filter { it.videoId in alertIds }
                 if (uniqueVideos.isNotEmpty()) {
@@ -278,6 +281,21 @@ class SubscriptionCheckWorker(
             thumbnailUrl = row.thumbnailUrl.ifBlank { entry.video.thumbnailUrl.orEmpty() },
             isShort = row.isShort || entry.isShort,
         )
+    }
+
+    /**
+     * Writes what the lookups found onto the rows the check just seeded, so a stream shows as one in
+     * the feed at once instead of as an upload until the feed looks it up again.
+     */
+    private suspend fun foldLookupsIntoFeed(found: Collection<Video>) {
+        val feed = dependencies.subscriptionFeedRepository()
+        try {
+            feed.updateEnrichedMetadata(found.mapNotNull { row -> feed.cachedVideo(row.id)?.withCheckLookup(row) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not write looked-up metadata to the feed: ${e.message}")
+        }
     }
 
     /** The player endpoint's view of [entry], which tells a stream or premiere from an upload. */
@@ -329,8 +347,10 @@ class SubscriptionCheckWorker(
             reelVideoIds = reelVideoIds,
         )
 
-        val newEntries = ChannelRssParser.newEntriesSince(feed.entries, subscription.lastVideoId)
-        repository.updateChannelLatestVideo(subscription.channelId, latestVideo.videoId)
+        val newEntries = ChannelRssParser.newEntriesSince(feed.entries, subscription.lastVideoId, subscription.lastCheckTime)
+        if (ChannelRssParser.movesPointer(feed.entries, subscription.lastVideoId, newEntries)) {
+            repository.updateChannelLatestVideo(subscription.channelId, latestVideo.videoId)
+        }
 
         if (newEntries.isNotEmpty()) {
             Log.d(TAG, "${newEntries.size} new video(s) for ${subscription.channelName}")

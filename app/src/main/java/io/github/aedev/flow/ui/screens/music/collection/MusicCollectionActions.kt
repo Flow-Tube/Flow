@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.HeartBroken
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
@@ -28,6 +29,7 @@ internal fun collectionMenu(
     onAddSongs: () -> Unit,
     onAddAll: () -> Unit,
     onEdit: () -> Unit,
+    onCover: () -> Unit,
     onDelete: () -> Unit,
     onExport: () -> Unit,
     onSaveAsPlaylist: () -> Unit,
@@ -48,6 +50,7 @@ internal fun collectionMenu(
         if (state.isOwn) {
             add(CollectionMenuItem(stringResource(R.string.ui_add_songs), Icons.Rounded.Add, onClick = onAddSongs))
             add(CollectionMenuItem(stringResource(R.string.edit_playlist_action), Icons.Rounded.Edit, onClick = onEdit))
+            add(CollectionMenuItem(stringResource(R.string.playlist_cover), Icons.Rounded.Image, onClick = onCover))
             add(
                 CollectionMenuItem(
                     stringResource(R.string.delete_playlist_action),

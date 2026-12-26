@@ -7,7 +7,7 @@ class InstallPhaseTest {
     @Test
     fun `starting an install locks it straight away`() {
         assertThat(InstallPhase.Idle.on(InstallEvent.Started)).isEqualTo(InstallPhase.Installing(null))
-        assertThat(InstallPhase.Failed.on(InstallEvent.Started)).isEqualTo(InstallPhase.Installing(null))
+        assertThat(InstallPhase.Failed(UpdateFailure.INSTALL).on(InstallEvent.Started)).isEqualTo(InstallPhase.Installing(null))
     }
 
     @Test
@@ -34,7 +34,9 @@ class InstallPhaseTest {
     @Test
     fun `progress does not restart a finished install`() {
         assertThat(InstallPhase.Idle.on(InstallEvent.Progress(0.5f))).isEqualTo(InstallPhase.Idle)
-        assertThat(InstallPhase.Failed.on(InstallEvent.Progress(0.5f))).isEqualTo(InstallPhase.Failed)
+        assertThat(
+            InstallPhase.Failed(UpdateFailure.INSTALL).on(InstallEvent.Progress(0.5f)),
+        ).isEqualTo(InstallPhase.Failed(UpdateFailure.INSTALL))
     }
 
     @Test
@@ -43,8 +45,9 @@ class InstallPhaseTest {
     }
 
     @Test
-    fun `a rejected install fails`() {
-        assertThat(InstallPhase.Installing(0.9f).on(InstallEvent.Rejected)).isEqualTo(InstallPhase.Failed)
+    fun `a rejected install fails with its reason`() {
+        assertThat(InstallPhase.Installing(0.9f).on(InstallEvent.Rejected(UpdateFailure.CONFLICT)))
+            .isEqualTo(InstallPhase.Failed(UpdateFailure.CONFLICT))
     }
 
     @Test
@@ -55,6 +58,7 @@ class InstallPhaseTest {
 
     @Test
     fun `a vanished session keeps a failure that already arrived`() {
-        assertThat(InstallPhase.Failed.on(InstallEvent.Resumed(sessionExists = false))).isEqualTo(InstallPhase.Failed)
+        assertThat(InstallPhase.Failed(UpdateFailure.BLOCKED).on(InstallEvent.Resumed(sessionExists = false)))
+            .isEqualTo(InstallPhase.Failed(UpdateFailure.BLOCKED))
     }
 }

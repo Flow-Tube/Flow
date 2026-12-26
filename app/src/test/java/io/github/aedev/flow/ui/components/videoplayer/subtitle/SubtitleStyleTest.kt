@@ -12,4 +12,14 @@ class SubtitleStyleTest {
         assertThat(style.bottomPaddingFor(isFullscreen = true, isVertical = false)).isEqualTo(120f)
         assertThat(style.bottomPaddingFor(isFullscreen = true, isVertical = true)).isEqualTo(260f)
     }
+
+    @Test
+    fun `a default style keeps the line strips, the app font and no border`() {
+        val default = SubtitleStyle()
+
+        assertThat(default.boxShape).isEqualTo(SubtitleBoxShape.LINES)
+        assertThat(default.cornerRadius).isEqualTo(0f)
+        assertThat(default.borderWidth).isEqualTo(0f)
+        assertThat(default.font).isEqualTo(SubtitleFont.APP)
+    }
 }

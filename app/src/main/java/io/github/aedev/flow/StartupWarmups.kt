@@ -18,9 +18,12 @@ import kotlinx.coroutines.launch
  * The network warm-ups that only pay off when someone is about to watch: the n-decoder player id,
  * a missing visitor id, the PoToken WebView and the player script. They wait for the first activity,
  * so a process started in the background for a worker, a widget or the media controls skips them.
+ * [afterFirstActivity] is app-start work with the same excuse: nobody sees its result until the app is open.
  */
 internal class StartupWarmups(
     private val application: Application,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val afterFirstActivity: suspend () -> Unit = {},
 ) {
     private val proxyApplied = CompletableDeferred<Unit>()
     private val identityRestored = CompletableDeferred<Unit>()
@@ -64,7 +67,7 @@ internal class StartupWarmups(
     }
 
     private fun run() {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch { afterFirstActivity() }
         scope.launch {
             proxyApplied.await()
             // Resolving the remote n-decoder player id is a round trip the first video would

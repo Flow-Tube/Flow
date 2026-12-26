@@ -77,6 +77,8 @@ data class SubscriptionsUiState(
     val notificationStates: Map<String, Boolean> = emptyMap(),
     val groups: List<SubscriptionGroup> = emptyList(),
     val selectedGroupName: String? = null,
+    /** Off, Subscriptions shows no group at all and the feed covers every channel; the groups are kept. */
+    val groupsEnabled: Boolean = true,
     val ungroupedEnabled: Boolean = false,
     val ungroupedPosition: Int = UNGROUPED_LAST,
     val showPostsChip: Boolean = true,
@@ -108,9 +110,13 @@ data class SubscriptionsUiState(
     /** Channels the last refresh could not reach at all; surfaced instead of silently showing less. */
     val failedChannelIds: Set<String> = emptySet(),
     val failedChannelReasons: Map<String, String> = emptyMap(),
+    val refreshWhenOpened: Boolean = true,
+    /** Uploads the screen does not show yet, held while refresh-when-opened is off (#2574). */
+    val hasHeldVideos: Boolean = false,
 ) {
     /** The selected chip's channels, which scope its refreshes and reads; null for every subscription. */
     fun selectedGroupScope(): Set<String>? {
+        if (!groupsEnabled) return null
         val subscribedIds = subscribedChannels.map { it.id }
         val chip = selectedChip() ?: return allChipScope(subscribedIds, groups, hiddenGroups, groupsOutOfAll)
         return groupSelectionScope(chip, groups, subscribedIds)
@@ -121,6 +127,7 @@ data class SubscriptionsUiState(
      * Ungrouped. With the All chip off, the first chip stands in for All.
      */
     fun selectedChip(chips: List<SubscriptionGroup> = groupChips()): String? {
+        if (!groupsEnabled) return null
         val stored = selectedGroupName?.takeIf { name -> chips.any { chip -> chip.name == name } }
         return stored ?: chips.firstOrNull()?.name?.takeUnless { showAllChip }
     }

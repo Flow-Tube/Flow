@@ -3,6 +3,7 @@ package io.github.aedev.flow.sync.mapping
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.local.entity.VideoEntity
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.sync.canonical.CanonicalPlaylist
 import io.github.aedev.flow.sync.canonical.CanonicalPlaylistItem
 
@@ -39,8 +40,9 @@ object PlaylistMapper {
                 else -> playlist.syncId ?: playlist.id
             }
         // Sort by native cross-ref position ASC (= display order), then assign canonical rank 0..n.
+        // A device file's id names a file on this phone only, so it stays out of what other devices get.
         val ranked =
-            items.sortedBy { it.crossRef.position }.mapIndexed { idx, src ->
+            items.filterNot { LocalMediaIds.isLocal(it.crossRef.videoId) }.sortedBy { it.crossRef.position }.mapIndexed { idx, src ->
                 val v = src.video
                 CanonicalPlaylistItem(
                     videoId = src.crossRef.videoId,
@@ -71,6 +73,15 @@ object PlaylistMapper {
             items = ranked,
         )
     }
+
+    /**
+     * The refs a merge drops from a playlist: those the merged copy no longer holds. Device files
+     * never leave this phone, so the merged copy never holds them, and they stay.
+     */
+    fun staleRefs(
+        existing: List<PlaylistVideoCrossRef>,
+        merged: Set<String>,
+    ): List<PlaylistVideoCrossRef> = existing.filter { it.videoId !in merged && !LocalMediaIds.isLocal(it.videoId) }
 
     /** Build the Android playlist row for a merged canonical playlist targeting [localId]. */
     fun toPlaylistEntity(

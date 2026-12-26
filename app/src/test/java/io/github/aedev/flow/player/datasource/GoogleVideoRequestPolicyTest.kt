@@ -53,4 +53,16 @@ class GoogleVideoRequestPolicyTest {
         assertThat(GoogleVideoRequestPolicy.captionsOverPlatformCronet("/api/timedtext", proxied = true)).isFalse()
         assertThat(GoogleVideoRequestPolicy.captionsOverPlatformCronet("/videoplayback", proxied = false)).isFalse()
     }
+
+    @Test
+    fun `media fetched outside the player carries the minting client's user agent, and other hosts get nothing`() {
+        val vr = "https://rr1---sn-test.googlevideo.com/videoplayback?itag=137&c=ANDROID_VR"
+        assertThat(GoogleVideoRequestPolicy.mediaHeaders(vr, "fallback"))
+            .containsEntry("User-Agent", YouTubeClient.ANDROID_VR_1_61_48.userAgent)
+        assertThat(GoogleVideoRequestPolicy.mediaHeaders(vr, "fallback")).containsEntry("Accept-Encoding", "identity")
+        assertThat(GoogleVideoRequestPolicy.mediaHeaders("https://rr1.googlevideo.com/videoplayback?itag=18", "fallback"))
+            .containsEntry("User-Agent", "fallback")
+        assertThat(GoogleVideoRequestPolicy.mediaHeaders("https://example.com/a.mp4?c=ANDROID_VR", "fallback")).isEmpty()
+        assertThat(GoogleVideoRequestPolicy.mediaHeaders("https://googlevideo.com.example.org/a?c=WEB", "fallback")).isEmpty()
+    }
 }

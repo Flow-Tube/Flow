@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -126,11 +127,14 @@ fun SubscriptionsScreen(
     val sortedChannels = channels.sorted
     val topChannels = channels.quickAccess
     val videos = uiState.recentVideos
+    val olderVideos = viewModel.groupBacklog.videos.collectAsLazyPagingItems()
+    val servesOlderVideos = !uiState.isLoading && viewModel.groupBacklog.servesSelection(uiState)
     SubscriptionsFeedEffects(
         viewModel = viewModel,
         feedGridState = feedGridState,
         videos = videos,
         isManagingSubs = isManagingSubs,
+        refreshWhenOpened = uiState.refreshWhenOpened,
     )
 
     Scaffold(
@@ -218,6 +222,7 @@ fun SubscriptionsScreen(
                         pinnedIds = uiState.pinnedChannelIds,
                         onTogglePin = viewModel::togglePin,
                         onPinnedOrderChanged = viewModel::setPinnedOrder,
+                        groupsEnabled = uiState.groupsEnabled,
                         onUnsubscribe = { channel ->
                             scope.launch {
                                 unsubscribeWithUndo(
@@ -294,7 +299,7 @@ fun SubscriptionsScreen(
                                 topChannels = topChannels,
                                 gridState = feedGridState,
                                 columnPreference = columnPreference,
-                                onRefresh = viewModel::refreshFeed,
+                                onRefresh = viewModel::pullToRefresh,
                                 onVideoClick = onVideoClick,
                                 onShortClick = onShortClick,
                                 onChannelClick = onChannelClick,
@@ -308,6 +313,9 @@ fun SubscriptionsScreen(
                                 pinnedCount = channels.pinnedCount,
                                 onTogglePin = { viewModel.togglePin(it.id) },
                                 topPadding = topPadding,
+                                onShowNewVideos = viewModel::showNewVideos,
+                                olderVideos = olderVideos.takeIf { servesOlderVideos },
+                                onReachedEnd = viewModel.groupBacklog::reachedEnd.takeIf { servesOlderVideos },
                             )
                         }
                     }

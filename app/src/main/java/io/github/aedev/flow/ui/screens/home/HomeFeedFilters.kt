@@ -152,8 +152,8 @@ internal fun isRecentHomeSuggestion(
 }
 
 /**
- * Remove videos the user has already fully watched (≥90 % progress)
- * so they don't re-appear in the home feed.
+ * Removes the videos Home leaves out: watched ones, and started ones while the Continue watching
+ * shelf carries them.
  */
 internal fun List<Video>.filterWatched(watchedIds: Set<String>): List<Video> {
     if (watchedIds.isEmpty()) return this

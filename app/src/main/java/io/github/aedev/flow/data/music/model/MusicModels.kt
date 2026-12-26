@@ -26,6 +26,22 @@ fun Video.toMusicTrack(): MusicTrack =
         channelId = channelId,
     )
 
+/** A song as the playlist tables store it: music playlists hold [Video] rows flagged as music. */
+internal fun MusicTrack.toPlaylistVideo(addedAt: Long): Video =
+    Video(
+        id = videoId,
+        title = title,
+        channelName = artist,
+        channelId = channelId,
+        thumbnailUrl = thumbnailUrl,
+        duration = duration,
+        viewCount = 0,
+        uploadDate = "",
+        timestamp = addedAt,
+        description = album,
+        isMusic = true,
+    )
+
 /** A track opened in the video player, carrying what the list already showed for it. */
 fun MusicTrack.toVideo(): Video =
     Video(

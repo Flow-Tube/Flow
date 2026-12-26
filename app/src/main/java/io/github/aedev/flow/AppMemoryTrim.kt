@@ -21,4 +21,9 @@ internal object AppMemoryTrim {
         trimLevel == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             trimLevel == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
             releasesVolatileMemory(trimLevel)
+
+    /** Kept channel pages go from the first running level: they run to megabytes and live 5 minutes at most (#2684). */
+    @Suppress("DEPRECATION")
+    fun releasesChannelPages(trimLevel: Int): Boolean =
+        trimLevel == ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE || releasesRefetchableCaches(trimLevel)
 }

@@ -28,7 +28,7 @@ class PlaylistOrderingTest {
             coEvery { dao.appendPlaylistVideos(any(), any(), any()) } answers { callOriginal() }
         }
 
-    private val repository = PlaylistRepository(playlistDao, mockk<VideoDao>(relaxed = true))
+    private val repository = PlaylistRepository(playlistDao, mockk<VideoDao>(relaxed = true), mockk(relaxed = true))
 
     @After
     fun teardown() = unmockkAll()
@@ -76,6 +76,15 @@ class PlaylistOrderingTest {
             repository.addVideoToPlaylist("album", video("t1"))
 
             assertThat(inserted.map { it.videoId }).isEqualTo(listOf("t1", "t2"))
+        }
+
+    @Test
+    fun `adding says how many songs were new`() =
+        runTest {
+            existingIds += listOf("t1", "t2")
+
+            assertThat(repository.addVideosToPlaylist("album", listOf("t1", "t3", "t3", "t4").map(::video))).isEqualTo(2)
+            assertThat(repository.addVideosToPlaylist("album", listOf(video("t1")))).isEqualTo(0)
         }
 
     @Test

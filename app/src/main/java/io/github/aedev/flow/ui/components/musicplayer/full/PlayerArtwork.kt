@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +76,8 @@ fun PlayerArtwork(
     onSkipNext: () -> Unit,
     modifier: Modifier = Modifier,
     onDragPreviewChange: (SkipDirection?) -> Unit = {},
+    onTap: (() -> Unit)? = null,
+    onTapLabel: String? = null,
     underlay: (@Composable () -> Unit)? = null,
     overlay: (@Composable () -> Unit)? = null,
 ) {
@@ -190,7 +193,18 @@ fun PlayerArtwork(
                                 scope.launch { dragOffsetX.snapTo(newOffset) }
                             },
                         )
-                    },
+                    }.then(
+                        if (onTap != null) {
+                            Modifier.clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClickLabel = onTapLabel,
+                                onClick = onTap,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             // Drawn first so the cover hides it until it has a picture of its own to show.
             underlay?.invoke()

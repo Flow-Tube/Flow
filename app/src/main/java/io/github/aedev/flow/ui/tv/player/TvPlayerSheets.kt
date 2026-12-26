@@ -189,15 +189,15 @@ internal fun BoxScope.TvPlayerSheets(
 
                         is PlayerSheet.Comments -> {
                             PlayerCommentsPanelHost(
-                                videoId = video.id,
+                                video = video,
                                 screenState = screenState,
                                 viewModel = viewModel,
                                 commentsUiState = commentsUiState,
-                                artworkUrl = video.thumbnailUrl,
                                 onNavigateToChannel = onNavigateToChannel,
                                 onClose = onClose,
                                 modifier = Modifier.fillMaxSize(),
                                 canFollowVideo = false,
+                                canSaveComments = false,
                             )
                         }
 

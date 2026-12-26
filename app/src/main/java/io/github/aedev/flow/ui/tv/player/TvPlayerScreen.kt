@@ -288,6 +288,7 @@ fun TvPlayerScreen(
             modifier = Modifier.fillMaxSize(),
             ambientMode = prefs.ambientModeEnabled,
             tvInterface = true,
+            frameSource = screenState.videoFrames,
         )
         Media3SubtitleOverlay(
             enabled = playerState.selectedSubtitleUrl != null,

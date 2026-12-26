@@ -287,15 +287,6 @@ class ViewHistory private constructor(
             if (removed > 0) announceAll()
         }
 
-    /**
-     * Marks the given video as fully watched (position = duration) so it no longer
-     * appears in the continue-watching mini-player popup on the next app launch.
-     */
-    suspend fun markAsWatched(videoId: String) {
-        dao.markAsWatched(videoId)
-        announce(videoId)
-    }
-
     suspend fun clearAllHistory() {
         dao.clearAll()
         announceAll()

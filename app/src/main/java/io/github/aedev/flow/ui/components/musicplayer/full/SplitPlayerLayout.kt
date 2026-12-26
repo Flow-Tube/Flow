@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,15 +26,24 @@ private val SplitVerticalPadding = 12.dp
 private val SplitGap = 32.dp
 private val SplitRowGap = 10.dp
 
+// Every button style's transport fits here, so the column holds title to actions without scrolling.
+private val SplitTransportMaxHeight = 56.dp
+private const val ART_WIDTH_FRACTION = 0.42f
+
 /**
  * Short landscape windows: the cover on the start side at the height the window allows, and the
  * details and controls beside it, centred and scrolling only when a very short window needs it.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SplitPlayerLayout(
     slots: NowPlayingSlots,
     queueFraction: () -> Float,
     modifier: Modifier = Modifier,
+    // Lyrics shown in place take the cover's space, so the cover and its skip swipes leave.
+    lyrics: (@Composable (Modifier) -> Unit)? = null,
+    lyricLine: (@Composable (Modifier) -> Unit)? = null,
+    controlsFolded: Boolean = false,
 ) {
     BoxWithConstraints(
         modifier =
@@ -44,22 +54,26 @@ internal fun SplitPlayerLayout(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = SplitHorizontalPadding, vertical = SplitVerticalPadding),
     ) {
-        val artworkSize = min(maxHeight, maxWidth * 0.42f)
+        val artworkSize = min(maxHeight, maxWidth * ART_WIDTH_FRACTION)
         val columnHeight = maxHeight
         Row(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(SplitGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            slots.artwork(
-                Modifier
-                    .size(artworkSize)
-                    .graphicsLayer {
-                        val scale = 1f - queueFraction() * 0.10f
-                        scaleX = scale
-                        scaleY = scale
-                    },
-            )
+            if (lyrics != null) {
+                lyrics(Modifier.size(artworkSize))
+            } else {
+                slots.artwork(
+                    Modifier
+                        .size(artworkSize)
+                        .graphicsLayer {
+                            val scale = 1f - queueFraction() * 0.10f
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                )
+            }
             Column(
                 modifier =
                     Modifier
@@ -69,10 +83,13 @@ internal fun SplitPlayerLayout(
                 verticalArrangement = Arrangement.spacedBy(SplitRowGap, Alignment.CenterVertically),
             ) {
                 slots.topBar(Modifier)
+                lyricLine?.invoke(Modifier)
                 slots.header(Modifier)
                 slots.progress(Modifier)
-                slots.controls(Modifier)
-                slots.actions(Modifier)
+                FoldedUnderLyrics(folded = controlsFolded, verticalArrangement = Arrangement.spacedBy(SplitRowGap)) {
+                    slots.controls(Modifier.heightIn(max = SplitTransportMaxHeight))
+                    slots.actions(Modifier)
+                }
             }
         }
     }

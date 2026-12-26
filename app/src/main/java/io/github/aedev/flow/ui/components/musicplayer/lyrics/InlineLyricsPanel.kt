@@ -52,11 +52,10 @@ import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.theme.ensureContrastOn
 import io.github.aedev.flow.ui.utils.fadingEdge
-import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
+import io.github.aedev.flow.ui.utils.rememberAnimationsEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -106,14 +105,11 @@ internal fun InlineLyricsPanel(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    // A provider, not a value: the panel drives itself from the 80 ms interpolation loop below and
-    // only needs the hosted position as a seed, so it must not recompose on every tick.
-    val latestPositionProvider by rememberUpdatedState(positionProvider)
     val expressiveAccent =
         remember(accentColor, backdropColor) {
             backdropColor?.let { ensureContrastOn(accentColor, it, minRatio = 4.5f) } ?: accentColor
         }
-    val motionEnabled = rememberSystemAnimationsEnabled()
+    val motionEnabled = rememberAnimationsEnabled()
 
     val lines =
         remember(lyrics, syncedLyrics) {
@@ -158,41 +154,21 @@ internal fun InlineLyricsPanel(
     LaunchedEffect(lines) { state.reset() }
 
     val latestSyncOffsetMs by rememberUpdatedState(syncOffsetMs)
-    LaunchedEffect(lines, active, isPlaying) {
-        if (lines.isEmpty() || !active) return@LaunchedEffect
-        if (!isPlaying) {
-            snapshotFlow { latestPositionProvider() to latestSyncOffsetMs }.collect { (_, offset) ->
-                val position = EnhancedMusicPlayerManager.getCurrentPosition() + offset
-                state.advance(lines, position, hasWordTimings)
-            }
-            return@LaunchedEffect
-        }
-
-        var lastPlayerPos =
-            EnhancedMusicPlayerManager.getCurrentPosition().takeIf { it > 0 }
-                ?: latestPositionProvider()
-        var lastUpdateTime = System.currentTimeMillis()
-        state.startTracking(lastPlayerPos)
-
-        while (isActive) {
-            delay(80)
-            val now = System.currentTimeMillis()
-            val managerPosition = EnhancedMusicPlayerManager.getCurrentPosition()
-            if (managerPosition != lastPlayerPos) {
-                lastPlayerPos = managerPosition
-                lastUpdateTime = now
-            }
-            val elapsed = now - lastUpdateTime
-            val position =
-                lastPlayerPos + (if (EnhancedMusicPlayerManager.isPlaying()) elapsed else 0L) + latestSyncOffsetMs
-
-            state.advance(lines, position, hasWordTimings)
-        }
-    }
+    val smoothLines = display.animationStyle.smoothLines()
+    LyricsPositionClock(
+        lines = lines,
+        hasWordTimings = hasWordTimings,
+        active = active,
+        isPlaying = isPlaying,
+        syncOffsetMs = syncOffsetMs,
+        state = state,
+        positionProvider = positionProvider,
+        smoothLines = smoothLines,
+    )
 
     LaunchedEffect(state.scrollTargetIndex, state.isAutoScrollEnabled) {
         if (state.scrollTargetIndex != -1 && state.isAutoScrollEnabled) {
-            state.deferredCurrentLineIndex = state.scrollTargetIndex
+            state.follow(state.scrollTargetIndex)
         }
     }
 
@@ -239,13 +215,7 @@ internal fun InlineLyricsPanel(
         val velocityTracker = remember { VelocityTracker() }
         val decayAnimSpec = remember { exponentialDecay<Float>(frictionMultiplier = 1.8f) }
         val activeListIndex by remember(mergedLyricsList, state.deferredCurrentLineIndex) {
-            derivedStateOf {
-                mergedLyricsList
-                    .indexOfFirst {
-                        (it is LyricsListItem.Line && it.index == state.deferredCurrentLineIndex) ||
-                            (it is LyricsListItem.Indicator && it.afterLineIndex == state.deferredCurrentLineIndex)
-                    }.coerceAtLeast(0)
-            }
+            derivedStateOf { listIndexOfLine(mergedLyricsList, state.deferredCurrentLineIndex) }
         }
 
         val metrics =
@@ -287,6 +257,33 @@ internal fun InlineLyricsPanel(
                 )
             }
         }
+
+        // Worked out once per line change, from where the rows are as it happens.
+        val cascade =
+            remember(activeListIndex, smoothLines, mergedLyricsList) {
+                if (!smoothLines) {
+                    null
+                } else {
+                    val onScreen =
+                        lyricsVisibleRows(
+                            itemCount = mergedLyricsList.size,
+                            activeIndex = activeListIndex,
+                            offsets = positions,
+                            fallbackLineHeightPx = metrics.lineHeightPx,
+                            scrollOffset = 0f,
+                            anchorY = anchorY,
+                            viewportHeightPx = maxHeightPx,
+                            paddingPx = 0f,
+                        )
+                    lyricsCascade(
+                        previousIndex = listIndexOfLine(mergedLyricsList, state.previousLineIndex),
+                        targetIndex = activeListIndex,
+                        seek = state.lastMoveWasSeek,
+                        firstVisible = if (onScreen.isEmpty()) activeListIndex else onScreen.first,
+                        lastVisible = if (onScreen.isEmpty()) activeListIndex else onScreen.last,
+                    )
+                }
+            }
 
         val resyncToCurrentLine = {
             flingJob?.cancel()
@@ -375,8 +372,10 @@ internal fun InlineLyricsPanel(
                                         velocityTracker.addPosition(change.uptimeMillis, change.position)
                                         if (next != state.userManualOffset) {
                                             state.onUserScroll(next, System.currentTimeMillis())
-                                            change.consume()
                                         }
+                                        // Consumed at the first and last line too, or the player card's own drag
+                                        // takes the move and slides the whole player under the lyrics (#2668).
+                                        change.consume()
                                     }
                                 }
 
@@ -403,6 +402,7 @@ internal fun InlineLyricsPanel(
                     LyricsListRow(
                         listItem = listItem,
                         distance = abs(listIndex - activeListIndex),
+                        moveDelayMs = lyricsRowDelayMs(listIndex, activeListIndex, cascade),
                         targetOffset = anchorY + positions.getOrDefault(listIndex, (listIndex - activeListIndex) * metrics.lineHeightPx),
                         isInitialLayout = isInitialLayout,
                         state = state,
@@ -471,3 +471,14 @@ private fun CurrentLineAnnouncer(currentLine: () -> String) {
                 },
     )
 }
+
+/** The list row of line [lineIndex]: the line itself, or the break that follows it. */
+private fun listIndexOfLine(
+    items: List<LyricsListItem>,
+    lineIndex: Int,
+): Int =
+    items
+        .indexOfFirst {
+            (it is LyricsListItem.Line && it.index == lineIndex) ||
+                (it is LyricsListItem.Indicator && it.afterLineIndex == lineIndex)
+        }.coerceAtLeast(0)

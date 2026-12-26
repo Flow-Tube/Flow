@@ -115,4 +115,30 @@ class ExpiringLruCacheTest {
 
         assertThat(cache.heldWeight()).isEqualTo(0)
     }
+
+    @Test
+    fun `a weight limit drops the least recently used entries first`() {
+        val weighed = ExpiringLruCache<String, String>(capacity = 6, weigh = { it.length.toLong() }) { nowMs }
+        weighed.limitWeight(10)
+        weighed.put("a", "aaaa", ttlMs = 60_000L)
+        weighed.put("b", "bbbb", ttlMs = 60_000L)
+        weighed.fresh("a")
+        weighed.put("c", "cccc", ttlMs = 60_000L)
+
+        assertThat(weighed.stored("b")).isNull()
+        assertThat(weighed.stored("a")).isEqualTo("aaaa")
+        assertThat(weighed.stored("c")).isEqualTo("cccc")
+        assertThat(weighed.heldWeight()).isEqualTo(8)
+    }
+
+    @Test
+    fun `an entry over the weight limit alone is still kept`() {
+        val weighed = ExpiringLruCache<String, String>(capacity = 6, weigh = { it.length.toLong() }) { nowMs }
+        weighed.put("a", "aaaa", ttlMs = 60_000L)
+        weighed.put("big", "x".repeat(20), ttlMs = 60_000L)
+        weighed.limitWeight(10)
+
+        assertThat(weighed.size()).isEqualTo(1)
+        assertThat(weighed.stored("big")).isNotNull()
+    }
 }

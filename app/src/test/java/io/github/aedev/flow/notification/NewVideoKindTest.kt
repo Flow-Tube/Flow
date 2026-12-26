@@ -39,6 +39,7 @@ class NewVideoKindTest {
                 R.string.notification_new_video_live -> "live"
                 R.string.notification_new_video_scheduled -> "scheduled"
                 R.string.notification_new_video_premiere -> "premiere"
+                R.string.notification_new_video_upcoming_stream -> "upcoming"
                 else -> "?"
             }
         "$name(${args.joinToString()})"
@@ -63,8 +64,13 @@ class NewVideoKindTest {
     }
 
     @Test
-    fun `an upcoming row with no start time stays an upload`() {
-        assertThat(NewVideoKind.of(row(isUpcoming = true, isScheduledLive = true))).isEqualTo(NewVideoKind.Upload)
+    fun `an upcoming stream with no start time is still a stream (#2677)`() {
+        assertThat(NewVideoKind.of(row(isUpcoming = true, isScheduledLive = true))).isEqualTo(NewVideoKind.UpcomingStream)
+    }
+
+    @Test
+    fun `an upcoming premiere with no start time stays an upload`() {
+        assertThat(NewVideoKind.of(row(isUpcoming = true))).isEqualTo(NewVideoKind.Upload)
     }
 
     @Test
@@ -72,6 +78,7 @@ class NewVideoKindTest {
         val time: (Long) -> String = { "T$it" }
         assertThat(NewVideoKind.Upload.text("Song", time, strings)).isEqualTo("Song")
         assertThat(NewVideoKind.Live.text("Song", time, strings)).isEqualTo("live(Song)")
+        assertThat(NewVideoKind.UpcomingStream.text("Song", time, strings)).isEqualTo("upcoming(Song)")
         assertThat(NewVideoKind.ScheduledStream(7L).text("Song", time, strings)).isEqualTo("scheduled(T7, Song)")
         assertThat(NewVideoKind.Premiere(7L).text("Song", time, strings)).isEqualTo("premiere(T7, Song)")
     }

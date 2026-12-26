@@ -12,12 +12,12 @@ data class DownloadLocation(
     companion object {
         val DEFAULT = DownloadLocation()
 
-        /** Music follows the video location until it has one of its own. */
+        /** Audio files, songs or a video saved as audio only, follow the video location until music has one of its own. */
         fun forDownload(
-            isMusic: Boolean,
+            isAudio: Boolean,
             video: DownloadLocation,
             music: DownloadLocation,
-        ): DownloadLocation = if (isMusic && music.isSet) music else video
+        ): DownloadLocation = if (isAudio && music.isSet) music else video
     }
 }
 
@@ -55,6 +55,18 @@ fun resolveDownloadDestination(
     val fallback = defaults.firstOrNull(isUsableDirectory) ?: defaults.last()
     return DownloadDestination(fallback, fellBack = chosen.isSet)
 }
+
+/**
+ * The picked folder to copy into when Android refused a file written straight to [destination]'s
+ * path, as an audio file in a folder under Movies. Null when the path was not the chosen one.
+ */
+fun treeAfterRefusedWrite(
+    destination: DownloadDestination,
+    chosen: DownloadLocation,
+    hasTreeAccess: (String) -> Boolean,
+): String? =
+    chosen.treeUri
+        ?.takeIf { destination.exportTreeUri == null && !destination.fellBack && it.isNotBlank() && hasTreeAccess(it) }
 
 /**
  * The picked folder Flow can no longer open, as after a reinstall: the saved location comes back

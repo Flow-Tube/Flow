@@ -11,7 +11,10 @@ import io.github.aedev.flow.data.local.entity.SyncLogEntity
 import io.github.aedev.flow.data.local.entity.SyncPeerEntity
 import io.github.aedev.flow.data.profile.ProfileSlices
 import io.github.aedev.flow.data.profile.RollbackPart
+import io.github.aedev.flow.data.stats.DeviceDayTime
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.di.ProfileDb
+import io.github.aedev.flow.sync.canonical.CanonicalWatchTime
 import io.github.aedev.flow.sync.identity.DeviceIdentity
 import io.github.aedev.flow.sync.merge.LikesMerger
 import io.github.aedev.flow.sync.merge.NotesMerger
@@ -22,6 +25,7 @@ import io.github.aedev.flow.sync.merge.SubscriptionsMerger
 import io.github.aedev.flow.sync.merge.WatchHistoryMerger
 import io.github.aedev.flow.sync.protocol.ApplyStats
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
 import java.io.File
@@ -63,11 +67,29 @@ class SyncApplier
         private val syncPeerDao: SyncPeerDao,
         private val deviceIdentity: DeviceIdentity,
         private val slices: ProfileSlices,
+        private val watchTime: LinkedWatchTime,
     ) {
         // --- sender ---
 
         /** The language this device's topic keys are stemmed for, announced with the brain's capability. */
         suspend fun neuroKeyLanguage(): String = brains.keyLanguage()
+
+        /**
+         * [collections] whole, for an upload or a snapshot: each is read only when its records are wanted, and watch
+         * history a page at a time, so neither holds a long history at once (#2836).
+         */
+        fun exportPages(
+            collections: List<String>,
+            node: String,
+            hlc: String,
+        ): Map<String, RecordPages> =
+            collections.associateWith { c ->
+                if (c == SyncCollection.WATCH_HISTORY) {
+                    RecordPages { onPage -> tracker.watchHistoryPages(node) { onPage(SyncSerialization.encodeWatchHistory(it).lines) } }
+                } else {
+                    RecordPages { onPage -> exportPayload(listOf(c), node, hlc)[c]?.let { onPage(it.lines) } }
+                }
+            }
 
         /** [collections] whole, or with [only] the records of each collection it lists by record key; brains always whole. */
         suspend fun exportPayload(
@@ -111,6 +133,11 @@ class SyncApplier
 
                         SyncCollection.NOTES -> {
                             SyncSerialization.encodeNotes(tracker.notes().keep(c) { it.id })
+                        }
+
+                        SyncCollection.WATCH_TIME -> {
+                            val days = watchTime.ownDays(deviceIdentity.deviceName(), hlc).map { it.toCanonical() }
+                            SyncSerialization.encodeWatchTime(days.keep(c) { it.id })
                         }
 
                         SyncCollection.FLOW_NEURO_BRAIN -> {
@@ -247,6 +274,15 @@ class SyncApplier
                     stats[SyncCollection.SETTINGS] = ApplyStats(updated = remote.size)
                 }
 
+                // Other devices' days only add to the recap, and merging one again changes nothing, so a
+                // rollback of the rest can leave them.
+                fresh[SyncCollection.WATCH_TIME]?.let { rc ->
+                    failedCollection = SyncCollection.WATCH_TIME
+                    val remote = SyncSerialization.decodeWatchTime(rc.lines)
+                    watchTime.receive(remote.map { it.toDeviceDay() })
+                    stats[SyncCollection.WATCH_TIME] = ApplyStats(updated = remote.size)
+                }
+
                 // Brain: stateful CRDT merge + engine reload.
                 fresh[SyncCollection.FLOW_NEURO_BRAIN]?.let { rc ->
                     failedCollection = SyncCollection.FLOW_NEURO_BRAIN
@@ -349,3 +385,7 @@ class SyncApplyException(
     message: String,
     cause: Throwable?,
 ) : Exception(message, cause)
+
+private fun DeviceDayTime.toCanonical() = CanonicalWatchTime(id, ledger, date, device, videoMs, musicMs, hlc)
+
+private fun CanonicalWatchTime.toDeviceDay() = DeviceDayTime(ledger, date, device, videoMs, musicMs, hlc)

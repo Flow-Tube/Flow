@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
+import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
+import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.*
 import io.github.aedev.flow.data.localmedia.LocalMediaDetails
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -26,7 +28,9 @@ import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
+import io.github.aedev.flow.player.external.ExternalPlayerHandoff
 import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.ResetYouTubeSession
@@ -35,6 +39,7 @@ import io.github.aedev.flow.player.stream.UpcomingPremiereProbe
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
 import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.player.state.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -84,6 +89,8 @@ class VideoPlayerViewModel
         private val lifecyclePlayback: LifecyclePlaybackPreferences,
         private val autoDownload: AutoDownloadTrigger,
         private val resetYouTubeSession: ResetYouTubeSession,
+        private val feedback: VideoFeedbackUseCase,
+        private val externalPlayer: ExternalPlayerHandoff,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
@@ -213,6 +220,9 @@ class VideoPlayerViewModel
         val videoTitleMaxLines: StateFlow<Int> =
             playerPreferences.videoTitleMaxLines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
 
+        val hashtagsAboveTitle: StateFlow<Boolean> =
+            playerPreferences.videoHashtagsAboveTitle.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
         val combineShareActions: StateFlow<Boolean> =
             playerPreferences.combineShareActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -234,9 +244,15 @@ class VideoPlayerViewModel
             loads.start()
 
             // The first value is the empty queue of a fresh process; saving it would erase the one to restore.
-            combine(playerManager.queueVideos, playerManager.currentQueueIndexState, ::Pair)
-                .drop(1)
+            // Closing the player empties the queue too, so only a video playing on its own drops the saved one.
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.map { it != null }.distinctUntilChanged(),
+                ::Triple,
+            ).drop(1)
                 .debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .filter { (videos, _, isVideoOpen) -> videos.isNotEmpty() || isVideoOpen }
                 .onEach { (videos, index) ->
                     videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle, playerManager.queueSourceSpec)
                 }.launchIn(viewModelScope)
@@ -249,6 +265,11 @@ class VideoPlayerViewModel
                 }.launchIn(viewModelScope)
 
             recovery.collectPlayerEvents()
+
+            // The player outlives this screen; a recreated one must not show video it holds back (#2785).
+            playerManager.soundOnlyHeld
+                .onEach { held -> _uiState.update { it.withSoundOnlyHeld(held) } }
+                .launchIn(viewModelScope)
 
             playerManager.playerState
                 .onEach(requests::onPlayerStateChanged)
@@ -308,9 +329,22 @@ class VideoPlayerViewModel
 
         fun showVideoPlayer() = presence.showVideoPlayer()
 
+        fun playSoundOnlyHere() = presence.playSoundOnlyHere()
+
+        /** Opens the full player over the audio bar and leaves playback sound only. */
+        fun openSoundOnly() = requests.expandPlayer()
+
         fun resetSessionAndRetry() = requests.resetSessionAndRetry()
 
         fun retryLoadVideo(reuseLoadedStreams: Boolean = true) = requests.retryLoadVideo(reuseLoadedStreams)
+
+        /** Pauses here and plays the open video in another app on this phone, or says why it can't. */
+        fun openInExternalPlayer(
+            videoId: String,
+            title: String,
+            isShort: Boolean,
+            isLive: Boolean,
+        ) = externalPlayer.open(videoId, title, isShort, isLive)
 
         fun streamOnline() = requests.streamOnline()
 
@@ -371,6 +405,40 @@ class VideoPlayerViewModel
         /** The app is going to the background: the recap gets the open session's progress so far. */
         fun checkpointWatchSession() = watchSessions.checkpoint()
 
+        /**
+         * Marks the playing [video] watched, or takes the mark back, while it plays on (#2632).
+         * [onDone] gets the undo, or null when the change could not be saved.
+         */
+        fun setWatched(
+            video: Video,
+            watched: Boolean,
+            onDone: (FeedbackUndo?) -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (watched) watchSessions.holdWatched(video.id) else watchSessions.releaseWatched(video.id)
+                val undo =
+                    try {
+                        if (watched) feedback.markWatched(video) else feedback.markUnwatched(video)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (watched) watchSessions.releaseWatched(video.id)
+                        null
+                    }
+                onDone(undo)
+            }
+        }
+
+        fun undoWatched(
+            undo: FeedbackUndo,
+            wasMarked: Boolean,
+        ) {
+            viewModelScope.launch {
+                if (wasMarked) watchSessions.releaseWatched(undo.video.id) else watchSessions.holdWatched(undo.video.id)
+                feedback.undo(undo)
+            }
+        }
+
         /** Live streams keep no history row; their watching time goes to the recap only. */
         fun trackLivePlayback(
             video: Video,
@@ -404,9 +472,25 @@ class VideoPlayerViewModel
             channelId: String = "",
         ) = engagementState.like(videoId, title, thumbnail, channelName, channelId)
 
-        fun dislikeVideo(videoId: String) = engagementState.dislike(videoId)
+        /** Likes [video] under [title], the one the screen shows, or clears a like already there. */
+        fun toggleLike(
+            video: Video,
+            title: String,
+        ) {
+            if (_uiState.value.likeState == "LIKED") {
+                engagementState.removeLike(video.id)
+            } else {
+                likeVideo(video.id, title, video.thumbnailUrl, video.channelName)
+            }
+        }
 
-        fun removeLikeState(videoId: String) = engagementState.removeLike(videoId)
+        fun toggleDislike(videoId: String) {
+            if (_uiState.value.likeState == "DISLIKED") {
+                engagementState.removeLike(videoId)
+            } else {
+                engagementState.dislike(videoId)
+            }
+        }
 
         fun loadSubscriptionAndLikeState(
             channelId: String,
@@ -446,6 +530,11 @@ class VideoPlayerViewModel
                 return
             }
             comments.load(videoId)
+        }
+
+        /** For a surface that shows comments outside the watch page, which loads its own. */
+        fun ensureCommentsLoaded(videoId: String) {
+            if (!LocalMediaIds.isLocal(videoId)) comments.ensureLoaded(videoId)
         }
 
         fun loadMoreComments(videoId: String) = comments.loadMore(videoId)

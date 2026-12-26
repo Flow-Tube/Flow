@@ -21,12 +21,14 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PictureInPictureHelper
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.ui.components.videoplayer.settings.SettingsMenuDialog
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.saveChosenPlaybackSpeed
+import io.github.aedev.flow.ui.screens.player.saveVideoFrame
 import io.github.aedev.flow.ui.screens.player.state.PlayerResizeMode
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
@@ -71,7 +73,9 @@ internal fun PlayerSettingsSheetHost(
     val sponsorBlockEnabled by playerPreferences.sponsorBlockEnabled.collectAsState(initial = false)
     val sphericalMotion by playerPreferences.sphericalMotionEnabled.collectAsState(initial = true)
     val sphericalDragSpeed by playerPreferences.sphericalDragSpeed.collectAsState(initial = DEFAULT_SPHERICAL_DRAG_SPEED)
+    val qualitySizesEnabled by playerPreferences.qualitySizesEnabled.collectAsState(initial = false)
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsState()
+    val soundOnly by GlobalPlayerState.isVideoSoundOnly.collectAsState()
     val subtitleFilePicker =
         rememberLauncherForActivityResult(OpenSubtitleFile()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -161,6 +165,10 @@ internal fun PlayerSettingsSheetHost(
             DlnaCastManager.startDiscovery(context)
             screenState.open(PlayerSheet.Dlna)
         },
+        onOpenInPlayer =
+            uiState.cachedVideo
+                ?.takeIf { !it.isShort && !it.isLive && !playerState.isLive }
+                ?.let { video -> { viewModel.openInExternalPlayer(video.id, video.title, isShort = false, isLive = false) } },
         onPipClick = {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
                 PictureInPictureHelper.isPlayerPopupSupported(context)
@@ -179,10 +187,14 @@ internal fun PlayerSettingsSheetHost(
         onSponsorBlockToggle = playerManager::setSponsorBlockOffForVideo,
         notePositionMs = screenState.currentPosition.takeIf { videoNotesEnabled && !playerState.isLive },
         onAddNote = { screenState.open(PlayerSheet.Note) },
+        onSaveFrame =
+            { scope.saveVideoFrame(context, screenState.videoFrames, uiState.cachedVideo?.title) }
+                .takeIf { !playerState.showsSpherical && !soundOnly },
         expandedHeight = expandedHeight,
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
         useGroupedQualitySelector = groupedQualitySelectorEnabled,
+        streamSizes = if (qualitySizesEnabled && uiState.localFilePath == null) uiState.streamSizes else emptyMap(),
         onStreamOnline = viewModel::streamOnline.takeIf { uiState.canStreamLocalCopyOnline(NetworkState.isOnline(context)) },
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,

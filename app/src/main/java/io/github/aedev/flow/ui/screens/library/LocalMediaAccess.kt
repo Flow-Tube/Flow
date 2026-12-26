@@ -14,19 +14,30 @@ import androidx.core.content.ContextCompat
 /** How much of one kind of media Flow may read. */
 internal enum class MediaAccess { FULL, PARTIAL, NONE }
 
-/** The permissions the local library asks for together, for videos and music. */
-internal fun localMediaPermissions(): Array<String> =
+/** The permissions the local library asks for together, for the kinds it reads. */
+internal fun localMediaPermissions(
+    videos: Boolean = true,
+    music: Boolean = true,
+): Array<String> =
     when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-            arrayOf(
-                Manifest.permission.READ_MEDIA_VIDEO,
-                Manifest.permission.READ_MEDIA_AUDIO,
-                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-            )
+            listOfNotNull(
+                Manifest.permission.READ_MEDIA_VIDEO.takeIf { videos },
+                Manifest.permission.READ_MEDIA_AUDIO.takeIf { music },
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED.takeIf { videos },
+            ).toTypedArray()
         }
 
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-            arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO)
+            listOfNotNull(
+                Manifest.permission.READ_MEDIA_VIDEO.takeIf { videos },
+                Manifest.permission.READ_MEDIA_AUDIO.takeIf { music },
+            ).toTypedArray()
+        }
+
+        // Write shares the read prompt here, and lets downloads go to Download/Flow instead of the app's own folder.
+        Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q -> {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
 
         else -> {

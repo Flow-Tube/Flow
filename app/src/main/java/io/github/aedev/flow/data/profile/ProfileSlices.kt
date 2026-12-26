@@ -6,8 +6,10 @@ import android.os.SystemClock
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.BackupRepository
+import io.github.aedev.flow.data.music.artwork.ArtworkChoiceStore
 import io.github.aedev.flow.data.recommendation.music.FavouriteArtistsStore
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.data.stats.RecapBackup
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.sync2.service.LinkedReset
@@ -33,12 +35,16 @@ class ProfileSlices
         private val repository: BackupRepository,
         private val musicBrain: MusicBrainEngine,
         private val videoStats: VideoStatsRecorder,
+        private val linkedWatchTime: LinkedWatchTime,
         private val favouriteArtists: FavouriteArtistsStore,
+        private val artworkChoices: ArtworkChoiceStore,
         private val linkedReset: LinkedReset,
     ) {
         /** The whole running profile. */
         suspend fun export(uri: Uri): Result<Unit> =
-            measured("export") { repository.exportMasterBackup(uri, musicBrainBytes(), recapBytes(), favouriteArtists.export()) }
+            measured("export") {
+                repository.exportMasterBackup(uri, musicBrainBytes(), recapBytes(), favouriteArtists.export(), artworkChoices.export())
+            }
 
         suspend fun export(file: File): Result<Unit> = export(Uri.fromFile(file)).also { logSize(file) }
 
@@ -146,6 +152,7 @@ class ProfileSlices
                 onMusicBrain = { bytes -> musicBrain.importBrainFromStream(bytes.inputStream()) },
                 onRecap = ::restoreRecap,
                 onFavouriteArtists = favouriteArtists::restore,
+                onArtworkChoices = artworkChoices::restore,
             )
 
         /** A seed or restore that waited for the running profile; see [PendingSlice]. */
@@ -244,12 +251,15 @@ class ProfileSlices
             runCatching { ByteArrayOutputStream().also { musicBrain.exportBrainToStream(it) }.toByteArray() }.getOrNull()
 
         private suspend fun recapBytes(): ByteArray? =
-            runCatching { RecapBackup(video = videoStats.snapshot(), music = musicBrain.listeningStats()).encode() }.getOrNull()
+            runCatching {
+                RecapBackup(video = videoStats.snapshot(), music = musicBrain.listeningStats(), ledger = linkedWatchTime.ledger()).encode()
+            }.getOrNull()
 
         private suspend fun restoreRecap(bytes: ByteArray) {
             val backup = RecapBackup.decode(bytes) ?: return
             backup.video?.let { videoStats.restore(it) }
             backup.music?.let { musicBrain.restoreListeningStats(it) }
+            backup.ledger?.let { linkedWatchTime.restoreLedger(it) }
         }
 
         // History can be large; these lines are how a slice's cost is measured on a real data set.

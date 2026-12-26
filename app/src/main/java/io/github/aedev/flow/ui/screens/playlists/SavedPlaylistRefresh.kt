@@ -24,7 +24,7 @@ internal data class SavedPlaylistHeader(
 /**
  * Keeps a saved playlist's stored copy in step with YouTube. Within [SavedPlaylistRefreshTtl] of the
  * last check nothing is requested; after that the first page is compared with the copy, and every
- * page is loaded and stored only when it differs.
+ * page is loaded and stored only when it differs. A copy with no videos in it is always checked.
  */
 internal class SavedPlaylistRefresh(
     private val playlistId: String,
@@ -38,7 +38,7 @@ internal class SavedPlaylistRefresh(
         val savedIds = playlists.getPlaylistVideoIds(playlistId)
         val last = lastCheck()
         val now = clock.instant()
-        if (last != null && isSavedCopyFresh(Instant.ofEpochMilli(last.checkedAtMillis), now)) {
+        if (last != null && savedIds.isNotEmpty() && isSavedCopyFresh(Instant.ofEpochMilli(last.checkedAtMillis), now)) {
             return SavedPlaylistHeader(ownerName = last.ownerName, hidesUnavailable = hides(last.headerCount, savedIds.size))
         }
         val first = remote.cachedComplete(playlistId) ?: remote.firstPage(playlistId) ?: return null

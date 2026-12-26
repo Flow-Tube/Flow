@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.shared
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -58,34 +59,46 @@ fun rememberMediaArtworkTint(
     val scheme = MaterialTheme.colorScheme
     val hasArtwork = !artworkUrl.isNullOrBlank() && palette.accent.isSpecified
     return remember(palette, scheme, hasArtwork) {
-        if (!hasArtwork) {
-            return@remember MediaArtworkTint(
+        if (hasArtwork) {
+            artworkTintOf(palette.accent, scheme)
+        } else {
+            MediaArtworkTint(
                 container = scheme.surfaceContainerHigh,
                 onContainer = scheme.onSurface,
                 accent = scheme.primary,
                 raised = scheme.surfaceContainerHighest,
             )
         }
-        val dark = scheme.surface.tone() < MID_TONE
-        val seed = palette.accent
-        val container = seed.withTone(if (dark) CONTAINER_TONE_DARK else CONTAINER_TONE_LIGHT)
-        val onContainer =
-            ensureContrastOn(
-                color = seed.withTone(if (dark) CONTENT_TONE_DARK else CONTENT_TONE_LIGHT),
-                surface = container,
-                minRatio = BODY_CONTRAST,
-            )
-        val accent =
-            ensureContrastOn(
-                color = seed.withTone(if (dark) ACCENT_TONE_DARK else ACCENT_TONE_LIGHT),
-                surface = container,
-                minRatio = BODY_CONTRAST,
-            )
-        MediaArtworkTint(
-            container = container,
-            onContainer = onContainer,
-            accent = accent,
-            raised = seed.withTone(if (dark) RAISED_TONE_DARK else RAISED_TONE_LIGHT),
-        )
     }
+}
+
+/**
+ * The tint [rememberMediaArtworkTint] builds from an artwork colour, for callers that already hold the [seed].
+ * [maxChroma] caps how colourful every tone may be (CIELAB a*b* distance), for a quieter take on the same hue.
+ */
+fun artworkTintOf(
+    seed: Color,
+    scheme: ColorScheme,
+    maxChroma: Double = Double.POSITIVE_INFINITY,
+): MediaArtworkTint {
+    val dark = scheme.surface.tone() < MID_TONE
+    val container = seed.withTone(if (dark) CONTAINER_TONE_DARK else CONTAINER_TONE_LIGHT, maxChroma)
+    val onContainer =
+        ensureContrastOn(
+            color = seed.withTone(if (dark) CONTENT_TONE_DARK else CONTENT_TONE_LIGHT, maxChroma),
+            surface = container,
+            minRatio = BODY_CONTRAST,
+        )
+    val accent =
+        ensureContrastOn(
+            color = seed.withTone(if (dark) ACCENT_TONE_DARK else ACCENT_TONE_LIGHT, maxChroma),
+            surface = container,
+            minRatio = BODY_CONTRAST,
+        )
+    return MediaArtworkTint(
+        container = container,
+        onContainer = onContainer,
+        accent = accent,
+        raised = seed.withTone(if (dark) RAISED_TONE_DARK else RAISED_TONE_LIGHT, maxChroma),
+    )
 }

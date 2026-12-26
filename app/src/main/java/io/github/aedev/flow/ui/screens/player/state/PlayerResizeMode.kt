@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.player.state
 
 import androidx.annotation.StringRes
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 
 /** Media3 `AspectRatioFrameLayout` resize modes, in the order the fullscreen button cycles them. */
 internal object PlayerResizeMode {
@@ -16,14 +17,14 @@ internal object PlayerResizeMode {
 /**
  * The resize mode the surface draws with. Only fullscreen takes the button's choice ([override]);
  * the page player fits unless a panel holds it shorter than the video ([croppedByPanel]), and the
- * 360 view always fits. With no choice made, [zoomToFill] zooms a video that faces the same way as
- * the fullscreen layout, where the crop is only the bars' worth.
+ * 360 view always fits. With no choice made, [startMode] applies to a video that faces the same way
+ * as the fullscreen layout, where filling costs only the bars' worth.
  */
 internal fun effectiveResizeMode(
     isFullscreen: Boolean,
     spherical: Boolean,
     override: Int?,
-    zoomToFill: Boolean,
+    startMode: Int,
     videoAspectRatio: Float,
     portraitLayout: Boolean,
     croppedByPanel: Boolean = false,
@@ -32,7 +33,7 @@ internal fun effectiveResizeMode(
         spherical -> PlayerResizeMode.FIT
         !isFullscreen -> if (croppedByPanel) PlayerResizeMode.ZOOM else PlayerResizeMode.FIT
         override != null -> override
-        zoomToFill && videoFacesLayout(videoAspectRatio, portraitLayout) -> PlayerResizeMode.ZOOM
+        videoFacesLayout(videoAspectRatio, portraitLayout) -> startMode
         else -> PlayerResizeMode.FIT
     }
 
@@ -40,6 +41,20 @@ internal fun videoFacesLayout(
     videoAspectRatio: Float,
     portraitLayout: Boolean,
 ): Boolean = if (portraitLayout) videoAspectRatio < 1f else videoAspectRatio > 1f
+
+internal fun FullscreenPictureSize.toResizeMode(): Int =
+    when (this) {
+        FullscreenPictureSize.FILL -> PlayerResizeMode.FILL
+        FullscreenPictureSize.ZOOM -> PlayerResizeMode.ZOOM
+        FullscreenPictureSize.FIT, FullscreenPictureSize.LAST_USED -> PlayerResizeMode.FIT
+    }
+
+internal fun pictureSizeOf(mode: Int): FullscreenPictureSize =
+    when (mode) {
+        PlayerResizeMode.FILL -> FullscreenPictureSize.FILL
+        PlayerResizeMode.ZOOM -> FullscreenPictureSize.ZOOM
+        else -> FullscreenPictureSize.FIT
+    }
 
 @StringRes
 internal fun resizeModeLabel(mode: Int): Int =

@@ -115,6 +115,190 @@
         <item name="windowSplashScreenBackground">@color/splash_background_black</item>
     </style>
 
+    <!-- Art icons: launcher art trimmed to a circle, one base per icon. -->
+    <style name="Theme.Flow.Starting.Art.Clapper" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_clapper</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.ClapperDark" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_clapper_dark</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Neon" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_neon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Aurora" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_aurora</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Mallow" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_mallow</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Wafer" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_wafer</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Baklava" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_baklava</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Gummy" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_gummy</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Donut" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_donut</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.CandyCane" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_cane</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Telly" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_telly</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Mixtape" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_mixtape</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Bauhaus" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_bauhaus</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Art.Tide" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_tide</item>
+        <item name="postSplashScreenTheme">@style/Theme.Flow</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Clapper" parent="Theme.Flow.Starting.Art.Clapper">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.ClapperDark" parent="Theme.Flow.Starting.Art.ClapperDark">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Neon" parent="Theme.Flow.Starting.Art.Neon">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Aurora" parent="Theme.Flow.Starting.Art.Aurora">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Mallow" parent="Theme.Flow.Starting.Art.Mallow">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Wafer" parent="Theme.Flow.Starting.Art.Wafer">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Baklava" parent="Theme.Flow.Starting.Art.Baklava">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Gummy" parent="Theme.Flow.Starting.Art.Gummy">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Donut" parent="Theme.Flow.Starting.Art.Donut">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.CandyCane" parent="Theme.Flow.Starting.Art.CandyCane">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Telly" parent="Theme.Flow.Starting.Art.Telly">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Mixtape" parent="Theme.Flow.Starting.Art.Mixtape">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Bauhaus" parent="Theme.Flow.Starting.Art.Bauhaus">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Light.Art.Tide" parent="Theme.Flow.Starting.Art.Tide">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Clapper" parent="Theme.Flow.Starting.Art.Clapper">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.ClapperDark" parent="Theme.Flow.Starting.Art.ClapperDark">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Neon" parent="Theme.Flow.Starting.Art.Neon">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Aurora" parent="Theme.Flow.Starting.Art.Aurora">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Mallow" parent="Theme.Flow.Starting.Art.Mallow">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Wafer" parent="Theme.Flow.Starting.Art.Wafer">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Baklava" parent="Theme.Flow.Starting.Art.Baklava">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Gummy" parent="Theme.Flow.Starting.Art.Gummy">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Donut" parent="Theme.Flow.Starting.Art.Donut">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.CandyCane" parent="Theme.Flow.Starting.Art.CandyCane">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Telly" parent="Theme.Flow.Starting.Art.Telly">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Mixtape" parent="Theme.Flow.Starting.Art.Mixtape">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Bauhaus" parent="Theme.Flow.Starting.Art.Bauhaus">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Dark.Art.Tide" parent="Theme.Flow.Starting.Art.Tide">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Clapper" parent="Theme.Flow.Starting.Art.Clapper">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.ClapperDark" parent="Theme.Flow.Starting.Art.ClapperDark">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Neon" parent="Theme.Flow.Starting.Art.Neon">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Aurora" parent="Theme.Flow.Starting.Art.Aurora">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Mallow" parent="Theme.Flow.Starting.Art.Mallow">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Wafer" parent="Theme.Flow.Starting.Art.Wafer">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Baklava" parent="Theme.Flow.Starting.Art.Baklava">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Gummy" parent="Theme.Flow.Starting.Art.Gummy">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Donut" parent="Theme.Flow.Starting.Art.Donut">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.CandyCane" parent="Theme.Flow.Starting.Art.CandyCane">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Telly" parent="Theme.Flow.Starting.Art.Telly">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Mixtape" parent="Theme.Flow.Starting.Art.Mixtape">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Bauhaus" parent="Theme.Flow.Starting.Art.Bauhaus">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+    <style name="Theme.Flow.Starting.Black.Art.Tide" parent="Theme.Flow.Starting.Art.Tide">
+        <item name="windowSplashScreenBackground">@color/splash_background_black</item>
+    </style>
+
     <!-- Expressive icons: their own art at logo size over the tone's window, like the Flow badge. -->
     <style name="Theme.Flow.Starting.Light.Expressive" />
     <style name="Theme.Flow.Starting.Light.Expressive.Scallop">

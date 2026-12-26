@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -30,9 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -41,6 +45,11 @@ import androidx.compose.ui.unit.IntOffset
 import io.github.aedev.flow.ui.LocalStatusBarHero
 import io.github.aedev.flow.ui.components.layout.navigation.flowUsesNavigationRail
 import io.github.aedev.flow.ui.theme.statusBarScrim
+import io.github.aedev.flow.ui.theme.topBarBlurTint
+import io.github.aedev.flow.ui.utils.LocalBarBlur
+import io.github.aedev.flow.ui.utils.backdropBlur
+import io.github.aedev.flow.ui.utils.backdropSource
+import io.github.aedev.flow.ui.utils.rememberBackdrop
 import io.github.aedev.flow.ui.utils.rememberTouchExplorationEnabled
 import kotlin.math.roundToInt
 
@@ -118,6 +127,9 @@ fun FlowScrollAwayLayout(
         if (headerHeightPx > 0) with(density) { headerHeightPx.toDp() } else statusBarTop + TopAppBarDefaults.TopAppBarExpandedHeight
     val scrim = MaterialTheme.colorScheme.statusBarScrim
     val ground = MaterialTheme.colorScheme.background
+    val blur = LocalBarBlur.current
+    val backdrop = rememberBackdrop()
+    val blurTint = MaterialTheme.colorScheme.topBarBlurTint
 
     Box(
         modifier =
@@ -126,10 +138,14 @@ fun FlowScrollAwayLayout(
                 .nestedScroll(behavior.nestedScrollConnection)
                 .drawWithContent {
                     drawContent()
-                    drawRect(scrim, size = Size(size.width, statusBarTopPx.toFloat()))
+                    // Only where the header has left the status bar: over the header it would darken a blurred one.
+                    val headerBottom = (headerHeightPx + state.barState.heightOffset).coerceIn(0f, statusBarTopPx.toFloat())
+                    drawRect(scrim, topLeft = Offset(0f, headerBottom), size = Size(size.width, statusBarTopPx - headerBottom))
                 },
     ) {
-        content(headerHeight)
+        Box(if (blur) Modifier.fillMaxSize().backdropSource(backdrop) else Modifier.fillMaxSize()) {
+            content(headerHeight)
+        }
         Column(
             modifier =
                 Modifier
@@ -138,10 +154,21 @@ fun FlowScrollAwayLayout(
                         headerHeightPx = size.height
                         state.barState.heightOffsetLimit = -size.height.toFloat()
                     }.offset { IntOffset(0, state.barState.heightOffset.roundToInt()) }
-                    .background(ground),
+                    .then(
+                        if (blur) {
+                            Modifier.backdropBlur(backdrop, tint = blurTint, fallback = ground, shape = RectangleShape)
+                        } else {
+                            Modifier.background(ground)
+                        },
+                    ),
         ) {
             Spacer(Modifier.height(statusBarTop))
-            header()
+            CompositionLocalProvider(LocalTopBarOverBackdrop provides blur) {
+                header()
+            }
         }
     }
 }
+
+/** Set while a top bar sits over a blurred page, so it leaves its container clear for the blur to show. */
+internal val LocalTopBarOverBackdrop = staticCompositionLocalOf { false }

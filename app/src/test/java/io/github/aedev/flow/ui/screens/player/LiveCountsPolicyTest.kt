@@ -50,11 +50,36 @@ class LiveCountsPolicyTest {
     }
 
     @Test
-    fun `a failure, a missing continuation or an ended stream stops for good`() {
+    fun `a missing continuation or an ended stream stops for good`() {
         val cursor = LiveCountsCursor(videoId = "v", continuation = "c1", dueAtMs = 0L)
 
-        assertTrue(LiveCountsPolicy.after(cursor, null, nowMs = 0L).stopped)
         assertTrue(LiveCountsPolicy.after(cursor, LiveMetadataUpdate(isLive = true), nowMs = 0L).stopped)
         assertTrue(LiveCountsPolicy.after(cursor, LiveMetadataUpdate(isLive = false, continuation = "c2"), nowMs = 0L).stopped)
+    }
+
+    @Test
+    fun `a failure asks again on the same continuation after the retry wait`() {
+        val cursor = LiveCountsCursor(videoId = "v", continuation = "c1", dueAtMs = 0L)
+
+        val next = LiveCountsPolicy.after(cursor, null, nowMs = 1_000L)
+
+        assertFalse(next.stopped)
+        assertEquals("c1", next.continuation)
+        assertEquals(1_000L + LiveCountsPolicy.RETRY_AFTER_FAILURE_MS, next.dueAtMs)
+        assertEquals(1, next.failures)
+    }
+
+    @Test
+    fun `failures in a row stop it, and a success in between starts the count again`() {
+        var cursor = LiveCountsCursor(videoId = "v", continuation = "c1", dueAtMs = 0L)
+        repeat(LiveCountsPolicy.MAX_FAILURES - 1) { cursor = LiveCountsPolicy.after(cursor, null, nowMs = 0L) }
+        assertFalse(cursor.stopped)
+
+        cursor = LiveCountsPolicy.after(cursor, LiveMetadataUpdate(isLive = true, continuation = "c2"), nowMs = 0L)
+        assertEquals(0, cursor.failures)
+        repeat(LiveCountsPolicy.MAX_FAILURES - 1) { cursor = LiveCountsPolicy.after(cursor, null, nowMs = 0L) }
+        assertFalse(cursor.stopped)
+
+        assertTrue(LiveCountsPolicy.after(cursor, null, nowMs = 0L).stopped)
     }
 }

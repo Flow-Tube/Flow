@@ -30,6 +30,8 @@ class AppUpdateInstaller
 
         fun installPermissionIntent(): Intent = Intent()
 
+        fun confirmationIntent(): Intent? = null
+
         suspend fun install(version: String) = Unit
 
         fun reconcile() = Unit

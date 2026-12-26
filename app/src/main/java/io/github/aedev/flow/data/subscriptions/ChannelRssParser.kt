@@ -23,6 +23,9 @@ object ChannelRssParser {
      */
     const val MAX_NEW_PER_CHANNEL = 5
 
+    /** How long before a pointer was recorded a video can still be published and new: RSS lists some late. */
+    const val RECORDED_SLACK_MS = 24L * 60L * 60L * 1000L
+
     /** Returns [ChannelRssFeed.EMPTY] on malformed XML rather than throwing. */
     fun parse(xml: String): ChannelRssFeed =
         try {
@@ -156,23 +159,41 @@ object ChannelRssParser {
     }
 
     /**
-     * The entries published since [lastVideoId] was recorded, newest first.
+     * The entries published since [lastVideoId] was recorded at [recordedAt], newest first.
      *
      * A null [lastVideoId] means this channel has never been checked, so nothing is announced —
-     * the caller only stores the pointer. When [lastVideoId] is no longer in the feed the backlog
-     * length is unknown, so only the newest entry is announced.
+     * the caller only stores the pointer. When [lastVideoId] is no longer in the feed (removed, made
+     * private, or pushed out by a long backlog), only entries published after it was recorded count.
+     * Either way an entry published well before [recordedAt] was already in the feed then, so it is
+     * not new; [RECORDED_SLACK_MS] covers a video that reached RSS late. Without [recordedAt] the
+     * backlog length is unknown, so only the newest entry is announced.
      */
     fun newEntriesSince(
         entries: List<ChannelRssEntry>,
         lastVideoId: String?,
+        recordedAt: Long = 0L,
     ): List<ChannelRssEntry> {
         if (entries.isEmpty() || lastVideoId == null) return emptyList()
 
         val knownIndex = entries.indexOfFirst { it.videoId == lastVideoId }
+        val floor = recordedAt - RECORDED_SLACK_MS
+        val recent = { entry: ChannelRssEntry -> recordedAt <= 0L || entry.publishedAtMillis <= 0L || entry.publishedAtMillis > floor }
         return when {
             knownIndex == 0 -> emptyList()
-            knownIndex > 0 -> entries.take(minOf(knownIndex, MAX_NEW_PER_CHANNEL))
-            else -> entries.take(1)
+            knownIndex > 0 -> entries.take(minOf(knownIndex, MAX_NEW_PER_CHANNEL)).filter(recent)
+            recordedAt <= 0L -> entries.take(1)
+            else -> entries.filter(recent).take(MAX_NEW_PER_CHANNEL)
         }
     }
+
+    /**
+     * Whether a check that found [newEntries] should move the channel's pointer to the feed's newest
+     * entry. A pointer missing from the feed stays put until something new arrives, so a newest
+     * video that was hidden and comes back is not announced a second time.
+     */
+    fun movesPointer(
+        entries: List<ChannelRssEntry>,
+        lastVideoId: String?,
+        newEntries: List<ChannelRssEntry>,
+    ): Boolean = lastVideoId == null || newEntries.isNotEmpty() || entries.any { it.videoId == lastVideoId }
 }

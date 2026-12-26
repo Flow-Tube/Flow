@@ -53,5 +53,19 @@ fun rememberKnownOriginalTitle(
 
 /** The title a card without DeArrow shows: the original when the switch asks for it. */
 @Composable
-fun rememberCardTitle(video: Video): String =
-    rememberOriginalTitle(video.id, LocalVideoCardPreferences.current.originalTitlesEnabled) ?: video.title
+fun rememberCardTitle(video: Video): String = rememberCardTitle(video.id, video.title)
+
+/** [rememberCardTitle] for a row that holds only a video's id and its stored [title]. */
+@Composable
+fun rememberCardTitle(
+    videoId: String,
+    title: String,
+): String = rememberOriginalTitle(videoId, LocalVideoCardPreferences.current.originalTitlesEnabled) ?: title
+
+/**
+ * [rememberCardTitle] for a surface that is often offline, such as downloads: it shows an original
+ * some other screen already looked up and never asks for one itself.
+ */
+@Composable
+fun rememberKnownCardTitle(video: Video): String =
+    rememberKnownOriginalTitle(video.id, LocalVideoCardPreferences.current.originalTitlesEnabled) ?: video.title

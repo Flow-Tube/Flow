@@ -26,20 +26,18 @@ import io.github.aedev.flow.data.lyrics.LyricsEntry
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private const val STAGGER_PER_ROW_MS = 20L
-private const val STAGGER_MAX_MS = 200L
-
 /** An instrumental break's indicator stops this long before the next line starts. */
 private const val INDICATOR_LEAD_OUT_MS = 650L
 
 /**
  * One row of the lyrics list, placed at its offset from the anchor. Rows spring to a new offset
- * one after another, nearest first, so a line change cascades.
+ * after their own [moveDelayMs], so a line change cascades.
  */
 @Composable
 internal fun LyricsListRow(
     listItem: LyricsListItem,
     distance: Int,
+    moveDelayMs: Long,
     targetOffset: Float,
     isInitialLayout: Boolean,
     state: LyricsPanelState,
@@ -67,7 +65,7 @@ internal fun LyricsListRow(
             }
 
             LyricsRowMove.CASCADE -> {
-                delay((distance * STAGGER_PER_ROW_MS).coerceAtMost(STAGGER_MAX_MS))
+                delay(moveDelayMs)
                 offset.animateTo(targetOffset, scrollSpec)
             }
 
@@ -149,6 +147,8 @@ internal fun LyricsListRow(
                     blurOtherLines = blurOtherLines,
                     animationStyle = animationStyle,
                     glow = glow,
+                    lookStaggerMs = lineLookStaggerMs(distance),
+                    panelActive = active,
                     onSizeChanged = onHeight,
                     onClick = { onLineClick(index, item) },
                 )

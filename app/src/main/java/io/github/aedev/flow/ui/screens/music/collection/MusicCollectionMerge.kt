@@ -32,14 +32,10 @@ internal suspend fun copyTracksToPlaylist(
     tracks: List<MusicTrack>,
 ): CollectionMessage? {
     if (tracks.isEmpty()) return null
-    val added = runCatching { playlists.addVideosToPlaylist(target.id, tracks.map { it.toStoredVideo() }) }.isSuccess
-    return if (added) {
-        CollectionMessage(
-            pluralRes = R.plurals.merge_playlist_success,
-            count = tracks.size,
-            args = listOf(tracks.size, target.name),
-        )
-    } else {
-        CollectionMessage(stringRes = R.string.toast_failed_to_merge_playlist)
+    val added = runCatching { playlists.addVideosToPlaylist(target.id, tracks.map { it.toStoredVideo() }) }.getOrNull()
+    return when (added) {
+        null -> CollectionMessage(stringRes = R.string.toast_failed_to_merge_playlist)
+        0 -> CollectionMessage(stringRes = R.string.merge_playlist_nothing_new, args = listOf(target.name))
+        else -> CollectionMessage(pluralRes = R.plurals.merge_playlist_success, count = added, args = listOf(added, target.name))
     }
 }

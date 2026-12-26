@@ -259,6 +259,25 @@ class CommentsPagerTest {
         }
 
     @Test
+    fun `going back to the order the first page came in fetches nothing`() =
+        runTest(testDispatcher) {
+            val scope = CoroutineScope(testDispatcher)
+            val top = VideoCommentSort("Top", "top", selected = true)
+            coEvery { repository.getVideoComments("vid_a", null) } returns
+                CommentsPageResult(comments = listOf(comment("c1")), sortOptions = listOf(top))
+            val pager = pager(scope)
+
+            pager.load("vid_a")
+            advanceUntilIdle()
+            pager.selectSort("vid_a", top)
+            advanceUntilIdle()
+
+            assertThat(pager.comments.value.map { it.id }).containsExactly("c1")
+            coVerify(exactly = 0) { repository.getVideoComments("vid_a", "top") }
+            scope.cancel()
+        }
+
+    @Test
     fun `oldest reads newest to its end and shows the list once it has`() =
         runTest(testDispatcher) {
             val scope = CoroutineScope(testDispatcher)
@@ -417,6 +436,27 @@ class CommentsPagerTest {
 
             assertThat(pager.comments.value.map { it.id }).containsExactly("top")
             assertThat(pager.isLoadingMore.value).isFalse()
+            scope.cancel()
+        }
+
+    @Test
+    fun `ensureLoaded fetches once and keeps what has loaded`() =
+        runTest(testDispatcher) {
+            val scope = CoroutineScope(testDispatcher)
+            coEvery { repository.getVideoComments("vid_a", null) } returns CommentsPageResult(comments = listOf(comment("c1")))
+            coEvery { repository.getVideoComments("vid_b", null) } returns CommentsPageResult(comments = listOf(comment("c2")))
+            val pager = pager(scope)
+
+            pager.ensureLoaded("vid_a")
+            advanceUntilIdle()
+            pager.ensureLoaded("vid_a")
+            advanceUntilIdle()
+            coVerify(exactly = 1) { repository.getVideoComments("vid_a", null) }
+            assertThat(pager.comments.value.map { it.id }).containsExactly("c1")
+
+            pager.ensureLoaded("vid_b")
+            advanceUntilIdle()
+            assertThat(pager.comments.value.map { it.id }).containsExactly("c2")
             scope.cancel()
         }
 

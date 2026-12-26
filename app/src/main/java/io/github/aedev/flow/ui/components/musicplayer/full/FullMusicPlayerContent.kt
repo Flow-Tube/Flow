@@ -2,11 +2,7 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,18 +20,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import io.github.aedev.flow.data.local.LyricsBackdrop
+import io.github.aedev.flow.data.local.LyricsColour
+import io.github.aedev.flow.data.local.MusicButtonStyle
+import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.common.InPlaceLyricsSettings
+import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
-import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
-import io.github.aedev.flow.ui.components.musicplayer.lyrics.DEFAULT_LYRICS_TEXT_SIZE
-import io.github.aedev.flow.ui.components.musicplayer.lyrics.LARGE_LYRICS_TEXT_SIZE
+import io.github.aedev.flow.ui.components.musicplayer.common.lyricsAccentColor
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSideSwipeHud
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSideSwipes
@@ -45,9 +47,8 @@ import io.github.aedev.flow.ui.components.musicplayer.queue.rememberQueuePullUpS
 import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanel
 import io.github.aedev.flow.ui.components.musicplayer.sheet.PlayerPanelRequestEffect
 import io.github.aedev.flow.ui.components.shared.MediaPalette
-import io.github.aedev.flow.ui.components.shared.MediaPlaybackControls
-import io.github.aedev.flow.ui.components.shared.MediaSleepTimerSheet
 import io.github.aedev.flow.ui.components.shared.SkipDirection
+import io.github.aedev.flow.ui.screens.music.AnimatedArtworkViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.music.MusicVideoSwitchViewModel
 import io.github.aedev.flow.ui.screens.music.sharedMusicPlayerViewModel
@@ -59,26 +60,41 @@ import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 internal fun FullMusicPlayerContent(
     track: MusicTrack,
     isPlayerSheetExpanded: Boolean,
+    sheetDragged: Boolean = false,
     palette: MediaPalette,
     backdrop: PlayerBackdropColors,
     backgroundStyle: MusicPlayerBackgroundStyle,
     hideArtwork: Boolean,
-    sleepTimerButton: Boolean,
-    splitTransport: Boolean = false,
-    lyricsOnCover: Boolean = false,
+    rowButtons: List<PlayerRowButton>,
+    transport: MusicTransport = MusicTransport(),
+    buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
+    inPlaceLyrics: InPlaceLyricsSettings = InPlaceLyricsSettings(),
+    lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
+    lyricsColour: LyricsColour = LyricsColour.ARTWORK,
+    immersiveArt: ImmersiveArt = ImmersiveArt(),
+    lyricLine: Boolean = false,
+    hideTitle: Boolean = false,
+    accentTitle: Boolean = false,
+    coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
     onLyricsShownChange: (Boolean) -> Unit = {},
+    // Whether a cover tap holds the player in Immersive; it is drawn by [backgroundStyle] already.
+    immersiveByTap: Boolean = false,
+    onImmersiveByTapChange: (Boolean) -> Unit = {},
     panelRequest: PlayerPanel? = null,
     onPanelRequestHandled: () -> Unit = {},
     viewModel: MusicPlayerViewModel = sharedMusicPlayerViewModel(),
     videoSwitch: MusicVideoSwitchViewModel = hiltViewModel(),
+    artworkViewModel: AnimatedArtworkViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val animatedArtworkOn by artworkViewModel.isEnabled.collectAsState()
     val artistScope = rememberCoroutineScope()
     val positionState = viewModel.currentPositionMs.collectAsState()
     val density = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
+    val lyricsAccent = lyricsAccentColor(lyricsColour, colorScheme, controlScheme)
 
     val thumbnailUrl = uiState.currentTrack?.highResThumbnailUrl ?: track.highResThumbnailUrl
     val sheets = remember { FullPlayerSheetState() }
@@ -93,23 +109,13 @@ internal fun FullMusicPlayerContent(
 
     val previousTrack = uiState.queue.getOrNull(uiState.currentQueueIndex - 1)
     val nextTrack = uiState.queue.getOrNull(uiState.currentQueueIndex + 1)
-    val previewTrack =
-        when (previewDirection) {
-            SkipDirection.NEXT -> nextTrack
-            SkipDirection.PREVIOUS -> previousTrack
-            null -> null
-        }
+    val previewTrack = previewDirection.pick(previousTrack, nextTrack)
 
     // Both the hold-press preview and the artwork drag carousel swap the background art too,
     // so the immersive/blur backdrops track whatever cover the user is currently peeking at.
     var artworkDragPreview by remember { mutableStateOf<SkipDirection?>(null) }
     LaunchedEffect(thumbnailUrl) { artworkDragPreview = null }
-    val backgroundPreviewTrack =
-        when (artworkDragPreview ?: previewDirection) {
-            SkipDirection.NEXT -> nextTrack
-            SkipDirection.PREVIOUS -> previousTrack
-            null -> null
-        }
+    val backgroundPreviewTrack = (artworkDragPreview ?: previewDirection).pick(previousTrack, nextTrack)
     val backgroundThumbnailUrl = backgroundPreviewTrack?.highResThumbnailUrl ?: thumbnailUrl
 
     LaunchedEffect(musicPlayer) {
@@ -121,38 +127,22 @@ internal fun FullMusicPlayerContent(
     }
 
     var showLyricsSheet by remember { mutableStateOf(false) }
+    var coverFullscreen by rememberSaveable { mutableStateOf(false) }
+    val cover = rememberCoverTransition(coverFullscreen)
     DisposableEffect(showLyricsSheet) {
         onLyricsShownChange(showLyricsSheet)
         onDispose { onLyricsShownChange(false) }
     }
 
-    FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded)
+    FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded, artworkViewModel)
 
-    LaunchedEffect(track.videoId) {
-        // A song swapped for its video keeps the song's related list rather than fetching another.
-        viewModel.fetchRelatedContent(videoSwitch.listenId(track.videoId))
-        // [track] comes from the manager a frame late, so a different song here only means a newer one was chosen.
-        if (EnhancedMusicPlayerManager.currentTrack.value?.videoId == track.videoId) viewModel.warmLyrics(track)
-    }
-
-    DisposableEffect(isPlayerSheetExpanded) {
-        viewModel.setPlayerOpen(isPlayerSheetExpanded)
-        onDispose { viewModel.setPlayerOpen(false) }
-    }
-
-    if (isPlayerSheetExpanded) {
-        DisposableEffect(Unit) {
-            EnhancedMusicPlayerManager.acquirePreciseProgress()
-            onDispose { EnhancedMusicPlayerManager.releasePreciseProgress() }
-        }
-    }
+    NowPlayingEffects(track, isPlayerSheetExpanded, viewModel)
 
     val queueSwipes by viewModel.queueSwipes.collectAsState()
     val queueActions = rememberPlayerQueueActions(viewModel, sheets)
 
     val immersiveBackground = backgroundStyle == MusicPlayerBackgroundStyle.IMMERSIVE
     var lyricsInPlace by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(immersiveBackground) { if (!immersiveBackground) lyricsInPlace = false }
     val displayTitle = previewTrack?.title ?: uiState.currentTrack?.title ?: track.title
     val displayArtist = previewTrack?.artist ?: uiState.currentTrack?.artist ?: track.artist
 
@@ -163,8 +153,10 @@ internal fun FullMusicPlayerContent(
             if (it == MusicPlayerLayout.WIDE && !panes.showsSidePane) MusicPlayerLayout.SPLIT else it
         }
     val isWide = layout == MusicPlayerLayout.WIDE
-    val inPlaceAvailable = lyricsShowInPlace(lyricsOnCover, backgroundStyle, layout)
+    val inPlaceAvailable = inPlaceLyricsAvailable(inPlaceLyrics, layout)
     val lyricsInPlaceShown = lyricsInPlace && inPlaceAvailable
+    val coverLyrics = rememberLyricsOnCoverState()
+    LyricsOnCoverEffects(coverLyrics, lyricsInPlaceShown, visible = isPlayerSheetExpanded && !showLyricsSheet)
     var sidePaneTab by rememberSaveable { mutableStateOf(PlayerSidePaneTab.UP_NEXT) }
     val selectSidePaneTab: (PlayerSidePaneTab) -> Unit = { tab ->
         if (tab == PlayerSidePaneTab.LYRICS) uiState.currentTrack?.let { viewModel.ensureLyricsLoaded(it) }
@@ -182,23 +174,20 @@ internal fun FullMusicPlayerContent(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().musicPlayerKeyboardShortcuts(isPlayerSheetExpanded && !sheets.sleepTimer, viewModel),
     ) {
-        val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val navBarPx = with(density) { navBarPadding.toPx() }
-
-        val reservedHeight = statusBarPadding + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + navBarPadding
-        val availableForArtwork = maxHeight - reservedHeight
-        val columnWidth = if (layout == MusicPlayerLayout.PORTRAIT_LARGE) min(maxWidth, PortraitLargeMaxWidth) else maxWidth
-        val artworkMaxWidth = columnWidth - (PlayerHorizontalPadding * 2)
-        val artworkSize = min(availableForArtwork, artworkMaxWidth).coerceAtLeast(160.dp)
+        val lyricLineRoom = lyricLineHasRoom(lyricLine, layout)
+        val measures = fullPlayerMeasures(maxWidth, maxHeight, layout, lyricLineRoom)
+        val bottomInsetPx = with(density) { measures.bottomInset.toPx() }
 
         val queueState =
             rememberQueuePullUpState(
                 enabled = isPlayerSheetExpanded && !isWide,
-                hiddenY = constraints.maxHeight.toFloat() + navBarPx,
+                hiddenY = constraints.maxHeight.toFloat() + bottomInsetPx,
             )
         LaunchedEffect(isPlayerSheetExpanded) {
-            if (!isPlayerSheetExpanded) showLyricsSheet = false
+            if (!isPlayerSheetExpanded) {
+                showLyricsSheet = false
+                onImmersiveByTapChange(false)
+            }
         }
         PlayerPanelRequestEffect(panelRequest, isPlayerSheetExpanded, onPanelRequestHandled) { panel ->
             val queue = panel == PlayerPanel.QUEUE
@@ -214,124 +203,126 @@ internal fun FullMusicPlayerContent(
             }
         }
         val queueCoversArtwork by remember(queueState) { derivedStateOf { queueState.fraction() > QUEUE_COVERS_ARTWORK } }
+        val playerCovered = queueCoversArtwork || coverFullscreen
+        val artworkAtStart = isWide || layout == MusicPlayerLayout.SPLIT
+        val coverOverPlayerArt = coverSharesBackground(backgroundStyle, artworkAtStart, colorScheme.surface.luminance() > 0.5f)
         val animatedArtwork =
             rememberAnimatedArtwork(
                 track = uiState.currentTrack,
                 // Immersive mode plays it as the background, so hiding the artwork box does not hide it there.
-                allowed = videoPlayer == null && (immersiveBackground || !hideArtwork),
-                running = isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork,
-                tallSpace = immersiveBackground && layout != MusicPlayerLayout.WIDE && layout != MusicPlayerLayout.SPLIT,
+                allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
+                running =
+                    isPlayerSheetExpanded && !sheetDragged && !showLyricsSheet && !queueCoversArtwork &&
+                        (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
+                // Whole cover plays the square loop, which lands on the uncropped still.
+                tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look.fills(),
                 shown = artworkDragPreview == null && previewDirection == null,
+                moveSignal = cover.open.takeUnless { coverOverPlayerArt },
+                viewModel = artworkViewModel,
             )
 
+        val onLyricsButton = {
+            when {
+                isWide -> selectSidePaneTab(PlayerSidePaneTab.LYRICS)
+                lyricsInPlaceShown -> lyricsInPlace = false
+                inPlaceAvailable -> showLyricsInPlace()
+                else -> openLyricsSheet()
+            }
+        }
+        val lyricLineSlot =
+            nowPlayingLyricLineSlot(
+                hasRoom = lyricLineRoom,
+                viewModel = viewModel,
+                isPlaying = uiState.isPlaying,
+                positionState = positionState,
+                active = lyricLineActive(isPlayerSheetExpanded, showLyricsSheet || lyricsInPlaceShown, playerCovered, videoShowing),
+                showLine = !lyricsInPlaceShown,
+                color = lyricsAccent,
+                onClick = onLyricsButton,
+            )
         val slots =
-            NowPlayingSlots(
-                topBar = { modifier ->
-                    PlayerTopBar(
-                        playingFrom = uiState.playingFrom,
-                        modifier = modifier,
-                        contentColor = colorScheme.onSurface,
-                        modeSwitch =
-                            if (videoSwitchEnabled) {
-                                { PlayerModeSwitch(showsVideo = videoMode, onSelect = videoSwitch::select) }
-                            } else {
-                                null
-                            },
-                    )
-                },
-                artwork = { modifier ->
-                    NowPlayingArtwork(
+            nowPlayingSlots(
+                uiState = uiState,
+                viewModel = viewModel,
+                videoSwitch = videoSwitch,
+                videoSwitchEnabled = videoSwitchEnabled,
+                videoMode = videoMode,
+                hideTitle = hideTitle,
+                compactTopBar = layout == MusicPlayerLayout.SPLIT,
+                accentTitle = accentTitle,
+                expanded = isPlayerSheetExpanded,
+                contentColorScheme = colorScheme,
+                controlScheme = controlScheme,
+                artwork =
+                    NowPlayingArtworkSlot(
                         immersive = immersiveBackground,
-                        isPlaying = uiState.isPlaybackActive,
                         thumbnailUrl = thumbnailUrl,
                         previousTrack = previousTrack,
                         nextTrack = nextTrack,
-                        previewDirection = previewDirection,
+                        hideArtwork = hideArtwork,
                         // Spinners in the warm, collapsed tree animate at alpha 0 otherwise.
                         isLoading = (uiState.isLoading || videoLoading) && isPlayerSheetExpanded,
-                        hideArtwork = hideArtwork,
                         videoShowing = videoShowing,
                         videoPlayer = videoPlayer,
-                        animatedArtwork = animatedArtwork,
-                        viewModel = viewModel,
+                        animatedArtwork = animatedArtwork.placedAt(coverOverPlayerArt || !cover.holdsLoop),
+                        tapAction = coverTapAction(coverTap, videoShowing, immersiveBackground, immersiveByTap),
+                        onTapAction = { action ->
+                            when (action) {
+                                CoverTapAction.FULLSCREEN -> coverFullscreen = true
+                                CoverTapAction.IMMERSIVE_ON -> onImmersiveByTapChange(true)
+                                CoverTapAction.IMMERSIVE_OFF -> onImmersiveByTapChange(false)
+                            }
+                        },
                         onDragPreviewChange = { artworkDragPreview = it },
                         onVideoShowingChange = { videoShowing = it },
-                        modifier = modifier,
-                    )
-                },
-                header = { modifier ->
-                    NowPlayingHeader(
-                        title = displayTitle,
-                        artist = displayArtist,
-                        track = previewTrack ?: uiState.currentTrack,
-                        uiState = uiState,
-                        animateTrackText = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !queueCoversArtwork,
-                        controlScheme = controlScheme,
-                        viewModel = viewModel,
-                        sheets = sheets,
-                        artistScope = artistScope,
-                        modifier = modifier,
-                    )
-                },
-                progress = { modifier ->
-                    MaterialTheme(colorScheme = controlScheme) {
-                        PlayerProgressSlider(
-                            positionProvider = { positionState.value },
-                            duration = uiState.duration,
-                            onSeekTo = { viewModel.seekTo(it) },
-                            // The tree stays composed while collapsed (warm for a jank-free expand) and under the
-                            // lyrics sheet and the queue, so the squiggly/wavy per-frame wave animations must stop
-                            // when nobody can see them; they otherwise burn a frame budget for the whole session.
-                            isPlaying = uiState.isPlaying && isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork,
-                            modifier = modifier,
-                        )
-                    }
-                },
-                controls = { modifier ->
-                    MaterialTheme(colorScheme = controlScheme) {
-                        MediaPlaybackControls(
-                            isPlaying = uiState.isPlaying,
-                            isBuffering = uiState.isBuffering && isPlayerSheetExpanded,
-                            onPreviousClick = { viewModel.skipToPrevious() },
-                            onPlayPauseToggle = { viewModel.togglePlayPause() },
-                            onNextClick = { viewModel.skipToNext() },
-                            modifier = modifier,
-                            onPreviewDirectionChange = { previewDirection = it },
-                            split = splitTransport,
-                        )
-                    }
-                },
-                actions = { modifier ->
-                    MaterialTheme(colorScheme = controlScheme) {
+                    ),
+                previewDirection = previewDirection,
+                onPreviewDirectionChange = { previewDirection = it },
+                previewTrack = previewTrack,
+                title = displayTitle,
+                artist = displayArtist,
+                animating = isPlayerSheetExpanded && !showLyricsSheet && !playerCovered,
+                transport = transport,
+                positionState = positionState,
+                sheets = sheets,
+                artistScope = artistScope,
+                actions =
+                    NowPlayingActionSlot(
+                        buttons = rowButtons,
+                        style = buttonStyle,
                         // Wide windows show lyrics and the queue in the side pane, so the buttons pick its tab.
-                        PlayerActionRow(
-                            lyricsActive = if (isWide) sidePaneTab == PlayerSidePaneTab.LYRICS else showLyricsSheet || lyricsInPlaceShown,
-                            shuffleEnabled = uiState.shuffleEnabled,
-                            repeatMode = uiState.repeatMode,
-                            onLyricsClick = {
-                                when {
-                                    isWide -> selectSidePaneTab(PlayerSidePaneTab.LYRICS)
-                                    lyricsInPlaceShown -> lyricsInPlace = false
-                                    inPlaceAvailable -> showLyricsInPlace()
-                                    else -> openLyricsSheet()
-                                }
-                            },
-                            onShuffleClick = { viewModel.toggleShuffle() },
-                            onRepeatClick = { viewModel.toggleRepeat() },
-                            onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
-                            onMoreClick = { sheets.moreOptions = true },
-                            modifier = modifier,
-                            queueActive = isWide && sidePaneTab == PlayerSidePaneTab.UP_NEXT,
-                            sleepTimerActive = SleepTimerManager.isActive,
-                            onSleepTimerClick = if (sleepTimerButton) ({ sheets.sleepTimer = true }) else null,
-                        )
-                    }
-                },
+                        lyricsActive = if (isWide) sidePaneTab == PlayerSidePaneTab.LYRICS else showLyricsSheet || lyricsInPlaceShown,
+                        queueActive = isWide && sidePaneTab == PlayerSidePaneTab.UP_NEXT,
+                        animatedArtwork = animatedArtworkOn,
+                        onLyricsClick = onLyricsButton,
+                        onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
+                        onAnimatedArtworkClick = artworkViewModel::toggleFromPlayer,
+                    ),
+                headerTrailing =
+                    if (lyricsInPlaceShown) {
+                        { LyricsOnCoverButtons(coverLyrics, style = buttonStyle, plainPlay = transport.plainPlay) }
+                    } else {
+                        null
+                    },
+                headerLeading =
+                    if (inPlaceAvailable && !hideArtwork) {
+                        { LyricsCoverThumbnail(lyricsInPlaceShown, thumbnailUrl) { lyricsInPlace = false } }
+                    } else {
+                        null
+                    },
             )
 
+        val hideArtGround =
+            rememberInPlaceLyricsGround(
+                style = uiState.lyricsBackground,
+                artworkUrl = thumbnailUrl,
+                baseColor = palette.base,
+                enabled = lyricsInPlaceShown && immersiveBackground && lyricsBackdrop == LyricsBackdrop.HIDE_ART,
+            )
+        val lyricsActive = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork)
         val lyricsDim =
             animateFloatAsState(
-                targetValue = if (lyricsInPlaceShown) IN_PLACE_LYRICS_DIM else 0f,
+                targetValue = if (lyricsInPlaceShown) inPlaceLyricsDim(lyricsBackdrop) else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "inPlaceLyricsDim",
             )
@@ -339,15 +330,21 @@ internal fun FullMusicPlayerContent(
             thumbnailUrl = backgroundThumbnailUrl,
             style = backgroundStyle,
             backdrop = backdrop,
-            artworkAtStart = layout == MusicPlayerLayout.WIDE || layout == MusicPlayerLayout.SPLIT,
-            animatedArtwork = animatedArtwork.takeIf { immersiveBackground },
+            artworkAtStart = artworkAtStart,
+            animatedArtwork = animatedArtwork.takeIf { immersiveBackground }.placedAt(coverOverPlayerArt || !cover.holdsLoop),
             preloadCovers =
                 listOfNotNull(nextTrack?.highResThumbnailUrl, previousTrack?.highResThumbnailUrl)
                     .takeIf { immersiveBackground && isPlayerSheetExpanded }
                     .orEmpty(),
             trackId = track.videoId,
-            motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !queueCoversArtwork,
+            // A full-screen cover that shares this background leaves it on show.
+            motionRunning =
+                isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !queueCoversArtwork &&
+                    (!coverFullscreen || coverOverPlayerArt),
             dim = { lyricsDim.value },
+            dimWithScrim = lyricsBackdrop == LyricsBackdrop.DIM_ART,
+            hiddenArt = { InPlaceLyricsGroundLayer(hideArtGround, running = lyricsActive && !sheetDragged && uiState.isPlaying) },
+            immersiveArt = immersiveArt,
         )
 
         val sideSwipes =
@@ -355,64 +352,50 @@ internal fun FullMusicPlayerContent(
                 queueState.fraction() > 0f || showLyricsSheet || lyricsInPlaceShown
             }
         val pullUpQueue = Modifier.musicSideSwipes(sideSwipes).queuePullUpGesture(queueState, enabled = isPlayerSheetExpanded && !isWide)
-        val paneLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
-        when (layout) {
-            MusicPlayerLayout.COMPACT -> {
-                val inPlaceLyrics: @Composable (Modifier) -> Unit = { modifier ->
-                    NowPlayingLyricsInPlace(
-                        uiState = uiState,
-                        viewModel = viewModel,
-                        accentColor = colorScheme.primary,
-                        backdropColor = paneLyricsBackdrop,
-                        contentColor = colorScheme.onSurface,
-                        positionState = positionState,
-                        active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
-                        onOpenFullScreen = openLyricsSheet,
-                        modifier = modifier,
-                    )
-                }
-                CompactPlayerLayout(
-                    slots = slots,
-                    artworkSize = artworkSize,
-                    queueFraction = queueState::fraction,
-                    bottomInset = navBarPadding,
-                    modifier = pullUpQueue,
-                    lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
-                )
-            }
-
-            MusicPlayerLayout.PORTRAIT_LARGE -> {
-                CompactPlayerLayout(
-                    slots = slots,
-                    artworkSize = artworkSize,
-                    queueFraction = queueState::fraction,
-                    bottomInset = navBarPadding,
-                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PortraitLargeMaxWidth).then(pullUpQueue),
-                )
-            }
-
-            MusicPlayerLayout.SPLIT -> {
-                SplitPlayerLayout(slots, queueState::fraction, pullUpQueue)
-            }
-
-            MusicPlayerLayout.WIDE -> {
-                WidePlayerLayout(slots, panes, immersive = immersiveBackground) { modifier ->
-                    NowPlayingSidePane(
-                        tab = sidePaneTab,
-                        onTabChange = selectSidePaneTab,
-                        onOpenFullLyrics = openLyricsSheet,
-                        lyricsBackdrop = paneLyricsBackdrop,
-                        uiState = uiState,
-                        viewModel = viewModel,
-                        positionState = positionState,
-                        isPlayerSheetExpanded = isPlayerSheetExpanded,
-                        showLyricsSheet = showLyricsSheet,
-                        queueSwipes = queueSwipes,
-                        queueActions = queueActions,
-                        modifier = modifier,
-                    )
-                }
-            }
+        val paneLyricsBackdrop =
+            if (immersiveBackground && lyricsBackdrop == LyricsBackdrop.HIDE_ART) hideArtGround.backdrop else lyricsBackdrop(palette.base)
+        val inPlaceLyricsContent: @Composable (Modifier) -> Unit = { modifier ->
+            NowPlayingLyricsInPlace(
+                uiState = uiState,
+                viewModel = viewModel,
+                accentColor = lyricsAccent,
+                backdropColor = paneLyricsBackdrop,
+                artworkUrl = thumbnailUrl,
+                positionState = positionState,
+                active = lyricsActive,
+                menuState = coverLyrics.menu,
+                onOpenLyricsPage = openLyricsSheet,
+                modifier = modifier,
+            )
+        }
+        FullPlayerLayouts(
+            layout = layout,
+            slots = slots,
+            panes = panes,
+            immersive = immersiveBackground,
+            measures = measures,
+            queueFraction = queueState::fraction,
+            lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
+            lyricLine = lyricLineSlot,
+            controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
+            contentModifier = pullUpQueue,
+            modifier = Modifier.coverHidesPlayer(cover),
+        ) { modifier ->
+            NowPlayingSidePane(
+                tab = sidePaneTab,
+                onTabChange = selectSidePaneTab,
+                onOpenFullLyrics = openLyricsSheet,
+                lyricsBackdrop = paneLyricsBackdrop,
+                lyricsAccent = lyricsAccent,
+                uiState = uiState,
+                viewModel = viewModel,
+                positionState = positionState,
+                isPlayerSheetExpanded = isPlayerSheetExpanded,
+                showLyricsSheet = showLyricsSheet,
+                queueSwipes = queueSwipes,
+                queueActions = queueActions,
+                modifier = modifier,
+            )
         }
 
         MusicSideSwipeHud(sideSwipes)
@@ -424,32 +407,44 @@ internal fun FullMusicPlayerContent(
             }
         NowPlayingQueueSheet(queueState, uiState, queueSwipes, queueActions, queueSheetModifier)
 
-        val largeLyrics = layout == MusicPlayerLayout.WIDE || layout == MusicPlayerLayout.PORTRAIT_LARGE
-        NowPlayingLyricsSheet(
+        NowPlayingOverlays(
+            track = track,
             uiState = uiState,
             viewModel = viewModel,
-            visible = showLyricsSheet,
-            retainContent = isPlayerSheetExpanded,
-            backdropBaseColor = palette.base,
-            accentColor = colorScheme.primary,
-            fallbackTitle = track.title,
-            fallbackArtist = track.artist,
-            artworkUrl = thumbnailUrl,
+            thumbnailUrl = thumbnailUrl,
+            palette = palette,
+            animatedArtwork = animatedArtwork.takeUnless { coverOverPlayerArt }.placedAt(cover.holdsLoop),
+            immersiveArt = immersiveArt,
+            controlScheme = controlScheme,
+            lyricsColour = lyricsColour,
+            accentTitle = accentTitle,
+            lyricsAccent = lyricsAccent,
             positionState = positionState,
-            baseTextSize = if (largeLyrics) LARGE_LYRICS_TEXT_SIZE else DEFAULT_LYRICS_TEXT_SIZE,
-            onDismiss = { showLyricsSheet = false },
+            layout = layout,
+            expanded = isPlayerSheetExpanded,
+            videoShowing = videoShowing,
+            sheets = sheets,
+            lyricsSheetShown = showLyricsSheet,
+            onLyricsSheetDismiss = { showLyricsSheet = false },
+            cover = cover,
+            coverOverPlayerArt = coverOverPlayerArt,
+            onCoverDismiss = { coverFullscreen = false },
+            onOpenLyrics = openLyricsSheet,
         )
-
-        // Hosted here rather than at app level so it picks up the palette-derived scheme.
-        if (sheets.sleepTimer) {
-            MediaSleepTimerSheet(onDismiss = { sheets.sleepTimer = false })
-        }
     }
 }
 
 // Past this the queue sheet hides the artwork, so nothing behind it needs to move.
 private const val QUEUE_COVERS_ARTWORK = 0.95f
 
-/** Upright tablets keep the phone column, centred at this width. */
-private val PortraitLargeMaxWidth = 600.dp
 private val PortraitLargeQueueMaxWidth = 640.dp
+
+private fun <T> SkipDirection?.pick(
+    previous: T?,
+    next: T?,
+): T? =
+    when (this) {
+        SkipDirection.NEXT -> next
+        SkipDirection.PREVIOUS -> previous
+        null -> null
+    }

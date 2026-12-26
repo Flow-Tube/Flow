@@ -122,6 +122,7 @@ internal fun PlaylistVideoRow(
     if (showQuickActions) {
         VideoQuickActionsBottomSheet(
             video = video,
+            title = rememberVideoCardState(video).title,
             onRemoveFromCollection = onRemoveHere,
             removeFromCollectionLabel = removeLabel.takeIf { canModify },
             onMoveToTop = onMoveToTop,
@@ -150,6 +151,7 @@ private fun PlaylistVideoRowContent(
         title = state.title,
         modifier = modifier,
         titleStyle = MaterialTheme.typography.cardTitle,
+        titlePending = video.title.isEmpty(),
         subtitle = video.channelName,
         supporting = video.playlistMetadataLine(showAddedDate, isLikes),
         supportingColor =

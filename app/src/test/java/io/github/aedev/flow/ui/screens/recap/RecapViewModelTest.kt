@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.local.SearchHistoryRepository
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.recommendation.music.MusicStatsStorage
 import io.github.aedev.flow.data.recommendation.music.graph.MusicGraphStore
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.data.stats.RecapImageResolver
 import io.github.aedev.flow.data.stats.RecapPeriod
 import io.github.aedev.flow.data.stats.VideoMonthRecord
@@ -60,7 +61,17 @@ class RecapViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = RecapViewModel(videoStats, musicBrain, mockk(relaxed = true), searchHistory, images, musicGraph, preferences)
+    private fun viewModel() =
+        RecapViewModel(
+            videoStats,
+            musicBrain,
+            mockk(relaxed = true),
+            searchHistory,
+            images,
+            musicGraph,
+            preferences,
+            mockk<LinkedWatchTime> { coEvery { otherDays() } returns emptyList() },
+        )
 
     @Test
     fun `a period asked for while the ledgers load wins over the newest month`() =

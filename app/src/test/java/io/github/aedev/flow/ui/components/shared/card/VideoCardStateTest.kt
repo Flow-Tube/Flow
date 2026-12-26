@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.shared.card
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.local.WatchedThreshold
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import org.junit.Test
 
@@ -86,9 +87,28 @@ class VideoCardStateTest {
     }
 
     @Test
-    fun `watched starts at ninety percent`() {
-        assertThat(isWatchedProgress(0.89f)).isFalse()
-        assertThat(isWatchedProgress(0.90f)).isTrue()
+    fun `watched starts at ninety percent by default`() {
+        assertThat(isWatchedProgress(entry("a", position = 89, duration = 100).cardProgress())).isFalse()
+        assertThat(isWatchedProgress(entry("a", position = 90, duration = 100).cardProgress())).isTrue()
+    }
+
+    @Test
+    fun `the card follows the viewer's threshold (2745)`() {
+        val stopped = entry("a", position = 72, duration = 100)
+
+        assertThat(isWatchedProgress(stopped.cardProgress(threshold = WatchedThreshold.PERCENT_70))).isTrue()
+        assertThat(isWatchedProgress(stopped.cardProgress(threshold = WatchedThreshold.PERCENT_75))).isFalse()
+        assertThat(stopped.cardProgress(threshold = WatchedThreshold.PERCENT_75)).isWithin(0.001f).of(0.72f)
+    }
+
+    @Test
+    fun `almost finished leaves most of a long video's last tenth unwatched`() {
+        val hour = 3_600_000L
+        val tenMinutesLeft = entry("a", position = hour - 600_000L, duration = hour)
+        val lastMinute = entry("b", position = hour - 30_000L, duration = hour)
+
+        assertThat(isWatchedProgress(tenMinutesLeft.cardProgress(threshold = WatchedThreshold.ALMOST_FINISHED))).isFalse()
+        assertThat(isWatchedProgress(lastMinute.cardProgress(threshold = WatchedThreshold.ALMOST_FINISHED))).isTrue()
     }
 
     @Test

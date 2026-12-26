@@ -1,8 +1,10 @@
 package io.github.aedev.flow.ui.screens.music
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -24,8 +26,12 @@ class SaveSongViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val repository: PlaylistRepository =
         mockk(relaxed = true) {
-            every { getMusicPlaylistsFlow() } returns flowOf(emptyList())
+            every { getUserCreatedMusicPlaylistsFlow() } returns flowOf(emptyList())
             coEvery { getPlaylistIdsForVideo("song") } returns listOf("road")
+        }
+    private val preferences: PlayerPreferences =
+        mockk(relaxed = true) {
+            every { playlistListOrder } returns flowOf(PlaylistListOrder.NEWEST)
         }
     private val track = MusicTrack(videoId = "song", title = "Salt Line", artist = "Harbour Lights", thumbnailUrl = "", duration = 200)
 
@@ -43,7 +49,7 @@ class SaveSongViewModelTest {
     @Test
     fun `a playlist that already holds the song shows as saved`() =
         runTest {
-            val viewModel = SaveSongViewModel(repository)
+            val viewModel = SaveSongViewModel(repository, preferences)
             viewModel.loadMembership("song")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -53,7 +59,7 @@ class SaveSongViewModelTest {
     @Test
     fun `toggling a saved playlist removes the song instead of adding it again`() =
         runTest {
-            val viewModel = SaveSongViewModel(repository)
+            val viewModel = SaveSongViewModel(repository, preferences)
             viewModel.loadMembership("song")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -68,7 +74,7 @@ class SaveSongViewModelTest {
     @Test
     fun `toggling an unsaved playlist adds the song as music`() =
         runTest {
-            val viewModel = SaveSongViewModel(repository)
+            val viewModel = SaveSongViewModel(repository, preferences)
             viewModel.loadMembership("song")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -82,7 +88,7 @@ class SaveSongViewModelTest {
     @Test
     fun `nothing is written before membership has loaded`() =
         runTest {
-            val viewModel = SaveSongViewModel(repository)
+            val viewModel = SaveSongViewModel(repository, preferences)
 
             viewModel.toggle(track, "gym")
             testDispatcher.scheduler.advanceUntilIdle()

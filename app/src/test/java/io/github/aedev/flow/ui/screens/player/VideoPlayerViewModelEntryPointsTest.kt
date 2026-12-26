@@ -107,6 +107,36 @@ class VideoPlayerViewModelEntryPointsTest {
         }
 
     @Test
+    fun `closing the player keeps the saved queue`() =
+        runTest {
+            val queue = listOf(video("a"), video("b"))
+            newViewModel()
+            advanceUntilIdle()
+            GlobalPlayerState.setCurrentVideo(queue.first())
+            harness.queueVideos.value = queue
+            advanceUntilIdle()
+
+            harness.queueVideos.value = emptyList()
+            GlobalPlayerState.setCurrentVideo(null)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.videoQueueStore.save(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { harness.videoQueueStore.save(queue, any(), any(), any()) }
+        }
+
+    @Test
+    fun `a video played on its own drops the saved queue, also after the player was closed`() =
+        runTest {
+            newViewModel()
+            advanceUntilIdle()
+
+            GlobalPlayerState.setCurrentVideo(video("x"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.videoQueueStore.save(emptyList(), any(), any(), any()) }
+        }
+
+    @Test
     fun `an unfinished history entry becomes a restored session that resumeRestoredSession turns into a play`() =
         runTest {
             val entity = historyEntity("hist_1")
@@ -142,6 +172,42 @@ class VideoPlayerViewModelEntryPointsTest {
 
             viewModel.resumeRestoredSession()
             coVerify(exactly = 1) { InnerTubeVideoStreamExtractor.extract("hist_1", forceSabr = false) }
+        }
+
+    @Test
+    fun `closing the restored mini player hides that entry without touching its progress`() =
+        runTest {
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1", positionMs = 45_000L)
+            val viewModel = newViewModel()
+
+            viewModel.dismissContinueWatching()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.playerPreferences.setContinueWatchingDismissed("hist_1@45000") }
+        }
+
+    @Test
+    fun `a closed restore stays away until the video has moved on`() =
+        runTest {
+            harness.continueWatchingDismissed.value = "hist_1@45000"
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1", positionMs = 45_000L)
+            assertThat(newViewModel().uiState.value.isRestoredSession).isFalse()
+
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1", positionMs = 60_000L)
+            assertThat(newViewModel().uiState.value.isRestoredSession).isTrue()
+        }
+
+    @Test
+    fun `closing the player after the restore was resumed leaves the dismissal alone`() =
+        runTest {
+            coEvery { harness.viewHistory.getLatestUnfinishedVideo() } returns historyEntity("hist_1")
+            val viewModel = newViewModel()
+            viewModel.resumeRestoredSession(stayMini = true)
+
+            viewModel.dismissContinueWatching()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { harness.playerPreferences.setContinueWatchingDismissed(any()) }
         }
 
     @Test
@@ -331,6 +397,30 @@ class VideoPlayerViewModelEntryPointsTest {
             assertThat(shown.isBackgroundPlaybackMode).isFalse()
             verify(exactly = 1) { harness.playerManager.restoreVideoOutput() }
             assertThat(GlobalPlayerState.isExplicitBackgroundPlaybackActive.value).isFalse()
+        }
+
+    @Test
+    fun `a screen created over a player held to sound only shows sound only`() =
+        runTest {
+            harness.soundOnlyHeld.value = true
+
+            val viewModel = newViewModel()
+
+            assertThat(viewModel.uiState.value.isBackgroundPlaybackMode).isTrue()
+        }
+
+    @Test
+    fun `turning video back on from a recreated screen releases the hold`() =
+        runTest {
+            harness.soundOnlyHeld.value = true
+            val viewModel = newViewModel()
+
+            viewModel.showVideoPlayer()
+            advanceUntilIdle()
+
+            assertThat(harness.soundOnlyHeld.value).isFalse()
+            assertThat(viewModel.uiState.value.isBackgroundPlaybackMode).isFalse()
+            verify(exactly = 1) { harness.playerManager.restoreVideoOutput() }
         }
 
     @Test

@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.video.downloader.work
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.util.Log
+import io.github.aedev.flow.data.video.downloader.tags.VideoTrackReader
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,11 +12,15 @@ import kotlin.math.abs
 /**
  * The last check before a download is called finished: the file opens, carries the tracks it
  * should, and runs about as long as the video. A download that fails it is never shown as done.
+ * Android's reader answers first; where it can't name the video track, as with vp9 in an MP4 before
+ * Android 12, the player's own reader decides (#2986).
  */
 @Singleton
 class DownloadValidator
     @Inject
-    constructor() {
+    constructor(
+        private val videoTracks: VideoTrackReader,
+    ) {
         fun isPlayable(
             file: File,
             expectVideo: Boolean,
@@ -30,7 +35,10 @@ class DownloadValidator
                 val hasVideo = mimes.any { it.startsWith("video/") }
                 val durationUs =
                     tracks.maxOfOrNull { if (it.containsKey(MediaFormat.KEY_DURATION)) it.getLong(MediaFormat.KEY_DURATION) else 0L } ?: 0L
-                val playable = hasAudio && (hasVideo || !expectVideo) && durationMatches(durationUs / 1000L, expectedDurationMs)
+                val playable =
+                    hasAudio &&
+                        durationMatches(durationUs / 1000L, expectedDurationMs) &&
+                        (!expectVideo || hasVideo || videoTracks.videoFormat(file.absolutePath) != null)
                 if (!playable) {
                     Log.w(TAG, "Rejected ${file.name}: tracks=$mimes durationMs=${durationUs / 1000L} expectedMs=$expectedDurationMs")
                 }

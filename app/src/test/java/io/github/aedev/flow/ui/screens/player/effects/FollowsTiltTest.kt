@@ -25,4 +25,20 @@ class FollowsTiltTest {
         followsTilt(ignoreRotationLock = true, autoRotateOn = { reads++ == 0 })
         assertThat(reads).isEqualTo(0)
     }
+
+    @Test
+    fun `the expanded player in a full phone window follows the tilt`() {
+        assertThat(tiltFollowsWindow(isExpanded = true, windowShared = false, isLargeWindow = false)).isTrue()
+    }
+
+    @Test
+    fun `a tablet window never follows the tilt`() {
+        assertThat(tiltFollowsWindow(isExpanded = true, windowShared = false, isLargeWindow = true)).isFalse()
+    }
+
+    @Test
+    fun `a shared or collapsed player never follows the tilt`() {
+        assertThat(tiltFollowsWindow(isExpanded = true, windowShared = true, isLargeWindow = false)).isFalse()
+        assertThat(tiltFollowsWindow(isExpanded = false, windowShared = false, isLargeWindow = false)).isFalse()
+    }
 }

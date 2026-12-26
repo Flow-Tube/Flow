@@ -6,6 +6,7 @@ import android.util.Log
 import io.github.aedev.flow.data.local.CachedHomeVideo
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.ViewHistory
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
@@ -32,6 +33,9 @@ private const val RELATED_PREWARM_TIMEOUT_MS = 4_000L
 
 /** Longest gap between two progress reports that still counts as continuous watching. */
 private const val MAX_WATCH_STEP_MS = 30_000L
+
+/** Playback past the point the app stopped at by this much means the viewer came back to the video. */
+private const val RESUMED_AFTER_MS = 1_000L
 
 /** A live stream has no length to grade against; this much watching makes it a view. */
 private const val LIVE_VIEW_MS = 60_000L
@@ -104,6 +108,21 @@ internal fun watchSignalFor(
 }
 
 /**
+ * What the engine learns from a graded view. A view the app going away cut short, with no playback
+ * after it, is not a choice to stop (#1388, #2563): it says nothing, where it used to read as a skip.
+ */
+internal fun engineSignalFor(
+    signal: WatchSignal?,
+    interrupted: Boolean,
+): WatchSignal? = signal?.takeUnless { interrupted && it.type == InteractionType.SKIPPED }
+
+/** Whether a view stopped at [stoppedAtMs] has still not played on: a save at the same place is not playback. */
+internal fun stillInterrupted(
+    stoppedAtMs: Long?,
+    positionMs: Long,
+): Boolean = stoppedAtMs != null && positionMs <= stoppedAtMs + RESUMED_AFTER_MS
+
+/**
  * The screen's position belongs to [videoId] only while the player still holds it. Autoplay swaps
  * the player to the next video a moment before the screen follows, and a save in that gap would
  * write the next video's position over this one's, emptying a finished video's progress bar.
@@ -146,6 +165,8 @@ internal class WatchSessionTracker(
         var viewSent: Boolean = false,
         // The screen moves on to the next video before this session is graded, so keep its rich copy.
         var richVideo: Video? = null,
+        // Where playback was when the app last went to the background, until it plays on from there.
+        var stoppedAtMs: Long? = null,
     ) {
         fun advance(positionMs: Long) {
             val wall = elapsedRealtime()
@@ -157,6 +178,11 @@ internal class WatchSessionTracker(
 
     private var session: Session? = null
     private var lastReportedVideoId: String? = null
+
+    // The video the viewer marked watched as it plays (#2632): its saves would pull the full-length
+    // mark back to a partial bar, and its session would send the engine a second signal.
+    private var heldWatchedId: String? = null
+    private var reportedBeforeHold: String? = null
     private val prewarmedVideoIds = ConcurrentHashMap.newKeySet<String>()
 
     fun saveHistoryEntry(video: Video) {
@@ -176,6 +202,19 @@ internal class WatchSessionTracker(
         }
     }
 
+    /** Keeps [videoId]'s watched mark while it plays on, until [releaseWatched] or another video plays. */
+    fun holdWatched(videoId: String) {
+        if (heldWatchedId != videoId) reportedBeforeHold = lastReportedVideoId
+        heldWatchedId = videoId
+        lastReportedVideoId = videoId
+    }
+
+    fun releaseWatched(videoId: String) {
+        if (heldWatchedId != videoId) return
+        heldWatchedId = null
+        if (lastReportedVideoId == videoId) lastReportedVideoId = reportedBeforeHold
+    }
+
     fun savePlaybackPosition(
         videoId: String,
         positionMs: Long,
@@ -187,20 +226,23 @@ internal class WatchSessionTracker(
         isShort: Boolean,
         isLocal: Boolean,
     ) {
-        scope.launch {
-            viewHistory.savePlaybackPosition(
-                videoId = videoId,
-                position = positionMs,
-                duration = durationMs,
-                title = title,
-                thumbnailUrl = thumbnailUrl,
-                channelName = channelName,
-                channelId = channelId,
-                isShort = isShort,
-                isLocal = isLocal,
-            )
+        if (heldWatchedId != null && heldWatchedId != videoId) heldWatchedId = null
+        if (videoId != heldWatchedId) {
+            scope.launch {
+                viewHistory.savePlaybackPosition(
+                    videoId = videoId,
+                    position = positionMs,
+                    duration = durationMs,
+                    title = title,
+                    thumbnailUrl = thumbnailUrl,
+                    channelName = channelName,
+                    channelId = channelId,
+                    isShort = isShort,
+                    isLocal = isLocal,
+                )
+            }
         }
-        if (!isLocal && durationMs > 0) {
+        if (durationMs > 0) {
             track(videoId, positionMs, durationMs, title, thumbnailUrl, channelName, channelId, isShort)
         }
         maybePrewarmRelated(
@@ -258,7 +300,10 @@ internal class WatchSessionTracker(
      * going to the background and may not come back before the process is gone.
      */
     fun checkpoint() {
-        session?.let { recordView(it, final = false) }
+        session?.let {
+            it.stoppedAtMs = it.maxPositionMs
+            recordView(it, final = false)
+        }
     }
 
     /** Grades whatever session is open — the screen is going away and nothing else will. */
@@ -279,6 +324,7 @@ internal class WatchSessionTracker(
     ) {
         val current = session
         if (current != null && current.video.id == videoId) {
+            if (!stillInterrupted(current.stoppedAtMs, positionMs)) current.stoppedAtMs = null
             current.maxPositionMs = maxOf(current.maxPositionMs, positionMs)
             current.durationMs = maxOf(current.durationMs, durationMs)
             current.advance(positionMs)
@@ -314,11 +360,13 @@ internal class WatchSessionTracker(
         // Prefer the rich (tags/description) video over the session stub: the screen's copy while it
         // still holds this video, else the last one the session saw.
         val video = richVideoOf(session.video.id) ?: session.richVideo ?: session.video
-        val signal = watchSignalFor(session.maxPositionMs, session.durationMs)
+        val signal = engineSignalFor(watchSignalFor(session.maxPositionMs, session.durationMs), interrupted = session.stoppedAtMs != null)
         recordView(session, final = true)
 
-        // Shorts played here teach the engine through the Shorts classifier's rules, not these.
+        // Shorts played here teach the engine through the Shorts classifier's rules, not these, and a
+        // device file names no YouTube video for it to learn from.
         if (session.format != ViewFormat.LONG || signal == null || video.id == lastReportedVideoId) return
+        if (LocalMediaIds.isLocal(video.id)) return
 
         lastReportedVideoId = video.id
 
@@ -348,7 +396,8 @@ internal class WatchSessionTracker(
                 viewAlreadySent = session.viewSent,
                 final = final,
             ) ?: return
-        videoStats.onView(event, video)
+        // A file's name says nothing about its topics.
+        videoStats.onView(event, video.takeUnless { LocalMediaIds.isLocal(it.id) })
         session.sentMs = session.watchedMs
         if (event.counted) session.viewSent = true
     }

@@ -42,6 +42,20 @@ class SavedPlaylistRefreshTest {
         }
 
     @Test
+    fun `a copy with no videos is filled even when it was just checked`() =
+        runTest {
+            lastCheckedAgo(Duration.ofHours(1))
+            coEvery { playlists.getPlaylistVideoIds("p") } returns emptyList()
+            val first = page(saved, more = false, count = 3)
+            coEvery { remote.firstPage("p") } returns first
+            coEvery { remote.completeFrom("p", first) } returns first
+
+            refresh.run()
+
+            coVerify { playlists.syncSavedPlaylistVideos("p", first.videos) }
+        }
+
+    @Test
     fun `a stale copy whose first page matches is only re-stamped`() =
         runTest {
             lastCheckedAgo(Duration.ofHours(7))

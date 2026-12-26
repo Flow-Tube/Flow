@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import io.github.aedev.flow.BuildConfig
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -48,7 +49,7 @@ class UnisonLyricsProvider(
                         .toHttpUrl()
                         .newBuilder()
                         .addQueryParameter("song", title)
-                        .addQueryParameter("artist", LyricsMatching.cleanArtist(artist))
+                        .addQueryParameter("artist", SongMatching.cleanArtist(artist))
                         .apply {
                             if (!album.isNullOrBlank()) addQueryParameter("album", album)
                             if (duration > 0) addQueryParameter("duration", duration.toString())

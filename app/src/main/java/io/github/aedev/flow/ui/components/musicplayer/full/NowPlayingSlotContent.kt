@@ -1,13 +1,21 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
+import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
@@ -40,12 +48,24 @@ internal fun NowPlayingArtwork(
     viewModel: MusicPlayerViewModel,
     onDragPreviewChange: (SkipDirection?) -> Unit,
     onVideoShowingChange: (Boolean) -> Unit,
+    tapAction: CoverTapAction?,
+    onTapAction: (CoverTapAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The cover fades out as the background turns Immersive, and back in as it leaves; only once it is
+    // gone does the slot become the invisible gesture area Immersive keeps.
+    val coverAlpha =
+        animateFloatAsState(
+            targetValue = if (immersive) 0f else 1f,
+            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+            label = "coverToImmersive",
+        )
+    val coverGone by remember { derivedStateOf { coverAlpha.value == 0f } }
+    val slotHidden = immersive && coverGone
     PlayerArtworkFrame(
-        immersive = immersive,
+        immersive = slotHidden,
         isPlaying = isPlaying,
-        modifier = modifier,
+        modifier = modifier.graphicsLayer { alpha = if (slotHidden) 1f else coverAlpha.value },
     ) {
         PlayerArtwork(
             thumbnailUrl = thumbnailUrl,
@@ -53,13 +73,15 @@ internal fun NowPlayingArtwork(
             nextThumbnailUrl = nextTrack?.highResThumbnailUrl,
             previewDirection = previewDirection,
             isLoading = isLoading,
-            hideArtwork = hideArtwork || immersive || videoShowing,
+            hideArtwork = hideArtwork || slotHidden || videoShowing,
             hiddenArtworkColor =
-                if (immersive || videoShowing) Color.Unspecified else MaterialTheme.colorScheme.surfaceContainerHigh,
+                if (slotHidden || videoShowing) Color.Unspecified else MaterialTheme.colorScheme.surfaceContainerHigh,
             onSkipPrevious = { viewModel.skipToPrevious() },
             onSkipNext = { viewModel.skipToNext() },
             modifier = Modifier.fillMaxSize(),
             onDragPreviewChange = onDragPreviewChange,
+            onTap = tapAction?.let { action -> { onTapAction(action) } },
+            onTapLabel = tapAction?.let { stringResource(it.label) },
             underlay =
                 videoPlayer?.let { player ->
                     {
@@ -76,6 +98,14 @@ internal fun NowPlayingArtwork(
     }
 }
 
+private val CoverTapAction.label: Int
+    get() =
+        when (this) {
+            CoverTapAction.FULLSCREEN -> R.string.music_cover_fullscreen_open
+            CoverTapAction.IMMERSIVE_ON -> R.string.music_cover_immersive_open
+            CoverTapAction.IMMERSIVE_OFF -> R.string.music_cover_immersive_close
+        }
+
 /** Title and artist with like, download and save; a tap on the artist opens them, or a picker for several. */
 @Composable
 internal fun NowPlayingHeader(
@@ -89,8 +119,14 @@ internal fun NowPlayingHeader(
     sheets: FullPlayerSheetState,
     artistScope: CoroutineScope,
     modifier: Modifier = Modifier,
+    rowButtons: List<PlayerRowButton> = emptyList(),
+    plainActions: Boolean = false,
+    accentTitle: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val navigator = LocalMediaNavigator.current
+    val deviceFile = LocalMediaIds.isLocal(uiState.currentTrack?.videoId)
     MaterialTheme(colorScheme = controlScheme) {
         PlayerTrackHeader(
             title = title,
@@ -107,13 +143,18 @@ internal fun NowPlayingHeader(
                 }
             },
             animateTrackText = animateTrackText,
-            showLibraryActions = !LocalMediaIds.isLocal(uiState.currentTrack?.videoId),
             isLiked = uiState.isLiked,
             isDownloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
             onLikeClick = { viewModel.toggleLike() },
             onDownloadClick = { viewModel.downloadTrack() },
-            onAddToPlaylist = { sheets.save = true },
+            onAddToPlaylist = { if (!deviceFile) sheets.save = true },
             modifier = modifier,
+            showLike = PlayerRowButton.LIKE !in rowButtons,
+            showDownload = PlayerRowButton.DOWNLOAD !in rowButtons && !deviceFile,
+            plainActions = plainActions,
+            accentTitle = accentTitle,
+            trailing = trailing,
+            leading = leading,
         )
     }
 }
@@ -125,6 +166,7 @@ internal fun NowPlayingSidePane(
     onTabChange: (PlayerSidePaneTab) -> Unit,
     onOpenFullLyrics: () -> Unit,
     lyricsBackdrop: Color,
+    lyricsAccent: Color,
     uiState: MusicPlayerUiState,
     viewModel: MusicPlayerViewModel,
     positionState: State<Long>,
@@ -159,7 +201,7 @@ internal fun NowPlayingSidePane(
             NowPlayingLyricsPane(
                 uiState = uiState,
                 viewModel = viewModel,
-                accentColor = MaterialTheme.colorScheme.primary,
+                accentColor = lyricsAccent,
                 backdropColor = lyricsBackdrop,
                 positionState = positionState,
                 active = isPlayerSheetExpanded && !showLyricsSheet,

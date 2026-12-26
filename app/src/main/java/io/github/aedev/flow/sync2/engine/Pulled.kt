@@ -24,4 +24,6 @@ class Pulled internal constructor(
     val login: StoreLogin?,
     /** Objects removed senders wrote after their logs ended, which [Session.finish] deletes. */
     internal val pastCut: List<String> = emptyList(),
+    /** The seq of each sender's object this read had to discard, which stops that sender's log there. */
+    val discarded: Map<String, Long> = emptyMap(),
 )

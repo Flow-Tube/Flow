@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
@@ -154,15 +155,29 @@ internal fun PhoneLandscapeFullscreenEffect(
     isLandscape: Boolean,
     isLargeWindow: Boolean,
     isInPipMode: Boolean,
+    windowShared: Boolean,
     playerSheetState: PlayerDraggableState,
     screenState: PlayerScreenState,
 ) {
-    LaunchedEffect(isLandscape, isLargeWindow, isInPipMode) {
-        if (isLandscape && !isLargeWindow && !isInPipMode && playerSheetState.currentValue == PlayerSheetValue.Expanded) {
+    LaunchedEffect(isLandscape, isLargeWindow, isInPipMode, windowShared) {
+        val expanded = playerSheetState.currentValue == PlayerSheetValue.Expanded
+        if (landscapeOpensFullscreen(isLandscape, isLargeWindow, isInPipMode, windowShared, expanded)) {
             screenState.isFullscreen = true
         }
     }
 }
+
+/**
+ * Whether a compact landscape window turns fullscreen on by itself. A split-screen or freeform
+ * window is one the person sized, not a phone held sideways, so it keeps the player as it is (#2652).
+ */
+internal fun landscapeOpensFullscreen(
+    isLandscape: Boolean,
+    isLargeWindow: Boolean,
+    isInPipMode: Boolean,
+    windowShared: Boolean,
+    isExpanded: Boolean,
+): Boolean = isLandscape && !isLargeWindow && !isInPipMode && !windowShared && isExpanded
 
 /**
  * Takes a video the viewer opened to fullscreen through the same switch as the fullscreen button,
@@ -212,15 +227,32 @@ internal fun PlayerSheetSessionEffects(
     playerSheetState: PlayerDraggableState,
     uiState: VideoPlayerUiState,
     viewModel: VideoPlayerViewModel,
+    isInPipMode: Boolean,
     onMinimize: () -> Unit,
 ) {
     var autoAdvancedInMiniPlayer by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.shouldDismissPlayer) {
-        if (uiState.shouldDismissPlayer) {
+    // The PiP window draws the whole app, so minimising inside it would show the page behind the player.
+    LaunchedEffect(uiState.shouldDismissPlayer, isInPipMode) {
+        if (uiState.shouldDismissPlayer && !isInPipMode) {
             onMinimize()
             viewModel.resetDismissState()
         }
+    }
+    // A dismiss held back for PiP lands once the window is gone: composition is paused while
+    // stopped, and waiting for the return would draw the expanded player for a frame first.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val minimize by rememberUpdatedState(onMinimize)
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP && viewModel.uiState.value.shouldDismissPlayer) {
+                    minimize()
+                    viewModel.resetDismissState()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {

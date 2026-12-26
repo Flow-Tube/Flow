@@ -57,6 +57,7 @@ fun FlowDescriptionBottomSheet(
     descriptionPage: VideoDescriptionPage? = null,
     tags: List<String> = emptyList(),
     showLikes: Boolean = true,
+    isLive: Boolean = false,
     chapterCount: Int = 0,
     onChaptersClick: (() -> Unit)? = null,
     onTranscriptClick: (() -> Unit)? = null,
@@ -69,6 +70,7 @@ fun FlowDescriptionBottomSheet(
     onSheetProgressChange: (Float) -> Unit = {},
     dismissOnOutsideTap: Boolean = false,
     enableVerticalDismiss: Boolean = true,
+    showClose: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -150,7 +152,7 @@ fun FlowDescriptionBottomSheet(
             FlowSheetHeader(
                 inSidePane = !enableVerticalDismiss,
                 title = stringResource(R.string.description),
-                onClose = { sheetState.dismiss() },
+                onClose = if (showClose) ({ sheetState.dismiss() }) else null,
                 modifier = dragModifier,
                 titleStyle = MaterialTheme.typography.headlineMediumEmphasized,
                 actions = {
@@ -230,7 +232,9 @@ fun FlowDescriptionBottomSheet(
                 )
             }
 
-            val stats = descriptionPage?.factoids?.takeIf { it.isNotEmpty() } ?: fallbackFactoids(video, descriptionPage, showLikes)
+            val stats =
+                descriptionPage?.factoids?.takeIf { it.isNotEmpty() && !isLive }
+                    ?: fallbackFactoids(video, descriptionPage, showLikes, isLive)
 
             Row(horizontalArrangement = Arrangement.spacedBy(CardSpacing)) {
                 stats.forEach { factoid ->

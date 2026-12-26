@@ -2,8 +2,11 @@ package io.github.aedev.flow.ui.screens.settings.appearance.player
 
 import androidx.annotation.StringRes
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.MiniBarBackground
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.SeekbarPaddingMode
@@ -26,6 +29,46 @@ internal fun sliderStyleLabel(style: SliderStyle): Int =
     }
 
 @StringRes
+internal fun immersiveLookLabel(look: ImmersiveArtworkLook): Int =
+    when (look) {
+        ImmersiveArtworkLook.FILL -> R.string.player_appearance_immersive_look_fill
+        ImmersiveArtworkLook.WHOLE_COVER -> R.string.player_appearance_immersive_look_whole_cover
+        ImmersiveArtworkLook.REFLECTION -> R.string.player_appearance_immersive_look_reflection
+        ImmersiveArtworkLook.FADE -> R.string.player_appearance_immersive_look_fade
+        ImmersiveArtworkLook.AMBIENT -> R.string.player_appearance_immersive_look_ambient
+    }
+
+@StringRes
+internal fun immersiveBehindArtLabel(behind: ImmersiveBehindArt): Int =
+    when (behind) {
+        ImmersiveBehindArt.BLUR -> R.string.player_appearance_behind_art_blur
+        ImmersiveBehindArt.COVER_COLOURS -> R.string.player_appearance_behind_art_colours
+        ImmersiveBehindArt.PLAIN -> R.string.player_appearance_behind_art_plain
+        ImmersiveBehindArt.LIQUID -> R.string.player_appearance_behind_art_liquid
+        ImmersiveBehindArt.BLUR_GRADIENT -> R.string.player_appearance_behind_art_blur_gradient
+    }
+
+@StringRes
+internal fun immersiveBehindArtDetail(behind: ImmersiveBehindArt): Int =
+    when (behind) {
+        ImmersiveBehindArt.BLUR -> R.string.player_appearance_behind_art_blur_detail
+        ImmersiveBehindArt.COVER_COLOURS -> R.string.player_appearance_behind_art_colours_detail
+        ImmersiveBehindArt.PLAIN -> R.string.player_appearance_behind_art_plain_detail
+        ImmersiveBehindArt.LIQUID -> R.string.player_appearance_behind_art_liquid_detail
+        ImmersiveBehindArt.BLUR_GRADIENT -> R.string.player_appearance_behind_art_blur_gradient_detail
+    }
+
+/** The Immersive looks in the order the picker lists them. */
+internal val ImmersiveLookOrder =
+    listOf(
+        ImmersiveArtworkLook.FILL,
+        ImmersiveArtworkLook.FADE,
+        ImmersiveArtworkLook.AMBIENT,
+        ImmersiveArtworkLook.WHOLE_COVER,
+        ImmersiveArtworkLook.REFLECTION,
+    )
+
+@StringRes
 internal fun musicBackgroundLabel(style: MusicPlayerBackgroundStyle): Int =
     when (style) {
         MusicPlayerBackgroundStyle.BLUR_GRADIENT -> R.string.player_background_style_blur_gradient
@@ -36,6 +79,7 @@ internal fun musicBackgroundLabel(style: MusicPlayerBackgroundStyle): Int =
         MusicPlayerBackgroundStyle.COLOR -> R.string.player_background_style_color
         MusicPlayerBackgroundStyle.COVER_COLOURS -> R.string.player_background_style_cover_colours
         MusicPlayerBackgroundStyle.MOVING_COLOURS -> R.string.player_background_style_moving_colours
+        MusicPlayerBackgroundStyle.LIQUID -> R.string.player_background_style_liquid
         MusicPlayerBackgroundStyle.SHAPES -> R.string.player_background_style_shapes
         MusicPlayerBackgroundStyle.BLACK -> R.string.player_background_style_black
     }
@@ -55,6 +99,7 @@ internal fun gestureOverlayLabel(style: GestureOverlayStyle): Int =
         GestureOverlayStyle.VERTICAL -> R.string.gesture_overlay_style_vertical
         GestureOverlayStyle.HORIZONTAL -> R.string.gesture_overlay_style_horizontal
         GestureOverlayStyle.MINIMAL -> R.string.gesture_overlay_style_minimal
+        GestureOverlayStyle.SLIM -> R.string.gesture_overlay_style_slim
     }
 
 @StringRes
@@ -64,6 +109,24 @@ internal fun seekbarModeLabel(mode: SeekbarPaddingMode): Int =
         SeekbarPaddingMode.SPACED -> R.string.player_portrait_seekbar_width_spaced
         SeekbarPaddingMode.DEFAULT -> R.string.player_fullscreen_seekbar_width_default
         SeekbarPaddingMode.CUSTOM -> R.string.player_fullscreen_seekbar_width_custom
+    }
+
+@StringRes
+internal fun pictureSizeLabel(size: FullscreenPictureSize): Int =
+    when (size) {
+        FullscreenPictureSize.FIT -> R.string.resize_fit
+        FullscreenPictureSize.FILL -> R.string.resize_fill
+        FullscreenPictureSize.ZOOM -> R.string.resize_zoom
+        FullscreenPictureSize.LAST_USED -> R.string.player_picture_size_last_used
+    }
+
+@StringRes
+internal fun pictureSizeDetail(size: FullscreenPictureSize): Int =
+    when (size) {
+        FullscreenPictureSize.FIT -> R.string.player_picture_size_fit_detail
+        FullscreenPictureSize.FILL -> R.string.player_picture_size_fill_detail
+        FullscreenPictureSize.ZOOM -> R.string.player_fullscreen_zoom_to_fill_subtitle
+        FullscreenPictureSize.LAST_USED -> R.string.player_picture_size_last_used_detail
     }
 
 @StringRes

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -21,11 +22,14 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.discord.DiscordConnectionState
 import io.github.aedev.flow.discord.DiscordSettingsState
 import io.github.aedev.flow.discord.DiscordSettingsSummary
+import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsListScope
+import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.notice
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
+import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
 import io.github.aedev.flow.ui.screens.settings.index.IntegrationsIndex
 
 internal fun SettingsListScope.discordSection(
@@ -34,6 +38,7 @@ internal fun SettingsListScope.discordSection(
     onConnect: () -> Unit,
     onUnlink: () -> Unit,
     onRetry: () -> Unit,
+    onCustomize: () -> Unit,
 ) {
     group(
         key = "integrations.discord.group",
@@ -54,6 +59,7 @@ internal fun SettingsListScope.discordSection(
         row(IntegrationsIndex.discordAccount.key) { shape ->
             DiscordAccountRow(state = state, shape = shape, onConnect = onConnect, onUnlink = onUnlink)
         }
+        nav(DestinationIndex.entry(SettingsDestination.DISCORD_PRESENCE), onClick = onCustomize, icon = Icons.Outlined.Tune)
         if (state.summary == DiscordSettingsSummary.ERROR && state.isAvailable) {
             row("integrations.discord.retry") { shape ->
                 FlowNavRow(

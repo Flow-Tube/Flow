@@ -55,12 +55,15 @@ import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActions
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberShareLinksWithoutText
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
+import io.github.aedev.flow.utils.WATCH_VIDEOS_LIMIT
+import io.github.aedev.flow.utils.copyLinkToClipboard
 import io.github.aedev.flow.utils.filterBySearch
 import io.github.aedev.flow.utils.holdsPendingOrder
 import io.github.aedev.flow.utils.movedByKey
 import io.github.aedev.flow.utils.movedTo
 import io.github.aedev.flow.utils.sharePlaylist
 import io.github.aedev.flow.utils.sharePlaylistFile
+import io.github.aedev.flow.utils.watchVideosUrl
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -221,9 +224,17 @@ fun PlaylistDetailScreen(
             },
             onExport = { exportLauncher.launch(viewModel.exportFileName) },
             onEdit = { dialog = PlaylistDialog.Edit },
+            onCover = { dialog = PlaylistDialog.Cover },
             onDelete = { dialog = PlaylistDialog.Delete },
             onMoveLibrary = viewModel::moveToOtherLibrary,
             onDownloadNew = viewModel::downloadNew,
+            onCopyYouTubeLink = {
+                val ids = youTubeVideoIds(displayVideos)
+                watchVideosUrl(ids)?.let { copyLinkToClipboard(context, it, R.string.link_copied) }
+                if (ids.distinct().size > WATCH_VIDEOS_LIMIT) {
+                    quickActions.announce(context.getString(R.string.playlist_youtube_link_first, WATCH_VIDEOS_LIMIT))
+                }
+            },
         )
 
     Scaffold(
@@ -360,7 +371,7 @@ fun PlaylistDetailScreen(
     )
 }
 
-private fun PlaylistUiMessage.resolve(context: Context): String =
+internal fun PlaylistUiMessage.resolve(context: Context): String =
     when {
         pluralRes != 0 -> context.resources.getQuantityString(pluralRes, count, *args.toTypedArray())
         args.isEmpty() -> context.getString(stringRes)

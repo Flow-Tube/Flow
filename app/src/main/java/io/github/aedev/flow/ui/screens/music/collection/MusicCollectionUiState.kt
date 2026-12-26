@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
+import io.github.aedev.flow.data.local.entity.coverUrl
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
@@ -26,6 +27,9 @@ data class MusicCollectionUiState(
     val moreFailed: Boolean = false,
     val isSaved: Boolean = false,
     val isDeleted: Boolean = false,
+    /** Your own playlist's first-song cover, and the one you chose over it. */
+    val automaticCover: String = "",
+    val customCover: String? = null,
 ) {
     val isOwn: Boolean get() = kind == MusicCollectionKind.OWN
 
@@ -61,6 +65,8 @@ internal fun PlaylistDetails.appending(
 internal class StoredCollection(
     val details: PlaylistDetails,
     val addedAt: Map<String, Long>,
+    val automaticCover: String,
+    val customCover: String?,
 )
 
 internal fun storedCollection(
@@ -70,11 +76,13 @@ internal fun storedCollection(
 ): StoredCollection {
     val tracks = videos.map { it.toCollectionTrack() }
     return StoredCollection(
+        automaticCover = entity.thumbnailUrl.ifBlank { tracks.firstOrNull()?.thumbnailUrl.orEmpty() },
+        customCover = entity.customCover,
         details =
             PlaylistDetails(
                 id = entity.id,
                 title = entity.name,
-                thumbnailUrl = entity.thumbnailUrl.ifBlank { tracks.firstOrNull()?.thumbnailUrl.orEmpty() },
+                thumbnailUrl = entity.coverUrl.ifBlank { tracks.firstOrNull()?.thumbnailUrl.orEmpty() },
                 author = author,
                 trackCount = tracks.size,
                 description = entity.description.ifBlank { null },

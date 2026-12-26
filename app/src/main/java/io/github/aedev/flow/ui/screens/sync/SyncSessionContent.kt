@@ -28,12 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +46,8 @@ import io.github.aedev.flow.sync.SyncState
 import io.github.aedev.flow.sync.protocol.ApplyStats
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
+import io.github.aedev.flow.ui.utils.rememberWallClockUntil
 import io.github.aedev.flow.utils.copyPlainText
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The steps that run once a session is live: QR connection, verification, merge consent, outcome. */
@@ -68,13 +64,8 @@ internal fun SyncQrContent(
     // A remote focuses the actions first, and TV scrolls a focused item to a third of the way down; above
     // the code, capped to phone-camera size, they leave all of it on screen.
     val dpad = LocalDpadNavigation.current
-    var remaining by remember { mutableLongStateOf(s.ttlSeconds) }
-    LaunchedEffect(s.expiresAtEpochSeconds) {
-        while (true) {
-            remaining = (s.expiresAtEpochSeconds - System.currentTimeMillis() / 1000).coerceAtLeast(0)
-            delay(1000)
-        }
-    }
+    val nowMs by rememberWallClockUntil(s.expiresAtEpochSeconds * MS_PER_SECOND)
+    val remaining = secondsUntil(s.expiresAtEpochSeconds, nowMs)
 
     val actions: @Composable () -> Unit = {
         SyncActionRow(
@@ -97,79 +88,96 @@ internal fun SyncQrContent(
         )
     }
 
-    Text(
-        text =
-            if (s.sending) {
-                stringResource(R.string.sync_qr_scan_on_target_sending)
-            } else {
-                stringResource(R.string.sync_qr_scan_on_target_receiving)
-            },
-        style = MaterialTheme.typography.titleLarge,
-        textAlign = TextAlign.Center,
-    )
-
-    if (dpad) actions()
-
+    val title: @Composable () -> Unit = {
+        Text(
+            text =
+                if (s.sending) {
+                    stringResource(R.string.sync_qr_scan_on_target_sending)
+                } else {
+                    stringResource(R.string.sync_qr_scan_on_target_receiving)
+                },
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
     // The code stays dark-on-light so any camera can read it, and sits on a tonal plate so it reads
     // as a deliberate element in both themes. Rounding only ever clips the quiet zone, never the
     // finder patterns.
-    SyncCard(modifier = Modifier.dpadQrPlate(bringIntoView = true)) {
-        QrCodeImage(
-            text = s.qrText,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .aspectRatio(1f),
-        )
+    val plate: @Composable (Modifier) -> Unit = { modifier ->
+        SyncCard(modifier = modifier) {
+            QrCodeImage(
+                text = s.qrText,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .aspectRatio(1f),
+            )
+        }
     }
-
-    SyncCard {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+    val details: @Composable () -> Unit = {
+        SyncCard {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.sync_expires_label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.sync_expires_seconds, remaining),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.sync_expires_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.sync_expires_seconds, remaining),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { (remaining.toFloat() / s.ttlSeconds).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            LinearProgressIndicator(
-                progress = { (remaining.toFloat() / s.ttlSeconds).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+        }
+
+        SyncInfoRow(icon = Icons.Outlined.Lan, text = stringResource(R.string.sync_qr_advertised_address, s.address))
+        SyncInfoRow(icon = Icons.Outlined.Wifi, text = stringResource(R.string.sync_qr_network_note))
+        SyncInfoRow(icon = Icons.Outlined.Shield, text = stringResource(R.string.sync_verification_after_connect))
+        SyncInfoRow(icon = Icons.Outlined.Password, text = stringResource(R.string.sync_connection_data_security_note))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(
+                text = stringResource(R.string.sync_waiting_for_peer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 
-    SyncInfoRow(icon = Icons.Outlined.Lan, text = stringResource(R.string.sync_qr_advertised_address, s.address))
-    SyncInfoRow(icon = Icons.Outlined.Wifi, text = stringResource(R.string.sync_qr_network_note))
-    SyncInfoRow(icon = Icons.Outlined.Shield, text = stringResource(R.string.sync_verification_after_connect))
-    SyncInfoRow(icon = Icons.Outlined.Password, text = stringResource(R.string.sync_connection_data_security_note))
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        Text(
-            text = stringResource(R.string.sync_waiting_for_peer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    if (codeBesideText()) {
+        SyncCodeBeside(
+            text = {
+                title()
+                actions()
+                details()
+            },
+            code = plate,
         )
+        return
     }
-
+    title()
+    if (dpad) actions()
+    plate(Modifier.qrPlate(bringIntoView = true))
+    details()
     if (!dpad) actions()
 }
 
@@ -331,3 +339,11 @@ internal fun SyncBusyContent(label: String) {
         )
     }
 }
+
+private const val MS_PER_SECOND = 1_000L
+
+/** Whole seconds left before [expiresAtEpochSeconds], never below zero. */
+internal fun secondsUntil(
+    expiresAtEpochSeconds: Long,
+    nowMs: Long,
+): Long = (expiresAtEpochSeconds - nowMs / MS_PER_SECOND).coerceAtLeast(0)

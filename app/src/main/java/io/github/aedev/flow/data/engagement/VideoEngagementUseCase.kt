@@ -5,6 +5,8 @@ import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
+import io.github.aedev.flow.data.localmedia.LocalMediaPreferences
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.stats.DislikedVideo
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 private const val TAG = "VideoEngagement"
+private const val LIKED = "LIKED"
 
 /** Everything a surface shows about the viewer's relationship with one video and its channel. */
 data class VideoEngagement(
@@ -27,7 +30,8 @@ data class VideoEngagement(
 
 /**
  * Subscribe, notification and like/dislike for one video, with the learning signals each action
- * owes the recommendation engine.
+ * owes the recommendation engine. A file on the device is liked into the device's favourites
+ * instead of the library, with no signal, and has no dislike (#2866).
  *
  * The player, Shorts and the quick-actions sheet all performed the same writes followed by the
  * same [VideoEngagementSignals] calls; this is that sequence, once. It holds no state of its own —
@@ -46,13 +50,19 @@ class VideoEngagementUseCase
         private val likedVideosRepository: LikedVideosRepository,
         private val signals: VideoEngagementSignals,
         private val videoStats: VideoStatsRecorder,
+        private val localMedia: LocalMediaPreferences,
     ) {
         fun subscriptionState(channelId: String): Flow<Boolean> = subscriptionRepository.isSubscribed(channelId)
 
         fun notificationState(channelId: String): Flow<Boolean> =
             subscriptionRepository.getSubscription(channelId).map { it?.isNotificationEnabled ?: false }
 
-        fun likeState(videoId: String): Flow<String?> = likedVideosRepository.getLikeState(videoId)
+        fun likeState(videoId: String): Flow<String?> =
+            if (LocalMediaIds.isLocal(videoId)) {
+                localMedia.isFavourite(videoId).map { favourite -> if (favourite) LIKED else null }
+            } else {
+                likedVideosRepository.getLikeState(videoId)
+            }
 
         /**
          * The three concerns as one flow, so a screen showing all of them holds one collector per
@@ -136,6 +146,11 @@ class VideoEngagementUseCase
             signalVideo: Video? = null,
             onApplied: () -> Unit = {},
         ) {
+            if (LocalMediaIds.isLocal(video.id)) {
+                localMedia.setFavourite(listOf(video.id), favourite = true)
+                onApplied()
+                return
+            }
             likedVideosRepository.likeVideo(
                 LikedVideoInfo(
                     videoId = video.id,
@@ -161,6 +176,7 @@ class VideoEngagementUseCase
             signalVideo: Video? = null,
             onApplied: () -> Unit = {},
         ) {
+            if (LocalMediaIds.isLocal(videoId)) return
             likedVideosRepository.dislikeVideo(videoId)
             onApplied()
             videoStats.onDislike(
@@ -180,6 +196,10 @@ class VideoEngagementUseCase
         }
 
         suspend fun removeLike(videoId: String) {
+            if (LocalMediaIds.isLocal(videoId)) {
+                localMedia.setFavourite(listOf(videoId), favourite = false)
+                return
+            }
             likedVideosRepository.removeLikeState(videoId)
             videoStats.onDislikeRemoved(videoId)
         }

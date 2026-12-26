@@ -192,7 +192,7 @@ internal class PlaybackLoadController(
         loadingVideoId = videoId
         autoDownload.onLoadStarted(videoId, loadToken)
 
-        val load = LoadContext(videoId, loadToken)
+        val load = LoadContext(videoId, loadToken, viewerChose = !playerManager.startedByItself(videoId))
         val sessionApplier = collaborators.sessionApplier
         activeLoadJob =
             scope.launch(networkDispatcher) {
@@ -242,6 +242,7 @@ internal class PlaybackLoadController(
         startPositionMs: Long? = null,
     ) {
         val loadToken = nextToken()
+        playerManager.holdSoundOnly(false)
         uiState.value = uiState.value.startLocalPlaybackOf(video, contentUri)
         GlobalPlayerState.setCurrentVideo(video)
         GlobalPlayerState.setExplicitBackgroundPlaybackActive(false)

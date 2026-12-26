@@ -26,7 +26,9 @@ import io.github.aedev.flow.ui.components.settings.toggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
+import io.github.aedev.flow.ui.components.shorts.shortsModeLabel
 import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
+import io.github.aedev.flow.ui.screens.settings.index.PlaybackButtonsIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackCrossfadeIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackGesturesIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackIndex
@@ -34,6 +36,7 @@ import io.github.aedev.flow.ui.screens.settings.index.PlaybackLyricsIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackShortsIndex
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val UNLIMITED_TITLE_LINES = 0
 private const val MS_PER_SECOND = 1000f
@@ -73,6 +76,24 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackIndex.skipSilence, viewModel.skipSilence, viewModel::setSkipSilence)
         switch(PlaybackIndex.playDuringCalls, viewModel.playDuringCalls, viewModel::setPlayDuringCalls)
         switch(PlaybackIndex.pauseVideoWhenMuted, viewModel.pauseVideoWhenMuted, viewModel::setPauseVideoWhenMuted)
+        slider(
+            entry = PlaybackIndex.resumeRewind,
+            value = state.resumeRewindSeconds.toFloat(),
+            onValueCommitted = { viewModel.setResumeRewindSeconds(it.roundToInt()) },
+            valueRange = 0f..PlaybackSettingsViewModel.RESUME_REWIND_MAX_SECONDS.toFloat(),
+            steps = PlaybackSettingsViewModel.RESUME_REWIND_MAX_SECONDS / PlaybackSettingsViewModel.RESUME_REWIND_STEP_SECONDS - 1,
+            valueLabel = { doubleTapSeekLabel(it.roundToInt()) },
+        )
+        slider(
+            entry = PlaybackIndex.resumeRewindMinPause,
+            value = state.resumeRewindMinPauseSeconds.toFloat(),
+            onValueCommitted = { viewModel.setResumeRewindMinPauseSeconds(it.roundToInt()) },
+            valueRange = 0f..PlaybackSettingsViewModel.RESUME_REWIND_MAX_PAUSE_SECONDS.toFloat(),
+            steps =
+                PlaybackSettingsViewModel.RESUME_REWIND_MAX_PAUSE_SECONDS / PlaybackSettingsViewModel.RESUME_REWIND_PAUSE_STEP_SECONDS - 1,
+            valueLabel = { resumeRewindPauseLabel(it.roundToInt()) },
+            enabled = state.resumeRewindSeconds > 0,
+        )
     }
     group(key = "playback.sound", header = R.string.eq_settings_section) {
         nav(
@@ -128,6 +149,10 @@ internal fun SettingsListScope.playbackSections(
                 )
             }
         }
+        choice(PlaybackGesturesIndex.controlsShowDelay, onClick = { openDialog(PlaybackDialog.CONTROLS_SHOW_DELAY) }) {
+            val delay by viewModel.controlsShowDelay.collectAsStateWithLifecycle()
+            controlsShowDelayLabel(delay)
+        }
         switch(
             PlaybackGesturesIndex.brightnessGesture,
             viewModel.brightnessGesture,
@@ -152,6 +177,10 @@ internal fun SettingsListScope.playbackSections(
             enabled = state.holdSpeedOn,
         )
         switch(PlaybackGesturesIndex.twoFingerSpeedSwipe, viewModel.twoFingerSpeedSwipe, viewModel::setTwoFingerSpeedSwipe)
+        choice(PlaybackGesturesIndex.pinchZoom, onClick = { openDialog(PlaybackDialog.PINCH_ZOOM) }) {
+            val mode by viewModel.pinchZoomMode.collectAsStateWithLifecycle()
+            pinchZoomModeLabel(mode)
+        }
         val holdSlides = state.holdSpeedOn && state.holdSpeedSlide
         if (state.speedSwipeSide != SpeedSwipeSide.OFF || state.twoFingerSpeedSwipe || state.musicSpeedSwipe || holdSlides) {
             choice(PlaybackGesturesIndex.speedSwipeStep, onClick = { openDialog(PlaybackDialog.SPEED_SWIPE_STEP) }) {
@@ -160,26 +189,41 @@ internal fun SettingsListScope.playbackSections(
             }
         }
         switch(PlaybackGesturesIndex.seekGesture, viewModel.seekGesture, viewModel::setSeekGesture)
+        choice(PlaybackGesturesIndex.seekBarDrag, onClick = { openDialog(PlaybackDialog.SEEK_BAR_DRAG) }) {
+            val drag by viewModel.seekBarDrag.collectAsStateWithLifecycle()
+            seekBarDragLabel(drag)
+        }
         switch(PlaybackGesturesIndex.moreVideosGesture, viewModel.moreVideosGesture, viewModel::setMoreVideosGesture)
         switch(PlaybackGesturesIndex.chapterSkipGesture, viewModel.chapterSkipGesture, viewModel::setChapterSkipGesture)
         switch(PlaybackGesturesIndex.controlsWhileLoading, viewModel.controlsWhileLoading, viewModel::setControlsWhileLoading)
     }
     group(key = "playback.buttons", header = R.string.settings_section_player_buttons) {
-        switch(PlaybackIndex.castButton, viewModel.castButton, viewModel::setCastButton)
-        switch(PlaybackIndex.captionsButton, viewModel.captionsButton, viewModel::setCaptionsButton)
-        switch(PlaybackIndex.pipButton, viewModel.pipButton, viewModel::setPipButton)
-        switch(PlaybackIndex.autoplayButton, viewModel.autoplayButton, viewModel::setAutoplayButton)
-        switch(PlaybackIndex.sleepTimerButton, viewModel.sleepTimerButton, viewModel::setSleepTimerButton)
-        switch(PlaybackIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
-        switch(PlaybackIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
-        switch(PlaybackIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)
-        switch(PlaybackIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)
-        switch(PlaybackIndex.nextPrevButtons, viewModel.nextPrevButtons, viewModel::setNextPrevButtons)
+        switch(PlaybackButtonsIndex.castButton, viewModel.castButton, viewModel::setCastButton)
+        switch(PlaybackButtonsIndex.audioOnlyButton, viewModel.audioOnlyButton, viewModel::setAudioOnlyButton)
+        switch(PlaybackButtonsIndex.captionsButton, viewModel.captionsButton, viewModel::setCaptionsButton)
+        switch(PlaybackButtonsIndex.pipButton, viewModel.pipButton, viewModel::setPipButton)
+        switch(PlaybackButtonsIndex.autoplayButton, viewModel.autoplayButton, viewModel::setAutoplayButton)
+        switch(PlaybackButtonsIndex.sleepTimerButton, viewModel.sleepTimerButton, viewModel::setSleepTimerButton)
+        switch(PlaybackButtonsIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
+        switch(PlaybackButtonsIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
+        switch(PlaybackButtonsIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)
+        switch(PlaybackButtonsIndex.fullscreenActionRow, viewModel.fullscreenActionRow, viewModel::setFullscreenActionRow)
+        switch(PlaybackButtonsIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)
+        switch(PlaybackButtonsIndex.nextPrevButtons, viewModel.nextPrevButtons, viewModel::setNextPrevButtons)
+        switch(PlaybackButtonsIndex.notificationSeekButtons, viewModel.notificationSeekButtons, viewModel::setNotificationSeekButtons)
     }
     group(key = "playback.pip", header = R.string.settings_section_pip) {
         switch(PlaybackIndex.autoPip, viewModel.autoPip, viewModel::setAutoPip)
         switch(PlaybackIndex.continueWatchingMiniPlayer, viewModel.continueWatchingMiniPlayer, viewModel::setContinueWatchingMiniPlayer)
         switch(PlaybackIndex.minimizeToAudioBar, viewModel.minimizeToAudioBar, viewModel::setMinimizeToAudioBar)
+        choice(PlaybackIndex.audioBarTap, onClick = { openDialog(PlaybackDialog.AUDIO_BAR_TAP) }) {
+            val tap by viewModel.audioBarTap.collectAsStateWithLifecycle()
+            audioBarTapLabel(tap)
+        }
+        choice(PlaybackIndex.sheetSpeed, onClick = { openDialog(PlaybackDialog.SHEET_SPEED) }) {
+            val speed by viewModel.sheetSpeed.collectAsStateWithLifecycle()
+            sheetSpeedLabel(speed)
+        }
         switch(PlaybackIndex.restoreMusicMiniPlayer, viewModel.restoreMusicMiniPlayer, viewModel::setRestoreMusicMiniPlayer)
         switch(PlaybackIndex.openMusicPlayerOnPlay, viewModel.openMusicPlayerOnPlay, viewModel::setOpenMusicPlayerOnPlay)
     }
@@ -237,11 +281,24 @@ internal fun SettingsListScope.playbackSections(
                 pauseFadeDurationLabel(ms.toLong())
             }
         }
+        switch(PlaybackCrossfadeIndex.seekCrossfade, viewModel.seekCrossfadeEnabled, viewModel::setSeekCrossfadeEnabled)
+        if (state.seekCrossfadeEnabled) {
+            choice(PlaybackCrossfadeIndex.seekCrossfadeDuration, onClick = { openDialog(PlaybackDialog.SEEK_CROSSFADE_DURATION) }) {
+                val ms by viewModel.seekCrossfadeMs.collectAsStateWithLifecycle()
+                pauseFadeDurationLabel(ms.toLong())
+            }
+        }
         switch(PlaybackIndex.musicResume, viewModel.musicResume, viewModel::setMusicResume)
         switch(PlaybackIndex.resumeFromHeadphones, viewModel.resumeFromHeadphones, viewModel::setResumeFromHeadphones)
         switch(PlaybackIndex.musicSpeedSwipe, viewModel.musicSpeedSwipe, viewModel::setMusicSpeedSwipe)
         switch(PlaybackIndex.musicVolumeSwipe, viewModel.musicVolumeSwipe, viewModel::setMusicVolumeSwipe)
         switch(PlaybackIndex.musicVideoSwitch, viewModel.musicVideoSwitch, viewModel::setMusicVideoSwitch)
+        if (state.musicVideoSwitch) {
+            choice(PlaybackIndex.musicVideoQuality, onClick = { openDialog(PlaybackDialog.MUSIC_VIDEO_QUALITY) }) {
+                val quality by viewModel.musicVideoQuality.collectAsStateWithLifecycle()
+                musicVideoQualityLabel(quality)
+            }
+        }
         entryRow(PlaybackIndex.lockScreenPlayer) { shape ->
             LockScreenPlayerSwitch(viewModel.lockScreenPlayer, viewModel::setLockScreenPlayer, shape)
         }
@@ -314,6 +371,7 @@ private fun SettingsListScope.watchPageSection(
             shape = shape,
         )
     }
+    switch(PlaybackIndex.hashtagsAboveTitle, viewModel.hashtagsAboveTitle, viewModel::setHashtagsAboveTitle)
     choice(PlaybackIndex.watchActions, onClick = { openDialog(PlaybackDialog.WATCH_ACTIONS) }) {
         val actions by viewModel.watchActions.collectAsStateWithLifecycle()
         val names = actions.filter { it.visible }.map { stringResource(it.action.label) }

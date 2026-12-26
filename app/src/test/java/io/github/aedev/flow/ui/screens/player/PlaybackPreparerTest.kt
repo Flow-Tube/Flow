@@ -282,7 +282,7 @@ class PlaybackPreparerTest {
             every { playerPreferences.musicAtNormalSpeed } returns flowOf(true)
 
             prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = "UC1", knownMusic = true))
-            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = "UC1"))
+            prepareVod(PlaybackSpeedContext(videoId = OTHER_VIDEO_ID, channelId = "UC1"), OTHER_VIDEO_ID)
 
             verifyOrder {
                 playerManager.setPlaybackSpeed(1.0f)
@@ -291,25 +291,38 @@ class PlaybackPreparerTest {
         }
 
     @Test
-    fun `without a remembered speed the session speed comes back after a music video`() =
+    fun `without a remembered speed every new video starts at 1x`() =
         runTest(testDispatcher) {
-            every { playerPreferences.musicAtNormalSpeed } returns flowOf(true)
+            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null))
+            prepareVod(PlaybackSpeedContext(videoId = OTHER_VIDEO_ID, channelId = null), OTHER_VIDEO_ID)
 
-            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null, knownMusic = true))
-            prepareVod(PlaybackSpeedContext.Unknown)
-
-            verifyOrder {
-                playerManager.setPlaybackSpeed(1.0f)
-                playerManager.setPlaybackSpeed(1.5f)
-            }
+            verify(exactly = 2) { playerManager.setPlaybackSpeed(1.0f) }
+            verify(exactly = 0) { playerManager.setPlaybackSpeed(1.5f) }
         }
 
     @Test
-    fun `nothing changes for music while the option is off`() =
+    fun `preparing the same video again keeps the speed picked since`() =
         runTest(testDispatcher) {
-            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null, knownMusic = true))
+            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null))
+            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null))
 
-            verify(exactly = 0) { playerManager.setPlaybackSpeed(any()) }
+            verify(exactly = 1) { playerManager.setPlaybackSpeed(any()) }
+        }
+
+    @Test
+    fun `a live stream in between does not count as the same video`() =
+        runTest(testDispatcher) {
+            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null))
+            preparer.prepareLiveStreams(
+                videoId = OTHER_VIDEO_ID,
+                hlsUrl = HLS_URL,
+                dashManifestUrl = null,
+                subtitles = emptyList(),
+                isCurrent = { true },
+            )
+            prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null))
+
+            verify(exactly = 3) { playerManager.setPlaybackSpeed(1.0f) }
         }
 
     @Test
@@ -341,6 +354,8 @@ class PlaybackPreparerTest {
     @Test
     fun `a cached Music category is enough to start at 1x`() =
         runTest(testDispatcher) {
+            every { playerPreferences.rememberPlaybackSpeed } returns flowOf(true)
+            every { playerPreferences.playbackSpeed } returns flowOf(2f)
             every { playerPreferences.musicAtNormalSpeed } returns flowOf(true)
             preparer =
                 PlaybackPreparer(context, playerManager, playerPreferences) { "Music" }
@@ -348,12 +363,16 @@ class PlaybackPreparerTest {
             prepareVod(PlaybackSpeedContext(videoId = VIDEO_ID, channelId = null))
 
             verify { playerManager.setPlaybackSpeed(1.0f) }
+            verify(exactly = 0) { playerManager.setPlaybackSpeed(2f) }
         }
 
-    private suspend fun prepareVod(speedContext: PlaybackSpeedContext) {
+    private suspend fun prepareVod(
+        speedContext: PlaybackSpeedContext,
+        videoId: String = VIDEO_ID,
+    ) {
         every { playerManager.isPreparedForPlayback(any()) } returns false
         preparer.prepareVodStreams(
-            videoId = VIDEO_ID,
+            videoId = videoId,
             videoStream = null,
             audioStream = null,
             videoStreams = emptyList(),
@@ -454,6 +473,7 @@ class PlaybackPreparerTest {
 
     private companion object {
         const val VIDEO_ID = "vid_preparer"
+        const val OTHER_VIDEO_ID = "vid_next"
         const val DASH_URL = "https://example.invalid/manifest.mpd"
         const val HLS_URL = "https://example.invalid/live.m3u8"
     }

@@ -33,6 +33,15 @@ internal object IntegrationsIndex {
             revealVia = sponsorBlock.key,
             destination = page,
         )
+    val startOff =
+        SettingEntry(
+            key = "integrations.sponsorblock.start_off",
+            title = R.string.sb_start_off_title,
+            summary = R.string.sb_start_off_summary,
+            section = R.string.player_settings_sponsorblock,
+            revealVia = sponsorBlock.key,
+            destination = page,
+        )
     val skipNotice =
         SettingEntry(
             key = "integrations.sponsorblock.skip_notice",
@@ -63,6 +72,15 @@ internal object IntegrationsIndex {
             key = "integrations.dearrow",
             title = R.string.player_settings_dearrow,
             summary = R.string.player_settings_dearrow_subtitle,
+            keywords = R.string.settings_keywords_dearrow,
+            destination = page,
+        )
+    val deArrowTitlesOnly =
+        SettingEntry(
+            key = "integrations.dearrow.titles_only",
+            title = R.string.dearrow_titles_only,
+            summary = R.string.dearrow_titles_only_subtitle,
+            section = R.string.player_settings_dearrow,
             keywords = R.string.settings_keywords_dearrow,
             destination = page,
         )
@@ -209,11 +227,13 @@ internal object IntegrationsIndex {
         listOf(
             sponsorBlock,
             segments,
+            startOff,
             skipNotice,
             skipButtonStyle,
             contribute,
             userId,
             deArrow,
+            deArrowTitlesOnly,
             deArrowRandomFrame,
             deArrowThumbnailsOnly,
             deArrowBadge,

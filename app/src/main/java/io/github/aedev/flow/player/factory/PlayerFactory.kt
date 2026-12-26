@@ -28,6 +28,7 @@ import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.config.VideoSizeCap
 import io.github.aedev.flow.player.quality.ViewportTrackSelection
 import io.github.aedev.flow.player.renderer.CustomRenderersFactory
+import io.github.aedev.flow.player.renderer.SpeedHold
 import io.github.aedev.flow.player.subtitle.SubtitleDelay
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.flow.first
@@ -145,8 +146,9 @@ class PlayerFactory {
         context: Context,
         audioProcessors: Array<AudioProcessor> = emptyArray(),
         subtitleDelay: SubtitleDelay = SubtitleDelay(),
+        speedHold: SpeedHold = SpeedHold(),
     ): DefaultRenderersFactory =
-        CustomRenderersFactory(context, audioProcessors, subtitleDelay)
+        CustomRenderersFactory(context, audioProcessors, subtitleDelay, speedHold)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
 

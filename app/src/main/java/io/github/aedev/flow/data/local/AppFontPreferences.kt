@@ -25,6 +25,12 @@ data class AppFontSelection(
     val customName: String? = null,
 )
 
+/** The imported font file, ready to draw, under the name it was imported with. */
+data class ImportedFont(
+    val name: String,
+    val family: FontFamily,
+)
+
 private val Context.appFontDataStore: DataStore<Preferences> by safePreferencesDataStore(
     name = "app_font",
     scope = StoreScope.PROFILE_SETTINGS,
@@ -60,6 +66,15 @@ class AppFontPreferences
                 .distinctUntilChanged()
                 .map { (font, _) -> appFontFamily(font, customFonts.file(), customFonts::loadFamily) }
                 .flowOn(Dispatchers.IO)
+
+        /** The imported font whichever font the app draws with, for captions that pick it; null when there is none. */
+        val importedFont: Flow<ImportedFont?> =
+            appContext.appFontDataStore.data
+                .map { it[CUSTOM_NAME] to it[CUSTOM_IMPORTED_AT] }
+                .distinctUntilChanged()
+                .map { (name, _) ->
+                    customFonts.file()?.let(customFonts::loadFamily)?.let { ImportedFont(name.orEmpty(), it) }
+                }.flowOn(Dispatchers.IO)
 
         suspend fun setFont(font: AppFont) {
             appContext.appFontDataStore.edit { it[FONT] = font.storageId }

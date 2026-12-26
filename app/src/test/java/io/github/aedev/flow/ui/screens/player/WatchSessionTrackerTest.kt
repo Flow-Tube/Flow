@@ -230,6 +230,59 @@ class WatchSessionTrackerTest {
         }
 
     @Test
+    fun `a video marked watched keeps its mark while it plays on`() =
+        runTest(testDispatcher) {
+            val tracker = tracker()
+
+            tracker.report("v1", positionMs = 30_000L)
+            advanceUntilIdle()
+            tracker.holdWatched("v1")
+            tracker.report("v1", positionMs = 40_000L)
+            tracker.finalizeActiveSession()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) {
+                viewHistory.savePlaybackPosition("v1", 40_000L, any(), any(), any(), any(), any(), any(), any(), any())
+            }
+            verify(exactly = 0) { FlowNeuroEngine.onVideoInteractionAsync(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `taking the mark back saves progress and grades the session again`() =
+        runTest(testDispatcher) {
+            val tracker = tracker()
+
+            tracker.report("v1", positionMs = 30_000L)
+            tracker.holdWatched("v1")
+            tracker.releaseWatched("v1")
+            tracker.report("v1", positionMs = 40_000L)
+            tracker.finalizeActiveSession()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                viewHistory.savePlaybackPosition("v1", 40_000L, any(), any(), any(), any(), any(), any(), any(), any())
+            }
+            verify(exactly = 1) { FlowNeuroEngine.onVideoInteractionAsync(any(), match { it.id == "v1" }, any(), any()) }
+        }
+
+    @Test
+    fun `the next video ends the hold, and the marked one is not graded again`() =
+        runTest(testDispatcher) {
+            val tracker = tracker()
+
+            tracker.report("v1", positionMs = 30_000L)
+            tracker.holdWatched("v1")
+            tracker.report("v2", positionMs = 30_000L)
+            tracker.report("v1", positionMs = 5_000L)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                viewHistory.savePlaybackPosition("v1", 5_000L, any(), any(), any(), any(), any(), any(), any(), any())
+            }
+            verify(exactly = 0) { FlowNeuroEngine.onVideoInteractionAsync(any(), match { it.id == "v1" }, any(), any()) }
+        }
+
+    @Test
     fun `finalising twice still reports the open session only once`() =
         runTest(testDispatcher) {
             val tracker = tracker()
@@ -378,4 +431,33 @@ class WatchSessionTrackerTest {
     fun `a closed player no longer holds any video, so the last position still saves`() {
         assertThat(positionBelongsTo(videoId = "a", playerVideoId = null)).isTrue()
     }
+
+    @Test
+    fun `a device video reaches the recap with no topics, and never the engine`() =
+        runTest(testDispatcher) {
+            val tracker = tracker()
+            val local = "local_42"
+
+            listOf(0L, 30_000L, 60_000L).forEach { position ->
+                clockMs += 30_000L
+                tracker.savePlaybackPosition(
+                    videoId = local,
+                    positionMs = position,
+                    durationMs = 120_000L,
+                    title = "Holiday",
+                    thumbnailUrl = "content://media/external/video/media/42",
+                    channelName = "Camera",
+                    channelId = "",
+                    isShort = false,
+                    isLocal = true,
+                )
+            }
+            tracker.finalizeActiveSession()
+            advanceUntilIdle()
+
+            verify(exactly = 1) {
+                videoStats.onView(match { it.videoId == local && it.counted && it.channelId.isEmpty() && it.watchedMs == 60_000L }, null)
+            }
+            verify(exactly = 0) { FlowNeuroEngine.onVideoInteractionAsync(any(), any(), any(), any()) }
+        }
 }

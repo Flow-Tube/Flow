@@ -41,12 +41,17 @@ internal data class PlayerControlsUiState(
     val isSponsorBlockAvailable: Boolean = false,
     val isSponsorBlockOffForVideo: Boolean = false,
     val isCasting: Boolean = false,
+    val isSoundOnly: Boolean = false,
     val isLive: Boolean = false,
     /** A live stream without DVR: the bar shows no position and cannot be dragged. */
     val isSeekLocked: Boolean = false,
     val isLiveChatAvailable: Boolean = false,
     val isCommentsAvailable: Boolean = false,
     val isCommentsPanelOpen: Boolean = false,
+    /** Comments or live chat is open in the fullscreen side panel. */
+    val isChatPanelOpen: Boolean = false,
+    val likeState: String? = null,
+    val isSaved: Boolean = false,
     val isSleepTimerActive: Boolean = false,
     val showRemainingTime: Boolean = false,
     val isTouchLocked: Boolean = false,

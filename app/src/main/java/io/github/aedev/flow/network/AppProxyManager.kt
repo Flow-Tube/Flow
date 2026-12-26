@@ -60,6 +60,22 @@ data class AppProxyConfig(
 
     fun hasCredentials(): Boolean = username.isNotBlank()
 
+    /**
+     * The sign-in for a SOCKS5 proxy's username and password step. Android asks for it as a SERVER
+     * request with the protocol "SOCKS5" (`SocksSocketImpl.authenticate`), never as a PROXY request,
+     * so the protocol and this proxy's own host and port identify it. Anything else gets nothing.
+     */
+    fun socksCredentialsFor(
+        protocol: String?,
+        host: String?,
+        port: Int,
+    ): PasswordAuthentication? {
+        if (!hasUsableEndpoint() || type != AppProxyType.SOCKS5 || !hasCredentials()) return null
+        if (!protocol.equals(SOCKS5_PROTOCOL, ignoreCase = true)) return null
+        if (!host.equals(this.host, ignoreCase = true) || port != this.port) return null
+        return PasswordAuthentication(username, password.toCharArray())
+    }
+
     fun httpProxyAuthorizationHeader(): String? {
         if (!hasUsableEndpoint() || type != AppProxyType.HTTP || !hasCredentials()) return null
         val credentials = "$username:$password"
@@ -153,24 +169,13 @@ object AppProxyManager {
             return
         }
 
-        val proxyHost = activeConfig.host
-        val proxyPort = activeConfig.port
-        val username = activeConfig.username
-        val passwordChars = activeConfig.password.toCharArray()
-
         Authenticator.setDefault(
             object : Authenticator() {
-                override fun getPasswordAuthentication(): PasswordAuthentication? {
-                    val isProxyRequest = requestorType == RequestorType.PROXY
-                    val hostMatches = requestingHost.equals(proxyHost, ignoreCase = true)
-                    val portMatches = requestingPort == proxyPort || requestingPort <= 0
-                    return if (isProxyRequest && hostMatches && portMatches) {
-                        PasswordAuthentication(username, passwordChars)
-                    } else {
-                        null
-                    }
-                }
+                override fun getPasswordAuthentication(): PasswordAuthentication? =
+                    activeConfig.socksCredentialsFor(requestingProtocol, requestingHost, requestingPort)
             },
         )
     }
 }
+
+private const val SOCKS5_PROTOCOL = "SOCKS5"

@@ -63,6 +63,7 @@ internal fun SubscriptionsFeedHeader(
             pinnedCount = pinnedCount,
             onTogglePin = onTogglePin,
             newUploadChannelIds = state.newUploadChannelIds,
+            groupsEnabled = state.groupsEnabled,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -71,53 +72,67 @@ internal fun SubscriptionsFeedHeader(
 
         HorizontalDivider()
 
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(
-                        horizontal = GroupRowHorizontalPadding,
-                        vertical = GroupRowVerticalPadding,
-                    ),
-            horizontalArrangement = Arrangement.spacedBy(GroupChipSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onPostsClick != null) {
-                FlowFilterChip(
-                    label = stringResource(R.string.tab_posts),
-                    selected = postsSelected,
-                    onClick = onPostsClick,
-                )
-                VerticalDivider(modifier = Modifier.height(PostsDividerHeight))
-            }
-            val chips = state.groupChips()
-            val selected = state.selectedChip(chips)
-            if (state.allChipShown(chips)) {
-                FlowFilterChip(
-                    label = stringResource(R.string.group_all),
-                    selected = selected == null,
-                    onClick = { onGroupSelected(null) },
-                )
-            }
-            chips.forEach { group ->
-                FlowFilterChip(
-                    label = if (group.isUngrouped()) stringResource(R.string.group_ungrouped) else group.name,
-                    selected = selected == group.name,
-                    onClick = { onGroupSelected(group.name) },
-                )
-            }
-            IconButton(
-                onClick = onManageGroups,
-                modifier = Modifier.size(GroupEditButtonSize),
+        if (state.groupsEnabled || onPostsClick != null) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(
+                            horizontal = GroupRowHorizontalPadding,
+                            vertical = GroupRowVerticalPadding,
+                        ),
+                horizontalArrangement = Arrangement.spacedBy(GroupChipSpacing),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.manage_groups),
-                    modifier = Modifier.size(GroupEditGlyphSize),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (onPostsClick != null) {
+                    FlowFilterChip(
+                        label = stringResource(R.string.tab_posts),
+                        selected = postsSelected,
+                        onClick = onPostsClick,
+                    )
+                    if (state.groupsEnabled) VerticalDivider(modifier = Modifier.height(PostsDividerHeight))
+                }
+                if (state.groupsEnabled) {
+                    SubscriptionGroupChips(state = state, onGroupSelected = onGroupSelected, onManageGroups = onManageGroups)
+                }
             }
         }
+    }
+}
+
+/** The All, group and Ungrouped chips, then the pencil that edits the groups. */
+@Composable
+private fun SubscriptionGroupChips(
+    state: SubscriptionsUiState,
+    onGroupSelected: (String?) -> Unit,
+    onManageGroups: () -> Unit,
+) {
+    val chips = state.groupChips()
+    val selected = state.selectedChip(chips)
+    if (state.allChipShown(chips)) {
+        FlowFilterChip(
+            label = stringResource(R.string.group_all),
+            selected = selected == null,
+            onClick = { onGroupSelected(null) },
+        )
+    }
+    chips.forEach { group ->
+        FlowFilterChip(
+            label = if (group.isUngrouped()) stringResource(R.string.group_ungrouped) else group.name,
+            selected = selected == group.name,
+            onClick = { onGroupSelected(group.name) },
+        )
+    }
+    IconButton(
+        onClick = onManageGroups,
+        modifier = Modifier.size(GroupEditButtonSize),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Edit,
+            contentDescription = stringResource(R.string.manage_groups),
+            modifier = Modifier.size(GroupEditGlyphSize),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

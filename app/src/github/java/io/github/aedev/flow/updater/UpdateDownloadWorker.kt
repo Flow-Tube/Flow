@@ -3,6 +3,8 @@ package io.github.aedev.flow.updater
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -17,6 +19,7 @@ import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.update.UpdateEntryPoint
 import io.github.aedev.flow.data.update.UpdateFailure
+import io.github.aedev.flow.data.update.signedBySameKey
 import io.github.aedev.flow.notification.NotificationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -61,7 +64,11 @@ class UpdateDownloadWorker(
                 ) {
                     return@withContext fail(UpdateFailure.CHECKSUM, part)
                 }
-                if (!isFlowPackage(part)) return@withContext fail(UpdateFailure.PACKAGE, part)
+                val downloaded = archiveInfo(part)
+                if (downloaded?.packageName != applicationContext.packageName) return@withContext fail(UpdateFailure.PACKAGE, part)
+                if (!signedBySameKey(signerDigests(downloaded), signerDigests(installedInfo()))) {
+                    return@withContext fail(UpdateFailure.SIGNATURE, part)
+                }
                 if (!part.renameTo(UpdateFiles.apkFile(applicationContext, version))) return@withContext fail(UpdateFailure.STORAGE, part)
                 notifyReady()
                 Result.success()
@@ -113,8 +120,25 @@ class UpdateDownloadWorker(
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun isFlowPackage(apk: File): Boolean =
-        applicationContext.packageManager.getPackageArchiveInfo(apk.path, 0)?.packageName == applicationContext.packageName
+    private fun archiveInfo(apk: File): PackageInfo? = applicationContext.packageManager.getPackageArchiveInfo(apk.path, SIGNER_FLAGS)
+
+    private fun installedInfo(): PackageInfo? =
+        runCatching { applicationContext.packageManager.getPackageInfo(applicationContext.packageName, SIGNER_FLAGS) }.getOrNull()
+
+    @Suppress("DEPRECATION")
+    private fun signerDigests(info: PackageInfo?): Set<String> {
+        val certificates =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info?.signingInfo?.let { signing ->
+                    signing.apkContentsSigners.orEmpty().toList() + signing.signingCertificateHistory.orEmpty().toList()
+                }
+            } else {
+                info?.signatures?.toList()
+            }
+        return certificates.orEmpty().mapTo(mutableSetOf()) { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
+        }
+    }
 
     private fun fail(
         reason: UpdateFailure,
@@ -177,6 +201,10 @@ class UpdateDownloadWorker(
         const val KEY_FAILURE = "failure"
         const val PHASE_DOWNLOAD = "download"
         const val PHASE_VERIFY = "verify"
+
+        @Suppress("DEPRECATION")
+        private val SIGNER_FLAGS =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
     }
 }
 

@@ -124,6 +124,8 @@ internal object VideoDecoderSupport {
     /** Whether qualities in [codecKey] are listed in the quality pickers and taken by a pick by height. */
     fun offers(codecKey: String?): Boolean = codecOffered(codecKey) { hasHardwareDecoder(MimeTypes.VIDEO_AV1) }
 
+    fun offers(stream: VideoStream): Boolean = offers(VideoCodecUtils.codecKeyFromStream(stream))
+
     fun canDecode(stream: VideoStream): Boolean {
         val itag = stream.itagItem ?: return true
         return canDecode(itag.codec, itag.width, itag.height, itag.fps)

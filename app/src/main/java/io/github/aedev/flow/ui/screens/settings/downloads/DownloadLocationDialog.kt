@@ -66,7 +66,11 @@ internal fun DownloadLocationDialog(
         },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.location_dialog_subtitle))
+                Text(
+                    stringResource(
+                        if (target == DownloadTarget.MUSIC) R.string.music_download_location_summary else R.string.location_dialog_subtitle,
+                    ),
+                )
                 presets.forEach { (path, label, supporting) ->
                     FlowSelectionRow(
                         title = label,

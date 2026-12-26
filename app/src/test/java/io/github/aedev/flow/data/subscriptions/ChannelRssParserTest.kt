@@ -186,6 +186,69 @@ class ChannelRssParserTest {
         assertEquals(listOf("aaa"), fresh.map { it.videoId })
     }
 
+    private val day = 24L * 60L * 60L * 1000L
+    private val recordedAt = 100L * day
+
+    private fun dated(
+        id: String,
+        publishedAt: Long,
+    ) = ChannelRssEntry(videoId = id, title = id, thumbnailUrl = null, publishedAtMillis = publishedAt)
+
+    @Test
+    fun `a video published long before the pointer was recorded is not new`() {
+        val entries = listOf(dated("old", recordedAt - 30 * day), dated("new", recordedAt + day), dated("known", recordedAt - day))
+
+        val fresh = ChannelRssParser.newEntriesSince(entries, lastVideoId = "known", recordedAt = recordedAt)
+
+        assertEquals(listOf("new"), fresh.map { it.videoId })
+    }
+
+    @Test
+    fun `a video that reached the feed late is still new`() {
+        val entries = listOf(dated("late", recordedAt - 2L * 60L * 60L * 1000L), dated("known", recordedAt - day))
+
+        val fresh = ChannelRssParser.newEntriesSince(entries, lastVideoId = "known", recordedAt = recordedAt)
+
+        assertEquals(listOf("late"), fresh.map { it.videoId })
+    }
+
+    @Test
+    fun `a removed newest video announces nothing older again (#2677)`() {
+        val entries = listOf(dated("older", recordedAt - 3 * day), dated("oldest", recordedAt - 9 * day))
+
+        val fresh = ChannelRssParser.newEntriesSince(entries, lastVideoId = "removed", recordedAt = recordedAt)
+
+        assertEquals(emptyList<ChannelRssEntry>(), fresh)
+        assertEquals(false, ChannelRssParser.movesPointer(entries, "removed", fresh))
+    }
+
+    @Test
+    fun `a missing pointer still announces what is newer than it`() {
+        val entries = listOf(dated("b", recordedAt + 2 * day), dated("a", recordedAt + day), dated("older", recordedAt - 3 * day))
+
+        val fresh = ChannelRssParser.newEntriesSince(entries, lastVideoId = "removed", recordedAt = recordedAt)
+
+        assertEquals(listOf("b", "a"), fresh.map { it.videoId })
+        assertEquals(true, ChannelRssParser.movesPointer(entries, "removed", fresh))
+    }
+
+    @Test
+    fun `the pointer moves on a first check and when it is still listed`() {
+        val entries = listOf(dated("new", recordedAt + day), dated("known", recordedAt))
+
+        assertEquals(true, ChannelRssParser.movesPointer(entries, null, emptyList()))
+        assertEquals(true, ChannelRssParser.movesPointer(entries, "known", emptyList()))
+    }
+
+    @Test
+    fun `an entry with no publish date is not held back`() {
+        val entries = listOf(dated("undated", 0L), dated("known", recordedAt))
+
+        val fresh = ChannelRssParser.newEntriesSince(entries, lastVideoId = "known", recordedAt = recordedAt)
+
+        assertEquals(listOf("undated"), fresh.map { it.videoId })
+    }
+
     @Test
     fun `empty feed announces nothing`() {
         assertEquals(emptyList<ChannelRssEntry>(), ChannelRssParser.newEntriesSince(emptyList(), lastVideoId = "aaa"))

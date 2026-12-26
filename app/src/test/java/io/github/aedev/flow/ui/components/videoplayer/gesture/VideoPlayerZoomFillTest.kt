@@ -25,9 +25,9 @@ class VideoPlayerZoomFillTest {
 
     @Test
     fun `within four percent the scale locks onto fill and outside it stays free`() {
-        assertThat(snapToFill(1.27f, 1.25f)).isEqualTo(1.25f)
-        assertThat(snapToFill(1.21f, 1.25f)).isEqualTo(1.25f)
-        assertThat(snapToFill(1.35f, 1.25f)).isEqualTo(1.35f)
-        assertThat(snapToFill(1.35f, null)).isEqualTo(1.35f)
+        assertThat(snapZoom(1.27f, 1.25f, fitSnaps = false)).isEqualTo(1.25f)
+        assertThat(snapZoom(1.21f, 1.25f, fitSnaps = false)).isEqualTo(1.25f)
+        assertThat(snapZoom(1.35f, 1.25f, fitSnaps = false)).isEqualTo(1.35f)
+        assertThat(snapZoom(1.35f, null, fitSnaps = false)).isEqualTo(1.35f)
     }
 }

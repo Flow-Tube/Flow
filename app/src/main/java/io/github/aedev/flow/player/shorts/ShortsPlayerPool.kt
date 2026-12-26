@@ -17,7 +17,9 @@ import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.player.audio.LoudnessGain
+import io.github.aedev.flow.player.datasource.ServerFallbackDataSource
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
+import io.github.aedev.flow.player.renderer.SpeedHold
 import io.github.aedev.flow.player.stream.ResolvedCaption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,6 +96,7 @@ class ShortsPlayerPool private constructor() {
     private var preferredAudioLanguage: String = "original"
     private var shortsPlaybackMode: String = "loop"
     private var basePlaybackSpeed: Float = 1f
+    private val speedHold = SpeedHold()
     private var volumeNormalization: Boolean = DEFAULT_VIDEO_VOLUME_NORMALIZATION
 
     private val preferenceObservers = ShortsPreferenceObservers()
@@ -160,7 +163,7 @@ class ShortsPlayerPool private constructor() {
 
         val appContext = context.applicationContext
         Log.d(TAG, "Initializing 3-player pool for Shorts")
-        dataSourceFactory = DefaultDataSource.Factory(appContext, YouTubeHttpDataSource.Factory())
+        dataSourceFactory = DefaultDataSource.Factory(appContext, ServerFallbackDataSource.Factory(YouTubeHttpDataSource.Factory()))
         sharedCache.attach(appContext)
         val preferences = PlayerPreferences(appContext)
         preferenceObservers.start(
@@ -212,6 +215,7 @@ class ShortsPlayerPool private constructor() {
                                 showCaptions()
                             },
                             isActiveSlot = { activeIndex >= 0 && ShortsSlotRules.slotFor(activeIndex, POOL_SIZE) == i },
+                            speedHold = speedHold,
                         ).also {
                             it.addListener(poolListener)
                             audio.announce(i, it)
@@ -528,16 +532,24 @@ class ShortsPlayerPool private constructor() {
         findActivePlayer()?.seekTo(positionMs)
     }
 
-    /** Held fast-forward; the surface keeps its normal frame-rate vote so the display doesn't switch modes (#2546). */
-    fun beginSpeedBoost(speed: Float) {
-        findActivePlayer()?.let { player ->
-            player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
-            player.setPlaybackSpeed(speed)
-        }
+    val isSpeedBoosting: Boolean
+        get() = speedHold.isHeld
+
+    /**
+     * Held fast-forward; the surface's frame-rate vote and the decoder's operating rate stay at the normal speed (#2546).
+     * False when no Short is playing.
+     */
+    fun beginSpeedBoost(speed: Float): Boolean {
+        val player = findActivePlayer() ?: return false
+        speedHold.begin(player.playbackParameters.speed)
+        player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+        player.setPlaybackSpeed(speed)
+        return true
     }
 
     fun endSpeedBoost() {
         findActivePlayer()?.setPlaybackSpeed(basePlaybackSpeed)
+        speedHold.end()
         for (slot in 0 until POOL_SIZE) {
             players[slot]?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
         }

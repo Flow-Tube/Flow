@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local.dao
 import androidx.room.*
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
+import io.github.aedev.flow.data.local.entity.StoredPlaylist
 import io.github.aedev.flow.data.local.entity.VideoEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -28,12 +29,19 @@ interface PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylistRow(playlist: PlaylistEntity)
 
-    /** Re-saving or syncing a playlist keeps the place the viewer dragged it to. */
+    /** Re-saving or syncing a playlist keeps the place the viewer dragged it to, and the cover they chose. */
     @Transaction
     suspend fun insertPlaylist(playlist: PlaylistEntity) {
-        val keptPosition = if (playlist.position != 0) playlist.position else getPlaylist(playlist.id)?.position ?: 0
-        insertPlaylistRow(playlist.copy(position = keptPosition))
+        val stored = getPlaylist(playlist.id)
+        val keptPosition = if (playlist.position != 0) playlist.position else stored?.position ?: 0
+        insertPlaylistRow(playlist.copy(position = keptPosition, customCover = playlist.customCover ?: stored?.customCover))
     }
+
+    @Query("UPDATE playlists SET customCover = :cover WHERE id = :id")
+    suspend fun setCustomCover(
+        id: String,
+        cover: String?,
+    )
 
     @Query("UPDATE playlists SET position = :position WHERE id = :id")
     suspend fun updatePlaylistPosition(
@@ -153,23 +161,42 @@ interface PlaylistDao {
 
     /**
      * Appends [videoIds] after the playlist's last position as one change, so observers re-query once
-     * and never see a half-added list. A video already in the playlist keeps its place.
+     * and never see a half-added list. A video already in the playlist keeps its place. Returns how
+     * many were added.
      */
     @Transaction
     suspend fun appendPlaylistVideos(
         playlistId: String,
         videoIds: List<String>,
         fallbackThumbnail: String,
-    ) {
+    ): Int {
         val alreadyInPlaylist = getVideoIdsInPlaylist(playlistId).toHashSet()
         var nextPosition = (getMaxPlaylistPosition(playlistId) ?: -1L) + 1L
-        videoIds.forEach { videoId ->
-            if (alreadyInPlaylist.add(videoId)) {
-                insertPlaylistVideoCrossRef(PlaylistVideoCrossRef(playlistId = playlistId, videoId = videoId, position = nextPosition++))
-            }
+        val added = videoIds.filter { alreadyInPlaylist.add(it) }
+        added.forEach { videoId ->
+            insertPlaylistVideoCrossRef(PlaylistVideoCrossRef(playlistId = playlistId, videoId = videoId, position = nextPosition++))
         }
         updatePlaylistThumbnail(playlistId, getFirstVideoThumbnail(playlistId) ?: fallbackThumbnail)
+        return added.size
     }
+
+    @Query("SELECT * FROM playlist_video_cross_ref WHERE playlistId = :playlistId")
+    suspend fun getPlaylistEntries(playlistId: String): List<PlaylistVideoCrossRef>
+
+    @Query("SELECT id FROM playlists")
+    suspend fun getPlaylistIds(): List<String>
+
+    /** Deletes [playlistIds] as one change and returns them with their entries, so it can be undone. */
+    @Transaction
+    suspend fun takePlaylists(playlistIds: List<String>): List<StoredPlaylist> =
+        playlistIds.mapNotNull { id ->
+            getPlaylist(id)?.let { playlist ->
+                StoredPlaylist(playlist, getPlaylistEntries(id)).also { deletePlaylist(id) }
+            }
+        }
+
+    @Transaction
+    suspend fun restorePlaylists(playlists: List<StoredPlaylist>) = playlists.forEach { insertPlaylistWithVideos(it.playlist, it.entries) }
 
     /** Puts entries back where they were, with their original position and date added. */
     @Transaction
@@ -264,6 +291,21 @@ interface PlaylistDao {
     @Query("SELECT videoId FROM playlist_video_cross_ref WHERE playlistId = :playlistId")
     suspend fun getVideoIdsInPlaylist(playlistId: String): List<String>
 
+    /** The rows of [playlistId] stored without a title, in playlist order, after [afterPosition]. */
+    @Query(
+        """
+        SELECT r.videoId AS videoId, r.position AS position FROM playlist_video_cross_ref r
+        INNER JOIN videos v ON v.id = r.videoId
+        WHERE r.playlistId = :playlistId AND v.title = '' AND r.position > :afterPosition
+        ORDER BY r.position LIMIT :limit
+        """,
+    )
+    suspend fun untitledRowsAfter(
+        playlistId: String,
+        afterPosition: Long,
+        limit: Int,
+    ): List<PlaylistRowPosition>
+
     /** Null when the playlist is empty. */
     @Query("SELECT MAX(position) FROM playlist_video_cross_ref WHERE playlistId = :playlistId")
     suspend fun getMaxPlaylistPosition(playlistId: String): Long?
@@ -329,3 +371,8 @@ interface PlaylistDao {
     @Query("SELECT id FROM playlists WHERE isMusic = 1 AND (thumbnailUrl = '' OR thumbnailUrl IS NULL)")
     suspend fun getMusicPlaylistsMissingThumbnail(): List<String>
 }
+
+data class PlaylistRowPosition(
+    val videoId: String,
+    val position: Long,
+)

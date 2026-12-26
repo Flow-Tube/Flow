@@ -14,27 +14,27 @@ class ChannelAutoDownloadTest {
         isShort: Boolean = false,
     ) = PendingChannelDownload(videoId = id, channelId = channelId, isShort = isShort, title = "t-$id", queuedAt = at)
 
-    private fun request(quality: ChannelAutoDownloadQuality) =
+    private fun request(quality: DownloadBatchQuality) =
         pending("v").toVideo().toDownloadRequest(audioOnly = quality.audioOnly, targetHeight = quality.targetHeight)
 
     @Test
     fun `each quality maps to the request the downloader reads`() {
-        assertThat(request(ChannelAutoDownloadQuality.SAME_AS_DOWNLOADS).targetHeight).isNull()
-        assertThat(request(ChannelAutoDownloadQuality.SAME_AS_DOWNLOADS).audioOnly).isFalse()
-        assertThat(request(ChannelAutoDownloadQuality.BEST).targetHeight).isEqualTo(0)
-        assertThat(request(ChannelAutoDownloadQuality.Q_2160P).targetHeight).isEqualTo(2160)
-        assertThat(request(ChannelAutoDownloadQuality.Q_1440P).targetHeight).isEqualTo(1440)
-        assertThat(request(ChannelAutoDownloadQuality.Q_1080P).targetHeight).isEqualTo(1080)
-        assertThat(request(ChannelAutoDownloadQuality.Q_720P).targetHeight).isEqualTo(720)
-        assertThat(request(ChannelAutoDownloadQuality.Q_480P).targetHeight).isEqualTo(480)
-        assertThat(request(ChannelAutoDownloadQuality.AUDIO_ONLY).audioOnly).isTrue()
+        assertThat(request(DownloadBatchQuality.SAME_AS_DOWNLOADS).targetHeight).isNull()
+        assertThat(request(DownloadBatchQuality.SAME_AS_DOWNLOADS).audioOnly).isFalse()
+        assertThat(request(DownloadBatchQuality.BEST).targetHeight).isEqualTo(0)
+        assertThat(request(DownloadBatchQuality.Q_2160P).targetHeight).isEqualTo(2160)
+        assertThat(request(DownloadBatchQuality.Q_1440P).targetHeight).isEqualTo(1440)
+        assertThat(request(DownloadBatchQuality.Q_1080P).targetHeight).isEqualTo(1080)
+        assertThat(request(DownloadBatchQuality.Q_720P).targetHeight).isEqualTo(720)
+        assertThat(request(DownloadBatchQuality.Q_480P).targetHeight).isEqualTo(480)
+        assertThat(request(DownloadBatchQuality.AUDIO_ONLY).audioOnly).isTrue()
     }
 
     @Test
     fun `an unknown stored quality falls back to the download default`() {
-        assertThat(ChannelAutoDownloadQuality.fromStorage(null)).isEqualTo(ChannelAutoDownloadQuality.SAME_AS_DOWNLOADS)
-        assertThat(ChannelAutoDownloadQuality.fromStorage("nope")).isEqualTo(ChannelAutoDownloadQuality.SAME_AS_DOWNLOADS)
-        assertThat(ChannelAutoDownloadQuality.fromStorage("Q_1080P")).isEqualTo(ChannelAutoDownloadQuality.Q_1080P)
+        assertThat(DownloadBatchQuality.fromStorage(null)).isEqualTo(DownloadBatchQuality.SAME_AS_DOWNLOADS)
+        assertThat(DownloadBatchQuality.fromStorage("nope")).isEqualTo(DownloadBatchQuality.SAME_AS_DOWNLOADS)
+        assertThat(DownloadBatchQuality.fromStorage("Q_1080P")).isEqualTo(DownloadBatchQuality.Q_1080P)
     }
 
     @Test

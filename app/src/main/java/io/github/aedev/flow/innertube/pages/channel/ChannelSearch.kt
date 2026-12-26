@@ -5,9 +5,12 @@ import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.arrayOrNull
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
+import io.github.aedev.flow.innertube.pages.renderer.ContentSignals
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
+import io.github.aedev.flow.innertube.pages.renderer.forEachObject
 import io.github.aedev.flow.innertube.pages.renderer.toFeedItem
+import io.github.aedev.flow.innertube.pages.stringOrNull
 import io.github.aedev.flow.utils.avatarImageIdentityKey
 import kotlinx.serialization.json.JsonElement
 import io.github.aedev.flow.innertube.models.response.ChannelSearchResponse.Contents.TwoColumnBrowseResultsRenderer.Tab as SearchTab
@@ -64,12 +67,13 @@ internal fun parseChannelSearchResponse(
 
     val videos = mutableListOf<io.github.aedev.flow.data.model.Video>()
     var continuation: String? = null
+    val membersOnlyLabels = element.membersOnlyLabels()
 
     tabContent?.richGridRenderer?.contents?.forEach { richItem ->
         richItem.richItemRenderer
             ?.content
             ?.videoRenderer
-            ?.let { parseVideoRenderer(it, channelId, channelName, channelThumbnailUrl) }
+            ?.let { parseVideoRenderer(it, channelId, channelName, channelThumbnailUrl, membersOnlyLabels) }
             ?.let { videos.add(it) }
         richItem.continuationItemRenderer
             ?.continuationEndpoint
@@ -84,7 +88,7 @@ internal fun parseChannelSearchResponse(
             .mapNotNull { it.itemSectionRenderer?.contents }
             .flatten()
             .mapNotNull { it.videoRenderer }
-            .mapNotNull { parseVideoRenderer(it, channelId, channelName, channelThumbnailUrl) }
+            .mapNotNull { parseVideoRenderer(it, channelId, channelName, channelThumbnailUrl, membersOnlyLabels) }
             .forEach { videos.add(it) }
         if (continuation == null) {
             continuation =
@@ -195,6 +199,7 @@ private fun parseVideoRenderer(
     channelId: String,
     channelName: String,
     channelThumbnailUrl: String,
+    membersOnlyLabels: Map<String, String>,
 ): io.github.aedev.flow.data.model.Video? {
     val videoId = r.videoId ?: return null
     val title =
@@ -222,7 +227,19 @@ private fun parseVideoRenderer(
         uploadDate = r.publishedTimeText?.simpleText ?: "",
         channelThumbnailUrl = avatarUrls.firstOrNull().orEmpty(),
         channelThumbnailUrls = avatarUrls,
+        membersOnlyText = membersOnlyLabels[videoId],
     )
+}
+
+/** The typed renderer has no badges, so the members-only label is read from the raw response, by video id. */
+private fun JsonElement.membersOnlyLabels(): Map<String, String> {
+    val labels = HashMap<String, String>()
+    forEachObject { node ->
+        val renderer = node["videoRenderer"].objectOrNull() ?: return@forEachObject
+        val videoId = renderer["videoId"].stringOrNull() ?: return@forEachObject
+        ContentSignals.of(renderer).membersOnlyLabel?.let { labels[videoId] = it }
+    }
+    return labels
 }
 
 private fun io.github.aedev.flow.innertube.models.response.ChannelSearchResponse.VideoRenderer.channelAvatarUrls(

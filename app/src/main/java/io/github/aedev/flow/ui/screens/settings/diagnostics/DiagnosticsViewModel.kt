@@ -47,6 +47,7 @@ class DiagnosticsViewModel
         private var sessionText = ""
 
         val recordingSnapshots: StateFlow<Boolean> = preferences.homeSnapshotRecording.asState(false)
+        val titlePhrases: StateFlow<Boolean> = preferences.homeTitlePhrases.asState(false)
 
         private val _snapshotCount = MutableStateFlow(0)
         val snapshotCount: StateFlow<Int> = _snapshotCount.asStateFlow()
@@ -69,6 +70,8 @@ class DiagnosticsViewModel
                     _snapshotCount.value = 0
                 }
             }
+
+        fun setTitlePhrases(enabled: Boolean) = write { preferences.setHomeTitlePhrases(enabled) }
 
         suspend fun exportSnapshot(uri: Uri): Boolean =
             withContext(Dispatchers.IO) {

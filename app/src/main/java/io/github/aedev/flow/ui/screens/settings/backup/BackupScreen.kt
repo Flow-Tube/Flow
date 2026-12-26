@@ -10,7 +10,9 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,12 +65,15 @@ internal fun BackupScreen(
     val severalProfiles by viewModel.severalProfiles.collectAsStateWithLifecycle()
     val folder by viewModel.folder.collectAsStateWithLifecycle()
     val lastRun by viewModel.lastRun.collectAsStateWithLifecycle()
+    val importReport by viewModel.coordinator.importReport.collectAsStateWithLifecycle()
+    var showingReport by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableStateOf(tab ?: SettingsTabs.BACKUP_EXPORT) }
     var pendingExport by rememberSaveable { mutableStateOf<ExportKind?>(null) }
     var pendingImport by rememberSaveable { mutableStateOf<ImportKind?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val busy = stringResource(R.string.backup_busy)
+    val showReport = stringResource(R.string.import_report_show)
     val start: (Boolean) -> Unit = { started -> if (!started) scope.launch { snackbarHostState.showSnackbar(busy) } }
 
     (operation as? BackupOperation.Confirming)?.let { confirming ->
@@ -82,15 +87,26 @@ internal fun BackupScreen(
     }
 
     LaunchedEffect(operation) {
-        val message =
+        val (message, offersReport) =
             when (val current = operation) {
-                is BackupOperation.Succeeded -> current.message
-                is BackupOperation.Failed -> current.message
+                is BackupOperation.Succeeded -> current.message to current.offersReport
+                is BackupOperation.Failed -> current.message to false
                 else -> return@LaunchedEffect
             }
         viewModel.dismiss()
         // Dismissing changes this effect's key, which would cancel a snackbar shown from here.
-        scope.launch { snackbarHostState.showSnackbar(message) }
+        scope.launch {
+            if (!offersReport) {
+                snackbarHostState.showSnackbar(message)
+                return@launch
+            }
+            val result = snackbarHostState.showSnackbar(message, actionLabel = showReport, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) showingReport = true
+        }
+    }
+
+    importReport?.takeIf { showingReport }?.let { report ->
+        ImportReportSheet(report = report, onDismiss = { showingReport = false })
     }
 
     val onExported: (Uri?) -> Unit = { uri ->

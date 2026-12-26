@@ -7,7 +7,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -56,6 +58,8 @@ sealed interface MediaKeyAction {
 
     data object SpeedDown : MediaKeyAction
 
+    data object SaveFrame : MediaKeyAction
+
     /** Tab: move focus into the page's list, such as the related videos. */
     data object FocusList : MediaKeyAction
 
@@ -93,6 +97,7 @@ object MediaKeyMapper {
                 KeyEvent.KEYCODE_P -> MediaKeyAction.Previous
                 KeyEvent.KEYCODE_PERIOD -> MediaKeyAction.SpeedUp
                 KeyEvent.KEYCODE_COMMA -> MediaKeyAction.SpeedDown
+                KeyEvent.KEYCODE_S -> MediaKeyAction.SaveFrame
                 else -> null
             }
         }
@@ -111,6 +116,9 @@ object MediaKeyMapper {
             else -> null
         }
     }
+
+    /** Space and K toggle on release and hold for speed, when the player offers a hold. */
+    fun holdsForSpeed(keyCode: Int): Boolean = keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_K
 
     private fun MediaButton.toAction(): MediaKeyAction =
         when (this) {
@@ -156,10 +164,14 @@ private const val SPEED_EPSILON = 0.001f
  * TalkBack skips.
  * Keys reach it after the focused child, so a focused button or text field keeps its own, and an
  * action [onAction] reports as not applied falls through.
+ *
+ * With [onHold], Space and K follow [KeyHoldTracker]: [onHold] gets true when a hold should start and
+ * reports whether it did, and false when it ends. Without it they toggle as soon as they go down.
  */
 @Composable
 fun Modifier.mediaKeyboardShortcuts(
     enabled: Boolean,
+    onHold: ((Boolean) -> Boolean)? = null,
     onAction: (MediaKeyAction) -> Boolean,
 ): Modifier {
     val configuration = LocalConfiguration.current
@@ -178,6 +190,11 @@ fun Modifier.mediaKeyboardShortcuts(
         val remove = if (active && !dpad) keyboard.addShortcutTarget { focusRequester.requestFocus(FocusDirection.Enter) } else null
         onDispose { remove?.invoke() }
     }
+    val currentOnHold by rememberUpdatedState(onHold)
+    val holdTracker = remember { KeyHoldTracker() }
+    DisposableEffect(active) {
+        onDispose { if (holdTracker.cancel()) currentOnHold?.invoke(false) }
+    }
     if (!active) return this
     val target = if (dpad) this else focusRequester(focusRequester).focusTarget().refocusAfterTouch(focusRequester)
     return target
@@ -189,6 +206,42 @@ fun Modifier.mediaKeyboardShortcuts(
                     otherModifier = event.isCtrlPressed || event.isAltPressed || event.isMetaPressed,
                     arrowsNavigate = dpad,
                 ) ?: return@onKeyEvent false
+            val hold = currentOnHold
+            val keyCode = event.key.nativeKeyCode
+            if (hold != null && action == MediaKeyAction.TogglePlayback && MediaKeyMapper.holdsForSpeed(keyCode)) {
+                return@onKeyEvent when (event.type) {
+                    KeyEventType.KeyDown -> {
+                        val step = holdTracker.onDown(keyCode, repeat = event.nativeKeyEvent.repeatCount > 0)
+                        if (step == KeyHoldStep.START_HOLD) holdTracker.holdStarted(hold(true))
+                        true
+                    }
+
+                    KeyEventType.KeyUp -> {
+                        when (holdTracker.onUp(keyCode)) {
+                            KeyHoldStep.TOGGLE -> {
+                                onAction(action)
+                            }
+
+                            KeyHoldStep.END_HOLD -> {
+                                hold(false)
+                                true
+                            }
+
+                            KeyHoldStep.NONE, KeyHoldStep.START_HOLD -> {
+                                true
+                            }
+
+                            null -> {
+                                false
+                            }
+                        }
+                    }
+
+                    else -> {
+                        false
+                    }
+                }
+            }
             when (event.type) {
                 KeyEventType.KeyDown -> {
                     if (event.nativeKeyEvent.repeatCount > 0 && !action.repeats) true else onAction(action)

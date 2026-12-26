@@ -370,7 +370,10 @@ class LinkedActions
 
         val replacedWords: StateFlow<String?> = sync.replacedWords
 
-        fun syncNow() = LinkedSyncWorker.syncSoon(context, announce = true)
+        fun syncNow() {
+            lan.reachNow()
+            LinkedSyncWorker.syncSoon(context, announce = true)
+        }
 
         /** Shows a member's code, answered through the server's mailbox or over the LAN. */
         fun addDevice() =

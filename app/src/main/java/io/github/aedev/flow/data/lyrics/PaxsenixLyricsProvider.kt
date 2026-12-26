@@ -5,6 +5,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import io.github.aedev.flow.data.lyrics.paxsenix.Paxsenix
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -26,7 +27,7 @@ class PaxsenixLyricsProvider(
     ): Result<List<LyricsEntry>> =
         withContext(Dispatchers.IO) {
             paxsenix
-                .getLyrics(title, LyricsMatching.cleanArtist(artist), duration, album)
+                .getLyrics(title, SongMatching.cleanArtist(artist), duration, album)
                 .mapCatching { LyricsUtils.parseLyrics(it) }
         }
 }

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.home
 
+import io.github.aedev.flow.data.local.ContinueWatchingRule
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.WatchedThreshold
 import io.github.aedev.flow.data.local.dao.WatchProgress
@@ -12,7 +13,12 @@ internal data class HomeHistoryFilterResult(
     val continueWatchingIds: List<String>,
     /** Filters the Shorts shelf, under its own setting rather than the videos one. */
     val watchedShortIds: Set<String>,
-)
+    /** Every video the Continue watching shelf answers for, not only the newest it lists (#2563). */
+    val startedVideoIds: Set<String> = emptySet(),
+) {
+    /** What the Home lanes leave out: watched videos, and started ones while the shelf carries them. */
+    val hiddenFromFeedIds: Set<String> get() = watchedVideoIds + startedVideoIds
+}
 
 internal fun filterHomeHistory(
     history: List<WatchProgress>,
@@ -30,28 +36,21 @@ internal fun filterHomeHistory(
     }
     val watchedVideoIds = if (hideWatchedVideos) watchedIds else emptySet()
 
-    val continueWatchingIds =
+    val started =
         if (continueWatchingEnabled) {
             history
                 .asSequence()
-                .filter { !it.isShort && it.percentage() >= 3f }
-                .filter { entry ->
-                    if (hideWatchedVideos) {
-                        entry.videoId !in watchedVideoIds
-                    } else {
-                        entry.percentage() <= 90f
-                    }
-                }.sortedByDescending { it.timestamp }
-                .take(CONTINUE_WATCHING_LIMIT)
-                .map { it.videoId }
+                .filter { ContinueWatchingRule.isListed(it.isShort, it.position, it.duration, hideWatchedVideos, watchedThreshold) }
                 .toList()
         } else {
             emptyList()
         }
+    val continueWatchingIds = started.sortedByDescending { it.timestamp }.take(CONTINUE_WATCHING_LIMIT).map { it.videoId }
 
     return HomeHistoryFilterResult(
         watchedVideoIds = watchedVideoIds,
         continueWatchingIds = continueWatchingIds,
+        startedVideoIds = started.mapTo(HashSet()) { it.videoId },
         watchedShortIds =
             if (hideWatchedShorts) {
                 history.filter { isShortComplete(it.position, it.duration) }.mapTo(HashSet()) { it.videoId }
@@ -71,5 +70,3 @@ internal fun orderContinueWatching(
 }
 
 private const val CONTINUE_WATCHING_LIMIT = 20
-
-private fun WatchProgress.percentage(): Float = if (duration > 0) position.toFloat() / duration.toFloat() * 100f else 0f

@@ -4897,4 +4897,11 @@
         <item quantity="many">Rimossi %d brani dalla coda</item>
         <item quantity="other">Rimossi %d brani dalla coda</item>
     </plurals>
+    <string name="subscriptions_sort_most_watched">Più visti</string>
+    <string name="subscriptions_pin_channel">Fissa per iniziare</string>
+    <string name="subscriptions_unpin_channel">Non fissare</string>
+    <string name="subscriptions_open_channel">Apri canale</string>
+    <string name="subscriptions_pinned_section">Fissato</string>
+    <string name="music_refresh_failed">Impossibile aggiornare la musica</string>
+    <string name="subscribe_menu_download_new_uploads">Scarica i nuovi contenuti caricati</string>
 </resources>

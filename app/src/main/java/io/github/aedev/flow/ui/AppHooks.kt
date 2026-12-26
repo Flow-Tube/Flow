@@ -85,17 +85,20 @@ fun HandleDeepLinks(
     shortsExitRoute: () -> String,
     asksFirst: suspend () -> Boolean = { false },
     onAsk: (videoId: String) -> Unit = {},
+    disableShortsPlayer: suspend () -> Boolean = { false },
 ) {
     val currentAsksFirst by rememberUpdatedState(asksFirst)
+    val currentDisableShortsPlayer by rememberUpdatedState(disableShortsPlayer)
     LaunchedEffect(deeplinkVideoId, isShort) {
         val videoId = deeplinkVideoId ?: return@LaunchedEffect
-        if (!isShort && currentAsksFirst()) {
+        val asShort = opensInShortsPlayer(isShort, currentDisableShortsPlayer())
+        if (!asShort && currentAsksFirst()) {
             onAsk(videoId)
             onDeeplinkConsumed()
             return@LaunchedEffect
         }
         navController.awaitGraph()
-        if (isShort) {
+        if (asShort) {
             // Every Shorts queue shares one route, so single-top would reuse whichever Shorts screen
             // is on top and keep its old queue instead of opening the linked short.
             navController.openShorts(ShortsQueueSource.SeededFeed(videoId))
@@ -111,11 +114,14 @@ fun HandleDeepLinks(
 
 private const val OFFLINE_NOTICE_DELAY_MS = 3_000L
 
-/** The app's one connectivity callback, shared by the offline notice and every screen through [LocalNetworkOnline]. */
+/**
+ * The app's one connectivity callback, shared by the offline notice and every screen through [LocalNetworkOnline].
+ * Per-app reachability, since a general network callback keeps reporting internet while Android blocks Flow (#2708).
+ */
 @Composable
 fun rememberNetworkOnline(context: Context): State<Boolean> {
     val connectivity = remember(context) { NetworkConnectivityObserver(context) }
-    return remember(connectivity) { connectivity.observeConnectivity() }.collectAsStateWithLifecycle(initialValue = true)
+    return remember(connectivity) { connectivity.observeReachability() }.collectAsStateWithLifecycle(initialValue = true)
 }
 
 @Composable
@@ -139,7 +145,8 @@ fun OfflineMonitor(
                 route.startsWith("player") ||
                 route.startsWith("musicPlayer") ||
                 route == "settings" ||
-                route == "notes"
+                route == "notes" ||
+                route == "savedComments"
         if (isSafeRoute) return@LaunchedEffect
 
         delay(OFFLINE_NOTICE_DELAY_MS)

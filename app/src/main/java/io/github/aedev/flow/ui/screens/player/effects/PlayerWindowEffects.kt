@@ -33,6 +33,7 @@ internal fun FullscreenEffect(
     suppressFullscreenRequest: Boolean = false,
     isPortrait: Boolean = false,
     isLargeWindow: Boolean = false,
+    windowShared: Boolean = false,
     isSheetCollapsed: Boolean = false,
     hideSystemBars: Boolean,
 ) {
@@ -47,20 +48,14 @@ internal fun FullscreenEffect(
     // portrait on the next resume and never let go again (#841).
     LifecycleEventEffect(Lifecycle.Event.ON_STOP, lifecycleOwner) { forcePortraitLock = false }
 
-    LaunchedEffect(isFullscreen, videoAspectRatio, resumeTrigger, suppressFullscreenRequest, isPortrait) {
+    LaunchedEffect(isFullscreen, videoAspectRatio, resumeTrigger, suppressFullscreenRequest, isPortrait, windowShared) {
         activity?.let { act ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && act.isInPictureInPictureMode) return@let
             if (suppressFullscreenRequest && isFullscreen) return@let
             if (isFullscreen) {
                 forcePortraitLock = false
                 wasFullscreen = true
-                val orientation =
-                    when {
-                        isPortrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        videoAspectRatio < 1f -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                        else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    }
-                act.requestedOrientation = orientation
+                act.requestedOrientation = fullscreenOrientation(isPortrait, videoAspectRatio, windowShared)
 
                 fullscreenBrightnessLevel()?.let { brightnessLevel ->
                     val layoutParams = act.window.attributes
@@ -104,6 +99,7 @@ internal fun FullscreenEffect(
                         isLargeWindow = currentIsLargeWindow,
                         isSheetCollapsed = currentIsSheetCollapsed,
                         portraitLockHeld = forcePortraitLock,
+                        windowShared = windowShared,
                     )
                 ) {
                     FullscreenExitOrientation.PIN_PORTRAIT -> {
@@ -127,10 +123,11 @@ internal fun FullscreenEffect(
     }
 
     // The pin only keeps the expanded player from turning straight back to fullscreen; the mini
-    // player and the app have landscape layouts of their own (#2316).
-    LaunchedEffect(isSheetCollapsed) {
+    // player and the app have landscape layouts of their own (#2316), and a window that shares the
+    // screen never turns at all (#2652).
+    LaunchedEffect(isSheetCollapsed, windowShared) {
         val act = activity ?: return@LaunchedEffect
-        if (isSheetCollapsed && forcePortraitLock) {
+        if ((isSheetCollapsed || windowShared) && forcePortraitLock) {
             forcePortraitLock = false
             act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
@@ -172,12 +169,30 @@ internal fun FullscreenEffect(
     }
 }
 
+/**
+ * The orientation fullscreen asks for. A window that shares the screen in split-screen or freeform
+ * asks for none: the app does not own the screen's rotation there, and some ROMs resize a freeform
+ * window to match the request (#2652). Fullscreen then fills the window as it is.
+ */
+internal fun fullscreenOrientation(
+    isPortrait: Boolean,
+    videoAspectRatio: Float,
+    windowShared: Boolean,
+): Int =
+    when {
+        windowShared -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        isPortrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        videoAspectRatio < 1f -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+
 internal enum class FullscreenExitOrientation { PIN_PORTRAIT, RELEASE, KEEP }
 
 /**
  * What leaving fullscreen does to the window's orientation. Leaving it sideways on a phone holds
  * portrait until the phone is turned upright, or the expanded player would go straight back to
  * fullscreen; a collapse to the mini player leaves nothing expanded, so it follows the sensor (#2316).
+ * A window that shares the screen holds no orientation, so it only lets go of one left from before.
  */
 internal fun orientationAfterFullscreen(
     leavingFullscreen: Boolean,
@@ -186,8 +201,10 @@ internal fun orientationAfterFullscreen(
     isLargeWindow: Boolean,
     isSheetCollapsed: Boolean,
     portraitLockHeld: Boolean,
+    windowShared: Boolean = false,
 ): FullscreenExitOrientation =
     when {
+        windowShared -> FullscreenExitOrientation.RELEASE
         leavingFullscreen && isLandscape && autoRotateOn && !isLargeWindow && !isSheetCollapsed -> FullscreenExitOrientation.PIN_PORTRAIT
         portraitLockHeld -> FullscreenExitOrientation.KEEP
         else -> FullscreenExitOrientation.RELEASE
@@ -336,3 +353,15 @@ internal fun followsTilt(
     ignoreRotationLock: Boolean,
     autoRotateOn: () -> Boolean,
 ): Boolean = ignoreRotationLock || autoRotateOn()
+
+/**
+ * Whether the tilt sensor may move the expanded player in or out of fullscreen. A tablet or an
+ * unfolded foldable keeps the video beside its details in landscape, and its sensor reads "on its
+ * side" whenever it is held the other way from its natural orientation (#2660). A window that
+ * shares the screen is sized by the person, not by how the device is held (#2652).
+ */
+internal fun tiltFollowsWindow(
+    isExpanded: Boolean,
+    windowShared: Boolean,
+    isLargeWindow: Boolean,
+): Boolean = isExpanded && !windowShared && !isLargeWindow

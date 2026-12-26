@@ -8,9 +8,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.community.PostCommentsLoader
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.contentfilter.aislist.AiVerdict
 import io.github.aedev.flow.data.contentfilter.aislist.AllowedAiChannel
+import io.github.aedev.flow.data.contentfilter.isMembersOnly
+import io.github.aedev.flow.data.contentfilter.withoutMembersOnly
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -66,6 +69,7 @@ class ChannelViewModel
         private val aiList: AiListRepository,
         hiddenContent: HiddenContentStore,
         watchProgress: WatchProgressStore,
+        private val membersOnly: MembersOnlyFilter,
     ) : ViewModel() {
         /** Which channels the user follows, so a featured-channel row can show its real state. */
         val subscribedChannelIds: StateFlow<Set<String>> =
@@ -165,7 +169,7 @@ class ChannelViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(GROUPS_SUBSCRIPTION_TIMEOUT_MS), null)
                 .filterNotNull()
 
-        private val tabController = ChannelTabController(viewModelScope, hiddenContent.hidden, watchedIds)
+        private val tabController = ChannelTabController(viewModelScope, hiddenContent.hidden, watchedIds, membersOnly.hides)
 
         /** Unwatched or Watched on the Videos, Shorts and Live tabs, remembered across channels. */
         val watchState: StateFlow<WatchState> = tabController.watchState
@@ -176,8 +180,19 @@ class ChannelViewModel
         }
 
         internal val tabStates: StateFlow<Map<ChannelTabKind, ChannelTabState>> =
-            combine(tabController.states, playerPreferences.shortsContentEnabled) { states, shortsEnabled ->
-                if (shortsEnabled) states else states.mapValues { (_, state) -> state.copy(sections = state.sections.withoutShorts()) }
+            combine(
+                tabController.states,
+                playerPreferences.shortsContentEnabled,
+                membersOnly.hides,
+            ) { states, shortsEnabled, hideMembersOnly ->
+                if (shortsEnabled && !hideMembersOnly) {
+                    states
+                } else {
+                    states.mapValues { (_, state) ->
+                        val sections = if (shortsEnabled) state.sections else state.sections.withoutShorts()
+                        state.copy(sections = if (hideMembersOnly) sections.withoutMembersOnly() else sections)
+                    }
+                }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(GROUPS_SUBSCRIPTION_TIMEOUT_MS), emptyMap())
 
         private fun channelOwner(): FeedItemOwner {
@@ -465,7 +480,10 @@ class ChannelViewModel
                     onSuccess = { page ->
                         _uiState.update {
                             it.copy(
-                                searchResults = page.videos.distinctByNonBlankKey(Video::id),
+                                searchResults =
+                                    page.videos
+                                        .filterNot { membersOnly.current() && it.isMembersOnly }
+                                        .distinctByNonBlankKey(Video::id),
                                 searchPlaylists = page.playlists,
                                 searchContinuation = page.continuation,
                                 isSearching = false,

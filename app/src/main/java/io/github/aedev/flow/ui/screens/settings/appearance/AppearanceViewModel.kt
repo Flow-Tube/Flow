@@ -6,16 +6,19 @@ import io.github.aedev.flow.data.local.AppFontSelection
 import io.github.aedev.flow.data.local.AppUiModePreferences
 import io.github.aedev.flow.data.local.DEFAULT_NAV_TAB_ORDER
 import io.github.aedev.flow.data.local.DEFAULT_NEW_SETTINGS_HIGHLIGHT
-import io.github.aedev.flow.data.local.DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS
+import io.github.aedev.flow.data.local.DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.HomeViewMode
 import io.github.aedev.flow.data.local.LoadingAnimation
 import io.github.aedev.flow.data.local.LocalDataManager
+import io.github.aedev.flow.data.local.NavBarColours
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.platform.AppIconController
 import io.github.aedev.flow.platform.AppUiMode
 import io.github.aedev.flow.ui.components.layout.navigation.NavigationVisibility
@@ -56,11 +59,15 @@ class AppearanceViewModel
                 .asState(GridItemSize.BIG)
         val libraryPreviews = preferences.libraryShelfPreviewsEnabled.asState(true)
         val separatePlaylists = preferences.separatePlaylistKinds.asState(false)
+        val playlistCards = preferences.playlistsCompactCards.asState(false)
+        val playlistCardColour = preferences.playlistCardColour.asState(PlaylistCardColour.ARTWORK)
         val appLogo = preferences.showAppLogoIcon.asState(true)
         val topBarProfile = preferences.showProfileInTopBar.asState(true)
         val topBarHideOnScroll = preferences.topBarHideOnScroll.asState(true)
         val videoCardStyle = preferences.videoCardStyle.asState(VideoCardStyle.ROUNDED)
+        val thumbnailSize = preferences.thumbnailSize.asState(ThumbnailSize.DEFAULT)
         val settingsInProfileMenu = preferences.settingsInProfileMenu.asState(false)
+        val topBarNotifications = preferences.showNotificationsInTopBar.asState(true)
         val groupBadges = preferences.showChannelGroupBadges.asState(false)
         val cardLikeButtons = preferences.videoCardActionsEnabled.asState(false)
         val cardMarkWatched = preferences.videoCardMarkWatchedEnabled.asState(false)
@@ -82,8 +89,10 @@ class AppearanceViewModel
         val hideNavOnScroll = preferences.bottomNavHideOnScroll.asState(true)
         val navLabels = preferences.bottomNavLabels.asState(NavBarLabels.ALWAYS)
         val navStyle = preferences.bottomNavStyle.asState(NavBarStyle.STANDARD)
+        val navColours = preferences.bottomNavColours.asState(NavBarColours.ACTIVE_THEME)
         val navScrub = preferences.bottomNavScrub.asState(true)
         val navIconPop = preferences.bottomNavIconPop.asState(false)
+        val navBouncyPill = preferences.bottomNavBouncyPill.asState(false)
         val navScroll = preferences.bottomNavScroll.asState(NavBarScroll.SHRINK)
         val navMiniBeside = preferences.bottomNavMiniBeside.asState(false)
         val searchShowsNavBar = preferences.searchShowsNavBar.asState(false)
@@ -109,16 +118,20 @@ class AppearanceViewModel
 
         val skeletonGradient = localDataManager.skeletonGradient.asState(false)
         val loadingAnimation = localDataManager.loadingAnimation.asState(LoadingAnimation.PULSE)
+        val barBlur = preferences.barBlur.asState(false)
         val marqueeEnabled = localDataManager.marqueeEnabled.asState(true)
         val classicLoadingIndicator = localDataManager.classicLoadingIndicator.asState(false)
         val haptics = preferences.hapticsEnabled.asState(true)
         val hapticsIgnoreSystem = preferences.hapticsIgnoreSystem.asState(false)
+        val keepAnimations = preferences.animationsIgnoreSystem.asState(false)
         val newSettingsHighlight = preferences.newSettingsHighlight.asState(DEFAULT_NEW_SETTINGS_HIGHLIGHT)
-        val newSettingsDays = preferences.newSettingsHighlightDays.asState(DEFAULT_NEW_SETTINGS_HIGHLIGHT_DAYS)
+        val newSettingsHours = preferences.newSettingsHighlightHours.asState(DEFAULT_NEW_SETTINGS_HIGHLIGHT_HOURS)
 
         fun setSkeletonGradient(enabled: Boolean) = write { localDataManager.setSkeletonGradient(enabled) }
 
         fun setLoadingAnimation(animation: LoadingAnimation) = write { localDataManager.setLoadingAnimation(animation) }
+
+        fun setBarBlur(enabled: Boolean) = write { preferences.setBarBlur(enabled) }
 
         fun setMarqueeEnabled(enabled: Boolean) = write { localDataManager.setMarqueeEnabled(enabled) }
 
@@ -128,9 +141,11 @@ class AppearanceViewModel
 
         fun setHapticsIgnoreSystem(enabled: Boolean) = write { preferences.setHapticsIgnoreSystem(enabled) }
 
+        fun setKeepAnimations(enabled: Boolean) = write { preferences.setAnimationsIgnoreSystem(enabled) }
+
         fun setNewSettingsHighlight(enabled: Boolean) = write { preferences.setNewSettingsHighlight(enabled) }
 
-        fun setNewSettingsDays(days: Int) = write { preferences.setNewSettingsHighlightDays(days) }
+        fun setNewSettingsHours(hours: Int) = write { preferences.setNewSettingsHighlightHours(hours) }
 
         fun setHomeViewMode(mode: HomeViewMode) = write { preferences.setHomeViewMode(mode) }
 
@@ -142,11 +157,17 @@ class AppearanceViewModel
 
         fun setSeparatePlaylists(enabled: Boolean) = write { preferences.setSeparatePlaylistKinds(enabled) }
 
+        fun setPlaylistCards(enabled: Boolean) = write { preferences.setPlaylistsCompactCards(enabled) }
+
+        fun setPlaylistCardColour(colour: PlaylistCardColour) = write { preferences.setPlaylistCardColour(colour) }
+
         fun setAppLogo(enabled: Boolean) = write { preferences.setShowAppLogoIcon(enabled) }
 
         fun setTopBarProfile(enabled: Boolean) = write { preferences.setShowProfileInTopBar(enabled) }
 
         fun setSettingsInProfileMenu(enabled: Boolean) = write { preferences.setSettingsInProfileMenu(enabled) }
+
+        fun setTopBarNotifications(enabled: Boolean) = write { preferences.setShowNotificationsInTopBar(enabled) }
 
         fun setGroupBadges(enabled: Boolean) = write { preferences.setShowChannelGroupBadges(enabled) }
 
@@ -176,13 +197,19 @@ class AppearanceViewModel
 
         fun setVideoCardStyle(style: VideoCardStyle) = write { preferences.setVideoCardStyle(style) }
 
+        fun setThumbnailSize(size: ThumbnailSize) = write { preferences.setThumbnailSize(size) }
+
         fun setNavLabels(labels: NavBarLabels) = write { preferences.setBottomNavLabels(labels) }
 
         fun setNavStyle(style: NavBarStyle) = write { preferences.setBottomNavStyle(style) }
 
+        fun setNavColours(colours: NavBarColours) = write { preferences.setBottomNavColours(colours) }
+
         fun setNavScrub(enabled: Boolean) = write { preferences.setBottomNavScrub(enabled) }
 
         fun setNavIconPop(enabled: Boolean) = write { preferences.setBottomNavIconPop(enabled) }
+
+        fun setNavBouncyPill(enabled: Boolean) = write { preferences.setBottomNavBouncyPill(enabled) }
 
         fun setNavScroll(scroll: NavBarScroll) = write { preferences.setBottomNavScroll(scroll) }
 

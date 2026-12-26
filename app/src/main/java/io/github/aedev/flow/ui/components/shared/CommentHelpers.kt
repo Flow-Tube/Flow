@@ -17,15 +17,16 @@ enum class CommentSortFilter(
     NEWEST(R.string.filter_newest),
     OLDEST(R.string.filter_oldest),
     TIMED(R.string.filter_timed),
+    SAVED(R.string.saved),
     ;
 
-    /** Where this order sits in the section's own sort menu; Oldest and Timed are not in it. */
+    /** Where this order sits in the section's own sort menu; Oldest, Timed and Saved are not in it. */
     val menuIndex: Int?
         get() =
             when (this) {
                 TOP -> 0
                 NEWEST -> 1
-                OLDEST, TIMED -> null
+                OLDEST, TIMED, SAVED -> null
             }
 }
 
@@ -68,7 +69,7 @@ fun timedCommentOrders(options: List<VideoCommentSort>): List<VideoCommentSort> 
 /**
  * What a video's comment list shows for the selected chip. Top and Newest are the server's order as
  * it came, Oldest is Newest turned around, and Timed lists the comments that point at a position in
- * the video.
+ * the video. Saved is read from this device instead, by `rememberSavedCommentRows`.
  */
 fun applyVideoCommentFilters(
     comments: List<Comment>,
@@ -76,7 +77,7 @@ fun applyVideoCommentFilters(
     durationMs: Long = 0L,
 ): List<Comment> =
     when (filter) {
-        CommentSortFilter.TOP, CommentSortFilter.NEWEST -> comments
+        CommentSortFilter.TOP, CommentSortFilter.NEWEST, CommentSortFilter.SAVED -> comments
         CommentSortFilter.OLDEST -> oldestFirst(comments)
         CommentSortFilter.TIMED -> timedCommentsInOrder(comments, durationMs)
     }

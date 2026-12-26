@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
 import io.github.aedev.flow.data.local.SpeedSwipeSide
@@ -58,6 +59,7 @@ fun Modifier.videoPlayerControls(
     doubleTapSeekMs: Long = 10_000L,
     seekZoneFraction: Float = DoubleTapSeekZone.NORMAL.sideFraction,
     seekZoneReachesEdges: Boolean = false,
+    controlsShowDelay: ControlsShowDelay = ControlsShowDelay.INSTANT,
     longPressPlaybackSpeed: Float = 2.0f,
     holdSpeedSlide: Boolean = false,
     onBoostSpeedChange: (Float) -> Unit = {},
@@ -103,6 +105,7 @@ fun Modifier.videoPlayerControls(
     val doubleTapSeekMsState = rememberUpdatedState(doubleTapSeekMs)
     val seekZoneFractionState = rememberUpdatedState(seekZoneFraction)
     val seekZoneReachesEdgesState = rememberUpdatedState(seekZoneReachesEdges)
+    val controlsShowDelayState = rememberUpdatedState(controlsShowDelay)
     val longPressPlaybackSpeedState = rememberUpdatedState(longPressPlaybackSpeed)
     val holdSpeedSlideState = rememberUpdatedState(holdSpeedSlide)
     val onBoostSpeedChangeState = rememberUpdatedState(onBoostSpeedChange)
@@ -154,6 +157,7 @@ fun Modifier.videoPlayerControls(
             doubleTapSeekMs = doubleTapSeekMsState,
             seekZoneFraction = seekZoneFractionState,
             seekZoneReachesEdges = seekZoneReachesEdgesState,
+            controlsShowDelay = controlsShowDelayState,
             longPressPlaybackSpeed = longPressPlaybackSpeedState,
             holdSpeedSlide = holdSpeedSlideState,
             speedStep = speedSwipeStepState,
