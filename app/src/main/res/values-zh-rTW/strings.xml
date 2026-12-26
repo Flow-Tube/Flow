@@ -254,8 +254,8 @@
     <string name="subscriptions_music_chip_label">音樂</string>
     <string name="subscriptions_music_badge_cd">音樂訂閱</string>
     <string name="no_subscriptions_found">找不到訂閱內容</string>
-    <string name="live_chat">即時聊天室</string>
-    <string name="live_chat_connecting">正在連線至即時聊天室…</string>
+    <string name="live_chat">直播聊天室</string>
+    <string name="live_chat_connecting">正在連線至直播聊天室…</string>
     <string name="live_chat_empty">正在等待訊息…</string>
     <string name="live_chat_show">顯示聊天室</string>
     <string name="live_chat_hide">隱藏聊天室</string>
@@ -906,7 +906,7 @@
     <string name="content_settings_explore_region_picker_title">探索頁面的快速地區選擇器</string>
     <string name="content_settings_header_nav_tabs">導覽分頁</string>
     <string name="content_settings_comments_enabled_title">留言</string>
-    <string name="content_settings_comments_enabled_subtitle">在影片下方顯示留言</string>
+    <string name="content_settings_comments_enabled_subtitle">在影片下方顯示留言區</string>
     <string name="content_settings_comments_preview_title">留言預覽</string>
     <string name="content_settings_comments_preview_subtitle">在留言卡片中顯示最新留言</string>
     <string name="content_settings_subs_startup_refresh_title">啟動時重新整理訂閱內容</string>
@@ -3379,7 +3379,7 @@
     <string name="error_failed_to_load_media_invalid_streams">無法載入媒體：串流無效</string>
     <string name="error_playback_retry_hint">請稍後再試，或檢查網路連線。</string>
     <string name="download_waiting_for_wifi">正在等待 Wi-Fi</string>
-    <string name="notification_download_saved_elsewhere">已儲存到 %1$s，無法使用你選擇的資料夾。</string>
+    <string name="notification_download_saved_elsewhere">已另存到 %1$s，無法使用你選擇的資料夾。</string>
     <string name="download_failed_try_again">下載失敗，請再試一次。</string>
     <string name="download_failed_unavailable">目前無法下載這部影片</string>
     <string name="download_failed_no_audio">沒有可供此下載使用的音訊</string>
@@ -4026,7 +4026,7 @@
     <string name="music_home_lastfm_discover">透過 Last.fm 探索</string>
     <string name="music_home_lastfm_discover_subtitle">根據你重複播放的內容，由 Last.fm 聽眾挑選</string>
     <string name="notif_check_interval_off_new_videos">「新影片」關閉時停用</string>
-    <string name="content_settings_live_chat_enabled_title">即時聊天</string>
+    <string name="content_settings_live_chat_enabled_title">直播聊天</string>
     <string name="content_settings_live_chat_enabled_subtitle">在直播及其重播中顯示聊天室</string>
     <string name="player_settings_seek_zone_edge_to_edge">延伸至邊緣</string>
     <string name="player_settings_speed_swipe">滑動調整速度</string>
@@ -4781,7 +4781,7 @@
     <string name="settings_classic_loader_summary">使用旋轉圓圈，而非變形指示器</string>
     <string name="settings_classic_loader_keywords">載入器、旋轉、進度、圓圈、載入動畫</string>
     <string name="content_settings_comment_gifs_title">留言中的 GIF</string>
-    <string name="content_settings_comment_gifs_subtitle">顯示他人附在留言中的 GIF</string>
+    <string name="content_settings_comment_gifs_subtitle">顯示留言區中留言附帶的 GIF</string>
     <string name="content_settings_comment_gifs_wifi_title">僅在 Wi-Fi 下顯示 GIF</string>
     <string name="content_settings_comment_gifs_wifi_subtitle">使用行動數據時，點選即可載入</string>
     <string name="comment_gif_description">留言中的 GIF</string>
