@@ -180,7 +180,7 @@
     <string name="quick_actions_error_template">错误：%1$s</string>
     <string name="details_metadata">详细信息和元数据</string>
     <string name="mark_as_watched">标记为已观看</string>
-    <string name="mark_as_watched_toast">标记为已观看 - 您的推荐将会改进！</string>
+    <string name="mark_as_watched_toast">已标记为看完</string>
     <string name="i_like_this">我想多看此类内容</string>
     <string name="i_like_this_toast">知道了！您会看到更多此类内容。</string>
     <string name="go_to_channel">前往频道</string>
