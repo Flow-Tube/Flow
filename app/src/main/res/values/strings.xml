@@ -227,11 +227,19 @@
     <string name="player_appearance_behind_art_plain_detail">The player\'s plain background</string>
     <string name="player_appearance_behind_art_liquid_detail">The cover\'s colors, slowly turning</string>
     <string name="player_appearance_behind_art_blur_gradient_detail">The blurred cover under a tinted gradient</string>
-    <string name="player_appearance_moving_reflection_title">Moving reflection</string>
-    <string name="player_appearance_moving_reflection_subtitle">The mirror follows animated artwork. Uses more battery</string>
+    <plurals name="player_appearance_moving_reflection_title">
+        <item quantity="one">Animated cover reflection</item>
+    </plurals>
+    <plurals name="player_appearance_moving_reflection_subtitle">
+        <item quantity="one">The reflection moves with animated cover art. Uses more battery when on.</item>
+    </plurals>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
-    <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
-    <string name="player_appearance_accent_title_title">Coloured song title</string>
+    <plurals name="player_appearance_hide_title_subtitle">
+        <item quantity="one">Hides the title at the top of the player, leaving only the cover art.</item>
+    </plurals>
+    <plurals name="player_appearance_accent_title_title">
+        <item quantity="one">Accent-coloured song title</item>
+    </plurals>
     <string name="player_appearance_accent_title_subtitle">Show the song title in the controls\' colour</string>
     <string name="player_appearance_lyric_line_title">Lyric line</string>
     <string name="player_appearance_lyric_line_subtitle">Shows the line being sung above the title</string>
@@ -246,31 +254,61 @@
     <string name="lyrics_in_mini_player_summary">Show the line being sung in place of the artist</string>
     <string name="lyrics_sponsorblock_timing">Fit lyrics to music videos</string>
     <string name="lyrics_sponsorblock_timing_summary">Uses SponsorBlock to skip parts with no music</string>
-    <string name="lyrics_on_demand">Load lyrics only when opened</string>
-    <string name="lyrics_on_demand_summary">Looks them up when you open the player or its lyrics</string>
+    <plurals name="lyrics_on_demand">
+        <item quantity="one">Load lyrics only when needed</item>
+    </plurals>
+    <plurals name="lyrics_on_demand_summary">
+        <item quantity="one">Lyrics are fetched only when you open the player or the lyrics screen.</item>
+    </plurals>
     <string name="settings_keywords_lyrics_on_demand">privacy, network, background, data</string>
     <string name="lyrics_timing_on_time">No change</string>
     <string name="lyrics_timing_earlier">%1$s s earlier</string>
     <string name="lyrics_timing_later">%1$s s later</string>
-    <string name="lyrics_keep_screen_on">Keep screen on</string>
-    <string name="lyrics_keep_screen_on_summary">While lyrics are showing and music plays</string>
-    <string name="player_appearance_artwork_control_colors_title">Artwork colors on controls</string>
-    <string name="player_appearance_artwork_control_colors_subtitle">Tint the buttons and seek bar from the cover</string>
-    <string name="player_appearance_video_artwork_colors_title">Colors from the thumbnail</string>
-    <string name="player_appearance_video_artwork_colors_subtitle">Tint description and comments</string>
-    <string name="player_appearance_follow_light_theme_title">Light in light theme</string>
-    <string name="player_appearance_follow_light_theme_subtitle">Artwork backgrounds turn light</string>
-    <string name="player_appearance_button_style_title">Button style</string>
-    <string name="player_appearance_button_style_subtitle">Changes the player\'s buttons only</string>
+    <plurals name="lyrics_keep_screen_on">
+        <item quantity="one">Keep screen on while viewing lyrics</item>
+    </plurals>
+    <plurals name="lyrics_keep_screen_on_summary">
+        <item quantity="one">The screen stays on while lyrics are showing and music is playing</item>
+    </plurals>
+    <plurals name="player_appearance_artwork_control_colors_title">
+        <item quantity="one">Control colours from cover art</item>
+    </plurals>
+    <plurals name="player_appearance_artwork_control_colors_subtitle">
+        <item quantity="one">Tints the buttons and seek bar using colours from the cover art</item>
+    </plurals>
+    <plurals name="player_appearance_video_artwork_colors_title">
+        <item quantity="one">Colors from the video thumbnail</item>
+    </plurals>
+    <plurals name="player_appearance_video_artwork_colors_subtitle">
+        <item quantity="one">Tints the video description and comments with colors taken from the thumbnail</item>
+    </plurals>
+    <plurals name="player_appearance_follow_light_theme_title">
+        <item quantity="one">Artwork backgrounds follow light theme</item>
+    </plurals>
+    <plurals name="player_appearance_follow_light_theme_subtitle">
+        <item quantity="one">Artwork backgrounds become light when the light theme is on</item>
+    </plurals>
+    <plurals name="player_appearance_button_style_title">
+        <item quantity="one">Player button style</item>
+    </plurals>
+    <plurals name="player_appearance_button_style_subtitle">
+        <item quantity="one">Changes how the player\'s buttons look only</item>
+    </plurals>
     <string name="player_appearance_button_style_modern">Modern</string>
     <string name="player_appearance_button_style_classic">Classic</string>
     <string name="player_appearance_button_style_vintage">Vintage</string>
-    <string name="player_appearance_split_transport_title">Split buttons</string>
-    <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
+    <plurals name="player_appearance_split_transport_title">
+        <item quantity="one">Player buttons apart</item>
+    </plurals>
+    <plurals name="player_appearance_split_transport_subtitle">
+        <item quantity="one">Shows Previous, Play/Pause and Next as separate buttons with a gap between them</item>
+    </plurals>
     <string name="player_appearance_classic_plain_play_title">Plain play button</string>
     <string name="player_appearance_classic_plain_play_subtitle">No shape behind play and pause</string>
     <string name="player_appearance_player_buttons_title">Player buttons</string>
-    <string name="player_appearance_player_buttons_subtitle">Up to five under the controls, in the order you set</string>
+    <plurals name="player_appearance_player_buttons_subtitle">
+        <item quantity="one">Shows up to five buttons below the player controls, in the order set in the list</item>
+    </plurals>
     <string name="settings_section_music_mini_player">Music mini player</string>
     <string name="player_appearance_mini_cover_title">Mini player cover</string>
     <string name="player_appearance_mini_cover_subtitle">Shape of the cover in the mini player</string>
@@ -315,21 +353,33 @@
     <string name="cover_shape_pixel_triangle">Pixel triangle</string>
     <string name="cover_shape_bun">Bun</string>
     <string name="cover_shape_heart">Heart</string>
-    <string name="player_appearance_cover_shapes_title">Cover shapes</string>
-    <string name="player_appearance_cover_shapes_subtitle">Each song takes one of these while it plays</string>
+    <plurals name="player_appearance_cover_shapes_title">
+        <item quantity="one">Cover art shape per song</item>
+    </plurals>
+    <plurals name="player_appearance_cover_shapes_subtitle">
+        <item quantity="one">Each song shows the cover art in one of the available shapes while the song plays</item>
+    </plurals>
     <plurals name="player_appearance_cover_shapes_count">
         <item quantity="one">%d shape</item>
         <item quantity="other">%d shapes</item>
     </plurals>
-    <string name="player_appearance_bar_progress_title">Bar progress</string>
-    <string name="player_appearance_bar_progress_subtitle">How the bar shows where the song is</string>
+    <plurals name="player_appearance_bar_progress_title">
+        <item quantity="one">Player progress bar style</item>
+    </plurals>
+    <plurals name="player_appearance_bar_progress_subtitle">
+        <item quantity="one">Sets how the player\'s progress bar shows the current position in the song</item>
+    </plurals>
     <string name="player_appearance_bar_progress_none">None</string>
     <string name="player_appearance_bar_progress_fill">Fill</string>
     <string name="player_appearance_bar_progress_edge">Edge</string>
     <string name="player_appearance_bar_progress_line">Line</string>
     <string name="player_appearance_bar_progress_wavy">Wavy line</string>
-    <string name="player_appearance_cover_ring_title">Ring around the cover</string>
-    <string name="player_appearance_cover_ring_subtitle">Show progress around the cover too</string>
+    <plurals name="player_appearance_cover_ring_title">
+        <item quantity="one">Progress ring around the cover art</item>
+    </plurals>
+    <plurals name="player_appearance_cover_ring_subtitle">
+        <item quantity="one">Also shows progress as a ring around the cover art</item>
+    </plurals>
     <string name="player_background_style_color">Solid Color</string>
     <string name="player_background_style_cover_colours">Cover Colors</string>
     <string name="player_background_style_moving_colours">Moving Colors</string>
@@ -337,7 +387,9 @@
     <string name="player_background_style_shapes">Cover Shapes</string>
     <string name="player_background_style_black">True Black</string>
     <string name="player_appearance_mini_background_title">Background</string>
-    <string name="player_appearance_mini_background_subtitle">What the mini player is painted with</string>
+    <plurals name="player_appearance_mini_background_subtitle">
+        <item quantity="one">Sets the background shown behind the mini player</item>
+    </plurals>
     <string name="mini_background_tinted">Tinted</string>
     <string name="mini_background_vivid">Vivid</string>
     <string name="mini_background_app_theme">App theme</string>
@@ -352,7 +404,9 @@
     <string name="mini_button_forward_10">Forward 10 seconds</string>
     <string name="mini_button_close">Close the player</string>
     <string name="player_appearance_mini_buttons_title">Buttons</string>
-    <string name="player_appearance_mini_buttons_subtitle">Up to three, in the order you set; wide screens add Previous</string>
+    <plurals name="player_appearance_mini_buttons_subtitle">
+        <item quantity="one">Shows up to three buttons, in the order set in the list; On wide screens a Previous button is added</item>
+    </plurals>
     <string name="player_appearance_mini_buttons_none">No buttons</string>
     <string name="player_appearance_mini_cover_tap_title">Tap the cover</string>
     <string name="player_appearance_mini_cover_tap_open">Open player</string>
@@ -362,8 +416,12 @@
     <string name="player_appearance_mini_long_press_options">Options</string>
     <string name="player_appearance_mini_long_press_like">Like</string>
     <string name="player_appearance_mini_long_press_queue">Queue</string>
-    <string name="player_appearance_cover_paused_title">When paused</string>
-    <string name="player_appearance_cover_paused_subtitle">The shape the cover rests in</string>
+    <plurals name="player_appearance_cover_paused_title">
+        <item quantity="one">Cover art shape when paused</item>
+    </plurals>
+    <plurals name="player_appearance_cover_paused_subtitle">
+        <item quantity="one">The shape of the cover art while the song is paused</item>
+    </plurals>
     <string name="player_appearance_cover_paused_keep">Keep the song\'s shape</string>
     <string name="player_appearance_plain_control_colors_title">Control colors</string>
     <string name="player_appearance_plain_control_colors_monochrome">Black and white</string>
@@ -1690,21 +1748,35 @@
     <string name="categories_region_picker_desc">Change trending region (current: %1$s)</string>
     <string name="content_settings_header_nav_tabs">Navigation Tabs</string>
     <string name="settings_home_nav_tab_title">Home tab</string>
-    <string name="settings_home_nav_tab_subtitle">Show Home in the navigation bar</string>
+    <plurals name="settings_home_nav_tab_subtitle">
+        <item quantity="one">Show Home tab in the navigation bar</item>
+    </plurals>
     <string name="content_settings_comments_enabled_title">Comments</string>
-    <string name="content_settings_comments_enabled_subtitle">Show comments under videos</string>
+    <plurals name="content_settings_comments_enabled_subtitle">
+        <item quantity="one">Show comments section under videos</item>
+    </plurals>
     <string name="content_settings_comments_preview_title">Comments preview</string>
-    <string name="content_settings_comments_preview_subtitle">Show the latest comment inside the comments card</string>
+    <plurals name="content_settings_comments_preview_subtitle">
+        <item quantity="one">Show the latest comment inside the comments section</item>
+    </plurals>
     <string name="content_settings_comment_gifs_title">GIFs in comments</string>
-    <string name="content_settings_comment_gifs_subtitle">Show GIFs people attach to comments</string>
-    <string name="content_settings_comment_gifs_wifi_title">GIFs on Wi-Fi only</string>
-    <string name="content_settings_comment_gifs_wifi_subtitle">Tap to load them on mobile data</string>
+    <plurals name="content_settings_comment_gifs_subtitle">
+        <item quantity="one">Show GIFs attached to comments inside the comments section</item>
+    </plurals>
+    <plurals name="content_settings_comment_gifs_wifi_title">
+        <item quantity="one">GIFs in comments on Wi-Fi only</item>
+    </plurals>
+    <plurals name="content_settings_comment_gifs_wifi_subtitle">
+        <item quantity="one">Tap to allow GIFs in comments to load on mobile data</item>
+    </plurals>
     <string name="comment_gif_description">GIF in comment</string>
     <string name="comment_gif_show">Show GIF</string>
     <string name="content_settings_live_chat_enabled_title">Live chat</string>
     <string name="content_settings_live_chat_enabled_subtitle">Show chat on live streams and their replays</string>
     <string name="content_settings_subs_startup_refresh_title">Refresh subscriptions at startup</string>
-    <string name="content_settings_subs_startup_refresh_subtitle">Check your subscription feed when the app opens</string>
+    <plurals name="content_settings_subs_startup_refresh_subtitle">
+        <item quantity="one">Check your subscription feed when the app starts</item>
+    </plurals>
     <string name="content_settings_subs_refresh_when_opened_title">Refresh when opened</string>
     <string name="content_settings_subs_refresh_when_opened_subtitle">Off: only a pull or a tab tap refreshes</string>
     <string name="content_settings_subs_show_checked_count_title">Checked video count</string>
@@ -1907,8 +1979,12 @@
     <string name="player_settings_immersive_glow_subtitle">Light the whole watch page</string>
     <string name="player_settings_immersive_scroll_dim">Dim while scrolling</string>
     <string name="player_settings_immersive_scroll_dim_subtitle">Soften the light while the page moves</string>
-    <string name="player_settings_glow_battery_saver">Glow in battery saver</string>
-    <string name="player_settings_glow_battery_saver_subtitle">Keep the glow when saving battery</string>
+    <plurals name="player_settings_glow_battery_saver">
+        <item quantity="one">Glow in Battery Saver mode</item>
+    </plurals>
+    <plurals name="player_settings_glow_battery_saver_subtitle">
+        <item quantity="one">Keep glow on during Battery Saver</item>
+    </plurals>
     <string name="player_settings_sponsorblock_video">SponsorBlock for this video</string>
     <string name="loop_video">Loop video</string>
     <string name="player_settings_sponsorblock">SponsorBlock</string>
@@ -4837,7 +4913,9 @@
     <string name="download_waiting_storage_amount">Needs %1$s more storage</string>
     <string name="notification_download_waiting_storage">Waiting for storage. Free up space to continue.</string>
     <string name="notification_download_waiting_storage_amount">Waiting for storage. Free up %1$s to continue.</string>
-    <string name="notification_download_saved_elsewhere">Saved to %1$s. The chosen folder can\'t be used.</string>
+    <plurals name="notification_download_saved_elsewhere">
+        <item quantity="one">Saved to %1$s instead. The chosen folder can\'t be used.</item>
+    </plurals>
     <string name="download_failed_try_again">Download failed. Please try again.</string>
     <string name="download_failed_unavailable">This video can\'t be downloaded right now</string>
     <string name="download_failed_no_audio">No audio this download can use</string>
