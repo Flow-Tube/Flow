@@ -1,0 +1,409 @@
+import Foundation
+
+// MARK: - Core Media Models
+
+struct VideoItem: Identifiable, Hashable, Codable {
+    let id: String
+    var title: String
+    var channelName: String
+    var channelId: String
+    var thumbnailURL: String
+    var durationSeconds: Int
+    var durationText: String
+    var viewCountText: String
+    var viewCount: Int64
+    var publishedText: String
+    var isShort: Bool
+    var isLive: Bool
+    var isMusic: Bool
+    var descriptionSnippet: String
+    var likeCount: Int64?
+
+    init(
+        id: String,
+        title: String,
+        channelName: String = "",
+        channelId: String = "",
+        thumbnailURL: String = "",
+        durationSeconds: Int = 0,
+        durationText: String = "",
+        viewCountText: String = "",
+        viewCount: Int64 = 0,
+        publishedText: String = "",
+        isShort: Bool = false,
+        isLive: Bool = false,
+        isMusic: Bool = false,
+        descriptionSnippet: String = "",
+        likeCount: Int64? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.channelName = channelName
+        self.channelId = channelId
+        self.thumbnailURL = thumbnailURL.isEmpty
+            ? "https://i.ytimg.com/vi/\(id)/hqdefault.jpg"
+            : thumbnailURL
+        self.durationSeconds = durationSeconds
+        self.durationText = durationText.isEmpty && durationSeconds > 0
+            ? FlowFormat.duration(durationSeconds)
+            : durationText
+        self.viewCountText = viewCountText
+        self.viewCount = viewCount
+        self.publishedText = publishedText
+        self.isShort = isShort
+        self.isLive = isLive
+        self.isMusic = isMusic
+        self.descriptionSnippet = descriptionSnippet
+        self.likeCount = likeCount
+    }
+
+    var highResThumbnailURL: URL? {
+        if !thumbnailURL.isEmpty, let url = URL(string: thumbnailURL) {
+            return url
+        }
+        return URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg")
+    }
+}
+
+struct StreamOption: Identifiable, Hashable, Codable {
+    let id: String
+    let url: String
+    let label: String
+    let height: Int
+    let bitrate: Int
+    let mimeType: String
+    let isAudioOnly: Bool
+    let isHLS: Bool
+    let userAgent: String
+    let clientName: String
+
+    var parsedURL: URL? { URL(string: url) }
+}
+
+struct StreamResolution: Codable {
+    let videoId: String
+    let title: String
+    let channelName: String
+    let channelId: String
+    let durationSeconds: Int
+    let viewCount: Int64
+    let isLive: Bool
+    let descriptionText: String
+    let thumbnailURL: String
+    let hlsURL: String?
+    let videoOptions: [StreamOption]
+    let audioOptions: [StreamOption]
+    let chapters: [ChapterItem]
+    let usedClient: String
+    let clientUserAgent: String
+}
+
+struct ChannelInfo: Identifiable, Hashable, Codable {
+    let id: String
+    var name: String
+    var handle: String
+    var avatarURL: String
+    var bannerURL: String
+    var subscriberCountText: String
+    var descriptionText: String
+    var isSubscribed: Bool = false
+}
+
+struct ChannelPageData {
+    let info: ChannelInfo
+    let videos: [VideoItem]
+    let shorts: [VideoItem]
+    let playlists: [PlaylistSummary]
+}
+
+struct PlaylistSummary: Identifiable, Hashable, Codable {
+    let id: String
+    var title: String
+    var author: String
+    var thumbnailURL: String
+    var videoCountText: String
+    var isLocal: Bool = false
+}
+
+struct PlaylistDetail: Identifiable {
+    let id: String
+    let title: String
+    let author: String
+    let descriptionText: String
+    let thumbnailURL: String
+    let items: [VideoItem]
+}
+
+struct ChapterItem: Identifiable, Hashable, Codable {
+    var id: String { "\(Int(startSeconds))_\(title)" }
+    let title: String
+    let startSeconds: Double
+    let thumbnailURL: String
+}
+
+struct CommentItem: Identifiable, Hashable, Codable {
+    let id: String
+    let author: String
+    let authorAvatarURL: String
+    let text: String
+    let publishedText: String
+    let likeCountText: String
+    let isPinned: Bool
+    let isCreatorHearted: Bool
+    let replyCount: Int
+}
+
+struct LyricLine: Identifiable, Hashable, Codable {
+    var id: String { "\(Int(timeSeconds * 1000))_\(text.prefix(16))" }
+    let timeSeconds: Double
+    let text: String
+}
+
+struct LyricsResult: Codable {
+    let source: String
+    let lines: [LyricLine]
+    let isSynced: Bool
+}
+
+// MARK: - SponsorBlock, DeArrow, RYD
+
+enum SponsorBlockAction: String, Codable, CaseIterable, Identifiable {
+    case skip
+    case mute
+    case skipButton
+    case ignore
+    case disabled
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .skip: return "Auto-skip"
+        case .mute: return "Auto-mute"
+        case .skipButton: return "Show skip button"
+        case .ignore: return "Show on seek bar"
+        case .disabled: return "Off"
+        }
+    }
+}
+
+enum SponsorBlockCategory: String, Codable, CaseIterable, Identifiable {
+    case sponsor
+    case intro
+    case outro
+    case selfpromo
+    case interaction
+    case poiHighlight = "poi_highlight"
+    case musicOfftopic = "music_offtopic"
+    case filler
+    case preview
+    case hook
+    case exclusiveAccess = "exclusive_access"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .sponsor: return "Sponsor"
+        case .intro: return "Intro / Intermission"
+        case .outro: return "Outro / Credits"
+        case .selfpromo: return "Self-Promotion"
+        case .interaction: return "Interaction Reminder"
+        case .poiHighlight: return "Highlight"
+        case .musicOfftopic: return "Non-Music Section"
+        case .filler: return "Filler / Tangent"
+        case .preview: return "Preview / Recap"
+        case .hook: return "Hook / Cold Open"
+        case .exclusiveAccess: return "Exclusive Access"
+        }
+    }
+
+    var defaultAction: SponsorBlockAction {
+        switch self {
+        case .filler, .preview, .hook, .poiHighlight:
+            return .ignore
+        default:
+            return .skip
+        }
+    }
+}
+
+struct SponsorBlockSegment: Identifiable, Hashable, Codable {
+    var id: String { uuid.isEmpty ? "\(category)_\(startSeconds)_\(endSeconds)" : uuid }
+    let category: String
+    let startSeconds: Double
+    let endSeconds: Double
+    let uuid: String
+    let actionType: String
+
+    var typedCategory: SponsorBlockCategory? {
+        SponsorBlockCategory(rawValue: category)
+    }
+
+    var label: String {
+        typedCategory?.displayName ?? category.capitalized
+    }
+}
+
+struct DeArrowBranding: Codable, Hashable {
+    let title: String?
+    let thumbnailTimestamp: Double?
+    let thumbnailURL: String?
+}
+
+struct VoteCounts: Codable, Hashable {
+    let videoId: String
+    let likes: Int64
+    let dislikes: Int64
+    let viewCount: Int64
+    let rating: Double
+}
+
+// MARK: - Library & Storage Models
+
+struct HistoryEntry: Identifiable, Hashable, Codable {
+    var id: String { video.id }
+    var video: VideoItem
+    var lastWatchedAt: Date
+    var positionSeconds: Double
+    var completionRatio: Double
+    var watchCount: Int
+}
+
+struct UserPlaylist: Identifiable, Hashable, Codable {
+    var id: String
+    var name: String
+    var items: [VideoItem]
+    var createdAt: Date
+
+    init(id: String = UUID().uuidString, name: String, items: [VideoItem] = [], createdAt: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.items = items
+        self.createdAt = createdAt
+    }
+}
+
+struct OfflineDownload: Identifiable, Hashable, Codable {
+    var id: String { video.id }
+    var video: VideoItem
+    var localFileName: String
+    var isAudioOnly: Bool
+    var qualityLabel: String
+    var byteSize: Int64
+    var downloadedAt: Date
+    var sponsorSegments: [SponsorBlockSegment]
+}
+
+// MARK: - Search & Navigation
+
+enum SearchFilter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case videos = "Videos"
+    case music = "Music"
+    case channels = "Channels"
+    case playlists = "Playlists"
+
+    var id: String { rawValue }
+}
+
+struct SearchResultsBundle {
+    var videos: [VideoItem]
+    var channels: [ChannelInfo]
+    var playlists: [PlaylistSummary]
+}
+
+enum RepeatMode: String, Codable, CaseIterable {
+    case off
+    case all
+    case one
+}
+
+enum AppRoute: Hashable {
+    case channel(String, String)
+    case playlist(String, String)
+    case localPlaylist(String)
+    case subscriptions
+    case tasteDashboard
+    case settings
+    case downloads
+    case history
+    case favorites
+    case bookmarkedShorts
+}
+
+// MARK: - Settings
+
+enum FlowThemeID: String, Codable, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+    case oled
+    case oceanBlue
+    case forestGreen
+    case sunsetOrange
+    case purpleNebula
+    case midnightBlack
+    case roseGold
+    case arcticIce
+    case crimsonRed
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        case .oled: return "OLED Black"
+        case .oceanBlue: return "Ocean Blue"
+        case .forestGreen: return "Forest Green"
+        case .sunsetOrange: return "Sunset Orange"
+        case .purpleNebula: return "Purple Nebula"
+        case .midnightBlack: return "Midnight Black"
+        case .roseGold: return "Rose Gold"
+        case .arcticIce: return "Arctic Ice"
+        case .crimsonRed: return "Crimson Red"
+        }
+    }
+}
+
+struct AppSettings: Codable, Equatable {
+    var theme: FlowThemeID = .system
+    var regionCode: String = Locale.current.region?.identifier ?? "US"
+    var languageCode: String = Locale.current.language.languageCode?.identifier ?? "en"
+    var sponsorBlockEnabled: Bool = true
+    var sponsorBlockActions: [String: SponsorBlockAction] = {
+        var map: [String: SponsorBlockAction] = [:]
+        for cat in SponsorBlockCategory.allCases {
+            map[cat.rawValue] = cat.defaultAction
+        }
+        return map
+    }()
+    var deArrowEnabled: Bool = true
+    var returnYouTubeDislikeEnabled: Bool = true
+    var backgroundAudioEnabled: Bool = true
+    var autoplayEnabled: Bool = true
+    var defaultPlaybackSpeed: Double = 1.0
+    var preferHLS: Bool = true
+    var faceIDLockEnabled: Bool = false
+    var neuroEnabled: Bool = true
+
+    func action(for category: String) -> SponsorBlockAction {
+        sponsorBlockActions[category] ?? SponsorBlockCategory(rawValue: category)?.defaultAction ?? .skip
+    }
+}
+
+// MARK: - Backup Bundle
+
+struct FlowBackupBundle: Codable {
+    var version: Int = 1
+    var exportedAt: Date = Date()
+    var history: [HistoryEntry]
+    var favorites: [VideoItem]
+    var subscriptions: [ChannelInfo]
+    var playlists: [UserPlaylist]
+    var bookmarkedShorts: [VideoItem]
+    var settings: AppSettings
+    var neuroProfileJSON: String?
+}
