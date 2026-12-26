@@ -130,6 +130,7 @@ final class FlowPlayerManager: ObservableObject {
         let token = UUID()
         currentLoadToken = token
 
+        evaluateSwitchOutcome()
         saveCurrentProgress()
         currentVideo = video
         currentResolution = nil
@@ -576,6 +577,16 @@ final class FlowPlayerManager: ObservableObject {
                 }
                 self.playNext()
             }
+        }
+    }
+
+    private func evaluateSwitchOutcome() {
+        guard let previous = currentVideo else { return }
+        let ratio = duration > 0 ? min(1.0, currentTime / duration) : 0
+        if currentTime >= 2 && currentTime < 20 && ratio < 0.15 {
+            FlowNeuroEngine.shared.recordEarlySkip(video: previous, watchedSeconds: currentTime)
+        } else if currentTime >= 60 || ratio >= 0.5 {
+            FlowNeuroEngine.shared.recordWatch(video: previous, completionRatio: max(ratio, 0.5))
         }
     }
 

@@ -8,6 +8,7 @@ struct VideoItem: Identifiable, Hashable, Codable {
     var title: String
     var channelName: String
     var channelId: String
+    var channelAvatarURL: String
     var thumbnailURL: String
     var durationSeconds: Int
     var durationText: String
@@ -25,6 +26,7 @@ struct VideoItem: Identifiable, Hashable, Codable {
         title: String,
         channelName: String = "",
         channelId: String = "",
+        channelAvatarURL: String = "",
         thumbnailURL: String = "",
         durationSeconds: Int = 0,
         durationText: String = "",
@@ -41,6 +43,7 @@ struct VideoItem: Identifiable, Hashable, Codable {
         self.title = title
         self.channelName = channelName
         self.channelId = channelId
+        self.channelAvatarURL = channelAvatarURL
         self.thumbnailURL = thumbnailURL.isEmpty
             ? "https://i.ytimg.com/vi/\(id)/hqdefault.jpg"
             : thumbnailURL
@@ -56,6 +59,34 @@ struct VideoItem: Identifiable, Hashable, Codable {
         self.isMusic = isMusic
         self.descriptionSnippet = descriptionSnippet
         self.likeCount = likeCount
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, channelName, channelId, channelAvatarURL, thumbnailURL
+        case durationSeconds, durationText, viewCountText, viewCount, publishedText
+        case isShort, isLive, isMusic, descriptionSnippet, likeCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        channelName = try c.decodeIfPresent(String.self, forKey: .channelName) ?? ""
+        channelId = try c.decodeIfPresent(String.self, forKey: .channelId) ?? ""
+        channelAvatarURL = try c.decodeIfPresent(String.self, forKey: .channelAvatarURL) ?? ""
+        let rawThumb = try c.decodeIfPresent(String.self, forKey: .thumbnailURL) ?? ""
+        thumbnailURL = rawThumb.isEmpty ? "https://i.ytimg.com/vi/\(id)/hqdefault.jpg" : rawThumb
+        durationSeconds = try c.decodeIfPresent(Int.self, forKey: .durationSeconds) ?? 0
+        let rawDur = try c.decodeIfPresent(String.self, forKey: .durationText) ?? ""
+        durationText = rawDur.isEmpty && durationSeconds > 0 ? FlowFormat.duration(durationSeconds) : rawDur
+        viewCountText = try c.decodeIfPresent(String.self, forKey: .viewCountText) ?? ""
+        viewCount = try c.decodeIfPresent(Int64.self, forKey: .viewCount) ?? 0
+        publishedText = try c.decodeIfPresent(String.self, forKey: .publishedText) ?? ""
+        isShort = try c.decodeIfPresent(Bool.self, forKey: .isShort) ?? false
+        isLive = try c.decodeIfPresent(Bool.self, forKey: .isLive) ?? false
+        isMusic = try c.decodeIfPresent(Bool.self, forKey: .isMusic) ?? false
+        descriptionSnippet = try c.decodeIfPresent(String.self, forKey: .descriptionSnippet) ?? ""
+        likeCount = try c.decodeIfPresent(Int64.self, forKey: .likeCount)
     }
 
     var highResThumbnailURL: URL? {

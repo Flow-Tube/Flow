@@ -142,6 +142,21 @@ final class FlowNeuroEngine: ObservableObject {
         save()
     }
 
+    /// Soft negative signal when a viewer skips out of a video within the first seconds.
+    func recordEarlySkip(video: VideoItem, watchedSeconds: Double) {
+        guard LocalStore.shared.settings.neuroEnabled, !video.isMusic, !video.isShort else { return }
+        guard watchedSeconds >= 2 && watchedSeconds < 20 else { return }
+        let tokens = extractTokens(from: video)
+        updateVectors(tokens: tokens, delta: -0.08, bucketDelta: -0.06)
+        if !video.channelId.isEmpty {
+            let current = state.channelScores[video.channelId] ?? Const.neutralChannelScore
+            state.channelScores[video.channelId] = max(Const.notInterestedChannelFloor, current * 0.94)
+            state.channelNames[video.channelId] = video.channelName
+        }
+        state.totalInteractions += 1
+        save()
+    }
+
     func recordSearch(query: String) {
         guard LocalStore.shared.settings.neuroEnabled else { return }
         let tokens = tokenize(query)
@@ -185,6 +200,54 @@ final class FlowNeuroEngine: ObservableObject {
 
     var recentWatchedTitles: [String] {
         LocalStore.shared.history.prefix(25).map(\.video.title)
+    }
+
+    /// Pure Sendable snapshot so ranking & embeddings run completely off the main actor.
+    struct RankSnapshot: Sendable {
+        let globalTopics: [String: Double]
+        let bucketTopics: [String: Double]
+        let channelScores: [String: Double]
+        let documentFrequency: [String: Int]
+        let totalInteractions: Int
+        let totalDocuments: Int
+        let suppressedVideoIDs: Set<String>
+        let suppressedChannelIDs: Set<String>
+        let impressionCounts: [String: Int]
+        let completionByVideo: [String: Double]
+        let rejectionWeights: [String: Double]
+        let recentSessionTopics: Set<String>
+        let subscribedChannelIDs: Set<String>
+        let recentWatchedTitles: [String]
+        let neuroEnabled: Bool
+        let appleAIEnabled: Bool
+    }
+
+    func rankSnapshot(subscribedChannelIDs: Set<String>) -> RankSnapshot {
+        decayRejectionsIfNeeded()
+        let bucketKey = TimeBucket.current().rawValue
+        let settings = LocalStore.shared.settings
+        return RankSnapshot(
+            globalTopics: state.globalTopics,
+            bucketTopics: state.bucketTopics[bucketKey] ?? [:],
+            channelScores: state.channelScores,
+            documentFrequency: state.documentFrequency,
+            totalInteractions: state.totalInteractions,
+            totalDocuments: state.totalDocuments,
+            suppressedVideoIDs: Set(state.suppressedVideoIDs),
+            suppressedChannelIDs: Set(state.suppressedChannelIDs),
+            impressionCounts: state.impressionCounts,
+            completionByVideo: state.completionByVideo,
+            rejectionWeights: state.rejectionWeights,
+            recentSessionTopics: Set(state.sessionTopics.suffix(12)),
+            subscribedChannelIDs: subscribedChannelIDs,
+            recentWatchedTitles: Array(recentWatchedTitles.prefix(6)),
+            neuroEnabled: settings.neuroEnabled,
+            appleAIEnabled: settings.appleAIEnabled
+        )
+    }
+
+    func isSuppressed(videoId: String, channelId: String) -> Bool {
+        state.suppressedVideoIDs.contains(videoId) || (!channelId.isEmpty && state.suppressedChannelIDs.contains(channelId))
     }
 
     func recordNotInterested(video: VideoItem) {

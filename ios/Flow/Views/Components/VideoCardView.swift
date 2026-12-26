@@ -10,6 +10,7 @@ struct VideoCardView: View {
     @EnvironmentObject private var downloads: DownloadManager
 
     @State private var branding: DeArrowBranding?
+    @State private var showWhySheet: Bool = false
 
     private var displayTitle: String {
         if store.settings.deArrowEnabled, let t = branding?.title, !t.isEmpty {
@@ -23,6 +24,11 @@ struct VideoCardView: View {
             return url
         }
         return video.highResThumbnailURL
+    }
+
+    private var watchProgress: Double {
+        guard let entry = store.history.first(where: { $0.video.id == video.id }) else { return 0 }
+        return entry.completionRatio > 0.05 ? min(1.0, entry.completionRatio) : 0
     }
 
     var body: some View {
@@ -44,21 +50,24 @@ struct VideoCardView: View {
                             .background(video.isLive ? Color.red : Color.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                             .padding(8)
                     }
+
+                    if watchProgress > 0 {
+                        GeometryReader { geo in
+                            Rectangle()
+                                .fill(Color.red)
+                                .frame(width: geo.size.width * watchProgress, height: 3)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        }
+                        .allowsHitTesting(false)
+                    }
                 }
 
                 HStack(alignment: .top, spacing: 11) {
-                    Circle()
-                        .fill(Color.red.opacity(0.85))
-                        .frame(width: 36, height: 36)
-                        .overlay(
-                            Text(String(video.channelName.prefix(1)).uppercased())
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.white)
-                        )
+                    channelAvatarView(size: 36)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(displayTitle)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -108,6 +117,11 @@ struct VideoCardView: View {
                                 Label("Open Channel", systemImage: "person.crop.circle")
                             }
                         }
+                        Button {
+                            showWhySheet = true
+                        } label: {
+                            Label("Why this video?", systemImage: "info.circle")
+                        }
                         if let onNotInterested {
                             Divider()
                             Button(role: .destructive) {
@@ -120,13 +134,23 @@ struct VideoCardView: View {
                         Image(systemName: "ellipsis")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 32, height: 32)
                     }
+                    .accessibilityLabel("More actions for \(displayTitle)")
                 }
                 .padding(.horizontal, edgeToEdge ? 14 : 0)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(displayTitle), \(metadataLine)")
+        .sheet(isPresented: $showWhySheet) {
+            WhyThisVideoSheet(
+                video: video,
+                explanation: FlowFeedEngine.shared.explanation(for: video.id)
+            )
+            .presentationDetents([.medium, .large])
+        }
         .task(id: video.id) {
             if store.settings.deArrowEnabled {
                 if let cached = await DeArrowService.shared.cachedBranding(for: video.id) {
@@ -135,6 +159,26 @@ struct VideoCardView: View {
                     branding = await DeArrowService.shared.fetchBranding(for: video.id)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func channelAvatarView(size: CGFloat) -> some View {
+        if !video.channelAvatarURL.isEmpty, let avatarURL = URL(string: video.channelAvatarURL) {
+            AsyncThumbView(url: avatarURL, cornerRadius: size / 2, maxPixelSize: 120)
+                .frame(width: size, height: size)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+        } else {
+            Circle()
+                .fill(Color.secondary.opacity(0.25))
+                .frame(width: size, height: size)
+                .overlay(
+                    Text(String(video.channelName.prefix(1)).uppercased())
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.primary)
+                )
+                .accessibilityHidden(true)
         }
     }
 

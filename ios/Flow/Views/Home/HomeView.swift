@@ -4,6 +4,9 @@ struct HomeView: View {
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var neuro: FlowNeuroEngine
     @EnvironmentObject private var player: FlowPlayerManager
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var isRegularWidth: Bool { sizeClass == .regular }
 
     @State private var selectedCategory: HomeCategoryTab = .home
     @State private var videos: [VideoItem] = []
@@ -11,8 +14,16 @@ struct HomeView: View {
     @State private var subShelf: [VideoItem] = []
     @State private var topicLabel: String?
     @State private var engineLabel: String = "FlowNeuro"
+    @State private var continuationToken: String?
     @State private var isLoading: Bool = false
+    @State private var isLoadingMore: Bool = false
     @State private var errorMessage: String?
+    @State private var offlineBannerMessage: String?
+
+    @State private var feedTask: Task<Void, Never>?
+    @State private var loadMoreTask: Task<Void, Never>?
+    @State private var activeLoadID = UUID()
+    @State private var didInitialLoad = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +33,11 @@ struct HomeView: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
+                    if let offlineBannerMessage {
+                        offlineBanner(offlineBannerMessage)
+                            .padding(.top, 8)
+                    }
+
                     if store.subscriptions.isEmpty && neuro.state.totalInteractions < 5 && selectedCategory == .home {
                         onboardingBanner
                             .padding(.top, 8)
@@ -51,10 +67,10 @@ struct HomeView: View {
                         .padding(.horizontal, 14)
                     }
 
-                    if isLoading && videos.isEmpty {
-                        ProgressView("Building your feed…")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 64)
+                    if videos.isEmpty && isLoading {
+                        ForEach(0..<4, id: \.self) { _ in
+                            SkeletonCardView(edgeToEdge: true)
+                        }
                     } else if let errorMessage, videos.isEmpty {
                         ContentUnavailableView {
                             Label("Couldn't Load Feed", systemImage: "wifi.exclamationmark")
@@ -62,7 +78,7 @@ struct HomeView: View {
                             Text(errorMessage)
                         } actions: {
                             Button("Retry") {
-                                Task { await loadFeed(force: true) }
+                                startFeedLoad(resetExisting: true)
                             }
                             .flowGlassProminentButtonStyle()
                         }
@@ -75,40 +91,88 @@ struct HomeView: View {
                         )
                         .padding(.vertical, 52)
                     } else {
-                        // First video(s), then 2-column Shorts shelf (YouTube vibe, zero ads!)
-                        ForEach(Array(videos.enumerated()), id: \.element.id) { idx, video in
-                            VideoCardView(video: video, edgeToEdge: true) {
-                                neuro.recordNotInterested(video: video)
-                                withAnimation {
-                                    videos.removeAll(where: { $0.id == video.id })
+                        if isRegularWidth {
+                            LazyVGrid(
+                                columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
+                                spacing: 20
+                            ) {
+                                ForEach(Array(videos.enumerated()), id: \.element.id) { idx, video in
+                                    VideoCardView(video: video, edgeToEdge: false) {
+                                        neuro.recordNotInterested(video: video)
+                                        HomeFeedCache.shared.removeVideoEverywhere(videoID: video.id)
+                                        withAnimation {
+                                            videos.removeAll(where: { $0.id == video.id })
+                                            subShelf.removeAll(where: { $0.id == video.id })
+                                        }
+                                    }
+                                    .onAppear {
+                                        prefetchUpcoming(from: idx)
+                                        if idx >= max(0, videos.count - 4) {
+                                            triggerLoadMoreIfNeeded()
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.horizontal, 16)
+
+                            if !shorts.isEmpty && selectedCategory == .home {
+                                shortsGridShelf
+                            }
+                        } else {
+                            ForEach(Array(videos.enumerated()), id: \.element.id) { idx, video in
+                                VideoCardView(video: video, edgeToEdge: true) {
+                                    neuro.recordNotInterested(video: video)
+                                    HomeFeedCache.shared.removeVideoEverywhere(videoID: video.id)
+                                    withAnimation {
+                                        videos.removeAll(where: { $0.id == video.id })
+                                        subShelf.removeAll(where: { $0.id == video.id })
+                                    }
+                                }
+                                .onAppear {
+                                    prefetchUpcoming(from: idx)
+                                    if idx >= max(0, videos.count - 4) {
+                                        triggerLoadMoreIfNeeded()
+                                    }
+                                }
+
+                                if idx == 1 && !shorts.isEmpty && selectedCategory == .home {
+                                    shortsGridShelf
                                 }
                             }
 
-                            if idx == 1 && !shorts.isEmpty && selectedCategory == .home {
+                            if videos.count <= 1 && !shorts.isEmpty && selectedCategory == .home {
                                 shortsGridShelf
                             }
                         }
 
-                        if videos.count <= 1 && !shorts.isEmpty && selectedCategory == .home {
-                            shortsGridShelf
+                        if isLoadingMore {
+                            SkeletonCardView(edgeToEdge: !isRegularWidth)
+                                .padding(.horizontal, isRegularWidth ? 16 : 0)
                         }
                     }
                 }
                 .padding(.bottom, 110)
             }
             .refreshable {
-                await loadFeed(force: true)
+                await refreshAsync()
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task {
-            if videos.isEmpty {
-                await loadFeed(force: false)
+        .onAppear {
+            if !didInitialLoad {
+                didInitialLoad = true
+                restoreFromCache(for: selectedCategory)
+                // Append fresh results progressively without reordering cards already on screen!
+                startFeedLoad(resetExisting: false)
             }
+        }
+        .onDisappear {
+            // Keep cache persisted; do not leak active paging requests.
+            loadMoreTask?.cancel()
         }
     }
 
-    // MARK: - YouTube-Style Top Bar (Logo + Bell Badge + Search — NO ads, NO "+" button)
+    // MARK: - YouTube-Style Top Bar
 
     private var youtubeTopBar: some View {
         HStack(spacing: 10) {
@@ -162,7 +226,7 @@ struct HomeView: View {
         .padding(.vertical, 8)
     }
 
-    // MARK: - Underline Category Strip (Home | Subs | Music | Live | Podcasts | ...)
+    // MARK: - Underline Category Strip
 
     private var categoryTabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -172,7 +236,8 @@ struct HomeView: View {
                     Button {
                         if selectedCategory != tab {
                             selectedCategory = tab
-                            Task { await loadFeed(force: true) }
+                            restoreFromCache(for: tab)
+                            startFeedLoad(resetExisting: videos.isEmpty)
                         }
                     } label: {
                         VStack(spacing: 8) {
@@ -192,6 +257,26 @@ struct HomeView: View {
         }
     }
 
+    private func offlineBanner(_ message: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wifi.slash")
+                .foregroundStyle(.secondary)
+            Text(message)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Spacer()
+            Button("Retry") {
+                startFeedLoad(resetExisting: false)
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.red)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.secondary.opacity(0.10))
+    }
+
     // MARK: - 2-Column Shorts Shelf inside Home
 
     private var shortsGridShelf: some View {
@@ -208,13 +293,16 @@ struct HomeView: View {
             }
             .padding(.horizontal, 14)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(shorts.prefix(4)) { short in
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: isRegularWidth ? 4 : 2),
+                spacing: 10
+            ) {
+                ForEach(shorts.prefix(isRegularWidth ? 4 : 4)) { short in
                     Button {
                         player.playVideo(short)
                     } label: {
                         ZStack(alignment: .bottomLeading) {
-                            AsyncThumbView(url: short.highResThumbnailURL, cornerRadius: 12)
+                            AsyncThumbView(url: short.highResThumbnailURL, cornerRadius: 12, maxPixelSize: 480)
                                 .aspectRatio(9.0 / 15.0, contentMode: .fill)
                                 .clipped()
 
@@ -273,7 +361,7 @@ struct HomeView: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(14)
-            .flowGlassRounded(cornerRadius: 16, interactive: true)
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 14)
         }
         .buttonStyle(.plain)
@@ -293,7 +381,7 @@ struct HomeView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 ZStack(alignment: .bottom) {
-                                    AsyncThumbView(url: entry.video.highResThumbnailURL, cornerRadius: 12)
+                                    AsyncThumbView(url: entry.video.highResThumbnailURL, cornerRadius: 12, maxPixelSize: 480)
                                         .frame(width: 210, height: 118)
                                         .clipped()
                                     GeometryReader { geo in
@@ -341,7 +429,7 @@ struct HomeView: View {
                             player.playVideo(video)
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
-                                AsyncThumbView(url: video.highResThumbnailURL, cornerRadius: 12)
+                                AsyncThumbView(url: video.highResThumbnailURL, cornerRadius: 12, maxPixelSize: 480)
                                     .frame(width: 210, height: 118)
                                     .clipped()
                                 Text(video.title)
@@ -363,24 +451,192 @@ struct HomeView: View {
         }
     }
 
-    private func loadFeed(force: Bool) async {
-        if isLoading && !force { return }
-        isLoading = true
-        errorMessage = nil
-        defer { isLoading = false }
-        do {
-            let result = try await FlowFeedEngine.shared.buildFeed(
-                for: selectedCategory,
-                store: store,
-                neuro: neuro
-            )
-            videos = result.videos
-            shorts = result.shorts
-            subShelf = result.subscriptionShelf
-            topicLabel = result.topicLabel
-            engineLabel = result.engineLabel
-        } catch {
-            errorMessage = error.localizedDescription
+    // MARK: - Progressive Cache-First Feed Loading (cancel-safe, append-only)
+
+    private func restoreFromCache(for category: HomeCategoryTab) {
+        if let cached = HomeFeedCache.shared.feed(for: category) {
+            videos = cached.videos.filter { !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId) }
+            shorts = cached.shorts.filter { !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId) }
+            subShelf = cached.subscriptionShelf.filter { !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId) }
+            topicLabel = cached.topicLabel
+            engineLabel = cached.engineLabel
+            continuationToken = cached.continuationToken
+            errorMessage = nil
+        } else {
+            videos = []
+            shorts = []
+            subShelf = []
+            topicLabel = neuro.topTopics.first?.0.capitalized
+            continuationToken = nil
         }
+    }
+
+    private func startFeedLoad(resetExisting: Bool) {
+        feedTask?.cancel()
+        loadMoreTask?.cancel()
+        isLoadingMore = false
+
+        let category = selectedCategory
+        let loadID = UUID()
+        activeLoadID = loadID
+        errorMessage = nil
+        offlineBannerMessage = nil
+        isLoading = true
+
+        if resetExisting {
+            videos = []
+            shorts = []
+            subShelf = []
+            continuationToken = nil
+        }
+
+        let plan = FlowFeedEngine.shared.immediateQueries(for: category, store: store, neuro: neuro)
+        engineLabel = plan.label
+        topicLabel = category == .home ? neuro.topTopics.first?.0.capitalized : nil
+
+        let stream = FlowFeedEngine.shared.streamFeed(for: category, store: store, neuro: neuro)
+        feedTask = Task {
+            await consume(stream: stream, category: category, loadID: loadID)
+        }
+    }
+
+    private func refreshAsync() async {
+        feedTask?.cancel()
+        loadMoreTask?.cancel()
+        isLoadingMore = false
+
+        let category = selectedCategory
+        let loadID = UUID()
+        activeLoadID = loadID
+        errorMessage = nil
+        offlineBannerMessage = nil
+        isLoading = true
+
+        let plan = FlowFeedEngine.shared.immediateQueries(for: category, store: store, neuro: neuro)
+        engineLabel = plan.label
+        topicLabel = category == .home ? neuro.topTopics.first?.0.capitalized : nil
+
+        let stream = FlowFeedEngine.shared.streamFeed(for: category, store: store, neuro: neuro)
+        // Fresh pull-to-refresh swaps cleanly when first batch arrives.
+        var clearedOld = false
+        for await update in stream {
+            guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else { return }
+            if case .videosBatch = update, !clearedOld {
+                clearedOld = true
+                videos = []
+                subShelf = []
+                continuationToken = nil
+            }
+            apply(update, category: category)
+        }
+    }
+
+    private func consume(stream: AsyncStream<HomeFeedUpdate>, category: HomeCategoryTab, loadID: UUID) async {
+        for await update in stream {
+            guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else { return }
+            apply(update, category: category)
+        }
+    }
+
+    private func apply(_ update: HomeFeedUpdate, category: HomeCategoryTab) {
+        switch update {
+        case .videosBatch(let batch, let token, _):
+            let existingIDs = Set(videos.map(\.id))
+            let fresh = batch.filter {
+                !existingIDs.contains($0.id) && !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId)
+            }
+            if !fresh.isEmpty {
+                // Append-only: never reorder cards already on screen!
+                videos.append(contentsOf: fresh)
+                neuro.recordImpressions(fresh.prefix(12).map(\.id))
+            }
+            if continuationToken == nil, let token, !token.isEmpty {
+                continuationToken = token
+            }
+            persistCache(for: category)
+
+        case .shortsBatch(let batch):
+            let existingIDs = Set(shorts.map(\.id))
+            let fresh = batch.filter {
+                !existingIDs.contains($0.id) && !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId)
+            }
+            if !fresh.isEmpty {
+                shorts.append(contentsOf: fresh)
+                persistCache(for: category)
+            }
+
+        case .subscriptionShelfBatch(let batch):
+            let existingIDs = Set(subShelf.map(\.id))
+            let fresh = batch.filter {
+                !existingIDs.contains($0.id) && !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId)
+            }
+            if !fresh.isEmpty {
+                subShelf.append(contentsOf: fresh)
+                persistCache(for: category)
+            }
+
+        case .finished(let hadAnySuccess, let err):
+            isLoading = false
+            if !hadAnySuccess {
+                if videos.isEmpty {
+                    errorMessage = err ?? "Offline or unable to reach YouTube."
+                } else {
+                    offlineBannerMessage = "Showing saved feed — couldn't refresh."
+                }
+            } else {
+                offlineBannerMessage = nil
+                persistCache(for: category)
+            }
+        }
+    }
+
+    private func triggerLoadMoreIfNeeded() {
+        guard !isLoading, !isLoadingMore, let token = continuationToken, !token.isEmpty else { return }
+        let category = selectedCategory
+        let loadID = activeLoadID
+        isLoadingMore = true
+
+        loadMoreTask?.cancel()
+        loadMoreTask = Task {
+            let result = await FlowFeedEngine.shared.loadMore(category: category, token: token, store: store, neuro: neuro)
+            guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else {
+                isLoadingMore = false
+                return
+            }
+            let existingIDs = Set(videos.map(\.id))
+            let unique = result.videos.filter {
+                !existingIDs.contains($0.id) && !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId)
+            }
+            videos.append(contentsOf: unique)
+            continuationToken = result.nextToken
+            isLoadingMore = false
+            persistCache(for: category)
+        }
+    }
+
+    private func prefetchUpcoming(from index: Int) {
+        let start = index + 1
+        guard start < videos.count else { return }
+        let end = min(videos.count, start + 4)
+        let urls = videos[start..<end].compactMap(\.highResThumbnailURL)
+        guard !urls.isEmpty else { return }
+        Task.detached(priority: .utility) {
+            await FlowImageLoader.shared.prefetch(urls: urls, maxPixelSize: 640)
+        }
+    }
+
+    private func persistCache(for category: HomeCategoryTab) {
+        HomeFeedCache.shared.saveFeed(
+            HomeFeedCache.CachedCategoryFeed(
+                videos: videos,
+                shorts: shorts,
+                subscriptionShelf: subShelf,
+                topicLabel: topicLabel,
+                engineLabel: engineLabel,
+                continuationToken: continuationToken,
+                cachedAt: Date()
+            ),
+            for: category
+        )
     }
 }

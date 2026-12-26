@@ -189,11 +189,17 @@ enum InnerTubeParsers {
             snippet = text(from: first["snippetText"])
         }
 
+        let channelAvatar = bestThumbnail(
+            from: firstNode(in: obj, path: ["channelThumbnailSupportedRenderers", "channelThumbnailWithLinkRenderer", "thumbnail"])
+                ?? obj["avatar"]
+        )
+
         return VideoItem(
             id: videoId,
             title: title,
             channelName: channelName,
             channelId: channelId,
+            channelAvatarURL: channelAvatar,
             thumbnailURL: thumb,
             durationSeconds: durationSeconds,
             durationText: isLive ? "LIVE" : lengthText,
@@ -263,6 +269,9 @@ enum InnerTubeParsers {
         if let nav = firstNode(in: metadataVM, path: ["image", "decoratedAvatarViewModel", "rendererContext", "commandContext", "onTap", "innertubeCommand", "browseEndpoint", "browseId"]) as? String {
             channelId = nav
         }
+        let channelAvatar = bestThumbnail(
+            from: firstNode(in: metadataVM, path: ["image", "decoratedAvatarViewModel", "avatar", "avatarViewModel", "image"])
+        )
 
         let durationSeconds = FlowFormat.parseDuration(durationText)
         let isShort = contentType.contains("SHORT")
@@ -272,6 +281,7 @@ enum InnerTubeParsers {
             title: title,
             channelName: channelName,
             channelId: channelId,
+            channelAvatarURL: channelAvatar,
             thumbnailURL: thumb,
             durationSeconds: durationSeconds,
             durationText: isLive ? "LIVE" : durationText,
@@ -616,6 +626,21 @@ enum InnerTubeParsers {
                         return token
                     }
                 }
+            }
+        }
+        return nil
+    }
+
+    static func parseFeedContinuationToken(from json: [String: Any]) -> String? {
+        for (_, obj) in collectObjects(in: json, matching: ["continuationItemRenderer"], limit: 20) {
+            if let token = firstString(in: obj, path: ["continuationEndpoint", "continuationCommand", "token"]),
+               !token.isEmpty {
+                return token
+            }
+        }
+        for (_, obj) in collectObjects(in: json, matching: ["nextContinuationData"], limit: 10) {
+            if let token = obj["continuation"] as? String, !token.isEmpty {
+                return token
             }
         }
         return nil

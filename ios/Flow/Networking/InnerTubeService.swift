@@ -5,16 +5,23 @@ actor InnerTubeService {
     static let shared = InnerTubeService()
 
     private let session: URLSession
+    private let streamSession: URLSession
     private var visitorData: String?
     private var localeGL: String = Locale.current.region?.identifier ?? "US"
     private var localeHL: String = Locale.current.language.languageCode?.identifier ?? "en"
 
     private init() {
-        let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 18
-        config.timeoutIntervalForResource = 35
-        config.httpMaximumConnectionsPerHost = 8
-        self.session = URLSession(configuration: config)
+        let fastConfig = URLSessionConfiguration.default
+        fastConfig.timeoutIntervalForRequest = 8
+        fastConfig.timeoutIntervalForResource = 16
+        fastConfig.httpMaximumConnectionsPerHost = 10
+        self.session = URLSession(configuration: fastConfig)
+
+        let streamConfig = URLSessionConfiguration.default
+        streamConfig.timeoutIntervalForRequest = 18
+        streamConfig.timeoutIntervalForResource = 35
+        streamConfig.httpMaximumConnectionsPerHost = 6
+        self.streamSession = URLSession(configuration: streamConfig)
     }
 
     func updateLocale(gl: String, hl: String) {
@@ -89,7 +96,8 @@ actor InnerTubeService {
         urlString: String,
         client: YouTubeClientConfig,
         origin: String,
-        body: [String: Any]
+        body: [String: Any],
+        useStreamSession: Bool = false
     ) async throws -> [String: Any] {
         guard let url = URL(string: "\(urlString)?prettyPrint=false") else {
             throw URLError(.badURL)
@@ -110,7 +118,8 @@ actor InnerTubeService {
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await session.data(for: request)
+        let activeSession = useStreamSession ? streamSession : session
+        let (data, response) = try await activeSession.data(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(domain: "InnerTube", code: code, userInfo: [NSLocalizedDescriptionKey: "HTTP \(code)"])
@@ -128,13 +137,35 @@ actor InnerTubeService {
     // MARK: - Home / Discovery / Music
 
     func fetchHomeFeed(topicQuery: String? = nil) async throws -> [VideoItem] {
+        let page = try await fetchHomeFeedPage(topicQuery: topicQuery, continuation: nil)
+        return page.videos
+    }
+
+    func fetchHomeFeedPage(topicQuery: String? = nil, continuation: String? = nil) async throws -> (videos: [VideoItem], continuation: String?) {
         let _ = await ensureVisitorData()
-        if let topicQuery, !topicQuery.trimmingCharacters(in: .whitespaces).isEmpty {
-            let bundle = try await search(query: topicQuery, filter: .videos)
-            return bundle.videos
+        if let continuation, !continuation.isEmpty {
+            let body: [String: Any] = [
+                "context": YouTubeClientConfig.web.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
+                "continuation": continuation
+            ]
+            let json = try await postJSON(
+                urlString: "\(YouTubeClientConfig.apiYouTube)browse",
+                client: .web,
+                origin: YouTubeClientConfig.originYouTube,
+                body: body
+            )
+            return (
+                InnerTubeParsers.parseVideos(from: json),
+                InnerTubeParsers.parseFeedContinuationToken(from: json)
+            )
         }
 
-        // Try FEwhat_to_watch browse first; fall back to trending/popular search if empty.
+        if let topicQuery, !topicQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+            let page = try await fetchSearchPage(query: topicQuery, filter: .videos, continuation: nil)
+            return (page.bundle.videos, page.continuation)
+        }
+
+        // Try FEwhat_to_watch browse first; run fallback searches concurrently if empty.
         let body: [String: Any] = [
             "context": YouTubeClientConfig.web.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
             "browseId": "FEwhat_to_watch"
@@ -147,22 +178,36 @@ actor InnerTubeService {
         ) {
             let videos = InnerTubeParsers.parseVideos(from: json)
             if videos.count >= 6 {
-                return videos
+                return (videos, InnerTubeParsers.parseFeedContinuationToken(from: json))
             }
         }
 
-        // Fallback: merge fresh searches so Home is never blank on cold anonymous sessions.
         let queries = ["trending", "popular tech science", "new music official"]
         var merged: [VideoItem] = []
         var seen = Set<String>()
-        for q in queries {
-            if let res = try? await search(query: q, filter: .videos) {
-                for v in res.videos where seen.insert(v.id).inserted {
+        var firstToken: String?
+
+        await withTaskGroup(of: (Int, [VideoItem], String?).self) { group in
+            for (idx, q) in queries.enumerated() {
+                group.addTask {
+                    guard let res = try? await self.fetchSearchPage(query: q, filter: .videos, continuation: nil) else {
+                        return (idx, [], nil)
+                    }
+                    return (idx, res.bundle.videos, res.continuation)
+                }
+            }
+            var batches: [(Int, [VideoItem], String?)] = []
+            for await item in group {
+                batches.append(item)
+            }
+            for item in batches.sorted(by: { $0.0 < $1.0 }) {
+                if firstToken == nil { firstToken = item.2 }
+                for v in item.1 where seen.insert(v.id).inserted {
                     merged.append(v)
                 }
             }
         }
-        return merged
+        return (merged, firstToken)
     }
 
     func fetchMusicHome() async throws -> [(title: String, items: [VideoItem])] {
@@ -197,35 +242,41 @@ actor InnerTubeService {
         var collected: [VideoItem] = []
         var seen = Set<String>()
 
-        for q in queries {
-            let body: [String: Any] = [
-                "context": YouTubeClientConfig.web.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
-                "query": q,
-                "params": "EgIYAQ%3D%3D"
-            ]
-            guard let json = try? await postJSON(
-                urlString: "\(YouTubeClientConfig.apiYouTube)search",
-                client: .web,
-                origin: YouTubeClientConfig.originYouTube,
-                body: body
-            ) else { continue }
+        await withTaskGroup(of: [VideoItem].self) { group in
+            for q in queries {
+                group.addTask {
+                    let body: [String: Any] = [
+                        "context": YouTubeClientConfig.web.contextDictionary(gl: self.localeGL, hl: self.localeHL, visitorData: self.visitorData),
+                        "query": q,
+                        "params": "EgIYAQ%3D%3D"
+                    ]
+                    guard let json = try? await self.postJSON(
+                        urlString: "\(YouTubeClientConfig.apiYouTube)search",
+                        client: .web,
+                        origin: YouTubeClientConfig.originYouTube,
+                        body: body
+                    ) else { return [] }
 
-            var batch = InnerTubeParsers.parseShorts(from: json)
-            if batch.isEmpty {
-                batch = InnerTubeParsers.parseVideos(from: json)
-                    .filter { $0.durationSeconds == 0 || $0.durationSeconds <= 90 }
-                    .map {
-                        var v = $0
-                        v.isShort = true
-                        return v
+                    var batch = InnerTubeParsers.parseShorts(from: json)
+                    if batch.isEmpty {
+                        batch = InnerTubeParsers.parseVideos(from: json)
+                            .filter { $0.durationSeconds == 0 || $0.durationSeconds <= 90 }
+                            .map {
+                                var v = $0
+                                v.isShort = true
+                                return v
+                            }
                     }
+                    return batch
+                }
             }
-            for item in batch where item.id.count == 11 && seen.insert(item.id).inserted {
-                collected.append(item)
+            for await batch in group {
+                for item in batch where item.id.count == 11 && seen.insert(item.id).inserted {
+                    collected.append(item)
+                }
             }
-            if collected.count >= 18 { break }
         }
-        return collected
+        return Array(collected.prefix(24))
     }
 
     // MARK: - Search & Suggestions
@@ -254,7 +305,29 @@ actor InnerTubeService {
     }
 
     func search(query: String, filter: SearchFilter = .all) async throws -> SearchResultsBundle {
+        let page = try await fetchSearchPage(query: query, filter: filter, continuation: nil)
+        return page.bundle
+    }
+
+    func fetchSearchPage(query: String, filter: SearchFilter = .all, continuation: String? = nil) async throws -> (bundle: SearchResultsBundle, continuation: String?) {
         let _ = await ensureVisitorData()
+        if let continuation, !continuation.isEmpty {
+            let body: [String: Any] = [
+                "context": YouTubeClientConfig.web.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
+                "continuation": continuation
+            ]
+            let json = try await postJSON(
+                urlString: "\(YouTubeClientConfig.apiYouTube)search",
+                client: .web,
+                origin: YouTubeClientConfig.originYouTube,
+                body: body
+            )
+            return (
+                InnerTubeParsers.parseSearchBundle(from: json, isMusic: filter == .music),
+                InnerTubeParsers.parseFeedContinuationToken(from: json)
+            )
+        }
+
         if filter == .music {
             let body: [String: Any] = [
                 "context": YouTubeClientConfig.webRemix.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
@@ -269,7 +342,7 @@ actor InnerTubeService {
             ) {
                 let parsed = InnerTubeParsers.parseSearchBundle(from: json, isMusic: true)
                 if !parsed.videos.isEmpty {
-                    return parsed
+                    return (parsed, InnerTubeParsers.parseFeedContinuationToken(from: json))
                 }
             }
         }
@@ -295,7 +368,10 @@ actor InnerTubeService {
             origin: YouTubeClientConfig.originYouTube,
             body: body
         )
-        return InnerTubeParsers.parseSearchBundle(from: json, isMusic: filter == .music)
+        return (
+            InnerTubeParsers.parseSearchBundle(from: json, isMusic: filter == .music),
+            InnerTubeParsers.parseFeedContinuationToken(from: json)
+        )
     }
 
     // MARK: - Channel & Playlist
@@ -385,7 +461,8 @@ actor InnerTubeService {
                     urlString: "\(YouTubeClientConfig.apiYouTube)player",
                     client: client,
                     origin: YouTubeClientConfig.originYouTube,
-                    body: body
+                    body: body,
+                    useStreamSession: true
                 )
 
                 guard let streamingData = json["streamingData"] as? [String: Any] else {
