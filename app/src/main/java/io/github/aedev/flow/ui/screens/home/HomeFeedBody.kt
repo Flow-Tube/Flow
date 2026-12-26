@@ -213,12 +213,11 @@ internal fun HomeFeedBody(
             )
         }
 
-        // Offline, every source comes back empty and the feed settles with no error at all, which
-        // left a blank page; no connection and nothing to show is the error.
+        // Offline there is nothing to load at all, so the missing connection is the error to name.
         uiState.videos.isEmpty() && (uiState.error != null || !online) -> {
             BackOnlineEffect { viewModel.retry() }
             HomeErrorState(
-                error = uiState.error ?: stringResource(R.string.error_no_internet),
+                error = uiState.error.takeIf { online } ?: stringResource(R.string.error_no_internet),
                 onRetry = { viewModel.retry() },
                 onDownloadClick = onVideoClick,
                 onOpenDownloads = onOpenDownloads,

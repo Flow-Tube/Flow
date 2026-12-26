@@ -22,3 +22,11 @@ internal fun HomeUiState.withUniqueLazyContent(): HomeUiState {
         )
     }
 }
+
+/** The state after a load that brought no videos: a feed already on screen stays, an empty page carries [error]. */
+internal fun HomeUiState.settledWithoutFeed(error: String): HomeUiState =
+    if (isFlowFeed && videos.isNotEmpty()) {
+        copy(isLoading = false, isRefreshing = false, error = null)
+    } else {
+        copy(isLoading = false, isRefreshing = false, hasMorePages = false, isFlowFeed = false, error = error)
+    }
