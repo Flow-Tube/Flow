@@ -11,6 +11,7 @@ import io.github.aedev.flow.ui.screens.player.effects.AudioSystemInfo
 import io.github.aedev.flow.ui.screens.player.effects.PipPreferences
 import io.github.aedev.flow.ui.screens.player.state.PlayerCommentsUiState
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
+import io.github.aedev.flow.ui.screens.player.state.TabletopPlayerLayout
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import kotlinx.coroutines.CoroutineScope
@@ -37,5 +38,8 @@ internal class VideoPlayerStageSession(
     val pipPreferences: PipPreferences,
     /** Whether the window shows the fullscreen layout yet, which trails the request while it rotates. */
     val isFullscreenShown: Boolean,
+    val tabletop: TabletopPlayerLayout?,
     val ambient: PlayerAmbient,
-)
+) {
+    val controlsVisible: Boolean get() = tabletop != null || screenState.showControls
+}

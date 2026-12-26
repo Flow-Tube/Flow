@@ -5,6 +5,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -84,6 +86,7 @@ internal fun VideoStage(
     val audioSystemInfo = session.audioSystemInfo
     val stageConfiguration = LocalConfiguration.current
     val isLandscapeWindow = stageConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val tabletop = session.tabletop
     val playerPreferences = remember(session.context) { PlayerPreferences(session.context) }
     val spherical = playerState.showsSpherical
     val resizeMode =
@@ -94,7 +97,7 @@ internal fun VideoStage(
             zoomToFill = prefs.fullscreenZoomToFill,
             videoAspectRatio = videoAspectRatio,
             portraitLayout =
-                usesPortraitFullscreenLayout(
+                tabletop?.portraitVideo ?: usesPortraitFullscreenLayout(
                     isFullscreen = session.isFullscreenShown,
                     isFullscreenPortrait = screenState.isFullscreenPortrait,
                     videoAspectRatio = videoAspectRatio,
@@ -153,13 +156,13 @@ internal fun VideoStage(
 
     // ALWAYS use the same video surface
     val exitGive = rememberExitDragGive(screenState, session.isFullscreenShown)
-    val gestureModifier =
+    val tapAndDrag =
         if (gesturesActive) {
             modifier
                 .videoPlayerControls(
                     isSpeedBoostActive = screenState.isSpeedBoostActive,
                     onSpeedBoostChange = { screenState.isSpeedBoostActive = it },
-                    showControls = screenState.showControls,
+                    showControls = session.controlsVisible,
                     onShowControlsChange = { screenState.showControls = it },
                     onShowSeekBackChange = { shown ->
                         screenState.showSeekBackAnimation = shown
@@ -217,7 +220,9 @@ internal fun VideoStage(
                     holdSpeedSlide = prefs.holdSpeedSlide,
                     onBoostSpeedChange = { screenState.boostSpeed = it },
                     onExitFullscreen = { releaseOffsetPx, releaseVelocityPx ->
-                        if (!isLandscapeWindow) playerSheetState.exitPortraitFullscreenFrom(releaseOffsetPx, releaseVelocityPx)
+                        if (!isLandscapeWindow && tabletop == null) {
+                            playerSheetState.exitPortraitFullscreenFrom(releaseOffsetPx, releaseVelocityPx)
+                        }
                         screenState.isFullscreen = false
                         screenState.isFullscreenPortrait = false
                     },
@@ -237,7 +242,15 @@ internal fun VideoStage(
                     onTapWindowChange = { screenState.isTapWindowOpen = it },
                     // A drag on a 360 video looks around instead.
                     dragGesturesEnabled = !spherical,
-                ).videoStageZoom(
+                )
+        } else {
+            modifier
+        }
+    // Pinch coordinates and the fill detent belong to the picture, not the controls below the fold.
+    val pictureGestures =
+        if (gesturesActive) {
+            Modifier
+                .videoStageZoom(
                     scope = scope,
                     screenState = screenState,
                     haptics = haptics,
@@ -253,21 +266,22 @@ internal fun VideoStage(
                     scaleY = 1f - exitGive.value
                 }
         } else {
-            modifier
+            Modifier
         }
 
     // Removed rather than just unplaced while the player is small, so the panel's reads stop with it.
     val expandedSurfacesPlacedNow by remember { derivedStateOf(expandedSurfacesPlaced) }
-    val configuration = LocalConfiguration.current
     val firstFrameVideoId by playerManager.firstFrameVideoId.collectAsStateWithLifecycle()
 
-    Box(modifier = gestureModifier) {
+    val picture =
+        if (tabletop == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(tabletop.videoHeight)
+    Box(modifier = if (tabletop == null) tapAndDrag.then(pictureGestures) else tapAndDrag) {
         // Zoomable layer: video + subtitles scale together with the pinch transform
         Box(
             modifier =
-                Modifier
-                    .fillMaxSize()
+                picture
                     .clipToBounds()
+                    .then(if (tabletop == null) Modifier else pictureGestures)
                     .graphicsLayer {
                         if (!isMinimized) {
                             // A picture pinched smaller than the view would sit shrunken in the PiP window.
@@ -309,7 +323,7 @@ internal fun VideoStage(
                     bottomPadding =
                         screenState.subtitleStyle.bottomPaddingFor(
                             isFullscreen = screenState.isFullscreen,
-                            isVertical = configuration.screenHeightDp > configuration.screenWidthDp,
+                            isVertical = tabletop?.portraitVideo ?: (stageConfiguration.screenHeightDp > stageConfiguration.screenWidthDp),
                         ),
                     videoAspectRatio = videoAspectRatio,
                     resizeMode = resizeMode,
@@ -334,15 +348,9 @@ internal fun VideoStage(
             }
         } // end zoomable layer
 
-        if (playerUiState.isBackgroundPlaybackMode && expandedSurfacesMounted && !localIsInPipMode) {
-            SoundOnlyLabel(
-                modifier = Modifier.align(Alignment.Center).fadedOutByCollapse { playerSheetState.fraction },
-            )
-        }
-
-        // Non-zoomable UI overlays (always at full-screen position)
         if (expandedSurfacesMounted && !localIsInPipMode) {
-            Box(modifier = Modifier.matchParentSize().fadedOutByCollapse { playerSheetState.fraction }) {
+            Box(modifier = picture.fadedOutByCollapse { playerSheetState.fraction }) {
+                if (playerUiState.isBackgroundPlaybackMode) SoundOnlyLabel(modifier = Modifier.align(Alignment.Center))
                 VideoStageOverlays(session = session)
             }
         }
@@ -368,14 +376,16 @@ internal fun VideoStage(
 
         // The controls carry their own spinner in the play slot; the touch lock hides it with them.
         if (expandedSurfacesMounted && !isMinimized && !localIsInPipMode) {
-            MediaBufferingIndicator(
-                visible = playerState.isBuffering && (!screenState.showControls || screenState.isTouchLocked),
-                modifier = Modifier.align(Alignment.Center),
-            )
+            Box(modifier = picture) {
+                MediaBufferingIndicator(
+                    visible = playerState.isBuffering && (!session.controlsVisible || screenState.isTouchLocked),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
         }
 
         if (expandedSurfacesPlacedNow && expandedSurfacesMounted && !localIsInPipMode) {
-            Box(modifier = Modifier.matchParentSize().fadedOutByCollapse { playerSheetState.fraction }) {
+            Box(modifier = picture.fadedOutByCollapse { playerSheetState.fraction }) {
                 PlayerStatsLayer(session = session)
             }
         }

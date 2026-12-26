@@ -24,6 +24,8 @@ class PlayerScreenState(
     var isTouchLocked by mutableStateOf(false)
     var lockOverlayRevealSignal by mutableIntStateOf(0)
     private var fullscreenShown by mutableStateOf(false)
+    internal var openedForTabletop by mutableStateOf(false)
+        private set
 
     // Every way in or out of fullscreen goes through here, so the button's choice lasts one session.
     var isFullscreen: Boolean
@@ -31,6 +33,7 @@ class PlayerScreenState(
         set(value) {
             if (value != fullscreenShown) resizeModeOverride = null
             fullscreenShown = value
+            openedForTabletop = false
         }
     var isFullscreenPortrait by mutableStateOf(false)
     var lastInteractionTimestamp by mutableLongStateOf(System.currentTimeMillis())
@@ -245,6 +248,16 @@ class PlayerScreenState(
     fun toggleFullscreen() {
         isFullscreenPortrait = false
         isFullscreen = !isFullscreen
+    }
+
+    /** Unfolding undoes only an automatic entry, never the viewer's own fullscreen choice. */
+    internal fun followTabletop(active: Boolean) {
+        if (active && !isFullscreen) {
+            isFullscreen = true
+            openedForTabletop = true
+        } else if (!active && openedForTabletop) {
+            isFullscreen = false
+        }
     }
 
     fun onInteraction() {
