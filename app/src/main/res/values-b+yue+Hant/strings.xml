@@ -264,7 +264,7 @@
     <string name="quick_action_failed">噉樣做唔到。再試多次。</string>
     <string name="details_metadata">詳情</string>
     <string name="mark_as_watched">按睇嘅方式標記</string>
-    <string name="mark_as_watched_toast">標記為已觀看</string>
+    <string name="mark_as_watched_toast">已標記為觀看完畢</string>
     <string name="mark_as_unwatched">標記為未睇過</string>
     <string name="mark_as_unwatched_toast">標記為未睇過</string>
     <string name="i_like_this">我想要多啲噉嘅嘢</string>
@@ -489,7 +489,7 @@
     <string name="search_filter_group_upload_date">上載日期</string>
     <string name="search_filter_group_features">特徵</string>
     <string name="search_filter_group_sort">排序</string>
-    <string name="search_filter_group_watched">睇過</string>
+    <string name="search_filter_group_watched">觀看完畢</string>
     <string name="search_filter_recently_uploaded">最近上載咗</string>
     <string name="search_filter_watch_any">睇過定唔睇過</string>
     <string name="search_filter_unwatched">未睇過</string>
@@ -1093,7 +1093,7 @@
     <string name="content_settings_video_card_actions_title">顯示卡鍾意同唔鍾意嘅掣</string>
     <string name="content_settings_video_card_actions_subtitle">卡片上面嘅讚好同唔讚好掣可以調整你嘅資訊提供</string>
     <string name="content_settings_video_card_mark_watched_title">顯示卡標記為已觀看按鈕</string>
-    <string name="content_settings_video_card_mark_watched_subtitle">卡片上面嘅眼掣，用嚟將影片標記為睇過嘅影片</string>
+    <string name="content_settings_video_card_mark_watched_subtitle">卡片上面嘅眼掣，用嚟將影片標記為觀看完畢</string>
     <string name="content_settings_video_card_progress_title">顯示觀看進度</string>
     <string name="content_settings_video_card_progress_subtitle">縮圖上面嘅欄位顯示你睇咗幾多</string>
     <string name="content_settings_home_subscriptions_title">喺主頁上面嘅訂閱</string>
@@ -1121,12 +1121,12 @@
     <string name="content_settings_hide_watched_subscriptions_subtitle">隱藏你喺訂閱入面睇過嘅影片</string>
     <string name="content_settings_hide_unplayable_subscriptions_title">喺訂閱入面隱藏唔可以播放嘅影片</string>
     <string name="content_settings_hide_unplayable_subscriptions_subtitle">隱藏播放唔到嘅私人、移除同受限制嘅影片</string>
-    <string name="content_settings_watched_threshold_title">標記喺幾時睇嘅時候</string>
+    <string name="content_settings_watched_threshold_title">將影片標記為觀看完畢：</string>
     <string name="content_settings_watched_threshold_dialog_body">你要睇幾多條片先算係睇咗。</string>
-    <string name="content_settings_watched_threshold_90">90 % 玩咗</string>
-    <string name="content_settings_watched_threshold_95">95 % 玩過</string>
-    <string name="content_settings_watched_threshold_99">99 % 玩咗</string>
-    <string name="content_settings_watched_threshold_almost">差唔多完咗（最後一刻）</string>
+    <string name="content_settings_watched_threshold_90">影片播到 90% 後</string>
+    <string name="content_settings_watched_threshold_95">影片播到 95% 後</string>
+    <string name="content_settings_watched_threshold_99">影片播到 99% 後</string>
+    <string name="content_settings_watched_threshold_almost">幾乎播曬（最後一分鐘）</string>
     <string name="content_settings_navbar_hide_on_scroll_title">喺捲動上面隱藏導覽列</string>
     <string name="content_settings_navbar_hide_on_scroll_subtitle">向下捲動嗰陣隱藏導覽列</string>
     <string name="content_settings_disable_shorts_player_title">停用 Shorts 播放器</string>
@@ -1722,7 +1722,7 @@
     <string name="parallel_downloading_subtitle">下載多個塊嘅檔案，以達到最高速度。</string>
     <string name="concurrent_threads_title">每個檔案嘅連線</string>
     <string name="concurrent_downloads_title">一次過下載</string>
-    <string name="concurrent_downloads_summary">同時下載幾多個檔案</string>
+    <string name="concurrent_downloads_summary">可以同時進行幾多個下載</string>
     <plurals name="threads_per_download_template">
         <item quantity="other">每次下載 %1$d訊息串</item>
     </plurals>
@@ -4422,4 +4422,10 @@
     <plurals name="content_settings_comment_gifs_subtitle">
         <item quantity="other">顯示留言區中留言附加的 GIF</item>
     </plurals>
+    <string name="player_action_mark_watched">標記為觀看完畢</string>
+    <string name="player_action_watched">觀看完畢</string>
+    <string name="content_settings_watched_threshold_70">影片播到 70% 後</string>
+    <string name="content_settings_watched_threshold_75">影片播到 75% 後</string>
+    <string name="content_settings_watched_threshold_80">影片播到 80% 後</string>
+    <string name="content_settings_watched_threshold_85">影片播到 85% 後</string>
 </resources>
