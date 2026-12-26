@@ -40,6 +40,7 @@ private val ShelfSpacing = 24.dp
 @Composable
 fun TvLibraryScreen(
     onVideoClick: (Video) -> Unit,
+    onHistoryVideoClick: (Video) -> Unit,
     onMusicClick: (MusicTrack, List<MusicTrack>, String) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenPlaylists: (MediaKind?) -> Unit,
@@ -89,6 +90,7 @@ fun TvLibraryScreen(
                     }
                 },
                 onVideoClick = onVideoClick,
+                onHistoryVideoClick = onHistoryVideoClick,
                 onMusicClick = onMusicClick,
                 onPlaylistClick = onOpenPlaylist,
                 onMusicPlaylistClick = onOpenMusicPlaylist,

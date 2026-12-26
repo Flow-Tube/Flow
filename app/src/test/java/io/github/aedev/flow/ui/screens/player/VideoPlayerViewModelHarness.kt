@@ -100,6 +100,8 @@ internal class VideoPlayerViewModelHarness(
     val queueVideos = MutableStateFlow<List<Video>>(emptyList())
     val soundOnlyHeld = MutableStateFlow(false)
     val videoQueueStore = mockk<io.github.aedev.flow.data.video.VideoQueueStore>(relaxed = true)
+    val recentQueues =
+        mockk<io.github.aedev.flow.data.video.RecentVideoQueues>(relaxed = true) { coEvery { find(any()) } returns null }
     val queueSources = mockk<io.github.aedev.flow.data.repository.PlaylistQueueSources>(relaxed = true)
     val musicCurrentTrack = MutableStateFlow<MusicTrack?>(null)
     val autoplayEnabled = MutableStateFlow(true)
@@ -208,6 +210,7 @@ internal class VideoPlayerViewModelHarness(
             playerPreferences = playerPreferences,
             videoDownloadManager = videoDownloadManager,
             videoQueueStore = videoQueueStore,
+            recentQueues = recentQueues,
             queueSources = queueSources,
             watchLaterCleanup = mockk(relaxed = true),
             offlineSubtitleStore = offlineSubtitleStore,

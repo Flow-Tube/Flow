@@ -66,14 +66,7 @@ class VideoQueueStore
                 if ((videos.size < 2 && source == null) || index !in videos.indices) {
                     prefs.remove(QueueKey)
                 } else {
-                    val window = SavedQueueWindow.around(videos.size, index, hasSource = source != null)
-                    val stored =
-                        StoredQueue(
-                            items = videos.subList(window.start, window.end).map { it.toStored() },
-                            index = index - window.start,
-                            title = title,
-                            source = source.takeIf { window.keepsSource },
-                        )
+                    val stored = videos.toStoredQueue(index, title, source)
                     prefs[QueueKey] = QueueJson.encodeToString(StoredQueue.serializer(), stored)
                 }
             }
@@ -82,10 +75,26 @@ class VideoQueueStore
         suspend fun load(): SavedVideoQueue? {
             val raw = context.videoQueueStore.data.first()[QueueKey] ?: return null
             val stored = runCatching { QueueJson.decodeFromString(StoredQueue.serializer(), raw) }.getOrNull() ?: return null
-            return SavedVideoQueue(stored.items.map { it.toVideo() }, stored.index, stored.title, stored.source)
-                .takeIf { it.index in it.videos.indices }
+            return stored.toSavedQueue().takeIf { it.index in it.videos.indices }
         }
     }
+
+/** The part of this queue around [index] that is saved; see [SavedQueueWindow]. */
+internal fun List<Video>.toStoredQueue(
+    index: Int,
+    title: String?,
+    source: QueueSourceSpec?,
+): StoredQueue {
+    val window = SavedQueueWindow.around(size, index, hasSource = source != null)
+    return StoredQueue(
+        items = subList(window.start, window.end).map { it.toStored() },
+        index = index - window.start,
+        title = title,
+        source = source.takeIf { window.keepsSource },
+    )
+}
+
+internal fun StoredQueue.toSavedQueue() = SavedVideoQueue(items.map { it.toVideo() }, index, title, source)
 
 private fun Video.toStored() = StoredQueueItem(id, title, channelName, channelId, thumbnailUrl, duration, isMusic, isShort)
 
