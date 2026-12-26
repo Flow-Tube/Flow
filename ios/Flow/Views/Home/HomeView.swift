@@ -356,6 +356,17 @@ struct HomeView: View {
                 Text("Shorts")
                     .font(.headline.bold())
                 Spacer()
+                Button {
+                    refreshShortsShelfOnly()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .padding(6)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Refresh Shorts shelf")
+
                 Text(engineLabel)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.secondary)
@@ -788,6 +799,28 @@ struct HomeView: View {
                 videos.append(contentsOf: unique)
                 continuationToken = result.nextToken
                 isLoadingMore = false
+                persistCache(for: category)
+            }
+        }
+    }
+
+    private func refreshShortsShelfOnly() {
+        let oldIDs = Set(shorts.map(\.id))
+        let topic = store.isIncognito ? nil : neuro.topTopics.randomElement()?.0
+        let pool = [
+            "trending shorts", "#shorts viral", "#shorts comedy",
+            "#shorts tech", "#shorts science", "#shorts gaming", "#shorts music"
+        ] + (topic.map { ["\($0) #shorts"] } ?? [])
+        let query = pool.randomElement() ?? "trending shorts"
+        let category = selectedCategory
+        Task {
+            guard let fetched = try? await InnerTubeService.shared.fetchShortsFeed(query: query, rotatePool: true),
+                  !fetched.isEmpty else { return }
+            let unseen = fetched.filter { !oldIDs.contains($0.id) && !neuro.isSuppressed(videoId: $0.id, channelId: $0.channelId) }
+            let next = unseen.count >= 4 ? Array(unseen.prefix(10)) : Array(fetched.shuffled().prefix(10))
+            await MainActor.run {
+                guard selectedCategory == category else { return }
+                shorts = next
                 persistCache(for: category)
             }
         }

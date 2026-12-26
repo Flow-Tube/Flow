@@ -164,7 +164,16 @@ struct ShortsView: View {
         "#shorts technology",
         "#shorts music",
         "#shorts science",
-        "#shorts gaming"
+        "#shorts gaming",
+        "#shorts cooking",
+        "#shorts sports",
+        "#shorts travel",
+        "#shorts movies",
+        "#shorts facts",
+        "#shorts diy",
+        "#shorts design",
+        "#shorts history",
+        "#shorts viral"
     ]
 
     var body: some View {
@@ -226,11 +235,32 @@ struct ShortsView: View {
                 }
 
                 // Clean pinned top header aligned below Dynamic Island / status bar
-                HStack {
+                HStack(spacing: 10) {
                     Text("Shorts")
                         .font(.title3.weight(.heavy))
                         .foregroundStyle(.white)
                     Spacer()
+                    Button {
+                        Task { await refreshShorts() }
+                    } label: {
+                        Group {
+                            if isLoading {
+                                ProgressView()
+                                    .tint(.white)
+                                    .scaleEffect(0.8)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .frame(width: 36, height: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isLoading)
+                    .flowGlassCapsule(interactive: true)
+                    .accessibilityLabel("Refresh Shorts")
+
                     Button {
                         shortsPlayer.toggleMute()
                     } label: {
@@ -272,6 +302,9 @@ struct ShortsView: View {
                 player.player.pause()
                 player.isPlaying = false
                 shortsPlayer.activate(short: match)
+            }
+            .onChange(of: store.profileRevision) { _, _ in
+                Task { await refreshShorts() }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase != .active {
@@ -318,13 +351,40 @@ struct ShortsView: View {
         return true
     }
 
+    private func refreshShorts() async {
+        guard !isLoading else { return }
+        isLoading = true
+        errorMessage = nil
+        let previousIDs = Set(shorts.map(\.id))
+        let query = extraQueries[pageIndex % extraQueries.count]
+        pageIndex += 1
+        defer { isLoading = false }
+        do {
+            let fetched = try await InnerTubeService.shared.fetchShortsFeed(query: query, rotatePool: true)
+            guard !fetched.isEmpty else { return }
+            let unseen = fetched.filter { !previousIDs.contains($0.id) }
+            let ordered = unseen.isEmpty ? fetched.shuffled() : (unseen + fetched.filter { previousIDs.contains($0.id) })
+            shorts = ordered
+            if let first = ordered.first {
+                activeShortID = first.id
+                player.player.pause()
+                player.isPlaying = false
+                shortsPlayer.activate(short: first)
+            }
+        } catch {
+            if shorts.isEmpty {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private func loadInitialShorts() async {
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         do {
-            let fetched = try await InnerTubeService.shared.fetchShortsFeed(query: extraQueries[0])
+            let fetched = try await InnerTubeService.shared.fetchShortsFeed(query: extraQueries[0], rotatePool: true)
             guard !fetched.isEmpty else {
                 errorMessage = "No Shorts returned right now."
                 return
@@ -367,7 +427,7 @@ struct ShortsView: View {
         defer { isLoadingMore = false }
         let query = extraQueries[pageIndex % extraQueries.count]
         pageIndex += 1
-        if let more = try? await InnerTubeService.shared.fetchShortsFeed(query: query) {
+        if let more = try? await InnerTubeService.shared.fetchShortsFeed(query: query, rotatePool: true) {
             let existing = Set(shorts.map(\.id))
             let fresh = more.filter { !existing.contains($0.id) }
             shorts.append(contentsOf: fresh)

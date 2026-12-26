@@ -624,13 +624,35 @@ struct VideoPlayerView: View {
                     }
                     .flowGlassButtonStyle()
 
+                    if player.availableAudioTracks.count > 1 {
+                        Menu {
+                            ForEach(player.availableAudioTracks) { track in
+                                Button {
+                                    player.selectAudioTrack(id: track.id)
+                                } label: {
+                                    HStack {
+                                        Text(track.displayName)
+                                        if track.isSelected {
+                                            Image(systemName: "checkmark")
+                                        }
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label(player.activeAudioTrackName, systemImage: "waveform")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                        }
+                        .flowGlassButtonStyle()
+                    }
+
                     Button {
                         player.isVideoSheetPresented = false
                         player.isAudioMode = true
                         player.isMusicSheetPresented = true
                         Task { await player.fetchLyricsForCurrent() }
                     } label: {
-                        Label("Audio", systemImage: "headphones")
+                        Label("Listen", systemImage: "headphones")
                             .font(.caption.weight(.semibold))
                     }
                     .flowGlassButtonStyle()
@@ -751,6 +773,43 @@ struct VideoPlayerView: View {
                                     Image(systemName: "checkmark")
                                         .foregroundStyle(.tint)
                                         .fontWeight(.semibold)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Section("Audio Track") {
+                    if player.availableAudioTracks.isEmpty {
+                        HStack {
+                            Text("Original (Default)")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.tint)
+                                .fontWeight(.semibold)
+                        }
+                    } else {
+                        ForEach(player.availableAudioTracks) { track in
+                            Button {
+                                player.selectAudioTrack(id: track.id)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(track.displayName)
+                                            .foregroundStyle(.primary)
+                                        if track.isOriginal {
+                                            Text("Original audio")
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    Spacer()
+                                    if track.isSelected {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(.tint)
+                                            .fontWeight(.semibold)
+                                    }
                                 }
                             }
                         }

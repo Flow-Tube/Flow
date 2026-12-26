@@ -4,6 +4,14 @@ import MediaPlayer
 import UIKit
 import Combine
 
+struct AudioTrackChoice: Identifiable, Equatable {
+    let id: String
+    let displayName: String
+    let isOriginal: Bool
+    let isSelected: Bool
+    let isHLS: Bool
+}
+
 @MainActor
 final class FlowPlayerManager: ObservableObject {
     static let shared = FlowPlayerManager()
@@ -41,6 +49,8 @@ final class FlowPlayerManager: ObservableObject {
     @Published var voteCounts: VoteCounts?
     @Published var lyrics: LyricsResult?
     @Published var isLoadingLyrics: Bool = false
+    @Published var availableAudioTracks: [AudioTrackChoice] = []
+    @Published var activeAudioTrackName: String = "Original"
 
     @Published var isVideoSheetPresented: Bool = false
     @Published var isMusicSheetPresented: Bool = false
@@ -61,6 +71,9 @@ final class FlowPlayerManager: ObservableObject {
     private var toastTask: Task<Void, Never>?
     private var resumePromptTask: Task<Void, Never>?
     private var currentLoadToken = UUID()
+    private var hlsAudioOptionMap: [String: AVMediaSelectionOption] = [:]
+    private var m4aAudioOptionMap: [String: StreamOption] = [:]
+    private var audibleGroup: AVMediaSelectionGroup?
 
     private init() {
         player.automaticallyWaitsToMinimizeStalling = true
@@ -221,6 +234,11 @@ final class FlowPlayerManager: ObservableObject {
         skippedSegmentIDs = []
         voteCounts = nil
         lyrics = nil
+        availableAudioTracks = []
+        activeAudioTrackName = "Original"
+        hlsAudioOptionMap = [:]
+        m4aAudioOptionMap = [:]
+        audibleGroup = nil
         isMutedBySponsorBlock = false
         player.isMuted = false
 
@@ -357,6 +375,9 @@ final class FlowPlayerManager: ObservableObject {
                     self.player.rate = Float(self.playbackSpeed)
                     self.isPlaying = true
                     self.updateNowPlayingPlaybackState()
+                    Task { @MainActor in
+                        await self.refreshAvailableAudioTracks(for: observedItem)
+                    }
                 } else if observedItem.status == .failed {
                     self.errorMessage = observedItem.error?.localizedDescription ?? "Playback failed."
                     self.isPlaying = false
@@ -415,6 +436,138 @@ final class FlowPlayerManager: ObservableObject {
         activeQualityCap = cap
         startAsset(url: url, userAgent: option.userAgent, resumeSeconds: position, qualityCap: cap)
         showToast("Switched to \(option.label)")
+    }
+
+    /// Discovers multi-language / dubbed / Original audio tracks from HLS (`AVMediaSelectionGroup`)
+    /// and falls back to distinct `audioTrack` adaptive M4A streams from InnerTube.
+    private func refreshAvailableAudioTracks(for item: AVPlayerItem) async {
+        guard item === player.currentItem else { return }
+
+        // 1) Native HLS audio track group (zero-reload instant switching!)
+        if let group = try? await item.asset.loadMediaSelectionGroup(for: .audible),
+           !group.options.isEmpty {
+            let selectedOpt = item.currentMediaSelection.selectedMediaOption(in: group)
+            var map: [String: AVMediaSelectionOption] = [:]
+            var choices: [AudioTrackChoice] = []
+
+            for (idx, opt) in group.options.enumerated() {
+                let rawName = opt.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let label = rawName.isEmpty ? "Track \(idx + 1)" : rawName
+                let lower = label.lowercased()
+                let isOrig = lower.contains("original") || opt.hasMediaCharacteristic(.describesMusicAndSoundForAccessibility) == false && group.defaultOption == opt && !lower.contains("dub")
+                let key = "hls_\(idx)_\(opt.extendedLanguageTag ?? label)"
+                map[key] = opt
+                choices.append(
+                    AudioTrackChoice(
+                        id: key,
+                        displayName: label,
+                        isOriginal: lower.contains("original") || isOrig,
+                        isSelected: (selectedOpt == opt) || (selectedOpt == nil && group.defaultOption == opt),
+                        isHLS: true
+                    )
+                )
+            }
+
+            // Sort explicit "Original" first, then selected, then alphabetical.
+            choices.sort { a, b in
+                let aOrig = a.displayName.lowercased().contains("original")
+                let bOrig = b.displayName.lowercased().contains("original")
+                if aOrig != bOrig { return aOrig }
+                return a.displayName.localizedCaseInsensitiveCompare(b.displayName) == .orderedAscending
+            }
+
+            audibleGroup = group
+            hlsAudioOptionMap = map
+            m4aAudioOptionMap = [:]
+            availableAudioTracks = choices
+            activeAudioTrackName = choices.first(where: { $0.isSelected })?.displayName ?? choices.first?.displayName ?? "Original"
+            return
+        }
+
+        // 2) Fallback: distinct audioTrack languages on progressive M4A streams
+        if let audioOpts = currentResolution?.audioOptions {
+            var bestByTrack: [String: StreamOption] = [:]
+            for opt in audioOpts {
+                let key = (opt.audioTrackId ?? opt.audioTrackName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !key.isEmpty else { continue }
+                if let existing = bestByTrack[key] {
+                    if opt.bitrate > existing.bitrate { bestByTrack[key] = opt }
+                } else {
+                    bestByTrack[key] = opt
+                }
+            }
+            if bestByTrack.count > 1 {
+                var map: [String: StreamOption] = [:]
+                var choices: [AudioTrackChoice] = []
+                for (key, opt) in bestByTrack {
+                    let id = "m4a_\(key)"
+                    let label = opt.audioTrackName ?? opt.label
+                    map[id] = opt
+                    choices.append(
+                        AudioTrackChoice(
+                            id: id,
+                            displayName: label,
+                            isOriginal: label.lowercased().contains("original") || opt.isDefaultAudioTrack,
+                            isSelected: selectedQuality?.id == opt.id || (selectedQuality?.audioTrackId == opt.audioTrackId && opt.audioTrackId != nil),
+                            isHLS: false
+                        )
+                    )
+                }
+                choices.sort { a, b in
+                    if a.isOriginal != b.isOriginal { return a.isOriginal }
+                    return a.displayName.localizedCaseInsensitiveCompare(b.displayName) == .orderedAscending
+                }
+                audibleGroup = nil
+                hlsAudioOptionMap = [:]
+                m4aAudioOptionMap = map
+                availableAudioTracks = choices
+                activeAudioTrackName = choices.first(where: { $0.isSelected })?.displayName ?? choices.first?.displayName ?? "Original"
+                return
+            }
+        }
+
+        audibleGroup = nil
+        hlsAudioOptionMap = [:]
+        m4aAudioOptionMap = [:]
+        availableAudioTracks = []
+        activeAudioTrackName = "Original"
+    }
+
+    func selectAudioTrack(id: String) {
+        if let hlsOpt = hlsAudioOptionMap[id], let group = audibleGroup, let item = player.currentItem {
+            item.select(hlsOpt, in: group)
+            availableAudioTracks = availableAudioTracks.map { ch in
+                AudioTrackChoice(
+                    id: ch.id,
+                    displayName: ch.displayName,
+                    isOriginal: ch.isOriginal,
+                    isSelected: ch.id == id,
+                    isHLS: ch.isHLS
+                )
+            }
+            if let picked = availableAudioTracks.first(where: { $0.id == id }) {
+                activeAudioTrackName = picked.displayName
+                showToast("Audio: \(picked.displayName)")
+            }
+            return
+        }
+
+        if let m4aOpt = m4aAudioOptionMap[id] {
+            switchQuality(m4aOpt, cap: .audioOnly)
+            availableAudioTracks = availableAudioTracks.map { ch in
+                AudioTrackChoice(
+                    id: ch.id,
+                    displayName: ch.displayName,
+                    isOriginal: ch.isOriginal,
+                    isSelected: ch.id == id,
+                    isHLS: ch.isHLS
+                )
+            }
+            if let picked = availableAudioTracks.first(where: { $0.id == id }) {
+                activeAudioTrackName = picked.displayName
+                showToast("Audio: \(picked.displayName)")
+            }
+        }
     }
 
     var currentQualityBadge: String {

@@ -702,12 +702,20 @@ final class FlowFeedEngine {
                         // F) Shorts shelf
                         group.addTask {
                             guard !Task.isCancelled else { return .none }
+                            var shortPool = [
+                                "trending shorts", "#shorts viral", "#shorts comedy",
+                                "#shorts tech", "#shorts music", "#shorts science",
+                                "#shorts gaming", "#shorts facts", "#shorts food"
+                            ]
+                            if !isIncognito, let topTopic = topTopics.randomElement() {
+                                shortPool.append("\(topTopic) #shorts")
+                            }
                             let shortsQuery = isManualRefresh
-                                ? (["trending shorts", "#shorts viral", "#shorts comedy", "#shorts tech", "#shorts music"].randomElement() ?? "trending shorts")
-                                : "trending shorts"
-                            if let shorts = try? await InnerTubeService.shared.fetchShortsFeed(query: shortsQuery), !shorts.isEmpty {
+                                ? (shortPool.randomElement() ?? "trending shorts")
+                                : (shortPool.randomElement() ?? "trending shorts")
+                            if let shorts = try? await InnerTubeService.shared.fetchShortsFeed(query: shortsQuery, rotatePool: true), !shorts.isEmpty {
                                 guard !Task.isCancelled else { return .none }
-                                let items = isManualRefresh ? Array(shorts.shuffled().prefix(10)) : Array(shorts.prefix(10))
+                                let items = Array(shorts.shuffled().prefix(10))
                                 continuation.yield(.shortsBatch(items))
                             }
                             return .none

@@ -236,12 +236,38 @@ actor InnerTubeService {
         return shelves
     }
 
-    func fetchShortsFeed(query: String = "trending shorts") async throws -> [VideoItem] {
+    private static let shortsQueryPool: [String] = [
+        "trending shorts",
+        "#shorts viral",
+        "#shorts comedy",
+        "#shorts technology",
+        "#shorts science",
+        "#shorts gaming",
+        "#shorts music",
+        "#shorts cooking",
+        "#shorts sports",
+        "#shorts travel",
+        "#shorts movies",
+        "#shorts facts",
+        "#shorts diy",
+        "#shorts design",
+        "#shorts history"
+    ]
+
+    func fetchShortsFeed(query: String = "trending shorts", rotatePool: Bool = false) async throws -> [VideoItem] {
         let _ = await ensureVisitorData()
         let gl = localeGL
         let hl = localeHL
         let vd = visitorData
-        let queries = [query, "#shorts viral", "tech music comedy #shorts"]
+
+        var queries: [String] = [query]
+        let others = Self.shortsQueryPool.filter { $0.caseInsensitiveCompare(query) != .orderedSame }
+        if rotatePool {
+            queries.append(contentsOf: others.shuffled().prefix(2))
+        } else {
+            queries.append(contentsOf: others.shuffled().prefix(2))
+        }
+
         var collected: [VideoItem] = []
         var seen = Set<String>()
 
@@ -282,7 +308,7 @@ actor InnerTubeService {
 
         // Fallback without params if YouTube returns an empty Shorts shelf for the filtered query.
         if collected.isEmpty {
-            let fallbackQueries = ["\(query) shorts", "#shorts"]
+            let fallbackQueries = ["\(query) shorts", others.randomElement() ?? "#shorts"]
             await withTaskGroup(of: [VideoItem].self) { group in
                 for q in fallbackQueries {
                     group.addTask {
@@ -305,7 +331,7 @@ actor InnerTubeService {
             }
         }
 
-        return Array(collected.prefix(24))
+        return Array((rotatePool ? collected.shuffled() : collected).prefix(24))
     }
 
     // MARK: - Search & Suggestions
@@ -562,25 +588,33 @@ actor InnerTubeService {
                     )
                 }
 
-                // 3) Audio-only M4A/AAC adaptive formats (native AVPlayer music & offline audio downloads)
+                // 3) Audio-only M4A/AAC adaptive formats (native AVPlayer music, multi-language tracks & offline audio)
                 for f in adaptiveFormats {
                     guard let url = f["url"] as? String, !url.isEmpty else { continue }
                     let mime = (f["mimeType"] as? String) ?? ""
                     if mime.contains("audio/mp4") || mime.contains("audio/m4a") {
                         let bitrate = (f["bitrate"] as? Int) ?? 0
                         let kbps = max(32, bitrate / 1000)
+                        let trackObj = f["audioTrack"] as? [String: Any]
+                        let trackId = trackObj?["id"] as? String
+                        let trackName = trackObj?["displayName"] as? String
+                        let isDefaultTrack = (trackObj?["audioIsDefault"] as? Bool) ?? false
+                        let labelSuffix = trackName.map { " • \($0)" } ?? ""
                         audioOptions.append(
                             StreamOption(
-                                id: "m4a_\(f["itag"] ?? kbps)_\(client.clientName)",
+                                id: "m4a_\(f["itag"] ?? kbps)_\(trackId ?? "default")_\(client.clientName)",
                                 url: url,
-                                label: "\(kbps) kbps (M4A)",
+                                label: "\(kbps) kbps (M4A)\(labelSuffix)",
                                 height: 0,
                                 bitrate: bitrate,
                                 mimeType: mime,
                                 isAudioOnly: true,
                                 isHLS: false,
                                 userAgent: client.userAgent,
-                                clientName: client.clientName
+                                clientName: client.clientName,
+                                audioTrackId: trackId,
+                                audioTrackName: trackName,
+                                isDefaultAudioTrack: isDefaultTrack
                             )
                         )
                     }

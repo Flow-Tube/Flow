@@ -108,6 +108,9 @@ struct StreamOption: Identifiable, Hashable, Codable {
     let isHLS: Bool
     let userAgent: String
     let clientName: String
+    var audioTrackId: String? = nil
+    var audioTrackName: String? = nil
+    var isDefaultAudioTrack: Bool = false
 
     var parsedURL: URL? { URL(string: url) }
 }
