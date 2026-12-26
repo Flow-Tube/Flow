@@ -638,7 +638,7 @@
     <string name="deep_flow_expire_duration_title">Deep Flow 停用計時器</string>
     <string name="deep_flow_expire_duration_subtitle">%s 後自動恢復學習</string>
     <string name="deep_flow_dialog_title">暫停時長</string>
-    <string name="deep_flow_dialog_body">你要暫停學習多久？</string>
+    <string name="deep_flow_dialog_body">Deep Flow 期間要暫停學習多久？</string>
     <string name="deep_flow_enabled_message">已啟用 Deep Flow 模式</string>
     <string name="deep_flow_disabled_message">已停用 Deep Flow 模式</string>
     <string name="deep_flow_expired_message">Deep Flow 模式計時器已結束</string>
@@ -663,7 +663,7 @@
     <string name="notif_type_downloads">下載通知</string>
     <string name="notif_type_downloads_subtitle">下載進度、完成和失敗通知</string>
     <string name="notif_type_reminders">螢幕使用時間提醒</string>
-    <string name="notif_type_reminders_subtitle">來自「時間管理」的睡眠時間和休息提醒</string>
+    <string name="notif_type_reminders_subtitle">「時間管理」發出的就寢和休息提醒</string>
     <string name="notif_type_updates">應用程式更新</string>
     <string name="notif_type_updates_subtitle">Flow 有新版本可用時通知我</string>
     <string name="notif_type_general">一般通知</string>
@@ -730,7 +730,7 @@
     <string name="content_settings_home_layout_title">首頁顯示模式</string>
     <string name="content_settings_home_layout_subtitle">其他動態會沿用這個模式，直到你另外切換為止</string>
     <string name="content_settings_home_columns_title">每列卡片數</string>
-    <string name="content_settings_home_columns_subtitle">自動依照螢幕調整。選擇數字即可固定欄數。</string>
+    <string name="content_settings_home_columns_subtitle">「自動」會配合螢幕調整，選擇數字則固定欄數</string>
     <string name="content_settings_home_columns_auto">自動</string>
     <string name="content_settings_layout_grid">網格</string>
     <string name="content_settings_layout_list">清單</string>
@@ -908,7 +908,7 @@
     <string name="content_settings_comments_enabled_title">留言</string>
     <string name="content_settings_comments_enabled_subtitle">在影片下方顯示留言區</string>
     <string name="content_settings_comments_preview_title">留言預覽</string>
-    <string name="content_settings_comments_preview_subtitle">在留言卡片中顯示最新留言</string>
+    <string name="content_settings_comments_preview_subtitle">在留言區顯示最新一則留言</string>
     <string name="content_settings_subs_startup_refresh_title">啟動時重新整理訂閱內容</string>
     <string name="content_settings_subs_startup_refresh_subtitle">開啟應用程式時檢查你的訂閱內容</string>
     <string name="content_settings_subs_show_checked_count_title">已檢查影片數量</string>
@@ -1015,8 +1015,8 @@
         <item quantity="other">%1$d 小時</item>
     </plurals>
     <string name="notif_master_toggle_subtitle">允許 Flow 在背景檢查新影片</string>
-    <string name="notif_background_restricted_title">背景檢查受到限制</string>
-    <string name="notif_background_restricted_subtitle">Android 會在 Flow 關閉時阻止檢查。點選以允許背景活動。</string>
+    <string name="notif_background_restricted_title">背景重新整理受到限制</string>
+    <string name="notif_background_restricted_subtitle">Flow 關閉後，Android 會阻止它在背景執行。點選即可開啟 Android 設定，允許背景活動。</string>
     <string name="notif_check_interval">新影片檢查間隔</string>
     <string name="notif_check_interval_subtitle_template">每隔 %s 檢查</string>
     <string name="notif_check_interval_disabled">背景通知檢查已停用</string>
@@ -1572,7 +1572,7 @@
     <string name="theme_desc_sage">沉穩柔和的低飽和森林綠。</string>
     <string name="theme_desc_caffeine">咖啡色調搭配奶油色與濃縮咖啡色，呈現和諧平衡。</string>
     <string name="theme_desc_claude">紙感底色搭配溫暖的陶土色點綴。</string>
-    <string name="content_settings_video_card_progress_title">顯示觀看進度</string>
+    <string name="content_settings_video_card_progress_title">在縮圖上顯示觀看進度</string>
     <string name="content_settings_video_card_progress_subtitle">在縮圖上顯示觀看進度列，標示已觀看的部分</string>
     <string name="export_music_brain_desc">將你的音樂偏好設定檔儲存為 JSON 檔案</string>
     <string name="import_music_brain_desc">從 JSON 檔案還原音樂偏好設定檔</string>
@@ -4099,10 +4099,10 @@
     <plurals name="subscriptions_refresh_checks_template">
         <item quantity="other">正在檢查第 %1$d 個頻道，共 %2$d 個頻道的 Shorts 和直播</item>
     </plurals>
-    <string name="lyrics_keep_screen_on">螢幕保持開啟</string>
-    <string name="lyrics_keep_screen_on_summary">顯示歌詞且音樂播放時</string>
-    <string name="player_appearance_follow_light_theme_title">淺色主題時使用淺色</string>
-    <string name="player_appearance_follow_light_theme_subtitle">封面圖的背景會變成淺色</string>
+    <string name="lyrics_keep_screen_on">看歌詞時保持螢幕開啟</string>
+    <string name="lyrics_keep_screen_on_summary">顯示歌詞且播放音樂時，螢幕會保持開啟</string>
+    <string name="player_appearance_follow_light_theme_title">封面背景跟隨淺色主題</string>
+    <string name="player_appearance_follow_light_theme_subtitle">開啟淺色主題時，封面背景會變成淺色</string>
     <string name="player_appearance_sleep_timer_button_title">睡眠計時器按鈕</string>
     <string name="player_appearance_sleep_timer_button_subtitle">顯示在佇列按鈕旁邊</string>
     <string name="search_filter_group_watched">觀看狀態</string>
@@ -4678,11 +4678,11 @@
     <string name="linked_restore_choose_body">還原會讓你沒有勾選的所有裝置登出。只有在裝置就在你身邊時才勾選，不要只因為名稱看起來對就勾選。如果你還有可用的裝置，請返回上一步，改從該裝置連結這部裝置。</string>
     <string name="linked_restore_unknown_device">未知的裝置（%1$s）</string>
     <string name="linked_error_restore_unfinished">還原尚未完成，Flow 會在下次同步時完成。</string>
-    <string name="lyrics_on_demand">僅在開啟時載入歌詞</string>
-    <string name="lyrics_on_demand_summary">開啟播放器或歌詞時才查詢</string>
+    <string name="lyrics_on_demand">需要時才載入歌詞</string>
+    <string name="lyrics_on_demand_summary">只有開啟播放器或歌詞畫面時，才會抓取歌詞。</string>
     <string name="settings_keywords_lyrics_on_demand">隱私、網路、背景、資料</string>
-    <string name="player_appearance_video_artwork_colors_title">縮圖顏色</string>
-    <string name="player_appearance_video_artwork_colors_subtitle">為說明和留言套用色調</string>
+    <string name="player_appearance_video_artwork_colors_title">採用影片縮圖配色</string>
+    <string name="player_appearance_video_artwork_colors_subtitle">用縮圖的顏色為影片說明和留言上色</string>
     <string name="subscription_posts_empty">過去 30 天沒有貼文</string>
     <string name="player_appearance_more_videos_gesture_title">向上滑動查看更多影片</string>
     <string name="player_appearance_more_videos_gesture_subtitle">在全螢幕模式下向上滑動，即可查看相關影片</string>
@@ -4774,7 +4774,7 @@
     <string name="player_settings_immersive_glow">沉浸式氛圍光</string>
     <string name="player_settings_immersive_glow_subtitle">照亮整個觀看頁面</string>
     <string name="player_settings_glow_battery_saver">省電模式下的氛圍光</string>
-    <string name="player_settings_glow_battery_saver_subtitle">省電時仍保留氛圍光</string>
+    <string name="player_settings_glow_battery_saver_subtitle">省電模式期間仍保留氛圍光</string>
     <string name="tv_rail_now_playing">正在播放</string>
     <string name="tv_rail_now_playing_description">正在播放：%1$s</string>
     <string name="settings_classic_loader_title">經典載入指示器</string>
@@ -4841,8 +4841,8 @@
     <string name="lyrics_glow_soft">柔和</string>
     <string name="lyrics_glow_normal">一般</string>
     <string name="lyrics_glow_bright">明亮</string>
-    <string name="player_appearance_split_transport_title">分開按鈕</string>
-    <string name="player_appearance_split_transport_subtitle">上一首和下一首緊貼播放／暫停按鈕</string>
+    <string name="player_appearance_split_transport_title">分開顯示播放按鈕</string>
+    <string name="player_appearance_split_transport_subtitle">上一首、播放／暫停和下一首各自獨立，彼此留有間距</string>
     <string name="settings_section_music_mini_player">音樂迷你播放器</string>
     <string name="player_appearance_mini_cover_title">迷你播放器封面</string>
     <string name="player_appearance_mini_cover_subtitle">迷你播放器中封面的形狀</string>
@@ -4887,12 +4887,12 @@
     <string name="cover_shape_pixel_triangle">像素三角形</string>
     <string name="cover_shape_bun">小圓麵包形</string>
     <string name="cover_shape_heart">愛心形</string>
-    <string name="player_appearance_cover_shapes_title">封面形狀</string>
-    <string name="player_appearance_cover_shapes_subtitle">每首歌播放時會套用其中一種</string>
+    <string name="player_appearance_cover_shapes_title">每首歌的封面形狀</string>
+    <string name="player_appearance_cover_shapes_subtitle">播放時，每首歌的封面會套用其中一種形狀</string>
     <plurals name="player_appearance_cover_shapes_count">
         <item quantity="other">%d 種形狀</item>
     </plurals>
-    <string name="player_appearance_bar_progress_title">進度列顯示</string>
+    <string name="player_appearance_bar_progress_title">播放器進度列樣式</string>
     <string name="player_appearance_bar_progress_subtitle">設定播放器的進度列如何顯示歌曲目前的播放位置</string>
     <string name="player_appearance_bar_progress_none">無</string>
     <string name="player_appearance_bar_progress_fill">填滿</string>
@@ -4932,8 +4932,8 @@
     <string name="player_appearance_mini_long_press_options">選項</string>
     <string name="player_appearance_mini_long_press_like">喜歡</string>
     <string name="player_appearance_mini_long_press_queue">佇列</string>
-    <string name="player_appearance_cover_paused_title">暫停時</string>
-    <string name="player_appearance_cover_paused_subtitle">封面靜止時的形狀</string>
+    <string name="player_appearance_cover_paused_title">暫停時的封面形狀</string>
+    <string name="player_appearance_cover_paused_subtitle">歌曲暫停時的封面形狀</string>
     <string name="player_appearance_cover_paused_keep">保留歌曲的形狀</string>
     <string name="lyrics_share_frame_square">方形</string>
     <string name="lyrics_share_frame_backdrop">加框</string>
@@ -5481,7 +5481,7 @@
     <string name="music_cover_fullscreen_open">全螢幕顯示封面</string>
     <string name="music_cover_fullscreen_close">結束全螢幕</string>
     <string name="player_appearance_player_buttons_title">播放器按鈕</string>
-    <string name="player_appearance_player_buttons_subtitle">控制項下方最多五個，依你設定的順序排列</string>
+    <string name="player_appearance_player_buttons_subtitle">播放器控制項下方最多顯示五個按鈕，依清單中的順序排列</string>
     <string name="settings_backup_source_spotify">Spotify</string>
     <string name="import_spotify_playlists">匯入 Spotify 播放清單</string>
     <string name="import_spotify_playlists_desc">匯入 Exportify 的 CSV 或 ZIP 檔，並在 YouTube Music 上比對歌曲</string>
@@ -5527,8 +5527,8 @@
     <string name="music_cover_immersive_close">顯示封面</string>
     <string name="player_appearance_full_artwork_title">封面不加遮罩</string>
     <string name="player_appearance_full_artwork_subtitle">控制項後方不套用模糊或陰影</string>
-    <string name="player_appearance_button_style_title">按鈕樣式</string>
-    <string name="player_appearance_button_style_subtitle">僅變更播放器的按鈕</string>
+    <string name="player_appearance_button_style_title">播放器按鈕樣式</string>
+    <string name="player_appearance_button_style_subtitle">只改變播放器按鈕的外觀</string>
     <string name="player_appearance_button_style_modern">現代</string>
     <string name="player_appearance_button_style_classic">經典</string>
     <string name="player_appearance_button_style_vintage">復古</string>
@@ -5536,7 +5536,7 @@
     <string name="player_appearance_lyrics_backdrop_hide">隱藏封面</string>
     <string name="player_appearance_lyrics_backdrop_dim">調暗封面</string>
     <string name="player_appearance_hide_title_title">隱藏「正在播放」標題</string>
-    <string name="player_appearance_hide_title_subtitle">播放器頂端僅顯示封面</string>
+    <string name="player_appearance_hide_title_subtitle">隱藏播放器頂端的標題，只保留封面。</string>
     <string name="discord_customize_title">自訂狀態</string>
     <string name="discord_customize_summary">活動類型、文字和按鈕</string>
     <string name="discord_activity_type">活動類型</string>
@@ -5783,9 +5783,9 @@
     <string name="player_appearance_behind_art_blur">模糊化封面</string>
     <string name="player_appearance_behind_art_colours">封面色彩</string>
     <string name="player_appearance_behind_art_plain">素面</string>
-    <string name="player_appearance_moving_reflection_title">動態倒影</string>
-    <string name="player_appearance_moving_reflection_subtitle">倒影會跟著動態封面變化，較耗電</string>
-    <string name="player_appearance_accent_title_title">彩色歌曲標題</string>
+    <string name="player_appearance_moving_reflection_title">封面倒影</string>
+    <string name="player_appearance_moving_reflection_subtitle">倒影會隨動態封面移動，開啟後較耗電</string>
+    <string name="player_appearance_accent_title_title">歌曲標題使用強調色</string>
     <string name="player_appearance_accent_title_subtitle">歌曲標題使用控制項的顏色</string>
     <string name="player_settings_sheet_speed_title">播放器展開與收合速度</string>
     <string name="player_settings_sheet_speed_standard">標準</string>
@@ -5894,4 +5894,14 @@
     <string name="icon_name_mixtape">混音帶</string>
     <string name="icon_name_bauhaus">包浩斯</string>
     <string name="icon_name_tide">潮汐</string>
+    <string name="animated_artwork_automatic">自動</string>
+    <string name="animated_artwork_automatic_desc">依「設定」中的順序</string>
+    <string name="animated_artwork_still">靜態封面</string>
+    <string name="animated_artwork_still_desc">這首歌不播放動畫</string>
+    <string name="animated_artwork_nothing_found">找不到這首歌的動態封面</string>
+    <string name="animated_artwork_search">搜尋其他封面</string>
+    <string name="animated_artwork_search_empty">找不到結果，請換個關鍵字試試。</string>
+    <string name="animated_artwork_search_failed">部分來源沒有回應，請再試一次。</string>
+    <string name="animated_artwork_search_no_loop">這裡沒有動態封面</string>
+    <string name="animated_artwork_search_check_failed">無法檢查這個項目，請再試一次。</string>
 </resources>
