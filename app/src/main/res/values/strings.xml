@@ -1095,7 +1095,9 @@
     <string name="deep_flow_save_history_subtitle">Keep watch history without teaching recommendations</string>
     <string name="deep_flow_scrobble_title">Scrobble during Deep Flow</string>
     <string name="taste_learning_paused">Deep Flow is on, learning is paused</string>
-    <string name="deep_flow_scrobble_subtitle">Keep sending listens to Last.fm, Libre.fm and ListenBrainz</string>
+    <plurals name="deep_flow_scrobble_subtitle">
+        <item quantity="one">Tracks played during Deep Flow are still scrobbled to Last.fm, Libre.fm and ListenBrainz.</item>
+    </plurals>
     <string name="deep_flow_on_search_title">Show on search</string>
     <string name="deep_flow_on_search_subtitle">A Deep Flow switch above recent searches</string>
     <string name="deep_flow_long_press_hint">Long-press the Flow logo or name on Home to switch Deep Flow</string>
@@ -1134,20 +1136,30 @@
     <string name="notif_type_shorts">Shorts</string>
     <string name="notif_type_shorts_subtitle">Include Shorts in new-video alerts from subscriptions</string>
     <string name="notif_type_downloads">Download Notifications</string>
-    <string name="notif_type_downloads_subtitle">Progress, completion, and failure alerts</string>
+    <plurals name="notif_type_downloads_subtitle">
+        <item quantity="one">Notifications about download progress, completion, and failure</item>
+    </plurals>
     <string name="notif_type_reminders">Screen Time Reminders</string>
-    <string name="notif_type_reminders_subtitle">Bedtime and break reminders from Time Management</string>
+    <plurals name="notif_type_reminders_subtitle">
+        <item quantity="one">Reminders from Time Management to go to bed and to take breaks</item>
+    </plurals>
     <string name="notif_type_updates">App Updates</string>
     <string name="notif_type_updates_subtitle">Get notified when a new version of Flow is available</string>
     <string name="notif_type_general">General Notifications</string>
-    <string name="notif_type_general_subtitle">Miscellaneous app alerts and announcements</string>
+    <plurals name="notif_type_general_subtitle">
+        <item quantity="one">Announcements and other app messages that don\'t belong to other notification type</item>
+    </plurals>
     <string name="notif_system_settings">System Notification Settings</string>
     <string name="notif_system_settings_subtitle">Open Android settings to manage per-channel permissions</string>
     <string name="notif_check_interval_section_header">Feed Check Schedule</string>
     <string name="notif_master_toggle">Enable notifications</string>
     <string name="notif_master_toggle_subtitle">Let Flow check for new videos in the background</string>
-    <string name="notif_background_restricted_title">Background checks are restricted</string>
-    <string name="notif_background_restricted_subtitle">Android blocks checks while Flow is closed. Tap to allow background activity.</string>
+    <plurals name="notif_background_restricted_title">
+        <item quantity="one">Background refresh is blocked</item>
+    </plurals>
+    <plurals name="notif_background_restricted_subtitle">
+        <item quantity="one">Android stops Flow from running in the background when the app is closed. Tap to open the Android settings where background activity can be allowed.</item>
+    </plurals>
     <string name="notif_check_interval">New Video Check Interval</string>
     <string name="notif_check_interval_subtitle_template">Check every %s</string>
     <string name="notif_check_interval_disabled">Background notification checks are disabled</string>
@@ -1601,7 +1613,9 @@
     <string name="content_settings_home_layout_title">Home Display Mode</string>
     <string name="content_settings_home_layout_subtitle">Other feeds follow it until you switch theirs</string>
     <string name="content_settings_home_columns_title">Cards per row</string>
-    <string name="content_settings_home_columns_subtitle">Auto fits your screen. Pick a number to fix it.</string>
+    <plurals name="content_settings_home_columns_subtitle">
+        <item quantity="one">\'Auto\' option fits the screen; a chosen number keeps the count fixed</item>
+    </plurals>
     <string name="content_settings_home_columns_auto">Auto</string>
     <string name="content_settings_layout_grid">Grid</string>
     <string name="content_settings_layout_list">List</string>
@@ -1668,8 +1682,12 @@
     <string name="content_settings_video_card_actions_subtitle">Like and dislike buttons on cards to tune your feed</string>
     <string name="content_settings_video_card_mark_watched_title">Video card mark as watched button</string>
     <string name="content_settings_video_card_mark_watched_subtitle">An eye button on cards to mark videos as watched</string>
-    <string name="content_settings_video_card_progress_title">Show watch progress</string>
-    <string name="content_settings_video_card_progress_subtitle">A bar on thumbnails showing how much you watched</string>
+    <plurals name="content_settings_video_card_progress_title">
+        <item quantity="one">Watch progress on video thumbnails</item>
+    </plurals>
+    <plurals name="content_settings_video_card_progress_subtitle">
+        <item quantity="one">A bar on each video thumbnail shows how much of the video has elapsed</item>
+    </plurals>
     <string name="content_settings_home_subscriptions_title">Subscriptions on Home</string>
     <string name="content_settings_home_subscriptions_subtitle">Mix videos from channels you follow into Home</string>
     <string name="settings_section_watch_history">Watch history</string>
@@ -1726,8 +1744,12 @@
     <string name="content_settings_count_imported_watched_title">Count imported history as watched</string>
     <string name="content_settings_count_imported_watched_subtitle">Videos from a YouTube history import show as watched</string>
     <string name="settings_keywords_count_imported_watched">takeout, import, youtube history, seen</string>
-    <string name="content_settings_watched_threshold_dialog_body">How much of a video you need to watch before it counts as watched.</string>
-    <string name="content_settings_watched_threshold_90">90% played</string>
+    <plurals name="content_settings_watched_threshold_dialog_body">
+        <item quantity="one">How much of a video elapsed before the video marked as watched.</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_90">
+        <item quantity="one">90% played</item>
+    </plurals>
     <string name="content_settings_watched_threshold_85">85% played</string>
     <string name="content_settings_watched_threshold_80">80% played</string>
     <string name="content_settings_watched_threshold_75">75% played</string>
@@ -2965,7 +2987,9 @@
     <string name="settings_music_volume_swipe_summary">Swipe up or down on the right side of the player</string>
     <string name="music_watch_video_desc">Open the music video in the video player</string>
     <string name="player_appearance_animated_artwork_title">Animated artwork</string>
-    <string name="player_appearance_animated_artwork_subtitle">Loop the song\'s motion artwork when it has one</string>
+    <plurals name="player_appearance_animated_artwork_subtitle">
+        <item quantity="one">Repeats the song\'s motion artwork when available</item>
+    </plurals>
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="animated_artwork_wifi_only_toast">Animated artwork plays on Wi-Fi only</string>
@@ -5648,7 +5672,9 @@
     <string name="recap_sponsor_label">Skipped for you</string>
     <string name="recap_unnamed_item">Something you played</string>
     <string name="recap_history_title">From your watch history</string>
-    <string name="recap_history_subtitle">Approximate: videos per channel in your history from before the recap started counting</string>
+    <plurals name="recap_history_subtitle">
+        <item quantity="one">Approximate number of videos watched per channel in the watch history from before the recap started counting</item>
+    </plurals>
     <plurals name="recap_videos_count">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
