@@ -2,6 +2,15 @@ name: iOS IPA Build & Release
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub macOS runner pool'
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
+          - macos-latest
   push:
     branches: [ main, feat/ios-liquid-glass ]
     paths:
@@ -18,7 +27,7 @@ concurrency:
 jobs:
   build-ipa:
     name: Build & Release Unsigned Flow iOS IPA
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
 
     steps:
@@ -44,17 +53,24 @@ jobs:
           echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
           echo "Version: ${IOS_VERSION} (build ${BUILD_NUM}), tag: ${TAG}, asset: ${IPA_NAME}"
 
-      - name: Select Xcode
+      - name: Select latest Xcode 26+ (for native Liquid Glass SDK)
         run: |
+          set -euo pipefail
           echo "Available Xcode installations:"
           ls -d /Applications/Xcode*.app || true
-          sudo xcode-select -s /Applications/Xcode.app
+          LATEST_XCODE="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "${LATEST_XCODE}" ]; then
+            sudo xcode-select -s "${LATEST_XCODE}/Contents/Developer"
+          else
+            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          fi
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Install XcodeGen
+      - name: Install XcodeGen (fast, skip brew auto-update)
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
           fi
           xcodegen --version
 
