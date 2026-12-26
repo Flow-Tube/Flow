@@ -59,23 +59,19 @@ struct RootTabView: View {
 
     @ViewBuilder
     private var tabContent: some View {
-        if #available(iOS 26.1, *) {
+        ZStack {
             baseTabView
                 .flowTabBarMinimize()
-                .tabViewBottomAccessory(isEnabled: player.currentVideo != nil && selectedTab != .shorts) {
-                    MiniPlayerBar()
-                }
-        } else {
-            ZStack(alignment: .bottom) {
-                baseTabView
-                    .flowTabBarMinimize()
-                if player.currentVideo != nil && selectedTab != .shorts {
-                    MiniPlayerBar()
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 58)
-                }
+
+            if player.currentVideo != nil &&
+                selectedTab != .shorts &&
+                !player.isVideoSheetPresented &&
+                !player.isMusicSheetPresented {
+                FloatingMiniPlayer()
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
             }
         }
+        .animation(.spring(response: 0.30, dampingFraction: 0.85), value: player.currentVideo?.id)
     }
 
     /// Clean 4-tab YouTube-inspired Liquid Glass navigation (no "+" button, no ads).

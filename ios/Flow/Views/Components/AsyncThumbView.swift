@@ -56,3 +56,48 @@ struct AsyncThumbView: View {
         }
     }
 }
+
+/// Shared circular channel avatar with automatic LocalStore hydration fallback and initial letter badge.
+struct ChannelAvatarView: View {
+    let channelId: String
+    let channelName: String
+    let avatarURL: String
+    var size: CGFloat = 36
+
+    @EnvironmentObject private var store: LocalStore
+
+    private var resolvedURL: URL? {
+        let raw = store.resolvedChannelAvatar(channelId: channelId, current: avatarURL)
+        guard !raw.isEmpty else { return nil }
+        return URL(string: raw)
+    }
+
+    private var resolvedName: String {
+        store.resolvedChannelName(channelId: channelId, current: channelName)
+    }
+
+    var body: some View {
+        if let url = resolvedURL {
+            AsyncThumbView(url: url, contentMode: .fill, cornerRadius: size / 2, maxPixelSize: 160)
+                .frame(width: size, height: size)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+        } else {
+            Circle()
+                .fill(Color.secondary.opacity(0.24))
+                .frame(width: size, height: size)
+                .overlay(
+                    Text(String(resolvedName.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased().ifEmpty("F"))
+                        .font(.system(size: max(11, size * 0.40), weight: .bold))
+                        .foregroundStyle(.primary)
+                )
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private extension String {
+    func ifEmpty(_ fallback: String) -> String {
+        isEmpty ? fallback : self
+    }
+}

@@ -452,13 +452,16 @@ enum InnerTubeParsers {
         let meta = firstNode(in: json, path: ["metadata", "channelMetadataRenderer"]) as? [String: Any]
         let name = (meta?["title"] as? String) ?? fallbackName
         let desc = (meta?["description"] as? String) ?? ""
-        let avatar = bestThumbnail(from: meta?["avatar"])
+        var avatar = bestThumbnail(from: meta?["avatar"])
         let vanity = (meta?["vanityChannelUrl"] as? String)?.components(separatedBy: "/").last ?? ""
 
         var banner = ""
         var subText = ""
         if let header = firstNode(in: json, path: ["header", "pageHeaderRenderer", "content", "pageHeaderViewModel"]) as? [String: Any] {
             banner = bestThumbnail(from: firstNode(in: header, path: ["banner", "imageBannerViewModel", "image"]))
+            if avatar.isEmpty {
+                avatar = bestThumbnail(from: firstNode(in: header, path: ["image", "decoratedAvatarViewModel", "avatar", "avatarViewModel", "image"]))
+            }
             if let rows = firstNode(in: header, path: ["metadata", "contentMetadataViewModel", "metadataRows"]) as? [[String: Any]] {
                 for row in rows {
                     if let parts = row["metadataParts"] as? [[String: Any]] {
@@ -473,11 +476,15 @@ enum InnerTubeParsers {
             }
         } else if let c4 = firstNode(in: json, path: ["header", "c4TabbedHeaderRenderer"]) as? [String: Any] {
             banner = bestThumbnail(from: c4["banner"])
+            if avatar.isEmpty {
+                avatar = bestThumbnail(from: c4["avatar"])
+            }
             subText = text(from: c4["subscriberCountText"])
         }
 
+        let resolvedId = (meta?["externalId"] as? String) ?? fallbackId
         let info = ChannelInfo(
-            id: (meta?["externalId"] as? String) ?? fallbackId,
+            id: resolvedId,
             name: name,
             handle: vanity,
             avatarURL: avatar,
@@ -487,10 +494,23 @@ enum InnerTubeParsers {
         )
 
         let bundle = parseSearchBundle(from: json)
-        let shorts = parseShorts(from: json)
+        let shorts = parseShorts(from: json).map { item -> VideoItem in
+            var copy = item
+            if copy.channelId.isEmpty { copy.channelId = resolvedId }
+            if copy.channelName.isEmpty { copy.channelName = name }
+            if copy.channelAvatarURL.isEmpty { copy.channelAvatarURL = avatar }
+            return copy
+        }
+        let videos = bundle.videos.filter { !$0.isShort }.map { item -> VideoItem in
+            var copy = item
+            if copy.channelId.isEmpty { copy.channelId = resolvedId }
+            if copy.channelName.isEmpty { copy.channelName = name }
+            if copy.channelAvatarURL.isEmpty { copy.channelAvatarURL = avatar }
+            return copy
+        }
         return ChannelPageData(
             info: info,
-            videos: bundle.videos.filter { !$0.isShort },
+            videos: videos,
             shorts: shorts,
             playlists: bundle.playlists
         )

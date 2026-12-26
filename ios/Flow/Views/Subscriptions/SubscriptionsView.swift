@@ -22,10 +22,13 @@ struct SubscriptionsView: View {
                             ForEach(store.subscriptions) { ch in
                                 NavigationLink(value: AppRoute.channel(ch.id, ch.name)) {
                                     VStack(spacing: 6) {
-                                        AsyncThumbView(url: URL(string: ch.avatarURL), cornerRadius: 28)
-                                            .frame(width: 56, height: 56)
-                                            .clipShape(Circle())
-                                        Text(ch.name)
+                                        ChannelAvatarView(
+                                            channelId: ch.id,
+                                            channelName: ch.name,
+                                            avatarURL: ch.avatarURL,
+                                            size: 56
+                                        )
+                                        Text(store.resolvedChannelName(channelId: ch.id, current: ch.name))
                                             .font(.caption2)
                                             .foregroundStyle(.primary)
                                             .lineLimit(1)
@@ -60,6 +63,7 @@ struct SubscriptionsView: View {
             if feed.isEmpty && !store.subscriptions.isEmpty {
                 await loadFeed()
             }
+            await store.hydrateMissingChannelMetadata(maxCount: 24)
         }
     }
 
@@ -67,18 +71,21 @@ struct SubscriptionsView: View {
         isLoading = true
         defer { isLoading = false }
         var collected: [VideoItem] = []
+        var hydratedInfos: [ChannelInfo] = []
         let targets = Array(store.subscriptions.prefix(12))
-        await withTaskGroup(of: [VideoItem].self) { group in
+        await withTaskGroup(of: (ChannelInfo?, [VideoItem]).self) { group in
             for ch in targets {
                 group.addTask {
                     let page = try? await InnerTubeService.shared.fetchChannel(channelId: ch.id, fallbackName: ch.name)
-                    return Array((page?.videos ?? []).prefix(5))
+                    return (page?.info, Array((page?.videos ?? []).prefix(5)))
                 }
             }
-            for await batch in group {
+            for await (info, batch) in group {
+                if let info { hydratedInfos.append(info) }
                 collected.append(contentsOf: batch)
             }
         }
+        store.updateChannelInfoBatch(hydratedInfos)
         var seen = Set<String>()
         feed = collected.filter { seen.insert($0.id).inserted }
     }

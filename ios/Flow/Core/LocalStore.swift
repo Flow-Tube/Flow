@@ -22,6 +22,7 @@ final class LocalStore: ObservableObject {
     }
 
     private let fm = FileManager.default
+    private var isHydratingChannels = false
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
         e.dateEncodingStrategy = .iso8601
@@ -217,6 +218,105 @@ final class LocalStore: ObservableObject {
 
     var subscribedChannelIDs: Set<String> {
         Set(subscriptions.map(\.id))
+    }
+
+    func resolvedChannelAvatar(channelId: String, current: String) -> String {
+        if !current.isEmpty { return current }
+        guard !channelId.isEmpty, let match = subscriptions.first(where: { $0.id == channelId }) else {
+            return ""
+        }
+        return match.avatarURL
+    }
+
+    func resolvedChannelName(channelId: String, current: String) -> String {
+        let trimmed = current.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty && !trimmed.hasPrefix("UC") && trimmed.lowercased() != "unknown" {
+            return trimmed
+        }
+        if !channelId.isEmpty, let match = subscriptions.first(where: { $0.id == channelId }),
+           !match.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return match.name
+        }
+        return trimmed
+    }
+
+    func updateChannelInfo(_ info: ChannelInfo) {
+        updateChannelInfoBatch([info])
+    }
+
+    func updateChannelInfoBatch(_ infos: [ChannelInfo]) {
+        guard !infos.isEmpty else { return }
+        var changed = false
+        for info in infos {
+            guard !info.id.isEmpty,
+                  let idx = subscriptions.firstIndex(where: { $0.id == info.id }) else {
+                continue
+            }
+            var existing = subscriptions[idx]
+            let newName = info.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !newName.isEmpty && !newName.hasPrefix("UC") && existing.name != newName {
+                existing.name = newName
+                changed = true
+            }
+            if !info.avatarURL.isEmpty && existing.avatarURL != info.avatarURL {
+                existing.avatarURL = info.avatarURL
+                changed = true
+            }
+            if !info.handle.isEmpty && existing.handle != info.handle {
+                existing.handle = info.handle
+                changed = true
+            }
+            if !info.subscriberCountText.isEmpty && existing.subscriberCountText != info.subscriberCountText {
+                existing.subscriberCountText = info.subscriberCountText
+                changed = true
+            }
+            if !info.descriptionText.isEmpty && existing.descriptionText != info.descriptionText {
+                existing.descriptionText = info.descriptionText
+                changed = true
+            }
+            subscriptions[idx] = existing
+        }
+        if changed {
+            save()
+        }
+    }
+
+    /// Lazily fetches missing profile pictures / real names for imported or subscribed channels
+    /// in bounded parallel batches of 6 so we never flood InnerTube.
+    func hydrateMissingChannelMetadata(maxCount: Int = 24) async {
+        guard !isHydratingChannels else { return }
+        let missing = Array(subscriptions.filter { ch in
+            ch.avatarURL.isEmpty ||
+            ch.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            ch.name.hasPrefix("UC")
+        }.prefix(maxCount))
+        guard !missing.isEmpty else { return }
+
+        isHydratingChannels = true
+        defer { isHydratingChannels = false }
+
+        let chunkSize = 6
+        var offset = 0
+        while offset < missing.count && !Task.isCancelled {
+            let end = min(missing.count, offset + chunkSize)
+            let chunk = Array(missing[offset..<end])
+            offset = end
+
+            var fetched: [ChannelInfo] = []
+            await withTaskGroup(of: ChannelInfo?.self) { group in
+                for ch in chunk {
+                    group.addTask {
+                        guard !Task.isCancelled else { return nil }
+                        let page = try? await InnerTubeService.shared.fetchChannel(channelId: ch.id, fallbackName: ch.name)
+                        return page?.info
+                    }
+                }
+                for await info in group {
+                    if let info { fetched.append(info) }
+                }
+            }
+            updateChannelInfoBatch(fetched)
+        }
     }
 
     // MARK: - Playlists

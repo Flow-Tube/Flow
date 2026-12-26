@@ -518,16 +518,18 @@ final class FlowFeedEngine {
 
                 if category == .subs {
                     if !subscriptions.isEmpty {
-                        await withTaskGroup(of: [VideoItem].self) { group in
+                        var hydratedInfos: [ChannelInfo] = []
+                        await withTaskGroup(of: (ChannelInfo?, [VideoItem]).self) { group in
                             for ch in subscriptions {
                                 group.addTask {
-                                    guard !Task.isCancelled else { return [] }
+                                    guard !Task.isCancelled else { return (nil, []) }
                                     let page = try? await InnerTubeService.shared.fetchChannel(channelId: ch.id, fallbackName: ch.name)
-                                    return Array((page?.videos ?? []).prefix(4))
+                                    return (page?.info, Array((page?.videos ?? []).prefix(4)))
                                 }
                             }
-                            for await batch in group {
+                            for await (info, batch) in group {
                                 guard !Task.isCancelled else { break }
+                                if let info { hydratedInfos.append(info) }
                                 if !batch.isEmpty {
                                     gotSuccess = true
                                     let ranked = await FeedRanker.shared.rankWithExplanations(
@@ -539,6 +541,9 @@ final class FlowFeedEngine {
                                     continuation.yield(.videosBatch(ranked.map(\.video), continuation: nil, source: "subs"))
                                 }
                             }
+                        }
+                        if !hydratedInfos.isEmpty {
+                            LocalStore.shared.updateChannelInfoBatch(hydratedInfos)
                         }
                     }
                     continuation.yield(.finished(hadAnySuccess: gotSuccess || subscriptions.isEmpty, errorMessage: gotSuccess ? nil : "Could not load subscriptions."))
@@ -643,16 +648,18 @@ final class FlowFeedEngine {
                         if !subscriptions.isEmpty {
                             group.addTask {
                                 var subOk = false
-                                await withTaskGroup(of: [VideoItem].self) { subGroup in
+                                var hydratedInfos: [ChannelInfo] = []
+                                await withTaskGroup(of: (ChannelInfo?, [VideoItem]).self) { subGroup in
                                     for ch in subscriptions {
                                         subGroup.addTask {
-                                            guard !Task.isCancelled else { return [] }
+                                            guard !Task.isCancelled else { return (nil, []) }
                                             let page = try? await InnerTubeService.shared.fetchChannel(channelId: ch.id, fallbackName: ch.name)
-                                            return Array((page?.videos ?? []).prefix(3))
+                                            return (page?.info, Array((page?.videos ?? []).prefix(3)))
                                         }
                                     }
-                                    for await batch in subGroup {
+                                    for await (info, batch) in subGroup {
                                         guard !Task.isCancelled else { break }
+                                        if let info { hydratedInfos.append(info) }
                                         if !batch.isEmpty {
                                             subOk = true
                                             let ranked = await FeedRanker.shared.rankWithExplanations(
@@ -666,6 +673,9 @@ final class FlowFeedEngine {
                                             continuation.yield(.videosBatch(vids, continuation: nil, source: "subs"))
                                         }
                                     }
+                                }
+                                if !hydratedInfos.isEmpty {
+                                    await LocalStore.shared.updateChannelInfoBatch(hydratedInfos)
                                 }
                                 return subOk ? .ok : .none
                             }
@@ -740,35 +750,91 @@ final class FlowFeedEngine {
 
     func loadMore(
         category: HomeCategoryTab,
-        token: String,
+        token: String?,
+        pageNumber: Int,
         store: LocalStore,
         neuro: FlowNeuroEngine
     ) async -> (videos: [VideoItem], nextToken: String?) {
-        guard !token.isEmpty else { return ([], nil) }
         let snapshot = neuro.rankSnapshot(subscribedChannelIDs: store.subscribedChannelIDs)
-        do {
-            if category == .home {
-                let page = try await InnerTubeService.shared.fetchHomeFeedPage(topicQuery: nil, continuation: token)
-                let ranked = await FeedRanker.shared.rankWithExplanations(
-                    candidates: page.videos.filter { !$0.isShort },
-                    sourceLabel: "More videos",
-                    snapshot: snapshot
-                )
-                storeExplanations(ranked)
-                return (ranked.map(\.video), page.continuation)
-            } else {
-                let filter: SearchFilter = (category == .music) ? .music : .videos
-                let page = try await InnerTubeService.shared.fetchSearchPage(query: "", filter: filter, continuation: token)
-                let ranked = await FeedRanker.shared.rankWithExplanations(
-                    candidates: page.bundle.videos,
-                    sourceLabel: category.rawValue,
-                    snapshot: snapshot
-                )
-                storeExplanations(ranked)
-                return (ranked.map(\.video), page.continuation)
+
+        // 1) Try native InnerTube continuation token first.
+        if let token, !token.isEmpty {
+            do {
+                if category == .home {
+                    let page = try await InnerTubeService.shared.fetchHomeFeedPage(topicQuery: nil, continuation: token)
+                    let ranked = await FeedRanker.shared.rankWithExplanations(
+                        candidates: page.videos.filter { !$0.isShort },
+                        sourceLabel: "More videos",
+                        snapshot: snapshot
+                    )
+                    if !ranked.isEmpty {
+                        storeExplanations(ranked)
+                        return (ranked.map(\.video), page.continuation)
+                    }
+                } else if category != .subs {
+                    let filter: SearchFilter = (category == .music) ? .music : .videos
+                    let page = try await InnerTubeService.shared.fetchSearchPage(query: "", filter: filter, continuation: token)
+                    let ranked = await FeedRanker.shared.rankWithExplanations(
+                        candidates: page.bundle.videos,
+                        sourceLabel: category.rawValue,
+                        snapshot: snapshot
+                    )
+                    if !ranked.isEmpty {
+                        storeExplanations(ranked)
+                        return (ranked.map(\.video), page.continuation)
+                    }
+                }
+            } catch {
+                // Fall through cleanly to query-rotation infinite paging below.
             }
+        }
+
+        // 2) Infinite fallback: rotate through personalized topics, recent searches, subs & exploration.
+        let fallbackQueries = buildInfiniteFallbackQueries(for: category, store: store, neuro: neuro)
+        guard !fallbackQueries.isEmpty else { return ([], nil) }
+        let query = fallbackQueries[pageNumber % fallbackQueries.count]
+        let filter: SearchFilter = (category == .music) ? .music : .videos
+
+        do {
+            let page = try await InnerTubeService.shared.fetchSearchPage(query: query, filter: filter, continuation: nil)
+            let raw = (category == .home) ? page.bundle.videos.filter { !$0.isShort } : page.bundle.videos
+            let ranked = await FeedRanker.shared.rankWithExplanations(
+                candidates: raw,
+                sourceLabel: category == .home ? "Topic: \(query)" : category.rawValue,
+                snapshot: snapshot
+            )
+            storeExplanations(ranked)
+            return (ranked.map(\.video), page.continuation)
         } catch {
             return ([], nil)
+        }
+    }
+
+    private func buildInfiniteFallbackQueries(for category: HomeCategoryTab, store: LocalStore, neuro: FlowNeuroEngine) -> [String] {
+        switch category {
+        case .subs:
+            return store.subscriptions.map { $0.name }.filter { !$0.isEmpty }
+        case .music:
+            return ["top music hits 2026", "indie pop official audio", "hip hop new releases", "electronic chill music", "rock classics official", "acoustic live sessions"]
+        case .live:
+            return ["live stream now", "live news 24/7", "lofi live radio", "gaming live stream", "music live stream"]
+        case .podcasts:
+            return ["full podcast episode", "interview podcast 2026", "tech podcast", "science podcast", "history podcast"]
+        case .gaming:
+            return ["gaming gameplay 2026", "video game review", "esports highlights", "indie game showcase", "speedrun world record"]
+        case .tech:
+            return ["tech review 2026", "iphone ios tips", "ai news explained", "software engineering", "hardware teardown"]
+        case .sports:
+            return ["sports highlights", "football highlights", "basketball highlights", "formula 1 highlights", "tennis highlights"]
+        case .home:
+            var pool: [String] = []
+            pool.append(contentsOf: HomeFeedCache.shared.plannedQueries())
+            pool.append(contentsOf: neuro.topTopics.prefix(12).map { "\($0.0) new" })
+            pool.append(contentsOf: store.recentSearches.prefix(8))
+            pool.append(contentsOf: explorationTopics)
+            pool.append(contentsOf: ["documentary full", "popular videos today", "how it works explained", "deep dive video essay", "behind the scenes"])
+            var seen = Set<String>()
+            return pool.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty && seen.insert($0.lowercased()).inserted }
         }
     }
 

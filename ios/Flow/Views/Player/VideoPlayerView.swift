@@ -506,23 +506,17 @@ struct VideoPlayerView: View {
     }
 
     private func channelRow(_ video: VideoItem) -> some View {
-        HStack(spacing: 10) {
-            if !video.channelAvatarURL.isEmpty, let avatarURL = URL(string: video.channelAvatarURL) {
-                AsyncThumbView(url: avatarURL, cornerRadius: 18, maxPixelSize: 120)
-                    .frame(width: 36, height: 36)
-                    .clipShape(Circle())
-            } else {
-                Circle()
-                    .fill(Color.secondary.opacity(0.25))
-                    .frame(width: 36, height: 36)
-                    .overlay(
-                        Text(String(video.channelName.prefix(1)).uppercased())
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.primary)
-                    )
-            }
+        let resolvedName = store.resolvedChannelName(channelId: video.channelId, current: video.channelName)
+        let resolvedAvatar = store.resolvedChannelAvatar(channelId: video.channelId, current: video.channelAvatarURL)
+        return HStack(spacing: 10) {
+            ChannelAvatarView(
+                channelId: video.channelId,
+                channelName: resolvedName,
+                avatarURL: resolvedAvatar,
+                size: 36
+            )
 
-            Text(video.channelName)
+            Text(resolvedName)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
 
@@ -533,9 +527,9 @@ struct VideoPlayerView: View {
                     store.toggleSubscription(
                         ChannelInfo(
                             id: video.channelId,
-                            name: video.channelName,
+                            name: resolvedName,
                             handle: "",
-                            avatarURL: "",
+                            avatarURL: resolvedAvatar,
                             bannerURL: "",
                             subscriberCountText: "",
                             descriptionText: ""

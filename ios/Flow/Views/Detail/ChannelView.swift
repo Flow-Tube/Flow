@@ -93,9 +93,12 @@ struct ChannelView: View {
                     .clipped()
             }
             HStack(spacing: 14) {
-                AsyncThumbView(url: URL(string: info.avatarURL), cornerRadius: 32)
-                    .frame(width: 64, height: 64)
-                    .clipShape(Circle())
+                ChannelAvatarView(
+                    channelId: info.id,
+                    channelName: info.name,
+                    avatarURL: info.avatarURL,
+                    size: 64
+                )
                 VStack(alignment: .leading, spacing: 3) {
                     Text(info.name).font(.title3.bold())
                     if !info.handle.isEmpty {
@@ -131,7 +134,11 @@ struct ChannelView: View {
         errorMessage = nil
         defer { isLoading = false }
         do {
-            data = try await InnerTubeService.shared.fetchChannel(channelId: channelId, fallbackName: fallbackName)
+            let page = try await InnerTubeService.shared.fetchChannel(channelId: channelId, fallbackName: fallbackName)
+            data = page
+            if store.isSubscribed(page.info.id) {
+                store.updateChannelInfo(page.info)
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

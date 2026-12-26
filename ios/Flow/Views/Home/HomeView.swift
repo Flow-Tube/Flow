@@ -15,6 +15,7 @@ struct HomeView: View {
     @State private var topicLabel: String?
     @State private var engineLabel: String = "FlowNeuro"
     @State private var continuationToken: String?
+    @State private var pagedCount: Int = 0
     @State private var isLoading: Bool = false
     @State private var isLoadingMore: Bool = false
     @State private var errorMessage: String?
@@ -135,12 +136,12 @@ struct HomeView: View {
                                     }
                                 }
 
-                                if idx == 1 && !shorts.isEmpty && selectedCategory == .home {
+                                if idx == 1 && (!shorts.isEmpty || isLoading) && selectedCategory == .home {
                                     shortsGridShelf
                                 }
                             }
 
-                            if videos.count <= 1 && !shorts.isEmpty && selectedCategory == .home {
+                            if videos.count <= 1 && (!shorts.isEmpty || isLoading) && selectedCategory == .home {
                                 shortsGridShelf
                             }
                         }
@@ -149,6 +150,13 @@ struct HomeView: View {
                             SkeletonCardView(edgeToEdge: !isRegularWidth)
                                 .padding(.horizontal, isRegularWidth ? 16 : 0)
                         }
+
+                        // Reliable infinite-scroll bottom sentinel (fires even on fast flings)
+                        Color.clear
+                            .frame(height: 24)
+                            .onAppear {
+                                triggerLoadMoreIfNeeded()
+                            }
                     }
                 }
                 .padding(.bottom, 110)
@@ -297,43 +305,58 @@ struct HomeView: View {
                 columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: isRegularWidth ? 4 : 2),
                 spacing: 10
             ) {
-                ForEach(shorts.prefix(isRegularWidth ? 4 : 4)) { short in
-                    Button {
-                        player.playVideo(short)
-                    } label: {
-                        ZStack(alignment: .bottomLeading) {
-                            AsyncThumbView(url: short.highResThumbnailURL, cornerRadius: 12, maxPixelSize: 480)
-                                .aspectRatio(9.0 / 15.0, contentMode: .fill)
-                                .clipped()
-
-                            LinearGradient(
-                                colors: [.clear, .clear, Color.black.opacity(0.75)],
-                                startPoint: .top,
-                                endPoint: .bottom
+                if shorts.isEmpty {
+                    ForEach(0..<(isRegularWidth ? 4 : 2), id: \.self) { _ in
+                        Color.clear
+                            .aspectRatio(9.0 / 14.0, contentMode: .fit)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(Color.secondary.opacity(0.18))
                             )
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("New")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2)
-                                    .background(Color.black.opacity(0.55), in: Capsule())
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                                    .padding(8)
-
-                                Text(short.title)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                                    .padding(.horizontal, 8)
-                                    .padding(.bottom, 8)
-                            }
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                } else {
+                    ForEach(shorts.prefix(isRegularWidth ? 8 : 4)) { short in
+                        Button {
+                            player.playVideo(short)
+                        } label: {
+                            Color.clear
+                                .aspectRatio(9.0 / 14.0, contentMode: .fit)
+                                .overlay(
+                                    ZStack(alignment: .bottomLeading) {
+                                        AsyncThumbView(url: short.highResThumbnailURL, cornerRadius: 0, maxPixelSize: 480)
+                                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                            .clipped()
+
+                                        LinearGradient(
+                                            colors: [.clear, .clear, Color.black.opacity(0.78)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+
+                                        Text("New")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
+                                            .background(Color.black.opacity(0.55), in: Capsule())
+                                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                                            .padding(8)
+
+                                        Text(short.title)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(.white)
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.leading)
+                                            .padding(.horizontal, 9)
+                                            .padding(.bottom, 9)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .padding(.horizontal, 14)
@@ -437,10 +460,11 @@ struct HomeView: View {
                                     .foregroundStyle(.primary)
                                     .lineLimit(2)
                                     .frame(width: 210, alignment: .leading)
-                                Text(video.channelName)
+                                Text(store.resolvedChannelName(channelId: video.channelId, current: video.channelName))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
+                                    .frame(width: 210, alignment: .leading)
                             }
                         }
                         .buttonStyle(.plain)
@@ -488,6 +512,7 @@ struct HomeView: View {
             shorts = []
             subShelf = []
             continuationToken = nil
+            pagedCount = 0
         }
 
         let plan = FlowFeedEngine.shared.immediateQueries(for: category, store: store, neuro: neuro)
@@ -591,14 +616,23 @@ struct HomeView: View {
     }
 
     private func triggerLoadMoreIfNeeded() {
-        guard !isLoading, !isLoadingMore, let token = continuationToken, !token.isEmpty else { return }
+        guard !isLoading, !isLoadingMore, !videos.isEmpty else { return }
         let category = selectedCategory
         let loadID = activeLoadID
+        let token = continuationToken
+        let nextPage = pagedCount
+        pagedCount += 1
         isLoadingMore = true
 
         loadMoreTask?.cancel()
         loadMoreTask = Task {
-            let result = await FlowFeedEngine.shared.loadMore(category: category, token: token, store: store, neuro: neuro)
+            let result = await FlowFeedEngine.shared.loadMore(
+                category: category,
+                token: token,
+                pageNumber: nextPage,
+                store: store,
+                neuro: neuro
+            )
             guard !Task.isCancelled, activeLoadID == loadID, selectedCategory == category else {
                 isLoadingMore = false
                 return

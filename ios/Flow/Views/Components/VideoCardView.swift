@@ -36,31 +36,39 @@ struct VideoCardView: View {
             player.playVideo(video)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                ZStack(alignment: .bottomTrailing) {
-                    AsyncThumbView(url: displayThumbURL, cornerRadius: edgeToEdge ? 0 : 14)
-                        .aspectRatio(16.0 / 9.0, contentMode: .fill)
-                        .clipped()
+                Color.clear
+                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                    .overlay(
+                        ZStack(alignment: .bottomTrailing) {
+                            AsyncThumbView(url: displayThumbURL, cornerRadius: edgeToEdge ? 0 : 12)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .clipped()
 
-                    if !video.durationText.isEmpty {
-                        Text(video.durationText)
-                            .font(.caption2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(video.isLive ? Color.red : Color.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .padding(8)
-                    }
+                            if !video.durationText.isEmpty {
+                                Text(video.durationText)
+                                    .font(.caption2.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        video.isLive ? Color.red : Color.black.opacity(0.80),
+                                        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    )
+                                    .padding(8)
+                            }
 
-                    if watchProgress > 0 {
-                        GeometryReader { geo in
-                            Rectangle()
-                                .fill(Color.red)
-                                .frame(width: geo.size.width * watchProgress, height: 3)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                            if watchProgress > 0 {
+                                GeometryReader { geo in
+                                    Rectangle()
+                                        .fill(Color.red)
+                                        .frame(width: geo.size.width * watchProgress, height: 3)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                                }
+                                .allowsHitTesting(false)
+                            }
                         }
-                        .allowsHitTesting(false)
-                    }
-                }
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: edgeToEdge ? 0 : 12, style: .continuous))
 
                 HStack(alignment: .top, spacing: 11) {
                     channelAvatarView(size: 36)
@@ -77,7 +85,7 @@ struct VideoCardView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
-                    Spacer(minLength: 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     Menu {
                         Button {
@@ -164,26 +172,17 @@ struct VideoCardView: View {
 
     @ViewBuilder
     private func channelAvatarView(size: CGFloat) -> some View {
-        if !video.channelAvatarURL.isEmpty, let avatarURL = URL(string: video.channelAvatarURL) {
-            AsyncThumbView(url: avatarURL, cornerRadius: size / 2, maxPixelSize: 120)
-                .frame(width: size, height: size)
-                .clipShape(Circle())
-                .accessibilityHidden(true)
-        } else {
-            Circle()
-                .fill(Color.secondary.opacity(0.25))
-                .frame(width: size, height: size)
-                .overlay(
-                    Text(String(video.channelName.prefix(1)).uppercased())
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
-                )
-                .accessibilityHidden(true)
-        }
+        ChannelAvatarView(
+            channelId: video.channelId,
+            channelName: video.channelName,
+            avatarURL: video.channelAvatarURL,
+            size: size
+        )
     }
 
     private var metadataLine: String {
-        [video.channelName, video.viewCountText, video.publishedText]
+        let name = store.resolvedChannelName(channelId: video.channelId, current: video.channelName)
+        return [name, video.viewCountText, video.publishedText]
             .filter { !$0.isEmpty }
             .joined(separator: " • ")
     }

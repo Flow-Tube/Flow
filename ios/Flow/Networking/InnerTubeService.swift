@@ -241,7 +241,7 @@ actor InnerTubeService {
         let gl = localeGL
         let hl = localeHL
         let vd = visitorData
-        let queries = [query, "#shorts viral", "funny tech music #shorts"]
+        let queries = [query, "#shorts viral", "tech music comedy #shorts"]
         var collected: [VideoItem] = []
         var seen = Set<String>()
 
@@ -251,7 +251,7 @@ actor InnerTubeService {
                     let body: [String: Any] = [
                         "context": YouTubeClientConfig.web.contextDictionary(gl: gl, hl: hl, visitorData: vd),
                         "query": q,
-                        "params": "EgIYAQ%3D%3D"
+                        "params": "EgIYAQ=="
                     ]
                     guard let json = try? await self.postJSON(
                         urlString: "\(YouTubeClientConfig.apiYouTube)search",
@@ -279,6 +279,32 @@ actor InnerTubeService {
                 }
             }
         }
+
+        // Fallback without params if YouTube returns an empty Shorts shelf for the filtered query.
+        if collected.isEmpty {
+            let fallbackQueries = ["\(query) shorts", "#shorts"]
+            await withTaskGroup(of: [VideoItem].self) { group in
+                for q in fallbackQueries {
+                    group.addTask {
+                        guard let res = try? await self.fetchSearchPage(query: q, filter: .videos, continuation: nil) else {
+                            return []
+                        }
+                        return res.bundle.videos.filter { $0.isShort || $0.durationSeconds == 0 || $0.durationSeconds <= 75 }
+                            .map {
+                                var v = $0
+                                v.isShort = true
+                                return v
+                            }
+                    }
+                }
+                for await batch in group {
+                    for item in batch where item.id.count == 11 && seen.insert(item.id).inserted {
+                        collected.append(item)
+                    }
+                }
+            }
+        }
+
         return Array(collected.prefix(24))
     }
 

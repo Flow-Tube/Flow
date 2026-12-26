@@ -170,14 +170,17 @@ struct ShortsView: View {
     var body: some View {
         GeometryReader { geo in
             let pageSize = geo.size
+            let topInset = geo.safeAreaInsets.top
+            let bottomInset = geo.safeAreaInsets.bottom
 
-            ZStack {
+            ZStack(alignment: .top) {
                 Color.black.ignoresSafeArea()
 
                 if isLoading && shorts.isEmpty {
                     ProgressView("Loading Shorts…")
                         .tint(.white)
                         .foregroundStyle(.white)
+                        .frame(width: pageSize.width, height: pageSize.height)
                 } else if let errorMessage, shorts.isEmpty {
                     ContentUnavailableView {
                         Label("Couldn't Load Shorts", systemImage: "play.square.stack")
@@ -190,6 +193,7 @@ struct ShortsView: View {
                         .flowGlassProminentButtonStyle()
                     }
                     .foregroundStyle(.white)
+                    .frame(width: pageSize.width, height: pageSize.height)
                 } else {
                     ScrollView(.vertical) {
                         LazyVStack(spacing: 0) {
@@ -198,12 +202,15 @@ struct ShortsView: View {
                                     short: item,
                                     isActive: activeShortID == item.id,
                                     shortsPlayer: shortsPlayer,
-                                    viewportSize: pageSize
+                                    viewportSize: pageSize,
+                                    topInset: topInset,
+                                    bottomInset: bottomInset
                                 )
                                 .frame(width: pageSize.width, height: pageSize.height)
+                                .clipped()
                                 .id(item.id)
                                 .onAppear {
-                                    if idx >= max(0, shorts.count - 2) {
+                                    if idx >= max(0, shorts.count - 3) {
                                         Task { await loadMoreShorts() }
                                     }
                                 }
@@ -216,6 +223,27 @@ struct ShortsView: View {
                     .scrollIndicators(.hidden)
                     .frame(width: pageSize.width, height: pageSize.height)
                 }
+
+                // Clean pinned top header aligned below Dynamic Island / status bar
+                HStack {
+                    Text("Shorts")
+                        .font(.title3.weight(.heavy))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Button {
+                        shortsPlayer.toggleMute()
+                    } label: {
+                        Image(systemName: shortsPlayer.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .flowGlassCapsule(interactive: true)
+                    .accessibilityLabel(shortsPlayer.isMuted ? "Unmute Shorts" : "Mute Shorts")
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, max(topInset, 12) + 6)
             }
             .onAppear {
                 if shorts.isEmpty {
@@ -248,7 +276,7 @@ struct ShortsView: View {
                 shortsPlayer.pause()
             }
         }
-        .ignoresSafeArea(edges: .top)
+        .ignoresSafeArea()
     }
 
     private func loadInitialShorts() async {
@@ -294,6 +322,8 @@ private struct ShortCardView: View {
     let isActive: Bool
     @ObservedObject var shortsPlayer: ShortsPlaybackController
     let viewportSize: CGSize
+    let topInset: CGFloat
+    let bottomInset: CGFloat
 
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: FlowPlayerManager
@@ -394,34 +424,38 @@ private struct ShortCardView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            HStack(alignment: .bottom, spacing: 12) {
+            HStack(alignment: .bottom, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     if !short.channelName.isEmpty {
-                        Text(short.channelName)
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.white.opacity(0.95))
+                        HStack(spacing: 8) {
+                            Circle()
+                                .fill(Color.white.opacity(0.25))
+                                .frame(width: 28, height: 28)
+                                .overlay(
+                                    Text(String(short.channelName.prefix(1)).uppercased())
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.white)
+                                )
+                            Text(short.channelName)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                        }
                     }
                     Text(short.title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                         .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                     if !short.viewCountText.isEmpty {
                         Text(short.viewCountText)
-                            .font(.caption2)
+                            .font(.caption2.weight(.medium))
                             .foregroundStyle(.white.opacity(0.85))
                     }
                 }
-                Spacer(minLength: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(spacing: 14) {
-                    shortActionButton(
-                        icon: shortsPlayer.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                        label: shortsPlayer.isMuted ? "Muted" : "Sound",
-                        accessibility: shortsPlayer.isMuted ? "Unmute Short" : "Mute Short"
-                    ) {
-                        shortsPlayer.toggleMute()
-                    }
-
+                VStack(spacing: 16) {
                     shortActionButton(
                         icon: store.isFavorite(short.id) ? "heart.fill" : "heart",
                         label: "Like",
@@ -451,7 +485,7 @@ private struct ShortCardView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 112)
+            .padding(.bottom, max(bottomInset, 34) + 74)
         }
     }
 
@@ -463,18 +497,19 @@ private struct ShortCardView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.title3)
+                    .font(.system(size: 21, weight: .semibold))
                     .foregroundStyle(tint)
+                    .frame(width: 46, height: 46)
+                    .flowGlassCapsule(interactive: true)
                 Text(label)
-                    .font(.caption2.weight(.medium))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white)
             }
-            .frame(width: 52, height: 52)
+            .frame(width: 54)
         }
         .buttonStyle(.plain)
-        .flowGlassCapsule(interactive: true)
         .accessibilityLabel(accessibility)
     }
 }

@@ -77,15 +77,19 @@ final class SubscriptionNotificationManager: ObservableObject {
         let targets = Array(store.subscriptions.prefix(15))
         var foundCount = 0
 
-        await withTaskGroup(of: (ChannelInfo, [VideoItem]).self) { group in
+        var hydratedInfos: [ChannelInfo] = []
+
+        await withTaskGroup(of: (ChannelInfo, ChannelInfo?, [VideoItem]).self) { group in
             for channel in targets {
                 group.addTask {
                     let page = try? await InnerTubeService.shared.fetchChannel(channelId: channel.id, fallbackName: channel.name)
-                    return (channel, Array((page?.videos ?? []).prefix(3)))
+                    return (channel, page?.info, Array((page?.videos ?? []).prefix(3)))
                 }
             }
 
-            for await (channel, latestVideos) in group {
+            for await (channel, info, latestVideos) in group {
+                if let info { hydratedInfos.append(info) }
+                let resolvedName = info?.name.isEmpty == false ? info!.name : channel.name
                 guard !latestVideos.isEmpty else { continue }
                 let previousSeen = Set(store.seenUploadIDs[channel.id] ?? [])
                 let isFirstSeed = previousSeen.isEmpty
@@ -93,14 +97,14 @@ final class SubscriptionNotificationManager: ObservableObject {
                 for video in latestVideos {
                     if !previousSeen.contains(video.id) {
                         if !isFirstSeed {
-                            store.addNotification(video: video, channelName: channel.name)
+                            store.addNotification(video: video, channelName: resolvedName)
                             foundCount += 1
                             if sendLocalAlerts && store.settings.subscriptionNotificationsEnabled && isAuthorized {
-                                await postLocalNotification(video: video, channelName: channel.name)
+                                await postLocalNotification(video: video, channelName: resolvedName)
                             }
                         } else if store.notifications.count < 12 {
                             // Seed initial inbox gently so the bell isn't blank on first setup.
-                            store.addNotification(video: video, channelName: channel.name)
+                            store.addNotification(video: video, channelName: resolvedName)
                         }
                     }
                 }
@@ -116,6 +120,7 @@ final class SubscriptionNotificationManager: ObservableObject {
             }
         }
 
+        store.updateChannelInfoBatch(hydratedInfos)
         store.save()
         return foundCount
     }
