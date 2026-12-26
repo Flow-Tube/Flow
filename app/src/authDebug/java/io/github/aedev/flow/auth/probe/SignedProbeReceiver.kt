@@ -24,9 +24,12 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.WatchLaterCleanup
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.innertube.YouTube
@@ -95,6 +98,12 @@ class SignedProbeReceiver : BroadcastReceiver() {
     @Inject lateinit var accountActions: YouTubeAccountActions
 
     @Inject lateinit var likedVideos: LikedVideosRepository
+
+    @Inject lateinit var watchLaterCleanup: WatchLaterCleanup
+
+    @Inject lateinit var feedback: VideoFeedbackUseCase
+
+    @Inject lateinit var playerPreferences: PlayerPreferences
 
     override fun onReceive(
         context: Context,
@@ -167,7 +176,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
      * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic, watchlater (arg = a video neither side holds), follow (arg = a channel not followed),
-     * resume (arg = a video never watched; with +keep the watch stays, for a look in the player, until unwatch), dislike (arg = an unrated video), bell (arg = a followed channel), bells.
+     * resume (arg = a video never watched; with +keep the watch stays, for a look in the player, until unwatch), dislike (arg = an unrated video), cleanup (arg = two videos in neither Watch later, comma-separated), bell (arg = a followed channel), bells.
      */
     private suspend fun syncProbe(
         test: String,
@@ -215,6 +224,17 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
             "watchlater" -> {
                 youTubeSync().watchLaterRun(arg, watchLaterSync, watchLaterState, flowPlaylists)
+            }
+
+            "cleanup" -> {
+                youTubeSync().cleanupRun(
+                    arg.substringBefore(','),
+                    arg.substringAfter(','),
+                    watchLaterCleanup,
+                    feedback,
+                    flowPlaylists,
+                    playerPreferences,
+                )
             }
 
             "follow" -> {

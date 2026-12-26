@@ -24,9 +24,12 @@ import io.github.aedev.flow.auth.sync.accountDislikes
 import io.github.aedev.flow.auth.sync.follow
 import io.github.aedev.flow.auth.sync.watchLaterHeld
 import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.WatchLaterCleanup
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.YouTube
@@ -34,6 +37,9 @@ import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -129,6 +135,49 @@ internal class YouTubeSyncProbe(
         return result()
     }
 
+    /**
+     * [videoId] saved in both lists is taken out as watched: it leaves the account's Watch later too, and Undo puts it
+     * back there. [flowOnly], in Flow's list alone, goes through the same and never reaches the account.
+     */
+    suspend fun cleanupRun(
+        videoId: String,
+        flowOnly: String,
+        cleanup: WatchLaterCleanup,
+        feedback: VideoFeedbackUseCase,
+        playlists: PlaylistRepository,
+        preferences: PlayerPreferences,
+    ): String {
+        val ids = listOf(videoId, flowOnly)
+        if (ids.any { held(it) != false || playlists.isInWatchLater(it) }) {
+            step("start", false, "both videos must be in neither list")
+            return result()
+        }
+        val wasOn = preferences.removeWatchedFromWatchLater.first()
+        try {
+            preferences.setRemoveWatchedFromWatchLater(true)
+            step("taking out one the account lacks answers", true, accounts.editPlaylist(WATCH_LATER, flowOnly, saved = false))
+            ids.forEach { playlists.addToWatchLater(Video(it, "Sync check", "", "", "", duration = 0, viewCount = 0L, uploadDate = "")) }
+            accounts.editPlaylist(WATCH_LATER, videoId, saved = true)
+            step("saved on YouTube", until { held(videoId) == true }, held(videoId))
+            val taken = ids.flatMap { cleanup.onFinished(it) }
+            step("taken out of Flow", taken.size == 2 && ids.none { playlists.isInWatchLater(it) }, taken.map { it.videoId })
+            step("taken out on YouTube", until { held(videoId) == false }, held(videoId))
+            feedback.restorePlaylistVideos(taken)
+            step("Undo puts both back in Flow", ids.all { playlists.isInWatchLater(it) }, null)
+            step("and the saved one back on YouTube", until { held(videoId) == true }, held(videoId))
+            delay(WAIT_MS)
+            step("the Flow-only one stays off YouTube", held(flowOnly) == false, held(flowOnly))
+        } finally {
+            preferences.setRemoveWatchedFromWatchLater(wasOn)
+            ids.forEach {
+                playlists.removeFromWatchLater(it)
+                accounts.editPlaylist(WATCH_LATER, it, saved = false)
+            }
+        }
+        step("cleaned up", until { ids.all { held(it) == false } }, ids.map { held(it) })
+        return result()
+    }
+
     /** A follow of [channelId] kept as if offline goes out with the next drain; a tap of Follow leaves nothing waiting. */
     suspend fun followRun(
         channelId: String,
@@ -202,7 +251,7 @@ internal class YouTubeSyncProbe(
 
     /**
      * Plays [videoId] to the account as [variant] does, in real time, then reads the history until YouTube shows a place
-     * for it: "flow" is what Flow sent before, "app" what it sends now (elapsed time, a ping each 20 s, one on pause).
+     * for it: "flow" is what Flow sent before, "app" what it sends now (elapsed time, a ping each 20 s, one on pause), and a number does the same up to that second.
      */
     suspend fun pingRun(
         videoId: String,
@@ -244,7 +293,8 @@ internal class YouTubeSyncProbe(
                 sent += WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
                 sent += WatchPings.watchtime(tracking.watchtimeUrl, cpn, 10.0, elapsedSeconds = 10.0)?.let { accounts.ping(it, videoId) }
                 var at = 10.0
-                repeat(PING_STEPS) {
+                val steps = variant.toIntOrNull()?.let { (it - 10) / (PING_STEP_MS / 1000).toInt() } ?: PING_STEPS
+                repeat(steps) {
                     delay(PING_STEP_MS)
                     val to = at + PING_STEP_MS / 1000.0
                     val url = WatchPings.watchtime(tracking.watchtimeUrl, cpn, to, fromSeconds = at, elapsedSeconds = rt())
@@ -279,23 +329,52 @@ internal class YouTubeSyncProbe(
                                 CallPurpose.PERSONAL,
                             ) as? SignedResult.Ok
                         )?.body
-                    val text = body?.toString().orEmpty()
-                    val at = text.indexOf("\"$videoId\"")
+                    val row = body?.let { historyRow(it, videoId) }
                     found =
-                        if (at < 0) {
-                            "not listed"
-                        } else {
-                            Regex(
-                                "\"(startTimeSeconds|startPercent)\":\"?(\\d+)",
-                            ).findAll(text.substring(at, minOf(text.length, at + 6_000))).firstOrNull()?.value
-                                ?: "listed, no place"
+                        when {
+                            body == null -> {
+                                "no answer"
+                            }
+
+                            row == null -> {
+                                "not listed"
+                            }
+
+                            else -> {
+                                PLACE_FIELD
+                                    .findAll(row)
+                                    .map { it.value }
+                                    .toList()
+                                    .ifEmpty { null } ?: "listed, no place"
+                            }
                         }
-                    found.toString().startsWith("\"start")
+                    found is List<*>
                 }
         }
         step("place shown", read, found)
         return result()
     }
+
+    /** The text of the history row that plays [videoId], or null when the page lists it nowhere. */
+    private fun historyRow(
+        node: JsonElement,
+        videoId: String,
+    ): String? =
+        when (node) {
+            is JsonObject -> {
+                val row = node["lockupViewModel"] ?: node["videoRenderer"]
+                val text = row?.toString()
+                if (text != null && "\"$videoId\"" in text) text else node.values.firstNotNullOfOrNull { historyRow(it, videoId) }
+            }
+
+            is JsonArray -> {
+                node.firstNotNullOfOrNull { historyRow(it, videoId) }
+            }
+
+            else -> {
+                null
+            }
+        }
 
     /** Takes [videoId] out of the account's history. */
     suspend fun unwatch(
@@ -411,6 +490,7 @@ internal class YouTubeSyncProbe(
         const val PING_STEPS = 2
         const val PING_STEP_MS = 20_000L
         const val READ_ROUNDS = 3
+        val PLACE_FIELD = Regex("\"(startTimeSeconds|startPercent)\":\"?(\\d+)")
 
         const val PLACE_S = 120.0
         const val WATCH_LATER = "WL"
