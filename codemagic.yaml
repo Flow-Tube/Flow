@@ -9,12 +9,6 @@ workflows:
       vars:
         XCODE_SCHEME: "Flow"
 
-    when:
-      changeset:
-        includes:
-          - "ios/**/*"
-          - "codemagic.yaml"
-
     triggering:
       events:
         - push

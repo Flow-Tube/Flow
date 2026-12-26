@@ -1,6 +1,8 @@
-name: iOS IPA Build & Release (Manual Fallback)
+name: iOS IPA Build & Release
 
 on:
+  push:
+    branches: [ main, feat/ios-liquid-glass ]
   workflow_dispatch:
     inputs:
       runner:
