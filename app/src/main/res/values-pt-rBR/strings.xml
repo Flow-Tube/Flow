@@ -1286,7 +1286,7 @@
     <string name="make_private_action">Tornar privado</string>
     <string name="remove_from_playlist_action">Remover da playlist</string>
     <string name="playlist_empty_title">Esta playlist está vazia</string>
-    <string name="playlist_empty_desc">Adicionar vídeos ao reprodutor\npara construir sua playlist</string>
+    <string name="playlist_empty_desc">Adicione vídeos através do player\npara construir sua playlist</string>
     <string name="delete_playlist_dialog_title">Excluir playlist?</string>
     <string name="delete_playlist_dialog_text">Isso excluirá permanentemente \'%1$s\' e todos os seus vídeos.</string>
     <string name="playlist_sort_options">Opções de ordem da playlist</string>
