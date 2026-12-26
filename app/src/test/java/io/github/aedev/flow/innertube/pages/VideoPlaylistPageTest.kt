@@ -206,4 +206,93 @@ class VideoPlaylistPageTest {
         assertThat(page.isShortsGrid).isFalse()
         assertThat(page.videoCount).isNull()
     }
+
+    private fun playlistVideo(
+        id: String,
+        title: String,
+    ) = """
+        {"playlistVideoRenderer": {
+          "videoId": "$id",
+          "thumbnail": {"thumbnails": [{"url": "https://i.ytimg.com/vi/$id/hqdefault.jpg", "width": 336, "height": 188}]},
+          "title": {"runs": [{"text": "$title"}]},
+          "shortBylineText": {"runs": [{"text": "Bench Notes", "navigationEndpoint": {"browseEndpoint": {"browseId": "UCbench"}}}]},
+          "lengthText": {"simpleText": "2:22"},
+          "isPlayable": true,
+          "videoInfo": {"runs": [{"text": "1.2M views"}, {"text": " \u2022 "}, {"text": "3 years ago"}]}
+        }}
+        """
+
+    private val executorContinuation =
+        """
+        {"continuationItemRenderer": {"continuationEndpoint": {"commandExecutorCommand": {"commands": [
+          {"playlistVotingRefreshPopupCommand": {}},
+          {"continuationCommand": {"token": "PAGE2", "request": "CONTINUATION_REQUEST_TYPE_BROWSE"}}
+        ]}}}}
+        """
+
+    @Test
+    fun `reads a playlist YouTube still sends as playlistVideoRenderers (#3010)`() {
+        val page =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {
+                      "sectionListRenderer": {"contents": [{"itemSectionRenderer": {"contents": [
+                        {"playlistVideoListRenderer": {"contents": [
+                          ${playlistVideo("vid1", "Restoring an amp")},
+                          ${playlistVideo("vid2", "Cutting dovetails")},
+                          $executorContinuation
+                        ]}}
+                      ]}}]}
+                    }}}]}}}
+                    """,
+                ).toVideoPlaylistPage()
+
+        assertThat(page.videos.map { it.id }).containsExactly("vid1", "vid2").inOrder()
+        val video = page.videos.first()
+        assertThat(video.title).isEqualTo("Restoring an amp")
+        assertThat(video.channelName).isEqualTo("Bench Notes")
+        assertThat(video.channelId).isEqualTo("UCbench")
+        assertThat(video.duration).isEqualTo(142)
+        assertThat(video.viewCount).isEqualTo(1_200_000L)
+        assertThat(video.uploadDate).isEqualTo("3 years ago")
+        assertThat(page.continuation).isEqualTo("PAGE2")
+        assertThat(page.isShortsGrid).isFalse()
+        assertThat(page.isUnreadable).isFalse()
+    }
+
+    @Test
+    fun `a later page of playlistVideoRenderers is read too`() {
+        val page =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"onResponseReceivedActions": [{"appendContinuationItemsAction": {"continuationItems": [
+                      ${playlistVideo("vid3", "Casting aluminium")}
+                    ]}}]}
+                    """,
+                ).toVideoPlaylistPage()
+
+        assertThat(page.videos.single().id).isEqualTo("vid3")
+        assertThat(page.continuation).isNull()
+    }
+
+    private fun countedPage(item: String) =
+        Json
+            .parseToJsonElement(
+                """
+                {
+                  "contents": {"sectionListRenderer": {"contents": [{"itemSectionRenderer": {"contents": [$item]}}]}},
+                  "sidebar": {"playlistSidebarRenderer": {"items": [{"playlistSidebarPrimaryInfoRenderer": {
+                    "stats": [{"runs": [{"text": "12"}, {"text": " videos"}]}]
+                  }}]}}
+                }
+                """,
+            ).toVideoPlaylistPage()
+
+    @Test
+    fun `a list in an unknown format is unreadable, one YouTube calls empty is not`() {
+        assertThat(countedPage("""{"someNewListRenderer": {}}""").isUnreadable).isTrue()
+        assertThat(countedPage("""{"messageRenderer": {"text": {"simpleText": "No videos"}}}""").isUnreadable).isFalse()
+    }
 }

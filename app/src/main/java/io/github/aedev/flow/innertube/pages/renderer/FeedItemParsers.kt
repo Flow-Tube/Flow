@@ -38,6 +38,7 @@ internal val FEED_ITEM_PARSERS: Map<String, FeedItemParser> =
         "reelItemRenderer" to FeedItemParser { node, owner -> node.toShortItem("reelItemRenderer", owner) },
         "videoRenderer" to FeedItemParser { node, owner -> node.toVideoRendererItem(owner) },
         "gridVideoRenderer" to FeedItemParser { node, owner -> node.toVideoRendererItem(owner) },
+        "playlistVideoRenderer" to FeedItemParser { node, owner -> node.toVideoRendererItem(owner) },
         "playlistRenderer" to FeedItemParser { node, _ -> node.toPlaylistRendererItem() },
         "gridPlaylistRenderer" to FeedItemParser { node, _ -> node.toPlaylistRendererItem() },
         "gridChannelRenderer" to FeedItemParser { node, _ -> node.toChannelRendererItem() },
@@ -48,6 +49,9 @@ internal val FEED_ITEM_PARSERS: Map<String, FeedItemParser> =
         "backstagePostThreadRenderer" to FeedItemParser { node, owner -> node.toPostThreadItem(owner) },
         "showRenderer" to FeedItemParser { node, _ -> node.toShowItem() },
     )
+
+private const val VIDEO_INFO_VIEWS = 0
+private const val VIDEO_INFO_DATE = 2
 
 /**
  * A list entry is either the renderer itself or a `richItemRenderer` wrapping it, and either shape
@@ -75,8 +79,8 @@ internal fun JsonElement?.toFeedItems(owner: FeedItemOwner): List<FeedItem> =
 private fun JsonObject.toVideoRendererItem(owner: FeedItemOwner): FeedItem? {
     val videoId = this["videoId"].stringOrNull()?.takeIf(String::isNotBlank) ?: return null
     val title = this["title"].youtubeText()?.takeIf(String::isNotBlank) ?: return null
-    val viewsText = this["viewCountText"].youtubeText()
-    val uploadText = this["publishedTimeText"].youtubeText().orEmpty()
+    val viewsText = this["viewCountText"].youtubeText() ?: videoInfoPart(VIDEO_INFO_VIEWS)
+    val uploadText = this["publishedTimeText"].youtubeText() ?: videoInfoPart(VIDEO_INFO_DATE).orEmpty()
     val hl = YouTube.locale.hl
     val signals = ContentSignals.of(this)
     val badges = this["badges"].metadataBadges()
@@ -129,6 +133,17 @@ private fun JsonObject.toVideoRendererItem(owner: FeedItemOwner): FeedItem? {
         )
     return if (isShort) FeedItem.ShortItem(video) else FeedItem.VideoItem(video)
 }
+
+/** A playlistVideoRenderer's "1.2M views • 3 years ago", whose parts are the runs either side of the dot. */
+private fun JsonObject.videoInfoPart(index: Int): String? =
+    this["videoInfo"]
+        .objectOrNull()
+        ?.get("runs")
+        .arrayOrNull()
+        ?.getOrNull(index)
+        .objectOrNull()
+        ?.get("text")
+        .stringOrNull()
 
 private fun JsonObject.videoRendererCollaborators(): List<VideoCollaborator> =
     listOf("ownerText", "shortBylineText", "longBylineText", "avatar")

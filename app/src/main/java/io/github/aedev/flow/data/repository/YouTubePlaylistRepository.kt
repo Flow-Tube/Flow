@@ -111,6 +111,7 @@ class YouTubePlaylistRepository
                     .getOrElse { return Result.failure(it) }
                     .takeIf { it.title != null || it.videos.isNotEmpty() }
                     ?: return Result.failure(NoSuchElementException("Empty playlist page for $playlistId"))
+            if (page.isUnreadable) return Result.failure(IllegalStateException("Unreadable playlist page for $playlistId"))
             // A Shorts grid stops at 100 with no next page; its "show unavailable" view is a list
             // that pages through every video. Only grids ask for it: on a list it would add
             // unplayable entries that look playable.
