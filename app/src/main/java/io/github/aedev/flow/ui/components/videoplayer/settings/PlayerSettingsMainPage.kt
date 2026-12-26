@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.videoplayer.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled._360
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.AudioFile
@@ -8,6 +9,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -41,7 +43,6 @@ private const val VIDEO_ROWS = 1
 private const val PLAYBACK_ROWS = 3
 private const val AUDIO_ROWS = 1
 private const val CAPTION_ROWS = 2
-private const val OVERLAY_ROWS = 3
 private const val EFFECT_ROWS = 4
 private const val DISPLAY_ROWS = 2
 
@@ -55,6 +56,7 @@ internal fun PlayerSettingsMainPage(
     onShowSubtitleStyle: () -> Unit,
     onCastClick: () -> Unit,
     onPipClick: () -> Unit,
+    onOpenInPlayer: (() -> Unit)?,
     onSleepTimerClick: () -> Unit,
     onLoopToggle: (Boolean) -> Unit,
     onAutoplayToggle: (Boolean) -> Unit,
@@ -77,7 +79,9 @@ internal fun PlayerSettingsMainPage(
     sphericalMotionEnabled: Boolean? = null,
     onSphericalMotionToggle: (Boolean) -> Unit = {},
     sphericalDragSpeed: Float? = null,
+    onSaveFrame: (() -> Unit)? = null,
 ) {
+    val videoRows = if (onSaveFrame != null) VIDEO_ROWS + 1 else VIDEO_ROWS
     val playbackRows = if (sponsorBlockSegmentCount > 0) PLAYBACK_ROWS + 1 else PLAYBACK_ROWS
     val qualityResolution =
         qualitySummaryResolution(
@@ -97,9 +101,17 @@ internal fun PlayerSettingsMainPage(
                     playerState.currentQuality == 0 -> stringResource(R.string.quality_auto_with_resolution, qualityResolution)
                     else -> qualityResolution
                 },
-            shape = flowRowGroupShape(0, VIDEO_ROWS),
+            shape = flowRowGroupShape(0, videoRows),
             onClick = { onNavigateToPage(PlayerSettingsPage.Quality) },
         )
+        if (onSaveFrame != null) {
+            FlowNavRow(
+                leadingIcon = Icons.Filled.PhotoCamera,
+                title = stringResource(R.string.player_frame_save),
+                shape = flowRowGroupShape(1, videoRows),
+                onClick = onSaveFrame,
+            )
+        }
     }
 
     FlowSectionHeader(stringResource(R.string.playback_header))
@@ -185,23 +197,33 @@ internal fun PlayerSettingsMainPage(
     }
 
     FlowSectionHeader(stringResource(R.string.player_settings_overlay_controls))
+    val overlayRows = if (onOpenInPlayer != null) 4 else 3
+    val afterCast = if (onOpenInPlayer != null) 1 else 0
     FlowRowGroup {
         FlowNavRow(
             leadingIcon = Icons.Filled.Cast,
             title = stringResource(R.string.cast_to_tv),
-            shape = flowRowGroupShape(0, OVERLAY_ROWS),
+            shape = flowRowGroupShape(0, overlayRows),
             onClick = onCastClick,
         )
+        onOpenInPlayer?.let { open ->
+            FlowNavRow(
+                leadingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                title = stringResource(R.string.open_in_external_player),
+                shape = flowRowGroupShape(1, overlayRows),
+                onClick = open,
+            )
+        }
         FlowNavRow(
             leadingIcon = Icons.Filled.PictureInPicture,
             title = stringResource(R.string.pip_mode),
-            shape = flowRowGroupShape(1, OVERLAY_ROWS),
+            shape = flowRowGroupShape(1 + afterCast, overlayRows),
             onClick = onPipClick,
         )
         FlowNavRow(
             leadingIcon = Icons.Filled.Bedtime,
             title = stringResource(R.string.sleep_timer),
-            shape = flowRowGroupShape(2, OVERLAY_ROWS),
+            shape = flowRowGroupShape(2 + afterCast, overlayRows),
             onClick = onSleepTimerClick,
         )
     }

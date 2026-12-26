@@ -46,6 +46,7 @@ import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
 import io.github.aedev.flow.ui.components.shared.ReorderHandle
 import io.github.aedev.flow.ui.components.shared.card.LocalVideoCardPreferences
+import io.github.aedev.flow.ui.components.shared.card.rememberCardTitle
 import io.github.aedev.flow.ui.components.shared.onMenuKey
 import io.github.aedev.flow.ui.components.shared.quickactions.VideoQuickActionsBottomSheet
 
@@ -176,7 +177,7 @@ private fun QueueRowContent(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = video.title,
+                    text = rememberCardTitle(video),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Medium,
                     color =

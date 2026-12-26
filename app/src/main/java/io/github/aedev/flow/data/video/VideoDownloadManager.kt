@@ -187,10 +187,10 @@ class VideoDownloadManager
         /** App-private working space for downloads in progress, never visible to other apps. */
         fun stagingDirectory(): File = File(context.getExternalFilesDir(null) ?: context.filesDir, STAGING_DIR).apply { mkdirs() }
 
-        /** The folder the user chose for a music or a video download. */
-        suspend fun savedLocation(isMusic: Boolean): DownloadLocation =
+        /** The folder the user chose for an audio or a video download. */
+        suspend fun savedLocation(isAudio: Boolean): DownloadLocation =
             DownloadLocation.forDownload(
-                isMusic = isMusic,
+                isAudio = isAudio,
                 video = preferences.downloadLocation.first(),
                 music = preferences.musicDownloadLocation.first(),
             )
@@ -213,14 +213,24 @@ class VideoDownloadManager
                 if (fileType == DownloadFileType.AUDIO) {
                     publicDirectory(Environment.DIRECTORY_MUSIC, AUDIO_DIR)?.let(::add)
                     publicDirectory(Environment.DIRECTORY_DOWNLOADS, AUDIO_DIR)?.let(::add)
+                    legacyMediaDirectory(AUDIO_DIR)?.let(::add)
                     context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)?.let { add(File(it, AUDIO_DIR)) }
                 } else {
                     publicDirectory(Environment.DIRECTORY_DOWNLOADS, VIDEO_DIR)?.let(::add)
                     if (hasAllFilesAccess()) publicDirectory(Environment.DIRECTORY_MOVIES, VIDEO_DIR)?.let(::add)
+                    legacyMediaDirectory(VIDEO_DIR)?.let(::add)
                     context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)?.let { add(File(it, VIDEO_DIR)) }
                 }
                 add(File(context.filesDir, INTERNAL_DIR))
             }
+
+        /**
+         * Below Android 11 the public folders need a write grant. Without one, the app's media folder still
+         * shows in Local media and galleries, which its private folder does not.
+         */
+        @Suppress("DEPRECATION")
+        private fun legacyMediaDirectory(folder: String): File? =
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) context.externalMediaDirs.firstOrNull()?.let { File(it, folder) } else null
 
         private fun publicDirectory(
             type: String,

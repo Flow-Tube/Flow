@@ -6,7 +6,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
-import io.github.aedev.flow.data.video.ChannelAutoDownloadQuality
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.github.aedev.flow.notification.BackgroundWorkPolicy
 import io.github.aedev.flow.notification.SubscriptionCheckWorker
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
@@ -26,7 +26,7 @@ class ChannelAutoDownloadViewModel
         subscriptionRepository: SubscriptionRepository,
     ) : SettingsViewModel() {
         val enabled = preferences.channelAutoDownloadEnabled.asState(false)
-        val quality = preferences.channelAutoDownloadQuality.asState(ChannelAutoDownloadQuality.SAME_AS_DOWNLOADS)
+        val quality = preferences.channelAutoDownloadQuality.asState(DownloadBatchQuality.SAME_AS_DOWNLOADS)
         val shorts = preferences.channelAutoDownloadShorts.asState(false)
         val wifiOnly = preferences.channelAutoDownloadWifiOnly.asState(true)
         val intervalMinutes = preferences.subscriptionCheckIntervalMinutes.asState(NotificationSettingsViewModel.DEFAULT_INTERVAL_MINUTES)
@@ -51,7 +51,7 @@ class ChannelAutoDownloadViewModel
 
         fun setEnabled(value: Boolean) = write { preferences.setChannelAutoDownloadEnabled(value) }
 
-        fun setQuality(value: ChannelAutoDownloadQuality) = write { preferences.setChannelAutoDownloadQuality(value) }
+        fun setQuality(value: DownloadBatchQuality) = write { preferences.setChannelAutoDownloadQuality(value) }
 
         fun setShorts(value: Boolean) = write { preferences.setChannelAutoDownloadShorts(value) }
 

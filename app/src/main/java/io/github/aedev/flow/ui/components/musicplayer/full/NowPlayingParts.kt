@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,26 +35,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.player.RepeatMode
+import io.github.aedev.flow.data.local.MusicButtonStyle
+import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerMainActionButtons
+import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerPlainActions
+import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerSecondaryActions
+import io.github.aedev.flow.ui.components.musicplayer.controls.classicRowButtons
 import io.github.aedev.flow.ui.components.shared.LocalMarqueeEnabled
 
 internal val PlayerHorizontalPadding = 28.dp
-
-/**
- * The pieces of the now-playing surface. Each layout decides where they go; the pieces never know
- * which layout they are in. Every slot takes the modifier the layout sizes and places it with.
- */
-@Immutable
-internal class NowPlayingSlots(
-    val topBar: @Composable (Modifier) -> Unit,
-    val artwork: @Composable (Modifier) -> Unit,
-    val header: @Composable (Modifier) -> Unit,
-    val progress: @Composable (Modifier) -> Unit,
-    val controls: @Composable (Modifier) -> Unit,
-    val actions: @Composable (Modifier) -> Unit,
-)
 
 /** The cover with its elevation; under the immersive background the full-bleed art is the cover. */
 @Composable
@@ -89,13 +78,21 @@ internal fun PlayerTrackHeader(
     artist: String,
     onArtistClick: () -> Unit,
     animateTrackText: Boolean,
-    showLibraryActions: Boolean,
     isLiked: Boolean,
     isDownloaded: Boolean,
     onLikeClick: () -> Unit,
     onDownloadClick: () -> Unit,
     onAddToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
+    showLike: Boolean = true,
+    showDownload: Boolean = true,
+    plainActions: Boolean = false,
+    // The title in the controls' accent, which the header draws with.
+    accentTitle: Boolean = false,
+    // Takes the Like and Download place, as the lyrics on the cover do with their own buttons.
+    trailing: (@Composable () -> Unit)? = null,
+    // Before the title, as the cover's thumbnail is while lyrics hold its place.
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -103,6 +100,7 @@ internal fun PlayerTrackHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.invoke()
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             AnimatedContent(
                 targetState = title,
@@ -112,7 +110,7 @@ internal fun PlayerTrackHeader(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleLarge,
-                    color = colorScheme.onSurface,
+                    color = if (accentTitle) colorScheme.primary else colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -137,7 +135,10 @@ internal fun PlayerTrackHeader(
             }
         }
 
-        if (showLibraryActions) {
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            trailing()
+        } else if (showLike || showDownload) {
             Spacer(modifier = Modifier.width(12.dp))
             PlayerMainActionButtons(
                 isLiked = isLiked,
@@ -145,6 +146,9 @@ internal fun PlayerTrackHeader(
                 onLikeClick = onLikeClick,
                 onDownloadClick = onDownloadClick,
                 onAddToPlaylist = onAddToPlaylist,
+                showLike = showLike,
+                showDownload = showDownload,
+                plain = plainActions,
             )
         }
     }
@@ -166,40 +170,44 @@ private fun Modifier.trackTextMarquee(enabled: Boolean): Modifier =
 
 @Composable
 internal fun PlayerActionRow(
-    lyricsActive: Boolean,
-    shuffleEnabled: Boolean,
-    repeatMode: RepeatMode,
+    buttons: List<PlayerRowButton>,
+    state: PlayerRowState,
     onLyricsClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
     onQueueClick: () -> Unit,
-    onMoreClick: () -> Unit,
+    sheets: FullPlayerSheetState,
     modifier: Modifier = Modifier,
-    queueActive: Boolean = false,
-    sleepTimerActive: Boolean = false,
-    onSleepTimerClick: (() -> Unit)? = null,
+    style: MusicButtonStyle = MusicButtonStyle.MODERN,
+    onLikeClick: () -> Unit = {},
+    onDownloadClick: () -> Unit = {},
+    onAnimatedArtworkClick: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val onClick = { button: PlayerRowButton ->
+        when (button) {
+            PlayerRowButton.LIKE -> onLikeClick()
+            PlayerRowButton.DOWNLOAD -> onDownloadClick()
+            PlayerRowButton.LYRICS -> onLyricsClick()
+            PlayerRowButton.SHUFFLE -> onShuffleClick()
+            PlayerRowButton.REPEAT -> onRepeatClick()
+            PlayerRowButton.QUEUE -> onQueueClick()
+            PlayerRowButton.ANIMATED_ARTWORK -> onAnimatedArtworkClick()
+            else -> sheets.open(button)
+        }
+    }
+    if (style == MusicButtonStyle.CLASSIC) {
+        PlayerPlainActions(classicRowButtons(buttons), state, onClick, onMoreClick = { sheets.moreOptions = true }, modifier)
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerSecondaryActions(
-            lyricsActive = lyricsActive,
-            shuffleEnabled = shuffleEnabled,
-            repeatMode = repeatMode,
-            onLyricsClick = onLyricsClick,
-            onShuffleClick = onShuffleClick,
-            onRepeatClick = onRepeatClick,
-            onQueueClick = onQueueClick,
-            modifier = Modifier.weight(1f),
-            queueActive = queueActive,
-            sleepTimerActive = sleepTimerActive,
-            onSleepTimerClick = onSleepTimerClick,
-        )
+        PlayerSecondaryActions(buttons = buttons, state = state, onClick = onClick, modifier = Modifier.weight(1f))
         FilledTonalIconButton(
-            onClick = onMoreClick,
+            onClick = { sheets.moreOptions = true },
             modifier = Modifier.size(42.dp),
             shape = CircleShape,
             colors =

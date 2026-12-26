@@ -24,6 +24,7 @@ import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.service.LockScreenPlayerLauncher
 import io.github.aedev.flow.ui.startup.FlowTheme
 import io.github.aedev.flow.ui.startup.themeSettings
+import io.github.aedev.flow.ui.utils.AppMotionScale
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -37,6 +38,9 @@ import javax.inject.Inject
 class LockScreenPlayerActivity : ComponentActivity() {
     @Inject
     lateinit var appFontPreferences: AppFontPreferences
+
+    @Inject
+    lateinit var motionScale: AppMotionScale
 
     private val screenEvents =
         object : BroadcastReceiver() {
@@ -69,6 +73,7 @@ class LockScreenPlayerActivity : ComponentActivity() {
         finishWhenMusicStops()
 
         val theme = LocalDataManager(applicationContext).themeSettings(appFontPreferences)
+        motionScale.install(this)
         setContent {
             val settings = theme.collectAsState(initial = null).value ?: return@setContent
             FlowTheme(settings) {

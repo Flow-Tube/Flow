@@ -20,20 +20,25 @@ sealed interface UpdateStage {
 
     data object Ready : UpdateStage
 
+    /** Android's confirmation is waiting; if it got lost behind another app, the page can show it again. */
+    data object Confirming : UpdateStage
+
     /** Locks the page until Android reports back; [progress] is the installer session's, when known. */
     data class Installing(
         val progress: Float?,
     ) : UpdateStage
 
+    /** [retriesInstall] is set when Android refused the downloaded file, so a retry installs it again instead of downloading it. */
     data class Failed(
         val reason: UpdateFailure,
+        val retriesInstall: Boolean = false,
     ) : UpdateStage
 }
 
 /**
  * The stage for a download state. A finished download still needs Flow to be allowed to install
- * apps, an install in progress keeps the page locked, and an install the system rejected is
- * offered again as a retry.
+ * apps, an install in progress keeps the page locked, a waiting confirmation can be shown again,
+ * and an install the system rejected keeps its reason and is offered again as a retry.
  */
 internal fun updateStage(
     download: UpdateDownload,
@@ -60,9 +65,9 @@ internal fun updateStage(
         UpdateDownload.Ready -> {
             when {
                 install is InstallPhase.Installing -> UpdateStage.Installing(install.progress)
-                install == InstallPhase.Confirming -> UpdateStage.Installing(null)
+                install == InstallPhase.Confirming -> UpdateStage.Confirming
                 !canInstall -> UpdateStage.NeedsPermission
-                install == InstallPhase.Failed -> UpdateStage.Failed(UpdateFailure.INSTALL)
+                install is InstallPhase.Failed -> UpdateStage.Failed(install.reason, retriesInstall = true)
                 else -> UpdateStage.Ready
             }
         }

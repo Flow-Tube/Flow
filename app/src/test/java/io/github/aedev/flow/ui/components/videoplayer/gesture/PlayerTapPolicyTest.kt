@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.videoplayer.gesture
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import org.junit.Test
 
 class PlayerTapPolicyTest {
@@ -31,6 +32,75 @@ class PlayerTapPolicyTest {
     }
 
     @Test
+    fun `waiting for a double tap holds the reveal until the window closes`() {
+        listOf(TapZone.BACK, TapZone.CENTER, TapZone.FORWARD).forEach { zone ->
+            assertThat(tapUp(zone, controlsShown = false, showDelay = ControlsShowDelay.DOUBLE_TAP))
+                .isEqualTo(PlayerTapUp.SHOW_AFTER_WINDOW)
+        }
+    }
+
+    @Test
+    fun `a fixed delay holds the reveal for that delay`() {
+        listOf(ControlsShowDelay.SHORT, ControlsShowDelay.MEDIUM).forEach { delay ->
+            listOf(TapZone.BACK, TapZone.CENTER, TapZone.FORWARD).forEach { zone ->
+                assertThat(tapUp(zone, controlsShown = false, showDelay = delay)).isEqualTo(PlayerTapUp.SHOW_AFTER_DELAY)
+            }
+        }
+    }
+
+    @Test
+    fun `no delay shows at once`() {
+        TapZone.entries.forEach { zone ->
+            assertThat(tapUp(zone, controlsShown = false, showDelay = ControlsShowDelay.INSTANT)).isEqualTo(PlayerTapUp.SHOW_CONTROLS)
+        }
+    }
+
+    @Test
+    fun `any delay still shows at once on the edge and hides at once`() {
+        ControlsShowDelay.entries.forEach { delay ->
+            assertThat(tapUp(TapZone.EDGE, controlsShown = false, showDelay = delay)).isEqualTo(PlayerTapUp.SHOW_CONTROLS)
+            TapZone.entries.forEach { zone ->
+                assertThat(tapUp(zone, controlsShown = true, showDelay = delay)).isEqualTo(PlayerTapUp.HIDE_CONTROLS)
+            }
+        }
+    }
+
+    @Test
+    fun `a delay never holds up a running seek`() {
+        ControlsShowDelay.entries.forEach { delay ->
+            assertThat(tapUp(TapZone.FORWARD, controlsShown = false, seekForwardActive = true, showDelay = delay))
+                .isEqualTo(PlayerTapUp.CONTINUE_SEEK)
+        }
+    }
+
+    @Test
+    fun `the fixed delays stay inside the stock double-tap window`() {
+        listOf(ControlsShowDelay.SHORT, ControlsShowDelay.MEDIUM).forEach { delay ->
+            assertThat(delay.storedMs).isLessThan(STOCK_DOUBLE_TAP_TIMEOUT_MS)
+        }
+    }
+
+    @Test
+    fun `an unset delay follows the switch it replaced`() {
+        assertThat(ControlsShowDelay.resolve(storedMs = null, waitForDoubleTap = null)).isEqualTo(ControlsShowDelay.DOUBLE_TAP)
+        assertThat(ControlsShowDelay.resolve(storedMs = null, waitForDoubleTap = true)).isEqualTo(ControlsShowDelay.DOUBLE_TAP)
+        assertThat(ControlsShowDelay.resolve(storedMs = null, waitForDoubleTap = false)).isEqualTo(ControlsShowDelay.INSTANT)
+    }
+
+    @Test
+    fun `a stored delay wins over the old switch`() {
+        ControlsShowDelay.entries.forEach { delay ->
+            assertThat(ControlsShowDelay.resolve(storedMs = delay.storedMs, waitForDoubleTap = false)).isEqualTo(delay)
+            assertThat(ControlsShowDelay.resolve(storedMs = delay.storedMs, waitForDoubleTap = true)).isEqualTo(delay)
+        }
+    }
+
+    @Test
+    fun `a stored value no option has falls back to the old switch`() {
+        assertThat(ControlsShowDelay.resolve(storedMs = 150, waitForDoubleTap = false)).isEqualTo(ControlsShowDelay.INSTANT)
+    }
+
+    @Test
     fun `a side double tap hides the controls its first tap revealed`() {
         assertThat(PlayerTapPolicy.hidesControlsOnDoubleTap(TapZone.BACK, revealedByFirstTap = true)).isTrue()
         assertThat(PlayerTapPolicy.hidesControlsOnDoubleTap(TapZone.FORWARD, revealedByFirstTap = true)).isTrue()
@@ -53,5 +123,10 @@ class PlayerTapPolicyTest {
         controlsShown: Boolean,
         seekBackActive: Boolean = false,
         seekForwardActive: Boolean = false,
-    ): PlayerTapUp = PlayerTapPolicy.onTapUp(zone, controlsShown, seekBackActive, seekForwardActive)
+        showDelay: ControlsShowDelay = ControlsShowDelay.INSTANT,
+    ): PlayerTapUp = PlayerTapPolicy.onTapUp(zone, controlsShown, seekBackActive, seekForwardActive, showDelay)
+
+    private companion object {
+        const val STOCK_DOUBLE_TAP_TIMEOUT_MS = 300
+    }
 }

@@ -3,6 +3,7 @@ prefs_datastore	player_preferences	main:data/local/PlayerPreferences.kt	PROFILE	
 prefs_datastore	flow_preferences	main:data/local/LocalDataManager.kt	PROFILE	settings	Mixed: theme and wellbeing stay; update-check keys and auto_backup_last_run move to device_preferences.
 prefs_datastore	app_font	main:data/local/AppFontPreferences.kt	PROFILE	settings	Appearance. The imported font files stay device-wide.
 prefs_datastore	audio_settings	main:data/local/AudioSettingsPersistence.kt	PROFILE	settings	Equalizer, music pitch and speed; backed up and synced as a setting.
+prefs_datastore	artwork_choices	main:data/music/artwork/ArtworkChoiceStore.kt	PROFILE	settings	Animated artwork picked for single songs; backed up, not synced.
 prefs_datastore	app_ui_mode	main:data/local/AppUiModePreferences.kt	DEVICE	-	TV or phone is a property of the hardware.
 prefs_datastore	local_media	main:data/localmedia/LocalMediaPreferences.kt	DEVICE	-	Describes the device's media folders.
 prefs_datastore	subscriptions	main:data/local/SubscriptionRepository.kt	PROFILE	library	Followed channels.
@@ -21,7 +22,7 @@ prefs_datastore	scrobbling	main:data/scrobble/ScrobbleStore.kt	PROFILE	private	P
 prefs_datastore	discord_presence	github:discord/DiscordPreferences.kt	PROFILE	private	A personal Discord link.
 prefs_datastore	sync_identity	main:sync/identity/DeviceIdentity.kt	DEVICE	-	Device id and name.
 prefs_datastore	linked_device	main:sync2/device/DeviceKeys.kt	DEVICE	-	Linked-devices keys, sealed by the Keystore; one roster member per install.
-prefs_datastore	linked_lan_met	main:sync2/lan/LanMet.kt	DEVICE	-	When this device last synced with each linked device on its network; never synced or backed up.
+prefs_datastore	linked_lan_met	main:sync2/lan/LanMet.kt	DEVICE	-	When this device last synced with each linked device on its network, and with its group's store; never synced or backed up.
 prefs_datastore	sync_brain_crdt	main:sync/merge/BrainCrdtStore.kt	PROFILE	private	Bound to the profile's brain, which syncs under its own link.
 prefs_datastore	sync_music_brain_crdt	main:sync/merge/MusicBrainCrdtStore.kt	PROFILE	private	Bound to the profile's music brain, which syncs under its own link.
 prefs_datastore	widget_content	main:widget/core/refresh/WidgetContentSync.kt	DEVICE	-	Mirrors what the launcher shows; cleared on switch so every widget redraws.
@@ -48,6 +49,7 @@ room_table	playlist_video_cross_ref	main:data/local/entity/PlaylistVideoCrossRef
 room_table	notifications	main:data/local/entity/NotificationEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	watch_history	main:data/local/entity/WatchHistoryEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	notes	main:data/local/entity/NoteEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
+room_table	saved_comments	main:data/local/entity/SavedCommentEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	subscription_groups	main:data/local/entity/SubscriptionGroupEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	recognition_history	main:data/local/entity/RecognitionHistoryEntity.kt	PROFILE	library	Personal data, read through @ProfileDb.
 room_table	home_feed_cache	main:data/local/entity/HomeFeedCacheEntity.kt	CACHE	-	Derived from one profile or cheap to rebuild; one copy per profile database.
@@ -69,6 +71,7 @@ room_dao	VideoDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @
 room_dao	PlaylistDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
 room_dao	NotificationDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
 room_dao	NoteDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
+room_dao	SavedCommentDao	main:data/local/AppDatabase.kt	PROFILE	library	Provided from @ProfileDb.
 room_dao	CacheDao	main:data/local/AppDatabase.kt	CACHE	-	Provided from @ProfileDb; its caches live in each profile database.
 room_dao	DownloadDao	main:data/local/AppDatabase.kt	DEVICE	-	Provided from @DeviceDb.
 room_dao	DownloadCollectionDao	main:data/local/AppDatabase.kt	DEVICE	-	Provided from @DeviceDb.
@@ -117,6 +120,7 @@ external_files_dir	staging/, Music/Flow, Movies/Flow	main:data/video/VideoDownlo
 public_dir	Download/Flow	main:ui/screens/settings/downloads/DownloadSettingsViewModel.kt	DEVICE	-	Shows the public download folder.
 public_dir	Download/Flow, Movies/Flow, Music/Flow	main:data/video/DownloadRecoveryScanner.kt	DEVICE	-	Recovery scan of download folders.
 public_dir	Download/Flow, Movies/Flow, Music/Flow	main:data/video/VideoDownloadManager.kt	DEVICE	-	Finished downloads.
+public_dir	Pictures/Flow	main:utils/PicturesStore.kt	DEVICE	-	Video frames saved from the player.
 webview	app_webview/	main:utils/potoken/PoTokenWebView.kt	PROFILE	identity	Attestation session; suffixed per profile on API 28+, cleared at switch on 26-27.
 webview	app_webview/	main:utils/cipher/CipherWebView.kt	PROFILE	identity	Shares the WebView data folder; suffixed per profile on API 28+.
 webview	app_webview/	github:discord/DiscordLoginActivity.kt	PROFILE	identity	Discord login cookies; suffixed per profile on API 28+.
@@ -146,6 +150,7 @@ profile_file	flow_video_stats_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROF
 profile_file	flow_video_stats_hot_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROFILE	library	Monthly stats for recap; names live in VideoStatsRecorder and MusicStatsStorage.
 profile_file	flow_music_stats_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROFILE	library	Monthly stats for recap; names live in VideoStatsRecorder and MusicStatsStorage.
 profile_file	flow_music_stats_hot_v1.json	main:data/stats/MonthlyLedgerStore.kt	PROFILE	library	Monthly stats for recap; names live in VideoStatsRecorder and MusicStatsStorage.
+profile_file	flow_linked_watch_time_v1.json	main:data/stats/LinkedWatchTime.kt	PROFILE	library	This profile's recap ledger id and the daily watch time linked devices sent; the id travels with the recap backup.
 prefs_datastore	device_preferences	main:data/local/DevicePreferencesStore.kt	DEVICE	-	Device settings moved out of player_preferences and flow_preferences: downloads, language, region, player controls, storage, update checks.
 profile_file	player_preferences	main:data/local/DevicePreferencesStore.kt	PROFILE	settings	Checked before the one-time copy of device keys, so an unreadable file is not taken as empty.
 profile_file	flow_preferences	main:data/local/DevicePreferencesStore.kt	PROFILE	settings	Checked before the one-time copy of device keys, so an unreadable file is not taken as empty.
@@ -162,3 +167,4 @@ no_backup_dir	profiles/<id>/pending_restore.zip	main:data/profile/ProfileSlices.
 cache_dir	held_link/	main:data/profile/SwitchIntentQueue.kt	CACHE	-	A playlist file shared during a switch, kept for the next profile to open; replaced by the next one.
 files_dir	profile_avatars/	main:data/profile/ProfileAvatarPhotos.kt	DEVICE	-	Avatar photos of every profile, named by profile id, beside the registry that lists them; backed up with it and deleted with the profile.
 cache_dir	master_live_slice.zip	main:data/profile/ProfileSlices.kt	CACHE	-	The running profile exported while a master backup is put together; deleted once the backup is written.
+profile_file	playlist-covers	main:data/local/PlaylistCoverStore.kt	PROFILE	library	Images picked as playlist covers, one folder per playlist, beside the profile's database; deleted with the playlist or the profile, left out of JSON backups.

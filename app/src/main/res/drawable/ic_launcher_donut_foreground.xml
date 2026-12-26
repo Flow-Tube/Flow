@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#4FB8A8"
+        android:strokeWidth="16"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M44.5,76.8L51.5,37.8H74M47.8,58.3H66.5" />
+    <path
+        android:strokeColor="#B36A2C"
+        android:strokeWidth="16.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+    <path
+        android:strokeColor="#C17936"
+        android:strokeWidth="15.47"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+    <path
+        android:strokeColor="#CF8840"
+        android:strokeWidth="14.44"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+    <path
+        android:strokeColor="#DC9B53"
+        android:strokeWidth="13.41"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+    <path
+        android:strokeColor="#E8AE66"
+        android:strokeWidth="12.38"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+    <path
+        android:strokeColor="#E8569A"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:pathData="M41.12,55.08h.01M39.74,62.75h.01M39.32,65.13h.01M37.84,74.58h.01M41.14,78.5h.01M44.82,78.09h.01M48.19,68.93h.01M48.77,65.66h.01M50.27,60.2h.01M59.47,60.2h.01M61.74,60.2h.01M68.87,57.22h.01M66.41,51.21h.01M63.8,50.8h.01M53.93,50.8h.01M51.84,48.55h.01M52.61,44.25h.01M58.82,39.7h.01M61.72,39.7h.01M68.44,39.7h.01M76.19,37.12h.01M76.7,34.97h.01M70.46,30.3h.01M63.93,30.3h.01M60.91,30.3h.01M50.86,30.3h.01M46.84,31.13h.01M44.65,35.4h.01M42.92,45.04h.01M42.47,47.58h.01" />
+    <path
+        android:strokeColor="#E8569A"
+        android:strokeWidth="10.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.5,74L49.5,35H72M45.8,55.5H64.5" />
+    <path
+        android:strokeColor="#F871AE"
+        android:strokeWidth="8.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.1,73.5L49.1,34.5H71.6M45.4,55H64.1" />
+    <path
+        android:strokeColor="#FF8DC0"
+        android:strokeWidth="5.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M41.6,73L48.6,34H71.1M44.9,54.5H63.6" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M53.68,36.84L51.59,36.97M45.97,44.83L45.97,46.93M45.15,39.39L47.21,39.83M57.36,32.62L55.32,33.1M49.72,51.36L50.88,53.11M51.3,42.34L50.09,44.06" />
+    <path
+        android:strokeColor="#FFE04A"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M72.86,32.38L73.06,34.47M44.48,52.17L42.43,52.65M45.21,72.44L46.23,74.27M69.59,37.08L70.36,39.04M39.33,75.61L41.31,76.31M61.92,52.6L63.94,53.17" />
+    <path
+        android:strokeColor="#5B3DF5"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M56.32,37.58L58.18,38.56M48.9,33.18L47.48,34.73M63.59,57.52L61.76,58.54M44.06,61.45L43.03,63.28M47.81,64.76L46.46,66.36M43.14,57.14L41.13,57.73" />
+    <path
+        android:strokeColor="#3FD0E0"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M48.6,55.61L46.96,56.92M63.43,36.31L65.43,36.95M55.08,55.09L56.53,56.6M43.02,68.27L42.7,70.35M63.53,31.05L65,32.55M68.43,56.55L66.39,57.02" />
+</vector>

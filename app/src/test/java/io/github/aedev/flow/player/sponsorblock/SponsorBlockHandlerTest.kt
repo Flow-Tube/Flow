@@ -163,6 +163,42 @@ class SponsorBlockHandlerTest {
     }
 
     @Test
+    fun `starting off, every video starts off and the player button turns one on`() {
+        val sponsor = segment("sponsor", 10f, 20f)
+        val handler = handlerWith(sponsor).apply { setStartsOff(true) }
+
+        assertThat(handler.disabledForCurrentVideo.value).isTrue()
+        assertThat(handler.checkForSkip(15_000L)).isNull()
+        assertThat(handler.sponsorSegments.value).hasSize(1)
+
+        handler.setDisabledForCurrentVideo(false, currentPositionMs = 0L)
+        assertThat(handler.checkForSkip(15_000L)).isEqualTo(20_000L)
+
+        handler.reset()
+        handler.loadSegmentsFromList("video", listOf(sponsor))
+        assertThat(handler.disabledForCurrentVideo.value).isFalse()
+
+        handler.reset()
+        handler.loadSegmentsFromList("next", listOf(sponsor))
+        assertThat(handler.disabledForCurrentVideo.value).isTrue()
+        assertThat(handler.checkForSkip(15_000L)).isNull()
+    }
+
+    @Test
+    fun `changing the start setting applies to the video playing unless it was switched by hand`() {
+        val handler = handlerWith(segment("sponsor", 10f, 20f))
+
+        handler.setStartsOff(true)
+        assertThat(handler.disabledForCurrentVideo.value).isTrue()
+        handler.setStartsOff(false)
+        assertThat(handler.disabledForCurrentVideo.value).isFalse()
+
+        handler.setDisabledForCurrentVideo(false, currentPositionMs = 0L)
+        handler.setStartsOff(true)
+        assertThat(handler.disabledForCurrentVideo.value).isFalse()
+    }
+
+    @Test
     fun `switching back on inside a segment leaves that segment alone`() {
         val handler = handlerWith(segment("sponsor", 10f, 20f))
         handler.setDisabledForCurrentVideo(true, currentPositionMs = 0L)

@@ -4,6 +4,7 @@
 
 package io.github.aedev.flow.data.lyrics
 
+import io.github.aedev.flow.data.music.match.SongMatching
 import okhttp3.OkHttpClient
 
 /**
@@ -23,5 +24,5 @@ class BetterLyricsProvider(
         artist: String,
         duration: Int,
         album: String?,
-    ): Result<List<LyricsEntry>> = betterLyrics.getLyrics(title, LyricsMatching.cleanArtist(artist), duration, album)
+    ): Result<List<LyricsEntry>> = betterLyrics.getLyrics(title, SongMatching.cleanArtist(artist), duration, album)
 }

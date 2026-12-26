@@ -33,8 +33,8 @@ import io.github.aedev.flow.R
 
 /**
  * The Notifications, Settings and profile actions every root destination gets, Settings and profile
- * as [topBarAccount] decides for a [crowded] or roomy bar. Until the account switches are read only
- * Notifications shows, so a bar whose profile holds Settings never flashes the settings icon.
+ * as [topBarAccount] decides for a [crowded] or roomy bar. Nothing shows until the switches are read,
+ * so neither a hidden bell nor a settings icon the profile holds ever flashes.
  *
  * Renders nothing when the shell has not provided [LocalFlowGlobalActions] — the case in previews
  * and in isolated Compose tests.
@@ -43,13 +43,15 @@ import io.github.aedev.flow.R
 internal fun FlowGlobalActionsRow(crowded: Boolean) {
     val actions = LocalFlowGlobalActions.current ?: return
     val unreadCount by actions.unreadNotifications.collectAsStateWithLifecycle()
-    val settings by actions.account.collectAsStateWithLifecycle()
+    val settings = actions.account.collectAsStateWithLifecycle().value ?: return
 
-    FlowNotificationsAction(
-        unreadCount = unreadCount,
-        onClick = actions.onOpenNotifications,
-    )
-    val account = settings?.let { topBarAccount(it, crowded) } ?: return
+    if (settings.showNotifications) {
+        FlowNotificationsAction(
+            unreadCount = unreadCount,
+            onClick = actions.onOpenNotifications,
+        )
+    }
+    val account = topBarAccount(settings, crowded)
     if (account != TopBarAccount.PROFILE_WITH_SETTINGS) {
         IconButton(onClick = actions.onOpenSettings) {
             Icon(

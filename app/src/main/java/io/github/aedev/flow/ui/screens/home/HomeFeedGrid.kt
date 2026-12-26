@@ -22,6 +22,7 @@ import io.github.aedev.flow.ui.components.home.ContinueWatchingShelf
 import io.github.aedev.flow.ui.components.home.ContinueWatchingShelfDefaults
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.shared.FlowFeedProgress
+import io.github.aedev.flow.ui.components.shared.FlowLoadMoreFailed
 import io.github.aedev.flow.ui.components.shared.MediaShortsShelf
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
@@ -109,7 +110,7 @@ internal fun HomeFeedGrid(
                         spec = plan.videoCard(index),
                         onClick = { onVideoClick(row.video) },
                         reason = channelMemoryReason.takeIf { uiState.origins[row.video.id]?.kind == HomeCardOrigin.Kind.CHANNEL_MEMORY },
-                        whyShown = uiState.origins[row.video.id]?.label(),
+                        whyShown = uiState.origins[row.video.id]?.explanation(uiState.readsTitles),
                         modifier = Modifier.testTag("home_video_card"),
                     )
                 }
@@ -157,7 +158,7 @@ internal fun HomeFeedGrid(
                 contentType = HomeContentType.LoadMoreFailed,
                 span = { GridItemSpan(maxLineSpan) },
             ) {
-                HomeLoadMoreFailed(onRetry = onRetryLoadMore)
+                FlowLoadMoreFailed(onRetry = onRetryLoadMore)
             }
         }
 

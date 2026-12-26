@@ -77,6 +77,7 @@ internal object CastPlaylists {
     @OptIn(UnstableApi::class)
     fun buildSegmentedMediaPlaylist(
         http: OkHttpClient,
+        headers: Map<String, String>,
         proxyStreamUrl: String,
         realUrl: String,
         contentType: String,
@@ -98,8 +99,11 @@ internal object CastPlaylists {
         val trackType = if (contentType.startsWith("audio/")) C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_VIDEO
         val index =
             DashUtil
-                .loadChunkIndex(OkHttpDataSource.Factory(http).createDataSource(), trackType, representation)
-                ?.takeIf { it.length > 0 } ?: error("No segment index in $contentType stream")
+                .loadChunkIndex(
+                    OkHttpDataSource.Factory(http).setDefaultRequestProperties(headers).createDataSource(),
+                    trackType,
+                    representation,
+                )?.takeIf { it.length > 0 } ?: error("No segment index in $contentType stream")
 
         return segmentedMediaPlaylist(proxyStreamUrl, ranges.init, index)
     }

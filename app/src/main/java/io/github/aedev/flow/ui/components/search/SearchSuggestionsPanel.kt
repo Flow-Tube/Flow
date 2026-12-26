@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,7 @@ import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import io.github.aedev.flow.ui.components.shared.FlowConfirmDialog
 import io.github.aedev.flow.ui.components.shared.FlowSuggestionRow
+import io.github.aedev.flow.ui.components.shared.FlowSwipeToDelete
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.deepFlowStatus
 import io.github.aedev.flow.utils.NetworkState
@@ -60,6 +62,7 @@ fun SearchSuggestionsPanel(
     modifier: Modifier = Modifier,
     deepFlow: DeepFlowState = DeepFlowState(),
     onDeepFlowChange: (Boolean) -> Unit = {},
+    swipeToRemove: Boolean = true,
 ) {
     var showAllHistory by rememberSaveable { mutableStateOf(false) }
     val shownHistory = history.shownHistory(showAllHistory)
@@ -80,7 +83,10 @@ fun SearchSuggestionsPanel(
                     onCheckedChange = onDeepFlowChange,
                     leadingIcon = Icons.Outlined.VisibilityOff,
                     shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.padding(horizontal = DeepFlowHorizontalPadding, vertical = DeepFlowVerticalPadding),
+                    modifier =
+                        Modifier
+                            .animateItem()
+                            .padding(horizontal = DeepFlowHorizontalPadding, vertical = DeepFlowVerticalPadding),
                 )
             }
         }
@@ -93,6 +99,7 @@ fun SearchSuggestionsPanel(
             onSelect = onHistorySelect,
             onDeleteHistoryItem = onDeleteHistoryItem,
             onClearHistory = onClearHistory,
+            swipeToRemove = swipeToRemove,
         )
 
         items(remoteRows, key = { "suggestion:${it.text}" }) { suggestion ->
@@ -106,6 +113,7 @@ fun SearchSuggestionsPanel(
                 trailingIcon = Icons.Rounded.NorthWest,
                 trailingContentDescription = stringResource(R.string.resize_fill),
                 onTrailingClick = { onFill(suggestion.text) },
+                modifier = Modifier.animateItem(),
             )
         }
     }
@@ -113,7 +121,8 @@ fun SearchSuggestionsPanel(
 
 /**
  * The "Recent searches" header and rows, for any search surface's lazy list. Only the newest few
- * are drawn until [onShowAll] asks for the rest, which then scroll with the list.
+ * are drawn until [onShowAll] asks for the rest, which then scroll with the list. With [swipeToRemove]
+ * a row can also be swiped away, as well as removed with its close button.
  */
 fun LazyListScope.searchHistoryItems(
     query: String,
@@ -123,27 +132,35 @@ fun LazyListScope.searchHistoryItems(
     onSelect: (SearchHistoryItem) -> Unit,
     onDeleteHistoryItem: (SearchHistoryItem) -> Unit,
     onClearHistory: () -> Unit,
+    swipeToRemove: Boolean = true,
 ) {
     if (history.isEmpty()) return
     val shown = history.shownHistory(showAll)
-    item(key = "history:header") { SearchHistoryHeader(onClearHistory) }
+    item(key = "history:header") { SearchHistoryHeader(onClearHistory, Modifier.animateItem()) }
     items(shown, key = { "history:${it.id}" }) { item ->
-        FlowSuggestionRow(
-            text = item.query,
-            leadingIcon = if (item.type == SearchType.VOICE) Icons.Rounded.Mic else Icons.Rounded.History,
-            onClick = { onSelect(item) },
-            query = query,
-            supportingText = item.filters?.let { searchFilterSummary(it) },
-            trailingIcon = Icons.Rounded.Close,
-            trailingContentDescription = stringResource(R.string.remove),
-            onTrailingClick = { onDeleteHistoryItem(item) },
-        )
+        FlowSwipeToDelete(
+            enabled = swipeToRemove,
+            onDelete = { onDeleteHistoryItem(item) },
+            modifier = Modifier.animateItem(),
+            shape = RectangleShape,
+        ) {
+            FlowSuggestionRow(
+                text = item.query,
+                leadingIcon = if (item.type == SearchType.VOICE) Icons.Rounded.Mic else Icons.Rounded.History,
+                onClick = { onSelect(item) },
+                query = query,
+                supportingText = item.filters?.let { searchFilterSummary(it) },
+                trailingIcon = Icons.Rounded.Close,
+                trailingContentDescription = stringResource(R.string.remove),
+                onTrailingClick = { onDeleteHistoryItem(item) },
+            )
+        }
     }
     if (shown.size < history.size) {
         item(key = "history:show-all") {
             TextButton(
                 onClick = onShowAll,
-                modifier = Modifier.padding(start = ShowAllStartPadding),
+                modifier = Modifier.animateItem().padding(start = ShowAllStartPadding),
             ) {
                 Text(stringResource(R.string.recent_searches_show_all))
             }
@@ -152,10 +169,13 @@ fun LazyListScope.searchHistoryItems(
 }
 
 @Composable
-private fun SearchHistoryHeader(onClearHistory: () -> Unit) {
+private fun SearchHistoryHeader(
+    onClearHistory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = HeaderStartPadding, end = HeaderEndPadding),
+        modifier = modifier.fillMaxWidth().padding(start = HeaderStartPadding, end = HeaderEndPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

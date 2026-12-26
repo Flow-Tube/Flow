@@ -306,6 +306,14 @@ class CrossfadePolicyTest {
     }
 
     @Test
+    fun `with no fade on skip a song on the device is skipped to straight away`() {
+        assertThat(CrossfadePolicy.holdsSkip(fadesOnSkip = false, targetOnDevice = true)).isFalse()
+        assertThat(CrossfadePolicy.holdsSkip(fadesOnSkip = false, targetOnDevice = false)).isTrue()
+        assertThat(CrossfadePolicy.holdsSkip(fadesOnSkip = true, targetOnDevice = true)).isTrue()
+        assertThat(CrossfadePolicy.holdsSkip(fadesOnSkip = true, targetOnDevice = false)).isTrue()
+    }
+
+    @Test
     fun `a press while the tail starts moves the target and builds nothing`() {
         assertThat(CrossfadePolicy.onSkipPress(CrossfadePolicy.SkipPhase.HOLDING, targetIsPlayingSong = false, canStartTail = true))
             .isEqualTo(CrossfadePolicy.SkipPress.MOVE_TARGET)

@@ -126,6 +126,7 @@ fun HomeScreen(
         enabled = homeFeedEnabled && chips.isAll && homeViewMode != HomeViewMode.LIST,
     )
     val openVideo: (Video) -> Unit = { video ->
+        viewModel.noteOpened(video.id)
         val previewedTo = previewViewModel.openAt(video.id)
         if (previewedTo != null && previewedTo >= MIN_HANDOFF_POSITION_MS) onOpenPreview(video, previewedTo) else onVideoClick(video)
     }

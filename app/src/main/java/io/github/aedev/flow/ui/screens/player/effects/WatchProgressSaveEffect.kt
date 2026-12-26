@@ -92,6 +92,36 @@ internal fun saveWatchProgress(
     )
 }
 
+/**
+ * The position a history save writes. The screen's copy stops following the player once the app is
+ * stopped, so a video playing in the background is read from the player: the saves would otherwise
+ * keep writing where it was when the screen went off, and that is where it would resume. A live
+ * stream keeps the screen's own measure, which is not the player's raw position.
+ */
+internal fun watchProgressPosition(
+    screenStarted: Boolean,
+    isLive: Boolean,
+    screenPosition: Long,
+    playerPosition: Long?,
+): Long = if (screenStarted || isLive || playerPosition == null) screenPosition else playerPosition.coerceAtLeast(0L)
+
+/**
+ * The player's position as progress for [videoId], or null when it is not that video's to give. A
+ * player that was stopped or has moved to another video reads zero or someone else's position, and
+ * saving that would wipe the progress this video already has.
+ */
+internal fun playerPositionFor(
+    videoId: String,
+    playerVideoId: String?,
+    playerIdle: Boolean,
+    position: Long,
+): Long? = position.takeIf { playerVideoId == videoId && !playerIdle }
+
+/**
+ * [isScreenStarted] and [playerPosition] are for a screen whose [currentPosition] is a copy that stops
+ * following the player in the background; see [watchProgressPosition]. A screen that reads the player
+ * directly leaves them out.
+ */
 @Composable
 internal fun WatchProgressSaveEffect(
     video: Video,
@@ -100,10 +130,17 @@ internal fun WatchProgressSaveEffect(
     duration: () -> Long,
     uiState: VideoPlayerUiState,
     viewModel: VideoPlayerViewModel,
+    isScreenStarted: () -> Boolean = { true },
+    playerPosition: () -> Long? = { null },
 ) {
-    val currentPosProvider by rememberUpdatedState(currentPosition)
     val currentDurProvider by rememberUpdatedState(duration)
     val currentUi by rememberUpdatedState(uiState)
+    val screenPosition by rememberUpdatedState(currentPosition)
+    val started by rememberUpdatedState(isScreenStarted)
+    val fromPlayer by rememberUpdatedState(playerPosition)
+    val currentPosProvider = {
+        watchProgressPosition(started(), currentUi.isCurrentLiveStream(), screenPosition(), fromPlayer())
+    }
 
     LaunchedEffect(video.id) {
         delay(3000)

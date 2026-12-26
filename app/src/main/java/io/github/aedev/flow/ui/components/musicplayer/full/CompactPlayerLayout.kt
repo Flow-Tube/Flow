@@ -2,12 +2,18 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +34,9 @@ internal fun CompactPlayerLayout(
     modifier: Modifier = Modifier,
     // Lyrics shown in place take the cover's whole space, so the cover and its skip swipes leave.
     lyrics: (@Composable (Modifier) -> Unit)? = null,
+    lyricLine: (@Composable (Modifier) -> Unit)? = null,
+    // Expanded lyrics on the cover fold the transport and the action row away and take their room.
+    controlsFolded: Boolean = false,
 ) {
     val sidePadding = Modifier.padding(horizontal = PlayerHorizontalPadding)
     Column(
@@ -35,6 +44,7 @@ internal fun CompactPlayerLayout(
         modifier =
             modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .graphicsLayer { alpha = (1f - queueFraction() / 0.4f).coerceIn(0f, 1f) },
     ) {
         Column(
@@ -44,7 +54,9 @@ internal fun CompactPlayerLayout(
                     .fillMaxWidth()
                     .weight(1f),
         ) {
-            slots.topBar(Modifier.statusBarsPadding())
+            slots.topBar(
+                Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)),
+            )
             if (lyrics != null) {
                 lyrics(Modifier.fillMaxWidth().weight(1f))
             } else {
@@ -62,13 +74,16 @@ internal fun CompactPlayerLayout(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
+        lyricLine?.invoke(sidePadding)
         slots.header(sidePadding)
         Spacer(modifier = Modifier.height(24.dp))
         slots.progress(sidePadding)
-        Spacer(modifier = Modifier.height(26.dp))
-        slots.controls(sidePadding)
-        Spacer(modifier = Modifier.height(18.dp))
-        slots.actions(sidePadding)
+        FoldedUnderLyrics(folded = controlsFolded) {
+            Spacer(modifier = Modifier.height(26.dp))
+            slots.controls(sidePadding)
+            Spacer(modifier = Modifier.height(18.dp))
+            slots.actions(sidePadding)
+        }
         Spacer(modifier = Modifier.height(bottomInset + 16.dp))
     }
 }

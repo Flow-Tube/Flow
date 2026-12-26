@@ -23,6 +23,7 @@ import io.github.aedev.flow.sync2.data.LinkedDatabase
 import io.github.aedev.flow.sync2.data.ProfileLinkRow
 import io.github.aedev.flow.sync2.engine.LinkedException
 import io.github.aedev.flow.sync2.engine.Session
+import io.github.aedev.flow.sync2.engine.push
 import io.github.aedev.flow.sync2.service.LinkedProfiles
 import io.mockk.coEvery
 import io.mockk.coVerify

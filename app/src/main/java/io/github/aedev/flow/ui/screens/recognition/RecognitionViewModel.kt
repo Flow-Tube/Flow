@@ -1,5 +1,7 @@
 package io.github.aedev.flow.ui.screens.recognition
 
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,8 +22,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.measureTimedValue
 
-/** What the recognize screen shows. A match stays [Active] until its playable track is looked up. */
+/** What the recognize screen shows. A match is [Found] at once, [Found.lookingUp] until its playable track is known. */
 sealed interface RecognitionScreenState {
     data object Idle : RecognitionScreenState
 
@@ -32,6 +35,7 @@ sealed interface RecognitionScreenState {
     data class Found(
         val result: RecognitionResult,
         val track: MusicTrack?,
+        val lookingUp: Boolean = false,
     ) : RecognitionScreenState
 
     data object NoMatch : RecognitionScreenState
@@ -41,7 +45,7 @@ sealed interface RecognitionScreenState {
     ) : RecognitionScreenState
 }
 
-enum class RecognitionStage { LISTENING, MATCHING, FINDING }
+enum class RecognitionStage { LISTENING, MATCHING }
 
 private class Resolution(
     val result: RecognitionResult,
@@ -92,6 +96,11 @@ class RecognitionViewModel
             recognitionJob = viewModelScope.launch { recognitionRepository.recognize() }
         }
 
+        fun recognizeFile(uri: Uri) {
+            if (recognitionJob?.isActive == true) return
+            recognitionJob = viewModelScope.launch { recognitionRepository.recognizeFile(uri) }
+        }
+
         fun cancel() {
             recognitionJob?.cancel()
             recognitionJob = null
@@ -111,8 +120,9 @@ class RecognitionViewModel
         }
 
         /**
-         * Looks up the playable track for a new match, then saves it to history with the id found.
-         * Only the recognize screen calls this, so the history screen's instance never repeats the lookup.
+         * Saves a new match to history at once, then looks up its playable track and stores the id
+         * found (#2803). Only the recognize screen calls this, so the history screen's instance never
+         * repeats the lookup.
          */
         fun onRecognized(result: RecognitionResult) {
             if (resolvingFor === result) return
@@ -120,9 +130,11 @@ class RecognitionViewModel
             resolveJob?.cancel()
             resolveJob =
                 viewModelScope.launch {
-                    val track = resolver.resolve(result)
+                    val id = historyRepository.save(result)
+                    val (track, took) = measureTimedValue { resolver.resolve(result) }
                     resolution.value = Resolution(result, track)
-                    historyRepository.save(result.copy(youtubeVideoId = track?.videoId ?: result.youtubeVideoId))
+                    Log.d(TAG, "Track lookup took ${took.inWholeMilliseconds} ms, found=${track != null}")
+                    track?.videoId?.takeIf { it != result.youtubeVideoId }?.let { historyRepository.setVideoId(id, it) }
                 }
         }
 
@@ -144,6 +156,8 @@ class RecognitionViewModel
         fun clearHistory() = viewModelScope.launch { historyRepository.clearAll() }
 
         companion object {
+            private const val TAG = "RecognitionViewModel"
+
             fun searchQueryFor(
                 title: String,
                 artist: String,
@@ -172,7 +186,7 @@ private fun screenStateOf(
             if (resolution?.result === status.result) {
                 RecognitionScreenState.Found(status.result, resolution.track)
             } else {
-                RecognitionScreenState.Active(RecognitionStage.FINDING)
+                RecognitionScreenState.Found(status.result, track = null, lookingUp = true)
             }
         }
 

@@ -35,6 +35,7 @@ internal fun BoxScope.PlayerIdleProgressStrip(
     onScrubProgress: (progress: Float, duration: Long) -> Unit,
     onScrubFinished: () -> Unit,
     isScrubbing: Boolean,
+    relativeDrag: Boolean = false,
 ) {
     if (position == IdleProgressBar.OFF) return
     val below = position == IdleProgressBar.BELOW_VIDEO
@@ -59,6 +60,7 @@ internal fun BoxScope.PlayerIdleProgressStrip(
                 onScrubFinished = onScrubFinished,
                 isScrubbing = isScrubbing,
                 interactive = !below,
+                relativeDrag = relativeDrag,
             )
         }
     }

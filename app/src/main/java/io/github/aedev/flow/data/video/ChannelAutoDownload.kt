@@ -5,26 +5,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** The quality new uploads from chosen channels download at; [SAME_AS_DOWNLOADS] follows the default download quality. */
-enum class ChannelAutoDownloadQuality(
-    val audioOnly: Boolean,
-    val targetHeight: Int?,
-) {
-    SAME_AS_DOWNLOADS(false, null),
-    BEST(false, 0),
-    Q_2160P(false, 2160),
-    Q_1440P(false, 1440),
-    Q_1080P(false, 1080),
-    Q_720P(false, 720),
-    Q_480P(false, 480),
-    AUDIO_ONLY(true, null),
-    ;
-
-    companion object {
-        fun fromStorage(value: String?): ChannelAutoDownloadQuality = entries.firstOrNull { it.name == value } ?: SAME_AS_DOWNLOADS
-    }
-}
-
 /** A new upload held back until the device is on Wi-Fi, with what its download row shows. */
 @Serializable
 internal data class PendingChannelDownload(

@@ -42,6 +42,20 @@ object AppIcons {
             LauncherIcon(".IconExpressiveCookie", R.string.icon_name_expressive_cookie, R.mipmap.ic_launcher_expressive_cookie),
             LauncherIcon(".IconExpressiveOval", R.string.icon_name_expressive_oval, R.mipmap.ic_launcher_expressive_oval),
             LauncherIcon(".IconExpressivePill", R.string.icon_name_expressive_pill, R.mipmap.ic_launcher_expressive_pill),
+            LauncherIcon(".IconArtClapper", R.string.icon_name_clapper, R.mipmap.ic_launcher_clapper),
+            LauncherIcon(".IconArtClapperDark", R.string.icon_name_clapper_dark, R.mipmap.ic_launcher_clapper_dark),
+            LauncherIcon(".IconArtNeon", R.string.icon_name_neon, R.mipmap.ic_launcher_neon),
+            LauncherIcon(".IconArtAurora", R.string.icon_name_aurora, R.mipmap.ic_launcher_aurora),
+            LauncherIcon(".IconArtMallow", R.string.icon_name_mallow, R.mipmap.ic_launcher_mallow),
+            LauncherIcon(".IconArtWafer", R.string.icon_name_wafer, R.mipmap.ic_launcher_wafer),
+            LauncherIcon(".IconArtBaklava", R.string.icon_name_baklava, R.mipmap.ic_launcher_baklava),
+            LauncherIcon(".IconArtGummy", R.string.icon_name_gummy, R.mipmap.ic_launcher_gummy),
+            LauncherIcon(".IconArtDonut", R.string.icon_name_donut, R.mipmap.ic_launcher_donut),
+            LauncherIcon(".IconArtCandyCane", R.string.icon_name_cane, R.mipmap.ic_launcher_cane),
+            LauncherIcon(".IconArtTelly", R.string.icon_name_telly, R.mipmap.ic_launcher_telly),
+            LauncherIcon(".IconArtMixtape", R.string.icon_name_mixtape, R.mipmap.ic_launcher_mixtape),
+            LauncherIcon(".IconArtBauhaus", R.string.icon_name_bauhaus, R.mipmap.ic_launcher_bauhaus),
+            LauncherIcon(".IconArtTide", R.string.icon_name_tide, R.mipmap.ic_launcher_tide),
         )
 
     val ALL_SUFFIXES: List<String> = ALL.map { it.suffix }

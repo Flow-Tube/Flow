@@ -52,7 +52,7 @@ class CommentFiltersTest {
 
     @Test
     fun `only top and newest come from the section's menu, by position`() {
-        assertThat(CommentSortFilter.entries.map { it.menuIndex }).containsExactly(0, 1, null, null).inOrder()
+        assertThat(CommentSortFilter.entries.map { it.menuIndex }).containsExactly(0, 1, null, null, null).inOrder()
     }
 
     @Test

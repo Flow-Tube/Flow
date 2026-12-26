@@ -142,6 +142,9 @@ object PlaylistFileCodec {
             ),
         )
 
+    /** How many of [videos] a file leaves out: device files, whose ids name nothing on another phone. */
+    fun leftOut(videos: List<Video>): Int = videos.count { !VideoIdPattern.matches(it.id) }
+
     /** Reads [text], keeping only well-formed YouTube ids, each once. */
     fun decode(text: String): PlaylistFileRead {
         val file = runCatching { json.decodeFromString(PlaylistFile.serializer(), text) }.getOrNull()

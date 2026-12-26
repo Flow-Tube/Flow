@@ -65,6 +65,7 @@ class SubscriptionFeedInboxTest {
             collabIndex = mockk(relaxed = true),
             subscriptionGroupDao = mockk(relaxed = true),
             inbox = SubscriptionInbox(notifications, preferences, subscriptions),
+            lengthTopUp = mockk(relaxed = true),
         )
 
     private fun upload(

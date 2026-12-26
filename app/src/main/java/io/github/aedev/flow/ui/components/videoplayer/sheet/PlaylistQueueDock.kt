@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
+import io.github.aedev.flow.ui.components.shared.card.rememberCardTitle
 
 object PlaylistQueueDockDefaults {
     val Height: Dp = 76.dp
@@ -162,7 +163,7 @@ private fun QueueNextUpRow(
                 maxLines = 1,
             )
             Text(
-                text = nextVideo?.title ?: stringResource(R.string.playlist_queue),
+                text = nextVideo?.let { rememberCardTitle(it) } ?: stringResource(R.string.playlist_queue),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

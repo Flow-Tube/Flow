@@ -71,6 +71,32 @@ internal fun queueKeys(queue: List<MusicTrack>): List<String> {
     }
 }
 
+/** A radio suggestion's pick key: suggestions are never listed twice, so the id alone is enough. */
+internal fun radioKey(track: MusicTrack): String = "radio:${track.videoId}"
+
+/** The picks split by where they live: queue rows by index, radio suggestions in the order they are listed. */
+internal class QueuePicks(
+    val queueIndices: List<Int>,
+    val radio: List<MusicTrack>,
+)
+
+internal fun splitPicks(
+    picked: Set<String>,
+    queueKeys: List<String>,
+    radioTracks: List<MusicTrack>,
+): QueuePicks = QueuePicks(queueKeys.indices.filter { queueKeys[it] in picked }, radioTracks.filter { radioKey(it) in picked })
+
+/**
+ * Play next for picks that include radio songs. Each radio song goes in straight after the playing one, last first,
+ * so they keep their order; then the moves, on the grown queue, put the picked queue rows ahead of them.
+ */
+internal fun playNextMovesAfterRadio(
+    queuePicked: List<Int>,
+    current: Int,
+    size: Int,
+    radioCount: Int,
+): List<Pair<Int, Int>> = playNextMoves(queuePicked.map { if (it > current) it + radioCount else it }, current, size + radioCount)
+
 /**
  * The moves, each as (from, to) for `add(to, removeAt(from))`, that put the picked rows straight
  * after the playing one in their queue order. The playing row itself is never moved.

@@ -46,6 +46,7 @@ import io.github.aedev.flow.player.audio.AudioEffectsEntryPoint
 import io.github.aedev.flow.player.audio.AudioFeaturesManager
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
 import io.github.aedev.flow.player.audio.VideoMutePause
+import io.github.aedev.flow.player.audio.VideoResumeRewind
 import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.cache.DiskReadAhead
 import io.github.aedev.flow.player.cache.PlayerCacheManager
@@ -54,6 +55,9 @@ import io.github.aedev.flow.player.config.VideoSizeCap
 import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
+import io.github.aedev.flow.player.error.ReloadBackoff
+import io.github.aedev.flow.player.error.StreamDenialClassifier
+import io.github.aedev.flow.player.error.awaitReloadTurn
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.factory.PlayerFactory
@@ -80,6 +84,7 @@ import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.player.queue.QueueSourceSpec
 import io.github.aedev.flow.player.recovery.ClearedMediaRecoveryState
 import io.github.aedev.flow.player.recovery.StreamDenialReloader
+import io.github.aedev.flow.player.renderer.SpeedHold
 import io.github.aedev.flow.player.resolver.AdaptiveDashManifest
 import io.github.aedev.flow.player.sabr.integration.SabrStreamInfo
 import io.github.aedev.flow.player.service.BackgroundServiceManager
@@ -99,8 +104,10 @@ import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.player.stream.ResolvedStreamData
 import io.github.aedev.flow.player.stream.ServicePlaybackStreamSelector
 import io.github.aedev.flow.player.stream.StableVolumeVariants
+import io.github.aedev.flow.player.stream.StallSnapshot
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoCodecUtils
+import io.github.aedev.flow.player.stream.VideoStallLog
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.stream.model.VideoStream
@@ -111,9 +118,11 @@ import io.github.aedev.flow.player.surface.SurfaceManager
 import io.github.aedev.flow.player.surface.VideoSurfacePolicy
 import io.github.aedev.flow.player.tracker.PlaybackTracker
 import io.github.aedev.flow.utils.FlowCrashHandler
+import io.github.aedev.flow.utils.NetworkConnectivityObserver
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -129,6 +138,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -184,6 +194,7 @@ class EnhancedPlayerManager private constructor() {
     private var castAudioStreams: List<AudioStream> = emptyList()
     private val subtitleTracks = SubtitleTracks()
     private val subtitleDelay = SubtitleDelay()
+    private val speedHold = SpeedHold()
     private var subtitleDelayVideoId: String? = null
     private val _subtitleLoadFailedEvent = MutableSharedFlow<SubtitleLoadFailure>(extraBufferCapacity = 1)
     private var currentVideoStream: VideoStream? = null
@@ -229,6 +240,7 @@ class EnhancedPlayerManager private constructor() {
     private var pendingLiveDisplaySeekAtMs: Long = 0L
     private var pendingInitialLiveEdgeSeek = false
     private val liveSessionLog = LiveSessionLog(LiveTrafficMeter::snapshot)
+    private val videoStallLog = VideoStallLog(::stallSnapshot)
     private var livePegRule: LivePegPolicy.Rule? = null
     private var liveHasPlayed = false
     private var liveRebuffering = false
@@ -237,6 +249,10 @@ class EnhancedPlayerManager private constructor() {
     private var sabrPreferred = false
 
     private val audioOnlyMode = AudioOnlyMode()
+    private val _soundOnlyHeld = MutableStateFlow(false)
+
+    /** The viewer's sound-only choice; a screen created over a held player reads it to show the same. */
+    val soundOnlyHeld: StateFlow<Boolean> = _soundOnlyHeld.asStateFlow()
     private var currentLocalFilePath: String? = null
     private val clearedMediaRecoveryState = ClearedMediaRecoveryState()
     private var pendingSurfaceFirstFrameStartedAtMs = 0L
@@ -274,6 +290,10 @@ class EnhancedPlayerManager private constructor() {
 
     @Volatile
     var watchedSuggestionsSource: WatchedSuggestionsSource? = null
+
+    /** Set by the DI graph; null until then, when a background handoff starts from the beginning as before. */
+    @Volatile
+    var resumePositionSource: ResumePositionSource? = null
 
     // Coroutine scope
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -358,6 +378,7 @@ class EnhancedPlayerManager private constructor() {
         )
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingReloadJob: Job? = null
+    private val reloadBackoff = ReloadBackoff()
     private var advanceWakeLock: PowerManager.WakeLock? = null
 
     private fun isOnMainThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
@@ -442,6 +463,9 @@ class EnhancedPlayerManager private constructor() {
     @Volatile private var videoMediaSession: MediaSession? = null
     private var videoSessionButtonsJob: Job? = null
 
+    /** The media card's seek step while its rewind and forward buttons show; null keeps ExoPlayer's own. */
+    @Volatile private var sessionSeekStepMs: Long? = null
+
     fun getVideoMediaSession(): MediaSession? = videoMediaSession
 
     private fun initializeVideoMediaSession(context: Context) {
@@ -488,6 +512,20 @@ class EnhancedPlayerManager private constructor() {
                         if (currentIsLiveStream || !skipSegmentAt(positionMs)) super.seekTo(positionMs)
                     }
 
+                    override fun getSeekBackIncrement(): Long = sessionSeekStepMs ?: super.getSeekBackIncrement()
+
+                    override fun getSeekForwardIncrement(): Long = sessionSeekStepMs ?: super.getSeekForwardIncrement()
+
+                    override fun seekBack() {
+                        seekTo(VideoSessionControls.seekTarget(currentPosition, -seekBackIncrement, sessionDuration()))
+                    }
+
+                    override fun seekForward() {
+                        seekTo(VideoSessionControls.seekTarget(currentPosition, seekForwardIncrement, sessionDuration()))
+                    }
+
+                    private fun sessionDuration(): Long = duration.takeIf { it != C.TIME_UNSET } ?: -1L
+
                     override fun seekToNext() {
                         autoNextLog("MediaSession seekToNext")
                         this@EnhancedPlayerManager.skipToNextFromSession()
@@ -530,12 +568,20 @@ class EnhancedPlayerManager private constructor() {
                     .setCallback(controls.callback)
             if (sessionActivity != null) builder.setSessionActivity(sessionActivity)
             videoMediaSession = builder.build()
+            val prefs = PlayerPreferences(appCtx)
             videoSessionButtonsJob =
                 scope.launch {
-                    _playerState
-                        .map { it.toVideoSessionState() }
-                        .distinctUntilChanged()
-                        .collect { state -> videoMediaSession?.setMediaButtonPreferences(controls.buttons(state)) }
+                    combine(
+                        _playerState.map { it.toVideoSessionState() }.distinctUntilChanged(),
+                        prefs.notificationSeekButtons,
+                        prefs.doubleTapSeekSeconds,
+                    ) { state, seekButtons, doubleTapSeconds ->
+                        state.copy(seekStepSeconds = VideoSessionControls.seekStepSeconds(seekButtons, doubleTapSeconds))
+                    }.distinctUntilChanged()
+                        .collect { state ->
+                            sessionSeekStepMs = state.seekStepSeconds?.let { it * 1_000L }
+                            videoMediaSession?.setMediaButtonPreferences(controls.buttons(state))
+                        }
                 }
             Log.d(TAG, "Video MediaSession created")
         } catch (e: Exception) {
@@ -621,6 +667,11 @@ class EnhancedPlayerManager private constructor() {
     private val _playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val playbackAbandonedEvent: SharedFlow<Unit> = _playbackAbandonedEvent.asSharedFlow()
 
+    private val _serversUnreachableEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The player gave up because no server holding the video answered. */
+    val serversUnreachableEvent: SharedFlow<Unit> = _serversUnreachableEvent.asSharedFlow()
+
     private val _decoderFailureEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val decoderFailureEvent: SharedFlow<Unit> = _decoderFailureEvent.asSharedFlow()
 
@@ -631,6 +682,11 @@ class EnhancedPlayerManager private constructor() {
     /** Emitted when the next video starts by itself, from a queue or from related autoplay, never on a tap. */
     private val _autoAdvanceEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val autoAdvanceEvent: SharedFlow<Unit> = _autoAdvanceEvent.asSharedFlow()
+
+    private val selfStarted = SelfStartedVideo()
+
+    /** Whether the player started [videoId] with nobody asking for it; see [SelfStartedVideo]. */
+    fun startedByItself(videoId: String): Boolean = selfStarted.startedByItself(videoId)
 
     /** Emitted when a video plays to its end, before looping or autoplay replaces it. */
     private val _playbackCompletedEvent = MutableSharedFlow<PlaybackCompletion>(extraBufferCapacity = 4)
@@ -773,8 +829,10 @@ class EnhancedPlayerManager private constructor() {
                 onQualityDowngrade = { attemptQualityDowngrade() },
                 onPlaybackShutdown = { onPlaybackShutdown() },
                 isPlayingDeviceFile = { currentLocalFilePath != null },
+                isOnline = { NetworkState.isOnline(context.applicationContext) },
                 onStreamExpired = { onStreamsDenied() },
                 onPlaybackAbandoned = { if (!skipAbandonedVideo()) scope.launch { _playbackAbandonedEvent.emit(Unit) } },
+                onServersUnreachable = { if (!skipAbandonedVideo()) scope.launch { _serversUnreachableEvent.emit(Unit) } },
                 onDecoderGaveUp = { scope.launch { _decoderFailureEvent.emit(Unit) } },
                 rememberPlaybackForRecovery = { player?.let { captureClearedMediaRecovery(it, restoresOnForeground = false) } },
                 onGatedCodecFallback = { position -> qualityManager?.fallbackToAlternateCodec(position) ?: false },
@@ -786,7 +844,6 @@ class EnhancedPlayerManager private constructor() {
                     } ?: emptySet()
                 },
                 markStreamFailed = { url -> qualityManager?.markStreamFailed(url) },
-                incrementStreamErrors = { qualityManager?.let { it.streamErrorCount } },
                 getStreamErrorCount = { qualityManager?.streamErrorCount ?: 0 },
                 isAdaptiveQualityEnabled = { qualityManager?.isAdaptiveQualityEnabled ?: true },
                 getManualQualityHeight = { qualityManager?.manualQualityHeight },
@@ -868,7 +925,7 @@ class EnhancedPlayerManager private constructor() {
                     effects.equalizerRepository().processingSpec.collect { spec -> videoEqualizer?.setSpec(spec) }
                 }
         }
-        val renderersFactory = playerFactory.createRenderersFactory(context, arrayOf(equalizer), subtitleDelay)
+        val renderersFactory = playerFactory.createRenderersFactory(context, arrayOf(equalizer), subtitleDelay, speedHold)
 
         player =
             playerFactory.createPlayer(
@@ -953,12 +1010,16 @@ class EnhancedPlayerManager private constructor() {
 
         val prefs = PlayerPreferences(context)
         built.launch { prefs.videoStableVolume.collect(::applyStableVolume) }
-        player?.let { VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built) }
+        player?.let {
+            val rewind = VideoResumeRewind.attach(it, prefs.resumeRewindSeconds, prefs.resumeRewindMinPauseSeconds, built)
+            VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built, onPausedForMute = rewind::forget)
+        }
         built.launch {
             prefs.sponsorBlockEnabled.collect { isEnabled ->
                 sponsorBlockHandler?.setEnabled(isEnabled)
             }
         }
+        built.launch { prefs.sbStartOff.collect { sponsorBlockHandler?.setStartsOff(it) } }
         sponsorBlockHandler?.let { handler ->
             built.launch {
                 handler.muteEvent.collect { muted -> if (muted) player?.mute() else player?.unmute() }
@@ -1094,6 +1155,7 @@ class EnhancedPlayerManager private constructor() {
                     if (playbackState == Player.STATE_BUFFERING) {
                         logBandwidthInfo()
                         liveSessionLog.onBuffering()
+                        if (player?.playWhenReady == true) videoStallLog.onBuffering()
                         if (currentIsLiveStream && liveHasPlayed) liveRebuffering = true
                         if (isSabrSessionOnly()) sabrStall.onBuffering(::isSabrSessionStalled, ::downshiftSabrSession)
                     }
@@ -1101,6 +1163,7 @@ class EnhancedPlayerManager private constructor() {
                     if (playbackState == Player.STATE_READY) {
                         sabrStall.onReady()
                         liveSessionLog.onReady()
+                        videoStallLog.onReady()
                         liveHasPlayed = true
                         if (liveRebuffering) {
                             liveRebuffering = false
@@ -1141,9 +1204,12 @@ class EnhancedPlayerManager private constructor() {
                         reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
                     ) {
                         val idx = player?.currentMediaItemIndex ?: 0
-                        if (idx >= 1 && preload.preloaded != null) {
+                        val preloaded = preload.preloaded
+                        if (idx >= 1 && preloaded != null) {
                             releaseAdvanceWakeLock()
+                            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) selfStarted.mark(preloaded.data.enrichedVideo.id)
                             promotePreloadedItem()
+                            videoStallLog.start(currentVideoId, playing = player?.playbackState == Player.STATE_READY)
                         }
                     }
                 }
@@ -1164,6 +1230,7 @@ class EnhancedPlayerManager private constructor() {
                         _seekEvent.tryEmit(Unit)
                         preload.onSeek()
                         sabrStall.onSeek()
+                        videoStallLog.onSeek()
                     }
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emitCompletionOnAdvance(oldPosition)
                 }
@@ -1213,6 +1280,7 @@ class EnhancedPlayerManager private constructor() {
                     if (subtitleTracks.onTracksChanged(tracks)) publishSubtitles()
                     applySubtitleTrackSelection()
                     if (currentIsLiveStream) updateLiveQualityOptions(tracks)
+                    if (LocalMediaIds.isLocal(currentVideoId)) publishLocalAudioTracks(tracks)
                 }
             },
         )
@@ -1358,7 +1426,7 @@ class EnhancedPlayerManager private constructor() {
         innerTubeVideoFormats = itVideoFormats
         innerTubeAudioFormats = itAudioFormats
         audioOnlyMode.applyStreams(keepAudioOnly)
-        setVideoTracksDisabled(keepAudioOnly)
+        setVideoTracksDisabled(audioOnlyMode.isActive)
 
         // Reset and load SponsorBlock
         sponsorBlockHandler?.reset()
@@ -1496,7 +1564,7 @@ class EnhancedPlayerManager private constructor() {
         lastLiveEdgeRecoveryMs = 0L
         qualityManager?.resetForNewVideo()
         playbackTracker?.reset()
-        errorHandler?.resetForNewVideo()
+        errorHandler?.resetForNewVideo(videoId)
         mediaLoader?.releaseSabr()
         currentSabrInfo = null
         sabrPreferred = false
@@ -1596,6 +1664,7 @@ class EnhancedPlayerManager private constructor() {
         audioOnly: Boolean = false,
         playWhenReady: Boolean = !isStartPausedArmed(currentVideoId),
     ): Boolean {
+        videoStallLog.start(currentVideoId.takeUnless { currentIsLiveStream })
         FlowCrashHandler.recordPhase(
             "video-item",
             VideoLoadBreadcrumb.start(
@@ -1863,7 +1932,7 @@ class EnhancedPlayerManager private constructor() {
     }
 
     private fun abandonDeniedVideo(videoId: String) {
-        appContext?.let { context -> scope.launch(Dispatchers.IO) { PlayerPreferences(context).markVideoUnplayable(videoId) } }
+        appContext?.let { context -> scope.launch(Dispatchers.IO) { PlayerPreferences(context).markPlaybackFailed(videoId) } }
         if (skipAbandonedVideo()) return
         player?.stop()
         player?.clearMediaItems()
@@ -1871,7 +1940,10 @@ class EnhancedPlayerManager private constructor() {
     }
 
     /** A user asked for playback (play, retry): the denied-stream budget starts over. */
-    fun resetStreamRecovery() = denialReloads.onPlaybackRequested()
+    fun resetStreamRecovery() {
+        denialReloads.onPlaybackRequested()
+        errorHandler?.onPlaybackRequested()
+    }
 
     fun onStreamLoadStarted(videoId: String) = denialReloads.onLoadStarted(videoId)
 
@@ -2208,10 +2280,12 @@ class EnhancedPlayerManager private constructor() {
             }
             autoNextLog("auto-advance queue playNext")
             _autoAdvanceEvent.tryEmit(Unit)
+            selfStarted.mark(queue.nextIndex()?.let(queue::videoAt)?.id)
             playNext(loadStreamsInPlayer = true)
         } else {
             autoNextLog("auto-advance related-autoplay")
-            if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit)
+            selfStarted.mark(autoplayCandidates.firstOrNull()?.id)
+            if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit) else selfStarted.mark(null)
         }
     }
 
@@ -2251,9 +2325,11 @@ class EnhancedPlayerManager private constructor() {
         autoplayCountdownController.stop()
     }
 
+    /** @param resume start where history left the video; a queue advance starts from the beginning. */
     private fun playVideoFromServiceLayer(
         video: Video,
         reason: String,
+        resume: Boolean = false,
     ) {
         val context = appContext ?: return
         val resumeInAudioOnly = audioOnlyMode.isActive
@@ -2285,6 +2361,7 @@ class EnhancedPlayerManager private constructor() {
                             error = null,
                         )
 
+                    val startPositionMs = if (resume) resumePositionSource?.resumePositionMs(video.id) ?: 0L else 0L
                     val localCopyPath = localCopySource?.localCopyPath(video.id)
                     if (localCopyPath != null) {
                         if (shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "local-copy")) {
@@ -2299,7 +2376,7 @@ class EnhancedPlayerManager private constructor() {
                             videoId = video.id,
                             filePath = localCopyPath,
                             savedSegments = null,
-                            preservePosition = null,
+                            preservePosition = startPositionMs.takeIf { it > 0L },
                             subtitles = local?.captions.orEmpty(),
                         )
                         local?.offsetMs?.takeIf { it != 0L }?.let(::setSubtitleOffset)
@@ -2365,7 +2442,7 @@ class EnhancedPlayerManager private constructor() {
                         prepareExtractedStreams(
                             videoId = enrichedVideo.id,
                             extracted = extraction,
-                            startPositionMs = 0L,
+                            startPositionMs = startPositionMs,
                             keepAudioOnly = resumeInAudioOnly,
                             beforeCommit = { !shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "before-commit") },
                         )
@@ -2447,6 +2524,7 @@ class EnhancedPlayerManager private constructor() {
                 preferredQuality = preferredQuality,
                 preferredAudioLanguage = preferredAudioLanguage,
                 preferredCodecKey = preferredCodecKey,
+                offered = VideoDecoderSupport::offers,
             )
         if (!beforeCommit()) return false
         setStreams(
@@ -2594,6 +2672,7 @@ class EnhancedPlayerManager private constructor() {
                     preferredQuality = preferredQuality,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredCodecKey = preferredCodecKey,
+                    offered = VideoDecoderSupport::offers,
                 )
             ResolvedStreamData(
                 enrichedVideo = enrichedVideo,
@@ -2887,14 +2966,13 @@ class EnhancedPlayerManager private constructor() {
     private fun resolveSeekTarget(
         player: ExoPlayer,
         requestedPositionMs: Long,
-    ): Long {
-        val playerDuration =
-            player.duration
-                .takeIf { it > 0L && it != C.TIME_UNSET }
-                ?: return requestedPositionMs.coerceAtLeast(0L)
-
-        return requestedPositionMs.coerceIn(0L, playerDuration)
-    }
+    ): Long =
+        seekTarget(
+            requestedPositionMs = requestedPositionMs,
+            durationMs = player.duration,
+            isLive = currentIsLiveStream || player.isCurrentMediaItemLive,
+            lengthSeconds = currentDurationSeconds,
+        )
 
     fun seekToLiveEdge(resetSpeed: Boolean = true) {
         val p = player ?: return
@@ -3299,7 +3377,24 @@ class EnhancedPlayerManager private constructor() {
         return true
     }
 
+    private fun publishLocalAudioTracks(tracks: Tracks) {
+        val groups = LocalAudioTracks.groups(tracks)
+        _playerState.value =
+            _playerState.value.copy(
+                availableAudioTracks = LocalAudioTracks.options(groups),
+                currentAudioTrack = LocalAudioTracks.selectedIndex(groups),
+            )
+    }
+
     fun switchAudioTrack(index: Int) {
+        if (LocalMediaIds.isLocal(currentVideoId)) {
+            val p = player ?: return
+            LocalAudioTracks.select(p.trackSelectionParameters, LocalAudioTracks.groups(p.currentTracks), index)?.let { chosen ->
+                p.trackSelectionParameters = chosen
+                _playerState.value = _playerState.value.copy(currentAudioTrack = index)
+            }
+            return
+        }
         if (index in availableAudioStreams.indices) {
             currentAudioStream = availableAudioStreams[index]
             audioFeaturesManager?.onAudioStreamChanged(currentVideoId, currentAudioStream)
@@ -3391,16 +3486,19 @@ class EnhancedPlayerManager private constructor() {
     fun setPlaybackSpeed(speed: Float) = audioFeaturesManager?.setPlaybackSpeed(player, speed)
 
     /**
-     * A held boost keeps the surface's frame-rate vote at the normal speed. Media3 re-votes fps × speed on every
-     * change, and a 90 Hz panel then switches display modes on press and on lift, stalling the screen (#2546).
+     * A held boost keeps the surface's frame-rate vote and the decoder's operating rate at the normal speed.
+     * Media3 re-sets both to fps × speed on every change: a 90 Hz panel then switches display modes, and some
+     * hardware decoders hold their output, each time on press and on lift (#2546).
      */
     fun beginSpeedBoost(speed: Float) {
+        player?.let { speedHold.begin(it.playbackParameters.speed) }
         player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         setPlaybackSpeed(speed)
     }
 
     fun endSpeedBoost(restoreSpeed: Float) {
         setPlaybackSpeed(restoreSpeed)
+        speedHold.end()
         player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
     }
 
@@ -3581,7 +3679,7 @@ class EnhancedPlayerManager private constructor() {
             )
         ) {
             autoNextLog("continueVideoPlaybackInBackground service-load current=${current.id}")
-            playVideoFromServiceLayer(current, reason = "background-handoff-unprepared")
+            playVideoFromServiceLayer(current, reason = "background-handoff-unprepared", resume = true)
             return
         }
         resumePlaybackIfStalled(p)
@@ -3686,7 +3784,7 @@ class EnhancedPlayerManager private constructor() {
             )
         if (!audioOnlyMode.restore(canRestore)) {
             autoNextLog(
-                "restoreVideoOutput deferred interactive=$displayInteractive surfaceValid=$surfaceValid",
+                "restoreVideoOutput deferred held=${audioOnlyMode.held} interactive=$displayInteractive surfaceValid=$surfaceValid",
             )
             return
         }
@@ -3703,6 +3801,13 @@ class EnhancedPlayerManager private constructor() {
     }
 
     fun isInAudioOnlyMode(): Boolean = audioOnlyMode.isActive
+
+    /** Whether the viewer chose sound only; see [AudioOnlyMode.held]. Callers switch the tracks themselves. */
+    fun holdSoundOnly(held: Boolean) {
+        autoNextLog("holdSoundOnly $held")
+        audioOnlyMode.hold(held)
+        _soundOnlyHeld.value = held
+    }
 
     fun isVideoSurfaceRestorePending(): Boolean = audioOnlyMode.restorePending
 
@@ -3754,6 +3859,19 @@ class EnhancedPlayerManager private constructor() {
     private fun autoLadderStreams(streams: List<VideoStream>): List<VideoStream> =
         VideoDecoderSupport.forAuto(streams).filter(videoSizeCap::fits)
 
+    private fun stallSnapshot(): StallSnapshot {
+        val format = player?.videoFormat
+        return StallSnapshot(
+            positionMs = player?.currentPosition ?: 0L,
+            bufferedAheadMs = player?.totalBufferedDuration ?: 0L,
+            height = format?.height ?: 0,
+            codec = format?.let { VideoCodecUtils.codecKeyFromMimeType(it.sampleMimeType.orEmpty()) } ?: "audio",
+            client = if (isSabrSessionOnly()) "sabr" else StreamDenialClassifier.clientOf(currentVideoStream?.content) ?: "none",
+            bitsPerSecond = getBandwidthEstimate(),
+            network = appContext?.let(NetworkState::kind) ?: "unknown",
+        )
+    }
+
     fun logBandwidthInfo() {
         val mbps = getBandwidthEstimate() / 1_000_000.0
         Log.d(TAG, "Bandwidth: ${"%.2f".format(mbps)} Mbps")
@@ -3776,6 +3894,7 @@ class EnhancedPlayerManager private constructor() {
 
     fun clearCurrentVideo() {
         preload.clear()
+        videoStallLog.stop()
         audioOnlyMode.reset()
         setVideoTracksDisabled(false)
         updateLivePlaybackMode(isLive = false)
@@ -3892,10 +4011,20 @@ class EnhancedPlayerManager private constructor() {
 
     private fun reloadPlaybackManager() {
         pendingReloadJob?.cancel()
-        pendingReloadJob =
-            scope.launch {
+        val videoId = currentVideoId
+        val waitMs = reloadBackoff.nextDelayMs(SystemClock.elapsedRealtime(), videoId)
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    delay(PlayerConfig.ERROR_RETRY_DELAY_MS)
+                    if (reloadBackoff.isFirst(waitMs)) {
+                        delay(waitMs)
+                    } else {
+                        PlayerDiagnostics.logWarning(TAG, "Reloads keep failing; the next waits ${waitMs}ms or for the connection")
+                        awaitReloadTurn(waitMs, connectivityChanges())
+                        // A stream loaded meanwhile, by the user or another recovery, has done this reload's job.
+                        val loadedMeanwhile = player?.let { it.playbackState != Player.STATE_IDLE } == true
+                        if (currentVideoId != videoId || loadedMeanwhile) return@launch
+                    }
 
                     val pos = player?.currentPosition ?: 0L
                     player?.stop()
@@ -3923,14 +4052,21 @@ class EnhancedPlayerManager private constructor() {
                     }
 
                     currentVideoStream?.let { loadMediaInternal(it, currentAudioStream, pos) }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Error reloading", e)
                     onPlaybackShutdown()
                 } finally {
-                    pendingReloadJob = null
+                    if (pendingReloadJob === coroutineContext[Job]) pendingReloadJob = null
                 }
             }
+        pendingReloadJob = job
+        job.start()
     }
+
+    private fun connectivityChanges(): Flow<Boolean> =
+        appContext?.let { NetworkConnectivityObserver(it).observeReachability() } ?: emptyFlow()
 
     private fun attemptQualityDowngrade() {
         val newStream = qualityManager?.attemptQualityDowngrade()

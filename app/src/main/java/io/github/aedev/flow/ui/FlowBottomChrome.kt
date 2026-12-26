@@ -131,3 +131,16 @@ internal fun rememberFlowBottomChrome(
         }
     return FlowBottomChrome(insets, miniBarBounds, miniPlayerDock)
 }
+
+/**
+ * Whether the bar shows under the video mini player once it rests. The mini player's resting place
+ * follows this rather than the expanded player covering the bar, which flips halfway through a drag
+ * and would move the target under the finger.
+ */
+internal fun barShownUnderVideoMini(
+    inPip: Boolean,
+    barOnScreen: Boolean,
+    usesRail: Boolean,
+    barScrolledIntoView: Boolean,
+    musicPlayerCovering: Boolean,
+): Boolean = !inPip && barOnScreen && !usesRail && barScrolledIntoView && !musicPlayerCovering

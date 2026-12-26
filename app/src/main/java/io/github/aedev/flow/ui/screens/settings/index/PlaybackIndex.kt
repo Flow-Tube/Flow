@@ -109,6 +109,22 @@ internal object PlaybackIndex {
             section = R.string.playback_header,
             destination = page,
         )
+    val resumeRewind =
+        SettingEntry(
+            key = "playback.resume_rewind",
+            title = R.string.settings_resume_rewind_title,
+            summary = R.string.settings_resume_rewind_summary,
+            section = R.string.playback_header,
+            destination = page,
+        )
+    val resumeRewindMinPause =
+        SettingEntry(
+            key = "playback.resume_rewind_min_pause",
+            title = R.string.settings_resume_rewind_min_pause_title,
+            summary = R.string.settings_resume_rewind_min_pause_summary,
+            section = R.string.playback_header,
+            destination = page,
+        )
     val rememberSpeed =
         SettingEntry(
             key = "playback.remember_speed",
@@ -182,90 +198,6 @@ internal object PlaybackIndex {
             section = R.string.eq_settings_section,
             destination = page,
         )
-    val castButton =
-        SettingEntry(
-            key = "playback.cast_button",
-            title = R.string.player_settings_overlay_cast,
-            summary = R.string.player_settings_overlay_cast_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-            availability = SettingAvailability.NotOnTv,
-        )
-    val captionsButton =
-        SettingEntry(
-            key = "playback.captions_button",
-            title = R.string.player_settings_overlay_cc,
-            summary = R.string.player_settings_overlay_cc_subtitle,
-            keywords = R.string.settings_keywords_captions,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val pipButton =
-        SettingEntry(
-            key = "playback.pip_button",
-            title = R.string.player_settings_overlay_pip,
-            summary = R.string.player_settings_overlay_pip_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val autoplayButton =
-        SettingEntry(
-            key = "playback.autoplay_button",
-            title = R.string.player_settings_overlay_autoplay,
-            summary = R.string.player_settings_overlay_autoplay_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val sleepTimerButton =
-        SettingEntry(
-            key = "playback.sleep_timer_button",
-            title = R.string.player_settings_overlay_sleep_timer,
-            summary = R.string.player_settings_overlay_sleep_timer_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val lockButton =
-        SettingEntry(
-            key = "playback.lock_button",
-            title = R.string.player_settings_overlay_lock_mode,
-            summary = R.string.player_settings_overlay_lock_mode_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-            availability = SettingAvailability.NotOnTv,
-        )
-    val speedIndicator =
-        SettingEntry(
-            key = "playback.speed_indicator",
-            title = R.string.player_settings_overlay_speed_indicator,
-            summary = R.string.player_settings_overlay_speed_indicator_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val commentsButton =
-        SettingEntry(
-            key = "playback.comments_button",
-            title = R.string.player_settings_overlay_comments,
-            summary = R.string.player_settings_overlay_comments_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val sponsorBlockButton =
-        SettingEntry(
-            key = "playback.sponsorblock_button",
-            title = R.string.player_settings_overlay_sponsorblock,
-            summary = R.string.player_settings_overlay_sponsorblock_subtitle,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
-    val nextPrevButtons =
-        SettingEntry(
-            key = "playback.next_prev_buttons",
-            title = R.string.player_settings_overlay_next_prev,
-            summary = R.string.player_settings_overlay_next_prev_subtitle,
-            keywords = R.string.settings_keywords_next_prev,
-            section = R.string.settings_section_player_buttons,
-            destination = page,
-        )
     val autoPip =
         SettingEntry(
             key = "playback.auto_pip",
@@ -287,6 +219,21 @@ internal object PlaybackIndex {
             key = "playback.minimize_to_audio_bar",
             title = R.string.player_settings_minimize_to_audio_bar_title,
             summary = R.string.player_settings_minimize_to_audio_bar_subtitle,
+            section = R.string.settings_section_pip,
+            destination = page,
+        )
+    val audioBarTap =
+        SettingEntry(
+            key = "playback.audio_bar_tap",
+            title = R.string.player_settings_audio_bar_tap_title,
+            section = R.string.settings_section_pip,
+            destination = page,
+        )
+    val sheetSpeed =
+        SettingEntry(
+            key = "playback.player_sheet_speed",
+            title = R.string.player_settings_sheet_speed_title,
+            keywords = R.string.player_settings_sheet_speed_keywords,
             section = R.string.settings_section_pip,
             destination = page,
         )
@@ -360,6 +307,15 @@ internal object PlaybackIndex {
             key = "playback.title_lines",
             title = R.string.content_settings_video_title_lines_title,
             summary = R.string.content_settings_video_title_lines_subtitle,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+        )
+    val hashtagsAboveTitle =
+        SettingEntry(
+            key = "playback.hashtags_above_title",
+            title = R.string.settings_hashtags_above_title,
+            summary = R.string.settings_hashtags_above_title_summary,
+            keywords = R.string.settings_keywords_hashtags_above_title,
             section = R.string.settings_section_watch_page,
             destination = page,
         )
@@ -487,6 +443,15 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
         )
+    val musicVideoQuality =
+        SettingEntry(
+            key = "playback.music_video_quality",
+            title = R.string.settings_music_video_quality_title,
+            summary = R.string.settings_music_video_quality_summary,
+            section = R.string.settings_section_music,
+            revealVia = "playback.music_video_switch",
+            destination = page,
+        )
     val lockScreenPlayer =
         SettingEntry(
             key = "playback.lock_screen_player",
@@ -512,6 +477,8 @@ internal object PlaybackIndex {
             skipSilence,
             playDuringCalls,
             pauseVideoWhenMuted,
+            resumeRewind,
+            resumeRewindMinPause,
             normalizeVolume,
             stableVolume,
             rememberSpeed,
@@ -523,20 +490,13 @@ internal object PlaybackIndex {
             longPressSpeed,
         ) +
             PlaybackGesturesIndex.all +
+            PlaybackButtonsIndex.all +
             listOf(
-                castButton,
-                captionsButton,
-                pipButton,
-                autoplayButton,
-                sleepTimerButton,
-                lockButton,
-                speedIndicator,
-                commentsButton,
-                sponsorBlockButton,
-                nextPrevButtons,
                 autoPip,
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,
+                audioBarTap,
+                sheetSpeed,
                 restoreMusicMiniPlayer,
                 openMusicPlayerOnPlay,
                 audioLanguage,
@@ -546,6 +506,7 @@ internal object PlaybackIndex {
                 relatedCollections,
                 relatedCardStyle,
                 titleLines,
+                hashtagsAboveTitle,
                 watchActions,
                 comments,
                 commentsPreview,
@@ -567,6 +528,7 @@ internal object PlaybackIndex {
                 musicSpeedSwipe,
                 musicVolumeSwipe,
                 musicVideoSwitch,
+                musicVideoQuality,
                 lockScreenPlayer,
             ) +
             PlaybackLyricsIndex.all

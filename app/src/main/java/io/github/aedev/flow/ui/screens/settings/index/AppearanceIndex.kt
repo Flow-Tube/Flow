@@ -67,6 +67,24 @@ internal object AppearanceIndex {
             section = R.string.settings_section_layout,
             destination = page,
         )
+    val playlistCards =
+        SettingEntry(
+            key = "appearance.playlist_cards",
+            title = R.string.settings_playlist_cards_title,
+            summary = R.string.settings_playlist_cards_summary,
+            keywords = R.string.settings_playlist_cards_keywords,
+            section = R.string.settings_section_layout,
+            destination = page,
+        )
+    val playlistCardColour =
+        SettingEntry(
+            key = "appearance.playlist_card_colour",
+            title = R.string.settings_playlist_card_colour_title,
+            summary = R.string.settings_playlist_card_colour_summary,
+            keywords = R.string.settings_playlist_card_colour_keywords,
+            section = R.string.settings_section_layout,
+            destination = page,
+        )
     val appLogo =
         SettingEntry(
             key = "appearance.app_logo",
@@ -116,6 +134,16 @@ internal object AppearanceIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val topBarNotifications =
+        SettingEntry(
+            key = "appearance.top_bar_notifications",
+            title = R.string.settings_top_bar_notifications_title,
+            summary = R.string.settings_top_bar_notifications_summary,
+            keywords = R.string.settings_top_bar_notifications_keywords,
+            section = R.string.settings_section_layout,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val groupBadges =
         SettingEntry(
             key = "appearance.group_badges",
@@ -140,6 +168,16 @@ internal object AppearanceIndex {
             section = R.string.settings_section_video_cards,
             destination = page,
         )
+    val thumbnailSize =
+        SettingEntry(
+            key = "appearance.thumbnail_size",
+            title = R.string.settings_thumbnail_size_title,
+            summary = R.string.settings_thumbnail_size_summary,
+            keywords = R.string.settings_thumbnail_size_keywords,
+            section = R.string.settings_section_video_cards,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val cardMarkWatched =
         SettingEntry(
             key = "appearance.card_mark_watched",
@@ -149,6 +187,16 @@ internal object AppearanceIndex {
             destination = page,
         )
 
+    val barBlur =
+        SettingEntry(
+            key = "appearance.bar_blur",
+            title = R.string.settings_bar_blur_title,
+            summary = R.string.settings_bar_blur_summary,
+            keywords = R.string.settings_bar_blur_keywords,
+            section = R.string.settings_section_style,
+            destination = page,
+            availability = SettingAvailability.MinSdk(android.os.Build.VERSION_CODES.S),
+        )
     val skeletonGradient =
         SettingEntry(
             key = "appearance.skeleton_gradient",
@@ -172,6 +220,15 @@ internal object AppearanceIndex {
             title = R.string.settings_marquee_title,
             summary = R.string.settings_marquee_summary,
             keywords = R.string.settings_marquee_keywords,
+            section = R.string.settings_section_style,
+            destination = page,
+        )
+    val keepAnimations =
+        SettingEntry(
+            key = "appearance.keep_animations",
+            title = R.string.settings_keep_animations_title,
+            summary = R.string.settings_keep_animations_summary,
+            keywords = R.string.settings_keep_animations_keywords,
             section = R.string.settings_section_style,
             destination = page,
         )
@@ -227,7 +284,9 @@ internal object AppearanceIndex {
             interfaceMode,
             skeletonGradient,
             loadingAnimation,
+            barBlur,
             marquee,
+            keepAnimations,
             classicLoadingIndicator,
             haptics,
             hapticsIgnoreSystem,
@@ -238,165 +297,19 @@ internal object AppearanceIndex {
             musicArtworkSize,
             libraryPreviews,
             separatePlaylists,
+            playlistCards,
+            playlistCardColour,
             appLogo,
             topBarProfile,
             settingsInProfileMenu,
+            topBarNotifications,
             topBarHideOnScroll,
             videoCardStyle,
             groupBadges,
             cardLikeButtons,
             cardWatchProgress,
             cardMarkWatched,
-        )
-}
-
-internal object NavigationBarIndex {
-    private val page = SettingsDestination.NAVIGATION_BAR
-
-    private fun tab(
-        key: String,
-        title: Int,
-        summary: Int,
-    ) = SettingEntry(
-        key = "navigation_bar.$key",
-        title = title,
-        summary = summary,
-        keywords = R.string.settings_keywords_nav_bar,
-        section = R.string.settings_section_tabs,
-        destination = page,
-    )
-
-    val home = tab("home", R.string.settings_home_nav_tab_title, R.string.settings_home_nav_tab_subtitle)
-    val shorts = tab("shorts", R.string.settings_shorts_nav_tab_title, R.string.settings_shorts_nav_tab_subtitle)
-    val music = tab("music", R.string.settings_music_nav_tab_title, R.string.settings_music_nav_tab_subtitle)
-    val search = tab("search", R.string.settings_search_nav_tab_title, R.string.settings_search_nav_tab_subtitle)
-    val hideTopSearch =
-        SettingEntry(
-            key = "navigation_bar.hide_top_search",
-            title = R.string.settings_nav_hide_top_search_title,
-            summary = R.string.settings_nav_hide_top_search_summary,
-            keywords = R.string.settings_keywords_nav_bar,
-            section = R.string.settings_section_tabs,
-            destination = page,
-            revealVia = search.key,
-        )
-    val explore = tab("explore", R.string.settings_categories_nav_tab_title, R.string.settings_categories_nav_tab_subtitle)
-    val downloads = tab("downloads", R.string.settings_downloads_nav_tab_title, R.string.settings_downloads_nav_tab_subtitle)
-    val localMedia = tab("local_media", R.string.settings_local_media_nav_tab_title, R.string.settings_local_media_nav_tab_subtitle)
-    val hideOnScroll =
-        SettingEntry(
-            key = "navigation_bar.hide_on_scroll",
-            title = R.string.content_settings_navbar_hide_on_scroll_title,
-            summary = R.string.content_settings_navbar_hide_on_scroll_subtitle,
-            keywords = R.string.settings_keywords_nav_bar,
-            section = R.string.settings_section_tabs,
-            destination = page,
-        )
-    val showOnSearch =
-        SettingEntry(
-            key = "navigation_bar.show_on_search",
-            title = R.string.content_settings_navbar_show_on_search_title,
-            summary = R.string.content_settings_navbar_show_on_search_subtitle,
-            keywords = R.string.settings_keywords_nav_bar,
-            section = R.string.settings_section_tabs,
-            destination = page,
-        )
-    val style =
-        SettingEntry(
-            key = "navigation_bar.style",
-            title = R.string.settings_nav_style_title,
-            summary = R.string.settings_nav_style_summary,
-            keywords = R.string.settings_keywords_nav_style,
-            section = R.string.settings_section_style,
-            destination = page,
-        )
-    val labels =
-        SettingEntry(
-            key = "navigation_bar.labels",
-            title = R.string.settings_nav_labels_title,
-            summary = R.string.settings_nav_labels_summary,
-            keywords = R.string.settings_keywords_nav_labels,
-            section = R.string.settings_section_style,
-            destination = page,
-        )
-    val scroll =
-        SettingEntry(
-            key = "navigation_bar.scroll",
-            title = R.string.settings_nav_scroll_title,
-            summary = R.string.settings_nav_scroll_summary,
-            keywords = R.string.settings_keywords_nav_style,
-            section = R.string.settings_section_style,
-            destination = page,
-            revealVia = style.key,
-        )
-    val miniBeside =
-        SettingEntry(
-            key = "navigation_bar.mini_beside",
-            title = R.string.settings_nav_mini_beside_title,
-            summary = R.string.settings_nav_mini_beside_summary,
-            keywords = R.string.settings_keywords_nav_style,
-            section = R.string.settings_section_style,
-            destination = page,
-            revealVia = style.key,
-        )
-    val scrub =
-        SettingEntry(
-            key = "navigation_bar.scrub",
-            title = R.string.settings_nav_scrub_title,
-            summary = R.string.settings_nav_scrub_summary,
-            keywords = R.string.settings_keywords_nav_style,
-            section = R.string.settings_section_style,
-            destination = page,
-            revealVia = style.key,
-        )
-    val iconPop =
-        SettingEntry(
-            key = "navigation_bar.icon_pop",
-            title = R.string.settings_nav_icon_pop_title,
-            summary = R.string.settings_nav_icon_pop_summary,
-            keywords = R.string.settings_keywords_nav_style,
-            section = R.string.settings_section_style,
-            destination = page,
-            revealVia = style.key,
-        )
-    val showOnOtherPages =
-        SettingEntry(
-            key = "navigation_bar.show_on_other_pages",
-            title = R.string.content_settings_navbar_show_on_other_pages_title,
-            summary = R.string.content_settings_navbar_show_on_other_pages_subtitle,
-            keywords = R.string.settings_keywords_nav_bar,
-            section = R.string.settings_section_tabs,
-            destination = page,
-        )
-    val order =
-        SettingEntry(
-            key = "navigation_bar.order",
-            title = R.string.content_settings_nav_order_title,
-            summary = R.string.content_settings_nav_order_subtitle,
-            section = R.string.settings_section_tab_order,
-            destination = page,
-        )
-
-    val all =
-        listOf(
-            style,
-            labels,
-            scroll,
-            miniBeside,
-            scrub,
-            iconPop,
-            home,
-            shorts,
-            music,
-            search,
-            hideTopSearch,
-            explore,
-            downloads,
-            localMedia,
-            hideOnScroll,
-            showOnSearch,
-            showOnOtherPages,
-            order,
+            thumbnailSize,
         )
 }
 

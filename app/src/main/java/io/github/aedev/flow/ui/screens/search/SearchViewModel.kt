@@ -13,6 +13,7 @@ import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.community.PostCommentsLoader
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -81,6 +82,7 @@ class SearchViewModel
         private val privacyGate: PrivacyGate,
         private val savedState: SavedStateHandle,
         hiddenContent: HiddenContentStore,
+        membersOnly: MembersOnlyFilter,
     ) : ViewModel() {
         val postComments = PostCommentsLoader(viewModelScope)
 
@@ -102,9 +104,10 @@ class SearchViewModel
                 .filterNotNull()
                 .filter { it.query.isNotBlank() }
                 .combine(
-                    combine(shortsContentFilter.enabled, shortsContentFilter.keptInSearch, ::Pair),
-                ) { key, (master, keep) -> key to searchShowsShorts(master, keep, key.filter.contentType) }
-                .distinctUntilChanged()
+                    combine(shortsContentFilter.enabled, shortsContentFilter.keptInSearch, membersOnly.hides, ::Triple),
+                ) { key, (master, keep, hideMembersOnly) ->
+                    Triple(key, searchShowsShorts(master, keep, key.filter.contentType), hideMembersOnly)
+                }.distinctUntilChanged()
                 .flatMapLatest { (key, shortsEnabled) ->
                     Pager(
                         config =
@@ -231,6 +234,11 @@ class SearchViewModel
             viewModelScope.launch { searchHistory.deleteSearchItem(item.id) }
         }
 
+        // Kept newest first by time, so the search returns to the place it was removed from.
+        fun restoreHistoryItem(item: SearchHistoryItem) {
+            viewModelScope.launch { searchHistory.importSearches(listOf(item), SearchHistoryScope.VIDEO) }
+        }
+
         fun clearSearchHistory() {
             viewModelScope.launch { searchHistory.clearSearchHistory(SearchHistoryScope.VIDEO) }
             videoStats.onSearchHistoryCleared()
@@ -251,13 +259,21 @@ class SearchViewModel
         }
 
         // A search page opened for a query runs it once; a recreated process shows it again without
-        // adding it to history a second time.
+        // adding it to history a second time. Opened with filters and no query, as from the Shorts tab,
+        // it starts with those filters chosen.
         init {
-            savedState.get<String>(SEARCH_QUERY_ARG)?.takeIf(String::isNotBlank)?.let { query ->
-                val filters = searchFilterFromRouteArg(savedState.get<String>(SEARCH_FILTERS_ARG))
-                if (savedState.get<Boolean>(RAN_KEY) == true) {
+            val filters = searchFilterFromRouteArg(savedState.get<String>(SEARCH_FILTERS_ARG))
+            val query = savedState.get<String>(SEARCH_QUERY_ARG)?.takeIf(String::isNotBlank)
+            when {
+                query == null -> {
+                    updateFilters(filters)
+                }
+
+                savedState.get<Boolean>(RAN_KEY) == true -> {
                     search(query, filters)
-                } else {
+                }
+
+                else -> {
                     submit(query, filters)
                     savedState[RAN_KEY] = true
                 }

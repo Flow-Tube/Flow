@@ -80,6 +80,8 @@ internal class LocalMediaStore(
                 add(MediaStore.Audio.Media.ARTIST)
                 add(MediaStore.Audio.Media.ALBUM)
                 add(MediaStore.Audio.Media.ALBUM_ID)
+                add(MediaStore.Audio.Media.TRACK)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Audio.Media.ALBUM_ARTIST)
                 add(MediaStore.Audio.Media.DURATION)
                 add(MediaStore.Audio.Media.SIZE)
                 add(MediaStore.Audio.Media.DATE_ADDED)
@@ -98,6 +100,11 @@ internal class LocalMediaStore(
             val albumId = cursor.long(MediaStore.Audio.Media.ALBUM_ID)
             val fileName = cursor.string(MediaStore.Audio.Media.DISPLAY_NAME).orEmpty()
             val title = cursor.title(MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.DISPLAY_NAME) ?: return@query null
+            val path = cursor.folderPath()
+            val folder =
+                cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_ID)?.let { bucketId ->
+                    PathFolder(bucketId, cursor.string(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME).orEmpty())
+                } ?: pathFolder(path)
             LocalMediaItem(
                 id = id,
                 isVideo = false,
@@ -109,12 +116,33 @@ internal class LocalMediaStore(
                 dateAddedMs = cursor.long(MediaStore.Audio.Media.DATE_ADDED) * MILLIS_PER_SECOND,
                 modifiedMs = cursor.long(MediaStore.Audio.Media.DATE_MODIFIED) * MILLIS_PER_SECOND,
                 mimeType = cursor.string(MediaStore.Audio.Media.MIME_TYPE).orEmpty(),
-                folderId = cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_ID).orEmpty(),
-                folderName = cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME).orEmpty(),
-                path = cursor.folderPath(),
+                folderId = folder.id,
+                folderName = folder.name,
+                path = path,
                 artist = cursor.tag(MediaStore.Audio.Media.ARTIST).orEmpty(),
                 album = cursor.tag(MediaStore.Audio.Media.ALBUM).orEmpty(),
                 artworkUri = songArtwork(collection, id, albumId),
+                albumId = albumId,
+                albumArtist = cursor.tag(MediaStore.Audio.Media.ALBUM_ARTIST).orEmpty(),
+                track = cursor.int(MediaStore.Audio.Media.TRACK),
+            )
+        }
+    }
+
+    /** One song's artist tag and folder, or null when MediaStore no longer has it. */
+    fun songCredit(id: Long): SongCredit? {
+        val columns =
+            buildList {
+                add(MediaStore.Audio.Media.ARTIST)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME)
+                addAll(pathColumns())
+            }
+        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        return resolver.query(uri, columns.toTypedArray(), null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            SongCredit(
+                artistTag = cursor.tag(MediaStore.Audio.Media.ARTIST),
+                folderName = cursor.stringOrNull(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME) ?: pathFolder(cursor.folderPath()).name,
             )
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
+import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.components.musicplayer.queue.QueueActions
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
@@ -31,6 +32,7 @@ internal fun rememberPlayerQueueActions(
             onRadioTrackClick = { viewModel.playRadioTrack(it) },
             onPlayNextRadio = { viewModel.playNextFromRadio(it) },
             onAddRadioToQueue = { viewModel.addRadioTrackToQueue(it) },
+            onRemoveRadioTracks = { tracks -> tracks.forEach { EnhancedMusicPlayerManager.removeAutomixItem(it.videoId) } },
             onToggleEndlessRadio = { viewModel.setEndlessRadioEnabled(it) },
             onShuffleQueue = { viewModel.toggleShuffle() },
             onCycleRepeat = { viewModel.toggleRepeat() },

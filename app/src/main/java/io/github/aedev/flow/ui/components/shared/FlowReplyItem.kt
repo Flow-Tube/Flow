@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
 @Composable
 fun FlowReplyItem(
@@ -36,6 +37,7 @@ fun FlowReplyItem(
     tint: MediaArtworkTint? = null,
     creatorAvatar: String? = null,
     modifier: Modifier = Modifier,
+    saves: CommentSaves? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val accent = tint?.accent ?: MaterialTheme.colorScheme.primary
@@ -112,9 +114,9 @@ fun FlowReplyItem(
 
             reply.image?.let { FlowCommentImage(image = it, modifier = Modifier.padding(top = 6.dp)) }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            if (saves == null) Spacer(modifier = Modifier.height(4.dp))
 
-            CommentEngagementRow(comment = reply, creatorAvatar = creatorAvatar)
+            CommentEngagementRow(comment = reply, creatorAvatar = creatorAvatar, saves = saves)
         }
     }
 }

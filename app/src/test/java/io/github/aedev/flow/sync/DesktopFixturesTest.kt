@@ -3,7 +3,9 @@ package io.github.aedev.flow.sync
 import io.github.aedev.flow.sync.canonical.CanonicalLike
 import io.github.aedev.flow.sync.canonical.CanonicalPlaylist
 import io.github.aedev.flow.sync.mapping.SettingsMapper
+import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
+import io.github.aedev.flow.sync2.changes.parseBatch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import org.junit.Assert.assertEquals
@@ -17,9 +19,12 @@ import org.junit.Test
  * ever round-trip their own shapes, which is how field drift between the two shipped unnoticed.
  */
 class DesktopFixturesTest {
-    private fun lines(name: String): List<String> {
+    private fun lines(
+        name: String,
+        folder: String = "/sync/desktop",
+    ): List<String> {
         val text =
-            checkNotNull(javaClass.getResourceAsStream("/sync/desktop/$name.json")) { "missing fixture $name" }
+            checkNotNull(javaClass.getResourceAsStream("$folder/$name.json")) { "missing fixture $name" }
                 .use { it.readBytes().toString(Charsets.UTF_8) }
         val element = Json.parseToJsonElement(text)
         return if (element is JsonArray) element.map { it.toString() } else listOf(element.toString())
@@ -87,5 +92,28 @@ class DesktopFixturesTest {
         assertEquals(12L, psy.plays.sum())
         assertEquals(0.7, psy.score, 0.0)
         assertEquals("PSY", brain.trackMeta.getValue("9bZkp7q19f0").artist)
+    }
+
+    /** Every desktop record passes the gate a received batch goes through, so none is left out on arrival (#2789). */
+    @Test
+    fun every_desktop_record_passes_the_batch_record_gate() {
+        val fixtures =
+            mapOf(
+                "watch_history" to SyncCollection.WATCH_HISTORY,
+                "likes" to SyncCollection.LIKES,
+                "playlists" to SyncCollection.PLAYLISTS,
+                "settings" to SyncCollection.SETTINGS,
+                "subscribed_channels" to SyncCollection.SUBSCRIBED_CHANNELS,
+                "subscriptions" to SyncCollection.SUBSCRIPTIONS,
+                "subscriptions_members" to SyncCollection.SUBSCRIPTIONS,
+                "music_brain" to SyncCollection.MUSIC_BRAIN,
+            )
+        val brain = "flow_neuro_brain" to SyncCollection.FLOW_NEURO_BRAIN
+        for ((name, collection) in fixtures + brain) {
+            val records = if (name == brain.first) lines(name, folder = "/sync") else lines(name)
+            val header = """{"collection":"$collection","head":"${"ab".repeat(32)}","link":"link"}"""
+            val parsed = parseBatch((listOf(header) + records).joinToString("\n").toByteArray())
+            assertEquals(name, records, parsed.lines)
+        }
     }
 }

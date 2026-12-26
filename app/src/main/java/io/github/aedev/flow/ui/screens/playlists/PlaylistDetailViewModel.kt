@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
-import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -21,13 +20,16 @@ import io.github.aedev.flow.data.migration.WatchLaterMetadataMigrator
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.YouTubeMusicService
+import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.data.repository.PlaylistQueueSources
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.DownloadBatch
+import io.github.aedev.flow.data.video.DownloadBatchQuality
 import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollections
 import io.github.aedev.flow.data.video.downloader.collection.OfflineCollection
 import io.github.aedev.flow.innertube.pages.YouTubeAlertException
@@ -36,9 +38,9 @@ import io.github.aedev.flow.ui.components.library.PlaylistSortOrder
 import io.github.aedev.flow.ui.components.library.sortedForPlaylist
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.utils.NetworkState
-import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,12 +55,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import javax.inject.Inject
 
-private const val ENRICHMENT_STUB_LIMIT = 50
-private const val ENRICHMENT_CHUNK_SIZE = 5
-private const val ENRICHMENT_CHUNK_DELAY_MS = 300L
 private const val SHARING_TIMEOUT_MS = 5_000L
 
 @HiltViewModel
@@ -83,8 +81,6 @@ class PlaylistDetailViewModel
     ) : ViewModel() {
         val playlistId: String = checkNotNull(savedStateHandle["playlistId"])
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS)
-        private val attemptedEnrichment = HashSet<String>()
-        private val enrichSemaphore = Semaphore(1)
 
         private val _uiState = MutableStateFlow(PlaylistDetailUiState())
         val uiState: StateFlow<PlaylistDetailUiState> = _uiState.asStateFlow()
@@ -118,20 +114,41 @@ class PlaylistDetailViewModel
         val userCreatedPlaylists: StateFlow<List<PlaylistInfo>> =
             repository
                 .getUserCreatedVideoPlaylistsFlow()
+                .inListOrder(playerPreferences.playlistListOrder)
                 .stateIn(viewModelScope, sharing, emptyList())
 
         private val remote = RemotePlaylistSession(viewModelScope, playlistId, playlistRepository, _uiState)
 
         private val downloads =
-            PlaylistDownloads(viewModelScope, playlistId, downloadQueuer, playlistRepository, collections) { _messages.send(it) }
+            PlaylistDownloads(
+                viewModelScope,
+                playlistId,
+                downloadQueuer,
+                playlistRepository,
+                collections,
+                playerPreferences,
+                _messages::send,
+            )
+
+        private val library = PlaylistLibraryActions(playlistId, repository, _uiState, ::loadedState, _messages::send)
 
         private val savedRefresh = SavedPlaylistRefresh(playlistId, repository, playlistRepository, savedPlaylistChecks)
+
+        private val stubEnrichment = PlaylistStubEnrichment(viewModelScope, youTubeRepository, likedVideos)
+        private val detailsRequest = PlaylistDetailsRequest(context)
 
         /** This playlist as a downloaded collection, or null when it was never downloaded as one. */
         val downloadedCollection: StateFlow<DownloadCollectionSummary?> get() = downloads.downloaded
 
         /** The running or just-finished "Download all" for this playlist. */
         val downloadBatch: StateFlow<DownloadBatch?> get() = downloads.batch
+
+        /** The download waiting for its quality; see [PlaylistDownloads.start]. */
+        internal val downloadChoice: StateFlow<PlaylistDownloadChoice?> get() = downloads.choice
+
+        fun confirmDownload(quality: DownloadBatchQuality) = viewModelScope.launch { downloads.confirm(quality) }
+
+        fun dismissDownloadChoice() = downloads.dismissChoice()
 
         /** Videos added to this downloaded playlist since it was last downloaded. */
         val newSinceDownload: StateFlow<Int> =
@@ -170,42 +187,26 @@ class PlaylistDetailViewModel
             remote.loadAll()
         }
 
-        fun saveToLibrary() {
+        fun saveToLibrary() = viewModelScope.launch { library.save() }
+
+        /** Makes [videoId]'s thumbnail this playlist's cover; null goes back to the first video's. */
+        fun setCover(videoId: String?) {
+            val video = videoId?.let { id -> _uiState.value.videos.firstOrNull { it.id == id } ?: return }
+            viewModelScope.launch { repository.setCustomCover(playlistId, video?.thumbnailUrl) }
+        }
+
+        fun setCoverImage(image: Uri) {
             viewModelScope.launch {
-                remote.awaitAll()
-                val state = _uiState.value
-                val thumbnailUrl = state.thumbnailUrl.ifEmpty { state.videos.firstOrNull()?.thumbnailUrl ?: "" }
-                if (state.isFromMusic) {
-                    repository.saveExternalMusicPlaylist(playlistId, state.playlistName, state.description, thumbnailUrl)
-                } else {
-                    repository.saveExternalVideoPlaylist(playlistId, state.playlistName, state.description, thumbnailUrl)
+                if (!repository.setCustomCoverImage(playlistId, image)) {
+                    _messages.send(PlaylistUiMessage(stringRes = R.string.playlist_cover_image_failed))
                 }
-                repository.addVideosToPlaylist(playlistId, state.videos)
-                _uiState.update { it.copy(isLocalPlaylist = true, isSaved = true, isInMusicLibrary = state.isFromMusic) }
-                val saved = if (state.isFromMusic) R.string.toast_saved_playlist_to_music_library else R.string.ui_playlist_saved_to_library
-                _messages.send(PlaylistUiMessage(stringRes = saved))
             }
         }
 
         /** Moves this stored playlist between the video and music libraries. */
-        fun moveToOtherLibrary() {
-            val toMusic = _uiState.value.isInMusicLibrary?.not() ?: return
-            viewModelScope.launch {
-                repository.moveToLibrary(playlistId, isMusic = toMusic)
-                _uiState.update { it.copy(isInMusicLibrary = toMusic) }
-                _messages.send(
-                    PlaylistUiMessage(stringRes = if (toMusic) R.string.playlist_moved_to_music else R.string.playlist_moved_to_videos),
-                )
-            }
-        }
+        fun moveToOtherLibrary() = viewModelScope.launch { library.moveToOther() }
 
-        fun unsaveFromLibrary() {
-            viewModelScope.launch {
-                repository.unsaveExternalPlaylist(playlistId)
-                _uiState.update { it.copy(isLocalPlaylist = false, isSaved = false, isInMusicLibrary = null) }
-                _messages.send(PlaylistUiMessage(stringRes = R.string.ui_playlist_removed_from_library))
-            }
-        }
+        fun unsaveFromLibrary() = viewModelScope.launch { library.unsave() }
 
         fun removeVideo(videoId: String) = removeVideos(setOf(videoId))
 
@@ -266,21 +267,13 @@ class PlaylistDetailViewModel
             }
         }
 
-        fun mergeIntoPlaylist(targetPlaylistId: String) {
-            viewModelScope.launch {
-                _messages.send(mergeVideosIntoPlaylist(repository, _uiState.value.videos, targetPlaylistId))
-            }
-        }
+        fun mergeIntoPlaylist(targetPlaylistId: String) = viewModelScope.launch { library.mergeInto(targetPlaylistId) }
 
         /** Makes a video playlist and copies every video here onto it. */
         fun createAndMerge(
             name: String,
             description: String,
-        ) {
-            viewModelScope.launch {
-                _messages.send(createVideoPlaylistAndMerge(repository, _uiState.value.videos, name, description))
-            }
-        }
+        ) = viewModelScope.launch { library.createAndMerge(name, description) }
 
         /** The name offered when the viewer saves this playlist as a file. */
         val exportFileName: String get() = PlaylistFileCodec.fileName(_uiState.value.playlistName)
@@ -289,7 +282,26 @@ class PlaylistDetailViewModel
             viewModelScope.launch {
                 val state = _uiState.value
                 val saved = transfer.writeTo(target, state.playlistName, state.description, state.videos)
-                _messages.send(PlaylistUiMessage(stringRes = if (saved) R.string.playlist_exported else R.string.playlist_export_failed))
+                val leftOut = PlaylistFileCodec.leftOut(state.videos)
+                _messages.send(
+                    when {
+                        !saved -> {
+                            PlaylistUiMessage(stringRes = R.string.playlist_export_failed)
+                        }
+
+                        leftOut > 0 -> {
+                            PlaylistUiMessage(
+                                pluralRes = R.plurals.playlist_exported_left_out,
+                                count = leftOut,
+                                args = listOf(leftOut),
+                            )
+                        }
+
+                        else -> {
+                            PlaylistUiMessage(stringRes = R.string.playlist_exported)
+                        }
+                    },
+                )
             }
         }
 
@@ -309,13 +321,13 @@ class PlaylistDetailViewModel
         fun downloadAllExcept(leftOut: Set<String>) {
             viewModelScope.launch {
                 val state = loadedState()
-                downloads.download(state, state.videos.mapTo(HashSet()) { it.id } - leftOut)
+                downloads.start(state, state.videos.mapTo(HashSet()) { it.id } - leftOut)
             }
         }
 
-        /** Downloads the [picked] videos as the playlist; see [PlaylistDownloads.download]. */
+        /** Downloads the [picked] videos as the playlist; see [PlaylistDownloads.start]. */
         fun downloadVideos(picked: Set<String>) {
-            viewModelScope.launch { downloads.download(loadedState(), picked) }
+            viewModelScope.launch { downloads.start(loadedState(), picked) }
         }
 
         /**
@@ -377,7 +389,7 @@ class PlaylistDetailViewModel
                     viewModelScope.launch { watchLaterMetadataMigrator.migrate(videos) }
                     viewModelScope.launch { sweepWatched(videos) }
                 }
-                enrichStubs(videos)
+                detailsRequest.onRows(PlaylistRepository.WATCH_LATER_ID, videos)
             }
         }
 
@@ -397,30 +409,7 @@ class PlaylistDetailViewModel
             likedVideos.getLikedVideosFlow().collect { likes ->
                 val videos = likes.map { it.toPlaylistVideo() }
                 _uiState.update { it.copy(videos = videos, thumbnailUrl = videos.firstOrNull()?.thumbnailUrl.orEmpty()) }
-                completeLikeDetails(likes)
-            }
-        }
-
-        /**
-         * Likes saved before they carried a channel and length get them once, so rows show a
-         * duration and the channel opens; a like already filled in is never fetched again.
-         */
-        private fun completeLikeDetails(likes: List<LikedVideoInfo>) {
-            val sparse = likes.filter { it.channelId.isNullOrBlank() && it.videoId !in attemptedEnrichment }.take(ENRICHMENT_STUB_LIMIT)
-            if (sparse.isEmpty() || !enrichSemaphore.tryAcquire()) return
-            attemptedEnrichment.addAll(sparse.map { it.videoId })
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                try {
-                    sparse.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
-                        chunk.forEach { like ->
-                            val video = runCatching { youTubeRepository.getVideo(like.videoId) }.getOrNull() ?: return@forEach
-                            likedVideos.updateDetails(like.withDetailsOf(video))
-                        }
-                        kotlinx.coroutines.delay(ENRICHMENT_CHUNK_DELAY_MS)
-                    }
-                } finally {
-                    enrichSemaphore.release()
-                }
+                stubEnrichment.completeLikeDetails(likes)
             }
         }
 
@@ -457,9 +446,18 @@ class PlaylistDetailViewModel
             if (isSaved) {
                 refreshSavedPlaylist()
             }
-            repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
-                _uiState.update { it.copy(videos = videos) }
-                enrichStubs(videos)
+            coroutineScope {
+                launch {
+                    repository
+                        .observePlaylistEntity(playlistId)
+                        .map { it?.customCover }
+                        .distinctUntilChanged()
+                        .collect { cover -> _uiState.update { it.copy(customCover = cover) } }
+                }
+                repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
+                    _uiState.update { it.copy(videos = videos) }
+                    detailsRequest.onRows(playlistId, videos)
+                }
             }
         }
 
@@ -544,34 +542,6 @@ class PlaylistDetailViewModel
                         thumbnailUrl = header.thumbnailUrl.ifBlank { state.thumbnailUrl },
                         hidesUnavailable = header.hidesUnavailable,
                     )
-                }
-            }
-        }
-
-        private fun enrichStubs(videos: List<Video>) {
-            val stubs =
-                videos
-                    .asSequence()
-                    .filter { it.title.isEmpty() && it.id !in attemptedEnrichment }
-                    .take(ENRICHMENT_STUB_LIMIT)
-                    .toList()
-            if (stubs.isEmpty()) return
-            if (!enrichSemaphore.tryAcquire()) return
-            attemptedEnrichment.addAll(stubs.map { it.id })
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                try {
-                    stubs.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
-                        chunk.forEach { video ->
-                            try {
-                                val refreshed = youTubeRepository.getVideo(video.id) ?: return@forEach
-                                repository.updateVideoMetadata(refreshed)
-                            } catch (_: Exception) {
-                            }
-                        }
-                        kotlinx.coroutines.delay(ENRICHMENT_CHUNK_DELAY_MS)
-                    }
-                } finally {
-                    enrichSemaphore.release()
                 }
             }
         }

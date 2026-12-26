@@ -124,10 +124,11 @@ internal class HomeLateMerges(
             added = updated.size - state.videos.size
             merged = updated
             HomeFeedCache.update(updated, state.shorts)
-            state.copy(videos = updated, origins = state.origins + late.associate { it.id to HomeCardOrigin.subscription })
+            val joined = late.associate { it.id to HomeCardOrigin.subscription }.entered(HomeCardOrigin.Entry.LATER)
+            state.copy(videos = updated, origins = state.origins + joined)
         }
         merged?.let {
-            persistentHomeFeedCache.saveLastFeed(it)
+            persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins)
             Log.d(HOME_LOG_TAG, "Subscription top-up added $added uploads below the viewport")
         }
     }
@@ -180,7 +181,8 @@ internal class HomeLateMerges(
                     added = updated.size - state.videos.size
                     if (added == 0) return@update state
                     HomeFeedCache.update(updated, state.shorts)
-                    state.copy(videos = updated, origins = state.origins + late.associate { it.id to HomeCardOrigin.channelMemory })
+                    val joined = late.associate { it.id to HomeCardOrigin.channelMemory }.entered(HomeCardOrigin.Entry.LATER)
+                    state.copy(videos = updated, origins = state.origins + joined)
                 }
                 if (added > 0) Log.d(HOME_LOG_TAG, "Channel memory added $added uploads below the viewport")
             }
@@ -277,6 +279,8 @@ internal class HomeLateMerges(
                             ).take(SAVED_RELATED_SLOTS)
                     if (enriched.isEmpty()) return@launch
                     enriched.mapTo(session.relatedPickIds) { it.id }
+                    val seedTitles = relatedSeedTitles(relatedCandidates, seedInputs + longTermInputs, enriched.mapTo(HashSet()) { it.id })
+                    val topics = FlowNeuroEngine.primaryTopics(enriched + uiState.value.videos.takeLast(CHANNEL_GAP))
 
                     uiState.update { state ->
                         val recentChannels = state.videos.takeLast(RECENT_CHANNEL_WINDOW).mapTo(HashSet()) { it.channelId }
@@ -285,14 +289,31 @@ internal class HomeLateMerges(
                                 .filterWatched(session.watchedVideoIds.value)
                                 .filter { it.channelId.isBlank() || it.channelId !in recentChannels }
                                 .distinctBy { it.channelId.ifBlank { it.id } }
-                        val tail = state.videos.takeLast(CHANNEL_GAP).map { it.channelId }
-                        val merged = state.videos + spaceByChannel(visibleEnriched, gap = CHANNEL_GAP, seedRecent = tail)
+                        val tail = state.videos.takeLast(CHANNEL_GAP)
+                        val keysOf = { video: Video ->
+                            subjectKeys(
+                                seedTitles[video.id]?.let(HomeCardOrigin::related) ?: state.origins[video.id],
+                                topics[video.id],
+                            )
+                        }
+                        val merged =
+                            state.videos +
+                                spaceBySubject(
+                                    visibleEnriched,
+                                    keysOf,
+                                    gap = CHANNEL_GAP,
+                                    recentChannels = tail.map { it.channelId },
+                                    recentSubjects = tail.map(keysOf),
+                                )
                         HomeFeedCache.update(merged, state.shorts)
                         val shownIds = visibleEnriched.mapTo(HashSet()) { it.id }
-                        val seedTitles = relatedSeedTitles(relatedCandidates, seedInputs + longTermInputs, shownIds)
                         state.copy(
                             videos = merged,
-                            origins = state.origins + shownIds.associateWith { HomeCardOrigin.related(seedTitles[it]) },
+                            origins =
+                                state.origins +
+                                    shownIds
+                                        .associateWith { HomeCardOrigin.related(seedTitles[it]) }
+                                        .entered(HomeCardOrigin.Entry.LATER),
                         )
                     }
                     Log.d(HOME_LOG_TAG, "Saved-interest enrichment: +${enriched.size} from ${seeds.size} seeds")

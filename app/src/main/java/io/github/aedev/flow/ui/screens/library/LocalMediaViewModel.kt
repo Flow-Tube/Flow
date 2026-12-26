@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -32,8 +33,16 @@ private const val SHARING_TIMEOUT_MS = 5_000L
 // stateIn drops it instead of recomposing the grid.
 private fun stateClockMs(): Long = Instant.now().truncatedTo(ChronoUnit.MINUTES).toEpochMilli()
 
-/** Whether a tab lists every file or its folders. */
-enum class LocalView { ALL, FOLDERS }
+/** Whether a tab lists every file or groups them: folders on both tabs, albums and artists on Music. */
+enum class LocalView {
+    ALL,
+    FOLDERS,
+    ALBUMS,
+    ARTISTS,
+    ;
+
+    val musicOnly: Boolean get() = this == ALBUMS || this == ARTISTS
+}
 
 /** What the viewer has chosen to look at, as opposed to what the device holds. */
 data class LocalMediaSelection(
@@ -57,6 +66,8 @@ data class LocalMediaUiState(
     val listsFolders: Boolean = false,
     val continueWatching: List<LocalMediaItem> = emptyList(),
     val hiddenCount: Int = 0,
+    /** Videos and music are both on, so the screen offers the switch between them. */
+    val bothKinds: Boolean = true,
     val playback: LocalPlayback = LocalPlayback(),
     val nowMs: Long = 0L,
 )
@@ -89,19 +100,53 @@ class LocalMediaViewModel
 
         val isRefreshing: StateFlow<Boolean> = repository.refreshing
 
+        init {
+            viewModelScope.launch {
+                val saved = preferences.savedFilters.first()
+                selection.update { it.copy(filters = it.filters.restoring(saved)) }
+            }
+        }
+
         fun refresh() = repository.refresh()
 
-        fun selectKind(kind: MediaKind) = selection.update { it.copy(kind = kind, openFolderId = null) }
+        fun selectKind(kind: MediaKind) =
+            selection.update {
+                val view = if (kind == MediaKind.Videos && it.view.musicOnly) LocalView.ALL else it.view
+                it.copy(kind = kind, view = view, openFolderId = null)
+            }
 
         fun selectView(view: LocalView) = selection.update { it.copy(view = view, openFolderId = null) }
 
         fun openFolder(folderId: String?) = selection.update { it.copy(openFolderId = folderId) }
 
-        fun updateFilters(change: (LocalFilters) -> LocalFilters) = selection.update { it.copy(filters = change(it.filters)) }
+        fun updateFilters(change: (LocalFilters) -> LocalFilters) {
+            val before = selection.value.filters
+            selection.update { it.copy(filters = change(it.filters)) }
+            val after = selection.value.filters
+            if (after.toSaved() != before.toSaved()) viewModelScope.launch { preferences.saveFilters(after.toSaved()) }
+        }
 
-        fun hideFolder(folderId: String) {
-            viewModelScope.launch { preferences.setFolderHidden(folderId, hidden = true) }
+        fun hideFolder(
+            folderId: String,
+            folderName: String,
+        ) {
+            viewModelScope.launch { preferences.setFolderHidden(folderId, hidden = true, folderName = folderName) }
             selection.update { if (it.openFolderId == folderId) it.copy(openFolderId = null) else it }
+        }
+
+        fun hideFiles(items: List<LocalMediaItem>) {
+            viewModelScope.launch { preferences.setFilesHidden(items.map { it.mediaId }, hidden = true) }
+        }
+
+        fun setFavourite(
+            items: List<LocalMediaItem>,
+            favourite: Boolean,
+        ) {
+            viewModelScope.launch { preferences.setFavourite(items.map { it.mediaId }, favourite) }
+        }
+
+        fun removeFromContinueWatching(item: LocalMediaItem) {
+            viewModelScope.launch { preferences.dismissFromContinueWatching(item.mediaId, System.currentTimeMillis()) }
         }
 
         fun setVideosAsGrid(grid: Boolean) {
@@ -117,24 +162,55 @@ internal fun buildState(
     selection: LocalMediaSelection,
     nowMs: Long,
 ): LocalMediaUiState {
-    val all = if (selection.kind == MediaKind.Videos) library.videos else library.music
+    val kind = shownKind(selection.kind, settings)
+    val chosen = if (kind == selection.kind) selection else selection.copy(kind = kind, view = LocalView.ALL, openFolderId = null)
+    val all = if (kind == MediaKind.Videos) library.videos else library.music
     val (hidden, shown) = all.partition { it.hiddenReason(settings) != null }
-    val folders = shown.folders()
-    val openFolder = selection.openFolderId?.let { id -> folders.firstOrNull { it.id == id } }
+    val folders =
+        when (chosen.view) {
+            LocalView.ALBUMS -> shown.albums()
+            LocalView.ARTISTS -> shown.artists()
+            else -> shown.folders()
+        }
+    val openFolder = chosen.openFolderId?.let { id -> folders.firstOrNull { it.id == id } }
     val source = openFolder?.items ?: shown
     return LocalMediaUiState(
         isLoading = false,
         failed = library.failed,
-        selection = selection,
+        selection = chosen,
         settings = settings,
-        items = source.applyLocalFilters(selection.filters, playback, nowMs),
+        items =
+            source.applyLocalFilters(
+                chosen.filters,
+                playback,
+                nowMs,
+                keepOrder = isAlbumGroup(openFolder?.id),
+                favouriteIds = settings.favouriteIds,
+            ),
         totalCount = shown.size,
         folders = folders,
         openFolder = openFolder,
-        listsFolders = selection.view == LocalView.FOLDERS && openFolder == null && selection.filters.query.isBlank(),
-        continueWatching = if (selection.kind == MediaKind.Videos) shown.continueWatching(playback, nowMs) else emptyList(),
+        listsFolders = chosen.view != LocalView.ALL && openFolder == null && chosen.filters.query.isBlank(),
+        continueWatching =
+            if (kind == MediaKind.Videos && settings.showContinueWatching) {
+                shown.continueWatching(playback, nowMs, settings.continueDismissedAtMs)
+            } else {
+                emptyList()
+            },
         hiddenCount = hidden.size,
+        bothKinds = settings.readsVideos && settings.readsMusic,
         playback = playback,
         nowMs = nowMs,
     )
 }
+
+/** The kind the screen shows: the one chosen, unless that kind is switched off in settings. */
+internal fun shownKind(
+    chosen: MediaKind,
+    settings: LocalMediaSettings,
+): MediaKind =
+    when {
+        chosen == MediaKind.Videos && !settings.readsVideos -> MediaKind.Music
+        chosen == MediaKind.Music && !settings.readsMusic -> MediaKind.Videos
+        else -> chosen
+    }

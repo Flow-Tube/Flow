@@ -2,6 +2,7 @@ package io.github.aedev.flow.sync.mapping
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
+import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.sync.canonical.CanonicalPlaylist
 import org.junit.Test
 
@@ -47,5 +48,29 @@ class PlaylistMapperTest {
 
         assertThat(sent.origin).isEqualTo(CanonicalPlaylist.ORIGIN_YOUTUBE)
         assertThat(sent.youtubeId).isEqualTo("PLabc")
+    }
+
+    @Test
+    fun device_files_stay_out_of_a_synced_playlist() {
+        val items =
+            listOf("dQw4w9WgXcQ", "local_42").mapIndexed { index, id ->
+                PlaylistMapper.ItemSource(PlaylistVideoCrossRef(playlistId = "p", videoId = id, position = index.toLong()), null)
+            }
+
+        val sent = PlaylistMapper.toCanonical(playlist("p", isUserCreated = true), items, hlc)
+
+        assertThat(sent.items.map { it.videoId }).containsExactly("dQw4w9WgXcQ")
+    }
+
+    @Test
+    fun a_merge_keeps_device_files_it_never_saw() {
+        val existing =
+            listOf("dQw4w9WgXcQ", "aaaaaaaaaaa", "local_42").mapIndexed { index, id ->
+                PlaylistVideoCrossRef(playlistId = "p", videoId = id, position = index.toLong())
+            }
+
+        val stale = PlaylistMapper.staleRefs(existing, merged = setOf("dQw4w9WgXcQ"))
+
+        assertThat(stale.map { it.videoId }).containsExactly("aaaaaaaaaaa")
     }
 }

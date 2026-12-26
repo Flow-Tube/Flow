@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -78,7 +80,10 @@ internal fun VideoActionRow(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     onReportAiClick: (() -> Unit)? = null,
+    isWatched: Boolean = false,
+    onWatchedClick: (() -> Unit)? = null,
     iconOnly: Boolean = false,
+    likeOnly: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Keyed items keep the first visible button anchored, so a reordered row would open scrolled past its new first button.
@@ -98,6 +103,7 @@ internal fun VideoActionRow(
                         dislikeCount = dislikeCount,
                         onLikeClick = onLikeClick,
                         onDislikeClick = onDislikeClick,
+                        showDislike = !likeOnly,
                     )
                 }
 
@@ -128,6 +134,18 @@ internal fun VideoActionRow(
                             icon = if (hasNote) Icons.Filled.StickyNote2 else Icons.Outlined.StickyNote2,
                             label = stringResource(if (hasNote) R.string.note_title else R.string.note_add),
                             checked = hasNote,
+                            onCheckedChange = it,
+                        )
+                    }
+                }
+
+                WatchAction.WATCHED -> {
+                    onWatchedClick?.let {
+                        ActionToggle(
+                            iconOnly = iconOnly,
+                            icon = if (isWatched) Icons.Filled.Visibility else Icons.Outlined.Visibility,
+                            label = stringResource(if (isWatched) R.string.player_action_watched else R.string.player_action_mark_watched),
+                            checked = isWatched,
                             onCheckedChange = it,
                         )
                     }
@@ -194,6 +212,7 @@ internal fun SegmentedLikeDislikeButton(
     dislikeCount: Long?,
     onLikeClick: () -> Unit,
     onDislikeClick: () -> Unit,
+    showDislike: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
     val isLiked = likeState == LIKED
@@ -214,7 +233,7 @@ internal fun SegmentedLikeDislikeButton(
                 haptics.performHapticFeedback(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
                 onLikeClick()
             },
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+            shapes = if (showDislike) ButtonGroupDefaults.connectedLeadingButtonShapes() else actionToggleShapes(),
             colors = actionToggleColors(),
             contentPadding = ActionContentPadding,
         ) {
@@ -227,6 +246,7 @@ internal fun SegmentedLikeDislikeButton(
             Text(text = likeText, style = MaterialTheme.typography.labelLarge)
         }
 
+        if (!showDislike) return@Row
         ToggleButton(
             checked = isDisliked,
             onCheckedChange = {

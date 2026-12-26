@@ -13,13 +13,16 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.ui.components.PlaylistCard
 import io.github.aedev.flow.ui.components.PlaylistCardLayout
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
@@ -33,6 +36,7 @@ private val CompactCellMinWidth = 360.dp
 private val GridSpacing = 16.dp
 private val GridSidePadding = 16.dp
 private val GridTopPadding = 8.dp
+private val CardSpacing = 8.dp
 
 internal class PlaylistsGridActions(
     val onVideoClick: (PlaylistInfo) -> Unit,
@@ -41,6 +45,8 @@ internal class PlaylistsGridActions(
     val onMusicDownload: (PlaylistInfo) -> Unit,
     val onMusicRename: (PlaylistInfo) -> Unit,
     val onMusicDelete: (PlaylistInfo) -> Unit,
+    val onSelect: (PlaylistInfo) -> Unit,
+    val onPlay: ((PlaylistInfo) -> Unit)? = null,
 )
 
 @Composable
@@ -50,12 +56,17 @@ internal fun PlaylistsGrid(
     ownedMusicIds: Set<String>,
     compact: Boolean,
     actions: PlaylistsGridActions,
+    compactCards: Boolean = false,
+    cardColour: PlaylistCardColour = PlaylistCardColour.ARTWORK,
+    selection: PlaylistSelection = PlaylistSelection(),
 ) {
+    val cards = compact && compactCards
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val videoGrid = remember(maxWidth) { libraryGridLayoutFor(maxWidth) }
         val videoCards = !compact && kind == MediaKind.Videos && videoGrid.isGrid
         val sidePadding =
             when {
+                cards -> GridSidePadding
                 compact -> 0.dp
                 videoCards -> videoGrid.padding
                 else -> GridSidePadding
@@ -76,14 +87,28 @@ internal fun PlaylistsGrid(
                     end = sidePadding,
                     bottom = flowBottomContentPadding(),
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else GridSpacing),
-            horizontalArrangement = Arrangement.spacedBy(if (videoCards) videoGrid.spacing else GridSpacing),
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    when {
+                        cards -> CardSpacing
+                        compact -> 0.dp
+                        else -> GridSpacing
+                    },
+                ),
+            horizontalArrangement =
+                Arrangement.spacedBy(
+                    when {
+                        cards -> CardSpacing
+                        videoCards -> videoGrid.spacing
+                        else -> GridSpacing
+                    },
+                ),
         ) {
             when {
                 playlists.isEmpty() -> emptyPlaylists(kind)
-                compact -> compactPlaylists(kind, playlists, ownedMusicIds, actions)
-                kind == MediaKind.Videos -> videoPlaylistCards(playlists, videoCards, partialRows, actions)
-                else -> musicPlaylistCards(playlists, ownedMusicIds, actions)
+                compact -> compactPlaylists(kind, playlists, ownedMusicIds, actions, cards, cardColour, selection)
+                kind == MediaKind.Videos -> videoPlaylistCards(playlists, videoCards, partialRows, actions, selection)
+                else -> musicPlaylistCards(playlists, ownedMusicIds, actions, selection)
             }
         }
     }
@@ -114,26 +139,57 @@ private fun LazyGridScope.compactPlaylists(
     playlists: List<PlaylistInfo>,
     ownedMusicIds: Set<String>,
     actions: PlaylistsGridActions,
+    cards: Boolean,
+    cardColour: PlaylistCardColour,
+    selection: PlaylistSelection,
 ) {
     val isMusic = kind == MediaKind.Music
     items(
         items = playlists,
         key = { "${kind.name}-compact-${it.id}" },
-        contentType = { "compact-playlist" },
+        contentType = { if (cards) "card-playlist" else "compact-playlist" },
     ) { playlist ->
         val isOwned = playlist.id in ownedMusicIds
-        PlaylistCompactRow(
-            playlist = playlist,
-            isMusic = isMusic,
-            onClick = { if (isMusic) actions.onMusicClick(playlist) else actions.onVideoClick(playlist) },
-            trailing = {
-                PlaylistRowMenuButton(
-                    onDownload = if (isMusic && isOwned) ({ actions.onMusicDownload(playlist) }) else null,
-                    onRename = if (isMusic && isOwned) ({ actions.onMusicRename(playlist) }) else null,
-                    onDelete = { if (isMusic) actions.onMusicDelete(playlist) else actions.onVideoDelete(playlist) },
-                )
-            },
-        )
+        val selected = selection.stateOf(playlist.id)
+        val onClick = {
+            when {
+                selection.active -> actions.onSelect(playlist)
+                isMusic -> actions.onMusicClick(playlist)
+                else -> actions.onVideoClick(playlist)
+            }
+        }
+        val onSelect = if (selection.active) null else ({ actions.onSelect(playlist) })
+        val menu: @Composable (Color?) -> Unit = { tint ->
+            PlaylistRowMenuButton(
+                onDownload = if (isMusic && isOwned) ({ actions.onMusicDownload(playlist) }) else null,
+                onRename = if (isMusic && isOwned) ({ actions.onMusicRename(playlist) }) else null,
+                onDelete = { if (isMusic) actions.onMusicDelete(playlist) else actions.onVideoDelete(playlist) },
+                onSelect = onSelect,
+                tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (cards) {
+            PlaylistCardRow(
+                playlist = playlist,
+                isMusic = isMusic,
+                onClick = onClick,
+                onLongClick = onSelect,
+                onPlay = actions.onPlay?.takeUnless { selection.active }?.let { play -> { play(playlist) } },
+                colour = cardColour,
+                trailing = { tint ->
+                    if (selected != null) PlaylistSelectionBox(selected, onClick, tint) else menu(tint)
+                },
+            )
+        } else {
+            PlaylistCompactRow(
+                playlist = playlist,
+                isMusic = isMusic,
+                onClick = onClick,
+                onLongClick = onSelect,
+                selected = selected,
+                trailing = if (selection.active) null else ({ menu(null) }),
+            )
+        }
     }
 }
 
@@ -142,6 +198,7 @@ private fun LazyGridScope.videoPlaylistCards(
     videoCards: Boolean,
     partialRows: Collection<Int>,
     actions: PlaylistsGridActions,
+    selection: PlaylistSelection,
 ) {
     itemsIndexed(
         items = playlists,
@@ -153,7 +210,9 @@ private fun LazyGridScope.videoPlaylistCards(
     ) { index, playlist ->
         PlaylistCard(
             playlist = playlist,
-            onClick = { actions.onVideoClick(playlist) },
+            onClick = { if (selection.active) actions.onSelect(playlist) else actions.onVideoClick(playlist) },
+            onSelect = if (selection.active) null else ({ actions.onSelect(playlist) }),
+            selected = selection.stateOf(playlist.id),
             onDeleteClick = { actions.onVideoDelete(playlist) },
             layout =
                 if (videoCards && index !in partialRows) {
@@ -170,6 +229,7 @@ private fun LazyGridScope.musicPlaylistCards(
     playlists: List<PlaylistInfo>,
     ownedMusicIds: Set<String>,
     actions: PlaylistsGridActions,
+    selection: PlaylistSelection,
 ) {
     items(
         items = playlists,
@@ -179,7 +239,9 @@ private fun LazyGridScope.musicPlaylistCards(
         val isOwned = playlist.id in ownedMusicIds
         MusicPlaylistLibraryCard(
             playlist = playlist,
-            onClick = { actions.onMusicClick(playlist) },
+            onClick = { if (selection.active) actions.onSelect(playlist) else actions.onMusicClick(playlist) },
+            onSelect = { actions.onSelect(playlist) },
+            selected = selection.stateOf(playlist.id),
             onDownload = if (isOwned) ({ actions.onMusicDownload(playlist) }) else null,
             onRename = if (isOwned) ({ actions.onMusicRename(playlist) }) else null,
             onDelete = { actions.onMusicDelete(playlist) },

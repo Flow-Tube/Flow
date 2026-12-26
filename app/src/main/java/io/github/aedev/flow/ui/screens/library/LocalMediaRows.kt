@@ -3,10 +3,13 @@ package io.github.aedev.flow.ui.screens.library
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +31,7 @@ import io.github.aedev.flow.utils.formatDurationMillis
 import io.github.aedev.flow.utils.formatYouTubeRelativeTime
 
 private const val UHD_SHORT_SIDE = 2160
+private val FavouriteMarkSize = 14.dp
 
 /** "1080p · 3 days ago" for a video, "Album · 3:45" for a song. */
 @Composable
@@ -53,6 +57,7 @@ private fun resolutionLabel(item: LocalMediaItem): String? {
 internal fun LocalMediaRow(
     item: LocalMediaItem,
     isNew: Boolean,
+    favourite: Boolean,
     selectionMode: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
@@ -71,6 +76,7 @@ internal fun LocalMediaRow(
         onClick = onClick,
         onLongClick = if (selectionMode) null else onLongClick,
         leading = if (selectionMode) ({ Checkbox(checked = selected, onCheckedChange = { onClick() }) }) else null,
+        subtitleLeading = if (favourite) ({ FavouriteMark() }) else null,
     ) {
         if (item.isVideo) {
             LocalVideoThumbnail(item, isNew, Modifier, thumbnailWidth)
@@ -123,6 +129,16 @@ internal fun LocalVideoThumbnail(
     ) {
         if (isNew) NewBadge()
     }
+}
+
+@Composable
+private fun FavouriteMark() {
+    Icon(
+        imageVector = Icons.Filled.Favorite,
+        contentDescription = stringResource(R.string.local_favourite_mark),
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(end = 4.dp).size(FavouriteMarkSize),
+    )
 }
 
 @Composable

@@ -42,11 +42,13 @@ class IntegrationsViewModel
         val submitButton = preferences.sbSubmitEnabled.asState(false)
         val userId = preferences.sbUserId.asState(null)
         val skipNotice = preferences.sbSkipNoticeEnabled.asState(true)
+        val startOff = preferences.sbStartOff.asState(false)
         val skipButtonStyle = preferences.sbSkipButtonStyle.asState(SponsorBlockSkipButtonStyle.FULL)
         val deArrow = preferences.deArrowEnabled.asState(false)
         val deArrowBadge = preferences.deArrowBadgeEnabled.asState(false)
         val deArrowRandomFrame = preferences.deArrowRandomFrame.asState(true)
         val deArrowThumbnailsOnly = preferences.deArrowThumbnailsOnly.asState(false)
+        val deArrowTitlesOnly = preferences.deArrowTitlesOnly.asState(false)
         val dislikes = preferences.rytdEnabled.asState(true)
         val aiListBlock = aiList.blockEnabled.asState(false)
         val aiListWarn = aiList.warnEnabled.asState(false)
@@ -98,6 +100,8 @@ class IntegrationsViewModel
 
         fun setSkipNotice(value: Boolean) = write { preferences.setSbSkipNoticeEnabled(value) }
 
+        fun setStartOff(value: Boolean) = write { preferences.setSbStartOff(value) }
+
         fun setSkipButtonStyle(style: SponsorBlockSkipButtonStyle) = write { preferences.setSbSkipButtonStyle(style) }
 
         /** A blank id asks for a fresh one rather than clearing the identity. */
@@ -135,6 +139,8 @@ class IntegrationsViewModel
         fun setDeArrowRandomFrame(value: Boolean) = write { preferences.setDeArrowRandomFrame(value) }
 
         fun setDeArrowThumbnailsOnly(value: Boolean) = write { preferences.setDeArrowThumbnailsOnly(value) }
+
+        fun setDeArrowTitlesOnly(value: Boolean) = write { preferences.setDeArrowTitlesOnly(value) }
 
         fun setDislikes(value: Boolean) = write { preferences.setRytdEnabled(value) }
 

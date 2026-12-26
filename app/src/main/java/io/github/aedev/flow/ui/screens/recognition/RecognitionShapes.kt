@@ -36,7 +36,7 @@ import androidx.graphics.shapes.Morph
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.aedev.flow.ui.components.shared.drawMorph
 import io.github.aedev.flow.ui.components.shared.fittedToCircle
-import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
+import io.github.aedev.flow.ui.utils.rememberAnimationsEnabled
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -94,7 +94,7 @@ internal fun RecognitionShapes(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val animationsEnabled = rememberSystemAnimationsEnabled()
+    val animationsEnabled = rememberAnimationsEnabled()
     var resumed by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         resumed = true

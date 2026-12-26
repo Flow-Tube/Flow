@@ -36,6 +36,7 @@ fun PlayerProgressSlider(
     onSeekTo: (Long) -> Unit,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    onSeekStart: () -> Unit = {},
 ) {
     val currentPosition = positionProvider()
     val interactionSource = remember { MutableInteractionSource() }
@@ -84,6 +85,7 @@ fun PlayerProgressSlider(
         fun handleSeekPreview(value: Float) {
             clearSeekPreviewJob?.cancel()
             seekPreviewPosition = value.coerceIn(0f, sliderEnd)
+            if (!isSeeking) onSeekStart()
             isSeeking = true
             haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
         }

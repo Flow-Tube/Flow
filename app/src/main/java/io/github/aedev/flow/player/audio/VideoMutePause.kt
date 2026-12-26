@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 /** Pauses a video when the device is muted and resumes it when sound comes back, as music does (#2087). */
 internal class VideoMutePause(
     private val player: Player,
+    private val onPausedForMute: () -> Unit = {},
 ) : Player.Listener {
     var enabled = false
     private var pausedForMute = false
@@ -28,6 +29,7 @@ internal class VideoMutePause(
             MutePausePolicy.Action.PAUSE -> {
                 player.pause()
                 pausedForMute = true
+                onPausedForMute()
             }
 
             MutePausePolicy.Action.RESUME -> {
@@ -45,8 +47,9 @@ internal class VideoMutePause(
             player: Player,
             enabled: Flow<Boolean>,
             scope: CoroutineScope,
+            onPausedForMute: () -> Unit = {},
         ): VideoMutePause =
-            VideoMutePause(player).also { pause ->
+            VideoMutePause(player, onPausedForMute).also { pause ->
                 player.addListener(pause)
                 scope.launch { enabled.collect { pause.enabled = it } }
             }

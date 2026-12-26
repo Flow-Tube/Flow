@@ -176,4 +176,50 @@ class SubscriptionFeedFilterTest {
 
         assertThat(result.recentVideos.map { it.id }).containsExactly("collab")
     }
+
+    @Test
+    fun `a stream on air leads the list, above newer uploads and upcoming streams (#2837)`() {
+        val feed =
+            listOf(
+                video("new-upload", ageHours = 1L),
+                video("live", ageHours = 30L, isLive = true),
+                video("older-upload", ageHours = 40L),
+                video("upcoming", ageHours = -2L, isUpcoming = true),
+            )
+
+        assertThat(sections(feed).recentVideos.map { it.id })
+            .containsExactly("live", "upcoming", "new-upload", "older-upload")
+            .inOrder()
+    }
+
+    @Test
+    fun `upcoming streams are ordered by how soon they start`() {
+        val feed =
+            listOf(
+                video("next-week", ageHours = -168L, isUpcoming = true),
+                video("in-an-hour", ageHours = -1L, isUpcoming = true),
+                video("tomorrow", ageHours = -24L, isUpcoming = true),
+            )
+
+        assertThat(sections(feed).recentVideos.map { it.id })
+            .containsExactly("in-an-hour", "tomorrow", "next-week")
+            .inOrder()
+    }
+
+    @Test
+    fun `live streams keep newest first among themselves, and the live switch and groups still apply`() {
+        val feed =
+            listOf(
+                video("old-live", ageHours = 20L, isLive = true),
+                video("new-live", ageHours = 2L, isLive = true),
+                video("other-group-live", channelId = "UCz", ageHours = 1L, isLive = true),
+                video("upload", ageHours = 1L),
+            )
+
+        assertThat(sections(feed, SubscriptionFeedFilters(allowedChannelIds = setOf("UCa"))).recentVideos.map { it.id })
+            .containsExactly("new-live", "old-live", "upload")
+            .inOrder()
+        assertThat(sections(feed, SubscriptionFeedFilters(showLive = false)).recentVideos.map { it.id })
+            .containsExactly("upload")
+    }
 }

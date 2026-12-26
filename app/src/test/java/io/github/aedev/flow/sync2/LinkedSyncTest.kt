@@ -53,6 +53,7 @@ class LinkedSyncTest {
                     mockk(),
                     mockk(),
                     mockk(),
+                    mockk(relaxed = true),
                 )
             val running = launch { sync.syncNow() }
             sync.syncing.first { it }

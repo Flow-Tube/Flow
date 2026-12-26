@@ -4,7 +4,9 @@ import android.app.Activity
 import android.app.ActivityManager
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,7 @@ import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.profile.PendingSlice
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.player.DeepFlowManager
@@ -126,6 +129,7 @@ fun FlowApp(
     val subscriptionRefreshOnStartup by preferences.subscriptionRefreshOnStartup.collectAsState(initial = false)
     val bottomNavHideOnScroll by preferences.bottomNavHideOnScroll.collectAsState(initial = true)
     val bottomNavLook by preferences.bottomNavLook.collectAsState(initial = NavBarLook())
+    val barBlur by preferences.barBlur.collectAsState(initial = false)
     val searchShowsNavBar by preferences.searchShowsNavBar.collectAsState(initial = false)
     val hideTopSearchWithTab by preferences.hideTopSearchWithTab.collectAsState(initial = false)
     val innerPagesShowNavBar by preferences.innerPagesShowNavBar.collectAsState(initial = false)
@@ -150,6 +154,7 @@ fun FlowApp(
     val miniPlayerScale by preferences.miniPlayerScale.collectAsState(initial = 0.45f)
     val miniPlayerShowSkipControls by preferences.miniPlayerShowSkipControls.collectAsState(initial = false)
     val miniPlayerShowNextPrevControls by preferences.miniPlayerShowNextPrevControls.collectAsState(initial = false)
+    val playerSheetSpeed by preferences.playerSheetSpeed.collectAsState(initial = PlayerSheetSpeed.STANDARD)
     val showRestoredMusicMiniPlayer by produceState<Boolean?>(initialValue = null, preferences) {
         preferences.showRestoredMusicMiniPlayer.collect { value = it }
     }
@@ -208,7 +213,7 @@ fun FlowApp(
     val currentEntry by navController.currentBackStackEntryAsState()
     val statusBarHero = remember { StatusBarHeroState() }
     val currentTab = currentEntry?.flowTab()
-    val selectedTab by rememberSelectedFlowTab(navController, defaultTab) { currentNavigationTabs }
+    val ownerTab = rememberOwnerFlowTab(navController, defaultTab, navigationTabs)
     val usesNavigationRail = flowUsesNavigationRail()
     var navigationRailWidth by remember { mutableStateOf(0.dp) }
     var navigationBarHeight by remember { mutableStateOf(FlowNavigationDefaults.BarHeight) }
@@ -246,12 +251,12 @@ fun FlowApp(
 
         val navBarBottomInset = WindowInsets.navigationBars.getBottom(density)
 
-        val playerSheetState = rememberPlayerDraggableState()
+        val playerSheetState = rememberPlayerDraggableState(playerSheetSpeed)
         val mediaOpenOrigins = remember { MediaOpenOrigins() }
         val playerVisibleState = remember { mutableStateOf(false) }
         var playerVisible by playerVisibleState
 
-        val musicPlayerSheetState = rememberMusicPlayerSheetState()
+        val musicPlayerSheetState = rememberMusicPlayerSheetState(playerSheetSpeed)
         val musicMenus = rememberMusicMenus()
         val collapseExpandedPlayers: () -> Unit =
             remember(playerSheetState, musicPlayerSheetState) {
@@ -261,9 +266,15 @@ fun FlowApp(
                 }
             }
         val currentShortsExitRoute by rememberUpdatedState(exitTab(navigationTabs, FlowTab.Shorts).route)
+        val currentDisableShortsPlayer by rememberUpdatedState(disableShortsPlayer)
         val mediaNavigator =
             remember(navController, collapseExpandedPlayers) {
-                FlowMediaNavigator(navController, collapseExpandedPlayers) { currentShortsExitRoute }
+                FlowMediaNavigator(
+                    navController = navController,
+                    beforeNavigate = collapseExpandedPlayers,
+                    shortsExitRoute = { currentShortsExitRoute },
+                    disableShortsPlayer = { currentDisableShortsPlayer },
+                )
             }
         // A page opened from another app would otherwise land under an expanded player.
         HandlePendingRoute(
@@ -356,22 +367,24 @@ fun FlowApp(
             resolveActiveMiniPlayer(
                 hasVideo = playerUiState.cachedVideo != null,
                 videoVisible = playerVisible,
-                videoInBackground = playerUiState.isBackgroundPlaybackMode,
+                videoInBackground = playerUiState.isBackgroundPlaybackMode && !playerVisible,
                 onShortsPlayer = isShortsPlayerRoute,
                 hasMusic = currentMusicTrack != null,
                 musicSuppressed = suppressMusicMiniAfterVideo,
                 remoteSession = remote.session,
             )
         val isMusicSheetShown = activeMiniPlayer == ActiveMiniPlayer.Music
+        val isMusicCoveringContent = isMusicSheetShown && musicPlayerSheetState.isExpanded
         val isPlayerCoveringContent =
-            (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) ||
-                (isMusicSheetShown && musicPlayerSheetState.isExpanded)
+            (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) || isMusicCoveringContent
         val barOnScreen = navigationBarShown(currentTab, currentEntry?.destination?.route, searchShowsNavBar, innerPagesShowNavBar)
         val showBottomNav = !isInPipMode && barOnScreen && !isPlayerCoveringContent
         // The video player covers the bar rather than removing it, so the bar can ride the collapse.
-        val barComposed = !isInPipMode && barOnScreen && !(isMusicSheetShown && musicPlayerSheetState.isExpanded)
+        val barComposed = !isInPipMode && barOnScreen && !isMusicCoveringContent
         val isBottomNavPresent = !usesNavigationRail && showBottomNav
         val isBottomNavShown = isBottomNavPresent && navScrollState.isBarVisible
+        val barUnderVideoMini =
+            barShownUnderVideoMini(isInPipMode, barOnScreen, usesNavigationRail, navScrollState.isBarVisible, isMusicCoveringContent)
         // The rail is hidden only where content goes truly full screen; the expanded players cover
         // it instead, so opening them never re-lays out the page beneath.
         val currentDestinationRoute = currentEntry?.destination?.route
@@ -400,29 +413,16 @@ fun FlowApp(
             )
         FlowNavigationChrome(
             tabs = navigationTabs,
-            selectedTab = selectedTab,
-            onTabSelected = { tab ->
-                val action =
-                    tabTapAction(
-                        tab,
-                        currentTab,
-                        selectedTab,
-                        searchIsTab = FlowTab.Search in currentNavigationTabs,
-                        startTab = defaultTab,
-                    )
-                if (action == TabTap.SCROLL_TO_TOP) {
-                    TabScrollEventBus.emitScrollToTop(tab.route)
-                } else {
-                    currentRoute.value = tab.route
-                    navController.tapTab(action, tab, selectedTab, defaultStartRoute)
-                    if (action != TabTap.POP_TO_ROOT) navTransitions.markTabTap(navController.currentBackStackEntry?.id)
-                }
-            },
+            selectedTab = highlightedTab(currentTab, navigationTabs),
+            ownerTab = ownerTab,
+            onTabSelected = navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions),
             barVisible = barComposed,
             barCovered = isPlayerCoveringContent,
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
             barScrollState = navScrollState,
             barLook = bottomNavLook,
+            barBlur = barBlur,
+            barSongCover = currentMusicTrack?.highResThumbnailUrl.takeIf { isMusicSheetShown && !musicPlayerSheetState.isDismissed },
             railVisible = isNavigationRailVisible,
             onBarHeightChanged = { navigationBarHeight = it },
             onRailWidthChanged = { navigationRailWidth = it },
@@ -537,12 +537,7 @@ fun FlowApp(
             }
         }
 
-        val bottomPaddingTarget =
-            if (isBottomNavShown) {
-                navigationBarHeight + with(density) { navBarBottomInset.toDp() }
-            } else {
-                with(density) { navBarBottomInset.toDp() }
-            }
+        val bottomPaddingTarget = with(density) { navBarBottomInset.toDp() } + if (barUnderVideoMini) navigationBarHeight else 0.dp
         FlowPlayerOverlays(
             navController = navController,
             mediaNavigator = mediaNavigator,
@@ -572,6 +567,7 @@ fun FlowApp(
             snackbarHostState = snackbarHostState,
         )
 
+        val keyboard = WindowInsets.ime
         androidx.compose.material3.SnackbarHost(
             hostState = snackbarHostState,
             modifier =
@@ -579,7 +575,8 @@ fun FlowApp(
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 16.dp)
                     .offset {
-                        val lift = bottomInsets.floatingBottomPx(this) + 12.dp.toPx()
+                        // Above the keyboard too, so an action such as Undo can be reached while typing.
+                        val lift = maxOf(bottomInsets.floatingBottomPx(this), keyboard.getBottom(this).toFloat()) + 12.dp.toPx()
                         IntOffset(0, -lift.roundToInt())
                     },
         )

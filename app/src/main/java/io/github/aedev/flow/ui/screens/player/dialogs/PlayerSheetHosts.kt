@@ -56,6 +56,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.TranscriptTrackChoice
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentSaves
 import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentsTimedFollow
 import io.github.aedev.flow.ui.screens.player.state.selectCommentSort
 import io.github.aedev.flow.ui.screens.player.state.transcriptTrackUrl
@@ -106,8 +107,6 @@ internal fun PlayerQueueSheetHost(
     onDismiss: () -> Unit,
     collapsedHeight: Dp = 0.dp,
     onSheetProgressChange: (Float) -> Unit = {},
-    loadStreamsInPlayer: Boolean = false,
-    footer: (@Composable () -> Unit)? = null,
 ) {
     val manager = EnhancedPlayerManager.getInstance()
     val queueVideos by manager.queueVideos.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -127,7 +126,7 @@ internal fun PlayerQueueSheetHost(
             if (playerState.isQueueLooping != (mode == RepeatMode.ALL)) manager.toggleQueueLoop(mode == RepeatMode.ALL)
         },
         onShuffleToggle = manager::toggleQueueShuffle,
-        onPlayVideoAtIndex = { index -> manager.playVideoAtIndex(index, loadStreamsInPlayer = loadStreamsInPlayer) },
+        onPlayVideoAtIndex = { index -> manager.playVideoAtIndex(index, loadStreamsInPlayer = false) },
         onRemoveVideoAtIndex = { index ->
             manager.removeVideoAtIndex(index)?.let { removed ->
                 quickActions.announce(removedFromQueue, QuickActionUndo.QueueRemoval(removed))
@@ -140,7 +139,6 @@ internal fun PlayerQueueSheetHost(
         enableVerticalDismiss = !asSidePanel,
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,
-        footer = footer,
     )
 }
 
@@ -158,6 +156,7 @@ internal fun PlayerDescriptionSheetHost(
     hasTranscriptTrack: Boolean = false,
     collapsedHeight: Dp = 0.dp,
     onSheetProgressChange: (Float) -> Unit = {},
+    showClose: Boolean = true,
 ) {
     val descriptionPage by viewModel.descriptionState.collectAsStateWithLifecycle()
     val videoNote by viewModel.videoNote.collectAsStateWithLifecycle()
@@ -173,6 +172,7 @@ internal fun PlayerDescriptionSheetHost(
         descriptionPage = descriptionPage,
         tags = (listOfNotNull(video.category) + video.tags).distinct(),
         showLikes = uiState.ratingsAllowed || video.likeCount > 0L,
+        isLive = uiState.isLive,
         chapterCount = uiState.chapters.size,
         onChaptersClick = onChaptersClick,
         onTranscriptClick = onTranscriptClick?.takeIf { hasTranscriptTrack },
@@ -184,6 +184,7 @@ internal fun PlayerDescriptionSheetHost(
         expandedHeight = expandedHeight,
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
+        showClose = showClose,
         onSheetProgressChange = onSheetProgressChange,
         onDismiss = onDismiss,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,
@@ -305,18 +306,19 @@ internal fun PlayerSleepTimerSheetHost(
 
 @Composable
 internal fun PlayerCommentsPanelHost(
-    videoId: String,
+    video: Video,
     screenState: PlayerScreenState,
     viewModel: VideoPlayerViewModel,
     commentsUiState: PlayerCommentsUiState,
-    artworkUrl: String?,
     onNavigateToChannel: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     canFollowVideo: Boolean = true,
+    canSaveComments: Boolean = true,
 ) {
+    val saves = if (canSaveComments) rememberPlayerCommentSaves(video, viewModel) else null
     PlayerCommentsPanel(
-        comments = commentsUiState.visibleComments(screenState),
+        comments = commentsUiState.visibleComments(screenState, saves),
         isLoading = commentsUiState.isLoading,
         isLoadingMore = commentsUiState.isLoadingMore,
         hasMore = commentsUiState.hasMore,
@@ -324,11 +326,11 @@ internal fun PlayerCommentsPanelHost(
         sortOptions = commentsUiState.sortOptions,
         sortNote = oldestCommentsNote(screenState.commentSortFilter, commentsUiState.oldestCapped, commentsUiState.comments.size),
         totalText = commentsUiState.totalText,
-        artworkUrl = artworkUrl,
+        artworkUrl = video.thumbnailUrl,
         showTimed = true,
         timedFollow = if (canFollowVideo) rememberPlayerCommentsTimedFollow(viewModel, screenState) else null,
         onFilterChanged = { filter ->
-            commentsUiState.selectCommentSort(filter, videoId, screenState, viewModel)
+            commentsUiState.selectCommentSort(filter, video.id, screenState, viewModel)
         },
         onSeekMs = { EnhancedPlayerManager.getInstance().seekTo(it, exact = true) },
         onLoadReplies = { viewModel.loadCommentReplies(it) },
@@ -337,12 +339,13 @@ internal fun PlayerCommentsPanelHost(
             onClose()
             onNavigateToChannel(authorChannelRef)
         },
-        onLoadMore = { viewModel.loadMoreComments(videoId) },
+        onLoadMore = { viewModel.loadMoreComments(video.id) },
         onClose = onClose,
         modifier = modifier,
         listState = screenState.commentsListState,
         threadState = screenState.commentThreads,
         isDisabled = commentsUiState.isDisabled,
+        saves = saves,
     )
 }
 

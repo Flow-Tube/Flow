@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.data.repository.PlaylistQueueSources
 import io.github.aedev.flow.data.repository.RemotePlaylistPage
+import io.github.aedev.flow.data.repository.WatchVideosLists
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.repository.walkPlaylistPages
@@ -32,6 +33,7 @@ internal class LinkedPlaylistViewModel
         private val playlists: YouTubePlaylistRepository,
         private val repository: YouTubeRepository,
         private val sources: PlaylistQueueSources,
+        private val videoLists: WatchVideosLists,
     ) : ViewModel() {
         /** Null when the playlist cannot be read or the video is not in it, so the video plays alone. */
         suspend fun videoQueue(
@@ -57,6 +59,13 @@ internal class LinkedPlaylistViewModel
                 }
             val first = playlists.firstPage(playlistId) ?: return null
             return findLinkedVideoQueue(first, startVideoId) { token -> playlists.nextPage(playlistId, token) }
+        }
+
+        /** The list YouTube makes of [videoIds], from the first; null when it can't be had, so the first plays alone. */
+        suspend fun videoListQueue(videoIds: List<String>): LinkedQueue<Video>? {
+            val first = videoIds.firstOrNull() ?: return null
+            val listId = videoLists.listId(videoIds) ?: return null
+            return videoQueue(listId, first)
         }
 
         suspend fun musicQueue(

@@ -60,4 +60,13 @@ class PrivacyGateTest {
             assertThat(gate.isDeepFlowActive()).isTrue()
             assertThat(gate.isWatchHistoryPaused()).isTrue()
         }
+
+    @Test
+    fun `songs join the listening history only with Deep Flow off and history running`() =
+        runTest {
+            assertThat(gate(deepFlow = false).allowsListeningHistory()).isTrue()
+            assertThat(gate(deepFlow = true).allowsListeningHistory()).isFalse()
+            assertThat(gate(deepFlow = false, historyPaused = true).allowsListeningHistory()).isFalse()
+            assertThat(gate(deepFlow = true, historyPaused = true).allowsListeningHistory()).isFalse()
+        }
 }

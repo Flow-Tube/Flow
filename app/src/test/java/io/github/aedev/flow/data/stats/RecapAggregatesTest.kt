@@ -304,4 +304,83 @@ class RecapAggregatesTest {
         assertThat(recap.topAlbums.first().kind).isEqualTo(RankedKind.ALBUM)
         assertThat(recap.topTracks.first().kind).isEqualTo(RankedKind.TRACK)
     }
+
+    @Test
+    fun `other devices' time adds to the total and the days, never to what this device watched`() {
+        val summary =
+            RecapAggregates.summarize(
+                RecapPeriod.Month(september),
+                video(
+                    september to videoMonth(views = 2, watchedMs = 60_000L, channelViews = mapOf("c" to 2), dayMs = mapOf(3 to 60_000L)),
+                    august to videoMonth(watchedMs = 10_000L),
+                ),
+                MusicStatsStorage.SerializableStats(),
+                otherDays =
+                    mapOf(
+                        LocalDate.of(2026, 9, 3) to 40_000L,
+                        LocalDate.of(2026, 9, 5) to 20_000L,
+                        LocalDate.of(2026, 8, 1) to 5_000L,
+                    ),
+            )
+
+        assertThat(summary.combined.totalMs).isEqualTo(120_000L)
+        assertThat(summary.otherDevicesMs).isEqualTo(60_000L)
+        assertThat(summary.combined.dayMs[LocalDate.of(2026, 9, 3)]).isEqualTo(100_000L)
+        assertThat(summary.combined.activeDays).isEqualTo(2)
+        assertThat(summary.previousTotalMs).isEqualTo(15_000L)
+        assertThat(summary.video.activity.totalMs).isEqualTo(60_000L)
+        assertThat(summary.video.topChannels.map { it.count }).containsExactly(2)
+    }
+
+    @Test
+    fun `a month only another device watched in is listed and not empty`() {
+        val october = YearMonth.of(2026, 10)
+        val otherDays = mapOf(october.atDay(2) to 30_000L)
+
+        assertThat(RecapAggregates.availableMonths(video(september to videoMonth(views = 1)), music(), otherDays.keys))
+            .containsExactly(october, september)
+            .inOrder()
+        assertThat(RecapAggregates.summarize(RecapPeriod.Month(october), video(), music(), otherDays = otherDays).isEmpty).isFalse()
+    }
+
+    @Test
+    fun `device files never get a YouTube image, and keep their own art`() {
+        val summary =
+            RecapAggregates.summarize(
+                RecapPeriod.Month(september),
+                video(september to VideoMonthRecord(views = 1, videoViews = mapOf("local_7" to 1))),
+                music(
+                    september to
+                        MusicStatsStorage.SerializableMonth(
+                            plays = 2,
+                            trackPlays = mapOf("local_1" to 2, "local_2" to 1),
+                            trackArt = mapOf("local_1" to "content://media/external/audio/media/1"),
+                        ),
+                ),
+            )
+
+        assertThat(
+            summary.video.topVideos
+                .single()
+                .imageUrl,
+        ).isEmpty()
+        assertThat(summary.music.topTracks.map { it.id to it.imageUrl })
+            .containsExactly("local_1" to "content://media/external/audio/media/1", "local_2" to "")
+            .inOrder()
+    }
+
+    @Test
+    fun `device videos take their own frame, other rows are left alone`() {
+        val summary =
+            RecapAggregates
+                .summarize(
+                    RecapPeriod.Month(september),
+                    video(september to VideoMonthRecord(views = 2, videoViews = mapOf("local_7" to 1, "vid1" to 1))),
+                    music(),
+                ).withLocalVideoFrames { id -> "frame:$id" }
+
+        val images = summary.video.topVideos.associate { it.id to it.imageUrl }
+        assertThat(images["local_7"]).isEqualTo("frame:local_7")
+        assertThat(images["vid1"]).contains("vid1")
+    }
 }

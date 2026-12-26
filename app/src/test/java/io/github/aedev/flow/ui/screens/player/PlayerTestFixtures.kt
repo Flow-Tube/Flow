@@ -161,6 +161,7 @@ internal fun relaxedVideoPlayerViewModel(
     every { viewModel.videoNotesEnabled } returns MutableStateFlow(false)
     every { viewModel.aiReportEnabled } returns MutableStateFlow(false)
     every { viewModel.videoTitleMaxLines } returns MutableStateFlow(1)
+    every { viewModel.hashtagsAboveTitle } returns MutableStateFlow(true)
     every { viewModel.watchActions } returns MutableStateFlow(WatchActionOrder.DEFAULT)
     every { viewModel.combineShareActions } returns MutableStateFlow(false)
     every { viewModel.iconOnlyActions } returns MutableStateFlow(false)

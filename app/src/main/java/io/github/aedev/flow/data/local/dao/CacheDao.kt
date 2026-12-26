@@ -42,6 +42,17 @@ interface CacheDao {
     @Query("SELECT * FROM subscription_feed_cache WHERE channelId IN (:channelIds)")
     suspend fun getSubscriptionFeedForChannels(channelIds: List<String>): List<SubscriptionFeedEntity>
 
+    /** Scheduled streams (stored live + upcoming) whose start time falls between [from] and [until]. */
+    @Query(
+        "SELECT * FROM subscription_feed_cache WHERE isLive = 1 AND isUpcoming = 1 AND timestamp BETWEEN :from AND :until " +
+            "ORDER BY timestamp DESC LIMIT :limit",
+    )
+    suspend fun scheduledStreamsStartedBetween(
+        from: Long,
+        until: Long,
+        limit: Int,
+    ): List<SubscriptionFeedEntity>
+
     @Query("SELECT * FROM subscription_feed_cache WHERE videoId = :videoId")
     suspend fun getSubscriptionFeedRow(videoId: String): SubscriptionFeedEntity?
 
@@ -92,7 +103,7 @@ interface CacheDao {
         uploadDate: String,
         timestamp: Long,
         timestampIsExact: Boolean,
-    )
+    ): Int
 
     /** Everything a channel brought into the feed: its uploads and its collaborations. */
     @Query("DELETE FROM subscription_feed_cache WHERE channelId = :channelId OR feedChannelId = :channelId")

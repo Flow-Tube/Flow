@@ -115,4 +115,34 @@ class BackgroundHandoffPolicyTest {
         assertThat(needsReload(isSameVideo = false, hasMediaItem = false)).isFalse()
         assertThat(needsReload(isSameVideo = false, isPrepared = false)).isFalse()
     }
+
+    @Test
+    fun `a held sound-only choice refuses every restore until it is let go`() {
+        val mode = AudioOnlyMode()
+        mode.hold(true)
+
+        assertThat(mode.isActive).isTrue()
+        assertThat(mode.restore(canRestore = true)).isFalse()
+        assertThat(mode.restorePending).isFalse()
+        assertThat(mode.isActive).isTrue()
+
+        mode.hold(false)
+        assertThat(mode.restore(canRestore = true)).isTrue()
+        assertThat(mode.isActive).isFalse()
+    }
+
+    @Test
+    fun `a held choice survives a new load and a stop`() {
+        val mode = AudioOnlyMode()
+        mode.hold(true)
+
+        mode.applyStreams(keepAudioOnly = false)
+        assertThat(mode.isActive).isTrue()
+        mode.reset()
+        assertThat(mode.isActive).isTrue()
+
+        mode.hold(false)
+        mode.reset()
+        assertThat(mode.isActive).isFalse()
+    }
 }

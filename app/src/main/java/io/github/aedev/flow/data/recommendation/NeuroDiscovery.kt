@@ -130,6 +130,8 @@ internal class NeuroDiscovery(
         val topic: MatureTopic,
         val comboWith: String?,
         val specificQuery: String? = null,
+        /** The search puts the anchor and another key of its cluster together, where a title phrase can stand instead. */
+        val joined: Boolean = false,
     )
 
     private data class TopicSelection(
@@ -237,7 +239,8 @@ internal class NeuroDiscovery(
                 val branches = if (usedAt < 0) others else others.drop(usedAt + 1) + others.take(usedAt + 1)
                 val comboWith = if (depth > 0 && branches.isNotEmpty()) branches[(depth - 1) % branches.size] else null
                 val surfaceQuery = if (depth == 0) surfaceMember?.let { specificQuery(anchor.name, it) } else null
-                ClusterChoice(anchor, comboWith, surfaceQuery)
+                val joined = comboWith != null || (surfaceQuery != null && surfaceQuery != surfaceMember)
+                ClusterChoice(anchor, comboWith, surfaceQuery, joined)
             }
         if (choices.isEmpty()) return emptySelection()
 
@@ -303,13 +306,7 @@ internal class NeuroDiscovery(
             brain.topicEvidence[base] ?: brain.topicEvidence[topic]
                 ?: return false
 
-        return evidence.explicitSignals > 0 ||
-            evidence.watchSignals >= 2 ||
-            evidence.videoIds.size >= 2 ||
-            evidence.positiveScore >= 1.2 ||
-            // Modest but repeated engagement: enough to earn scheduled rotation
-            // slots for weak-tail interests (probation still damps their scores).
-            (evidence.positiveSignals >= 2 && evidence.positiveScore >= 0.5)
+        return NeuroQueryEvidence.earnsSearch(base, evidence, NeuroQueryEvidence.isMature(brain))
     }
 
     // ═══════════════════════════════════════════════
@@ -538,12 +535,13 @@ internal class NeuroDiscovery(
         now: Long = System.currentTimeMillis(),
         depth: Int = 0,
         channelEdges: Map<String, Double> = emptyMap(),
+        phrases: TitlePhraseCursor? = null,
         personaProvider: (UserBrain) -> FlowPersona,
     ): List<DiscoveryQuery> {
         val persona = personaProvider(brain)
         val blocked = brain.blockedTopics
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
-        val isMatureBrain = brain.totalInteractions > 50
+        val isMatureBrain = NeuroQueryEvidence.isMature(brain)
 
         // Step 1: Analyze topic maturity
         val bucket = TimeBucket.current()
@@ -569,12 +567,15 @@ internal class NeuroDiscovery(
 
         // Step 3: Generate queries — every strategy is interest-rooted
         val queries = mutableListOf<DiscoveryQuery>()
+        // With searching by watched titles on, a phrase takes the place of each search made of two keys (#907).
+        val fromTitles = HashSet<String>()
+        val joined: (String) -> String = { glued -> phrases?.take()?.also(fromTitles::add) ?: glued }
 
-        addDirectQueries(queries, selection, brain, isMatureBrain, depth)
-        addCombinationQueries(queries, selection, isMatureBrain)
+        addDirectQueries(queries, selection, brain, isMatureBrain, depth, joined)
+        addCombinationQueries(queries, selection, isMatureBrain, joined)
         addAffinityQueries(queries, brain)
         addTimeContextQueries(queries, brain, bucket, selection)
-        addChannelQueries(queries, brain)
+        addChannelQueries(queries, brain, joined)
         addFreshQueries(queries, selection, currentYear, brain, isMatureBrain)
         addFormatQueries(queries, selection, brain, persona, isMatureBrain)
         addExplorationQueries(queries, brain)
@@ -586,7 +587,12 @@ internal class NeuroDiscovery(
                 .filter { q ->
                     !blocked.any { b -> q.query.lowercase().contains(b) }
                 }.mapNotNull { q ->
-                    sanitizeQuery(NeuroDisplayForms.searchText(brain.displayForms, q.query))?.let { q.copy(query = it) }
+                    // A phrase is searched as titles write it.
+                    if (q.query in fromTitles) {
+                        q
+                    } else {
+                        sanitizeQuery(NeuroDisplayForms.searchText(brain.displayForms, q.query))?.let { q.copy(query = it) }
+                    }
                 }
 
         return balanceQueryStrategies(filtered, selection.uniqueTopicCount())
@@ -604,6 +610,7 @@ internal class NeuroDiscovery(
         brain: UserBrain,
         isMatureBrain: Boolean,
         depth: Int,
+        joined: (String) -> String,
     ) {
         // EVERY served cluster contributes one direct query per feed — that is the
         // whole point of a multi-interest feed. Depth > 0 digs the cluster's branch
@@ -613,12 +620,13 @@ internal class NeuroDiscovery(
             if (!isDiscoveryEligible(topic, isMatureBrain)) return@forEachIndexed
 
             val anchorBase = NeuroScoring.stripDomainTag(topic.name)
-            val query =
+            val own =
                 when {
                     choice.comboWith != null -> "$anchorBase ${choice.comboWith}"
                     choice.specificQuery != null -> choice.specificQuery
                     else -> buildNaturalQuery(topic.name, brain)
                 }
+            val query = if (choice.joined) joined(own) else own
             val label = if (index == 0) "Core interest" else "Cluster interest"
             val branch = choice.comboWith?.let { " → $it" } ?: ""
             queries.add(
@@ -643,6 +651,7 @@ internal class NeuroDiscovery(
         queries: MutableList<DiscoveryQuery>,
         selection: TopicSelection,
         isMatureBrain: Boolean,
+        joined: (String) -> String,
     ) {
         val primary = selection.primary.firstOrNull { isDiscoveryEligible(it, isMatureBrain) } ?: return
         val secondary = selection.secondary.filter { isDiscoveryEligible(it, isMatureBrain) }
@@ -656,7 +665,7 @@ internal class NeuroDiscovery(
             val secName = NeuroScoring.stripDomainTag(sec.name)
             queries.add(
                 DiscoveryQuery(
-                    "$primaryName $secName",
+                    joined("$primaryName $secName"),
                     QueryStrategy.CROSS_TOPIC,
                     0.60,
                     "Combination: ${primary.name} + ${sec.name}",
@@ -669,7 +678,7 @@ internal class NeuroDiscovery(
         if (secondary.size >= 2) {
             queries.add(
                 DiscoveryQuery(
-                    "${NeuroScoring.stripDomainTag(secondary[0].name)} ${NeuroScoring.stripDomainTag(secondary[1].name)}",
+                    joined("${NeuroScoring.stripDomainTag(secondary[0].name)} ${NeuroScoring.stripDomainTag(secondary[1].name)}"),
                     QueryStrategy.CROSS_TOPIC,
                     0.50,
                     "Secondary pair: ${secondary[0].name} + ${secondary[1].name}",
@@ -682,7 +691,7 @@ internal class NeuroDiscovery(
         selection.crossCategory.take(1).forEach { cross ->
             queries.add(
                 DiscoveryQuery(
-                    "$primaryName ${NeuroScoring.stripDomainTag(cross.name)}",
+                    joined("$primaryName ${NeuroScoring.stripDomainTag(cross.name)}"),
                     QueryStrategy.CROSS_TOPIC,
                     0.45,
                     "Cross-category: ${primary.name} + ${cross.name}",
@@ -829,6 +838,7 @@ internal class NeuroDiscovery(
     private fun addChannelQueries(
         queries: MutableList<DiscoveryQuery>,
         brain: UserBrain,
+        joined: (String) -> String,
     ) {
         val topChannels =
             brain.channelScores.entries
@@ -852,7 +862,7 @@ internal class NeuroDiscovery(
             if (topTopics.size >= 2) {
                 queries.add(
                     DiscoveryQuery(
-                        "${topTopics[0]} ${topTopics[1]}",
+                        joined("${topTopics[0]} ${topTopics[1]}"),
                         QueryStrategy.CHANNEL_DISCOVERY,
                         0.50 + (score * 0.15),
                         "Channel signature: $channelId",
@@ -1064,10 +1074,17 @@ internal class NeuroDiscovery(
         // verb names nothing: "build" went out as "build knife", "test" brought cricket Test matches (#907).
         fun namesSubject(topic: String) =
             ' ' in topic || (topic !in ambiguousQueryWords && topic !in tokenizer.polysemousWords && topic !in genericTitleVerbs)
+        val matureBrain = NeuroQueryEvidence.isMature(brain)
+
+        fun earned(topic: String): Boolean {
+            val base = NeuroScoring.stripDomainTag(topic)
+            return NeuroQueryEvidence.earnsExploration(base, brain.topicEvidence[base] ?: brain.topicEvidence[topic], matureBrain)
+        }
         val picks =
             adjacentWeights.entries
                 .filter { (topic, _) ->
                     namesSubject(topic) &&
+                        earned(topic) &&
                         !blocked.any { b -> topic.contains(b) || tokenizer.keyOf(topic).contains(b) } &&
                         tokenizer.keyOf(topic) !in blockedPhraseWords &&
                         !tokenizer.isNoiseTopic(topic)

@@ -11,6 +11,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -20,11 +23,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
+import io.github.aedev.flow.ui.components.shared.CommentSortFilter
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.MediaPostCard
 import io.github.aedev.flow.ui.components.shared.MediaPostCommentsSheet
 import io.github.aedev.flow.ui.components.shared.rememberPostShareAction
+import io.github.aedev.flow.ui.components.shared.savedcomments.OpenOnSavedCommentsEffect
 
 private val PostMaxWidth = 760.dp
 
@@ -38,7 +43,13 @@ internal fun PostScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val share = rememberPostShareAction()
+    var commentsOpenOn by rememberSaveable { mutableStateOf(CommentSortFilter.TOP) }
     LaunchedEffect(Unit) { viewModel.load() }
+    val loadedPost = (state as? PostUiState.Loaded)?.post
+    OpenOnSavedCommentsEffect(loadedPost?.id) {
+        commentsOpenOn = CommentSortFilter.SAVED
+        loadedPost?.let(viewModel.comments::open)
+    }
 
     Scaffold(
         topBar = { FlowTopBar(title = stringResource(R.string.post_title), onBack = onBack) },
@@ -61,7 +72,10 @@ internal fun PostScreen(
                             MediaPostCard(
                                 post = post,
                                 onAuthorClick = { post.authorChannelId?.let(onChannelClick) },
-                                onCommentsClick = { viewModel.comments.open(post) },
+                                onCommentsClick = {
+                                    commentsOpenOn = CommentSortFilter.TOP
+                                    viewModel.comments.open(post)
+                                },
                                 onShareClick = { share(post) },
                                 onVideoClick = onVideoClick,
                                 showDivider = false,
@@ -74,5 +88,5 @@ internal fun PostScreen(
         }
     }
 
-    MediaPostCommentsSheet(loader = viewModel.comments, onAuthorClick = onChannelClick)
+    MediaPostCommentsSheet(loader = viewModel.comments, onAuthorClick = onChannelClick, openOn = commentsOpenOn)
 }

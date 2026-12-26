@@ -8,10 +8,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.state.EnhancedPlayerState
+import io.github.aedev.flow.ui.components.shared.savedcomments.OpenOnSavedCommentsEffect
 import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
 import io.github.aedev.flow.ui.components.videoplayer.PlayerSheetValue
 import io.github.aedev.flow.ui.components.videoplayer.isImmersivePlayer
@@ -34,6 +37,7 @@ internal fun VideoPlayerSessionEffects(
     prefs: VideoPlayerPreferencesState,
     isLandscape: Boolean,
     isLargeWindow: Boolean,
+    windowShared: Boolean,
     fullscreenShown: Boolean,
     effectiveVideoAspectRatio: Float,
     localIsInPipMode: Boolean,
@@ -60,14 +64,17 @@ internal fun VideoPlayerSessionEffects(
         suppressFullscreenRequest = pipForcedFullscreen.value,
         isPortrait = screenState.isFullscreenPortrait,
         isLargeWindow = isLargeWindow,
+        windowShared = windowShared,
         isSheetCollapsed = playerSheetState.currentValue == PlayerSheetValue.Collapsed,
+        // The bars belong to the whole screen and every app on it, not to a shared window.
         hideSystemBars =
-            isImmersivePlayer(
-                isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
-                isFullscreen = fullscreenShown,
-                isLandscape = isLandscape,
-                isLargeWindow = isLargeWindow,
-            ),
+            !windowShared &&
+                isImmersivePlayer(
+                    isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+                    isFullscreen = fullscreenShown,
+                    isLandscape = isLandscape,
+                    isLargeWindow = isLargeWindow,
+                ),
     )
 
     OrientationResetEffect(activity)
@@ -79,6 +86,8 @@ internal fun VideoPlayerSessionEffects(
         duration = { screenState.duration },
         uiState = playerUiState,
         viewModel = playerViewModel,
+        isScreenStarted = { lifecycleOwner.isStarted() },
+        playerPosition = { playerPositionOrNull(video.id) },
     )
 
     if (!playerUiState.isRestoredSession) {
@@ -90,6 +99,10 @@ internal fun VideoPlayerSessionEffects(
             viewModel = playerViewModel,
         )
     }
+
+    // Both a new video's reset and a collapsed player close every sheet, so this waits until the player is open.
+    val commentsCanOpen = prefs.commentsEnabled && playerSheetState.currentValue == PlayerSheetValue.Expanded
+    OpenOnSavedCommentsEffect(video.id.takeIf { commentsCanOpen }) { screenState.openSavedComments(video.id) }
 
     val globalCurrentVideo by GlobalPlayerState.currentVideo.collectAsStateWithLifecycle()
     GlobalVideoSyncEffect(
@@ -127,12 +140,16 @@ internal fun VideoPlayerSessionEffects(
 
     OrientationListenerEffect(
         context = context,
-        isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+        isExpanded =
+            tiltFollowsWindow(
+                isExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded,
+                windowShared = windowShared,
+                isLargeWindow = isLargeWindow,
+            ),
         isFullscreen = screenState.isFullscreen,
         videoAspectRatio = effectiveVideoAspectRatio,
         isPortraitFullscreen = screenState.isFullscreenPortrait,
-        ignoreRotationLock =
-            prefs.tiltFullscreenRotationLocked && !isLargeWindow && !context.orientationRequestIgnored(config),
+        ignoreRotationLock = prefs.tiltFullscreenRotationLocked && !context.orientationRequestIgnored(config),
         onEnterFullscreen = { screenState.isFullscreen = true },
         onExitFullscreen = {
             screenState.isFullscreen = false
@@ -175,9 +192,29 @@ internal fun VideoPlayerSessionEffects(
                 viewModel = playerViewModel,
                 video = video,
                 uiState = uiStateAtDispose,
-                position = screenState.currentPosition,
+                position =
+                    watchProgressPosition(
+                        screenStarted = lifecycleOwner.isStarted(),
+                        isLive = uiStateAtDispose.isCurrentLiveStream(),
+                        screenPosition = screenState.currentPosition,
+                        playerPosition = playerPositionOrNull(video.id),
+                    ),
                 duration = screenState.duration,
             )
         }
     }
+}
+
+private fun LifecycleOwner.isStarted(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+@UnstableApi
+private fun playerPositionOrNull(videoId: String): Long? {
+    val manager = EnhancedPlayerManager.getInstance()
+    val player = manager.getPlayer() ?: return null
+    return playerPositionFor(
+        videoId = videoId,
+        playerVideoId = manager.playerState.value.currentVideoId,
+        playerIdle = player.playbackState == Player.STATE_IDLE,
+        position = player.currentPosition,
+    )
 }

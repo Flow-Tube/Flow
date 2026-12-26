@@ -41,17 +41,13 @@ import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.ui.components.shared.CommentSortFilter
-import io.github.aedev.flow.ui.components.shared.FlowCommentsBottomSheet
 import io.github.aedev.flow.ui.components.shared.FlowDescriptionBottomSheet
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.MediaSheetSlot
-import io.github.aedev.flow.ui.components.shared.applyVideoCommentFilters
 import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
-import io.github.aedev.flow.ui.components.shared.oldestCommentsNote
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
-import io.github.aedev.flow.ui.components.shared.timedCommentOrders
-import io.github.aedev.flow.ui.components.shared.videoCommentSortFor
+import io.github.aedev.flow.ui.components.shared.savedcomments.OpenOnSavedCommentsEffect
 import io.github.aedev.flow.ui.components.shorts.SHORTS_SHEET_HEIGHT_FRACTION
 import io.github.aedev.flow.ui.components.shorts.ShortsDownloadSheet
 import io.github.aedev.flow.ui.components.shorts.ShortsReelActions
@@ -77,6 +73,7 @@ fun ShortsScreen(
     onChannelClick: (String) -> Unit,
     bottomNavOverlayPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    onSearch: (() -> Unit)? = null,
     viewModel: ShortsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -117,22 +114,11 @@ fun ShortsScreen(
     }
 
     var showCommentsSheet by remember { mutableStateOf(false) }
+    var commentsOpenOn by remember { mutableStateOf(CommentSortFilter.TOP) }
     var showDescriptionSheet by remember { mutableStateOf(false) }
+    var keyHoldActive by remember { mutableStateOf(false) }
     val settingsSheet = remember { ShortsSettingsSheetState() }
-    var commentSortFilter by remember { mutableStateOf(CommentSortFilter.TOP) }
-    val comments by viewModel.commentsState.collectAsState()
-    val isLoadingComments by viewModel.isLoadingComments.collectAsState()
-    val commentSortOptions by viewModel.commentSortOptions.collectAsState()
-    val isLoadingMoreComments by viewModel.isLoadingMoreComments.collectAsState()
-    val hasMoreComments by viewModel.hasMoreComments.collectAsState()
-    val commentTotalText by viewModel.commentTotalText.collectAsState()
-    val commentsDisabled by viewModel.commentsDisabled.collectAsState()
-    val oldestCommentsCapped by viewModel.oldestCommentsCapped.collectAsState()
     val descriptionPages by viewModel.shortDescriptionPages.collectAsState()
-    val visibleComments =
-        remember(comments, commentSortFilter) {
-            applyVideoCommentFilters(comments, commentSortFilter)
-        }
 
     LaunchedEffect(source) { viewModel.load(source) }
 
@@ -208,6 +194,7 @@ fun ShortsScreen(
                             pagerState = pagerState,
                             shortIdAt = { uiState.shorts.getOrNull(it)?.id },
                             playerPreferences = playerPreferences,
+                            onHoldChange = { keyHoldActive = it },
                         ),
                     beyondViewportPageCount = 1,
                     key = { uiState.shorts[it].id },
@@ -223,11 +210,12 @@ fun ShortsScreen(
                         sheetInsets = sheetInsets,
                         screenSheetOpen = screenSheetOpen,
                         bottomNavOverlayPadding = bottomNavOverlayPadding,
+                        keyHoldActive = keyHoldActive && page == playPage,
                         actions =
                             ShortsReelActions(
                                 onChannelClick = { onChannelClick(short.channelId) },
                                 onCommentsClick = {
-                                    commentSortFilter = CommentSortFilter.TOP
+                                    commentsOpenOn = CommentSortFilter.TOP
                                     viewModel.loadComments(short.id)
                                     showCommentsSheet = true
                                 },
@@ -257,50 +245,25 @@ fun ShortsScreen(
             }
         }
 
-        if (showCommentsSheet) {
+        val commentedShort = uiState.shorts.getOrNull(uiState.currentIndex)
+        OpenOnSavedCommentsEffect(commentedShort?.id) {
+            commentsOpenOn = CommentSortFilter.SAVED
+            commentedShort?.id?.let(viewModel::loadComments)
+            showCommentsSheet = true
+        }
+        if (showCommentsSheet && commentedShort != null) {
             DisposableEffect(Unit) { onDispose { sheetInsets.release() } }
-            FlowCommentsBottomSheet(
-                comments = visibleComments,
-                isLoading = isLoadingComments,
-                selectedFilter = commentSortFilter,
-                sortOptions = commentSortOptions,
-                sortNote = oldestCommentsNote(commentSortFilter, oldestCommentsCapped, comments.size),
-                totalText = commentTotalText,
-                showTimed = true,
-                onFilterChanged = { filter ->
-                    commentSortFilter = filter
-                    uiState.shorts.getOrNull(uiState.currentIndex)?.id?.let { videoId ->
-                        if (filter == CommentSortFilter.TIMED) {
-                            viewModel.selectTimedComments(videoId, timedCommentOrders(commentSortOptions))
-                        } else {
-                            videoCommentSortFor(commentSortOptions, filter)?.let { sort ->
-                                if (filter == CommentSortFilter.OLDEST) {
-                                    viewModel.selectOldestComments(videoId, sort)
-                                } else {
-                                    viewModel.selectCommentSort(videoId, sort)
-                                }
-                            }
-                        }
-                    }
-                },
-                isLoadingMore = isLoadingMoreComments,
-                hasMore = hasMoreComments,
-                onLoadMore = {
-                    uiState.shorts
-                        .getOrNull(uiState.currentIndex)
-                        ?.id
-                        ?.let(viewModel::loadMoreComments)
-                },
-                onLoadReplies = { viewModel.loadCommentReplies(it) },
+            ShortsCommentsSheet(
+                short = commentedShort,
+                viewModel = viewModel,
                 onAuthorClick = { authorChannelRef ->
                     showCommentsSheet = false
                     onChannelClick(authorChannelRef)
                 },
                 expandedHeight = sheetExpandedHeight,
                 onSheetProgressChange = { progress -> sheetInsets.follow(sheetExpandedHeightPx * progress) },
-                dismissOnOutsideTap = true,
                 onDismiss = { showCommentsSheet = false },
-                isDisabled = commentsDisabled,
+                openOn = commentsOpenOn,
             )
         }
 
@@ -332,6 +295,10 @@ fun ShortsScreen(
                 onNotInterested = { viewModel.notInterested(settingsShort) },
                 onBlockChannel = { viewModel.blockChannel(settingsShort) },
                 onDownload = { scope.launch { settingsSheet.prepareDownload(settingsShort, viewModel) } },
+                onDescription = {
+                    viewModel.loadShortDescription(settingsShort.id)
+                    showDescriptionSheet = true
+                },
                 onDismiss = settingsSheet::close,
                 expandedHeight = sheetExpandedHeight,
                 onSheetProgressChange = { progress -> sheetInsets.follow(sheetExpandedHeightPx * progress) },
@@ -356,6 +323,7 @@ fun ShortsScreen(
             showBackButton = source != ShortsQueueSource.Feed,
             onBack = onBack,
             modifier = Modifier.align(Alignment.TopCenter),
+            onSearch = onSearch,
         )
 
         if (isInPip) return@BoxWithConstraints

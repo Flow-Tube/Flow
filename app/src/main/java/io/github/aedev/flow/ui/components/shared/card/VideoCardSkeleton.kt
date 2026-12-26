@@ -33,7 +33,7 @@ fun VideoCardSkeleton(
     modifier: Modifier = Modifier,
     layout: VideoCardLayout = VideoCardLayout.Stacked,
     useInternalPadding: Boolean = true,
-    thumbnailWidth: Dp = VideoCardDefaults.RowThumbnailWidth,
+    thumbnailWidth: Dp = VideoCardDefaults.rowThumbnailWidth(),
     density: VideoCardDensity = VideoCardDensity.Regular,
     fullBleed: Boolean = false,
 ) {

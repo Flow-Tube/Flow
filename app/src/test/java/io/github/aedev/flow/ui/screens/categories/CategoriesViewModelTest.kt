@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.categories
 
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.local.ExploreStartCategory
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -19,6 +20,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
@@ -46,7 +48,8 @@ class CategoriesViewModelTest {
 
     private val repository: YouTubeRepository = mockk(relaxed = true)
 
-    private fun viewModel() = CategoriesViewModel(repository, preferences, context)
+    private fun viewModel() =
+        CategoriesViewModel(repository, preferences, context, MembersOnlyFilter(flowOf(false), CoroutineScope(Dispatchers.Unconfined)))
 
     @Before
     fun setUp() {

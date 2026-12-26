@@ -143,6 +143,20 @@ class WatchProgressStoreTest {
     }
 
     @Test
+    fun `the table hands out its rows without a second copy until something changes`() {
+        val table = tableOf(row("a", 10), row("b", 20))
+        val held = table.snapshot()
+
+        assertThat(table.snapshot()).isSameInstanceAs(held)
+        table.applyRows(setOf("a"), listOf(row("a", 10)))
+        assertThat(table.snapshot()).isSameInstanceAs(held)
+
+        table.applyRows(setOf("a"), listOf(row("a", 30)))
+        assertThat(table.snapshot()).isNotSameInstanceAs(held)
+        assertThat(table.snapshot()).containsExactly("a", row("a", 30), "b", row("b", 20))
+    }
+
+    @Test
     fun `video progress is shared by every reader and leaves out music and device files`() =
         runTest {
             every { history.changes } returns emptyFlow()

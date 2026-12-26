@@ -41,6 +41,7 @@ import io.github.aedev.flow.ui.TabScrollEventBus
 import io.github.aedev.flow.ui.components.FeedGridLayout
 import io.github.aedev.flow.ui.components.shared.BackOnlineEffect
 import io.github.aedev.flow.ui.components.shared.FeedGridSkeleton
+import io.github.aedev.flow.ui.components.shared.FlowNewItemsButton
 import io.github.aedev.flow.ui.components.shared.LocalNetworkOnline
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipContent
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipsState
@@ -260,8 +261,9 @@ internal fun HomeFeedBody(
                     showShorts = showShorts,
                     topPadding = topPadding,
                 )
-                HomeNewVideosButton(
+                FlowNewItemsButton(
                     visible = uiState.pendingFeed != null && newVideosButtonEnabled,
+                    label = stringResource(R.string.home_new_videos),
                     onClick = {
                         viewModel.showNewVideos()
                         scope.launch { gridStates.feed.scrollToItem(0) }
@@ -273,7 +275,7 @@ internal fun HomeFeedBody(
                             IntOffset(0, top.roundToInt().coerceAtLeast(statusBars.getTop(this)))
                         },
                 )
-                HomeNewVideosButton(
+                FlowNewItemsButton(
                     visible = backOnline && uiState.pendingFeed == null,
                     onClick = {
                         backOnline = false

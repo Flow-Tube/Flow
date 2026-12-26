@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.gson.Gson
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -12,7 +13,7 @@ import java.net.URLEncoder
  * LyricsPlus provider, adapted from Metrolist.
  *
  * This source often has fuller word-level lyrics than LRCLib and can fill gaps
- * that BetterLyrics/SimpMusic miss.
+ * that BetterLyrics/SimpMusic miss. It picks the song itself, so the one it names is checked here.
  */
 class LyricsPlusProvider(
     private val client: OkHttpClient,
@@ -24,6 +25,12 @@ class LyricsPlusProvider(
     private data class LyricsPlusResponse(
         val type: String? = null,
         val lyrics: List<LyricLine>? = null,
+        val metadata: Metadata? = null,
+    )
+
+    private data class Metadata(
+        val title: String? = null,
+        val totalDuration: String? = null,
     )
 
     private data class LyricLine(
@@ -54,7 +61,7 @@ class LyricsPlusProvider(
     ): Result<List<LyricsEntry>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                fetchLyricsPlus(title, LyricsMatching.cleanArtist(artist), duration, album)
+                fetchLyricsPlus(title, SongMatching.cleanArtist(artist), duration, album)
                     ?: throw LyricsNotFoundException("LyricsPlus lyrics unavailable")
             }
         }
@@ -77,11 +84,14 @@ class LyricsPlusProvider(
                 if (!album.isNullOrBlank()) append("&album=${album.urlEncoded()}")
             }
         val body = executeGet(url) ?: return null
-        return convertLyricsPlus(gson.fromJson(body, LyricsPlusResponse::class.java))
+        val response = gson.fromJson(body, LyricsPlusResponse::class.java) ?: return null
+        val found = response.metadata
+        if (!isSameSong(title, duration, found?.title, found?.totalDuration)) return null
+        return convertLyricsPlus(response)
     }
 
-    private fun convertLyricsPlus(response: LyricsPlusResponse?): List<LyricsEntry>? {
-        val lines = response?.lyrics?.takeIf { it.isNotEmpty() } ?: return null
+    private fun convertLyricsPlus(response: LyricsPlusResponse): List<LyricsEntry>? {
+        val lines = response.lyrics?.takeIf { it.isNotEmpty() } ?: return null
         val isWordSync = response.type.equals("Word", ignoreCase = true)
         val result = mutableListOf<LyricsEntry>()
 
@@ -156,11 +166,31 @@ class LyricsPlusProvider(
 
     private fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8")
 
-    companion object {
+    internal companion object {
         private const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
         // The other public mirrors (atomix.one, prjktla.my.id, lyricsplus-seven.vercel.app) were
         // all down on 2026-10-19: no connection, 502 and DEPLOYMENT_DISABLED.
         private const val LYRICS_PLUS_BASE_URL = "https://lyricsplus.binimum.org"
+        private const val SECONDS_PER_MINUTE = 60
+
+        /** Some answers, mostly QQ Music's, name no song and can't be checked. */
+        fun isSameSong(
+            title: String,
+            durationSeconds: Int,
+            foundTitle: String?,
+            foundDuration: String?,
+        ): Boolean =
+            foundTitle.isNullOrBlank() ||
+                (
+                    SongMatching.namesSameSong(title, foundTitle) &&
+                        !SongMatching.isTooLong(durationSeconds, seconds(foundDuration))
+                )
+
+        /** "3:42.5" as whole seconds, or 0 when it is missing or no time at all. */
+        private fun seconds(clock: String?): Int {
+            val parts = clock.orEmpty().split(":").map { it.trim().toDoubleOrNull() ?: return 0 }
+            return parts.fold(0.0) { total, part -> total * SECONDS_PER_MINUTE + part }.toInt()
+        }
     }
 }

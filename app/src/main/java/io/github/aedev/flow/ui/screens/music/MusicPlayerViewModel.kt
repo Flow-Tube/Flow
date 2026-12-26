@@ -13,15 +13,16 @@ import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
 import io.github.aedev.flow.data.local.LyricsGlow
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.PrivacyGate
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalLyricsReader
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
+import io.github.aedev.flow.data.localmedia.LocalMediaPreferences
 import io.github.aedev.flow.data.lyrics.LyricsCandidate
 import io.github.aedev.flow.data.lyrics.LyricsHelper
 import io.github.aedev.flow.data.lyrics.MusicVideoLyricsTiming
 import io.github.aedev.flow.data.music.DownloadManager
 import io.github.aedev.flow.data.music.PlaylistRepository
-import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MUSIC_GENRE_SOURCE_PREFIX
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -57,7 +59,9 @@ class MusicPlayerViewModel
         private val playlistRepository: PlaylistRepository,
         private val downloadManager: DownloadManager,
         private val likedVideosRepository: LikedVideosRepository,
+        private val localMedia: LocalMediaPreferences,
         private val viewHistory: ViewHistory,
+        private val privacyGate: PrivacyGate,
         private val musicBrain: MusicBrainEngine,
         private val scrobbler: Scrobbler,
         private val lyricsHelper: LyricsHelper,
@@ -86,7 +90,7 @@ class MusicPlayerViewModel
         private var loadTrackJob: kotlinx.coroutines.Job? = null
         private val seekGuard = MusicSeekGuard()
         private val radioSwitch = MusicRadioSwitch(viewModelScope, _uiState, playerPreferences)
-        private val playStart = MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository)
+        private val playStart = MusicPlayStart(downloadManager, viewHistory, playerPreferences, playlistRepository, privacyGate)
         private val lyrics =
             MusicPlayerLyrics(
                 context,
@@ -110,6 +114,7 @@ class MusicPlayerViewModel
                 _uiState,
                 playlistRepository,
                 likedVideosRepository,
+                localMedia,
                 downloadManager,
                 musicBrain,
                 playerPreferences,
@@ -146,7 +151,7 @@ class MusicPlayerViewModel
                         is EnhancedMusicPlayerManager.PlayerEvent.SkippedOnPlayer -> {
                             loadTrackJob?.cancel()
                             _uiState.update { it.copy(isLoading = false, error = null) }
-                            viewModelScope.launch(PerformanceDispatcher.diskIO) { playStart.recordSkip(event.track) }
+                            viewModelScope.launch(PerformanceDispatcher.diskIO) { playStart.recordPlay(event.track) }
                         }
                     }
                 }
@@ -186,16 +191,8 @@ class MusicPlayerViewModel
                     }
                     _currentPositionMs.value = 0L
                     track?.let {
-                        if (!isLocalMediaId(it.videoId)) {
-                            checkIfFavorite(it.videoId)
-                            lyrics.onSongChanged(it)
-                            fetchRelatedContent(it.videoId)
-                        } else {
-                            favoriteJob?.cancel()
-                            _uiState.update { state -> state.copy(isLiked = false) }
-                            EnhancedMusicPlayerManager.setLiked(false)
-                            lyrics.onSongChanged(it)
-                        }
+                        checkIfFavorite(it.videoId)
+                        lyrics.onSongChanged(it)
                     }
                 }
             }
@@ -252,12 +249,18 @@ class MusicPlayerViewModel
 
         private var favoriteJob: Job? = null
 
+        /** A file on the device is liked while it is one of the device's favourites (#2866). */
         private fun checkIfFavorite(videoId: String) {
             favoriteJob?.cancel()
+            val liked =
+                if (isLocalMediaId(videoId)) {
+                    localMedia.isFavourite(videoId)
+                } else {
+                    likedVideosRepository.getLikeState(videoId).map { it == "LIKED" }
+                }
             favoriteJob =
                 viewModelScope.launch {
-                    likedVideosRepository.getLikeState(videoId).collect { state ->
-                        val isLiked = state == "LIKED"
+                    liked.collect { isLiked ->
                         _uiState.update { it.copy(isLiked = isLiked) }
                         EnhancedMusicPlayerManager.setLiked(isLiked)
                     }
@@ -385,14 +388,8 @@ class MusicPlayerViewModel
                             }
                         }
 
-                        launch(PerformanceDispatcher.diskIO) {
-                            playlistRepository.addToHistory(track)
-                            playStart.recordStart(track)
-                        }
+                        launch(PerformanceDispatcher.diskIO) { playStart.recordPlay(track) }
 
-                        launch(PerformanceDispatcher.networkIO) {
-                            fetchRelatedContent(track.videoId)
-                        }
                         // Single-track queues need no special automix fill: the service
                         // seeds the radio pool for every new queue context.
                     }
@@ -496,6 +493,8 @@ class MusicPlayerViewModel
 
         fun setEndlessRadioEnabled(enabled: Boolean) = radioSwitch.set(enabled)
 
+        fun armSeek() = EnhancedMusicPlayerManager.armSeek()
+
         fun seekTo(position: Long) {
             val duration =
                 _uiState.value.duration.takeIf { it > 0 }
@@ -516,37 +515,6 @@ class MusicPlayerViewModel
 
         fun playFromQueue(index: Int) {
             EnhancedMusicPlayerManager.playFromQueue(index)
-        }
-
-        // Both the currentTrack collector and the (kept-composed) player content request
-        // related tracks for the same id; without this guard every advance fetched twice.
-        private var relatedFetchedForId: String? = null
-
-        fun fetchRelatedContent(videoId: String) {
-            if (relatedFetchedForId == videoId) return
-            relatedFetchedForId = videoId
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                _uiState.update { it.copy(isRelatedLoading = true) }
-                try {
-                    val related =
-                        withTimeoutOrNull(10_000L) {
-                            YouTubeMusicService.getRelatedMusic(videoId, 20)
-                        } ?: emptyList()
-                    if (related.isEmpty()) relatedFetchedForId = null
-
-                    // Related content is display-only here: the radio pool (automix)
-                    // is owned by Media3MusicService and must not churn per track.
-                    _uiState.update {
-                        it.copy(
-                            relatedContent = related,
-                            isRelatedLoading = false,
-                        )
-                    }
-                } catch (e: Exception) {
-                    relatedFetchedForId = null
-                    _uiState.update { it.copy(isRelatedLoading = false) }
-                }
-            }
         }
 
         fun toggleShuffle() {
@@ -584,6 +552,11 @@ class MusicPlayerViewModel
         fun refreshLyrics() = lyrics.refresh()
 
         fun browseLyricsCandidates() = lyrics.browseCandidates()
+
+        fun searchLyricsCandidates(
+            title: String,
+            artist: String,
+        ) = lyrics.browseCandidates(title, artist)
 
         fun cancelLyricsBrowse() = lyrics.cancelBrowse()
 

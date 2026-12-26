@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.SportsBasketball
 import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.WebAsset
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.NavBarColours
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
@@ -49,8 +51,10 @@ internal fun NavigationBarScreen(
     val hideOnScroll by viewModel.hideNavOnScroll.collectAsStateWithLifecycle()
     val labels by viewModel.navLabels.collectAsStateWithLifecycle()
     val style by viewModel.navStyle.collectAsStateWithLifecycle()
+    val colours by viewModel.navColours.collectAsStateWithLifecycle()
     val scrub by viewModel.navScrub.collectAsStateWithLifecycle()
     val iconPop by viewModel.navIconPop.collectAsStateWithLifecycle()
+    val bouncyPill by viewModel.navBouncyPill.collectAsStateWithLifecycle()
     val scroll by viewModel.navScroll.collectAsStateWithLifecycle()
     val miniBeside by viewModel.navMiniBeside.collectAsStateWithLifecycle()
     val searchShowsBar by viewModel.searchShowsNavBar.collectAsStateWithLifecycle()
@@ -74,7 +78,11 @@ internal fun NavigationBarScreen(
             FlowToggleOption(NavBarLabels.SELECTED, stringResource(R.string.settings_nav_labels_selected)),
             FlowToggleOption(NavBarLabels.NEVER, stringResource(R.string.settings_nav_labels_never)),
         )
-
+    val colourOptions =
+        listOf(
+            FlowToggleOption(NavBarColours.ACTIVE_THEME, stringResource(R.string.settings_nav_colours_theme)),
+            FlowToggleOption(NavBarColours.MUSIC_PLAYER, stringResource(R.string.settings_nav_colours_music)),
+        )
     val scrollOptions =
         listOf(
             FlowToggleOption(NavBarScroll.HIDE, stringResource(R.string.settings_nav_scroll_hide)),
@@ -88,7 +96,10 @@ internal fun NavigationBarScreen(
     ) {
         group(key = "navigation_bar.style", header = R.string.settings_section_style) {
             toggleGroup(NavigationBarIndex.style, styleOptions, style, viewModel::setNavStyle)
+            toggleGroup(NavigationBarIndex.colours, colourOptions, colours, viewModel::setNavColours)
             toggleGroup(NavigationBarIndex.labels, labelOptions, labels, viewModel::setNavLabels)
+            switch(NavigationBarIndex.scrub, scrub, viewModel::setNavScrub, icon = Icons.Outlined.Swipe)
+            switch(NavigationBarIndex.bouncyPill, bouncyPill, viewModel::setNavBouncyPill, icon = Icons.Outlined.SportsBasketball)
             if (style == NavBarStyle.FLOATING) {
                 toggleGroup(
                     NavigationBarIndex.scroll,
@@ -106,7 +117,6 @@ internal fun NavigationBarScreen(
                         icon = Icons.Outlined.PictureInPictureAlt,
                     )
                 }
-                switch(NavigationBarIndex.scrub, scrub, viewModel::setNavScrub, icon = Icons.Outlined.Swipe)
                 switch(NavigationBarIndex.iconPop, iconPop, viewModel::setNavIconPop, icon = Icons.Outlined.Animation)
             }
         }

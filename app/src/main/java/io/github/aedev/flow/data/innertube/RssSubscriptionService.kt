@@ -94,6 +94,7 @@ class RssSubscriptionService
             knownVideoIds: Set<String> = emptySet(),
             storedReelVerdicts: Map<String, Boolean> = emptyMap(),
             readAllTabs: Boolean = false,
+            notBeforeMillis: Long = System.currentTimeMillis() - (SUBSCRIPTION_FEED_LOOKBACK_DAYS * 86400000L),
         ): Flow<SubscriptionFeedChunk> =
             flow {
                 val uniqueChannelIds = channelIds.distinct()
@@ -106,7 +107,7 @@ class RssSubscriptionService
 
                 val sweep = Sweep()
                 val channelExtractionCount = AtomicInteger(0)
-                val minimumDateMillis = System.currentTimeMillis() - (SUBSCRIPTION_FEED_LOOKBACK_DAYS * 86400000L)
+                val minimumDateMillis = notBeforeMillis
                 Log.i(TAG, "Age cutoff: ${Date(minimumDateMillis)} (${SUBSCRIPTION_FEED_LOOKBACK_DAYS}d)")
 
                 Log.i(TAG, "RSS stage: ${uniqueChannelIds.size} channels")

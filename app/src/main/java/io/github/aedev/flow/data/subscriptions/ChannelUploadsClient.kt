@@ -105,20 +105,40 @@ class ChannelUploadsClient internal constructor(
         }
 
     /**
-     * The newest uploads for Home: the first page of the Videos tab. No landing browse, since the
+     * The newest uploads: the first page of the Videos tab, or of [kind]. No landing browse, since the
      * subscription already names the channel. Reels are left to RSS, which dates them.
      */
     suspend fun latest(
         owner: FeedItemOwner,
         videos: Int,
+        kind: ChannelTabKind = ChannelTabKind.Videos,
     ): Result<List<Video>> =
         runCatching {
-            val params = ChannelTabKind.Videos.defaultParams ?: error("No params for the Videos tab")
-            tab(owner.id, params, owner, ChannelTabKind.Videos)
+            val params = kind.defaultParams ?: error("No params for the $kind tab")
+            tab(owner.id, params, owner, kind)
                 .getOrThrow()
                 .items
                 .uploads()
                 .take(videos)
+        }
+
+    /**
+     * One page of the Videos tab: the first with no [continuation], else the one it names. For a
+     * group's older uploads, read a page at a time as the list scrolls.
+     */
+    suspend fun videosPage(
+        owner: FeedItemOwner,
+        continuation: String?,
+    ): Result<ChannelUploadsPage> =
+        runCatching {
+            val kind = ChannelTabKind.Videos
+            val content =
+                if (continuation == null) {
+                    tab(owner.id, kind.defaultParams ?: error("No params for the $kind tab"), owner, kind).getOrThrow()
+                } else {
+                    continuation(continuation, owner, kind).getOrThrow()
+                }
+            ChannelUploadsPage(videos = content.items.uploads(), continuation = content.continuation)
         }
 
     private suspend fun readTab(
@@ -169,6 +189,12 @@ class ChannelUploadsClient internal constructor(
         val UPLOAD_TABS = setOf(ChannelTabKind.Videos, ChannelTabKind.Shorts, ChannelTabKind.Live)
     }
 }
+
+/** One page of a channel's Videos tab, and the token for the next, null on the last. */
+data class ChannelUploadsPage(
+    val videos: List<Video>,
+    val continuation: String?,
+)
 
 data class ChannelUploadLimits(
     val videos: Int = 60,

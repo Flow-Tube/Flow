@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.filter
 
 private const val QUICK_ACCESS_CHANNEL_LIMIT = 15
 private const val STALE_REFRESH_INTERVAL_MS = 3 * 60 * 1000L
+private const val STREAM_CHECK_INTERVAL_MS = 3 * 60 * 1000L
 
 /** The channels in the user's sort order, and the pinned ones then the first of the rest for the quick access row. */
 internal class SubscriptionChannels(
@@ -40,9 +41,9 @@ internal fun rememberSubscriptionChannels(uiState: SubscriptionsUiState): Subscr
 }
 
 /**
- * What keeps the feed current while it shows: the first start, the stale check while resumed, the
- * tab reselect that scrolls up and refreshes, and the visible-video report the enrichment uses.
- * Shared by the phone and TV Subscriptions.
+ * What keeps the feed current while it shows: the first start, the stale check while resumed (only
+ * with [refreshWhenOpened], #2574), the stream check while resumed (#2837), the tab reselect that
+ * scrolls up and refreshes, and the visible-video report the enrichment uses. Shared by the phone and TV Subscriptions.
  */
 @Composable
 internal fun SubscriptionsFeedEffects(
@@ -50,16 +51,27 @@ internal fun SubscriptionsFeedEffects(
     feedGridState: LazyGridState,
     videos: List<Video>,
     isManagingSubs: Boolean,
+    refreshWhenOpened: Boolean,
 ) {
     LaunchedEffect(viewModel) { viewModel.ensureStarted() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(viewModel, lifecycleOwner) {
+    LaunchedEffect(viewModel, lifecycleOwner, refreshWhenOpened) {
+        if (!refreshWhenOpened) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.refreshIfStaleOrMissedUploads()
             while (true) {
                 delay(STALE_REFRESH_INTERVAL_MS)
                 viewModel.refreshIfStaleOrMissedUploads()
+            }
+        }
+    }
+
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.checkStreams()
+                delay(STREAM_CHECK_INTERVAL_MS)
             }
         }
     }

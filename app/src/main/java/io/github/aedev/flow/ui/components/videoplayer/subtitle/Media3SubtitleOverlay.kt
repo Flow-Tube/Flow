@@ -1,6 +1,9 @@
 package io.github.aedev.flow.ui.components.videoplayer.subtitle
 
+import android.graphics.Color
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
 import android.util.TypedValue
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -107,8 +111,13 @@ internal fun StyledSubtitles(
     style: SubtitleStyle,
     modifier: Modifier = Modifier,
 ) {
-    val typeface = rememberCaptionTypeface(style.isBold)
+    val typeface = rememberCaptionTypeface(style.font, style.isBold)
     val captionStyle = remember(style, typeface) { style.toCaptionStyle(typeface) }
+    val density = LocalDensity.current.density
+    val drawnCues =
+        remember(cues, style, density) {
+            if (style.boxShape == SubtitleBoxShape.BOX) cues.map { it.inCaptionBox(style, density) } else cues
+        }
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -121,18 +130,30 @@ internal fun StyledSubtitles(
         update = { view ->
             view.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, style.fontSize)
             view.setStyle(captionStyle)
-            view.setCues(cues)
+            view.setCues(drawnCues)
         },
     )
 }
 
 /**
- * The app font at the weight the caption Bold switch asks for, so captions follow a custom or
- * variable font too (#1427). The system font keeps the platform defaults captions always used.
+ * The caption font at the weight the caption Bold switch asks for. The app font is followed by
+ * default, so captions take a custom or variable font too (#1427); the imported font can be picked
+ * on its own, and falls back to the app font while it loads or once it is gone. The system font
+ * keeps the platform defaults captions always used.
  */
 @Composable
-private fun rememberCaptionTypeface(isBold: Boolean): Typeface {
-    val family = MaterialTheme.typography.bodyLarge.fontFamily
+private fun rememberCaptionTypeface(
+    font: SubtitleFont,
+    isBold: Boolean,
+): Typeface {
+    val appFamily = MaterialTheme.typography.bodyLarge.fontFamily
+    val imported = if (font == SubtitleFont.IMPORTED) rememberImportedFont()?.family else null
+    val family =
+        when (font) {
+            SubtitleFont.APP -> appFamily
+            SubtitleFont.SYSTEM -> null
+            SubtitleFont.IMPORTED -> imported ?: appFamily
+        }
     val resolver = LocalFontFamilyResolver.current
     val resolved =
         remember(family, resolver, isBold) {
@@ -146,8 +167,8 @@ private fun rememberCaptionTypeface(isBold: Boolean): Typeface {
 private fun SubtitleStyle.toCaptionStyle(typeface: Typeface): CaptionStyleCompat =
     CaptionStyleCompat(
         textColor.toArgb(),
-        backgroundColor.toArgb(),
-        windowColor.toArgb(),
+        if (boxShape == SubtitleBoxShape.BOX) Color.TRANSPARENT else backgroundColor.toArgb(),
+        if (boxShape == SubtitleBoxShape.BOX) Color.TRANSPARENT else windowColor.toArgb(),
         when (edgeType) {
             SubtitleEdgeType.NONE -> CaptionStyleCompat.EDGE_TYPE_NONE
             SubtitleEdgeType.OUTLINE -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
@@ -158,6 +179,33 @@ private fun SubtitleStyle.toCaptionStyle(typeface: Typeface): CaptionStyleCompat
         edgeColor.toArgb(),
         typeface,
     )
+
+/**
+ * The cue with one rounded box behind its whole text. Media3 draws neither its own background nor
+ * a window colour the track set, so the box is the only one.
+ */
+private fun Cue.inCaptionBox(
+    style: SubtitleStyle,
+    density: Float,
+): Cue {
+    val cueText = text?.takeIf { it.isNotEmpty() } ?: return this
+    val boxed =
+        SpannableString(cueText).apply {
+            setSpan(
+                CaptionBoxSpan(
+                    fillColor = style.backgroundColor.toArgb(),
+                    borderColor = style.borderColor.toArgb(),
+                    cornerRadiusPx = style.cornerRadius * density,
+                    borderWidthPx = style.borderWidth * density,
+                    passesPerDraw = CaptionBoxPass.perDraw(style.edgeType),
+                ),
+                0,
+                length,
+                Spanned.SPAN_INCLUSIVE_INCLUSIVE,
+            )
+        }
+    return buildUpon().setText(boxed).clearWindowColor().build()
+}
 
 /**
  * Authored tracks keep their own lines, styling and placement, and image subtitles from device

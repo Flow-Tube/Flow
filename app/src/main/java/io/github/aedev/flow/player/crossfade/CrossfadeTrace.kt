@@ -6,13 +6,15 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import java.util.Locale
 
 /**
  * A few warning lines per crossfade, so a user's Settings › Diagnostics copy can line a heard drop
  * up with the fade's own moments and with any audio underrun (#2450). Warning level is what that
- * copy reads from logcat; nothing here runs per fade step.
+ * copy reads from logcat; nothing here runs per fade step. [CrossfadePlatformTrace] adds the phone's
+ * side under the same tag, since a drop can happen with nothing wrong in Flow's own players.
  */
 internal object CrossfadeTrace {
     private const val TAG = "CrossfadeTrace"
@@ -52,9 +54,21 @@ internal object CrossfadeTrace {
         log("tail release", "$detail $before took=${SystemClock.elapsedRealtime() - began}ms")
     }
 
-    /** Logs [player]'s underruns as [role] while [active] says a crossfade is set up; the result stops it. */
     @OptIn(UnstableApi::class)
-    fun watchUnderruns(
+    fun track(
+        role: String,
+        config: AudioSink.AudioTrackConfig,
+    ): String =
+        "player=$role rate=${config.sampleRate} channels=${Integer.bitCount(config.channelConfig)} encoding=${config.encoding} " +
+            "offload=${config.offload} buffer=${config.bufferSize}B"
+
+    /**
+     * Logs [player]'s underruns and the moments its audio track opens and closes, as [role], while
+     * [active] says a crossfade is set up; the result stops it. Media3 closes a track on its own thread
+     * after the player is told to, so these are the moments the phone actually sees.
+     */
+    @OptIn(UnstableApi::class)
+    fun watchAudio(
         player: ExoPlayer,
         role: String,
         active: () -> Boolean,
@@ -68,6 +82,20 @@ internal object CrossfadeTrace {
                     elapsedSinceLastFeedMs: Long,
                 ) {
                     if (active()) log("underrun", underrun(role, bufferSize, bufferSizeMs, elapsedSinceLastFeedMs))
+                }
+
+                override fun onAudioTrackInitialized(
+                    eventTime: AnalyticsListener.EventTime,
+                    audioTrackConfig: AudioSink.AudioTrackConfig,
+                ) {
+                    if (active()) log("track open", track(role, audioTrackConfig))
+                }
+
+                override fun onAudioTrackReleased(
+                    eventTime: AnalyticsListener.EventTime,
+                    audioTrackConfig: AudioSink.AudioTrackConfig,
+                ) {
+                    if (active()) log("track closed", track(role, audioTrackConfig))
                 }
             }
         player.addAnalyticsListener(listener)

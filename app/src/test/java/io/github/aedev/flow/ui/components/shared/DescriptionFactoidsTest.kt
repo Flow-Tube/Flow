@@ -55,6 +55,13 @@ class DescriptionFactoidsTest {
     }
 
     @Test
+    fun `a stream still going is one that started streaming`() {
+        val read = readDescriptionDate("Started streaming 2 weeks ago", 0L, false, now, "en")
+
+        assertThat(read).isEqualTo(DescriptionDate.Aged("2 weeks ago", DescriptionDateKind.STARTED))
+    }
+
+    @Test
     fun `an upload known only by age is an upload`() {
         val read = readDescriptionDate("3 years ago", 0L, false, now, "en")
 

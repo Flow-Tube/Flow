@@ -1,7 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.common.truth.Truth.assertThat
-import io.github.aedev.flow.data.lyrics.LyricsMatching.Song
+import io.github.aedev.flow.data.music.match.SongMatching.Song
 import org.junit.Test
 
 class LrcRedLyricsProviderTest {
@@ -34,6 +34,14 @@ class LrcRedLyricsProviderTest {
     @Test
     fun `the studio cut is not taken for a live request`() {
         assertThat(LrcRedLyricsProvider.pick(hits(hit()), Song("Song (Live)", "Band", 200))).isNull()
+    }
+
+    @Test
+    fun `a longer recording with the same names is refused, a shorter one is not`() {
+        val request = Song("Dilwale", "Band", 211)
+
+        assertThat(LrcRedLyricsProvider.pick(hits(hit(title = "Dilwale", duration = 243)), request)).isNull()
+        assertThat(LrcRedLyricsProvider.pick(hits(hit(title = "Dilwale", duration = 180)), request)).isNotNull()
     }
 
     @Test

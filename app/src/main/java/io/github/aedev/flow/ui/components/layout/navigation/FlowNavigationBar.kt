@@ -16,17 +16,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
+import io.github.aedev.flow.ui.theme.bottomBarBlurTint
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
+import io.github.aedev.flow.ui.utils.backdropBlur
 import io.github.aedev.flow.ui.utils.isMediumWidth
 
 internal const val MAX_BAR_TABS = 5
 
 /**
  * The bottom navigation bar. Material allows at most five destinations in a bar, so a sixth and
- * seventh enabled tab move behind a "More" item.
+ * seventh enabled tab move behind a "More" item. On compact windows one indicator travels between the
+ * tabs, [scrub] lets a drag along the bar move between them and [bouncy] makes the indicator bounce as it
+ * travels; medium windows keep Material's items, whose labels sit beside their icons.
  */
 @Composable
 internal fun FlowNavigationBar(
@@ -35,16 +41,71 @@ internal fun FlowNavigationBar(
     onTabSelected: (FlowTab) -> Unit,
     modifier: Modifier = Modifier,
     labels: NavBarLabels = NavBarLabels.ALWAYS,
+    scrub: Boolean = true,
+    bouncy: Boolean = false,
+    blur: BarBackdrop? = null,
 ) {
+    val container = MaterialTheme.colorScheme.surface
+    val barModifier =
+        modifier.then(
+            if (blur == null) {
+                Modifier
+            } else {
+                Modifier.backdropBlur(
+                    backdrop = blur.backdrop,
+                    tint = bottomBarBlurTint(container),
+                    fallback = container,
+                    shape = RectangleShape,
+                    blurred = blur.inSight,
+                )
+            },
+        )
+    val containerColor = if (blur == null) container else Color.Transparent
     val horizontalItems = LocalWindowSizeClass.current.isMediumWidth
-    val iconPosition = if (horizontalItems) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
 
+    if (!horizontalItems) {
+        val moreName = stringResource(R.string.nav_more)
+        val slots =
+            barTabs.map { BarSlot(it, stringResource(it.labelRes)) } +
+                listOfNotNull(BarSlot(null, moreName).takeIf { overflowTabs.isNotEmpty() })
+        val open =
+            when (selectedTab) {
+                null -> -1
+                in barTabs -> barTabs.indexOf(selectedTab)
+                in overflowTabs -> slots.lastIndex
+                else -> -1
+            }
+        ShortNavigationBar(
+            modifier = barModifier,
+            containerColor = containerColor,
+            arrangement = ShortNavigationBarArrangement.EqualWeight,
+        ) {
+            FlowNavigationBarRow(
+                slots = slots,
+                open = open,
+                labels = labels,
+                scrubEnabled = scrub,
+                bouncy = bouncy,
+                onSelect = { index -> slots.getOrNull(index)?.tab?.let(onTabSelected) },
+                overflowMenu = { expanded, onDismiss ->
+                    FlowTabOverflowMenu(
+                        expanded = expanded,
+                        onDismissRequest = onDismiss,
+                        tabs = overflowTabs,
+                        selectedTab = selectedTab,
+                        onTabSelected = onTabSelected,
+                    )
+                },
+            )
+        }
+        return
+    }
+
     ShortNavigationBar(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        arrangement =
-            if (horizontalItems) ShortNavigationBarArrangement.Centered else ShortNavigationBarArrangement.EqualWeight,
+        modifier = barModifier,
+        containerColor = containerColor,
+        arrangement = ShortNavigationBarArrangement.Centered,
     ) {
         barTabs.forEach { tab ->
             val selected = tab == selectedTab
@@ -53,7 +114,7 @@ internal fun FlowNavigationBar(
                 selected = selected,
                 onClick = { onTabSelected(tab) },
                 showsLabel = labels.shows(selected),
-                iconPosition = iconPosition,
+                iconPosition = NavigationItemIconPosition.Start,
             )
         }
         if (overflowTabs.isNotEmpty()) {
@@ -62,7 +123,7 @@ internal fun FlowNavigationBar(
                 selectedTab = selectedTab,
                 onTabSelected = onTabSelected,
                 showsLabel = labels.shows(selectedTab in overflowTabs),
-                iconPosition = iconPosition,
+                iconPosition = NavigationItemIconPosition.Start,
             )
         }
     }

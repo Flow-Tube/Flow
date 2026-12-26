@@ -3,13 +3,16 @@ package io.github.aedev.flow.ui.screens.search
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.ContentType
 import io.github.aedev.flow.data.local.Duration
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PrivacyGate
 import io.github.aedev.flow.data.local.SearchFilter
+import io.github.aedev.flow.data.local.SearchHistoryItem
 import io.github.aedev.flow.data.local.SearchHistoryRepository
+import io.github.aedev.flow.data.local.SearchHistoryScope
 import io.github.aedev.flow.data.local.SortType
 import io.github.aedev.flow.data.local.UploadDate
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -67,6 +70,7 @@ class SearchViewModelTest {
             privacyGate,
             savedState,
             HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
+            MembersOnlyFilter(flowOf(false), CoroutineScope(Dispatchers.Unconfined)),
         )
 
     @Before
@@ -111,6 +115,19 @@ class SearchViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { history.saveSearchQuery("world news", filters = filters) }
+        }
+
+    @Test
+    fun `an undone removal puts the same search back`() =
+        runTest(testDispatcher) {
+            val item = SearchHistoryItem(id = "a1", query = "world news", timestamp = 1_000L)
+            val viewModel = viewModel()
+            viewModel.deleteHistoryItem(item)
+            viewModel.restoreHistoryItem(item)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            coVerify(exactly = 1) { history.deleteSearchItem("a1") }
+            coVerify(exactly = 1) { history.importSearches(listOf(item), SearchHistoryScope.VIDEO) }
         }
 
     @Test
@@ -263,5 +280,17 @@ class SearchViewModelTest {
             viewModel(savedState)
             testDispatcher.scheduler.advanceUntilIdle()
             coVerify(exactly = 1) { history.saveSearchQuery("world news", filters = filters) }
+        }
+
+    @Test
+    fun `a search page opened with filters and no query starts with those filters and runs nothing`() =
+        runTest(testDispatcher) {
+            val filters = SearchFilter(contentType = ContentType.SHORTS)
+            val viewModel = viewModel(SavedStateHandle(mapOf(SEARCH_QUERY_ARG to "", SEARCH_FILTERS_ARG to filters.toRouteArg())))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.query).isEmpty()
+            assertThat(viewModel.uiState.value.filters).isEqualTo(filters)
+            coVerify(exactly = 0) { history.saveSearchQuery(any(), filters = any()) }
         }
 }

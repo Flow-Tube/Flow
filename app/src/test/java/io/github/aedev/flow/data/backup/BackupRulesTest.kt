@@ -19,6 +19,7 @@ class BackupRulesTest {
             "file:datastore/app_font.preferences_pb",
             "file:datastore/app_ui_mode.preferences_pb",
             "file:datastore/audio_settings.preferences_pb",
+            "file:datastore/artwork_choices.preferences_pb",
             "file:datastore/local_media.preferences_pb",
             "sharedpref:flow_language_prefs.xml",
             "file:datastore/profiles_registry.json",
@@ -45,6 +46,8 @@ class BackupRulesTest {
             "file:datastore/flow_video_stats_hot_v1.json",
             "file:datastore/flow_music_stats_v1.json",
             "file:datastore/flow_music_stats_hot_v1.json",
+            "file:datastore/flow_linked_watch_time_v1.json",
+            "file:playlist-covers",
             "file:profile_library",
         )
 

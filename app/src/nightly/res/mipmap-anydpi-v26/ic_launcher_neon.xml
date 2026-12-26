@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_bg_neon" />
+    <foreground android:drawable="@drawable/ic_launcher_neon_nightly_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_nightly_monochrome" />
+</adaptive-icon>

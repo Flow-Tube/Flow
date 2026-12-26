@@ -90,17 +90,21 @@ internal class VideoPlayerViewModelHarness(
             likedVideosRepository = likedVideosRepository,
             signals = VideoEngagementSignals(context, repository),
             videoStats = videoStats,
+            localMedia = mockk(relaxed = true),
         )
     }
 
     val playerState = MutableStateFlow(EnhancedPlayerState())
     val playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val serversUnreachableEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val queueVideos = MutableStateFlow<List<Video>>(emptyList())
+    val soundOnlyHeld = MutableStateFlow(false)
     val videoQueueStore = mockk<io.github.aedev.flow.data.video.VideoQueueStore>(relaxed = true)
     val queueSources = mockk<io.github.aedev.flow.data.repository.PlaylistQueueSources>(relaxed = true)
     val musicCurrentTrack = MutableStateFlow<MusicTrack?>(null)
     val autoplayEnabled = MutableStateFlow(true)
     val continueWatchingEnabled = MutableStateFlow(true)
+    val continueWatchingDismissed = MutableStateFlow<String?>(null)
     val rytdEnabled = MutableStateFlow(false)
     val isSubscribed = MutableStateFlow(false)
     val subscription = MutableStateFlow<ChannelSubscription?>(null)
@@ -111,7 +115,10 @@ internal class VideoPlayerViewModelHarness(
         every { EnhancedPlayerManager.getInstance() } returns playerManager
         every { playerManager.playerState } returns playerState
         every { playerManager.playbackAbandonedEvent } returns playbackAbandonedEvent
+        every { playerManager.serversUnreachableEvent } returns serversUnreachableEvent
         every { playerManager.queueVideos } returns queueVideos
+        every { playerManager.soundOnlyHeld } returns soundOnlyHeld
+        every { playerManager.holdSoundOnly(any()) } answers { soundOnlyHeld.value = firstArg() }
         every { playerManager.currentQueueIndexState } returns MutableStateFlow(-1)
         every { playerManager.getPlayer() } returns null
         every { playerManager.isPreparedForPlayback(any()) } returns false
@@ -155,6 +162,7 @@ internal class VideoPlayerViewModelHarness(
         every { playerPreferences.originalTitles } returns flowOf(false)
         every { playerPreferences.effectiveVideoNotesEnabled } returns flowOf(false)
         every { playerPreferences.miniPlayerContinueWatchingEnabled } returns continueWatchingEnabled
+        every { playerPreferences.continueWatchingDismissed } returns continueWatchingDismissed
         every { playerPreferences.autoplayEnabled } returns autoplayEnabled
         every { playerPreferences.upcomingVideoReminderIds } returns flowOf(emptySet())
         every { playerPreferences.rytdEnabled } returns rytdEnabled
@@ -226,6 +234,8 @@ internal class VideoPlayerViewModelHarness(
             lifecyclePlayback = mockk { every { settings } answers { lifecyclePlaybackSettings() } },
             autoDownload = autoDownload,
             resetYouTubeSession = mockk(relaxed = true),
+            feedback = mockk(relaxed = true),
+            externalPlayer = mockk(relaxed = true),
             networkDispatcher = testDispatcher,
             ioDispatcher = testDispatcher,
         )

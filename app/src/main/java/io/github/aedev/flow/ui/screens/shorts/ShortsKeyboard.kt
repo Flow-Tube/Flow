@@ -10,11 +10,13 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.ui.components.shared.MediaKeyAction
 import io.github.aedev.flow.ui.components.shared.mediaKeyboardShortcuts
+import io.github.aedev.flow.ui.components.shorts.SHORTS_FAST_FORWARD_SPEED
 import kotlinx.coroutines.launch
 
 /**
  * Keyboard shortcuts for the Shorts reel. Up and Down page between Shorts, as on the web, so the
- * volume stays with the device's own keys here.
+ * volume stays with the device's own keys here. Holding Space or K plays at the 2x a held touch
+ * gives, and [onHoldChange] reports it for the speed badge.
  */
 @Composable
 internal fun Modifier.shortsKeyboardShortcuts(
@@ -22,6 +24,7 @@ internal fun Modifier.shortsKeyboardShortcuts(
     pagerState: PagerState,
     shortIdAt: (Int) -> String?,
     playerPreferences: PlayerPreferences,
+    onHoldChange: (Boolean) -> Unit,
 ): Modifier {
     val scope = rememberCoroutineScope()
     val seekSeconds by playerPreferences.doubleTapSeekSeconds.collectAsState(initial = 10)
@@ -33,7 +36,19 @@ internal fun Modifier.shortsKeyboardShortcuts(
         return true
     }
 
-    return mediaKeyboardShortcuts(enabled) { action ->
+    fun hold(start: Boolean): Boolean {
+        val pool = ShortsPlayerPool.getInstance()
+        if (!start) {
+            pool.endSpeedBoost()
+            onHoldChange(false)
+            return true
+        }
+        val started = !pool.isSpeedBoosting && pool.beginSpeedBoost(SHORTS_FAST_FORWARD_SPEED)
+        if (started) onHoldChange(true)
+        return started
+    }
+
+    return mediaKeyboardShortcuts(enabled, ::hold) { action ->
         val pool = ShortsPlayerPool.getInstance()
         val player = pool.ownedPlayer(pagerState.currentPage, shortIdAt(pagerState.currentPage))
         when (action) {

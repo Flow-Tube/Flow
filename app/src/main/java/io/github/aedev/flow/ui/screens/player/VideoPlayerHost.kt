@@ -31,6 +31,7 @@ import io.github.aedev.flow.ui.screens.player.state.supportingPaneReserve
 import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.rememberIsInPipMode
+import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.launch
 
@@ -64,6 +65,7 @@ fun VideoPlayerHost(
     miniPlayerScale: Float = 0.45f,
     miniPlayerShowSkipControls: Boolean = false,
     miniPlayerShowNextPrevControls: Boolean = false,
+    commentsPlace: CommentsPlace = remember { CommentsPlace() },
     onClose: () -> Unit,
     onMinimize: () -> Unit,
     onNavigateToChannel: (String) -> Unit,
@@ -82,7 +84,7 @@ fun VideoPlayerHost(
     val playerState by EnhancedPlayerManager.getInstance().playerState.collectAsStateWithLifecycle()
     val sponsorSegments by EnhancedPlayerManager.getInstance().sponsorSegments.collectAsStateWithLifecycle()
 
-    val screenState = rememberPlayerScreenState()
+    val screenState = rememberPlayerScreenState(commentsPlace)
     LaunchedEffect(playerSheetState.currentValue) {
         screenState.isPlayerExpanded = playerSheetState.currentValue == PlayerSheetValue.Expanded
     }
@@ -119,6 +121,7 @@ fun VideoPlayerHost(
     val windowLayoutMode = playerWindowLayoutModeFor(windowSizeClass, isLandscapeWindow)
     val isLargeWindow = windowLayoutMode != PlayerLayoutMode.COMPACT
     val isTwoPaneWindow = windowLayoutMode == PlayerLayoutMode.WIDE
+    val windowShared = rememberIsInSplitOrFreeformWindow()
     val paneScaffoldDirective = calculatePaneScaffoldDirective(flowWindowAdaptiveInfo())
     val detailPaneWidth = if (isTwoPaneWindow) paneScaffoldDirective.supportingPaneReserve() else 0.dp
     val playerLayoutMode =
@@ -141,27 +144,12 @@ fun VideoPlayerHost(
     var expandedPlayerBottomPx by remember { mutableStateOf<() -> Float>({ 0f }) }
     val pipForcedFullscreen = remember { mutableStateOf(false) }
 
-    PlayerZoomEffects(
+    PlayerScreenStateEffects(
         videoId = video.id,
         spherical = playerState.showsSpherical,
         screenState = screenState,
+        prefs = prefs,
         onResetVideoAspectRatio = { decodedVideoAspectRatio = 16f / 9f },
-    )
-
-    PlayerSubtitleEffects(
-        screenState = screenState,
-        savedSubtitleStyle = prefs.savedSubtitleStyle,
-    )
-
-    PlayerBrightnessRestoreEffect(
-        screenState = screenState,
-        rememberBrightnessEnabled = prefs.rememberBrightnessEnabled,
-        rememberedBrightnessLevel = prefs.rememberedBrightnessLevel,
-    )
-
-    TouchLockDisableEffect(
-        screenState = screenState,
-        lockModeEnabled = prefs.lockModeEnabled,
     )
 
     val progressProvider = remember(screenState) { { screenState.playbackFraction() } }
@@ -179,6 +167,7 @@ fun VideoPlayerHost(
         isLandscape = isLandscape,
         isLargeWindow = isLargeWindow,
         isInPipMode = localIsInPipMode,
+        windowShared = windowShared,
         playerSheetState = playerSheetState,
         screenState = screenState,
     )
@@ -197,6 +186,7 @@ fun VideoPlayerHost(
         playerSheetState = playerSheetState,
         uiState = playerUiState,
         viewModel = playerViewModel,
+        isInPipMode = localIsInPipMode,
         onMinimize = onMinimize,
     )
 
@@ -280,7 +270,7 @@ fun VideoPlayerHost(
             isFullscreenPortrait = screenState.isFullscreenPortrait,
             videoAspectRatio = effectiveVideoAspectRatio,
             windowIsLandscape = isLandscape,
-            rotationHonoured = !isInPipWindow && !isLargeWindow && !context.orientationRequestIgnored(config),
+            rotationHonoured = !isInPipWindow && !windowShared && !isLargeWindow && !context.orientationRequestIgnored(config),
         )
     VideoPlayerSessionEffects(
         video = video,
@@ -294,6 +284,7 @@ fun VideoPlayerHost(
         prefs = prefs,
         isLandscape = isLandscape,
         isLargeWindow = isLargeWindow,
+        windowShared = windowShared,
         fullscreenShown = fullscreenShown,
         effectiveVideoAspectRatio = effectiveVideoAspectRatio,
         localIsInPipMode = localIsInPipMode,
@@ -305,7 +296,7 @@ fun VideoPlayerHost(
 
     // ===== UI =====
     val floatingSponsorSkipBottomPadding =
-        if (screenState.isFullscreen) {
+        if (fullscreenShown) {
             maxOf(sponsorSkipBottomInset + 128.dp, 136.dp)
         } else {
             56.dp
@@ -363,7 +354,7 @@ fun VideoPlayerHost(
             progress = progressProvider,
             isFullscreen = fullscreenShown,
             thumbnailUrl =
-                if (prefs.ambientModeEnabled && screenState.fitChosen && !playerState.showsSpherical) {
+                if (prefs.ambientModeEnabled && screenState.isFullscreenFitted && !playerState.showsSpherical) {
                     video.thumbnailUrl.takeIf { it.isNotEmpty() }
                         ?: ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(video.id)
                 } else {
@@ -464,7 +455,8 @@ fun VideoPlayerHost(
                 sponsorSegments = sponsorSegments,
                 expandedPlayerBottomPx = expandedPlayerBottomPx,
                 playerWidth = sidePanelState.playerWidth,
-                expandedSurfacesPlaced = expandedSurfacesPlaced,
+                fullscreenShown = fullscreenShown,
+                videoBox = playerSheetState,
                 style = prefs.sbSkipButtonStyle,
                 bottomPadding = floatingSponsorSkipBottomPadding,
             )

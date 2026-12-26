@@ -136,6 +136,7 @@ internal class NeuroStorage(
         val recentRelatedSeeds: Map<String, Long> = emptyMap(),
         val recentShortsSeeds: Map<String, Long> = emptyMap(),
         val staleQueries: Map<String, Long> = emptyMap(),
+        val cooledSubjects: Map<String, Long> = emptyMap(),
         val clusterRotation: Map<String, Long> = emptyMap(),
         val tagAffinities: Map<String, Double> = emptyMap(),
         val timeBucketCounts: Map<String, Int> = emptyMap(),
@@ -287,6 +288,7 @@ internal class NeuroStorage(
             recentRelatedSeeds = recentRelatedSeeds,
             recentShortsSeeds = recentShortsSeeds,
             staleQueries = staleQueries,
+            cooledSubjects = cooledSubjects,
             clusterRotation = clusterRotation,
             tagAffinities = tagAffinities,
             timeBucketCounts = timeBucketCounts.mapKeys { it.key.name },
@@ -775,6 +777,7 @@ internal fun NeuroStorage.SerializableBrain.toUserBrain(): UserBrain {
         recentRelatedSeeds = recentRelatedSeeds,
         recentShortsSeeds = recentShortsSeeds,
         staleQueries = staleQueries,
+        cooledSubjects = cooledSubjects,
         clusterRotation = clusterRotation,
         tagAffinities = tagAffinities,
         timeBucketCounts =

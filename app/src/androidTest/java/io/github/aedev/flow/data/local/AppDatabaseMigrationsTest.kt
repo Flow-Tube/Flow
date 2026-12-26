@@ -114,4 +114,47 @@ class AppDatabaseMigrationsTest {
                 }
             }
         }
+
+    @Test
+    fun migrate34To35KeepsPlaylistsWithAutomaticCovers() =
+        runTest {
+            helper.createDatabase(34).use { connection ->
+                connection.execSQL(
+                    "INSERT INTO playlists (id, name, description, thumbnailUrl, isPrivate, createdAt, videoCount, isMusic, " +
+                        "isUserCreated, syncId, position) VALUES ('p1', 'Mix', '', 'https://i.ytimg.com/vi/a/hq720.jpg', 0, 1, 2, 1, 1, NULL, 3)",
+                )
+            }
+
+            helper.runMigrationsAndValidate(35).use { connection ->
+                connection.prepare("SELECT name, thumbnailUrl, position, customCover FROM playlists WHERE id = 'p1'").use {
+                    assertTrue(it.step())
+                    assertEquals("Mix", it.getText(0))
+                    assertEquals("https://i.ytimg.com/vi/a/hq720.jpg", it.getText(1))
+                    assertEquals(3L, it.getLong(2))
+                    assertTrue(it.isNull(3))
+                }
+            }
+        }
+
+    @Test
+    fun migrate35To36KeepsPlaylistsAndAddsSavedComments() =
+        runTest {
+            helper.createDatabase(35).use { connection ->
+                connection.execSQL(
+                    "INSERT INTO playlists (id, name, description, thumbnailUrl, isPrivate, createdAt, videoCount, isMusic, " +
+                        "isUserCreated, syncId, position) VALUES ('p1', 'Mix', '', '', 0, 1, 2, 1, 1, NULL, 3)",
+                )
+            }
+
+            helper.runMigrationsAndValidate(36).use { connection ->
+                connection.prepare("SELECT name FROM playlists WHERE id = 'p1'").use {
+                    assertTrue(it.step())
+                    assertEquals("Mix", it.getText(0))
+                }
+                connection.prepare("SELECT COUNT(*) FROM saved_comments").use {
+                    assertTrue(it.step())
+                    assertEquals(0L, it.getLong(0))
+                }
+            }
+        }
 }

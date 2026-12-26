@@ -1,6 +1,7 @@
 package io.github.aedev.flow.widget.recent
 
 import androidx.glance.appwidget.GlanceAppWidget
+import io.github.aedev.flow.data.local.ContinueWatchingRule
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.widget.core.refresh.WidgetContentKey
@@ -20,13 +21,14 @@ class RecentlyPlayedSource
         override val key = WidgetContentKey.RECENTLY_PLAYED
         override val widget: GlanceAppWidget get() = RecentlyPlayedWidget()
 
-        suspend fun entries(): List<VideoHistoryEntry> = viewHistory.getRecentVideoHistory(MAX_ITEMS, includeShorts = true)
+        suspend fun entries(): List<VideoHistoryEntry> =
+            continuable(viewHistory.getRecentVideoHistory(SCANNED_ITEMS, includeShorts = false))
 
         // Progress is saved every few seconds while a video plays; only a visible step on the bar counts.
         override fun changes(): Flow<Unit> =
             viewHistory
-                .observeRecentVideoHistory(MAX_ITEMS, includeShorts = true)
-                .map(::signatureOf)
+                .observeRecentVideoHistory(SCANNED_ITEMS, includeShorts = false)
+                .map { signatureOf(continuable(it)) }
                 .distinctUntilChanged()
                 .map { }
 
@@ -34,6 +36,14 @@ class RecentlyPlayedSource
 
         companion object {
             const val MAX_ITEMS = 8
+
+            // Finished videos are skipped, so more rows are read than are shown.
+            private const val SCANNED_ITEMS = 40
+
+            internal fun continuable(recent: List<VideoHistoryEntry>): List<VideoHistoryEntry> =
+                recent
+                    .filter { ContinueWatchingRule.canContinue(it.isShort, it.position, it.duration) }
+                    .take(MAX_ITEMS)
 
             internal fun signatureOf(entries: List<VideoHistoryEntry>): String =
                 entries.joinToString(",") { "${it.videoId}:${progressStep(it.position, it.duration)}" }

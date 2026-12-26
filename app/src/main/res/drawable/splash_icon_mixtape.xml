@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher art trimmed to a circle, because HyperOS draws splash icons without the circular mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8333"
+        android:scaleY="0.8333">
+        <path
+            android:fillColor="@color/icon_bg_mixtape"
+            android:pathData="M54,18a36,36 0 1,0 0,72a36,36 0 1,0 0,-72Z" />
+        <path
+            android:fillColor="#231F3A"
+            android:pathData="M30,34h48a5,5 0 0,1 5,5v30a5,5 0 0,1 -5,5h-48a5,5 0 0,1 -5,-5v-30a5,5 0 0,1 5,-5Z" />
+        <path
+            android:fillColor="#FF4F3F"
+            android:pathData="M33,38.5h42a3,3 0 0,1 3,3v20a3,3 0 0,1 -3,3h-42a3,3 0 0,1 -3,-3v-20a3,3 0 0,1 3,-3Z" />
+        <path
+            android:fillColor="#4A4468"
+            android:pathData="M39,74L41.5,68H66.5L69,74Z" />
+        <path
+            android:fillColor="#231F3A"
+            android:pathData="M40.25,54h27.5a4.25,4.25 0 0,1 4.25,4.25v0a4.25,4.25 0 0,1 -4.25,4.25h-27.5a4.25,4.25 0 0,1 -4.25,-4.25v0a4.25,4.25 0 0,1 4.25,-4.25Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M39.8,58.25a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0ZM62.8,58.25a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0Z" />
+        <path
+            android:fillColor="#4A4468"
+            android:pathData="M51,55.8H57V60.7H51Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M50.7,40.4L60.3,40.4L59.34,43.4L54.06,43.4L53.34,45.8L57.9,45.8L56.94,48.8L52.5,48.8L51.3,52.4L47.7,52.4Z" />
+    </group>
+</vector>

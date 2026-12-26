@@ -54,6 +54,7 @@ fun TvSubscriptionsScreen(
         feedGridState = feedGridState,
         videos = uiState.recentVideos,
         isManagingSubs = isManagingSubs,
+        refreshWhenOpened = uiState.refreshWhenOpened,
     )
     BackHandler(enabled = isManagingSubs) { isManagingSubs = false }
 
@@ -76,6 +77,7 @@ fun TvSubscriptionsScreen(
                     onUnsubscribe = { channel -> viewModel.unsubscribe(channel.id) },
                     showsMusic = manageShowsMusic,
                     onShowsMusicChange = { manageShowsMusic = it },
+                    groupsEnabled = uiState.groupsEnabled,
                 )
             }
 

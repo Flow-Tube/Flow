@@ -10,6 +10,8 @@ enum class PlaybackKind {
 enum class DiscordActivityType {
     WATCHING,
     LISTENING,
+    PLAYING,
+    COMPETING,
 }
 
 data class PlaybackSnapshot(
@@ -22,6 +24,7 @@ data class PlaybackSnapshot(
     val durationMs: Long,
     val isPlaying: Boolean,
     val isLive: Boolean,
+    val album: String = "",
 )
 
 data class DiscordPresencePayload(
@@ -33,6 +36,14 @@ data class DiscordPresencePayload(
     val largeImageText: String,
     val startTimestampSeconds: Long?,
     val endTimestampSeconds: Long?,
+    /** The activity's name, shown as "Listening to <name>"; null sends the app's name. */
+    val name: String? = null,
+    val buttons: List<DiscordButton> = emptyList(),
+)
+
+data class DiscordButton(
+    val label: String,
+    val url: String,
 )
 
 data class SentPresence(
@@ -41,7 +52,10 @@ data class SentPresence(
 )
 
 sealed interface DiscordPresenceDecision {
-    data class Send(val payload: DiscordPresencePayload) : DiscordPresenceDecision
+    data class Send(
+        val payload: DiscordPresencePayload,
+    ) : DiscordPresenceDecision
+
     data object Skip : DiscordPresenceDecision
 }
 

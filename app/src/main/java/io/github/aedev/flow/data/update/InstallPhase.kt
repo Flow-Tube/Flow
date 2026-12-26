@@ -12,7 +12,9 @@ sealed interface InstallPhase {
         val progress: Float?,
     ) : InstallPhase
 
-    data object Failed : InstallPhase
+    data class Failed(
+        val reason: UpdateFailure,
+    ) : InstallPhase
 }
 
 sealed interface InstallEvent {
@@ -27,7 +29,9 @@ sealed interface InstallEvent {
     /** The user cancelled Android's confirmation, or there was nothing to install. */
     data object Aborted : InstallEvent
 
-    data object Rejected : InstallEvent
+    data class Rejected(
+        val reason: UpdateFailure,
+    ) : InstallEvent
 
     /** Flow came back to the foreground; a busy session that no longer exists never sent its result. */
     data class Resumed(
@@ -53,8 +57,8 @@ fun InstallPhase.on(event: InstallEvent): InstallPhase =
             InstallPhase.Idle
         }
 
-        InstallEvent.Rejected -> {
-            InstallPhase.Failed
+        is InstallEvent.Rejected -> {
+            InstallPhase.Failed(event.reason)
         }
 
         is InstallEvent.Resumed -> {

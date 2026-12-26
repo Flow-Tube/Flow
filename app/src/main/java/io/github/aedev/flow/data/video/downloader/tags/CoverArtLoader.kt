@@ -10,6 +10,7 @@ import coil3.request.allowHardware
 import coil3.size.Size
 import coil3.toBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.utils.decodeInSrgb
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,6 +39,7 @@ class CoverArtLoader
                         .data(url)
                         .size(Size.ORIGINAL)
                         .allowHardware(false)
+                        .decodeInSrgb()
                         .build()
                 val source = imageLoader.execute(request).image?.toBitmap() ?: return null
                 withContext(Dispatchers.Default) { encode(shape(source, kind)) }

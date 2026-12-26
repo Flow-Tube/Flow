@@ -51,11 +51,17 @@ internal fun NavHostController.openShortsOrPlayer(
     if (disableShortsPlayer && tappedId != null) navigateToPlayer(tappedId) else openShorts(source)
 }
 
+/** Whether a Short opens in the Shorts player; with that player turned off it plays like any video (#2539). */
+internal fun opensInShortsPlayer(
+    isShort: Boolean,
+    disableShortsPlayer: Boolean,
+): Boolean = isShort && !disableShortsPlayer
+
 /** A reel goes to the Shorts player unless that is switched off; everything else goes to [playVideo]. */
 internal fun NavHostController.openVideoOrShorts(
     video: Video,
     disableShortsPlayer: Boolean,
     playVideo: (Video) -> Unit,
 ) {
-    if (video.isShort && !disableShortsPlayer) openShorts(ShortsQueueSource.SeededFeed(video.id)) else playVideo(video)
+    if (opensInShortsPlayer(video.isShort, disableShortsPlayer)) openShorts(ShortsQueueSource.SeededFeed(video.id)) else playVideo(video)
 }

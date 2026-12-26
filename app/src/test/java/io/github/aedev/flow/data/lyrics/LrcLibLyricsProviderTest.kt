@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.lyrics
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.music.match.SongMatching
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -25,28 +26,28 @@ class LrcLibLyricsProviderTest {
 
     @Test
     fun `a tribute version much shorter than the song is refused`() {
-        val request = LyricsMatching.Song("Teri Mitti", "Arko", 314)
+        val request = SongMatching.Song("Teri Mitti", "Arko", 314)
 
         assertThat(LrcLibLyricsProvider.pick(listOf(result("Teri Mitti - Tribute", "B Praak & Arko", 242.0)), request)).isNull()
     }
 
     @Test
     fun `another song is refused whatever its length`() {
-        val request = LyricsMatching.Song("Teri Mitti", "Arko", 314)
+        val request = SongMatching.Song("Teri Mitti", "Arko", 314)
 
         assertThat(LrcLibLyricsProvider.pick(listOf(result("Malang", "Arko", 314.0)), request)).isNull()
     }
 
     @Test
     fun `another artist's song of the same name is refused`() {
-        val request = LyricsMatching.Song("Teri Mitti", "Arko", 314)
+        val request = SongMatching.Song("Teri Mitti", "Arko", 314)
 
         assertThat(LrcLibLyricsProvider.pick(listOf(result("Teri Mitti", "Someone Else", 314.0)), request)).isNull()
     }
 
     @Test
     fun `a synced match beats a closer plain one`() {
-        val request = LyricsMatching.Song("Teri Mitti", "Arko", 314)
+        val request = SongMatching.Song("Teri Mitti", "Arko", 314)
         val plain = result("Teri Mitti", "Arko", 314.0, synced = false)
         val synced = result("Teri Mitti", "Arko feat. B Praak", 318.0)
 
@@ -55,7 +56,7 @@ class LrcLibLyricsProviderTest {
 
     @Test
     fun `a plain match is kept when no synced match exists`() {
-        val request = LyricsMatching.Song("Teri Mitti", "Arko", 314)
+        val request = SongMatching.Song("Teri Mitti", "Arko", 314)
         val plain = result("Teri Mitti", "Arko feat. B Praak, Akshay Kumar & Parineeti Chopra", 314.0, synced = false)
 
         assertThat(LrcLibLyricsProvider.pick(listOf(result("Teri Mitti - Tribute", "B Praak & Arko", 242.0), plain), request))
@@ -64,7 +65,7 @@ class LrcLibLyricsProviderTest {
 
     @Test
     fun `a row with no length can still match on its names`() {
-        val request = LyricsMatching.Song("Teri Mitti", "Arko", 314)
+        val request = SongMatching.Song("Teri Mitti", "Arko", 314)
         val noLength = result("Teri Mitti", "Arko", null)
 
         assertThat(LrcLibLyricsProvider.pick(listOf(noLength), request)).isEqualTo(noLength)

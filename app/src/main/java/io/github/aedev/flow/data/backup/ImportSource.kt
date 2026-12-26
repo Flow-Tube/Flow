@@ -58,4 +58,10 @@ enum class ImportSource(
         R.drawable.ic_metrolist,
         listOf(ImportKind.METROLIST),
     ),
+    SPOTIFY(
+        R.string.settings_backup_source_spotify,
+        R.string.settings_backup_source_spotify,
+        null,
+        listOf(ImportKind.SPOTIFY_PLAYLISTS),
+    ),
 }

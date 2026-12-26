@@ -8,13 +8,16 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlayerHardwareController
 import io.github.aedev.flow.ui.components.shared.MediaKeyAction
 import io.github.aedev.flow.ui.components.shared.mediaKeyboardShortcuts
 import io.github.aedev.flow.ui.components.shared.playbackSpeedOptions
 import io.github.aedev.flow.ui.components.shared.stepPlaybackSpeed
 import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlActions
+import io.github.aedev.flow.ui.components.videoplayer.gesture.PlayerSpeedBoost
 import io.github.aedev.flow.ui.screens.player.saveChosenPlaybackSpeed
+import io.github.aedev.flow.ui.screens.player.saveVideoFrame
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 
 /**
@@ -67,7 +70,26 @@ internal fun Modifier.videoStageKeyboardShortcuts(
         return true
     }
 
-    return mediaKeyboardShortcuts(enabled) { action ->
+    fun holdSpeed(start: Boolean): Boolean {
+        val manager = EnhancedPlayerManager.getInstance()
+        if (!start) {
+            manager.endSpeedBoost(screenState.normalSpeed)
+            screenState.isSpeedBoostActive = false
+            return true
+        }
+        val player = manager.getPlayer()
+        if (player == null || screenState.isSpeedBoostActive) return false
+        val restoreSpeed = PlayerSpeedBoost.speedToRestore(manager, player)
+        val boostSpeed = PlayerSpeedBoost.boostedPlaybackSpeed(restoreSpeed, session.prefs.longPressPlaybackSpeed)
+        screenState.normalSpeed = restoreSpeed
+        screenState.boostSpeed = boostSpeed
+        screenState.isSpeedBoostActive = true
+        manager.beginSpeedBoost(boostSpeed)
+        return true
+    }
+
+    val onHold = if (session.prefs.longPressPlaybackSpeed > 0f) ::holdSpeed else null
+    return mediaKeyboardShortcuts(enabled, onHold) { action ->
         screenState.onInteraction()
         when (action) {
             MediaKeyAction.TogglePlayback -> {
@@ -127,6 +149,12 @@ internal fun Modifier.videoStageKeyboardShortcuts(
 
             MediaKeyAction.SpeedDown -> {
                 stepSpeed(faster = false)
+            }
+
+            MediaKeyAction.SaveFrame -> {
+                val canSave = !playerState.showsSpherical && !GlobalPlayerState.isVideoSoundOnly.value
+                if (canSave) session.scope.saveVideoFrame(session.context, screenState.videoFrames, session.video.title)
+                canSave
             }
 
             MediaKeyAction.FocusList -> {

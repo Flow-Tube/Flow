@@ -154,4 +154,29 @@ class MusicStatsLedgerTest {
         assertThat(month.blockedArtists).containsExactly("UCy", now)
         assertThat(month.artistNames).containsEntry("UCz", "Artist Z")
     }
+
+    @Test
+    fun `a song with no artist counts everywhere but the artists`() {
+        val ledger = MusicStatsLedger()
+        record(ledger, artistKey = "", artistName = "", trackId = "local_1", newArtist = true)
+        record(ledger, artistKey = "", artistName = "", trackId = "local_1", counted = false, skipped = true, listenedMs = 20_000L)
+
+        val month = ledger.months.values.single()
+        assertThat(month.plays).isEqualTo(1)
+        assertThat(month.sessions).isEqualTo(2)
+        assertThat(month.listenedMs).isEqualTo(80_000L)
+        assertThat(month.trackPlays).containsExactly("local_1", 1)
+        assertThat(month.trackSkips).containsExactly("local_1", 1)
+        assertThat(month.artistPlays).isEmpty()
+        assertThat(month.artistSkips).isEmpty()
+        assertThat(month.artistNames).isEmpty()
+        assertThat(month.discoveredArtists).isEmpty()
+    }
+
+    @Test
+    fun `a play with no track is not recorded`() {
+        val ledger = MusicStatsLedger()
+        record(ledger, trackId = "")
+        assertThat(ledger.months).isEmpty()
+    }
 }

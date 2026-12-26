@@ -79,7 +79,7 @@ object SubscriptionFeedMerger {
                 videoId = primary.id,
                 urls = candidates.map { it.thumbnailUrl },
             )
-        val isLive = candidates.any { it.isLive }
+        val isLive = candidates.any { it.isLive } && candidates.none { it.duration > 0 }
         val streamed = !isLive && futureUpcoming == null && candidates.any { StreamedUploadDate.isMarked(it.uploadDate) }
         val bestDescription =
             candidates.firstOrNull { it.description.isNotBlank() }?.description
@@ -98,6 +98,8 @@ object SubscriptionFeedMerger {
             isShort = candidates.any { it.isShort },
             isLive = isLive,
             isUpcoming = futureUpcoming != null,
+            // RSS can't tell a scheduled stream from a premiere, so its copy never wipes the cached mark.
+            isScheduledLive = !isLive && candidates.any { it.isScheduledLive },
         )
     }
 

@@ -19,6 +19,7 @@ object DiscordPresenceRuntime {
         )
     private val mutableSettingsState = MutableStateFlow(unavailableState)
     val settingsState: StateFlow<DiscordSettingsState> = mutableSettingsState
+    val customization: StateFlow<DiscordCustomization> = MutableStateFlow(DiscordCustomization.DEFAULT)
 
     fun initialize(
         context: Context,
@@ -32,6 +33,8 @@ object DiscordPresenceRuntime {
     fun setAppForeground(foreground: Boolean) = Unit
 
     suspend fun setEnabled(enabled: Boolean) = Unit
+
+    suspend fun updateCustomization(transform: (DiscordCustomization) -> DiscordCustomization) = Unit
 
     suspend fun connectAccount(): DiscordLinkResult = DiscordLinkResult.Failure("")
 

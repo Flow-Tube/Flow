@@ -21,6 +21,9 @@ class ExpiringLruCache<K : Any, V : Any>(
 
     private val held = AtomicLong()
 
+    @Volatile
+    private var maxWeight = Long.MAX_VALUE
+
     private val entries =
         object : LruCache<K, Entry<V>>(capacity) {
             override fun entryRemoved(
@@ -41,6 +44,20 @@ class ExpiringLruCache<K : Any, V : Any>(
         val entry = Entry(value, now() + ttlMs, weigh(value))
         held.addAndGet(entry.weight)
         entries.put(key, entry)
+        trimToWeight()
+    }
+
+    /** Drops the least recently used entries while more than [max] is held. The newest entry always stays. */
+    fun limitWeight(max: Long) {
+        maxWeight = max
+        trimToWeight()
+    }
+
+    private fun trimToWeight() {
+        while (held.get() > maxWeight && entries.size() > 1) {
+            val eldest = entries.snapshot().keys.firstOrNull() ?: return
+            entries.remove(eldest)
+        }
     }
 
     /** [key]'s value while it is in date. */

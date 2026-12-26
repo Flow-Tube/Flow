@@ -10,6 +10,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.aedev.flow.applock.AppLock
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -26,6 +27,7 @@ import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFollower
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
+import io.github.aedev.flow.innertube.ChannelBrowseCache
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.network.AppProxyManager
@@ -37,8 +39,8 @@ import io.github.aedev.flow.notification.DailyLimitGuard
 import io.github.aedev.flow.notification.NotificationHelper
 import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.platform.memory.HeapSampler
+import io.github.aedev.flow.player.CloseApp
 import io.github.aedev.flow.player.GlobalPlayerState
-import io.github.aedev.flow.player.PlaybackShutdown
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
@@ -56,6 +58,7 @@ import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
 import io.github.aedev.flow.utils.contentYouTubeLocale
 import io.github.aedev.flow.utils.potoken.VisitorIdentityStore
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -106,6 +109,9 @@ class FlowApplication :
     lateinit var profileSlices: dagger.Lazy<ProfileSlices>
 
     @Inject
+    lateinit var closeApp: dagger.Lazy<CloseApp>
+
+    @Inject
     lateinit var linkedForeground: LinkedForeground
 
     @Inject
@@ -127,6 +133,9 @@ class FlowApplication :
     lateinit var aiList: AiListRepository
 
     @Inject
+    lateinit var membersOnlyFilter: MembersOnlyFilter
+
+    @Inject
     lateinit var playlistDownloadFollower: PlaylistDownloadFollower
 
     @Inject
@@ -137,6 +146,9 @@ class FlowApplication :
 
     @Inject
     lateinit var youTubeRepository: dagger.Lazy<YouTubeRepository>
+
+    @Inject
+    lateinit var subscriptionRepository: dagger.Lazy<SubscriptionRepository>
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
 
@@ -178,6 +190,7 @@ class FlowApplication :
         registerActivityLifecycleCallbacks(ActivityCreationBreadcrumbs())
         heapSampler.install()
         YouTube.limitResponsesInFlight(InnerTubeBodyGate.permitsFor(deviceTier.isSmallHeap))
+        if (deviceTier.isSmallHeap) YouTube.limitChannelBrowseChars(ChannelBrowseCache.SMALL_HEAP_MAX_CHARS)
 
         try {
             io.github.aedev.flow.utils.cipher.CipherDeobfuscator
@@ -211,15 +224,21 @@ class FlowApplication :
             if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            FlowNeuroEngine.getInstance(this@FlowApplication).aiListMatcher = aiList::currentMatcher
+            FlowNeuroEngine.getInstance(this@FlowApplication).apply {
+                aiListMatcher = aiList::currentMatcher
+                hidesMembersOnly = membersOnlyFilter::current
+            }
             launch { profileWorkReconciler.reconcile() }
             launch { AutoBackupWorker.keepScheduled(this@FlowApplication) }
             launch { postSwitchWork.runIfSwitched() }
-            BackgroundCheckScheduler.follow(this@FlowApplication, playerPreferences)
+            BackgroundCheckScheduler.follow(this@FlowApplication, playerPreferences, subscriptionRepository.get().getAllSubscriptions())
         }
-        SleepTimerManager.attachExitCallback { PlaybackShutdown.closeApp(this) }
+        SleepTimerManager.attachExitCallback {
+            val logFailure = CoroutineExceptionHandler { _, e -> Log.e(TAG, "Close app did not finish", e) }
+            CoroutineScope(SupervisorJob() + Dispatchers.Main + logFailure).launch { closeApp.get().run() }
+        }
 
-        val warmups = StartupWarmups(this)
+        val warmups = StartupWarmups(this) { repairSubscriptionAvatars(playerPreferences) }
         warmups.startWithFirstActivity()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             playerPreferences.proxyConfig
@@ -276,24 +295,24 @@ class FlowApplication :
                 homeFeedLanguageReset.onContentLanguage(newLocale.hl)
             }
         }
+    }
 
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                val repository = SubscriptionRepository.getInstance(this@FlowApplication)
-                val youtubeRepository = YouTubeRepository.getInstance(playerPreferences)
-                val repaired =
-                    repository.repairVideoThumbnailSubscriptions { channelId ->
-                        // Startup's own fetches hold the InnerTube connections for a while; nothing waits on this.
-                        withTimeoutOrNull(20_000L) {
-                            youtubeRepository.fetchChannelAvatarById(channelId)
-                        }.orEmpty()
-                    }
-                if (repaired > 0) {
-                    Log.i(TAG, "Repaired $repaired subscription thumbnails")
+    /** One channel page per subscription whose stored avatar cannot be shown. */
+    private suspend fun repairSubscriptionAvatars(playerPreferences: PlayerPreferences) {
+        try {
+            val youtubeRepository = YouTubeRepository.getInstance(playerPreferences)
+            val repaired =
+                subscriptionRepository.get().repairVideoThumbnailSubscriptions { channelId ->
+                    // Startup's own fetches hold the InnerTube connections for a while; nothing waits on this.
+                    withTimeoutOrNull(20_000L) {
+                        youtubeRepository.fetchChannelAvatarById(channelId)
+                    }.orEmpty()
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Subscription thumbnail repair failed: ${e.message}")
+            if (repaired > 0) {
+                Log.i(TAG, "Repaired $repaired subscription thumbnails")
             }
+        } catch (e: Exception) {
+            Log.w(TAG, "Subscription thumbnail repair failed: ${e.message}")
         }
     }
 
@@ -328,6 +347,7 @@ class FlowApplication :
         if (AppMemoryTrim.releasesVolatileMemory(level)) {
             releaseVolatileMemory()
         }
+        if (AppMemoryTrim.releasesChannelPages(level)) YouTube.trimMemory()
     }
 
     private fun releaseRefetchableCaches() {
@@ -344,6 +364,5 @@ class FlowApplication :
             repository.trimWatchCache(keepVideoId = GlobalPlayerState.currentVideo.value?.id)
             repository.trimMetadataCaches()
         }
-        YouTube.trimMemory()
     }
 }

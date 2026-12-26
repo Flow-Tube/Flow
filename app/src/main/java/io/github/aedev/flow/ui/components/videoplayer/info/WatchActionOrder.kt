@@ -11,6 +11,7 @@ internal object WatchActionOrder {
             WatchAction.LIKE_DISLIKE,
             WatchAction.SAVE,
             WatchAction.DOWNLOAD,
+            WatchAction.WATCHED,
             WatchAction.SHARE,
             WatchAction.COPY_LINK,
             WatchAction.COPY_AT_TIME,
@@ -25,6 +26,7 @@ internal object WatchActionOrder {
             WatchAction.LIKE_DISLIKE,
             WatchAction.SAVE,
             WatchAction.DOWNLOAD,
+            WatchAction.WATCHED,
             WatchAction.NOTE,
             WatchAction.BACKGROUND,
             WatchAction.SHARE,
@@ -34,7 +36,7 @@ internal object WatchActionOrder {
         )
 
     private val byName = WatchAction.entries.associateBy { it.name }
-    private val deviceFileActions = setOf(WatchAction.BACKGROUND, WatchAction.SHARE)
+    private val deviceFileActions = setOf(WatchAction.LIKE_DISLIKE, WatchAction.BACKGROUND, WatchAction.SHARE)
 
     /** Every button, in the saved order. */
     fun ordered(saved: String): List<WatchAction> {
@@ -90,17 +92,20 @@ internal object WatchActionOrder {
     ): List<WatchAction> = if (aiReportEnabled) actions else actions - WatchAction.REPORT_AI
 
     /**
-     * The buttons one video can use: a file on the device can only play in the background and be
-     * shared, the note button needs notes switched on, and Report AI needs reporting on.
+     * The buttons one video can use: a file on the device can only be liked into the device's
+     * favourites, play in the background and be shared, the note button needs notes switched on, Report AI needs reporting on, and a live
+     * stream has no end to mark watched.
      */
     fun forVideo(
         actions: List<WatchAction>,
         notesAvailable: Boolean,
         isDeviceFile: Boolean,
         aiReportAvailable: Boolean = false,
+        markWatchedAvailable: Boolean = true,
     ): List<WatchAction> {
         if (isDeviceFile) return actions.filter { it in deviceFileActions }
         val withNotes = if (notesAvailable) actions else actions - WatchAction.NOTE
-        return available(withNotes, aiReportAvailable)
+        val withWatched = if (markWatchedAvailable) withNotes else withNotes - WatchAction.WATCHED
+        return available(withWatched, aiReportAvailable)
     }
 }

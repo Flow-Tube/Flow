@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.home
 
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 
 /**
  * Process-lifetime in-memory cache for the Home feed.
@@ -22,6 +23,9 @@ internal object HomeFeedCache {
     @Volatile var timestamp: Long = 0L
         private set
 
+    /** Why each card is on Home, kept when the screen's ViewModel goes so the next one can count its cards. */
+    @Volatile var origins: Map<String, HomeCardOrigin> = emptyMap()
+
     fun isFresh(): Boolean = videos.isNotEmpty() && (System.currentTimeMillis() - timestamp) < CACHE_TTL_MS
 
     fun update(
@@ -36,6 +40,7 @@ internal object HomeFeedCache {
     fun clear() {
         videos = emptyList()
         shorts = emptyList()
+        origins = emptyMap()
         timestamp = 0L
     }
 
@@ -48,8 +53,8 @@ internal object HomeFeedCache {
         videoId: String? = null,
     ) {
         if (channelId != null) {
-            videos = videos.filter { it.channelId != channelId }
-            shorts = shorts.filter { it.channelId != channelId }
+            videos = videos.filterNot { it.featuresAnyChannel(setOf(channelId)) }
+            shorts = shorts.filterNot { it.featuresAnyChannel(setOf(channelId)) }
         }
         if (videoId != null) {
             videos = videos.filter { it.id != videoId }

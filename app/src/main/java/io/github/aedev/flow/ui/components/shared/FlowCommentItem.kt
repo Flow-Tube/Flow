@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
 @Composable
 fun FlowCommentItem(
@@ -56,6 +57,7 @@ fun FlowCommentItem(
     onUnfold: (String) -> Unit,
     onAvatarClick: (String) -> Unit = {},
     tint: MediaArtworkTint? = null,
+    saves: CommentSaves? = null,
 ) {
     var isOverflowing by remember { mutableStateOf(false) }
     var isLoadingReplies by remember { mutableStateOf(false) }
@@ -197,9 +199,9 @@ fun FlowCommentItem(
 
                 comment.image?.let { FlowCommentImage(image = it, modifier = Modifier.padding(top = 8.dp)) }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(if (saves == null) 8.dp else 2.dp))
 
-                CommentEngagementRow(comment = comment)
+                CommentEngagementRow(comment = comment, saves = saves)
 
                 // YouTube's Timed list gives no way to load a comment's replies, so nothing to open.
                 if (comment.replyCount > 0 && (comment.continuationToken != null || comment.replies.isNotEmpty())) {
@@ -239,6 +241,7 @@ fun FlowCommentItem(
                 onUnfold = onUnfold,
                 creatorAvatar = creatorAvatar,
                 tint = tint,
+                saves = saves,
                 onSeekMs = onSeekMs,
                 onAuthorClick = onAuthorClick,
                 onAvatarClick = onAvatarClick,

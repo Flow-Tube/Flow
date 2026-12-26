@@ -11,9 +11,16 @@ enum class SubtitleEdgeType {
     DEPRESSED,
 }
 
+/** [LINES] is Media3's strip behind each line; [BOX] is one rounded box around the whole caption. */
+enum class SubtitleBoxShape { LINES, BOX }
+
+/** [APP] follows the app font, [IMPORTED] uses the font file imported in Appearance › Font. */
+enum class SubtitleFont { APP, SYSTEM, IMPORTED }
+
 /**
  * How captions look. [backgroundColor] sits behind the text itself and [windowColor] behind the
- * whole caption. [bottomPadding], [fullscreenBottomPadding] and [verticalFullscreenBottomPadding]
+ * whole caption. In [SubtitleBoxShape.BOX] the background fills the one box, and [cornerRadius] and
+ * [borderWidth] are in dp. [bottomPadding], [fullscreenBottomPadding] and [verticalFullscreenBottomPadding]
  * are the gap in dp between the bottom of the picture and the lowest line, in the player, in
  * landscape fullscreen and in vertical fullscreen.
  */
@@ -28,6 +35,11 @@ data class SubtitleStyle(
     val bottomPadding: Float = DEFAULT_BOTTOM_PADDING,
     val fullscreenBottomPadding: Float = DEFAULT_BOTTOM_PADDING,
     val verticalFullscreenBottomPadding: Float = DEFAULT_BOTTOM_PADDING,
+    val boxShape: SubtitleBoxShape = SubtitleBoxShape.LINES,
+    val cornerRadius: Float = 0f,
+    val borderWidth: Float = 0f,
+    val borderColor: Color = Color.White,
+    val font: SubtitleFont = SubtitleFont.APP,
 ) {
     fun bottomPaddingFor(
         isFullscreen: Boolean,

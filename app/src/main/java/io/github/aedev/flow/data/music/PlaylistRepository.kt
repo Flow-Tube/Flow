@@ -180,6 +180,12 @@ class PlaylistRepository(
         saveHistory(emptyList())
     }
 
+    suspend fun removeFromHistory(videoId: String) {
+        val current = history.first()
+        val kept = current.filterNot { it.videoId == videoId }
+        if (kept.size != current.size) saveHistory(kept)
+    }
+
     private suspend fun savePlaylists(playlists: List<Playlist>) {
         android.util.Log.d("PlaylistRepository", "Saving playlists: ${playlists.size}")
         context.playlistDataStore.edit { prefs ->

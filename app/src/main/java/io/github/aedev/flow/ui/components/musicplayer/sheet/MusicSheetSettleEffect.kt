@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.sheet
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.keyframes
@@ -10,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSheetMotionController
+import io.github.aedev.flow.ui.components.musicplayer.motion.musicSheetDefaultSpring
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSheetSettleSpring
 import kotlinx.coroutines.launch
 
@@ -22,7 +22,6 @@ internal fun MusicSheetSettleEffect(
     collapsedY: () -> Float,
     hiddenY: Float,
     overshootScaleY: Animatable<Float, AnimationVector1D>,
-    defaultSpring: AnimationSpec<Float>,
 ) {
     LaunchedEffect(state.anchor, state.settleRequestId) {
         if (!positionInitialized) return@LaunchedEffect
@@ -34,7 +33,7 @@ internal fun MusicSheetSettleEffect(
                     motionController.animateTo(
                         targetExpanded = true,
                         collapsedY = collapsedY(),
-                        animationSpec = defaultSpring,
+                        animationSpec = musicSheetDefaultSpring(state.speed),
                         initialVelocity = velocity,
                     )
                 }
@@ -60,7 +59,7 @@ internal fun MusicSheetSettleEffect(
                     motionController.animateTo(
                         targetExpanded = false,
                         collapsedY = collapsedY(),
-                        animationSpec = musicSheetSettleSpring(damping ?: Spring.DampingRatioNoBouncy),
+                        animationSpec = musicSheetSettleSpring(damping ?: Spring.DampingRatioNoBouncy, state.speed),
                         initialVelocity = velocity,
                     )
                 }

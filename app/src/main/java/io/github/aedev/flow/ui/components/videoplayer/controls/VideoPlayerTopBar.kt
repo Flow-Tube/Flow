@@ -18,11 +18,13 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PictureInPicture
@@ -81,6 +83,7 @@ internal fun VideoPlayerTopBar(
     isSponsorBlockAvailable: Boolean,
     isSponsorBlockOffForVideo: Boolean,
     isCasting: Boolean,
+    isSoundOnly: Boolean,
     isSubtitlesEnabled: Boolean,
     isAutoplayOn: Boolean,
     isLooping: Boolean,
@@ -237,6 +240,17 @@ internal fun VideoPlayerTopBar(
                             },
                         contentDescription = stringResource(R.string.player_settings_sponsorblock_video),
                         showCheckedContainer = false,
+                    )
+                }
+
+                if (preferences.audioOnlyEnabled) {
+                    TopBarToggleIconButton(
+                        checked = isSoundOnly,
+                        onCheckedChange = actions.onSoundOnlyToggle,
+                        buttonSize = actionButtonSize,
+                        iconSize = actionIconSize,
+                        icon = if (isSoundOnly) Icons.Rounded.Headphones else Icons.Outlined.Headphones,
+                        contentDescription = stringResource(R.string.player_sound_only),
                     )
                 }
 

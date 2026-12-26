@@ -5,6 +5,7 @@ import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.localmedia.LocalMediaPreferences
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.mockk.coEvery
@@ -16,6 +17,8 @@ import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -37,6 +40,7 @@ class VideoEngagementUseCaseTest {
     private val subscriptionRepository: SubscriptionRepository = mockk(relaxed = true)
     private val likedVideosRepository: LikedVideosRepository = mockk(relaxed = true)
     private val signals: VideoEngagementSignals = mockk(relaxed = true)
+    private val localMedia: LocalMediaPreferences = mockk(relaxed = true)
 
     private val useCase =
         VideoEngagementUseCase(
@@ -44,6 +48,7 @@ class VideoEngagementUseCaseTest {
             likedVideosRepository = likedVideosRepository,
             signals = signals,
             videoStats = mockk(relaxed = true),
+            localMedia = localMedia,
         )
 
     private val order = mutableListOf<String>()
@@ -215,5 +220,48 @@ class VideoEngagementUseCaseTest {
             verify(exactly = 1) { subscriptionRepository.getSubscription("ch_1") }
             verify(exactly = 1) { likedVideosRepository.getLikeState("vid_1") }
             job.cancel()
+        }
+
+    @Test
+    fun `liking a file on the device makes it a favourite, not a library like`() =
+        runTest(testDispatcher) {
+            recordSignalOrder()
+            var applied = false
+
+            useCase.like(video("local_42"), signalVideo = video("local_42")) { applied = true }
+
+            assertThat(applied).isTrue()
+            coVerify(exactly = 1) { localMedia.setFavourite(listOf("local_42"), true) }
+            coVerify(exactly = 0) { likedVideosRepository.likeVideo(any()) }
+            assertThat(order).isEmpty()
+        }
+
+    @Test
+    fun `unliking a file on the device takes it out of the favourites`() =
+        runTest(testDispatcher) {
+            useCase.removeLike("local_42")
+
+            coVerify(exactly = 1) { localMedia.setFavourite(listOf("local_42"), false) }
+            coVerify(exactly = 0) { likedVideosRepository.removeLikeState(any()) }
+        }
+
+    @Test
+    fun `a file on the device has no dislike`() =
+        runTest(testDispatcher) {
+            var applied = false
+
+            useCase.dislike("local_42") { applied = true }
+
+            assertThat(applied).isFalse()
+            coVerify(exactly = 0) { likedVideosRepository.dislikeVideo(any()) }
+        }
+
+    @Test
+    fun `a favourite file reads as liked`() =
+        runTest(testDispatcher) {
+            every { localMedia.isFavourite("local_42") } returns flowOf(true)
+
+            assertThat(useCase.likeState("local_42").first()).isEqualTo("LIKED")
+            verify(exactly = 0) { likedVideosRepository.getLikeState(any()) }
         }
 }

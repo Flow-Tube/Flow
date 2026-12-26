@@ -46,7 +46,8 @@ private const val TAG = "AppUpdateInstaller"
 
 /**
  * Downloads a release in the background and installs it through a platform installer session.
- * Android still asks the user to confirm, and refuses any APK not signed with Flow's key.
+ * Android refuses any APK not signed with Flow's key, and asks the user to confirm unless it lets
+ * Flow update itself without asking.
  */
 @Singleton
 class AppUpdateInstaller
@@ -63,6 +64,8 @@ class AppUpdateInstaller
         @Volatile private var sessionId: Int? = null
 
         @Volatile private var sessionCallback: PackageInstaller.SessionCallback? = null
+
+        @Volatile private var confirmation: Intent? = null
 
         val isAvailable: Boolean = true
 
@@ -122,8 +125,17 @@ class AppUpdateInstaller
         fun installPermissionIntent(): Intent =
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
 
+        /** Android's confirmation for the waiting session, kept so the page can show it again if it got lost. */
+        fun confirmationIntent(): Intent? = confirmation?.takeIf { sessionId != null }
+
+        internal fun onConfirmationNeeded(intent: Intent?) {
+            confirmation = intent
+            onEvent(InstallEvent.NeedsConfirmation)
+        }
+
         /** Hands the verified APK to the system installer; [installPhase] follows the session from here. */
         suspend fun install(version: String) {
+            confirmation = null
             onEvent(InstallEvent.Started)
             withContext(Dispatchers.IO) {
                 val apk = UpdateFiles.apkFile(context, version)
@@ -157,12 +169,21 @@ class AppUpdateInstaller
                         session.commit(callback.intentSender)
                     }
                 } catch (e: IOException) {
-                    Log.w(TAG, "Could not hand the update to the installer", e)
-                    id?.let { runCatching { packageInstaller.abandonSession(it) } }
-                    unwatch()
-                    onEvent(InstallEvent.Rejected)
+                    abandon(id, e)
+                } catch (e: SecurityException) {
+                    abandon(id, e)
                 }
             }
+        }
+
+        private fun abandon(
+            id: Int?,
+            error: Exception,
+        ) {
+            Log.w(TAG, "Could not hand the update to the installer", error)
+            id?.let { runCatching { packageInstaller.abandonSession(it) } }
+            unwatch()
+            onEvent(InstallEvent.Rejected(UpdateFailure.INSTALL))
         }
 
         /** The confirmation pauses Flow, so a resume alone says nothing about whether the install is done. */
@@ -217,6 +238,7 @@ class AppUpdateInstaller
             sessionCallback?.let { packageInstaller.unregisterSessionCallback(it) }
             sessionCallback = null
             sessionId = null
+            confirmation = null
         }
 
         private fun tagFor(version: String) = "app-update-$version"

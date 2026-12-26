@@ -19,7 +19,6 @@ import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.model.toVideo
-import io.github.aedev.flow.data.recommendation.BlockedChannelNames
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -36,7 +35,6 @@ import io.github.aedev.flow.data.shorts.queue.ShortsQueueController
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueLoaderFactory
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.data.shorts.queue.openAtVideoId
-import io.github.aedev.flow.data.stats.LedgerAction
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
@@ -71,7 +69,6 @@ class ShortsViewModel
         private val queueFactory: ShortsQueueLoaderFactory,
         private val playerPreferences: PlayerPreferences,
         private val videoStats: VideoStatsRecorder,
-        private val blockedNames: BlockedChannelNames,
         private val feedback: VideoFeedbackUseCase,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ShortsUiState())
@@ -391,22 +388,42 @@ class ShortsViewModel
         fun blockChannel(short: ShortVideo) {
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 try {
-                    // A handle in place of the channel id would block a key no feed matches.
-                    val metadata = if (short.channelId.startsWith("UC")) null else repository.getLiveWatchMetadata(short.id)
-                    val channelId = metadata?.channelId.orEmpty().ifBlank { short.channelId }
-                    check(channelId.isNotBlank()) { context.getString(R.string.channel_metadata_unavailable) }
-                    val channelName = metadata?.channelName.orEmpty().ifBlank { short.channelName }
-                    FlowNeuroEngine.blockChannel(context, channelId)
-                    blockedNames.remember(channelId, channelName)
-                    videoStats.onAction(LedgerAction.BLOCK_CHANNEL)
-                    dropChannel(channelId)
-                    FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelBlocked(channelId, short.id))
-                    _snackbarMessage.value = ShortsMessage(context.getString(R.string.channel_blocked_toast, channelName))
+                    val index = queue?.items?.value?.indexOfFirst { it.id == short.id } ?: -1
+                    val blocked = feedback.blockChannel(short.toVideo())
+                    dropChannel(blocked.channelId)
+                    _snackbarMessage.value =
+                        ShortsMessage(context.getString(R.string.channel_blocked_toast, blocked.channelName)) {
+                            undoBlockChannel(short, index, blocked.channelId)
+                        }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error blocking channel", e)
                     _snackbarMessage.value = ShortsMessage(context.getString(R.string.quick_actions_error_template, e.message))
                 }
             }
+        }
+
+        private fun undoBlockChannel(
+            short: ShortVideo,
+            index: Int,
+            channelId: String,
+        ) {
+            viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                try {
+                    feedback.unblockChannel(channelId)
+                    restoreAt(short, index)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error undoing the channel block", e)
+                }
+            }
+        }
+
+        private fun restoreAt(
+            short: ShortVideo,
+            index: Int,
+        ) {
+            val change = if (index >= 0) queue?.restore(short, index) else null
+            if (change != null && change != ShortsQueueChange.None) publishQueue()
+            if (change == ShortsQueueChange.CurrentItemChanged) _restoredPage.tryEmit(index)
         }
 
         private fun dropChannel(channelId: String) {
@@ -439,9 +456,7 @@ class ShortsViewModel
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 try {
                     feedback.undo(undo)
-                    val change = if (index >= 0) queue?.restore(short, index) else null
-                    if (change != null && change != ShortsQueueChange.None) publishQueue()
-                    if (change == ShortsQueueChange.CurrentItemChanged) _restoredPage.tryEmit(index)
+                    restoreAt(short, index)
                 } catch (e: Exception) {
                     Log.e(TAG, "Error undoing not interested", e)
                 }

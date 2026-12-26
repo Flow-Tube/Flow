@@ -11,8 +11,10 @@ import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.video.MusicVideoVersions
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Provider
+import io.github.aedev.flow.data.music.PlaylistRepository as MusicPlaylistRepository
 
 private const val SHARING_TIMEOUT_MS = 5_000L
 private const val MAX_AVATARS = 3
@@ -67,6 +70,8 @@ class QuickActionsViewModel
         private val musicVideos: MusicVideoVersions,
         private val autoDownload: AutoDownloadTrigger,
         private val aiReporter: AiChannelReporter,
+        private val viewHistory: ViewHistory,
+        private val musicPlaylists: MusicPlaylistRepository,
     ) : ViewModel() {
         val watchLaterIds: StateFlow<Set<String>> =
             playlistRepository
@@ -183,10 +188,42 @@ class QuickActionsViewModel
             }
         }
 
-        fun blockChannel(video: Video) {
+        fun removeFromWatchLater(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    val blocked = feedback.blockChannel(video)
+                    val removed = playlistRepository.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, setOf(video.id))
+                    if (removed.isNotEmpty()) emit(R.string.toast_removed_from_watch_later, undo = QuickActionUndo.PlaylistRemoval(removed))
+                }
+            }
+        }
+
+        fun unlike(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val removed = likedMedia.unlike(setOf(video.id))
+                    if (removed.isNotEmpty()) emit(R.string.removed_from_liked_videos, undo = QuickActionUndo.Unlike(removed))
+                }
+            }
+        }
+
+        fun removeFromHistory(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val entry = viewHistory.getVideoHistory(video.id).first() ?: return@runAction
+                    viewHistory.clearVideoHistory(video.id)
+                    musicPlaylists.removeFromHistory(video.id)
+                    emit(R.string.removed_from_history, undo = QuickActionUndo.HistoryRemoval(entry))
+                }
+            }
+        }
+
+        fun blockChannel(
+            video: Video,
+            collaborator: VideoCollaborator? = null,
+        ) {
+            viewModelScope.launch {
+                runAction {
+                    val blocked = feedback.blockChannel(video, collaborator)
                     emit(R.string.channel_blocked_toast, blocked.channelName, QuickActionUndo.ChannelBlock(blocked.channelId))
                 }
             }
@@ -196,6 +233,16 @@ class QuickActionsViewModel
             viewModelScope.launch {
                 runAction {
                     emit(R.string.not_interested_toast, undo = QuickActionUndo.Feedback(feedback.markNotInterested(video)))
+                }
+            }
+        }
+
+        fun markRepetitive(video: Video) {
+            viewModelScope.launch {
+                runAction {
+                    val marked = feedback.markRepetitive(video)
+                    val text = if (marked.subject == null) R.string.mark_as_repetitive_toast else R.string.mark_as_repetitive_subject_toast
+                    emit(text, arg = marked.subject, undo = QuickActionUndo.Feedback(marked.undo))
                 }
             }
         }
@@ -321,8 +368,16 @@ class QuickActionsViewModel
                             playlistRepository.restorePlaylistVideos(undo.entries)
                         }
 
+                        is QuickActionUndo.PlaylistDeletion -> {
+                            playlistRepository.restorePlaylists(undo.playlists)
+                        }
+
                         is QuickActionUndo.Unlike -> {
                             likedMedia.restore(undo.likes)
+                        }
+
+                        is QuickActionUndo.HistoryRemoval -> {
+                            viewHistory.restoreEntry(undo.entry)
                         }
 
                         is QuickActionUndo.RestoreFromTrash -> {

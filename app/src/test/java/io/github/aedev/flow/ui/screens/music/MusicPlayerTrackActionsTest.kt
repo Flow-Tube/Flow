@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.music
 import android.content.Context
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.localmedia.LocalMediaPreferences
 import io.github.aedev.flow.data.music.DownloadManager
 import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -44,18 +45,24 @@ class MusicPlayerTrackActionsTest {
     @After
     fun tearDown() = unmockkAll()
 
-    private fun actions(isLiked: Boolean) =
-        MusicPlayerTrackActions(
-            context = mockk<Context>(relaxed = true),
-            scope = TestScope(dispatcher),
-            uiState = MutableStateFlow(MusicPlayerUiState(currentTrack = track, isLiked = isLiked)),
-            playlistRepository = mockk<PlaylistRepository>(relaxed = true),
-            likedVideosRepository = mockk<LikedVideosRepository>(relaxed = true),
-            downloadManager = downloadManager,
-            musicBrain = mockk<MusicBrainEngine>(relaxed = true),
-            playerPreferences = preferences,
-            scrobbler = scrobbler,
-        )
+    private val likedVideosRepository: LikedVideosRepository = mockk(relaxed = true)
+    private val localMedia: LocalMediaPreferences = mockk(relaxed = true)
+
+    private fun actions(
+        isLiked: Boolean,
+        playing: MusicTrack = track,
+    ) = MusicPlayerTrackActions(
+        context = mockk<Context>(relaxed = true),
+        scope = TestScope(dispatcher),
+        uiState = MutableStateFlow(MusicPlayerUiState(currentTrack = playing, isLiked = isLiked)),
+        playlistRepository = mockk<PlaylistRepository>(relaxed = true),
+        likedVideosRepository = likedVideosRepository,
+        localMedia = localMedia,
+        downloadManager = downloadManager,
+        musicBrain = mockk<MusicBrainEngine>(relaxed = true),
+        playerPreferences = preferences,
+        scrobbler = scrobbler,
+    )
 
     @Test
     fun `liking a song with no download row downloads it when the option is on`() =
@@ -106,5 +113,22 @@ class MusicPlayerTrackActionsTest {
 
             verify { scrobbler.onLikeChanged(track, true) }
             verify { scrobbler.onLikeChanged(track, false) }
+        }
+
+    @Test
+    fun `liking a song on the device makes it a favourite, not a library like`() =
+        runTest(dispatcher) {
+            val deviceSong = track.copy(videoId = "local_42")
+
+            actions(isLiked = false, playing = deviceSong).toggleLike()
+            actions(isLiked = true, playing = deviceSong).toggleLike()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { localMedia.setFavourite(listOf("local_42"), true) }
+            coVerify(exactly = 1) { localMedia.setFavourite(listOf("local_42"), false) }
+            coVerify(exactly = 0) { likedVideosRepository.likeVideo(any()) }
+            coVerify(exactly = 0) { likedVideosRepository.removeLikeState(any()) }
+            verify(exactly = 0) { scrobbler.onLikeChanged(any(), any()) }
+            coVerify(exactly = 0) { downloadManager.downloadTrack(any()) }
         }
 }

@@ -22,6 +22,19 @@ internal class AudioOnlyMode {
     var tracksDisabled: Boolean = false
         private set
 
+    /**
+     * The viewer chose sound only, from the Background button or the player's switch. Until they
+     * turn video back on, nothing does it for them: not a surface coming back, not returning to the
+     * app, not picture-in-picture and not a queue advance.
+     */
+    var held: Boolean = false
+        private set
+
+    fun hold(held: Boolean) {
+        this.held = held
+        if (held) isActive = true
+    }
+
     /** Resuming has to undo a deferred restore as well as an active audio-only mode. */
     val needsVideoRestore: Boolean
         get() = isActive || restorePending
@@ -36,7 +49,7 @@ internal class AudioOnlyMode {
      * not there.
      */
     fun applyStreams(keepAudioOnly: Boolean) {
-        isActive = keepAudioOnly
+        isActive = keepAudioOnly || held
     }
 
     /**
@@ -45,6 +58,7 @@ internal class AudioOnlyMode {
      *   surface comes back.
      */
     fun restore(canRestore: Boolean): Boolean {
+        if (held) return false
         if (!canRestore) {
             restorePending = true
             return false
@@ -61,8 +75,8 @@ internal class AudioOnlyMode {
         return true
     }
 
-    /** Clears audio-only but not [restorePending], which only a completed [restore] clears. */
+    /** Clears audio-only but not [restorePending], which only a completed [restore] clears, nor a [held] choice. */
     fun reset() {
-        isActive = false
+        isActive = held
     }
 }

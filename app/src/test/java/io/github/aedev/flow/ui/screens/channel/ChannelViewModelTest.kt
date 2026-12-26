@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.channel
 
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListMatcher
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.engagement.HiddenContentStore
@@ -56,6 +57,7 @@ class ChannelViewModelTest {
                 aiList = aiList,
                 hiddenContent = HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
                 watchProgress = mockk(relaxed = true),
+                membersOnly = MembersOnlyFilter(flowOf(false), CoroutineScope(Dispatchers.Unconfined)),
             )
     }
 

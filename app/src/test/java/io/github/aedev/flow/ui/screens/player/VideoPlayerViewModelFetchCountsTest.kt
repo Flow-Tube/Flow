@@ -142,6 +142,7 @@ class VideoPlayerViewModelFetchCountsTest {
             }
             verify(exactly = 1) { GlobalPlayerState.setCurrentVideo(video) }
             coVerify(exactly = 0) { harness.playerPreferences.markVideoUnplayable(any()) }
+            coVerify(exactly = 0) { harness.playerPreferences.markPlaybackFailed(any()) }
         }
 
     @Test
@@ -187,9 +188,25 @@ class VideoPlayerViewModelFetchCountsTest {
             assertThat(terminal.isLoading).isFalse()
             assertThat(terminal.error).isEqualTo("res:${R.string.error_all_stream_sources_failed}")
             assertThat(terminal.errorHint).isEqualTo("res:${R.string.error_playback_retry_hint}")
-            coVerify(exactly = 1) { harness.playerPreferences.markVideoUnplayable("vid_a") }
+            coVerify(exactly = 1) { harness.playerPreferences.markPlaybackFailed("vid_a") }
+            coVerify(exactly = 0) { harness.playerPreferences.markVideoUnplayable(any()) }
             coVerify(exactly = 0) { InnerTubeVideoStreamExtractor.extract(any(), any()) }
             coVerify(exactly = 0) { harness.playerManager.clearCacheForCurrentVideo() }
+        }
+
+    @Test
+    fun `servers that can't be reached show an error without marking the video as failed`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.playVideo(video("vid_a"))
+            advanceUntilIdle()
+            forgetRecordedCalls()
+
+            assertThat(harness.serversUnreachableEvent.tryEmit(Unit)).isTrue()
+            runCurrent()
+
+            assertThat(viewModel.uiState.value.error).isEqualTo("res:${R.string.error_servers_unreachable}")
+            coVerify(exactly = 0) { harness.playerPreferences.markPlaybackFailed(any()) }
         }
 
     @Test

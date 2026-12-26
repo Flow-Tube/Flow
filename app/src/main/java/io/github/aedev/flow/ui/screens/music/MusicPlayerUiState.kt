@@ -28,8 +28,6 @@ data class MusicPlayerUiState(
     val isLyricsLoading: Boolean = false,
     val playingFrom: String = "",
     val endlessRadioEnabled: Boolean = true,
-    val relatedContent: List<MusicTrack> = emptyList(),
-    val isRelatedLoading: Boolean = false,
     val isRadioLoading: Boolean = false,
     val downloadedTrackIds: Set<String> = emptySet(),
     val lyricsProviderName: String = "",

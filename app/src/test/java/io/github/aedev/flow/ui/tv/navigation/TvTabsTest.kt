@@ -46,4 +46,20 @@ class TvTabsTest {
 
         assertThat(navigation.rootRoutes).containsExactlyElementsIn(navigation.tabs.map(FlowTab::route) + TV_SETTINGS_ROUTE)
     }
+
+    private val navigation = TvNavigation(listOf(FlowTab.Home, FlowTab.Music, FlowTab.Library), startTab = FlowTab.Home)
+
+    @Test
+    fun `a root brought back with a page on top still owns the rail`() {
+        val channel = "channel/{channelId}"
+
+        assertThat(navigation.ownerRoot(listOf(null, FlowTab.Home.route, FlowTab.Music.route, channel))).isEqualTo(FlowTab.Music.route)
+        assertThat(navigation.ownerRoot(listOf(null, FlowTab.Home.route, channel))).isEqualTo(FlowTab.Home.route)
+        assertThat(navigation.ownerRoot(listOf(FlowTab.Home.route, TV_SETTINGS_ROUTE, "settings/page"))).isEqualTo(TV_SETTINGS_ROUTE)
+    }
+
+    @Test
+    fun `a stack with no root belongs to the start tab`() {
+        assertThat(navigation.ownerRoot(listOf(null, "channel/{channelId}"))).isEqualTo(FlowTab.Home.route)
+    }
 }

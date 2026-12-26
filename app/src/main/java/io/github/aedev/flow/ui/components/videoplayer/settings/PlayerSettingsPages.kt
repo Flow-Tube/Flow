@@ -31,6 +31,7 @@ import io.github.aedev.flow.ui.components.shared.MediaAudioTrackRow
 import io.github.aedev.flow.ui.components.shared.MediaPlaybackSpeedPicker
 import io.github.aedev.flow.ui.components.shared.MediaQualitySelectorContent
 import io.github.aedev.flow.ui.components.shared.MediaQualitySelectorOption
+import io.github.aedev.flow.ui.components.shared.approxDownloadSizeLabel
 import io.github.aedev.flow.ui.components.shared.audioTrackFallbackLabel
 import io.github.aedev.flow.ui.components.shared.flowRowGroupShape
 import io.github.aedev.flow.ui.components.shared.playbackSpeedLabel
@@ -43,6 +44,7 @@ internal fun PlayerSettingsQualityPage(
     useGroupedQualitySelector: Boolean,
     onQualitySelected: (QualityOption) -> Unit,
     highFrameRateHidden: Boolean = false,
+    streamSizes: Map<String, Long> = emptyMap(),
     onStreamOnline: (() -> Unit)? = null,
 ) {
     val autoLabel = stringResource(R.string.quality_auto)
@@ -52,6 +54,7 @@ internal fun PlayerSettingsQualityPage(
             MediaQualitySelectorOption(
                 item = quality,
                 height = quality.height,
+                supportingText = approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(quality.height, quality.codecKey)]),
                 label = if (quality.height == 0) autoLabel else quality.displayLabel().withHdr(quality, hdrLabel),
                 codecKey = quality.codecKey,
                 codecLabel =

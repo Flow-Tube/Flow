@@ -42,6 +42,7 @@ import io.github.aedev.flow.data.model.Channel
 import io.github.aedev.flow.data.model.Playlist
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.shorts.queue.openAtVideoId
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.ui.components.search.SearchSuggestionsPanel
 import io.github.aedev.flow.ui.components.shared.FlowConnectedToggleGroup
@@ -73,6 +74,7 @@ private val KindSelectorWidth = 320.dp
 fun TvSearchScreen(
     viewModel: SearchViewModel,
     onVideoClick: (Video) -> Unit,
+    onPlayVideoId: (String) -> Unit,
     onChannelClick: (Channel) -> Unit,
     onPlaylistClick: (Playlist) -> Unit,
     onPlayTrack: (MusicTrack, List<MusicTrack>, String?) -> Unit,
@@ -187,6 +189,7 @@ fun TvSearchScreen(
                     },
                     onFill = text::setTextAndPlaceCursorAtEnd,
                     onDeleteHistoryItem = state::deleteHistoryItem,
+                    swipeToRemove = false,
                     onClearHistory = state::clearHistory,
                 )
             } else {
@@ -202,7 +205,7 @@ fun TvSearchScreen(
                     onVideoClick = onVideoClick,
                     onChannelClick = onChannelClick,
                     onPlaylistClick = onPlaylistClick,
-                    onShortsQueue = {},
+                    onShortsQueue = { source -> source.openAtVideoId?.let(onPlayVideoId) },
                     dismissKeyboard = state::stopTyping,
                     onSearch = { query ->
                         text.setTextAndPlaceCursorAtEnd(query)

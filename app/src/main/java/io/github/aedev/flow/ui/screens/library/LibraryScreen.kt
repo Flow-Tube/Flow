@@ -59,6 +59,7 @@ fun LibraryScreen(
     onNavigateToDownloads: () -> Unit,
     onNavigateToLocalMedia: () -> Unit,
     onNavigateToNotes: () -> Unit,
+    onNavigateToSavedComments: () -> Unit,
     onManageData: () -> Unit,
     onOpenRecap: (RecapPeriod?) -> Unit,
     onVideoClick: (Video) -> Unit,
@@ -77,6 +78,7 @@ fun LibraryScreen(
     val isLibraryEmpty by viewModel.isLibraryEmpty.collectAsStateWithLifecycle()
     val recapReady by viewModel.recapReady.collectAsStateWithLifecycle()
     val notesCount by viewModel.notesCount.collectAsStateWithLifecycle()
+    val savedCommentsCount by viewModel.savedCommentsCount.collectAsStateWithLifecycle()
     val hiddenSections by viewModel.hiddenSections.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     val listState = rememberLazyListState()
@@ -94,6 +96,7 @@ fun LibraryScreen(
             LibrarySection.SAVED_SHORTS -> onNavigateToSavedShorts()
             LibrarySection.LOCAL_MEDIA -> onNavigateToLocalMedia()
             LibrarySection.NOTES -> onNavigateToNotes()
+            LibrarySection.SAVED_COMMENTS -> onNavigateToSavedComments()
             LibrarySection.SETTINGS -> onManageData()
         }
     }
@@ -180,13 +183,18 @@ fun LibraryScreen(
                             )
                         }
                         settingsSections.forEach { section ->
-                            val notes = notesCount
-                            if (section == LibrarySection.NOTES && notes != null && notes > 0) {
+                            val (countRes, count) =
+                                when (section) {
+                                    LibrarySection.NOTES -> R.plurals.notes_count to (notesCount ?: 0)
+                                    LibrarySection.SAVED_COMMENTS -> R.plurals.saved_comments_count to savedCommentsCount
+                                    else -> 0 to 0
+                                }
+                            if (count > 0) {
                                 LibraryNavigationRow(
                                     icon = section.icon,
                                     title = section.title,
-                                    subtitle = pluralStringResource(R.plurals.notes_count, notes, notes),
-                                    onClick = onNavigateToNotes,
+                                    subtitle = pluralStringResource(countRes, count, count),
+                                    onClick = { openSection(section) },
                                 )
                             } else {
                                 LibrarySectionRow(section = section, counts = null, onClick = { openSection(section) })
@@ -283,7 +291,7 @@ internal fun LazyListScope.libraryShelves(
                 }
             }
 
-            LibrarySection.LOCAL_MEDIA, LibrarySection.NOTES, LibrarySection.SETTINGS -> {
+            LibrarySection.LOCAL_MEDIA, LibrarySection.NOTES, LibrarySection.SAVED_COMMENTS, LibrarySection.SETTINGS -> {
                 Unit
             }
         }

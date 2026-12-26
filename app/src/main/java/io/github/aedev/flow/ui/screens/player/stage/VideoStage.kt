@@ -34,7 +34,6 @@ import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.MediaBufferingIndicator
 import io.github.aedev.flow.ui.components.shared.SpeedSwipeDrag
 import io.github.aedev.flow.ui.components.shared.VideoThumbnailImage
-import io.github.aedev.flow.ui.components.videoplayer.MINI_PLAYER_CORNER_RADIUS_DP
 import io.github.aedev.flow.ui.components.videoplayer.VideoPlayerSurface
 import io.github.aedev.flow.ui.components.videoplayer.fadedOutByCollapse
 import io.github.aedev.flow.ui.components.videoplayer.gesture.chapterSkipTarget
@@ -47,7 +46,10 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerResizeMode
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.effectiveResizeMode
+import io.github.aedev.flow.ui.screens.player.state.pictureSizeOf
+import io.github.aedev.flow.ui.screens.player.state.toResizeMode
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.abs
 
 /**
@@ -92,7 +94,7 @@ internal fun VideoStage(
             isFullscreen = session.isFullscreenShown && !localIsInPipMode,
             spherical = spherical,
             override = screenState.resizeModeOverride,
-            zoomToFill = prefs.fullscreenZoomToFill,
+            startMode = prefs.fullscreenStartSize.toResizeMode(),
             videoAspectRatio = videoAspectRatio,
             portraitLayout =
                 usesPortraitFullscreenLayout(
@@ -105,12 +107,19 @@ internal fun VideoStage(
             croppedByPanel = croppedByPanel && !localIsInPipMode,
         )
     SideEffect { screenState.resizeModeOnScreen = resizeMode }
+    // The button, a pinch and the player menu all pick a size through the override.
+    LaunchedEffect(screenState, playerPreferences) {
+        snapshotFlow { screenState.resizeModeOverride }
+            .filterNotNull()
+            .collect { mode -> playerPreferences.setFullscreenLastPictureSize(pictureSizeOf(mode)) }
+    }
     // Only a fitted picture has bars to fill; a zoomed or stretched one already fills the box.
     val fillAspectRatio by rememberUpdatedState(
         if (spherical || !(screenState.isFullscreen || isLandscapeWindow) || resizeMode != PlayerResizeMode.FIT) 0f else videoAspectRatio,
     )
     // The page player has no resize mode of its own to switch, so its pinch only ever zooms.
     val pinchResizes by rememberUpdatedState(session.isFullscreenShown && !spherical)
+    val pinchZoom by rememberUpdatedState(prefs.pinchZoomMode)
     val gesturesActive = !isMinimized && !localIsInPipMode && !screenState.isTouchLocked
     val haptics = LocalHapticFeedback.current
     val chapters = playerUiState.chapters
@@ -212,6 +221,7 @@ internal fun VideoStage(
                     doubleTapSeekMs = prefs.doubleTapSeekSeconds * 1000L,
                     seekZoneFraction = prefs.doubleTapSeekZone.sideFraction,
                     seekZoneReachesEdges = prefs.doubleTapSeekZone.reachesEdges,
+                    controlsShowDelay = prefs.controlsShowDelay,
                     longPressPlaybackSpeed = prefs.longPressPlaybackSpeed,
                     holdSpeedSlide = prefs.holdSpeedSlide,
                     onBoostSpeedChange = { screenState.boostSpeed = it },
@@ -243,6 +253,7 @@ internal fun VideoStage(
                     spherical = spherical,
                     fillAspectRatio = { fillAspectRatio },
                     pinchResizes = { pinchResizes },
+                    pinchZoom = { pinchZoom },
                     onTwoFingerDoubleTap = if (canSkipChapters) { forward -> skipChapter(forward) } else null,
                     twoFingerSpeed = twoFingerSpeed.takeIf { prefs.twoFingerSpeedSwipe && session.isFullscreenShown && !spherical },
                 ).graphicsLayer {
@@ -268,8 +279,10 @@ internal fun VideoStage(
                     .clipToBounds()
                     .graphicsLayer {
                         if (!isMinimized) {
-                            scaleX = screenState.zoomScale
-                            scaleY = screenState.zoomScale
+                            // A picture pinched smaller than the view would sit shrunken in the PiP window.
+                            val zoom = if (localIsInPipMode) maxOf(1f, screenState.zoomScale) else screenState.zoomScale
+                            scaleX = zoom
+                            scaleY = zoom
                             translationX = screenState.zoomOffsetX
                             translationY = screenState.zoomOffsetY
                         }
@@ -280,13 +293,9 @@ internal fun VideoStage(
                 resizeMode = resizeMode,
                 modifier = Modifier.fillMaxSize(),
                 onVideoAspectRatioChanged = onDecodedVideoAspectRatioChanged,
-                cornerRadiusDp =
-                    if (isMinimized && !localIsInPipMode) {
-                        MINI_PLAYER_CORNER_RADIUS_DP / playerSheetState.miniVisualScale
-                    } else {
-                        0f
-                    },
+                cornerRadiusPx = { if (localIsInPipMode) 0f else playerSheetState.morphCornerRadiusPx() },
                 ambientMode = prefs.ambientModeEnabled && !isMinimized && !localIsInPipMode,
+                ambientAlpha = { ambientCollapseAlpha(playerSheetState.fraction) },
                 ambientFrames = session.ambient.frames,
                 ambientGlow = session.ambient.glow,
                 ambientStoryboard = playerUiState.storyboard,
@@ -296,6 +305,7 @@ internal fun VideoStage(
                 sphericalStill = !playerState.playWhenReady || playerState.hasEnded,
                 sphericalZoom = { screenState.zoomScale },
                 sphericalDragSpeed = prefs.sphericalDragSpeed,
+                frameSource = screenState.videoFrames,
             )
             if (expandedSurfacesMounted && !localIsInPipMode) {
                 Media3SubtitleOverlay(
@@ -316,8 +326,8 @@ internal fun VideoStage(
                 )
             }
             // Until this video's first frame, the box shows its thumbnail: the card it grew out of,
-            // rather than black or the previous video's last frame.
-            if (firstFrameVideoId != video.id) {
+            // rather than black or the previous video's last frame. Sound only keeps it up for good.
+            if (firstFrameVideoId != video.id || playerUiState.isBackgroundPlaybackMode) {
                 VideoThumbnailImage(
                     videoId = video.id,
                     model = video.thumbnailUrl,
@@ -333,6 +343,12 @@ internal fun VideoStage(
             }
         } // end zoomable layer
 
+        if (playerUiState.isBackgroundPlaybackMode && expandedSurfacesMounted && !localIsInPipMode) {
+            SoundOnlyLabel(
+                modifier = Modifier.align(Alignment.Center).fadedOutByCollapse { playerSheetState.fraction },
+            )
+        }
+
         // Non-zoomable UI overlays (always at full-screen position)
         if (expandedSurfacesMounted && !localIsInPipMode) {
             Box(modifier = Modifier.matchParentSize().fadedOutByCollapse { playerSheetState.fraction }) {
@@ -345,7 +361,7 @@ internal fun VideoStage(
         if (!playerUiState.isUpcoming && expandedSurfacesMounted && !localIsInPipMode) {
             VideoStageControls(
                 session = session,
-                expandedSurfacesPlaced = expandedSurfacesPlaced,
+                collapseFraction = { playerSheetState.fraction },
                 videoAspectRatio = videoAspectRatio,
                 resizeMode = resizeMode,
                 canGoPrevious = canGoPrevious,
@@ -368,12 +384,15 @@ internal fun VideoStage(
         }
 
         if (expandedSurfacesPlacedNow && expandedSurfacesMounted && !localIsInPipMode) {
-            Box(modifier = Modifier.matchParentSize()) {
+            Box(modifier = Modifier.matchParentSize().fadedOutByCollapse { playerSheetState.fraction }) {
                 PlayerStatsLayer(session = session)
             }
         }
     }
 }
+
+/** The ambient glow fades out before the bars are removed halfway down a collapse (#2254). */
+private fun ambientCollapseAlpha(fraction: Float): Float = (1f - (fraction - 0.3f) / 0.2f).coerceIn(0f, 1f)
 
 /** How much smaller the video gets as an exit drag reaches its commit point. */
 private const val EXIT_DRAG_SHRINK = 0.05f
