@@ -55,13 +55,17 @@ class ProfileSwitchViewModel
 
         private var switching = false
 
-        fun switchTo(id: String) {
+        /** Switches to [id], which opens [link] once the app is back. */
+        fun switchTo(
+            id: String,
+            link: String? = null,
+        ) {
             if (switching || id == runningId) return
             switching = true
             viewModelScope.launch {
                 val result =
                     try {
-                        switcher.switchTo(id)
+                        switcher.switchTo(id, link)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

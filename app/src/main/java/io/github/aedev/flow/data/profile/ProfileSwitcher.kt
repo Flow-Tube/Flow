@@ -23,6 +23,9 @@ interface ProfileSwitchSteps : ShutdownSteps {
 
     fun reopenGate()
 
+    /** Opens [link] in the next profile, once the restart reaches it. */
+    fun holdLink(link: String)
+
     /** Keeps the leaving profile's data for the master backup, which reads a closed profile from it. */
     suspend fun writeSlice()
 
@@ -50,10 +53,15 @@ class ProfileSwitcher internal constructor(
     @Inject
     constructor(steps: AppProfileSwitchSteps) : this(steps, WRITE_TIMEOUT_MS)
 
-    suspend fun switchTo(target: String): SwitchResult {
+    /** Switches to [target], which opens [link] if there is one. A switch that is refused or fails keeps no link. */
+    suspend fun switchTo(
+        target: String,
+        link: String? = null,
+    ): SwitchResult {
         steps.refusal(target)?.let { return SwitchResult.Refused(it) }
         steps.closeGate(target)
         try {
+            link?.let(steps::holdLink)
             steps.finishOpenSessions()
             steps.saveQueue()
             steps.stopPlayback()

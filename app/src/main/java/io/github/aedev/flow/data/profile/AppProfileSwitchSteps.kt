@@ -61,6 +61,8 @@ class AppProfileSwitchSteps
             SwitchIntentQueue.drop()
         }
 
+        override fun holdLink(link: String) = SwitchIntentQueue.hold(context, link)
+
         override suspend fun writeSlice() = slices.get().writeSwitchSlice()
 
         override suspend fun cancelProfileWork() {
