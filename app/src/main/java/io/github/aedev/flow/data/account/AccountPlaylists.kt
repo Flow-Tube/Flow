@@ -47,6 +47,12 @@ interface AccountPlaylists {
         saved: Boolean,
     ): Boolean
 
+    /** Whether the account's [playlistId] holds [videoId]; null when YouTube could not be asked. */
+    suspend fun holds(
+        playlistId: String,
+        videoId: String,
+    ): Boolean? = null
+
     /** Whether the account made [playlistId], so Flow can change it on YouTube. */
     suspend fun owns(playlistId: String): Boolean = false
 

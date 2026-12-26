@@ -27,6 +27,9 @@ class AccountWatchLater
         /** Videos this run of the app took out of the account's Watch later, which an Undo may put back. */
         private val takenOut = HashSet<String>()
 
+        /** Videos this run saved there, which YouTube can take a while to list. */
+        private val savedHere = HashSet<String>()
+
         private class Edit(
             val videoIds: Collection<String>,
             val saved: Boolean,
@@ -54,9 +57,22 @@ class AccountWatchLater
         ) {
             edit.videoIds.forEach { videoId ->
                 if (edit.onlyTakenOut && videoId !in takenOut) return@forEach
+                // YouTube answers a removal of a video it never held as done, so only one it held may come back with Undo.
+                val held = if (edit.saved) null else runCatching { account.holds(WATCH_LATER_ID, videoId) }.getOrNull()
                 val done = runCatching { account.setSaved(WATCH_LATER_ID, videoId, edit.saved) }.getOrDefault(false)
-                if (!done) return@forEach
-                if (edit.saved) takenOut.remove(videoId) else takenOut.add(videoId)
+                when {
+                    !done -> {}
+
+                    edit.saved -> {
+                        takenOut.remove(videoId)
+                        savedHere.add(videoId)
+                    }
+
+                    else -> {
+                        if (held != false || videoId in savedHere) takenOut.add(videoId)
+                        savedHere.remove(videoId)
+                    }
+                }
             }
         }
 

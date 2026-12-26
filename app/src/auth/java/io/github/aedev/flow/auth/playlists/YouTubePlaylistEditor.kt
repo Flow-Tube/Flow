@@ -135,6 +135,15 @@ class YouTubePlaylistEditor
             return true
         }
 
+        override suspend fun holds(
+            playlistId: String,
+            videoId: String,
+        ): Boolean? {
+            val fields = buildJsonObject { putJsonArray("videoIds") { add(videoId) } }
+            val answer = accounts.call("playlist/get_add_to_playlist", fields, CallPurpose.PERSONAL) as? SignedResult.Ok ?: return null
+            return parseAddToPlaylist(answer.body).firstOrNull { it.id == playlistId }?.containsVideo
+        }
+
         override suspend fun owns(playlistId: String): Boolean {
             if (!isEditable(playlistId)) return false
             val account = accounts.current?.accountKey ?: return false
