@@ -741,12 +741,12 @@
     <string name="content_settings_hide_watched_home_subtitle">过滤您在主页中已观看过的视频</string>
     <string name="content_settings_hide_watched_subscriptions_title">隐藏订阅中观看的视频</string>
     <string name="content_settings_hide_watched_subscriptions_subtitle">从订阅中过滤您已观看过的视频</string>
-    <string name="content_settings_watched_threshold_title">标记为已观看时间</string>
+    <string name="content_settings_watched_threshold_title">将视频标记为已观看：</string>
     <string name="content_settings_watched_threshold_dialog_body">选择视频必须播放多少才能算作已观看并被隐藏。</string>
-    <string name="content_settings_watched_threshold_90">已播放 90%</string>
-    <string name="content_settings_watched_threshold_95">已播放 95%</string>
-    <string name="content_settings_watched_threshold_99">已播放 99%</string>
-    <string name="content_settings_watched_threshold_almost">快完成了（最后一刻）</string>
+    <string name="content_settings_watched_threshold_90">当视频播放到 90% 时</string>
+    <string name="content_settings_watched_threshold_95">当视频播放到 95% 时</string>
+    <string name="content_settings_watched_threshold_99">当视频播放到 99% 时</string>
+    <string name="content_settings_watched_threshold_almost">快播完了（最后一刻）</string>
     <string name="content_settings_navbar_hide_on_scroll_title">隐藏滚动条上的导航栏</string>
     <string name="content_settings_navbar_hide_on_scroll_subtitle">向下滚动时隐藏底部导航栏。关闭以使其始终可见（如果动画滞后则有帮助）。</string>
     <string name="content_settings_disable_shorts_player_title">禁用 Shorts 播放器</string>
@@ -5371,4 +5371,16 @@
     </plurals>
     <string name="download_batch_your_quality">你的画质</string>
     <string name="subtitle_fullscreen_position_top">全屏位置：顶部</string>
+    <plurals name="content_settings_watched_threshold_85">
+        <item quantity="other">当视频播放到 85% 时</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_80">
+        <item quantity="other">当视频播放到 80% 时</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_75">
+        <item quantity="other">当视频播放到 75% 时</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_70">
+        <item quantity="other">当视频播放到 70% 时</item>
+    </plurals>
 </resources>
