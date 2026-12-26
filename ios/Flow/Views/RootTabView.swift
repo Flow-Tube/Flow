@@ -3,15 +3,15 @@ import LocalAuthentication
 
 enum FlowTab: Hashable {
     case home
-    case music
     case shorts
-    case library
-    case search
+    case music
+    case you
 }
 
 struct RootTabView: View {
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: FlowPlayerManager
+    @EnvironmentObject private var notifier: SubscriptionNotificationManager
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var selectedTab: FlowTab = .home
@@ -48,8 +48,9 @@ struct RootTabView: View {
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .background && store.settings.faceIDLockEnabled {
-                isUnlocked = false
+            if newPhase == .background {
+                if store.settings.faceIDLockEnabled { isUnlocked = false }
+                notifier.scheduleBackgroundRefresh()
             } else if newPhase == .active && store.settings.faceIDLockEnabled && !isUnlocked {
                 authenticate()
             }
@@ -61,7 +62,7 @@ struct RootTabView: View {
         if #available(iOS 26.1, *) {
             baseTabView
                 .flowTabBarMinimize()
-                .tabViewBottomAccessory(isEnabled: player.currentVideo != nil) {
+                .tabViewBottomAccessory(isEnabled: player.currentVideo != nil && selectedTab != .shorts) {
                     MiniPlayerBar()
                 }
         } else {
@@ -77,6 +78,7 @@ struct RootTabView: View {
         }
     }
 
+    /// Clean 4-tab YouTube-inspired Liquid Glass navigation (no "+" button, no ads).
     private var baseTabView: some View {
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "house.fill", value: FlowTab.home) {
@@ -87,6 +89,9 @@ struct RootTabView: View {
                         }
                 }
             }
+            Tab("Shorts", systemImage: "play.square.stack.fill", value: FlowTab.shorts) {
+                ShortsView()
+            }
             Tab("Music", systemImage: "music.note", value: FlowTab.music) {
                 NavigationStack {
                     MusicView()
@@ -95,20 +100,9 @@ struct RootTabView: View {
                         }
                 }
             }
-            Tab("Shorts", systemImage: "play.square.stack.fill", value: FlowTab.shorts) {
-                ShortsView()
-            }
-            Tab("Library", systemImage: "books.vertical.fill", value: FlowTab.library) {
+            Tab("You", systemImage: "person.crop.circle.fill", value: FlowTab.you) {
                 NavigationStack {
                     LibraryView()
-                        .navigationDestination(for: AppRoute.self) { route in
-                            RouteDestinationView(route: route)
-                        }
-                }
-            }
-            Tab(value: FlowTab.search, role: .search) {
-                NavigationStack {
-                    SearchView()
                         .navigationDestination(for: AppRoute.self) { route in
                             RouteDestinationView(route: route)
                         }
@@ -189,6 +183,10 @@ struct RouteDestinationView: View {
             LibraryCollectionView(kind: .favorites)
         case .bookmarkedShorts:
             LibraryCollectionView(kind: .shorts)
+        case .notifications:
+            NotificationsView()
+        case .search:
+            SearchView()
         }
     }
 }

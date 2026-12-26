@@ -149,6 +149,44 @@ final class FlowNeuroEngine: ObservableObject {
         save()
     }
 
+    /// Batch-learns from an entire imported YouTube watch history in one disk write.
+    /// Applies recency decay so older watches still shape taste without drowning recent interests.
+    func recordBatchWatches(_ entries: [(video: VideoItem, date: Date)]) {
+        guard !entries.isEmpty else { return }
+        let now = Date()
+        for (idx, item) in entries.enumerated() {
+            let ageDays = max(0, now.timeIntervalSince(item.date) / 86400.0)
+            let recencyWeight = max(0.18, exp(-ageDays / 180.0))
+            let weightScale = item.video.isShort ? 0.25 : 1.0
+            let delta = 0.65 * recencyWeight * weightScale
+            let tokens = extractTokens(from: item.video)
+            updateVectors(tokens: tokens, delta: delta, bucketDate: item.date)
+            if !item.video.channelId.isEmpty {
+                updateChannel(id: item.video.channelId, name: item.video.channelName, target: 0.65 + (0.25 * recencyWeight))
+            }
+            if idx < 1500 {
+                state.completionByVideo[item.video.id] = max(state.completionByVideo[item.video.id] ?? 0, 0.75)
+            }
+            state.totalInteractions += 1
+        }
+        state.sessionTopics = entries.prefix(15).flatMap { extractTokens(from: $0.video).prefix(3) }
+        save()
+    }
+
+    /// Batch-learns from an entire imported YouTube search history in one disk write.
+    func recordBatchSearches(_ queries: [String]) {
+        guard !queries.isEmpty else { return }
+        for query in queries {
+            let tokens = tokenize(query)
+            updateVectors(tokens: tokens, delta: 0.22)
+        }
+        save()
+    }
+
+    var recentWatchedTitles: [String] {
+        LocalStore.shared.history.prefix(25).map(\.video.title)
+    }
+
     func recordNotInterested(video: VideoItem) {
         let tokens = extractTokens(from: video)
         updateVectors(tokens: tokens, delta: Const.notInterestedGlobalRate, bucketDelta: Const.notInterestedTimeRate)
@@ -385,8 +423,8 @@ final class FlowNeuroEngine: ObservableObject {
         return word
     }
 
-    private func updateVectors(tokens: [String], delta: Double, bucketDelta: Double? = nil) {
-        let bucket = TimeBucket.current().rawValue
+    private func updateVectors(tokens: [String], delta: Double, bucketDelta: Double? = nil, bucketDate: Date = Date()) {
+        let bucket = TimeBucket.current(date: bucketDate).rawValue
         var bucketMap = state.bucketTopics[bucket] ?? [:]
         state.totalDocuments += 1
 

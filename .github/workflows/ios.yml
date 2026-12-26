@@ -36,7 +36,7 @@ jobs:
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
           BUILD_NUM="${GITHUB_RUN_NUMBER}"
-          IOS_VERSION="3.0.${BUILD_NUM}"
+          IOS_VERSION="3.1.${BUILD_NUM}"
           if [ "${GITHUB_RUN_ATTEMPT}" -gt 1 ]; then
             TAG="ios-v${IOS_VERSION}-${SHORT_SHA}-r${GITHUB_RUN_ATTEMPT}"
           else

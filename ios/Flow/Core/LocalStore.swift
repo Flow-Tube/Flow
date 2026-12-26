@@ -13,7 +13,13 @@ final class LocalStore: ObservableObject {
     @Published var bookmarkedShorts: [VideoItem] = []
     @Published var downloads: [OfflineDownload] = []
     @Published var recentSearches: [String] = []
+    @Published var notifications: [NotificationItem] = []
+    @Published var seenUploadIDs: [String: [String]] = [:]
     @Published var settings: AppSettings = AppSettings()
+
+    var unreadNotificationCount: Int {
+        notifications.filter { !$0.isRead }.count
+    }
 
     private let fm = FileManager.default
     private let encoder: JSONEncoder = {
@@ -56,6 +62,8 @@ final class LocalStore: ObservableObject {
         var bookmarkedShorts: [VideoItem]
         var downloads: [OfflineDownload]
         var recentSearches: [String]
+        var notifications: [NotificationItem]?
+        var seenUploadIDs: [String: [String]]?
         var settings: AppSettings
     }
 
@@ -77,6 +85,8 @@ final class LocalStore: ObservableObject {
             fm.fileExists(atPath: downloadsDirectory.appendingPathComponent($0.localFileName).path)
         }
         recentSearches = snap.recentSearches
+        notifications = snap.notifications ?? []
+        seenUploadIDs = snap.seenUploadIDs ?? [:]
         settings = snap.settings
     }
 
@@ -89,10 +99,28 @@ final class LocalStore: ObservableObject {
             bookmarkedShorts: bookmarkedShorts,
             downloads: downloads,
             recentSearches: recentSearches,
+            notifications: notifications,
+            seenUploadIDs: seenUploadIDs,
             settings: settings
         )
         guard let data = try? encoder.encode(snap) else { return }
         try? data.write(to: stateFileURL, options: [.atomic])
+    }
+
+    func markAllNotificationsRead() {
+        for idx in notifications.indices {
+            notifications[idx].isRead = true
+        }
+        save()
+    }
+
+    func addNotification(video: VideoItem, channelName: String) {
+        guard !notifications.contains(where: { $0.video.id == video.id }) else { return }
+        notifications.insert(NotificationItem(video: video, channelName: channelName, receivedAt: Date(), isRead: false), at: 0)
+        if notifications.count > 100 {
+            notifications = Array(notifications.prefix(100))
+        }
+        save()
     }
 
     // MARK: - History & Resume Positions
@@ -119,8 +147,8 @@ final class LocalStore: ObservableObject {
                 at: 0
             )
         }
-        if history.count > 2000 {
-            history = Array(history.prefix(2000))
+        if history.count > 25000 {
+            history = Array(history.prefix(25000))
         }
         save()
     }

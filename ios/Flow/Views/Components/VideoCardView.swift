@@ -2,6 +2,7 @@ import SwiftUI
 
 struct VideoCardView: View {
     let video: VideoItem
+    var edgeToEdge: Bool = false
     var onNotInterested: (() -> Void)? = nil
 
     @EnvironmentObject private var store: LocalStore
@@ -30,7 +31,7 @@ struct VideoCardView: View {
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 ZStack(alignment: .bottomTrailing) {
-                    AsyncThumbView(url: displayThumbURL, cornerRadius: 14)
+                    AsyncThumbView(url: displayThumbURL, cornerRadius: edgeToEdge ? 0 : 14)
                         .aspectRatio(16.0 / 9.0, contentMode: .fill)
                         .clipped()
 
@@ -40,15 +41,24 @@ struct VideoCardView: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(video.isLive ? Color.red : Color.black.opacity(0.78), in: Capsule())
+                            .background(video.isLive ? Color.red : Color.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                             .padding(8)
                     }
                 }
 
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 11) {
+                    Circle()
+                        .fill(Color.red.opacity(0.85))
+                        .frame(width: 36, height: 36)
+                        .overlay(
+                            Text(String(video.channelName.prefix(1)).uppercased())
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.white)
+                        )
+
                     VStack(alignment: .leading, spacing: 3) {
                         Text(displayTitle)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -113,6 +123,7 @@ struct VideoCardView: View {
                             .frame(width: 30, height: 30)
                     }
                 }
+                .padding(.horizontal, edgeToEdge ? 14 : 0)
             }
         }
         .buttonStyle(.plain)

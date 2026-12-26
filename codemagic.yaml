@@ -27,7 +27,7 @@ workflows:
           set -euo pipefail
           SHORT_SHA="$(printf '%s' "$CM_COMMIT" | cut -c1-7)"
           BUILD_NUM="${BUILD_NUMBER:-1}"
-          IOS_VERSION="3.0.${BUILD_NUM}"
+          IOS_VERSION="3.1.${BUILD_NUM}"
           TAG="ios-v${IOS_VERSION}-${SHORT_SHA}"
           IPA_NAME="Flow-iOS-${IOS_VERSION}-${SHORT_SHA}.ipa"
           {

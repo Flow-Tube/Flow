@@ -203,22 +203,23 @@ enum YouTubeDataImporter {
 
         var added = 0
         var seen = Set(store.recentSearches.map { $0.lowercased() })
+        var queriesForNeuro: [String] = []
         for raw in entries {
             guard let title = raw.title, title.lowercased().hasPrefix("searched for ") else { continue }
             let query = String(title.dropFirst("Searched for ".count)).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { continue }
             if seen.insert(query.lowercased()).inserted {
-                if store.recentSearches.count < 30 {
+                if store.recentSearches.count < 50 {
                     store.recentSearches.append(query)
                 }
-                if added < 80 {
-                    neuro.recordSearch(query: query)
-                }
+                queriesForNeuro.append(query)
                 added += 1
             }
-            if added >= 200 { break }
         }
-        store.save()
+        if !queriesForNeuro.isEmpty {
+            store.save()
+            neuro.recordBatchSearches(queriesForNeuro)
+        }
         return .searchHistory(added: added)
     }
 
@@ -290,7 +291,7 @@ enum YouTubeDataImporter {
 
         var seenIDs = Set(store.history.map { $0.video.id })
         var newEntries: [HistoryEntry] = []
-        var seededNeuro = 0
+        var neuroBatch: [(video: VideoItem, date: Date)] = []
 
         for raw in entries {
             guard let urlStr = raw.titleUrl, let videoID = extractVideoID(from: urlStr) else { continue }
@@ -320,22 +321,20 @@ enum YouTubeDataImporter {
                     watchCount: 1
                 )
             )
-            if seededNeuro < 120 {
-                neuro.recordWatch(video: video, completionRatio: 0.75)
-                seededNeuro += 1
-            }
-            if newEntries.count >= 1500 { break }
+            neuroBatch.append((video: video, date: watchedDate))
         }
 
         if !newEntries.isEmpty {
             store.history.append(contentsOf: newEntries)
             store.history.sort { $0.lastWatchedAt > $1.lastWatchedAt }
-            if store.history.count > 2000 {
-                store.history = Array(store.history.prefix(2000))
+            if store.history.count > 25000 {
+                store.history = Array(store.history.prefix(25000))
             }
             store.save()
+            // Learn from the ENTIRE imported history in one fast batch write.
+            neuro.recordBatchWatches(neuroBatch)
         }
-        return .watchHistory(added: newEntries.count, seededNeuro: seededNeuro)
+        return .watchHistory(added: newEntries.count, seededNeuro: neuroBatch.count)
     }
 
     // MARK: - Google Takeout Subscriptions CSV

@@ -58,7 +58,7 @@ extension View {
     @ViewBuilder
     func flowTabBarMinimize() -> some View {
         if #available(iOS 26.0, *) {
-            self.tabBarMinimizeBehavior(.onScrollDown)
+            self.tabBarMinimizeBehavior(.never)
         } else {
             self
         }

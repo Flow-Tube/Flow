@@ -7,9 +7,11 @@ struct FlowApp: App {
     @StateObject private var player = FlowPlayerManager.shared
     @StateObject private var neuro = FlowNeuroEngine.shared
     @StateObject private var downloads = DownloadManager.shared
+    @StateObject private var notifier = SubscriptionNotificationManager.shared
 
     init() {
         configureAudioSession()
+        SubscriptionNotificationManager.shared.registerBackgroundTask()
     }
 
     var body: some Scene {
@@ -20,6 +22,7 @@ struct FlowApp: App {
                 .environmentObject(player)
                 .environmentObject(neuro)
                 .environmentObject(downloads)
+                .environmentObject(notifier)
                 .tint(palette.accent)
                 .preferredColorScheme(palette.colorScheme)
                 .task {
@@ -27,6 +30,10 @@ struct FlowApp: App {
                         gl: store.settings.regionCode,
                         hl: store.settings.languageCode
                     )
+                    if store.settings.subscriptionNotificationsEnabled {
+                        notifier.scheduleBackgroundRefresh()
+                        await notifier.checkForNewUploads(sendLocalAlerts: true)
+                    }
                 }
         }
     }

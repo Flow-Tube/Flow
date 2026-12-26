@@ -12,6 +12,7 @@ struct VideoPlayerView: View {
     @State private var showComments: Bool = false
     @State private var showQualityPicker: Bool = false
     @State private var showDescription: Bool = false
+    @State private var showSummary: Bool = false
     @State private var isScrubbing: Bool = false
     @State private var scrubValue: Double = 0
     @State private var fillMode: Bool = false
@@ -85,6 +86,16 @@ struct VideoPlayerView: View {
             .sheet(isPresented: $showQualityPicker) {
                 qualityAndSpeedSheet
                     .presentationDetents([.medium, .large])
+            }
+            .sheet(isPresented: $showSummary) {
+                if let video {
+                    VideoSummarySheet(
+                        video: video,
+                        descriptionText: player.currentResolution?.descriptionText ?? video.descriptionSnippet,
+                        chapters: player.chapters
+                    )
+                    .presentationDetents([.medium, .large])
+                }
             }
         }
     }
@@ -380,6 +391,14 @@ struct VideoPlayerView: View {
                     }
 
                     Button {
+                        showSummary = true
+                    } label: {
+                        Label("Summarize", systemImage: "sparkles")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .flowGlassButtonStyle()
+
+                    Button {
                         showComments = true
                         Task { await player.loadCommentsIfNeeded() }
                     } label: {
@@ -499,6 +518,139 @@ struct VideoPlayerView: View {
             }
             .navigationTitle("Comments")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct VideoSummarySheet: View {
+    let video: VideoItem
+    let descriptionText: String
+    let chapters: [ChapterItem]
+
+    @State private var result: VideoSummaryResult?
+    @State private var isLoading = true
+    @State private var question = ""
+    @State private var isAsking = false
+    @State private var qaItems: [(q: String, a: String)] = []
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if isLoading {
+                        VStack(spacing: 12) {
+                            ProgressView()
+                                .scaleEffect(1.2)
+                            Text("Summarizing with on-device AI…")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 48)
+                    } else if let result {
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(.tint)
+                            Text(result.engineName)
+                                .font(.caption.weight(.bold))
+                            Text("• \(result.sourceNote)")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Summary")
+                                .font(.headline)
+                            Text(result.summaryText)
+                                .font(.subheadline)
+                                .lineSpacing(3)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .flowGlassRounded(cornerRadius: 16)
+
+                        if !result.bulletPoints.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Key Takeaways")
+                                    .font(.headline)
+                                ForEach(Array(result.bulletPoints.enumerated()), id: \.offset) { _, point in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text("•")
+                                            .fontWeight(.bold)
+                                            .foregroundStyle(.tint)
+                                        Text(point)
+                                            .font(.subheadline)
+                                    }
+                                }
+                            }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .flowGlassRounded(cornerRadius: 16)
+                        }
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Ask About This Video")
+                                .font(.headline)
+
+                            HStack(spacing: 8) {
+                                TextField("Ask a question…", text: $question)
+                                    .textFieldStyle(.roundedBorder)
+                                    .submitLabel(.send)
+                                    .onSubmit { submitQuestion() }
+
+                                Button {
+                                    submitQuestion()
+                                } label: {
+                                    if isAsking {
+                                        ProgressView()
+                                    } else {
+                                        Image(systemName: "arrow.up.circle.fill")
+                                            .font(.title2)
+                                    }
+                                }
+                                .disabled(isAsking || question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            }
+
+                            ForEach(Array(qaItems.enumerated()), id: \.offset) { _, pair in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(pair.q)
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.secondary)
+                                    Text(pair.a)
+                                        .font(.subheadline)
+                                }
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .flowGlassRounded(cornerRadius: 12)
+                            }
+                        }
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("AI Summary")
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                isLoading = true
+                result = await VideoSummarizerService.shared.summarize(
+                    video: video,
+                    description: descriptionText,
+                    chapters: chapters
+                )
+                isLoading = false
+            }
+        }
+    }
+
+    private func submitQuestion() {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, let ctx = result?.contextText else { return }
+        question = ""
+        isAsking = true
+        Task {
+            let answer = await VideoSummarizerService.shared.ask(question: q, videoTitle: video.title, context: ctx)
+            qaItems.insert((q: q, a: answer), at: 0)
+            isAsking = false
         }
     }
 }

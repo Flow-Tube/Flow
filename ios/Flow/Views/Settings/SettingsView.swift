@@ -64,10 +64,32 @@ struct SettingsView: View {
                 Toggle("Return YouTube Dislike", isOn: $store.settings.returnYouTubeDislikeEnabled)
             }
 
-            Section("FlowNeuro Recommendations") {
-                Toggle("On-Device Learning", isOn: $store.settings.neuroEnabled)
+            Section("FlowNeuro & Apple AI") {
+                Toggle("On-Device Learning (FlowNeuro)", isOn: $store.settings.neuroEnabled)
+                Toggle("Apple On-Device AI Ranking", isOn: $store.settings.appleAIEnabled)
+                Toggle("Subscription Upload Alerts", isOn: Binding(
+                    get: { store.settings.subscriptionNotificationsEnabled },
+                    set: { enabled in
+                        store.settings.subscriptionNotificationsEnabled = enabled
+                        store.save()
+                        if enabled {
+                            Task {
+                                let granted = await SubscriptionNotificationManager.shared.requestPermissionAndEnable()
+                                statusMessage = granted
+                                    ? "Upload alerts enabled. Checking subscriptions…"
+                                    : "Notification permission denied in iOS Settings."
+                                if granted {
+                                    await SubscriptionNotificationManager.shared.checkForNewUploads(sendLocalAlerts: false)
+                                }
+                            }
+                        }
+                    }
+                ))
                 NavigationLink(value: AppRoute.tasteDashboard) {
                     Label("Your Taste Dashboard", systemImage: "sparkles")
+                }
+                NavigationLink(value: AppRoute.notifications) {
+                    Label("Upload Notifications", systemImage: "bell.badge")
                 }
             }
 

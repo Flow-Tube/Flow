@@ -320,6 +320,27 @@ enum RepeatMode: String, Codable, CaseIterable {
     case one
 }
 
+struct NotificationItem: Identifiable, Hashable, Codable {
+    var id: String { video.id }
+    let video: VideoItem
+    let channelName: String
+    let receivedAt: Date
+    var isRead: Bool = false
+}
+
+enum HomeCategoryTab: String, CaseIterable, Identifiable {
+    case home = "Home"
+    case subs = "Subs"
+    case music = "Music"
+    case live = "Live"
+    case podcasts = "Podcasts"
+    case gaming = "Gaming"
+    case tech = "Tech"
+    case sports = "Sports"
+
+    var id: String { rawValue }
+}
+
 enum AppRoute: Hashable {
     case channel(String, String)
     case playlist(String, String)
@@ -331,6 +352,8 @@ enum AppRoute: Hashable {
     case history
     case favorites
     case bookmarkedShorts
+    case notifications
+    case search
 }
 
 // MARK: - Settings
@@ -468,6 +491,8 @@ struct AppSettings: Codable, Equatable {
     var preferredQuality: VideoQualityCap = .auto
     var faceIDLockEnabled: Bool = false
     var neuroEnabled: Bool = true
+    var appleAIEnabled: Bool = true
+    var subscriptionNotificationsEnabled: Bool = false
 
     func action(for category: String) -> SponsorBlockAction {
         sponsorBlockActions[category] ?? SponsorBlockCategory(rawValue: category)?.defaultAction ?? .skip
@@ -477,7 +502,7 @@ struct AppSettings: Codable, Equatable {
         case theme, regionCode, languageCode, sponsorBlockEnabled, sponsorBlockActions
         case deArrowEnabled, returnYouTubeDislikeEnabled, backgroundAudioEnabled
         case autoplayEnabled, defaultPlaybackSpeed, preferHLS, preferredQuality
-        case faceIDLockEnabled, neuroEnabled
+        case faceIDLockEnabled, neuroEnabled, appleAIEnabled, subscriptionNotificationsEnabled
     }
 
     init() {}
@@ -498,6 +523,8 @@ struct AppSettings: Codable, Equatable {
         preferredQuality = try c.decodeIfPresent(VideoQualityCap.self, forKey: .preferredQuality) ?? .auto
         faceIDLockEnabled = try c.decodeIfPresent(Bool.self, forKey: .faceIDLockEnabled) ?? false
         neuroEnabled = try c.decodeIfPresent(Bool.self, forKey: .neuroEnabled) ?? true
+        appleAIEnabled = try c.decodeIfPresent(Bool.self, forKey: .appleAIEnabled) ?? true
+        subscriptionNotificationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .subscriptionNotificationsEnabled) ?? false
     }
 }
 
