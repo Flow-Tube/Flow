@@ -228,10 +228,10 @@
     <string name="player_appearance_behind_art_liquid_detail">The cover\'s colors, slowly turning</string>
     <string name="player_appearance_behind_art_blur_gradient_detail">The blurred cover under a tinted gradient</string>
     <plurals name="player_appearance_moving_reflection_title">
-        <item quantity="one">Animated cover reflection</item>
+        <item quantity="one">Cover art reflection</item>
     </plurals>
     <plurals name="player_appearance_moving_reflection_subtitle">
-        <item quantity="one">The reflection moves with animated cover art. Uses more battery when on.</item>
+        <item quantity="one">The reflection moves with animated cover art. Uses more battery when on</item>
     </plurals>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
     <plurals name="player_appearance_hide_title_subtitle">
@@ -1096,13 +1096,15 @@
     <string name="deep_flow_scrobble_title">Scrobble during Deep Flow</string>
     <string name="taste_learning_paused">Deep Flow is on, learning is paused</string>
     <plurals name="deep_flow_scrobble_subtitle">
-        <item quantity="one">Tracks played during Deep Flow are still scrobbled to Last.fm, Libre.fm and ListenBrainz.</item>
+        <item quantity="one">Tracks played during Deep Flow are still scrobble to Last.fm, Libre.fm and ListenBrainz</item>
     </plurals>
     <string name="deep_flow_on_search_title">Show on search</string>
     <string name="deep_flow_on_search_subtitle">A Deep Flow switch above recent searches</string>
     <string name="deep_flow_long_press_hint">Long-press the Flow logo or name on Home to switch Deep Flow</string>
     <string name="deep_flow_dialog_title">Pause Duration</string>
-    <string name="deep_flow_dialog_body">How long should learning stay paused?</string>
+    <plurals name="deep_flow_dialog_body">
+        <item quantity="one">How long learning stays paused during Deep Flow?</item>
+    </plurals>
     <string name="deep_flow_enabled_message">Deep Flow enabled</string>
     <string name="deep_flow_disabled_message">Deep Flow disabled</string>
     <string name="deep_flow_expired_message">Deep Flow timer ended</string>
@@ -1740,7 +1742,9 @@
     <string name="content_settings_hide_watched_subscriptions_subtitle">Hide videos you\'ve watched from Subscriptions</string>
     <string name="content_settings_hide_unplayable_subscriptions_title">Hide Unplayable Videos from Subscriptions</string>
     <string name="content_settings_hide_unplayable_subscriptions_subtitle">Hide private, removed and restricted videos that fail to play</string>
-    <string name="content_settings_watched_threshold_title">Mark as watched when</string>
+    <plurals name="content_settings_watched_threshold_title">
+        <item quantity="one">Mark a video as watched:</item>
+    </plurals>
     <string name="content_settings_count_imported_watched_title">Count imported history as watched</string>
     <string name="content_settings_count_imported_watched_subtitle">Videos from a YouTube history import show as watched</string>
     <string name="settings_keywords_count_imported_watched">takeout, import, youtube history, seen</string>
@@ -1748,14 +1752,26 @@
         <item quantity="one">How much of a video elapsed before the video marked as watched.</item>
     </plurals>
     <plurals name="content_settings_watched_threshold_90">
-        <item quantity="one">90% played</item>
+        <item quantity="one">After 90% of the video has played</item>
     </plurals>
-    <string name="content_settings_watched_threshold_85">85% played</string>
-    <string name="content_settings_watched_threshold_80">80% played</string>
-    <string name="content_settings_watched_threshold_75">75% played</string>
-    <string name="content_settings_watched_threshold_70">70% played</string>
-    <string name="content_settings_watched_threshold_95">95% played</string>
-    <string name="content_settings_watched_threshold_99">99% played</string>
+    <plurals name="content_settings_watched_threshold_85">
+        <item quantity="one">After 85% of the video has played</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_80">
+        <item quantity="one">After 80% of the video has played</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_75">
+        <item quantity="one">After 75% of the video has played</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_70">
+        <item quantity="one">After 70% of the video has played</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_95">
+        <item quantity="one">After 95% of the video has played</item>
+    </plurals>
+    <plurals name="content_settings_watched_threshold_99">
+        <item quantity="one">After 99% of the video has played</item>
+    </plurals>
     <string name="content_settings_watched_threshold_almost">Almost finished (last minute)</string>
     <string name="content_settings_navbar_hide_on_scroll_title">Hide navigation bar on scroll</string>
     <string name="content_settings_navbar_hide_on_scroll_subtitle">Hide the navigation bar while scrolling down</string>
@@ -1779,11 +1795,11 @@
     </plurals>
     <string name="content_settings_comments_preview_title">Comments preview</string>
     <plurals name="content_settings_comments_preview_subtitle">
-        <item quantity="one">Show the latest comment inside the comments section</item>
+        <item quantity="one">Show the latest comment within the comments section</item>
     </plurals>
     <string name="content_settings_comment_gifs_title">GIFs in comments</string>
     <plurals name="content_settings_comment_gifs_subtitle">
-        <item quantity="one">Show GIFs attached to comments inside the comments section</item>
+        <item quantity="one">Show GIFs attached to comments within the comments section</item>
     </plurals>
     <plurals name="content_settings_comment_gifs_wifi_title">
         <item quantity="one">GIFs in comments on Wi-Fi only</item>
@@ -2588,12 +2604,16 @@
     <string name="parallel_downloading_subtitle">Download files in multiple chunks for max speed.</string>
     <string name="concurrent_threads_title">Connections per file</string>
     <string name="concurrent_downloads_title">Downloads at once</string>
-    <string name="concurrent_downloads_summary">How many files download at the same time</string>
+    <plurals name="concurrent_downloads_summary">
+        <item quantity="one">How many downloads that can be in progress at the same time</item>
+    </plurals>
     <plurals name="threads_per_download_template">
         <item quantity="one">%1$d thread per download</item>
         <item quantity="other">%1$d threads per download</item>
     </plurals>
-    <string name="performance_optimization_note">More at once can be faster but uses more battery and heat.</string>
+    <plurals name="performance_optimization_note">
+        <item quantity="one">More downloads at once could finish faster but the device consumes more battery and heats up.</item>
+    </plurals>
     <string name="location_dialog_subtitle">Choose where downloaded files are saved on your device.</string>
     <string name="location_preset_header">Preset Locations</string>
     <string name="location_custom_header">Custom Location</string>
