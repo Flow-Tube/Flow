@@ -5,6 +5,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.shorts.ShortsDashManifest
 import io.github.aedev.flow.data.shorts.selectShortVideoFormat
+import io.github.aedev.flow.innertube.MusicVideoFacts
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
@@ -33,7 +34,9 @@ internal data class MusicVideoStream(
  * A song's official music video as its motion artwork, for songs the artwork service has no loop
  * for. A signed-in YouTube Music pairs a song with its video in the song's own `/next` answer; an
  * anonymous one never does, so without a session, or when that answer has no pairing, the video is
- * looked for with up to three video searches and taken only when it is the song's own official video. The
+ * looked for with up to three video searches and taken only when it is the song's own official video. When
+ * none is, the podcast episodes those searches listed under the song's name are asked about, since labels
+ * put their official videos in podcasts too. The
  * pairing, found or not, is kept for the session. The video plays muted and apart from the song, as
  * a few short clips or whole, from one stream with a direct URL no taller than the chosen quality; a
  * video that only plays over SABR is skipped. Its URLs expire, so a resolved stream is reused for a
@@ -44,6 +47,7 @@ class MusicVideoArtwork internal constructor(
     private val signedIn: () -> Boolean,
     private val fetchNext: suspend (String) -> JsonElement,
     private val searchVideos: suspend (String) -> List<SongItem>,
+    private val videoFacts: suspend (videoId: String) -> MusicVideoFacts,
     private val resolveStream: suspend (videoId: String, maxHeight: Int) -> MusicVideoStream?,
     private val now: () -> Long,
 ) {
@@ -60,6 +64,7 @@ class MusicVideoArtwork internal constructor(
                     .filterIsInstance<SongItem>()
             }
         },
+        videoFacts = { videoId -> withContext(PerformanceDispatcher.networkIO) { YouTube.musicVideoFacts(videoId).getOrThrow() } },
         resolveStream = { videoId, maxHeight -> resolve(videoId, maxHeight, preferences.videoCodecPriority.first()) },
         now = SystemClock::elapsedRealtime,
     )
@@ -149,11 +154,20 @@ class MusicVideoArtwork internal constructor(
                 }
             if (paired != null) return keep(songId, paired)
         }
-        val searches = AnimatedArtworkLookup.videoSearches(track)
-        val found = searches.firstNotNullOfOrNull { MusicVideoMatch.officialVideo(track, searchVideos(it)) }
+        val found = searchedVideo(track)
         // A miss is kept only when every lookup answered: the pairing might yet have one.
         if (found == null && pairingFailed) return null
         return keep(songId, found)
+    }
+
+    private suspend fun searchedVideo(track: MusicTrack): String? {
+        val episodes = LinkedHashSet<String>()
+        for (search in AnimatedArtworkLookup.videoSearches(track)) {
+            val rows = searchVideos(search)
+            MusicVideoMatch.officialVideo(track, rows)?.let { return it }
+            episodes += MusicVideoMatch.episodes(track, rows)
+        }
+        return episodes.take(MAX_EPISODES_ASKED).firstOrNull { MusicVideoMatch.confirms(track, videoFacts(it)) }
     }
 
     private fun keep(
@@ -167,6 +181,7 @@ class MusicVideoArtwork internal constructor(
 
     private companion object {
         const val MAX_PAIRINGS = 500
+        const val MAX_EPISODES_ASKED = 3
         const val FOUND_TTL_MS = 24L * 60 * 60 * 1000
         const val MISSING_TTL_MS = 6L * 60 * 60 * 1000
 

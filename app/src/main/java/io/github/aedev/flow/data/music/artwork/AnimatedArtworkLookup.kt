@@ -184,7 +184,8 @@ internal object AnimatedArtworkLookup {
 
     /**
      * Whether [title] is the same song and [artists] name anyone [track] credits, whoever comes first. Film songs
-     * often credit all their singers in one name, so names are compared one by one (#2968).
+     * often credit all their singers in one name, so names are compared one by one, and a singer can be credited
+     * by the title alone, as in "(feat. Tulsi Kumar)" (#2968).
      */
     fun sharesArtist(
         track: MusicTrack,
@@ -193,9 +194,11 @@ internal object AnimatedArtworkLookup {
     ): Boolean {
         val credited = credited(track)
         if (musicTitleKey(title, credited) != musicTitleKey(track.title, credited)) return false
-        return (nameKeys(credited) intersect nameKeys(artists)).isNotEmpty() ||
+        return (nameKeys(credited + featured(track.title)) intersect nameKeys(artists + featured(title))).isNotEmpty() ||
             accepts(track, ArtworkAnswer(title, artists.joinToString()))
     }
+
+    private fun featured(title: String): List<String> = FEATURED.findAll(title).map { it.groupValues[1] }.toList()
 
     private fun nameKeys(artists: List<String>): Set<String> =
         artists
@@ -292,6 +295,7 @@ internal object AnimatedArtworkLookup {
 
     private const val UNKNOWN_ALBUM = "Unknown Album"
     private val ARTIST_SEPARATOR = Regex("""\s*[,&]\s*""")
+    private val FEATURED = Regex("""\b(?:feat\.?|ft\.?|featuring)\s+([^()\[\]]+)""", RegexOption.IGNORE_CASE)
     private const val VARIOUS_ARTISTS = "Various Artists"
     private const val SINGLE_SUFFIX = "- Single"
     private const val MAX_OTHER_RELEASES = 2
