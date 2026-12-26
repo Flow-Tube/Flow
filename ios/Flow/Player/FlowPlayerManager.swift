@@ -557,7 +557,7 @@ final class FlowPlayerManager: ObservableObject {
     }
 
     private func updateNowPlaying(video: VideoItem) {
-        var info: [String: Any] = [
+        let info: [String: Any] = [
             MPMediaItemPropertyTitle: video.title,
             MPMediaItemPropertyArtist: video.channelName,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,

@@ -58,91 +58,60 @@ struct RootTabView: View {
 
     @ViewBuilder
     private var tabContent: some View {
-        if #available(iOS 26.0, *) {
-            TabView(selection: $selectedTab) {
-                Tab("Home", systemImage: "house.fill", value: FlowTab.home) {
-                    NavigationStack {
-                        HomeView()
-                            .navigationDestination(for: AppRoute.self) { route in
-                                RouteDestinationView(route: route)
-                            }
-                    }
+        if #available(iOS 26.1, *) {
+            baseTabView
+                .flowTabBarMinimize()
+                .tabViewBottomAccessory(isEnabled: player.currentVideo != nil) {
+                    MiniPlayerBar()
                 }
-                Tab("Music", systemImage: "music.note", value: FlowTab.music) {
-                    NavigationStack {
-                        MusicView()
-                            .navigationDestination(for: AppRoute.self) { route in
-                                RouteDestinationView(route: route)
-                            }
-                    }
-                }
-                Tab("Shorts", systemImage: "play.square.stack.fill", value: FlowTab.shorts) {
-                    ShortsView()
-                }
-                Tab("Library", systemImage: "books.vertical.fill", value: FlowTab.library) {
-                    NavigationStack {
-                        LibraryView()
-                            .navigationDestination(for: AppRoute.self) { route in
-                                RouteDestinationView(route: route)
-                            }
-                    }
-                }
-                Tab(value: FlowTab.search, role: .search) {
-                    NavigationStack {
-                        SearchView()
-                            .navigationDestination(for: AppRoute.self) { route in
-                                RouteDestinationView(route: route)
-                            }
-                    }
-                }
-            }
-            .flowTabBarMinimize()
-            .tabViewBottomAccessory(isEnabled: player.currentVideo != nil) {
-                MiniPlayerBar()
-            }
         } else {
             ZStack(alignment: .bottom) {
-                TabView(selection: $selectedTab) {
-                    Tab("Home", systemImage: "house.fill", value: FlowTab.home) {
-                        NavigationStack {
-                            HomeView()
-                                .navigationDestination(for: AppRoute.self) { route in
-                                    RouteDestinationView(route: route)
-                                }
-                        }
-                    }
-                    Tab("Music", systemImage: "music.note", value: FlowTab.music) {
-                        NavigationStack {
-                            MusicView()
-                                .navigationDestination(for: AppRoute.self) { route in
-                                    RouteDestinationView(route: route)
-                                }
-                        }
-                    }
-                    Tab("Shorts", systemImage: "play.square.stack.fill", value: FlowTab.shorts) {
-                        ShortsView()
-                    }
-                    Tab("Library", systemImage: "books.vertical.fill", value: FlowTab.library) {
-                        NavigationStack {
-                            LibraryView()
-                                .navigationDestination(for: AppRoute.self) { route in
-                                    RouteDestinationView(route: route)
-                                }
-                        }
-                    }
-                    Tab(value: FlowTab.search, role: .search) {
-                        NavigationStack {
-                            SearchView()
-                                .navigationDestination(for: AppRoute.self) { route in
-                                    RouteDestinationView(route: route)
-                                }
-                        }
-                    }
-                }
+                baseTabView
+                    .flowTabBarMinimize()
                 if player.currentVideo != nil && selectedTab != .shorts {
                     MiniPlayerBar()
                         .padding(.horizontal, 12)
                         .padding(.bottom, 58)
+                }
+            }
+        }
+    }
+
+    private var baseTabView: some View {
+        TabView(selection: $selectedTab) {
+            Tab("Home", systemImage: "house.fill", value: FlowTab.home) {
+                NavigationStack {
+                    HomeView()
+                        .navigationDestination(for: AppRoute.self) { route in
+                            RouteDestinationView(route: route)
+                        }
+                }
+            }
+            Tab("Music", systemImage: "music.note", value: FlowTab.music) {
+                NavigationStack {
+                    MusicView()
+                        .navigationDestination(for: AppRoute.self) { route in
+                            RouteDestinationView(route: route)
+                        }
+                }
+            }
+            Tab("Shorts", systemImage: "play.square.stack.fill", value: FlowTab.shorts) {
+                ShortsView()
+            }
+            Tab("Library", systemImage: "books.vertical.fill", value: FlowTab.library) {
+                NavigationStack {
+                    LibraryView()
+                        .navigationDestination(for: AppRoute.self) { route in
+                            RouteDestinationView(route: route)
+                        }
+                }
+            }
+            Tab(value: FlowTab.search, role: .search) {
+                NavigationStack {
+                    SearchView()
+                        .navigationDestination(for: AppRoute.self) { route in
+                            RouteDestinationView(route: route)
+                        }
                 }
             }
         }
