@@ -4,6 +4,7 @@ import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.history.WatchPings
+import io.github.aedev.flow.auth.history.WatchPings.asWebPlayer
 import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.playlists.editPlaylist
@@ -45,6 +46,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl
 import kotlin.math.abs
 
 /**
@@ -251,7 +253,8 @@ internal class YouTubeSyncProbe(
 
     /**
      * Plays [videoId] to the account as [variant] does, in real time, then reads the history until YouTube shows a place
-     * for it: "flow" is what Flow sent before, "app" what it sends now (elapsed time, a ping each 20 s, one on pause), and a number does the same up to that second.
+     * for it: "flow" is what Flow sent before; otherwise a ping each 20 s with the elapsed time and one on pause, up to
+     * the second the variant starts with, as YouTube's web player when it ends in "web".
      */
     suspend fun pingRun(
         videoId: String,
@@ -289,29 +292,24 @@ internal class YouTubeSyncProbe(
             }
 
             else -> {
+                // "web" sends what Flow sends now; without it, what Flow sent before naming YouTube's web player.
+                val web = variant.endsWith("web")
+
+                suspend fun send(url: HttpUrl?) =
+                    url?.let { if (web) it.asWebPlayer(YouTube.locale) else it }?.let { accounts.ping(it, videoId) }
                 delay(10_000)
-                sent += WatchPings.playback(tracking.playbackUrl, cpn)?.let { accounts.ping(it, videoId) }
-                sent += WatchPings.watchtime(tracking.watchtimeUrl, cpn, 10.0, elapsedSeconds = 10.0)?.let { accounts.ping(it, videoId) }
+                sent += send(WatchPings.playback(tracking.playbackUrl, cpn))
+                sent += send(WatchPings.watchtime(tracking.watchtimeUrl, cpn, 10.0, elapsedSeconds = 10.0))
                 var at = 10.0
-                val steps = variant.toIntOrNull()?.let { (it - 10) / (PING_STEP_MS / 1000).toInt() } ?: PING_STEPS
+                val steps = variant.takeWhile(Char::isDigit).toIntOrNull()?.let { (it - 10) / (PING_STEP_MS / 1000).toInt() } ?: PING_STEPS
                 repeat(steps) {
                     delay(PING_STEP_MS)
                     val to = at + PING_STEP_MS / 1000.0
-                    val url = WatchPings.watchtime(tracking.watchtimeUrl, cpn, to, fromSeconds = at, elapsedSeconds = rt())
-                    sent += url?.let { accounts.ping(it, videoId) }
+                    sent += send(WatchPings.watchtime(tracking.watchtimeUrl, cpn, to, fromSeconds = at, elapsedSeconds = rt()))
                     at = to
                 }
                 delay(5_000)
-                val paused =
-                    WatchPings.watchtime(
-                        tracking.watchtimeUrl,
-                        cpn,
-                        at + 5,
-                        fromSeconds = at,
-                        elapsedSeconds = rt(),
-                        paused = true,
-                    )
-                sent += paused?.let { accounts.ping(it, videoId) }
+                sent += send(WatchPings.watchtime(tracking.watchtimeUrl, cpn, at + 5, null, at, rt(), paused = true))
             }
         }
         step("pinged", sent.all { it == true }, sent)

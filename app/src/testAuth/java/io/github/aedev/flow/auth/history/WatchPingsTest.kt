@@ -1,7 +1,9 @@
 package io.github.aedev.flow.auth.history
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.auth.history.WatchPings.asWebPlayer
 import io.github.aedev.flow.innertube.models.YouTubeClient
+import io.github.aedev.flow.innertube.models.YouTubeLocale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
@@ -87,5 +89,20 @@ class WatchPingsTest {
         assertThat(song?.queryParameterValues("c")).hasSize(1)
         assertThat(video?.queryParameter("c")).isEqualTo("WEB")
         assertThat(video?.queryParameter("cver")).isNull()
+    }
+
+    @Test
+    fun `a video's pings come from YouTube's web player in the viewer's language, keeping the watch's own fields`() {
+        val base = "https://s.youtube.com/api/stats/watchtime?docid=abc&c=WEB"
+
+        val url = WatchPings.watchtime(base, "nonce", 30.0, elapsedSeconds = 31.5)?.asWebPlayer(YouTubeLocale(gl = "DE", hl = "de"))
+
+        assertThat(url?.queryParameterValues("c")).containsExactly("WEB")
+        assertThat(url?.queryParameter("cver")).isEqualTo(YouTubeClient.WEB.clientVersion)
+        assertThat(url?.queryParameter("hl")).isEqualTo("de")
+        assertThat(url?.queryParameter("cr")).isEqualTo("DE")
+        assertThat(url?.queryParameter("rtn")).isEqualTo("31.500")
+        assertThat(url?.queryParameter("et")).isEqualTo("30.000")
+        assertThat(url?.queryParameter("cpn")).isEqualTo("nonce")
     }
 }

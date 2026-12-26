@@ -1,6 +1,7 @@
 package io.github.aedev.flow.auth.history
 
 import io.github.aedev.flow.innertube.models.YouTubeClient
+import io.github.aedev.flow.innertube.models.YouTubeLocale
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -71,6 +72,25 @@ internal object WatchPings {
     }
 
     private fun seconds(value: Double) = String.format(Locale.ROOT, "%.3f", value)
+
+    /**
+     * Names YouTube's web player as the one that played, with what it adds to each ping: without these YouTube lists the
+     * watch but keeps no place to go on from.
+     */
+    fun HttpUrl.asWebPlayer(locale: YouTubeLocale): HttpUrl =
+        newBuilder()
+            .naming(YouTubeClient.WEB)
+            .setQueryParameter("cplayer", "UNIPLAYER")
+            .setQueryParameter("fs", "0")
+            .setQueryParameter("volume", "100")
+            .setQueryParameter("muted", "0")
+            .setQueryParameter("lact", LAST_ACTIVITY_MS)
+            .setQueryParameter("rtn", queryParameter("rt") ?: "0")
+            .setQueryParameter("hl", locale.hl)
+            .setQueryParameter("cr", locale.gl)
+            .build()
+
+    private const val LAST_ACTIVITY_MS = "1000"
 
     /** Names the [client] the watch was played as, so YouTube Music's own history gets a song's play. */
     private fun HttpUrl.Builder.naming(client: YouTubeClient?): HttpUrl.Builder =

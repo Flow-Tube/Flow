@@ -4,6 +4,7 @@ import android.os.SystemClock
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.history.WatchPings.asWebPlayer
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
@@ -34,7 +35,8 @@ import kotlin.math.abs
  * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. A video or song is
  * reported on every play, a Short once per app run, and none while the viewer has history reporting off. While the
  * reported video plays on, a watchtime ping every [WATCHTIME_STEP_MS] of progress, and one where it is paused, keep the
- * account's resume point with it, so YouTube's apps go on from where Flow stopped.
+ * account's resume point with it, so YouTube's apps go on from where Flow stopped. YouTube keeps that point only once a
+ * watch has gone on a while: on the phone 77 s of a 4 min video kept none, 190 s of a 6 min one did.
  */
 @Singleton
 class WatchHistoryReporter
@@ -103,7 +105,7 @@ class WatchHistoryReporter
                         elapsedSeconds = (SystemClock.elapsedRealtime() - watch.startedAt) / 1000.0,
                         paused = paused,
                     )
-                url?.let { ping(it, watch.videoId, music = false) }
+                url?.asWebPlayer(YouTube.locale)?.let { ping(it, watch.videoId, music = false) }
             }
         }
 
@@ -178,9 +180,12 @@ class WatchHistoryReporter
             val cpn = WatchPings.cpn()
             val client = musicClient
             val startedAt = SystemClock.elapsedRealtime() - positionMs
-            WatchPings.playback(tracking.playbackUrl, cpn, client)?.let { ping(it, videoId, music) }
+
+            fun HttpUrl.played() = if (music) this else asWebPlayer(YouTube.locale)
+            WatchPings.playback(tracking.playbackUrl, cpn, client)?.played()?.let { ping(it, videoId, music) }
             WatchPings
                 .watchtime(tracking.watchtimeUrl, cpn, positionMs / 1000.0, client, elapsedSeconds = positionMs / 1000.0)
+                ?.played()
                 ?.let { ping(it, videoId, music) }
             if (followOn) watching = Watch(videoId, cpn, tracking.watchtimeUrl, startedAt, positionMs)
         }
