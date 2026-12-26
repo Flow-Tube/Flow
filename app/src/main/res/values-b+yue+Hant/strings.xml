@@ -692,7 +692,7 @@
     <string name="notif_type_shorts">Shorts</string>
     <string name="notif_type_shorts_subtitle">喺訂閱嘅新影片警示入面加入 Shorts</string>
     <string name="notif_type_downloads">下載通知</string>
-    <string name="notif_type_downloads_subtitle">進度、完成同失敗警示</string>
+    <string name="notif_type_downloads_subtitle">下載進度、完成同失敗通知</string>
     <string name="notif_type_reminders">螢幕時間提醒</string>
     <string name="notif_type_reminders_subtitle">時間管理嘅睡前同休息提醒</string>
     <string name="notif_type_updates">應用程式更新</string>
