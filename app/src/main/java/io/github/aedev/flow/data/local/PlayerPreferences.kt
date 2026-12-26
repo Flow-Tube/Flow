@@ -678,7 +678,11 @@ class PlayerPreferences(
         val FULLSCREEN_SEEKBAR_PADDING_MODE = device(stringPreferencesKey("fullscreen_seekbar_padding_mode"))
         val FULLSCREEN_SEEKBAR_CUSTOM_PADDING_DP = device(intPreferencesKey("fullscreen_seekbar_custom_padding_dp"))
         val FULLSCREEN_SIDE_PANEL_WIDTH = device(stringPreferencesKey("fullscreen_side_panel_width"))
+
+        // The switch before the picture size choice (#2990), read while no choice was made since.
         val FULLSCREEN_ZOOM_TO_FILL = device(booleanPreferencesKey("fullscreen_zoom_to_fill"))
+        val FULLSCREEN_PICTURE_SIZE = device(stringPreferencesKey("fullscreen_picture_size"))
+        val FULLSCREEN_LAST_PICTURE_SIZE = device(stringPreferencesKey("fullscreen_last_picture_size"))
         val PLAYER_SCROLL_AWAY_ENABLED = device(booleanPreferencesKey("player_scroll_away_enabled"))
         val FRAME_STEP_BUTTONS_ENABLED = device(booleanPreferencesKey("frame_step_buttons_enabled"))
 
@@ -3533,14 +3537,38 @@ class PlayerPreferences(
         }
     }
 
-    val fullscreenZoomToFill: Flow<Boolean> =
+    val fullscreenPictureSize: Flow<FullscreenPictureSize> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] ?: false }
-            .distinctUntilChanged()
+            .map { preferences ->
+                resolveFullscreenPictureSize(
+                    stored = preferences[DeviceKeys.FULLSCREEN_PICTURE_SIZE],
+                    zoomToFill = preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] ?: false,
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setFullscreenZoomToFill(enabled: Boolean) {
+    suspend fun setFullscreenPictureSize(size: FullscreenPictureSize) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] = enabled
+            preferences[DeviceKeys.FULLSCREEN_PICTURE_SIZE] = size.name
+        }
+    }
+
+    /** The size a fullscreen video starts with: the one picked in Settings, or with Last used the one picked last. */
+    val fullscreenStartSize: Flow<FullscreenPictureSize> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                fullscreenStartSize(
+                    chosen =
+                        resolveFullscreenPictureSize(
+                            stored = preferences[DeviceKeys.FULLSCREEN_PICTURE_SIZE],
+                            zoomToFill = preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] ?: false,
+                        ),
+                    lastUsed = preferences[DeviceKeys.FULLSCREEN_LAST_PICTURE_SIZE],
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setFullscreenLastPictureSize(size: FullscreenPictureSize) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.FULLSCREEN_LAST_PICTURE_SIZE] = size.name
         }
     }
 
@@ -7156,6 +7184,33 @@ enum class SpeedSwipeSide {
     LEFT,
     RIGHT,
 }
+
+/** The size a video starts with in fullscreen (#2990). */
+enum class FullscreenPictureSize {
+    FIT,
+    FILL,
+    ZOOM,
+    LAST_USED,
+}
+
+internal fun resolveFullscreenPictureSize(
+    stored: String?,
+    zoomToFill: Boolean,
+): FullscreenPictureSize =
+    FullscreenPictureSize.entries.firstOrNull { it.name == stored }
+        ?: if (zoomToFill) FullscreenPictureSize.ZOOM else FullscreenPictureSize.FIT
+
+/** [chosen] itself, or for Last used the size in [lastUsed]; Fit until one was picked. */
+internal fun fullscreenStartSize(
+    chosen: FullscreenPictureSize,
+    lastUsed: String?,
+): FullscreenPictureSize =
+    if (chosen == FullscreenPictureSize.LAST_USED) {
+        FullscreenPictureSize.entries.firstOrNull { it.name == lastUsed && it != FullscreenPictureSize.LAST_USED }
+            ?: FullscreenPictureSize.FIT
+    } else {
+        chosen
+    }
 
 /** What a two-finger pinch does to the video (#2859). */
 enum class PinchZoomMode {

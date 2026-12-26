@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.HomeFeedColumns
@@ -82,7 +83,7 @@ internal class VideoPlayerPreferencesState(
     val deArrowEnabled: Boolean,
     val tiltFullscreenRotationLocked: Boolean,
     val fullscreenSidePanelWidth: FullscreenSidePanelWidth,
-    val fullscreenZoomToFill: Boolean,
+    val fullscreenStartSize: FullscreenPictureSize,
 )
 
 @Composable
@@ -143,7 +144,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val tiltFullscreenRotationLocked by playerPreferences.tiltFullscreenRotationLocked.collectAsState(initial = false)
     val fullscreenSidePanelWidth by playerPreferences.fullscreenSidePanelWidth
         .collectAsState(initial = FullscreenSidePanelWidth.DEFAULT)
-    val fullscreenZoomToFill by playerPreferences.fullscreenZoomToFill.collectAsState(initial = false)
+    val fullscreenStartSize by playerPreferences.fullscreenStartSize.collectAsState(initial = FullscreenPictureSize.FIT)
 
     return VideoPlayerPreferencesState(
         preferences = playerPreferences,
@@ -198,6 +199,6 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         deArrowEnabled = deArrowEnabled,
         tiltFullscreenRotationLocked = tiltFullscreenRotationLocked,
         fullscreenSidePanelWidth = fullscreenSidePanelWidth,
-        fullscreenZoomToFill = fullscreenZoomToFill,
+        fullscreenStartSize = fullscreenStartSize,
     )
 }

@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.settings.appearance.player
 
 import androidx.annotation.StringRes
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
@@ -108,6 +109,24 @@ internal fun seekbarModeLabel(mode: SeekbarPaddingMode): Int =
         SeekbarPaddingMode.SPACED -> R.string.player_portrait_seekbar_width_spaced
         SeekbarPaddingMode.DEFAULT -> R.string.player_fullscreen_seekbar_width_default
         SeekbarPaddingMode.CUSTOM -> R.string.player_fullscreen_seekbar_width_custom
+    }
+
+@StringRes
+internal fun pictureSizeLabel(size: FullscreenPictureSize): Int =
+    when (size) {
+        FullscreenPictureSize.FIT -> R.string.resize_fit
+        FullscreenPictureSize.FILL -> R.string.resize_fill
+        FullscreenPictureSize.ZOOM -> R.string.resize_zoom
+        FullscreenPictureSize.LAST_USED -> R.string.player_picture_size_last_used
+    }
+
+@StringRes
+internal fun pictureSizeDetail(size: FullscreenPictureSize): Int =
+    when (size) {
+        FullscreenPictureSize.FIT -> R.string.player_picture_size_fit_detail
+        FullscreenPictureSize.FILL -> R.string.player_picture_size_fill_detail
+        FullscreenPictureSize.ZOOM -> R.string.player_fullscreen_zoom_to_fill_subtitle
+        FullscreenPictureSize.LAST_USED -> R.string.player_picture_size_last_used_detail
     }
 
 @StringRes
