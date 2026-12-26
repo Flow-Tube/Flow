@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistRemove
 import androidx.compose.material.icons.outlined.QueuePlayNext
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwitchAccount
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Timelapse
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,8 +41,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
+import io.github.aedev.flow.ui.components.profiles.OtherProfilesPage
+import io.github.aedev.flow.ui.components.profiles.sharedProfileSwitchViewModel
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.LocalYouTubeFramesOnly
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
@@ -53,10 +58,11 @@ import io.github.aedev.flow.ui.components.shared.card.rememberCollaboratorItems
 import io.github.aedev.flow.ui.components.shared.card.rememberWatchProgress
 import io.github.aedev.flow.ui.components.shared.collaboratorRows
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
+import io.github.aedev.flow.utils.youtubeShortsUrl
 import io.github.aedev.flow.utils.youtubeWatchUrl
 import kotlinx.coroutines.launch
 
-private enum class VideoMenuPage { Actions, Details, Collaborators, BlockChannel, Save, ReportAi }
+private enum class VideoMenuPage { Actions, Details, Collaborators, BlockChannel, OtherProfiles, Save, ReportAi }
 
 /**
  * A video's menu. [title], [thumbnailUrl] and [youTubeFrames] are what the card shows, so a DeArrow title stays the
@@ -85,6 +91,9 @@ fun VideoQuickActionsBottomSheet(
 ) {
     var page by rememberSaveable(video.id) { mutableStateOf(VideoMenuPage.Actions) }
     val collaborators = rememberCollaboratorItems(video)
+    val profileSwitch = sharedProfileSwitchViewModel()
+    val profileState by profileSwitch.state.collectAsStateWithLifecycle()
+    val otherProfiles = profileState?.profiles.orEmpty().filterNot { it.id == profileSwitch.runningId }
     val toActions = { page = VideoMenuPage.Actions }
 
     if (page == VideoMenuPage.Save) {
@@ -116,6 +125,22 @@ fun VideoQuickActionsBottomSheet(
             VideoMenuPage.BlockChannel -> {
                 QuickActionsPageHeader(title = stringResource(R.string.dont_show_which_channel), onBack = toActions, onClose = close)
                 QuickActionsGroup(title = null, rows = blockChannelRows(video, collaborators, viewModel, close))
+            }
+
+            VideoMenuPage.OtherProfiles -> {
+                val savedIn by profileSwitch.savedIn.collectAsStateWithLifecycle()
+                LaunchedEffect(video.id) { profileSwitch.loadSavedIn(video.id) }
+                OtherProfilesPage(
+                    profiles = otherProfiles,
+                    savedIn = savedIn,
+                    onToggleWatchLater = { profile -> profileSwitch.toggleWatchLater(profile.id, video) },
+                    onPlay = { profile ->
+                        close()
+                        profileSwitch.switchTo(profile.id, if (video.isShort) youtubeShortsUrl(video.id) else youtubeWatchUrl(video.id))
+                    },
+                    onBack = toActions,
+                    onClose = close,
+                )
             }
 
             else -> {
@@ -192,7 +217,16 @@ fun VideoQuickActionsBottomSheet(
                     )
                 QuickActionsGroup(
                     title = stringResource(R.string.section_options),
-                    rows = moreRows(video, viewModel, close) { page = VideoMenuPage.Details } + moveRows + listOfNotNull(removeRow),
+                    rows =
+                        moreRows(
+                            video = video,
+                            viewModel = viewModel,
+                            onDismiss = close,
+                            onOpenOtherProfiles =
+                                { page = VideoMenuPage.OtherProfiles }
+                                    .takeIf { otherProfiles.isNotEmpty() && !LocalMediaIds.isLocal(video.id) },
+                            onOpenDetails = { page = VideoMenuPage.Details },
+                        ) + moveRows + listOfNotNull(removeRow),
                 )
             }
         }
@@ -353,13 +387,14 @@ private fun moreRows(
     video: Video,
     viewModel: QuickActionsViewModel,
     onDismiss: () -> Unit,
+    onOpenOtherProfiles: (() -> Unit)?,
     onOpenDetails: () -> Unit,
 ): List<QuickActionRow> {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val share = rememberVideoShareAction()
     val title = rememberCardTitle(video)
-    return listOf(
+    return listOfNotNull(
         actionRow("share", Icons.Outlined.Share, stringResource(R.string.share)) {
             share(video.id, title, video.isShort)
             onDismiss()
@@ -369,6 +404,16 @@ private fun moreRows(
                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(title, youtubeWatchUrl(video.id))))
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) viewModel.announce(R.string.link_copied)
                 onDismiss()
+            }
+        },
+        onOpenOtherProfiles?.let { open ->
+            QuickActionRow("other_profiles") { shape ->
+                FlowNavRow(
+                    title = stringResource(R.string.profiles_open_in_another),
+                    leadingIcon = Icons.Outlined.SwitchAccount,
+                    onClick = open,
+                    shape = shape,
+                )
             }
         },
         QuickActionRow("details") { shape ->

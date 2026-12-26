@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.MusicCache
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.PendingSlice
+import io.github.aedev.flow.data.profile.PendingWatchLater
 import io.github.aedev.flow.data.profile.PostSwitchWork
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.data.profile.ProfileSlices
@@ -107,6 +108,9 @@ class FlowApplication :
 
     @Inject
     lateinit var profileSlices: dagger.Lazy<ProfileSlices>
+
+    @Inject
+    lateinit var pendingWatchLater: PendingWatchLater
 
     @Inject
     lateinit var closeApp: dagger.Lazy<CloseApp>
@@ -221,6 +225,7 @@ class FlowApplication :
         }
         LinkedCatchUp.start(CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
             PendingSlice.await()
+            pendingWatchLater.apply()
             if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

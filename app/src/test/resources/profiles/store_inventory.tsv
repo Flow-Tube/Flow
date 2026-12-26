@@ -164,6 +164,8 @@ cache_dir	recap/, lyrics/, playlists/	main:data/profile/AppProfileSwitchSteps.kt
 profile_file	pending_restore.zip	main:FlowApplication.kt	PROFILE	private	A seed or restore waiting for the running profile, applied at start before the start destination is picked.
 profile_file	pending_restore.zip	main:data/profile/ProfileSlices.kt	PROFILE	private	The seed a new profile copies from the running one, written into the new profile's private folder.
 no_backup_dir	profiles/<id>/pending_restore.zip	main:data/profile/ProfileSlices.kt	PROFILE	private	A new profile's private folder, resolved by id before that profile ever runs.
+profile_file	pending_watch_later.json	main:data/profile/PendingWatchLater.kt	PROFILE	private	Videos another profile saved to this one's Watch Later, added when it next opens.
+no_backup_dir	profiles/<id>/pending_watch_later.json	main:data/profile/PendingWatchLater.kt	PROFILE	private	The same list written into another profile's private folder, resolved by id.
 cache_dir	held_link/	main:data/profile/SwitchIntentQueue.kt	CACHE	-	A playlist file shared during a switch, kept for the next profile to open; replaced by the next one.
 files_dir	profile_avatars/	main:data/profile/ProfileAvatarPhotos.kt	DEVICE	-	Avatar photos of every profile, named by profile id, beside the registry that lists them; backed up with it and deleted with the profile.
 cache_dir	master_live_slice.zip	main:data/profile/ProfileSlices.kt	CACHE	-	The running profile exported while a master backup is put together; deleted once the backup is written.
