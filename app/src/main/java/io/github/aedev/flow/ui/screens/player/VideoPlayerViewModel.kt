@@ -28,6 +28,7 @@ import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
 import io.github.aedev.flow.player.external.ExternalPlayerHandoff
 import io.github.aedev.flow.player.queue.QueuePageSource
@@ -243,9 +244,15 @@ class VideoPlayerViewModel
             loads.start()
 
             // The first value is the empty queue of a fresh process; saving it would erase the one to restore.
-            combine(playerManager.queueVideos, playerManager.currentQueueIndexState, ::Pair)
-                .drop(1)
+            // Closing the player empties the queue too, so only a video playing on its own drops the saved one.
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.map { it != null }.distinctUntilChanged(),
+                ::Triple,
+            ).drop(1)
                 .debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .filter { (videos, _, isVideoOpen) -> videos.isNotEmpty() || isVideoOpen }
                 .onEach { (videos, index) ->
                     videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle, playerManager.queueSourceSpec)
                 }.launchIn(viewModelScope)

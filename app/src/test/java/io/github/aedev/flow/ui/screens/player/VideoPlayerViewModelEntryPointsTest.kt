@@ -107,6 +107,36 @@ class VideoPlayerViewModelEntryPointsTest {
         }
 
     @Test
+    fun `closing the player keeps the saved queue`() =
+        runTest {
+            val queue = listOf(video("a"), video("b"))
+            newViewModel()
+            advanceUntilIdle()
+            GlobalPlayerState.setCurrentVideo(queue.first())
+            harness.queueVideos.value = queue
+            advanceUntilIdle()
+
+            harness.queueVideos.value = emptyList()
+            GlobalPlayerState.setCurrentVideo(null)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.videoQueueStore.save(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { harness.videoQueueStore.save(queue, any(), any(), any()) }
+        }
+
+    @Test
+    fun `a video played on its own drops the saved queue, also after the player was closed`() =
+        runTest {
+            newViewModel()
+            advanceUntilIdle()
+
+            GlobalPlayerState.setCurrentVideo(video("x"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.videoQueueStore.save(emptyList(), any(), any(), any()) }
+        }
+
+    @Test
     fun `an unfinished history entry becomes a restored session that resumeRestoredSession turns into a play`() =
         runTest {
             val entity = historyEntity("hist_1")
