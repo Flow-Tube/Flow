@@ -760,7 +760,7 @@
     <string name="settings_home_nav_tab_title">主页选项卡</string>
     <string name="settings_home_nav_tab_subtitle">在导航栏中显示主页</string>
     <string name="content_settings_comments_enabled_title">评论</string>
-    <string name="content_settings_comments_enabled_subtitle">加载并在视频播放器屏幕上显示评论部分</string>
+    <string name="content_settings_comments_enabled_subtitle">在视频播放器下面显示评论区</string>
     <string name="content_settings_comments_preview_title">评论预览</string>
     <string name="content_settings_comments_preview_subtitle">在评论卡内显示最新评论</string>
     <string name="content_settings_subs_startup_refresh_title">启动时刷新订阅</string>
@@ -2258,7 +2258,7 @@
     <string name="settings_open_music_player_on_play_title">播放新歌曲时打开完整播放器</string>
     <string name="settings_open_music_player_on_play_summary">关闭后，新歌曲会在迷你播放器中播放</string>
     <string name="content_settings_navbar_show_on_other_pages_subtitle">在频道、播放列表及其他页面保留导航栏</string>
-    <string name="content_settings_comment_gifs_subtitle">显示评论中附带的 GIF</string>
+    <string name="content_settings_comment_gifs_subtitle">显示评论区内评论附带的 GIF</string>
     <string name="content_settings_comment_gifs_wifi_subtitle">使用移动数据时，点按即可加载 GIF</string>
     <string name="content_settings_subs_collaborations_subtitle">与你订阅的频道合作制作的视频</string>
     <string name="content_settings_subs_posts_chip_subtitle">在订阅动态上方显示「帖子」筛选标签</string>
