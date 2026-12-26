@@ -661,7 +661,7 @@
     <string name="notif_type_new_videos">新影片</string>
     <string name="notif_type_new_videos_subtitle">訂閱的頻道上傳新影片時通知我</string>
     <string name="notif_type_downloads">下載通知</string>
-    <string name="notif_type_downloads_subtitle">進度、完成和失敗通知</string>
+    <string name="notif_type_downloads_subtitle">下載進度、完成和失敗通知</string>
     <string name="notif_type_reminders">螢幕使用時間提醒</string>
     <string name="notif_type_reminders_subtitle">來自「時間管理」的睡眠時間和休息提醒</string>
     <string name="notif_type_updates">應用程式更新</string>
