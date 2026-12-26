@@ -3,7 +3,9 @@ package io.github.aedev.flow.data.music.artwork
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.MusicVideoFacts
 import io.github.aedev.flow.innertube.models.Artist
+import io.github.aedev.flow.innertube.models.MusicResponsiveListItemRenderer.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
@@ -93,6 +95,45 @@ class MusicVideoMatchTest {
 
         assertThat(MusicVideoMatch.officialVideo(song, listOf(row("synth", "Kesariya (Synthwave)", "Pritam")))).isNull()
         assertThat(MusicVideoMatch.officialVideo(song, listOf(row("lofi", "Kesariya (Lo-Fi)", "Pritam")))).isNull()
+    }
+
+    @Test
+    fun `an official video listed as a podcast episode is one to ask about, not a match`() {
+        val song = greedy.copy(title = "Tera Hone Laga Hoon", artist = "Pritam Chakraborty, Atif Aslam & Alisha Chinai", duration = 300)
+        val rows =
+            listOf(
+                row("lofi", "Tera Hone Laga Hoon (Lofi Mix)", "Alisha Chinai", type = MUSIC_VIDEO_TYPE_PODCAST_EPISODE, seconds = null),
+                row("fan", "Tera Hone Laga Hoon", "Some Fan", type = MUSIC_VIDEO_TYPE_PODCAST_EPISODE, seconds = null),
+                row("label", "Tera Hone Laga Hoon", "Alisha Chinai", type = MUSIC_VIDEO_TYPE_PODCAST_EPISODE, seconds = null),
+            )
+
+        assertThat(MusicVideoMatch.officialVideo(song, rows)).isNull()
+        assertThat(MusicVideoMatch.episodes(song, rows)).containsExactly("label")
+        assertThat(MusicVideoMatch.confirms(song, MusicVideoFacts(MUSIC_VIDEO_TYPE_OMV, 299))).isTrue()
+        assertThat(MusicVideoMatch.confirms(song, MusicVideoFacts(MUSIC_VIDEO_TYPE_OMV, 60))).isFalse()
+        assertThat(MusicVideoMatch.confirms(song, MusicVideoFacts(MUSIC_VIDEO_TYPE_UGC, 299))).isFalse()
+        assertThat(MusicVideoMatch.confirms(song, MusicVideoFacts(null, 299))).isFalse()
+    }
+
+    @Test
+    fun `a video that credits the singers only as featured in its title still counts`() {
+        val title = "Nachange Saari Raat (feat. Neeraj Shridhar & Tulsi Kumar)"
+        val song = greedy.copy(title = title, artist = "Neeraj Shridhar & Tulsi Kumar", duration = 252)
+
+        val film =
+            row("film", "Nachange Saari Raat (From \"Junooniyat\") (feat. Tulsi Kumar & Neeraj Shridhar)", "Meet Bros.", seconds = 248)
+        assertThat(MusicVideoMatch.officialVideo(song, listOf(film))).isEqualTo("film")
+
+        val other = row("other", "Nachange Saari Raat ft. Someone Else (Official Video)", "Meet Bros.", seconds = 248)
+        assertThat(MusicVideoMatch.officialVideo(song, listOf(other))).isNull()
+    }
+
+    @Test
+    fun `a film video cut to three quarters of the song is not taken for a teaser`() {
+        val song = greedy.copy(title = "Tum Se Hi", artist = "Pritam, Mohit Chauhan & Irshad Kamil", duration = 323)
+
+        assertThat(MusicVideoMatch.officialVideo(song, listOf(row("film", "Tum Se Hi", "Mohit Chauhan", seconds = 242)))).isEqualTo("film")
+        assertThat(MusicVideoMatch.officialVideo(song, listOf(row("cut", "Tum Se Hi", "Mohit Chauhan", seconds = 215)))).isNull()
     }
 
     @Test

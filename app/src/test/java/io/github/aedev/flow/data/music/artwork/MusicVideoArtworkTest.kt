@@ -2,7 +2,9 @@ package io.github.aedev.flow.data.music.artwork
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.MusicVideoFacts
 import io.github.aedev.flow.innertube.models.Artist
+import io.github.aedev.flow.innertube.models.MusicResponsiveListItemRenderer.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
 import kotlinx.coroutines.test.runTest
@@ -32,6 +34,9 @@ class MusicVideoArtworkTest {
             musicVideoType = MUSIC_VIDEO_TYPE_OMV,
             thumbnail = "",
         )
+    private val episodeRow = officialRow.copy(id = "episode", duration = null, musicVideoType = MUSIC_VIDEO_TYPE_PODCAST_EPISODE)
+    private val confirmed = mutableListOf<String>()
+    private var factsAnswer: (String) -> MusicVideoFacts = { MusicVideoFacts(MUSIC_VIDEO_TYPE_OMV, 210) }
     private var signedIn = false
     private val asked = mutableListOf<String>()
     private val searched = mutableListOf<String>()
@@ -51,6 +56,10 @@ class MusicVideoArtworkTest {
             searchVideos = { query ->
                 searched += query
                 searchAnswer()
+            },
+            videoFacts = { videoId ->
+                confirmed += videoId
+                factsAnswer(videoId)
             },
             resolveStream = { videoId, maxHeight ->
                 resolved += videoId
@@ -134,6 +143,44 @@ class MusicVideoArtworkTest {
             searchAnswer = { emptyList() }
             assertThat(artwork.loopFor(filmSong.copy(videoId = "none", album = "Unknown Album"))).isNull()
             assertThat(searched).containsExactly("Blinding Lights The Weeknd", "Blinding Lights").inOrder()
+        }
+
+    @Test
+    fun `an episode is asked about only when no search lists an official video`() =
+        runTest {
+            searchAnswer = { if (searched.size < 2) listOf(episodeRow) else listOf(officialRow) }
+            assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("found")
+            assertThat(confirmed).isEmpty()
+
+            searchAnswer = { listOf(episodeRow) }
+            val other = song.copy(videoId = "other")
+            assertThat(artwork.loopFor(other)?.musicVideo?.videoId).isEqualTo("episode")
+            artwork.loopFor(other)
+            assertThat(confirmed).containsExactly("episode")
+        }
+
+    @Test
+    fun `an episode that is no official video is passed over, and only three are asked about`() =
+        runTest {
+            searchAnswer = { List(5) { episodeRow.copy(id = "episode$it") } }
+            factsAnswer = { MusicVideoFacts(if (it == "episode1") MUSIC_VIDEO_TYPE_OMV else null, 210) }
+            assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("episode1")
+
+            confirmed.clear()
+            factsAnswer = { MusicVideoFacts(null, 210) }
+            assertThat(artwork.loopFor(song.copy(videoId = "none"))).isNull()
+            assertThat(confirmed).containsExactly("episode0", "episode1", "episode2").inOrder()
+        }
+
+    @Test
+    fun `an episode that could not be asked about is not kept as a miss`() =
+        runTest {
+            searchAnswer = { listOf(episodeRow) }
+            factsAnswer = { throw IOException("offline") }
+            assertThat(runCatching { artwork.loopFor(song) }.isFailure).isTrue()
+
+            factsAnswer = { MusicVideoFacts(MUSIC_VIDEO_TYPE_OMV, 210) }
+            assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("episode")
         }
 
     @Test
