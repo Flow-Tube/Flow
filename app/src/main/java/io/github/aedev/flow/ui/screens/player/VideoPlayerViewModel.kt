@@ -21,6 +21,8 @@ import io.github.aedev.flow.data.repository.SponsorBlockRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.transcript.TranscriptRepository
 import io.github.aedev.flow.data.video.AutoDownloadTrigger
+import io.github.aedev.flow.data.video.RecentVideoQueues
+import io.github.aedev.flow.data.video.SavedVideoQueue
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.VideoQueueStore
 import io.github.aedev.flow.di.IoDispatcher
@@ -73,6 +75,7 @@ class VideoPlayerViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoDownloadManager: VideoDownloadManager,
         private val videoQueueStore: VideoQueueStore,
+        private val recentQueues: RecentVideoQueues,
         private val queueSources: PlaylistQueueSources,
         private val watchLaterCleanup: WatchLaterCleanup,
         private val offlineSubtitleStore: io.github.aedev.flow.data.video.OfflineSubtitleStore,
@@ -137,9 +140,7 @@ class VideoPlayerViewModel
                 autoDownload = autoDownload,
                 resumePlayback = ::playVideo,
                 savedQueue = videoQueueStore::load,
-                resumeQueue = { saved ->
-                    playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
-                },
+                resumeQueue = ::playSavedQueue,
             )
 
         private val comments = collaborators.comments
@@ -257,6 +258,23 @@ class VideoPlayerViewModel
                     videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle, playerManager.queueSourceSpec)
                 }.launchIn(viewModelScope)
 
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.distinctUntilChanged { old, new -> old?.id == new?.id },
+                ::Triple,
+            ).debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .onEach { (videos, index, playing) ->
+                    playing ?: return@onEach
+                    recentQueues.onPlaying(
+                        playing,
+                        videos,
+                        index,
+                        playerManager.playerState.value.queueTitle,
+                        playerManager.queueSourceSpec,
+                    )
+                }.launchIn(viewModelScope)
+
             playerPreferences.liveChatEnabled.onEach(liveChat::setEnabled).launchIn(viewModelScope)
 
             combine(liveChat.messages, liveChat.isLoading, liveChat.isAvailable, ::Triple)
@@ -315,6 +333,17 @@ class VideoPlayerViewModel
             userOpened: Boolean = true,
             startPositionMs: Long? = null,
         ) = requests.playVideo(video, userOpened, startPositionMs)
+
+        /** Opens [video] from History, inside the playlist it was last played from when there was one. */
+        fun playFromHistory(video: Video) {
+            viewModelScope.launch {
+                val queue = if (GlobalPlayerState.currentVideo.value?.id == video.id) null else recentQueues.find(video.id)
+                if (queue != null) playSavedQueue(queue) else playVideo(video)
+            }
+        }
+
+        private fun playSavedQueue(saved: SavedVideoQueue) =
+            playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
 
         fun playLocalVideo(
             video: Video,

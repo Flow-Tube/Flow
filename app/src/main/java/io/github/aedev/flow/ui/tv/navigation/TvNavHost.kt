@@ -47,6 +47,7 @@ fun TvNavHost(
     homeViewModel: HomeViewModel,
     musicPlayerViewModel: MusicPlayerViewModel,
     onPlayVideo: (Video) -> Unit,
+    onPlayFromHistory: (Video) -> Unit,
     onPlayPlaylist: (videos: List<Video>, startIndex: Int, title: String, shuffle: Boolean, more: QueuePageSource?) -> Unit,
     onPlayVideoId: (String) -> Unit,
     onSelectRoot: (String) -> Unit,
@@ -75,6 +76,7 @@ fun TvNavHost(
             TvHomeScreen(
                 viewModel = homeViewModel,
                 onVideoClick = onPlayVideo,
+                onContinueWatchingClick = onPlayFromHistory,
                 onPlayPlaylist = { videos, title -> onPlayPlaylist(videos, 0, title, false, null) },
                 onOpenLibrary = { onSelectRoot(FlowTab.Library.route) },
                 modifier = Modifier.fillMaxSize(),
@@ -110,6 +112,7 @@ fun TvNavHost(
         composable(FlowTab.Library.route) {
             TvLibraryScreen(
                 onVideoClick = onPlayVideo,
+                onHistoryVideoClick = onPlayFromHistory,
                 onMusicClick = musicPlayerViewModel::loadAndPlayTrack,
                 onOpenHistory = { navController.navigate(TvRoutes.HISTORY) },
                 onOpenPlaylists = { kind -> navController.navigate(TvRoutes.playlists(kind)) },
@@ -138,7 +141,7 @@ fun TvNavHost(
         composable(TvRoutes.HISTORY) {
             TvScreenFrame {
                 HistoryScreen(
-                    onVideoClick = { track -> onPlayVideo(track.toVideo()) },
+                    onVideoClick = { track -> onPlayFromHistory(track.toVideo()) },
                     onBackClick = { navController.popBackStack() },
                     onShortsQueue = { source -> source.openAtVideoId?.let(onPlayVideoId) },
                     onMusicClick = { track, queue -> musicPlayerViewModel.loadAndPlayTrack(track, queue) },

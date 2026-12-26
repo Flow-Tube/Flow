@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
+import io.github.aedev.flow.data.video.RecentVideoQueues
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -36,6 +37,7 @@ class HistoryViewModelTest {
     private val videoDao: VideoDao = mockk(relaxed = true)
     private val watchHistoryDao: WatchHistoryDao = mockk(relaxed = true)
     private val musicPlaylists: PlaylistRepository = mockk(relaxed = true)
+    private val recentQueues: RecentVideoQueues = mockk(relaxed = true)
 
     private val playerPreferences: PlayerPreferences =
         mockk {
@@ -52,6 +54,7 @@ class HistoryViewModelTest {
             ShortsContentFilter(flowOf(true)),
             ShortsQueueHandoff(),
             musicPlaylists,
+            recentQueues,
             HiddenContentStore(CoroutineScope(Dispatchers.Unconfined)),
             playerPreferences,
             SavedStateHandle(route),
@@ -77,6 +80,7 @@ class HistoryViewModelTest {
 
             coVerify(exactly = 1) { viewHistory.clearAllHistory() }
             coVerify(exactly = 1) { musicPlaylists.clearHistory() }
+            coVerify(exactly = 1) { recentQueues.clear() }
         }
 
     @Test

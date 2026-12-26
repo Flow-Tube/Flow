@@ -109,6 +109,7 @@ fun NavGraphBuilder.flowAppGraph(
                     playerViewModel.playVideo(it)
                 }
             },
+            onContinueWatchingClick = playerViewModel::playFromHistory,
             onOpenPreview = { video, positionMs -> playerViewModel.playVideo(video, startPositionMs = positionMs) },
             onShortClick = { source ->
                 navController.openShortsOrPlayer(source, disableShortsPlayer)
@@ -245,6 +246,9 @@ fun NavGraphBuilder.flowAppGraph(
             },
             onVideoClick = { video ->
                 navController.openVideoOrShorts(video, disableShortsPlayer) { playerViewModel.playVideo(it) }
+            },
+            onHistoryVideoClick = { video ->
+                navController.openVideoOrShorts(video, disableShortsPlayer, playerViewModel::playFromHistory)
             },
             onMusicClick = { track, queue, sourceName ->
                 musicPlayerViewModel.loadAndPlayTrack(track, queue, sourceName)
@@ -471,7 +475,7 @@ fun NavGraphBuilder.flowAppGraph(
                         )
                     playerViewModel.playLocalVideo(video, deviceFile.toString())
                 } else {
-                    playerViewModel.playVideo(track.toVideo())
+                    playerViewModel.playFromHistory(track.toVideo())
                 }
             },
             onShortsQueue = { source ->

@@ -169,6 +169,7 @@ internal fun HomeFeedBody(
     isListView: Boolean,
     homeFeedEnabled: Boolean,
     onVideoClick: (Video) -> Unit,
+    onContinueWatchingClick: (Video) -> Unit,
     onPlayMix: (videos: List<Video>, title: String) -> Unit,
     onShortClick: (ShortsQueueSource) -> Unit,
     onNavigateToHistory: () -> Unit,
@@ -246,7 +247,7 @@ internal fun HomeFeedBody(
                     gridState = gridStates.feed,
                     onVideoClick = onVideoClick,
                     onEnrichChannelMetadata = null,
-                    onContinueWatchingClick = { entry -> onVideoClick(entry.toResumeVideo()) },
+                    onContinueWatchingClick = { entry -> onContinueWatchingClick(entry.toResumeVideo()) },
                     onContinueWatchingRemove = viewModel::removeContinueWatchingEntry,
                     onShortClick = { shelf, tapped ->
                         onShortClick(viewModel.shortsShelfSource(shelf, tapped))
