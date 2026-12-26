@@ -1,4 +1,4 @@
-name: iOS IPA Build & Release
+name: iOS IPA Build & Release (Manual Fallback)
 
 on:
   workflow_dispatch:
@@ -11,11 +11,6 @@ on:
           - macos-15
           - macos-26
           - macos-latest
-  push:
-    branches: [ main, feat/ios-liquid-glass ]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
 
 permissions:
   contents: write

@@ -13,10 +13,17 @@ Native iOS port of Flow built entirely with Apple frameworks (`SwiftUI`, `AVPlay
 - **Offline single-file downloads** (MP4 / M4A) with cached SponsorBlock segments.
 - **11 Flow themes**, **Face ID App Lock**, and full **JSON backup export/import**.
 
-## Build & Auto-Release the `.ipa` on GitHub Actions
-1. Push commits touching `ios/` or `.github/workflows/ios.yml` to `feat/ios-liquid-glass` or `main` (or trigger **iOS IPA Build & Release** manually from the **Actions** tab).
-2. Each run automatically bumps the app version (`3.0.<run_number>`), builds `Flow-iOS-3.0.<run_number>-<sha>.ipa` + `checksums.txt`, uploads it as an Actions artifact, and creates a new tagged GitHub Release (`ios-v3.0.<run_number>-<sha>`, marked `--latest=false` so Android's latest release stays untouched).
-3. Download the `.ipa` directly from the repository's **Releases** page.
+## Build & Auto-Release the `.ipa`
+
+### Option 1: Codemagic Mac mini M2 (default, faster)
+[codemagic.yaml](../codemagic.yaml) builds on Codemagic's Apple Silicon **Mac mini M2** (`mac_mini_m2`) whenever commits touch `ios/` or `codemagic.yaml` on `feat/ios-liquid-glass` or `main`:
+1. Sign in to [codemagic.io](https://codemagic.io/) with GitHub and add this repository.
+2. Select **`codemagic.yaml`** configuration (branch `feat/ios-liquid-glass` or `main`).
+3. *(Optional, for auto GitHub Releases & tags)* Add a secret environment variable named **`GITHUB_TOKEN`** (a GitHub PAT with repo `contents: write` access) in Codemagic App Settings → Environment variables. Even without it, every build still gives you a downloadable `.ipa` under Codemagic **Artifacts**.
+4. Each commit automatically bumps the version (`3.0.<BUILD_NUMBER>`), packages `Flow-iOS-3.0.<BUILD_NUMBER>-<sha>.ipa` + `checksums.txt`, and publishes tag `ios-v3.0.<BUILD_NUMBER>-<sha>` (`--latest=false` so Android's latest release stays untouched).
+
+### Option 2: GitHub Actions (manual fallback)
+Run **iOS IPA Build & Release (Manual Fallback)** from the GitHub **Actions** tab (with a runner picker for `macos-15`, `macos-26`, or `macos-latest`). Push triggers are turned off on GitHub Actions so builds don't run twice or create duplicate tags.
 
 ## Install with Sideloadly
 1. Open **Sideloadly** on Windows or macOS and connect your iPhone over USB (or Wi-Fi).
