@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 // MARK: - Core Media Models
 
@@ -368,6 +369,84 @@ enum FlowThemeID: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum VideoQualityCap: String, Codable, CaseIterable, Identifiable {
+    case auto
+    case q2160p
+    case q1440p
+    case q1080p
+    case q720p
+    case q480p
+    case q360p
+    case audioOnly
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .auto: return "Auto (Best)"
+        case .q2160p: return "2160p (4K)"
+        case .q1440p: return "1440p (2K)"
+        case .q1080p: return "1080p HD"
+        case .q720p: return "720p HD"
+        case .q480p: return "480p SD"
+        case .q360p: return "360p (Saver)"
+        case .audioOnly: return "Audio Only"
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .auto: return "Auto"
+        case .q2160p: return "4K"
+        case .q1440p: return "1440p"
+        case .q1080p: return "1080p"
+        case .q720p: return "720p"
+        case .q480p: return "480p"
+        case .q360p: return "360p"
+        case .audioOnly: return "Audio"
+        }
+    }
+
+    var maxResolution: CGSize {
+        switch self {
+        case .auto: return .zero
+        case .q2160p: return CGSize(width: 3840, height: 2160)
+        case .q1440p: return CGSize(width: 2560, height: 1440)
+        case .q1080p: return CGSize(width: 1920, height: 1080)
+        case .q720p: return CGSize(width: 1280, height: 720)
+        case .q480p: return CGSize(width: 854, height: 480)
+        case .q360p: return CGSize(width: 640, height: 360)
+        case .audioOnly: return .zero
+        }
+    }
+
+    var maxHeight: Int {
+        switch self {
+        case .auto: return 4320
+        case .q2160p: return 2160
+        case .q1440p: return 1440
+        case .q1080p: return 1080
+        case .q720p: return 720
+        case .q480p: return 480
+        case .q360p: return 360
+        case .audioOnly: return 0
+        }
+    }
+
+    var peakBitRate: Double {
+        switch self {
+        case .auto: return 0
+        case .q2160p: return 22_000_000
+        case .q1440p: return 12_000_000
+        case .q1080p: return 6_500_000
+        case .q720p: return 3_200_000
+        case .q480p: return 1_500_000
+        case .q360p: return 800_000
+        case .audioOnly: return 192_000
+        }
+    }
+}
+
 struct AppSettings: Codable, Equatable {
     var theme: FlowThemeID = .system
     var regionCode: String = Locale.current.region?.identifier ?? "US"
@@ -386,11 +465,39 @@ struct AppSettings: Codable, Equatable {
     var autoplayEnabled: Bool = true
     var defaultPlaybackSpeed: Double = 1.0
     var preferHLS: Bool = true
+    var preferredQuality: VideoQualityCap = .auto
     var faceIDLockEnabled: Bool = false
     var neuroEnabled: Bool = true
 
     func action(for category: String) -> SponsorBlockAction {
         sponsorBlockActions[category] ?? SponsorBlockCategory(rawValue: category)?.defaultAction ?? .skip
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case theme, regionCode, languageCode, sponsorBlockEnabled, sponsorBlockActions
+        case deArrowEnabled, returnYouTubeDislikeEnabled, backgroundAudioEnabled
+        case autoplayEnabled, defaultPlaybackSpeed, preferHLS, preferredQuality
+        case faceIDLockEnabled, neuroEnabled
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        theme = try c.decodeIfPresent(FlowThemeID.self, forKey: .theme) ?? .system
+        regionCode = try c.decodeIfPresent(String.self, forKey: .regionCode) ?? (Locale.current.region?.identifier ?? "US")
+        languageCode = try c.decodeIfPresent(String.self, forKey: .languageCode) ?? (Locale.current.language.languageCode?.identifier ?? "en")
+        sponsorBlockEnabled = try c.decodeIfPresent(Bool.self, forKey: .sponsorBlockEnabled) ?? true
+        sponsorBlockActions = try c.decodeIfPresent([String: SponsorBlockAction].self, forKey: .sponsorBlockActions) ?? AppSettings().sponsorBlockActions
+        deArrowEnabled = try c.decodeIfPresent(Bool.self, forKey: .deArrowEnabled) ?? true
+        returnYouTubeDislikeEnabled = try c.decodeIfPresent(Bool.self, forKey: .returnYouTubeDislikeEnabled) ?? true
+        backgroundAudioEnabled = try c.decodeIfPresent(Bool.self, forKey: .backgroundAudioEnabled) ?? true
+        autoplayEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoplayEnabled) ?? true
+        defaultPlaybackSpeed = try c.decodeIfPresent(Double.self, forKey: .defaultPlaybackSpeed) ?? 1.0
+        preferHLS = try c.decodeIfPresent(Bool.self, forKey: .preferHLS) ?? true
+        preferredQuality = try c.decodeIfPresent(VideoQualityCap.self, forKey: .preferredQuality) ?? .auto
+        faceIDLockEnabled = try c.decodeIfPresent(Bool.self, forKey: .faceIDLockEnabled) ?? false
+        neuroEnabled = try c.decodeIfPresent(Bool.self, forKey: .neuroEnabled) ?? true
     }
 }
 

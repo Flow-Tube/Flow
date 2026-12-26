@@ -15,6 +15,7 @@ final class FlowPlayerManager: ObservableObject {
     @Published var currentVideo: VideoItem?
     @Published var currentResolution: StreamResolution?
     @Published var selectedQuality: StreamOption?
+    @Published var activeQualityCap: VideoQualityCap = .auto
     @Published var isAudioMode: Bool = false
     @Published var isPlaying: Bool = false
     @Published var isLoading: Bool = false
@@ -187,8 +188,15 @@ final class FlowPlayerManager: ObservableObject {
             duration = Double(max(video.durationSeconds, resolution.durationSeconds))
 
             let picked: StreamOption?
-            if audioOnly {
+            let preferredCap = settings.preferredQuality
+            activeQualityCap = preferredCap
+            if audioOnly || preferredCap == .audioOnly {
                 picked = resolution.audioOptions.first ?? resolution.videoOptions.first
+            } else if preferredCap != .auto, let hls = resolution.videoOptions.first(where: { $0.isHLS }), settings.preferHLS {
+                picked = hls
+            } else if preferredCap != .auto,
+                      let matchedMP4 = resolution.videoOptions.first(where: { !$0.isHLS && $0.height <= preferredCap.maxHeight }) {
+                picked = matchedMP4
             } else {
                 picked = resolution.videoOptions.first ?? resolution.audioOptions.first
             }
@@ -201,7 +209,7 @@ final class FlowPlayerManager: ObservableObject {
 
             selectedQuality = option
             let resume = resolution.isLive ? 0 : LocalStore.shared.resumePosition(for: video.id)
-            startAsset(url: streamURL, userAgent: option.userAgent, resumeSeconds: resume)
+            startAsset(url: streamURL, userAgent: option.userAgent, resumeSeconds: resume, qualityCap: preferredCap)
             isLoading = false
             updateNowPlaying(video: updatedVideo)
             LocalStore.shared.recordHistory(video: updatedVideo, positionSeconds: resume, durationSeconds: duration)
@@ -241,7 +249,12 @@ final class FlowPlayerManager: ObservableObject {
         return await ReturnYouTubeDislikeService.shared.fetchVotes(videoId: videoId)
     }
 
-    private func startAsset(url: URL, userAgent: String?, resumeSeconds: Double) {
+    private func startAsset(
+        url: URL,
+        userAgent: String?,
+        resumeSeconds: Double,
+        qualityCap: VideoQualityCap = .auto
+    ) {
         statusObservation?.invalidate()
         var options: [String: Any] = [:]
         if let userAgent, !userAgent.isEmpty, !url.isFileURL {
@@ -249,6 +262,7 @@ final class FlowPlayerManager: ObservableObject {
         }
         let asset = AVURLAsset(url: url, options: options.isEmpty ? nil : options)
         let item = AVPlayerItem(asset: asset)
+        applyQualityCap(qualityCap, to: item)
 
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
             Task { @MainActor in
@@ -278,12 +292,62 @@ final class FlowPlayerManager: ObservableObject {
         isPlaying = true
     }
 
-    func switchQuality(_ option: StreamOption) {
+    private func applyQualityCap(_ cap: VideoQualityCap, to item: AVPlayerItem) {
+        if cap == .auto {
+            item.preferredMaximumResolution = .zero
+            item.preferredPeakBitRate = 0
+        } else {
+            item.preferredMaximumResolution = cap.maxResolution
+            item.preferredPeakBitRate = cap.peakBitRate
+        }
+    }
+
+    func setQualityCap(_ cap: VideoQualityCap) {
+        activeQualityCap = cap
+        LocalStore.shared.settings.preferredQuality = cap
+        LocalStore.shared.save()
+
+        guard let resolution = currentResolution else { return }
+        if cap == .audioOnly, let audioOpt = resolution.audioOptions.first {
+            switchQuality(audioOpt, cap: cap)
+            showToast("Quality: Audio Only")
+            return
+        }
+        if let selected = selectedQuality, selected.isHLS, let item = player.currentItem {
+            applyQualityCap(cap, to: item)
+            showToast("HLS capped to \(cap.shortLabel)")
+            return
+        }
+        if let hls = resolution.videoOptions.first(where: { $0.isHLS }), LocalStore.shared.settings.preferHLS {
+            switchQuality(hls, cap: cap)
+            showToast("Quality: \(cap.shortLabel)")
+        } else if cap != .auto, let mp4 = resolution.videoOptions.first(where: { !$0.isHLS && $0.height <= cap.maxHeight }) {
+            switchQuality(mp4, cap: cap)
+            showToast("Quality: \(mp4.label)")
+        } else if let first = resolution.videoOptions.first {
+            switchQuality(first, cap: cap)
+            showToast("Quality: \(first.label)")
+        }
+    }
+
+    func switchQuality(_ option: StreamOption, cap: VideoQualityCap = .auto) {
         guard let url = option.parsedURL else { return }
         let position = currentTime
         selectedQuality = option
-        startAsset(url: url, userAgent: option.userAgent, resumeSeconds: position)
+        activeQualityCap = cap
+        startAsset(url: url, userAgent: option.userAgent, resumeSeconds: position, qualityCap: cap)
         showToast("Switched to \(option.label)")
+    }
+
+    var currentQualityBadge: String {
+        if let opt = selectedQuality {
+            if opt.isAudioOnly { return "Audio" }
+            if opt.isHLS {
+                return activeQualityCap == .auto ? "HLS Auto" : activeQualityCap.shortLabel
+            }
+            if opt.height > 0 { return "\(opt.height)p" }
+        }
+        return activeQualityCap.shortLabel
     }
 
     func togglePlayPause() {

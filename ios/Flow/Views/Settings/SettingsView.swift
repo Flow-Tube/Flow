@@ -28,11 +28,16 @@ struct SettingsView: View {
             }
 
             Section("Playback") {
-                Toggle("Prefer Adaptive HLS (up to 1080p)", isOn: $store.settings.preferHLS)
+                Picker("Default Video Quality", selection: $store.settings.preferredQuality) {
+                    ForEach(VideoQualityCap.allCases) { cap in
+                        Text(cap.displayName).tag(cap)
+                    }
+                }
+                Toggle("Prefer Adaptive HLS (up to 1080p+)", isOn: $store.settings.preferHLS)
                 Toggle("Autoplay Next Video", isOn: $store.settings.autoplayEnabled)
                 Toggle("Background Audio", isOn: $store.settings.backgroundAudioEnabled)
                 Picker("Default Speed", selection: $store.settings.defaultPlaybackSpeed) {
-                    ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { speed in
+                    ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { speed in
                         Text(String(format: "%.2gx", speed)).tag(speed)
                     }
                 }
@@ -66,20 +71,32 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Privacy & Backup") {
-                Toggle("Face ID App Lock", isOn: $store.settings.faceIDLockEnabled)
-                Button("Export Full Backup (JSON)") {
+            Section {
+                Toggle(isOn: $store.settings.faceIDLockEnabled) {
+                    Label("Face ID App Lock", systemImage: "faceid")
+                }
+                Button {
+                    showImporter = true
+                } label: {
+                    Label("Import YouTube / Takeout / NewPipe", systemImage: "square.and.arrow.down")
+                }
+                Button {
                     if let data = store.exportBackupJSON() {
                         backupDocument = FlowJSONDocument(data: data)
                         showExporter = true
                     }
+                } label: {
+                    Label("Export Full Backup (JSON)", systemImage: "square.and.arrow.up")
                 }
-                Button("Import Backup (JSON)") {
-                    showImporter = true
-                }
-                Button("Wipe All Local Data", role: .destructive) {
+                Button(role: .destructive) {
                     showWipeConfirm = true
+                } label: {
+                    Label("Wipe All Local Data", systemImage: "trash")
                 }
+            } header: {
+                Text("Privacy & Data Import")
+            } footer: {
+                Text("Supports Google Takeout (subscriptions.csv, watch-history.json, playlist CSV), NewPipe subscriptions.json, and Flow backups. History imports also seed FlowNeuro.")
             }
 
             Section("About") {
@@ -111,16 +128,25 @@ struct SettingsView: View {
                 statusMessage = "Backup exported successfully."
             }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.json, .commaSeparatedText, .plainText]
+        ) { result in
             switch result {
             case .success(let url):
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
-                if let data = try? Data(contentsOf: url), store.importBackupJSON(data) {
-                    statusMessage = "Backup imported successfully."
-                } else {
-                    statusMessage = "Could not read backup file."
+                guard let data = try? Data(contentsOf: url) else {
+                    statusMessage = "Could not read selected file."
+                    return
                 }
+                let summary = YouTubeDataImporter.importFile(
+                    data: data,
+                    fileName: url.lastPathComponent,
+                    store: store,
+                    neuro: neuro
+                )
+                statusMessage = summary.message
             case .failure(let error):
                 statusMessage = error.localizedDescription
             }

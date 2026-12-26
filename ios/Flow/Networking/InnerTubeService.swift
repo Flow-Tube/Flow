@@ -193,28 +193,39 @@ actor InnerTubeService {
 
     func fetchShortsFeed(query: String = "trending shorts") async throws -> [VideoItem] {
         let _ = await ensureVisitorData()
-        let body: [String: Any] = [
-            "context": YouTubeClientConfig.web.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
-            "query": query,
-            "params": "EgIYAQ%3D%3D"
-        ]
-        let json = try await postJSON(
-            urlString: "\(YouTubeClientConfig.apiYouTube)search",
-            client: .web,
-            origin: YouTubeClientConfig.originYouTube,
-            body: body
-        )
-        var shorts = InnerTubeParsers.parseShorts(from: json)
-        if shorts.isEmpty {
-            shorts = InnerTubeParsers.parseVideos(from: json)
-                .filter { $0.durationSeconds == 0 || $0.durationSeconds <= 90 }
-                .map {
-                    var v = $0
-                    v.isShort = true
-                    return v
-                }
+        let queries = [query, "#shorts viral", "funny tech music #shorts"]
+        var collected: [VideoItem] = []
+        var seen = Set<String>()
+
+        for q in queries {
+            let body: [String: Any] = [
+                "context": YouTubeClientConfig.web.contextDictionary(gl: localeGL, hl: localeHL, visitorData: visitorData),
+                "query": q,
+                "params": "EgIYAQ%3D%3D"
+            ]
+            guard let json = try? await postJSON(
+                urlString: "\(YouTubeClientConfig.apiYouTube)search",
+                client: .web,
+                origin: YouTubeClientConfig.originYouTube,
+                body: body
+            ) else { continue }
+
+            var batch = InnerTubeParsers.parseShorts(from: json)
+            if batch.isEmpty {
+                batch = InnerTubeParsers.parseVideos(from: json)
+                    .filter { $0.durationSeconds == 0 || $0.durationSeconds <= 90 }
+                    .map {
+                        var v = $0
+                        v.isShort = true
+                        return v
+                    }
+            }
+            for item in batch where item.id.count == 11 && seen.insert(item.id).inserted {
+                collected.append(item)
+            }
+            if collected.count >= 18 { break }
         }
-        return shorts
+        return collected
     }
 
     // MARK: - Search & Suggestions

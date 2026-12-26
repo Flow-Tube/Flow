@@ -19,6 +19,10 @@ struct HomeView: View {
             LazyVStack(alignment: .leading, spacing: 18) {
                 chipStrip
 
+                if store.subscriptions.isEmpty && neuro.state.totalInteractions < 5 && selectedChip == "For You" {
+                    onboardingBanner
+                }
+
                 if !store.continueWatching.isEmpty && selectedChip == "For You" {
                     continueWatchingShelf
                 }
@@ -105,6 +109,33 @@ struct HomeView: View {
                 .padding(.horizontal)
             }
         }
+    }
+
+    private var onboardingBanner: some View {
+        NavigationLink(value: AppRoute.settings) {
+            HStack(spacing: 12) {
+                Image(systemName: "square.and.arrow.down.on.square.fill")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Import Your YouTube Data")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("Bring subscriptions, history, or NewPipe lists privately — no Google login.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(14)
+            .flowGlassRounded(cornerRadius: 18, interactive: true)
+            .padding(.horizontal)
+        }
+        .buttonStyle(.plain)
     }
 
     private var continueWatchingShelf: some View {

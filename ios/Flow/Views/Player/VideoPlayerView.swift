@@ -82,23 +82,100 @@ struct VideoPlayerView: View {
                 descriptionSheet
                     .presentationDetents([.medium, .large])
             }
-            .confirmationDialog("Quality & Speed", isPresented: $showQualityPicker, titleVisibility: .visible) {
-                if let options = player.currentResolution?.videoOptions {
-                    ForEach(options) { opt in
-                        Button(opt.label + (player.selectedQuality?.id == opt.id ? " ✓" : "")) {
-                            player.switchQuality(opt)
+            .sheet(isPresented: $showQualityPicker) {
+                qualityAndSpeedSheet
+                    .presentationDetents([.medium, .large])
+            }
+        }
+    }
+
+    private var qualityAndSpeedSheet: some View {
+        NavigationStack {
+            List {
+                Section("Video Quality (HLS / Default)") {
+                    ForEach(VideoQualityCap.allCases) { cap in
+                        Button {
+                            player.setQualityCap(cap)
+                        } label: {
+                            HStack {
+                                Text(cap.displayName)
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                if player.activeQualityCap == cap {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(.tint)
+                                        .fontWeight(.semibold)
+                                }
+                            }
                         }
                     }
                 }
-                ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { speed in
-                    Button("Speed " + String(format: "%.2gx", speed)) {
-                        player.setSpeed(speed)
+
+                if let options = player.currentResolution?.videoOptions, !options.isEmpty {
+                    Section("Direct Stream Sources") {
+                        ForEach(options) { opt in
+                            Button {
+                                player.switchQuality(opt, cap: .auto)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(opt.label)
+                                            .foregroundStyle(.primary)
+                                        Text(opt.clientName)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if player.selectedQuality?.id == opt.id {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(.tint)
+                                            .fontWeight(.semibold)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                Button(fillMode ? "Fit Video" : "Fill Screen") {
-                    fillMode.toggle()
+
+                if let audioOpts = player.currentResolution?.audioOptions, !audioOpts.isEmpty {
+                    Section("Audio Only (M4A)") {
+                        ForEach(audioOpts) { opt in
+                            Button {
+                                player.switchQuality(opt, cap: .audioOnly)
+                            } label: {
+                                HStack {
+                                    Text(opt.label)
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    if player.selectedQuality?.id == opt.id {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(.tint)
+                                            .fontWeight(.semibold)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                Button("Cancel", role: .cancel) {}
+
+                Section("Playback Speed & Fit") {
+                    Picker("Speed", selection: Binding(
+                        get: { player.playbackSpeed },
+                        set: { player.setSpeed($0) }
+                    )) {
+                        ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { speed in
+                            Text(String(format: "%.2gx", speed)).tag(speed)
+                        }
+                    }
+                    Toggle("Fill Screen (Zoom Crop)", isOn: $fillMode)
+                }
+            }
+            .navigationTitle("Quality & Playback")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { showQualityPicker = false }
+                }
             }
         }
     }
@@ -178,18 +255,49 @@ struct VideoPlayerView: View {
             )
             HStack {
                 Text(FlowFormat.duration(isScrubbing ? scrubValue : player.currentTime))
+                    .frame(minWidth: 44, alignment: .leading)
                 Spacer()
-                HStack(spacing: 22) {
-                    Button { player.skipBy(-10) } label: { Image(systemName: "gobackward.10") }
-                    Button { player.togglePlayPause() } label: {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title3)
+                FlowGlassGroup(spacing: 10) {
+                    HStack(spacing: 14) {
+                        Button { player.skipBy(-10) } label: {
+                            Image(systemName: "gobackward.10")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(.plain)
+                        .flowGlassCapsule(interactive: true)
+
+                        Button { player.togglePlayPause() } label: {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.title3.weight(.bold))
+                                .frame(width: 44, height: 36)
+                        }
+                        .buttonStyle(.plain)
+                        .flowGlassCapsule(interactive: true)
+
+                        Button { player.skipBy(10) } label: {
+                            Image(systemName: "goforward.10")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(.plain)
+                        .flowGlassCapsule(interactive: true)
                     }
-                    Button { player.skipBy(10) } label: { Image(systemName: "goforward.10") }
                 }
                 .foregroundStyle(.primary)
                 Spacer()
+                Button {
+                    showQualityPicker = true
+                } label: {
+                    Text(player.currentQualityBadge)
+                        .font(.caption2.weight(.bold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+                .flowGlassCapsule(interactive: true)
                 Text(FlowFormat.duration(player.duration))
+                    .frame(minWidth: 44, alignment: .trailing)
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
