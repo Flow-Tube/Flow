@@ -100,7 +100,10 @@ class PlaylistRepository
             return videos.any { it.id == videoId }
         }
 
-        suspend fun addToWatchLater(video: Video) {
+        suspend fun addToWatchLater(
+            video: Video,
+            savedAt: Long = System.currentTimeMillis(),
+        ) {
             try {
                 android.util.Log.d("PlaylistRepository", "Adding video to Watch Later: ${video.id}")
                 ensureFixedPlaylist(WATCH_LATER_ID)
@@ -110,13 +113,12 @@ class PlaylistRepository
                 updateVideoMetadata(video)
 
                 // Add relationship
-                val position = System.currentTimeMillis()
                 android.util.Log.d("PlaylistRepository", "Inserting cross-ref")
                 playlistDao.insertPlaylistVideoCrossRef(
                     PlaylistVideoCrossRef(
                         playlistId = WATCH_LATER_ID,
                         videoId = video.id,
-                        position = -position,
+                        position = -savedAt,
                     ),
                 )
                 android.util.Log.d("PlaylistRepository", "Successfully added to Watch Later")

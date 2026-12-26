@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,8 +128,12 @@ fun VideoQuickActionsBottomSheet(
             }
 
             VideoMenuPage.OtherProfiles -> {
+                val savedIn by profileSwitch.savedIn.collectAsStateWithLifecycle()
+                LaunchedEffect(video.id) { profileSwitch.loadSavedIn(video.id) }
                 OtherProfilesPage(
                     profiles = otherProfiles,
+                    savedIn = savedIn,
+                    onToggleWatchLater = { profile -> profileSwitch.toggleWatchLater(profile.id, video) },
                     onPlay = { profile ->
                         close()
                         profileSwitch.switchTo(profile.id, if (video.isShort) youtubeShortsUrl(video.id) else youtubeWatchUrl(video.id))
