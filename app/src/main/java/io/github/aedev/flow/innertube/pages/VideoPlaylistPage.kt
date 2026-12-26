@@ -24,11 +24,14 @@ data class VideoPlaylistPage(
     val isShortsGrid: Boolean = false,
     /** The count in the header, unavailable videos included. */
     val videoCount: Int? = null,
+    /** YouTube sent a list this app could not read, as opposed to a playlist with nothing to show. */
+    val isUnreadable: Boolean = false,
 )
 
 /**
  * Reads the first page (header plus items) or a continuation (items only). Items arrive as video
- * lockups carrying their own channel; unavailable entries are simply absent from the response.
+ * lockups or, for some playlists, as the older `playlistVideoRenderer` (#3010), each carrying its
+ * own channel; unavailable entries are simply absent from the response.
  * Throws [YouTubeAlertException] for a playlist YouTube says does not exist.
  */
 internal fun JsonElement.toVideoPlaylistPage(): VideoPlaylistPage {
@@ -47,6 +50,23 @@ internal fun JsonElement.toVideoPlaylistPage(): VideoPlaylistPage {
     val legacyHeader = header["playlistHeaderRenderer"]
     val sidebar = header["playlistSidebarPrimaryInfoRenderer"]
     val owner = pageHeader?.headerOwner() ?: legacyHeader?.legacyOwner()
+    val videoCount =
+        sidebar
+            ?.get("stats")
+            .arrayOrNull()
+            ?.firstOrNull()
+            .youtubeText()
+            ?.filter(Char::isDigit)
+            ?.toIntOrNull()
+    val videos =
+        items
+            .mapNotNull { item ->
+                when (val feedItem = item.toFeedItem(FeedItemOwner())) {
+                    is FeedItem.VideoItem -> feedItem.video
+                    is FeedItem.ShortItem -> feedItem.video
+                    else -> null
+                }
+            }.distinctBy { it.id }
     return VideoPlaylistPage(
         title =
             (
@@ -79,26 +99,12 @@ internal fun JsonElement.toVideoPlaylistPage(): VideoPlaylistPage {
                 .objectOrNull()
                 ?.get("thumbnail")
                 .largestImageUrl(),
-        videos =
-            items
-                .mapNotNull { item ->
-                    when (val feedItem = item.toFeedItem(FeedItemOwner())) {
-                        is FeedItem.VideoItem -> feedItem.video
-                        is FeedItem.ShortItem -> feedItem.video
-                        else -> null
-                    }
-                }.distinctBy { it.id },
+        videos = videos,
         continuation = items.lastOrNull().continuationToken(),
         isCourse = header["courseProgressViewModel"] != null,
         isShortsGrid = isShortsGrid,
-        videoCount =
-            sidebar
-                ?.get("stats")
-                .arrayOrNull()
-                ?.firstOrNull()
-                .youtubeText()
-                ?.filter(Char::isDigit)
-                ?.toIntOrNull(),
+        videoCount = videoCount,
+        isUnreadable = videos.isEmpty() && (videoCount ?: 0) > 0 && findRenderers("messageRenderer").isEmpty(),
     )
 }
 
@@ -132,6 +138,18 @@ private fun JsonElement.playlistItems(): Pair<List<JsonElement>, Boolean> {
             .firstNotNullOfOrNull {
                 it
                     .objectOrNull()
+                    ?.get("playlistVideoListRenderer")
+                    .objectOrNull()
+                    ?.get("contents")
+                    .arrayOrNull()
+            }?.let {
+                list = it
+                return@forEachObject
+            }
+        contents
+            .firstNotNullOfOrNull {
+                it
+                    .objectOrNull()
                     ?.get("richGridRenderer")
                     .objectOrNull()
                     ?.get("contents")
@@ -145,7 +163,10 @@ private fun JsonElement.playlistItems(): Pair<List<JsonElement>, Boolean> {
     return list to isGrid
 }
 
-/** The next-page token, from the older `continuationItemRenderer` or the `continuationItemViewModel` that replaced it. */
+/**
+ * The next-page token, from the older `continuationItemRenderer` or the `continuationItemViewModel` that replaced it.
+ * A `playlistVideoListRenderer` keeps it among several commands to run.
+ */
 private fun JsonElement?.continuationToken(): String? {
     val item = objectOrNull() ?: return null
     val command =
@@ -155,13 +176,23 @@ private fun JsonElement?.continuationToken(): String? {
                 ?.get("continuationCommand")
                 .objectOrNull()
                 ?.get("innertubeCommand")
-    return command
-        .objectOrNull()
-        ?.get("continuationCommand")
-        .objectOrNull()
-        ?.get("token")
-        .stringOrNull()
-        ?.takeIf(String::isNotBlank)
+    val commands =
+        command
+            .objectOrNull()
+            ?.get("commandExecutorCommand")
+            .objectOrNull()
+            ?.get("commands")
+            .arrayOrNull()
+            .orEmpty()
+    return (listOf(command) + commands).firstNotNullOfOrNull { candidate ->
+        candidate
+            .objectOrNull()
+            ?.get("continuationCommand")
+            .objectOrNull()
+            ?.get("token")
+            .stringOrNull()
+            ?.takeIf(String::isNotBlank)
+    }
 }
 
 private fun JsonObject.legacyOwner(): FeedItemOwner? {
