@@ -238,6 +238,9 @@ actor InnerTubeService {
 
     func fetchShortsFeed(query: String = "trending shorts") async throws -> [VideoItem] {
         let _ = await ensureVisitorData()
+        let gl = localeGL
+        let hl = localeHL
+        let vd = visitorData
         let queries = [query, "#shorts viral", "funny tech music #shorts"]
         var collected: [VideoItem] = []
         var seen = Set<String>()
@@ -246,7 +249,7 @@ actor InnerTubeService {
             for q in queries {
                 group.addTask {
                     let body: [String: Any] = [
-                        "context": YouTubeClientConfig.web.contextDictionary(gl: self.localeGL, hl: self.localeHL, visitorData: self.visitorData),
+                        "context": YouTubeClientConfig.web.contextDictionary(gl: gl, hl: hl, visitorData: vd),
                         "query": q,
                         "params": "EgIYAQ%3D%3D"
                     ]

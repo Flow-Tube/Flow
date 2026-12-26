@@ -535,7 +535,7 @@ final class FlowFeedEngine {
                                         sourceLabel: "Subscriptions",
                                         snapshot: snapshot
                                     )
-                                    await self.storeExplanations(ranked)
+                                    self.storeExplanations(ranked)
                                     continuation.yield(.videosBatch(ranked.map(\.video), continuation: nil, source: "subs"))
                                 }
                             }
@@ -716,7 +716,7 @@ final class FlowFeedEngine {
                                 sourceLabel: category.rawValue,
                                 snapshot: snapshot
                             )
-                            await self.storeExplanations(ranked)
+                            self.storeExplanations(ranked)
                             items = ranked.map(\.video)
                         }
                         if !items.isEmpty {
