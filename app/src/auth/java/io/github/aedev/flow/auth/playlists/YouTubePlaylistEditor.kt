@@ -131,7 +131,10 @@ class YouTubePlaylistEditor
                 }
             }
             playlistCache.trimMemory()
-            if (playlistId == WATCH_LATER_ID) library.forget(AccountList.WATCH_LATER)
+            if (playlistId == WATCH_LATER_ID) {
+                if (!saved) library.dropShown(AccountList.WATCH_LATER, setOf(videoId))
+                library.forget(AccountList.WATCH_LATER)
+            }
             return true
         }
 

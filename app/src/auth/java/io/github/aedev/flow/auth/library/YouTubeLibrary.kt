@@ -271,8 +271,17 @@ class YouTubeLibrary
                 }
             if (removed.isEmpty()) return
             playlistPages.trimMemory()
+            dropShown(list, removed.toSet())
+        }
+
+        /** Stops showing [videoIds] in what was read of [list], after Flow took them out of it on YouTube. */
+        fun dropShown(
+            list: AccountList,
+            videoIds: Set<String>,
+        ) {
             listState(list).update { read ->
-                read?.copy(videos = read.videos.filterNot { it.id in removed }, total = read.total?.minus(removed.size)?.coerceAtLeast(0))
+                val kept = read?.videos?.filterNot { it.id in videoIds } ?: return@update read
+                read.copy(videos = kept, total = read.total?.minus(read.videos.size - kept.size)?.coerceAtLeast(0))
             }
         }
 

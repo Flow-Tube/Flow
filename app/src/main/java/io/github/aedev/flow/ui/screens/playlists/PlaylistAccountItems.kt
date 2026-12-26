@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.playlists
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.model.Video
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 internal class PlaylistAccountItems(
     private val account: AccountLibrary?,
     private val scope: CoroutineScope,
+    private val watchLater: AccountWatchLater? = null,
 ) {
     class Merged(
         val videos: List<Video>,
@@ -58,6 +60,8 @@ internal class PlaylistAccountItems(
     /** Takes [videoIds] out of the account's list on YouTube too, where it has them. */
     fun removeFromAccount(videoIds: Set<String>) {
         val list = list ?: return
+        // Watch later goes through the one path that also lets an Undo put the videos back on the account.
+        if (list == AccountList.WATCH_LATER && watchLater != null) return watchLater.set(videoIds, saved = false)
         val onAccount = videoIds intersect accountIds
         if (onAccount.isNotEmpty()) scope.launch { account?.remove(list, onAccount) }
     }

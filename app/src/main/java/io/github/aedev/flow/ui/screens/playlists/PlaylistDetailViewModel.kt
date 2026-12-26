@@ -11,6 +11,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -74,6 +75,7 @@ class PlaylistDetailViewModel
         private val downloadQueuer: BackgroundDownloadQueuer,
         private val watchLaterMetadataMigrator: WatchLaterMetadataMigrator,
         private val watchLaterCleanup: WatchLaterCleanup,
+        accountWatchLater: AccountWatchLater,
         private val transfer: PlaylistTransfer,
         private val likedVideos: LikedVideosRepository,
         private val likedMedia: LikedMediaUseCase,
@@ -84,7 +86,7 @@ class PlaylistDetailViewModel
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
-        private val accountItems = PlaylistAccountItems(accountLibrary.orElse(null), viewModelScope)
+        private val accountItems = PlaylistAccountItems(accountLibrary.orElse(null), viewModelScope, accountWatchLater)
 
         val playlistId: String = checkNotNull(savedStateHandle["playlistId"])
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS)
@@ -106,11 +108,7 @@ class PlaylistDetailViewModel
             }.stateIn(viewModelScope, sharing, PlaylistSortOrder.MANUAL)
 
         val playlistSwipes: StateFlow<PlaylistSwipes> =
-            playerPreferences.playlistSwipeActions.stateIn(
-                viewModelScope,
-                sharing,
-                PlaylistSwipes(),
-            )
+            playerPreferences.playlistSwipeActions.stateIn(viewModelScope, sharing, PlaylistSwipes())
 
         val sortedVideos: StateFlow<List<Video>> =
             combine(_uiState.map { it.videos }, sortOrder) { videos, order ->
