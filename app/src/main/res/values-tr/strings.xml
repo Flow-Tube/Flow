@@ -5965,4 +5965,13 @@
     <string name="animated_artwork_search_failed">Bazı kaynaklar yanıt vermedi. Tekrar deneyin.</string>
     <string name="animated_artwork_search_no_loop">Burada hareketli görsel yok</string>
     <string name="animated_artwork_search_check_failed">Bunu kontrol edemedim. Tekrar deneyin.</string>
+    <string name="player_fullscreen_picture_size_title">Tam ekran görüntü boyutu</string>
+    <string name="player_picture_size_fit_detail">Videonun tamamını gösterir</string>
+    <string name="player_picture_size_fill_detail">Kenarlara kadar uzatır</string>
+    <string name="player_picture_size_last_used">Son kullanılan</string>
+    <string name="player_picture_size_last_used_detail">En son seçtiğiniz boyutu korur</string>
+    <string name="profiles_open_in_another">Başka bir profilde aç</string>
+    <string name="profiles_switch_and_play">Değiştir ve oynat</string>
+    <string name="profiles_saved_for_later">Daha Sonra İzle listesine eklenecek</string>
+    <string name="profiles_watch_later_in">Daha Sonra İzle: %1$s</string>
 </resources>
