@@ -422,7 +422,7 @@
     <string name="notif_type_new_videos">新视频</string>
     <string name="notif_type_new_videos_subtitle">订阅频道上传新视频时发出通知</string>
     <string name="notif_type_downloads">下载通知</string>
-    <string name="notif_type_downloads_subtitle">进度、完成和失败警报</string>
+    <string name="notif_type_downloads_subtitle">下载进度、完成和失败通知</string>
     <string name="notif_type_reminders">屏幕时间提醒</string>
     <string name="notif_type_reminders_subtitle">时间管理的就寝时间和休息提醒</string>
     <string name="notif_type_updates">应用程序更新</string>
