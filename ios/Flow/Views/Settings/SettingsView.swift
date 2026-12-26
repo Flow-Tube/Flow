@@ -78,7 +78,7 @@ struct SettingsView: View {
                 Button {
                     showImporter = true
                 } label: {
-                    Label("Import YouTube / Takeout / NewPipe", systemImage: "square.and.arrow.down")
+                    Label("Import Google Takeout (.zip) / File", systemImage: "square.and.arrow.down")
                 }
                 Button {
                     if let data = store.exportBackupJSON() {
@@ -96,7 +96,7 @@ struct SettingsView: View {
             } header: {
                 Text("Privacy & Data Import")
             } footer: {
-                Text("Supports Google Takeout (subscriptions.csv, watch-history.json, playlist CSV), NewPipe subscriptions.json, and Flow backups. History imports also seed FlowNeuro.")
+                Text("Drop your entire Google Takeout .zip (YouTube and YouTube Music) to import subscriptions, watch history, search history, and playlists in one go — also supports standalone .csv/.json, NewPipe, and Flow backups.")
             }
 
             Section("About") {
@@ -130,7 +130,7 @@ struct SettingsView: View {
         }
         .fileImporter(
             isPresented: $showImporter,
-            allowedContentTypes: [.json, .commaSeparatedText, .plainText]
+            allowedContentTypes: [.zip, .json, .commaSeparatedText, .plainText]
         ) { result in
             switch result {
             case .success(let url):
