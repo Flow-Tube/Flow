@@ -7,12 +7,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -62,6 +64,7 @@ fun FlowPlaylistQueueBottomSheet(
     onRemoveVideoAtIndex: (Int) -> Unit,
     onMoveVideoAtIndex: (Int, Int) -> Unit,
     onDismiss: () -> Unit,
+    onSaveQueue: (() -> Unit)? = null,
     expandedHeight: Dp? = null,
     collapsedHeight: Dp = 0.dp,
     enableVerticalDismiss: Boolean = true,
@@ -137,6 +140,14 @@ fun FlowPlaylistQueueBottomSheet(
                 modifier = dragModifier,
                 titleMaxLines = 1,
                 actions = {
+                    if (onSaveQueue != null) {
+                        IconButton(onClick = onSaveQueue) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                contentDescription = stringResource(R.string.save_queue),
+                            )
+                        }
+                    }
                     QueueModeToggle(
                         checked = isShuffled,
                         onCheckedChange = onShuffleToggle,
