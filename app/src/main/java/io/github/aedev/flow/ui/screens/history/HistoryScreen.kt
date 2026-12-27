@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -74,6 +75,8 @@ fun HistoryScreen(
 
     var showClearDialog by remember { mutableStateOf(false) }
     var showClearShortsDialog by remember { mutableStateOf(false) }
+    val accountHistoryPaused by viewModel.accountHistoryPaused.collectAsStateWithLifecycle()
+    var askedAccountAction by remember { mutableStateOf<AccountHistoryAction?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -92,6 +95,19 @@ fun HistoryScreen(
             }
         }
     }
+
+    val resources = LocalResources.current
+    val changeAccountHistory: (AccountHistoryAction) -> Unit = { action ->
+        askedAccountAction = null
+        viewModel.changeAccountHistory(action) { done ->
+            val message = resources.getString(if (done) action.done else R.string.auth_playlist_change_refused)
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        }
+    }
+    val accountItems =
+        accountHistoryMenuItems(accountHistoryPaused) { action ->
+            if (action == AccountHistoryAction.RESUME) changeAccountHistory(action) else askedAccountAction = action
+        }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
@@ -119,6 +135,7 @@ fun HistoryScreen(
                                         onClick = { showClearDialog = true },
                                     ),
                                 )
+                                addAll(accountItems)
                             },
                     )
                 },
@@ -215,6 +232,10 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+
+    askedAccountAction?.let { action ->
+        AccountHistoryDialog(action, onConfirm = { changeAccountHistory(action) }, onDismiss = { askedAccountAction = null })
     }
 
     if (showClearDialog) {

@@ -116,9 +116,19 @@ internal fun YouTubeAccountScreen(
             }
             row("auth.account.history") { shape ->
                 val report by viewModel.reportHistory.collectAsStateWithLifecycle()
+                val paused by viewModel.historyPaused.collectAsStateWithLifecycle()
                 FlowSwitchRow(
                     title = stringResource(R.string.auth_history_title),
-                    supportingText = stringResource(R.string.auth_history_summary),
+                    supportingText =
+                        stringResource(
+                            if (paused ==
+                                true
+                            ) {
+                                R.string.auth_history_paused_summary
+                            } else {
+                                R.string.auth_history_summary
+                            },
+                        ),
                     checked = report,
                     onCheckedChange = viewModel::setReportHistory,
                     leadingIcon = Icons.Outlined.History,

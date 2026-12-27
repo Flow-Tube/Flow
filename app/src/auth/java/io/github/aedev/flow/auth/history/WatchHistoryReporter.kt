@@ -5,6 +5,7 @@ import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.history.WatchPings.asWebPlayer
+import io.github.aedev.flow.auth.library.AccountHistory
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
@@ -48,9 +49,14 @@ class WatchHistoryReporter
         @ApplicationScope private val scope: CoroutineScope,
         private val pendingWrites: PendingWrites,
         private val privacy: PrivacyGate,
+        private val accountHistory: AccountHistory,
     ) {
-        /** Not with reporting off, and nothing Flow itself was told not to remember: Deep Flow, or paused history. */
-        private suspend fun mayReport(): Boolean = settings.reportHistory.first() && privacy.allowsListeningHistory()
+        /**
+         * Not with reporting off, nor while the account's own history is paused, and nothing Flow itself was told not to
+         * remember: Deep Flow, or its paused history.
+         */
+        private suspend fun mayReport(): Boolean =
+            settings.reportHistory.first() && !accountHistory.isPaused() && privacy.allowsListeningHistory()
 
         private val reportedOnce =
             object : LinkedHashMap<String, Unit>() {

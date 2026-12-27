@@ -1,26 +1,21 @@
 package io.github.aedev.flow.auth.history
 
 import io.github.aedev.flow.auth.account.AccountSettings
-import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
-import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.auth.library.AccountHistory
 import io.github.aedev.flow.auth.sync.WatchPageRating
 import io.github.aedev.flow.data.account.AccountWatch
-import io.github.aedev.flow.innertube.YouTube
-import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Lets a video go on from where the viewer left it in YouTube's apps. [run] reads the newest page of the account's
  * history and keeps each video's place; starting a video then takes the later of that and Flow's own, as
- * [resumeOver] decides. The other way is [WatchHistoryReporter]'s. Flow's history itself is never written.
+ * [resumeOver] decides. The same page says whether the account's history is paused. The other way is [WatchHistoryReporter]'s. Flow's history itself is never written.
  */
 @Singleton
 class WatchProgressSync
@@ -30,6 +25,7 @@ class WatchProgressSync
         private val settings: AccountSettings,
         private val state: WatchProgressState,
         private val rating: WatchPageRating,
+        private val history: AccountHistory,
     ) : AccountWatch {
         private val running = Mutex()
 
@@ -43,13 +39,13 @@ class WatchProgressSync
         }
 
         private suspend fun sync() {
-            if (!settings.mirrorActions.first()) return
+            val mirror = settings.mirrorActions.first()
+            if (!mirror && !settings.reportHistory.first()) return
             accounts.ensureRestoring()
             accounts.awaitRestored()
             val account = accounts.current?.accountKey ?: return
-            val fields = buildJsonObject { put("browseId", HISTORY_BROWSE_ID) }
-            val result = accounts.call("browse", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB))
-            val places = (result as? SignedResult.Ok)?.body?.let(::parseWatchProgress).orEmpty()
+            val page = history.read() ?: return
+            val places = if (mirror) parseWatchProgress(page) else emptyMap()
             if (places.isEmpty()) return
             state.write(account) { it.after(places, System.currentTimeMillis()) }
         }
@@ -72,8 +68,4 @@ class WatchProgressSync
             videoId: String,
             page: JsonElement,
         ) = rating.onWatchPage(videoId, page)
-
-        private companion object {
-            const val HISTORY_BROWSE_ID = "FEhistory"
-        }
     }

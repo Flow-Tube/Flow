@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -369,6 +370,26 @@ class HistoryViewModel
                 viewHistory.clearAllHistory()
                 musicPlaylists.clearHistory()
                 recentQueues.clear()
+            }
+        }
+
+        /** Whether the account's YouTube history is paused; null without an account. */
+        val accountHistoryPaused: StateFlow<Boolean?> =
+            (account?.historyPaused ?: flowOf(null)).stateIn(viewModelScope, sharing, null)
+
+        fun changeAccountHistory(
+            action: AccountHistoryAction,
+            onDone: (Boolean) -> Unit,
+        ) {
+            val account = account ?: return
+            viewModelScope.launch {
+                onDone(
+                    when (action) {
+                        AccountHistoryAction.PAUSE -> account.setHistoryPaused(true)
+                        AccountHistoryAction.RESUME -> account.setHistoryPaused(false)
+                        AccountHistoryAction.CLEAR -> account.clearHistory()
+                    },
+                )
             }
         }
 

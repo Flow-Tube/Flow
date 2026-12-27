@@ -5,6 +5,7 @@ import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -69,6 +70,15 @@ interface AccountLibrary {
         list: AccountList,
         videoIds: Set<String>,
     )
+
+    /** Whether the account's YouTube history is paused; null when nobody is signed in or YouTube has not said. */
+    val historyPaused: Flow<Boolean?> get() = flowOf(null)
+
+    /** Pauses the account's YouTube history, or resumes it; false when YouTube refused. */
+    suspend fun setHistoryPaused(paused: Boolean): Boolean = false
+
+    /** Deletes the account's whole YouTube history; false when YouTube refused. */
+    suspend fun clearHistory(): Boolean = false
 }
 
 /** Flow's own items, then the account's that Flow does not already have, in the account's order. */

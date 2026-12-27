@@ -10,8 +10,6 @@ import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
-import io.github.aedev.flow.auth.history.WatchedTo
-import io.github.aedev.flow.auth.history.parseWatchProgress
 import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
 import io.github.aedev.flow.auth.session.ExpiryReason
@@ -84,6 +82,7 @@ class YouTubeLibrary
         private val pendingWrites: PendingWrites,
         private val settings: AccountSettings,
         private val likeSync: LikeSyncState,
+        internal val history: AccountHistory,
     ) : AccountLibrary {
         override val librarySongsTitle: Int = R.string.auth_library_songs
 
@@ -100,14 +99,6 @@ class YouTubeLibrary
             val total: Int?,
             val next: String?,
             val atMs: Long,
-            val days: Map<String, LocalDate> = emptyMap(),
-            val positions: Map<String, Long> = emptyMap(),
-        )
-
-        private class ListPage(
-            val videos: List<Video>,
-            val next: String?,
-            val total: Int?,
             val days: Map<String, LocalDate> = emptyMap(),
             val positions: Map<String, Long> = emptyMap(),
         )
@@ -265,13 +256,29 @@ class YouTubeLibrary
                     when (list) {
                         AccountList.WATCH_LATER -> removeFromWatchLater(videoId)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
-                        AccountList.HISTORY -> removeFromHistory(videoId)
+                        AccountList.HISTORY -> history.remove(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
                     }
                 }
             if (removed.isEmpty()) return
             playlistPages.trimMemory()
             dropShown(list, removed.toSet())
+        }
+
+        override val historyPaused: Flow<Boolean?> =
+            combine(feeds.accountKey, history.controls) { account, _ -> history.pausedFor(account) }
+
+        override suspend fun setHistoryPaused(paused: Boolean): Boolean = history.setPaused(paused)
+
+        override suspend fun clearHistory(): Boolean {
+            val cleared = history.clear()
+            if (cleared) {
+                listState(
+                    AccountList.HISTORY,
+                ).update { it?.copy(videos = emptyList(), next = null, days = emptyMap(), positions = emptyMap()) }
+                forget(AccountList.HISTORY)
+            }
+            return cleared
         }
 
         /** Stops showing [videoIds] in what was read of [list], after Flow took them out of it on YouTube. */
@@ -361,7 +368,7 @@ class YouTubeLibrary
                 }
 
                 AccountList.HISTORY -> {
-                    historyPage(token)
+                    history.page(token)
                 }
 
                 AccountList.LIBRARY_SONGS -> {
@@ -469,45 +476,6 @@ class YouTubeLibrary
             return ListPage(videos, next, null)
         }
 
-        /** Remove tokens of the history read so far, by video id: YouTube takes a watch out only by its token. */
-        private val historyRemoveTokens = ConcurrentHashMap<String, String>()
-
-        internal fun hasHistoryRemoveToken(videoId: String) = historyRemoveTokens.containsKey(videoId)
-
-        private suspend fun historyPage(token: String?): ListPage? {
-            val fields = buildJsonObject { if (token == null) put("browseId", HISTORY_BROWSE_ID) else put("continuation", token) }
-            val result = accounts.call("browse", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB))
-            val body = (result as? SignedResult.Ok)?.body ?: return null
-            val grid = runCatching { body.toWebGridPage() }.getOrNull() ?: return null
-            if (grid.loggedOut) return expired()
-            historyRemoveTokens.putAll(parseHistoryRemoveTokens(body))
-            val today = LocalDate.now()
-            val days = HashMap<String, LocalDate>()
-            val videos =
-                grid.items.mapIndexedNotNull { index, item ->
-                    val video =
-                        when (item) {
-                            is FeedItem.VideoItem -> item.video
-                            is FeedItem.ShortItem -> item.video.copy(isShort = true)
-                            else -> null
-                        } ?: return@mapIndexedNotNull null
-                    grid.sections
-                        .getOrNull(index)
-                        ?.let { historyDay(it, today) }
-                        ?.let { days.putIfAbsent(video.id, it) }
-                    video
-                }
-            val lengths = videos.associate { it.id to it.duration * 1_000L }
-            val positions =
-                parseWatchProgress(body).mapValues { (id, to) ->
-                    when (to) {
-                        is WatchedTo.Seconds -> to.value * 1_000L
-                        WatchedTo.End -> lengths[id] ?: 0L
-                    }
-                }
-            return ListPage(videos, grid.continuation, null, days, positions)
-        }
-
         /** Remove tokens of the library songs read so far, by video id: YouTube takes a song out only by its token. */
         private val libraryRemoveTokens = ConcurrentHashMap<String, String>()
 
@@ -534,14 +502,6 @@ class YouTubeLibrary
                 false -> false
                 null -> true.also { pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), WATCH_LATER_ID, saved = false)) }
             }
-
-        private suspend fun removeFromHistory(videoId: String): Boolean {
-            val token = historyRemoveTokens[videoId] ?: return false
-            val fields = buildJsonObject { putJsonArray("feedbackTokens") { add(token) } }
-            val done = accounts.call("feedback", fields, CallPurpose.PERSONAL, YouTube.liveWebClient(YouTubeClient.WEB)) is SignedResult.Ok
-            if (done) historyRemoveTokens.remove(videoId)
-            return done
-        }
 
         private suspend fun removeFromMusicLibrary(videoId: String): Boolean {
             val token = libraryRemoveTokens[videoId] ?: return false
@@ -573,7 +533,6 @@ class YouTubeLibrary
             const val MUSIC_ALBUMS_BROWSE_ID = "FEmusic_liked_albums"
             const val PLAYLISTS_BROWSE_ID = "FEplaylist_aggregation"
             const val MUSIC_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
-            const val HISTORY_BROWSE_ID = "FEhistory"
             const val LIBRARY_SONGS_BROWSE_ID = "FEmusic_liked_videos"
             const val LIKED_ID = "LL"
             const val WATCH_LATER_ID = "WL"
@@ -581,22 +540,3 @@ class YouTubeLibrary
             val ACCOUNT_LISTS = setOf(LIKED_ID, WATCH_LATER_ID, LIKED_MUSIC_ID)
         }
     }
-
-/** Liked videos without the songs of [music], counted as YouTube's total less the songs it counts. */
-internal fun AccountListRead.withoutMusic(music: AccountListRead): AccountListRead {
-    if (music.videos.isEmpty()) return this
-    val songs = music.videos.mapTo(HashSet()) { it.id }
-    val kept = videos.filterNot { it.id in songs }
-    return copy(videos = kept, total = total?.let { all -> (all - (music.total ?: music.videos.size)).coerceAtLeast(kept.size) })
-}
-
-/** [this] without the playlists Flow removed less than [REMOVED_KEEP_MS] before [nowMs]. */
-internal fun List<AccountLibraryPlaylist>.withoutRemoved(
-    removed: Map<String, Long>,
-    nowMs: Long,
-): List<AccountLibraryPlaylist> {
-    if (removed.isEmpty()) return this
-    return filterNot { playlist -> removed[playlist.playlist.id]?.let { nowMs - it < REMOVED_KEEP_MS } == true }
-}
-
-internal const val REMOVED_KEEP_MS = 10 * 60_000L

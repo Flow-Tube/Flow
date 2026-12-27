@@ -381,7 +381,7 @@ internal class LibrarySyncProbe(
                 withTimeoutOrNull(READ_WAIT_MS) { library.read(AccountList.HISTORY).first { it.videos.isNotEmpty() } } ?: AccountListRead()
             if (videoId.isNullOrBlank() || read.videos.any { it.id == videoId }) break
         }
-        val withToken = read.videos.count { library.hasHistoryRemoveToken(it.id) }
+        val withToken = read.videos.count { library.history.hasRemoveToken(it.id) }
         step("history read", read.videos.isNotEmpty(), "${read.videos.size} watches, $withToken with a remove token")
         step("every watch removable", withToken == read.videos.size, null)
         if (videoId.isNullOrBlank()) return result()

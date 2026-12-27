@@ -6101,6 +6101,17 @@
     <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
     <string name="auth_history_title">Add to YouTube history</string>
     <string name="auth_history_summary">Videos, Shorts and songs you play in Flow show up in your YouTube history</string>
+    <string name="auth_history_paused_summary">Your YouTube history is paused, so nothing is added</string>
+    <string name="auth_history_pause">Pause YouTube history</string>
+    <string name="auth_history_pause_title">Pause YouTube history?</string>
+    <string name="auth_history_pause_body">YouTube stops saving what you watch, in Flow and in its own apps. What is already saved stays.</string>
+    <string name="auth_history_resume">Resume YouTube history</string>
+    <string name="auth_history_clear">Clear YouTube history</string>
+    <string name="auth_history_clear_title">Clear YouTube history?</string>
+    <string name="auth_history_clear_body">This deletes your whole YouTube history from every YouTube app and device, and resets your recommendations there. It can\'t be undone. Flow\'s own history stays.</string>
+    <string name="auth_history_now_paused">YouTube history paused</string>
+    <string name="auth_history_now_resumed">YouTube history is on again</string>
+    <string name="auth_history_now_cleared">YouTube history cleared</string>
     <string name="auth_playlist_public">Public</string>
     <string name="auth_playlist_unlisted">Unlisted</string>
     <string name="auth_playlist_private">Private</string>

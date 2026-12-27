@@ -39,7 +39,7 @@ internal fun parseHistoryRemoveTokens(body: JsonElement): Map<String, String> {
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
-private fun JsonElement.firstString(key: String): String? =
+internal fun JsonElement.firstString(key: String): String? =
     when (this) {
         is JsonObject -> text(key) ?: values.firstNotNullOfOrNull { it.firstString(key) }
         is JsonArray -> firstNotNullOfOrNull { it.firstString(key) }

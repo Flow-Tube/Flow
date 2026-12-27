@@ -7,6 +7,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.auth.sync.SubscriptionImport
@@ -28,6 +29,7 @@ class YouTubeAccountViewModel
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
         private val subscriptionImport: SubscriptionImport,
+        library: YouTubeLibrary,
     ) : ViewModel() {
         val state: StateFlow<SessionState> = accounts.state
 
@@ -36,6 +38,9 @@ class YouTubeAccountViewModel
 
         val reportHistory: StateFlow<Boolean> =
             settings.reportHistory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+        val historyPaused: StateFlow<Boolean?> =
+            library.historyPaused.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         fun setReportHistory(enabled: Boolean) {
             viewModelScope.launch { settings.setReportHistory(enabled) }
