@@ -103,6 +103,8 @@ internal class PlaybackRequestController(
         val staysSoundOnly = !userOpened && uiState.value.isBackgroundPlaybackMode
         if (!staysSoundOnly) playerManager.holdSoundOnly(false)
         uiState.value = uiState.value.startPlaybackOf(video).copy(isBackgroundPlaybackMode = staysSoundOnly)
+        // A video closed from its media card leaves its dismissal pending until the app is back on screen.
+        GlobalPlayerState.resetDismiss()
         GlobalPlayerState.setCurrentVideo(video)
         GlobalPlayerState.setExplicitBackgroundPlaybackActive(false)
         watchSessions.saveHistoryEntry(video)

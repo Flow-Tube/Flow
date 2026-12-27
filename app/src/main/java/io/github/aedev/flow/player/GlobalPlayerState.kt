@@ -108,6 +108,11 @@ object GlobalPlayerState {
         _dismissRequested.value = true
     }
 
+    /** [requestDismiss] when a screen is there to act on it; left pending, it would close the next video instead. */
+    fun requestDismissIfShown() {
+        if (_dismissRequested.subscriptionCount.value > 0) requestDismiss()
+    }
+
     fun resetDismiss() {
         _dismissRequested.value = false
     }

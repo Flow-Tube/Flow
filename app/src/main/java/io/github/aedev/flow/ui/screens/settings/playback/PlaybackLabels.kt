@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
+import io.github.aedev.flow.data.local.NotificationButton
+import io.github.aedev.flow.data.local.NotificationButtonPair
 import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SeekBarDrag
@@ -156,3 +158,22 @@ internal fun audioBarTapDetail(tap: AudioBarTap): String =
 @Composable
 internal fun musicVideoQualityLabel(quality: MusicVideoQuality): String =
     quality.height?.let { stringResource(R.string.quality_badge_height_template, it) } ?: stringResource(R.string.quality_auto)
+
+@Composable
+internal fun notificationButtonsLabel(buttons: NotificationButtonPair): String =
+    stringResource(
+        R.string.settings_notification_buttons_pair,
+        notificationButtonLabel(buttons.first),
+        notificationButtonLabel(buttons.second),
+    )
+
+@Composable
+private fun notificationButtonLabel(button: NotificationButton): String =
+    stringResource(
+        when (button) {
+            NotificationButton.LIKE -> R.string.like
+            NotificationButton.REPEAT -> R.string.repeat
+            NotificationButton.SHUFFLE -> R.string.shuffle
+            NotificationButton.CLOSE -> R.string.close
+        },
+    )

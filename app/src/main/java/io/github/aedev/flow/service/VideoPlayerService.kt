@@ -86,7 +86,7 @@ class VideoPlayerService : MediaSessionService() {
                 .map { it.isPlaying }
                 .distinctUntilChanged()
                 .filter { it }
-                .collect { HeadphoneResume.set(this@VideoPlayerService, allowed = false) }
+                .collect { HeadphoneResume.block(this@VideoPlayerService) }
         }
     }
 
