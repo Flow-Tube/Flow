@@ -48,6 +48,7 @@ internal fun VideoInfoContent(
     scope: CoroutineScope,
     snackbarHostState: SnackbarHostState,
     onChannelClick: (String) -> Unit,
+    onCommentsClick: () -> Unit = { screenState.open(PlayerSheet.Comments()) },
 ) {
     val saveShare = rememberPlayerSaveShareState(video.id)
     val metadata =
@@ -194,7 +195,7 @@ internal fun VideoInfoContent(
             totalText = commentsUiState.totalText,
             showPreviewText = showCommentsPreview,
             isDisabled = commentsUiState.isDisabled,
-            onClick = { screenState.open(PlayerSheet.Comments()) },
+            onClick = onCommentsClick,
         )
     }
 
