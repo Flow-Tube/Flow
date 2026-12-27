@@ -76,6 +76,7 @@ internal class VideoPlayerPreferencesState(
     val preferredSubtitleLanguage: String,
     val transcriptLanguage: String,
     val commentsPreviewEnabled: Boolean,
+    val sidePaneComments: Boolean,
     val showRelatedVideos: Boolean,
     val showRelatedCollections: Boolean,
     val relatedCardStyle: PlayerRelatedCardStyle,
@@ -136,6 +137,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val transcriptLanguage by playerPreferences.transcriptLanguage
         .collectAsState(initial = CaptionTrackResolver.NO_PREFERRED_LANGUAGE)
     val commentsPreviewEnabled by playerPreferences.commentsPreviewEnabled.collectAsState(initial = true)
+    val sidePaneComments by playerPreferences.sidePaneComments.collectAsState(initial = false)
     val showRelatedVideos by playerPreferences.showRelatedVideos.collectAsState(initial = true)
     val showRelatedCollections by playerPreferences.showRelatedCollections.collectAsState(initial = true)
     val relatedCardStyle by playerPreferences.playerRelatedCardStyle.collectAsState(initial = PlayerRelatedCardStyle.FULL_WIDTH)
@@ -192,6 +194,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         preferredSubtitleLanguage = preferredSubtitleLanguage,
         transcriptLanguage = transcriptLanguage,
         commentsPreviewEnabled = commentsPreviewEnabled,
+        sidePaneComments = sidePaneComments,
         showRelatedVideos = showRelatedVideos,
         showRelatedCollections = showRelatedCollections,
         relatedCardStyle = relatedCardStyle,

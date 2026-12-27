@@ -567,6 +567,7 @@ class PlayerPreferences(
         val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
+        val SIDE_PANE_COMMENTS = device(booleanPreferencesKey("side_pane_comments"))
         val SPHERICAL_MOTION_ENABLED = device(booleanPreferencesKey("spherical_motion_enabled"))
         val SPHERICAL_DRAG_SPEED = device(floatPreferencesKey("spherical_drag_speed"))
         val RESUME_FROM_HEADPHONES = device(booleanPreferencesKey("resume_from_headphones"))
@@ -2814,6 +2815,17 @@ class PlayerPreferences(
     suspend fun setOpenVideosFullscreen(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.OPEN_VIDEOS_FULLSCREEN] = enabled
+        }
+    }
+
+    /** With related videos off, whether the wide player's side pane rests on the comments, as last left there. */
+    val sidePaneComments: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.SIDE_PANE_COMMENTS] ?: false }
+
+    suspend fun setSidePaneComments(shown: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SIDE_PANE_COMMENTS] = shown
         }
     }
 
