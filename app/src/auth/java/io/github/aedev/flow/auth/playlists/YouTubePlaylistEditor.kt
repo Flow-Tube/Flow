@@ -5,15 +5,18 @@ import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
+import io.github.aedev.flow.auth.library.CreatedPlaylist
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
+import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylistChoice
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.PlaylistPrivacy
+import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -115,6 +118,9 @@ class YouTubePlaylistEditor
                     ?.takeIf(String::isNotBlank) ?: return null
             kinds.remember(account, mapOf(id to music))
             signer.rememberPlaylists(account, listOf(id))
+            val made =
+                PlaylistInfo(id, title, description, videoIds.size, thumbnailUrl = "", privacy == PlaylistPrivacy.PRIVATE, createdAt = 0L)
+            library.markCreated(CreatedPlaylist(account, music, System.currentTimeMillis(), AccountLibraryPlaylist(made, isOwn = true)))
             library.forgetPlaylists()
             return id
         }

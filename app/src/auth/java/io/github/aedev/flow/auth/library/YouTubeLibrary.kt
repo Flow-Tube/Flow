@@ -163,9 +163,17 @@ class YouTubeLibrary
                 } else {
                     playlistSplit().map { it.videos }
                 }
-            return combine(listed, removed) { playlists, gone -> playlists.withoutRemoved(gone, System.currentTimeMillis()) }
-                .distinctUntilChanged()
+            val mine = combine(feeds.accountKey, created) { account, made -> made.filter { it.account == account && it.music == music } }
+            return combine(listed, mine, removed) { playlists, made, gone ->
+                val now = System.currentTimeMillis()
+                playlists.withCreated(made, now).withoutRemoved(gone, now)
+            }.distinctUntilChanged()
         }
+
+        private val created = MutableStateFlow<List<CreatedPlaylist>>(emptyList())
+
+        /** Shows a playlist Flow just made at once: YouTube's own list can take a while to hold it. */
+        internal fun markCreated(playlist: CreatedPlaylist) = created.update { it + playlist }
 
         /** Playlists Flow deleted or took out of the library, by when: a list read soon after can still hold them. */
         private val removed = MutableStateFlow<Map<String, Long>>(emptyMap())

@@ -15,6 +15,6 @@ class RemovedPlaylistsTest {
         val removed = mapOf("deleted" to 1_000L)
 
         assertThat(list.withoutRemoved(removed, 1_000L + 60_000L).map { it.playlist.id }).containsExactly("kept")
-        assertThat(list.withoutRemoved(removed, 1_000L + REMOVED_KEEP_MS).map { it.playlist.id }).containsExactly("kept", "deleted")
+        assertThat(list.withoutRemoved(removed, 1_000L + CHANGED_KEEP_MS).map { it.playlist.id }).containsExactly("kept", "deleted")
     }
 }
