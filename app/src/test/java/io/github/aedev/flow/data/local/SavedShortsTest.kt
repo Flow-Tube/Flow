@@ -4,15 +4,14 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
-import io.github.aedev.flow.data.account.AccountSavedShorts
 import io.github.aedev.flow.data.model.Video
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.util.Optional
@@ -26,36 +25,35 @@ class SavedShortsTest {
             coEvery { takeVideosFromPlaylist(any(), any()) } returns emptyList()
         }
     private val library: AccountLibrary =
-        mockk { every { read(AccountList.SAVED_SHORTS) } returns flowOf(AccountListRead(listOf(short("both"), short("theirs")))) }
-
-    private fun account(signsIn: Boolean) = mockk<AccountSavedShorts>(relaxed = true) { every { mayHoldMore } returns signsIn }
+        mockk(relaxed = true) {
+            every { read(AccountList.SAVED_SHORTS) } returns
+                flowOf(AccountListRead(listOf(short("both"), short("theirs"))))
+        }
 
     @Test
     fun `the account's saved Shorts follow Flow's own`() =
-        runTest {
-            val saved = SavedShorts(playlists, account(true), Optional.of(library))
+        runTest(UnconfinedTestDispatcher()) {
+            val saved = SavedShorts(playlists, Optional.of(library), backgroundScope)
             assertThat(saved.videos.first().map { it.id }).containsExactly("mine", "both", "theirs").inOrder()
         }
 
     @Test
-    fun `a Short only the account saved is taken out there, and a new one is saved in both`() =
-        runTest {
-            val account = account(true)
-            val saved = SavedShorts(playlists, account, Optional.of(library))
+    fun `a Short only the account saved is taken out there, and a new one is saved in Flow`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val saved = SavedShorts(playlists, Optional.of(library), backgroundScope)
 
             assertThat(saved.toggle(short("theirs"))).isFalse()
-            verify { account.set(listOf("theirs"), saved = false) }
+            coVerify { library.remove(AccountList.SAVED_SHORTS, setOf("theirs")) }
 
             val new = short("new")
             assertThat(saved.toggle(new)).isTrue()
             coVerify { playlists.addToSavedShorts(new) }
-            verify { account.set(listOf("new"), saved = true) }
         }
 
     @Test
     fun `without sign-in nothing taken out says nothing was saved`() =
-        runTest {
-            val saved = SavedShorts(playlists, account(false), Optional.empty())
+        runTest(UnconfinedTestDispatcher()) {
+            val saved = SavedShorts(playlists, Optional.empty(), backgroundScope)
             assertThat(saved.videos.first().map { it.id }).containsExactly("mine", "both").inOrder()
             assertThat(saved.remove("other")).isNull()
         }

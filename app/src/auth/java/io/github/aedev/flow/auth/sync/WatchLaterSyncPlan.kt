@@ -14,6 +14,8 @@ internal data class WatchLaterSyncRecord(
     val askedAt: Map<String, Long> = emptyMap(),
 )
 
+internal fun WatchLaterSyncRecord?.orEmpty(): WatchLaterSyncRecord = this ?: WatchLaterSyncRecord()
+
 internal class WatchLaterSyncPlan(
     val remove: Set<String>,
     val seen: Set<String>,

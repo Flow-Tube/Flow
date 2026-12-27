@@ -11,7 +11,6 @@ import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
-import io.github.aedev.flow.auth.sync.savedShortIds
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylistChoice
@@ -61,6 +60,7 @@ class YouTubePlaylistEditor
         ): Result<List<AccountPlaylistChoice>>? =
             coroutineScope {
                 val split = async { library.playlistSplit().first() }
+                val episodes = async { if (music) episodesForLater(videoId) else null }
                 val fields = buildJsonObject { putJsonArray("videoIds") { add(videoId) } }
                 when (val result = accounts.call("playlist/get_add_to_playlist", fields, CallPurpose.PERSONAL)) {
                     is SignedResult.Ok -> {
@@ -72,23 +72,33 @@ class YouTubePlaylistEditor
                         val thumbnails = (listed.music + listed.videos).associate { it.playlist.id to it.playlist.thumbnailUrl }
                         // One neither list shows yet nor Flow made is offered in both sheets rather than in neither.
                         Result.success(
-                            choices
-                                .filter { it.id == WATCH_LATER_ID || (madeAs[it.id] ?: listed.isMusic(it.id) ?: music) == music }
-                                .map { it.copy(thumbnailUrl = thumbnails[it.id].orEmpty()) },
+                            listOfNotNull(episodes.await()) +
+                                choices
+                                    .filter { it.id == WATCH_LATER_ID || (madeAs[it.id] ?: listed.isMusic(it.id) ?: music) == music }
+                                    .map { it.copy(thumbnailUrl = thumbnails[it.id].orEmpty()) },
                         )
                     }
 
                     SignedResult.NotSigned -> {
                         split.cancel()
+                        episodes.cancel()
                         null
                     }
 
                     is SignedResult.Expired, is SignedResult.Failed -> {
                         split.cancel()
+                        episodes.cancel()
                         Result.failure(IllegalStateException("$result"))
                     }
                 }
             }
+
+        /** Episodes for Later, which a podcast episode is offered and a song is not; YouTube's own save sheet leaves it out. */
+        private suspend fun episodesForLater(videoId: String): AccountPlaylistChoice? {
+            val fields = buildJsonObject { put("videoId", videoId) }
+            val answer = accounts.call("next", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+            return (answer as? SignedResult.Ok)?.body?.let { parseEpisodesForLater(it, videoId) }
+        }
 
         override suspend fun create(
             title: String,
@@ -143,9 +153,10 @@ class YouTubePlaylistEditor
                 }
             }
             playlistCache.trimMemory()
-            val list = FixedLists[playlistId] ?: return true
-            if (!saved) library.dropShown(list, setOf(videoId))
-            library.forget(list)
+            if (playlistId == WATCH_LATER_ID) {
+                if (!saved) library.dropShown(AccountList.WATCH_LATER, setOf(videoId))
+                library.forget(AccountList.WATCH_LATER)
+            }
             return true
         }
 
@@ -157,14 +168,7 @@ class YouTubePlaylistEditor
         override suspend fun holds(
             playlistId: String,
             videoId: String,
-        ): Boolean? =
-            if (playlistId ==
-                SAVED_SHORTS_ID
-            ) {
-                savedShortIds(playlistCache)?.contains(videoId)
-            } else {
-                saveChoice(playlistId, videoId)?.containsVideo
-            }
+        ): Boolean? = saveChoice(playlistId, videoId)?.containsVideo
 
         // The save sheet is the one answer that names each playlist's privacy; it needs a video, and any will do.
         override suspend fun privacyOf(playlistId: String): PlaylistPrivacy? = saveChoice(playlistId, ANY_VIDEO_ID)?.privacy
@@ -311,8 +315,6 @@ class YouTubePlaylistEditor
 
         private companion object {
             const val WATCH_LATER_ID = "WL"
-            const val SAVED_SHORTS_ID = "YS"
-            val FixedLists = mapOf(WATCH_LATER_ID to AccountList.WATCH_LATER, SAVED_SHORTS_ID to AccountList.SAVED_SHORTS)
             const val ANY_VIDEO_ID = "jNQXAC9IVRw"
             const val ALBUM_PREFIX = "MPRE"
             const val ALBUM_PLAYLIST_PREFIX = "OLAK5uy_"

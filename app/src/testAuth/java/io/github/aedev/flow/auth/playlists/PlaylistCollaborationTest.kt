@@ -5,17 +5,22 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class PlaylistCollaborationTest {
-    private fun editor(toggled: Boolean) =
+    private fun panel(on: Boolean) =
         Json.parseToJsonElement(
-            """{"actions":[{"openPopupAction":{"popup":{"formPopupRenderer":{"form":{"formRenderer":{"fields":[
-              {"toggleFormFieldRenderer":{"toggled":$toggled,"toggleOnAction":{"playlistEditEndpoint":{"playlistId":"PL1","actions":[
-                {"action":"ACTION_SET_CLOSED_TO_CONTRIBUTIONS","closedToContributions":false}]}}}}]}}}}}}]}""",
+            """{"content":{"playlistCollaborationViewModel":{
+              "allowNewCollaboratorsPlaylistCollaborationSetting":{"switchListItemViewModel":{"switchedOnByDefault":${!on}}},
+              "collaboratePlaylistCollaborationSetting":{"switchListItemViewModel":{"switchedOnByDefault":$on}}}}}""",
         )
 
     @Test
+    fun `the panel is asked for by playlist id`() {
+        assertThat(collaboratePanelParams("PLGDkQ7u1QCmE")).isEqualTo("0ggPCg1QTEdEa1E3dTFRQ21F")
+    }
+
+    @Test
     fun `the collaborators switch is read, and its absence is not taken for off`() {
-        assertThat(parseCollaboration(editor(true))).isTrue()
-        assertThat(parseCollaboration(editor(false))).isFalse()
+        assertThat(parseCollaboration(panel(true))).isTrue()
+        assertThat(parseCollaboration(panel(false))).isFalse()
         assertThat(parseCollaboration(Json.parseToJsonElement("""{"actions":[]}"""))).isNull()
     }
 

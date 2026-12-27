@@ -3,6 +3,7 @@ package io.github.aedev.flow.auth.playlists
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.innertube.pages.channel.findFirstRenderer
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.serialization.json.JsonArray
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.util.Base64
 
 private const val SET_CLOSED = "ACTION_SET_CLOSED_TO_CONTRIBUTIONS"
 
@@ -25,21 +27,25 @@ internal fun collaborationAction(collaborative: Boolean): JsonObject =
 internal fun inviteLinkAction(): JsonObject = playlistAction("ACTION_CREATE_COLLABORATION_INVITE_LINK")
 
 internal suspend fun YouTubeAccounts.readCollaboration(playlistId: String): Boolean? {
-    val answer = call("playlist/get_settings_editor", buildJsonObject { put("playlistId", playlistId) }, CallPurpose.PERSONAL)
-    return (answer as? SignedResult.Ok)?.body?.let(::parseCollaboration)
+    val fields =
+        buildJsonObject {
+            put("panelId", "PAplaylist_collaborate")
+            put("params", collaboratePanelParams(playlistId))
+        }
+    return (call("get_panel", fields, CallPurpose.PERSONAL) as? SignedResult.Ok)?.body?.let(::parseCollaboration)
 }
 
-/** The state of the collaborators switch in a `playlist/get_settings_editor` body; null when it offers none. */
+/** Names the playlist whose Collaborate panel to read: field 138 holding the id as field 1. */
+internal fun collaboratePanelParams(playlistId: String): String {
+    val id = playlistId.encodeToByteArray()
+    val message = byteArrayOf(0xD2.toByte(), 0x08, (id.size + 2).toByte(), 0x0A, id.size.toByte()) + id
+    return Base64.getUrlEncoder().encodeToString(message)
+}
+
+/** The state of the Collaborate switch in that panel; null when YouTube offers none, as for a private playlist. */
 internal fun parseCollaboration(body: JsonElement): Boolean? {
-    val switches = mutableListOf<JsonObject>()
-    body.walk { node -> node["toggleFormFieldRenderer"].objectOrNull()?.let(switches::add) }
-    val switch =
-        switches.firstOrNull { field ->
-            var opens = false
-            field["toggleOnAction"]?.walk { if (it["action"].stringOrNull() == SET_CLOSED) opens = true }
-            opens
-        } ?: return null
-    return (switch["toggled"] as? JsonPrimitive)?.booleanOrNull
+    val switch = body.findFirstRenderer("collaboratePlaylistCollaborationSetting")?.findFirstRenderer("switchListItemViewModel")
+    return (switch.objectOrNull()?.get("switchedOnByDefault") as? JsonPrimitive)?.booleanOrNull
 }
 
 /** The invite link in an answer to [inviteLinkAction]: the playlist's own link with the token that lets others join. */
@@ -56,7 +62,7 @@ internal fun parseInviteLink(body: JsonElement): String? {
 
 private val InviteToken = Regex("[?&]jct=[^&]+")
 
-private fun JsonElement.walk(visit: (JsonObject) -> Unit) {
+internal fun JsonElement.walk(visit: (JsonObject) -> Unit) {
     when (this) {
         is JsonObject -> {
             visit(this)

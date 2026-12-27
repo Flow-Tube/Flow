@@ -84,6 +84,7 @@ class YouTubeLibrary
         private val settings: AccountSettings,
         private val likeSync: LikeSyncState,
         internal val history: AccountHistory,
+        private val savedShorts: SavedShortRemoval,
     ) : AccountLibrary {
         override val librarySongsTitle: Int = R.string.auth_library_songs
 
@@ -267,8 +268,8 @@ class YouTubeLibrary
             val removed =
                 videoIds.filter { videoId ->
                     when (list) {
-                        AccountList.WATCH_LATER -> removeSaved(WATCH_LATER_ID, videoId)
-                        AccountList.SAVED_SHORTS -> removeSaved(SAVED_SHORTS_ID, videoId)
+                        AccountList.WATCH_LATER -> removeFromWatchLater(videoId)
+                        AccountList.SAVED_SHORTS -> savedShorts.remove(videoId)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
                         AccountList.HISTORY -> history.remove(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
@@ -524,14 +525,11 @@ class YouTubeLibrary
             return ListPage(songs.map { it.video }, libraryContinuation(body), null)
         }
 
-        private suspend fun removeSaved(
-            listId: String,
-            videoId: String,
-        ): Boolean =
-            when (accounts.editPlaylist(listId, videoId, saved = false)) {
+        private suspend fun removeFromWatchLater(videoId: String): Boolean =
+            when (accounts.editPlaylist(WATCH_LATER_ID, videoId, saved = false)) {
                 true -> true
                 false -> false
-                null -> true.also { pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), listId, saved = false)) }
+                null -> true.also { pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), WATCH_LATER_ID, saved = false)) }
             }
 
         private suspend fun removeFromMusicLibrary(videoId: String): Boolean {

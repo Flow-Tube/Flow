@@ -4,7 +4,6 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountActions
-import io.github.aedev.flow.data.account.AccountSavedShorts
 import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.ViewHistory
@@ -44,7 +43,6 @@ class VideoFeedbackUseCase
         private val watchLaterCleanup: WatchLaterCleanup,
         private val blockedNames: BlockedChannelNames,
         private val accountWatchLater: AccountWatchLater,
-        private val accountSavedShorts: AccountSavedShorts,
         accountActions: Optional<AccountActions> = Optional.empty(),
     ) {
         private val account = accountActions.orElse(null)
@@ -87,11 +85,10 @@ class VideoFeedbackUseCase
             return removed.takeIf { it.isNotEmpty() || accountWatchLater.mayHoldMore }
         }
 
-        /** Puts back what a removal from a playlist took out, on the account too for Watch later and Saved Shorts. */
+        /** Puts back what a removal from a playlist took out, on the account too when it was Watch later. */
         suspend fun restorePlaylistVideos(entries: List<PlaylistVideoCrossRef>) {
             playlistRepository.restorePlaylistVideos(entries)
             accountWatchLater.putBack(entries.filter { it.playlistId == PlaylistRepository.WATCH_LATER_ID }.map { it.videoId })
-            accountSavedShorts.putBack(entries.filter { it.playlistId == PlaylistRepository.SAVED_SHORTS_ID }.map { it.videoId })
         }
 
         /**

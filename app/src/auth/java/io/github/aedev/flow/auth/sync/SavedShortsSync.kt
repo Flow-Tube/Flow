@@ -45,7 +45,7 @@ class SavedShortsSync
             val own = playlists.savedAt(PlaylistRepository.SAVED_SHORTS_ID)
             if (own.isEmpty()) return emptySet()
             val onAccount = savedShortIds(pages) ?: return emptySet()
-            val key = "$account/$SAVED_SHORTS_ID"
+            val key = savedShortsKey(account)
             val plan = planWatchLaterSync(own, own.keys.associateWith { it in onAccount }, state.read(key), System.currentTimeMillis())
             plan.remove.forEach { playlists.removeFromSavedShorts(it) }
             state.write(key) { WatchLaterSyncRecord(plan.seen) }
@@ -54,6 +54,9 @@ class SavedShortsSync
     }
 
 private const val SAVED_SHORTS_ID = "YS"
+
+/** Where the sync record of [account]'s Saved Shorts is kept, beside the one of its Watch later. */
+internal fun savedShortsKey(account: String): String = "$account/$SAVED_SHORTS_ID"
 
 /** Every Short the account has saved; null when YouTube could not be asked or the read may have missed some. */
 internal suspend fun savedShortIds(pages: YouTubePlaylistRepository): Set<String>? {

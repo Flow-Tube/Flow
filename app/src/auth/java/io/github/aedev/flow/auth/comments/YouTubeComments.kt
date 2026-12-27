@@ -5,6 +5,7 @@ import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.innertube.pages.arrayOrNull
+import io.github.aedev.flow.innertube.pages.channel.findFirstRenderer
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import io.github.aedev.flow.innertube.pages.toPostedComment
@@ -88,7 +89,12 @@ class YouTubeComments
             fields: JsonObjectBuilder.() -> Unit,
         ): Sent? {
             val body = ok(accounts.call(endpoint, buildJsonObject(fields), CallPurpose.PERSONAL)) ?: return null
-            val result = body["actionResult"].objectOrNull()?.get("status").stringOrNull()
+            val result =
+                body
+                    .findFirstRenderer("actionResult")
+                    .objectOrNull()
+                    ?.get("status")
+                    .stringOrNull()
             return if (result == null || result == STATUS_SUCCEEDED) Sent(body.toPostedComment(videoId)) else null
         }
 
