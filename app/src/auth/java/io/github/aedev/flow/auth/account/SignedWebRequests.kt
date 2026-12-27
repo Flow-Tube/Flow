@@ -105,8 +105,8 @@ class SignedWebRequests
             }
 
         /**
-         * A GET to a stats URL the caller has checked, with the session's cookies; null when the network failed. A [music] play is sent as YouTube
-         * Music's web player sends it, signed for music.youtube.com, so it lands in YouTube Music's history.
+         * A GET to a stats URL the caller has checked, as the session's account and channel; null when the network
+         * failed. A [music] play is sent as YouTube Music's web player sends it, so it lands in YouTube Music's history.
          */
         suspend fun ping(
             session: AccountSession,
@@ -115,26 +115,14 @@ class SignedWebRequests
             music: Boolean = false,
         ): Boolean? =
             withContext(PerformanceDispatcher.networkIO) {
-                val builder =
+                val request =
                     Request
                         .Builder()
                         .url(url)
-                        .header("Cookie", session.cookies.header())
-                if (music) {
-                    val origin = CredentialPolicy.originFor(YouTubeAccounts.MUSIC_HOST)
-                    builder
-                        .header("User-Agent", YouTubeClient.WEB_REMIX.userAgent)
-                        .header("Referer", "$origin/")
-                        .header("Origin", origin)
-                        .header("X-Goog-AuthUser", session.authUser.toString())
-                        .header("X-Goog-Visitor-Id", session.visitorData)
-                    sapisidHash(session.cookies, origin, System.currentTimeMillis() / 1000)?.let { builder.header("Authorization", it) }
-                } else {
-                    builder
-                        .header("User-Agent", YouTubeClient.WEB.userAgent)
-                        .header("Referer", "https://www.youtube.com/watch?v=$videoId")
-                }
-                val request = builder.build()
+                        .apply {
+                            pingHeaders(session, videoId, music, System.currentTimeMillis() / 1000)
+                                .forEach { (name, value) -> header(name, value) }
+                        }.build()
                 runCatching { noRedirects.newCall(request).execute().use { it.isSuccessful } }.getOrNull()
             }
 
@@ -149,3 +137,23 @@ class SignedWebRequests
                 }
         }
     }
+
+/** What says whose play a stats ping is: without the account number and the channel, YouTube files it under the first one. */
+internal fun pingHeaders(
+    session: AccountSession,
+    videoId: String,
+    music: Boolean,
+    epochSeconds: Long,
+): Map<String, String> {
+    val origin = CredentialPolicy.originFor(if (music) YouTubeAccounts.MUSIC_HOST else YouTubeAccounts.WEB_HOST)
+    return buildMap {
+        put("Cookie", session.cookies.header())
+        put("User-Agent", (if (music) YouTubeClient.WEB_REMIX else YouTubeClient.WEB).userAgent)
+        put("Referer", if (music) "$origin/" else "$origin/watch?v=$videoId")
+        put("Origin", origin)
+        put("X-Goog-AuthUser", session.authUser.toString())
+        put("X-Goog-Visitor-Id", session.visitorData)
+        session.identity.pageId?.let { put("X-Goog-PageId", it) }
+        sapisidHash(session.cookies, origin, epochSeconds)?.let { put("Authorization", it) }
+    }
+}
