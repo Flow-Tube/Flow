@@ -210,6 +210,8 @@ class VideoPlayerViewModel
 
         fun setAutoplayHold(hold: Boolean) = playerManager.setAutoplayHold(hold)
 
+        fun setWritingHold(hold: Boolean) = playerManager.setWritingHold(hold)
+
         /** The next related page, asked for when the lane's end comes into view. */
         fun loadMoreRelated(videoId: String) = collaborators.relatedPages.loadMore(videoId)
 

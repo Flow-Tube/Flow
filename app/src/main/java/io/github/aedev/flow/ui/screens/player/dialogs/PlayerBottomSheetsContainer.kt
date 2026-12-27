@@ -105,6 +105,7 @@ internal fun PlayerBottomSheetsContainer(
             saves = commentSaves,
             videoId = video.id,
             positionMs = { screenState.currentPosition },
+            onWriting = { screenState.writingComment = it },
         )
     }
 
