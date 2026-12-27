@@ -26,6 +26,7 @@ class YouTubeAccountFeeds
     constructor(
         private val accounts: YouTubeAccounts,
         private val snapshots: AccountHomeSnapshots,
+        private val feedback: HomeFeedback,
     ) : AccountFeeds {
         override val homeLabel: Int = R.string.auth_source_youtube
         override val musicHomeLabel: Int = R.string.auth_source_youtube_music
@@ -43,7 +44,14 @@ class YouTubeAccountFeeds
 
         override suspend fun homePage(continuation: String?): Result<WebGridPage> {
             val generation = activeGeneration() ?: return unavailable()
-            val page = YouTube.webGridBrowse(HOME_BROWSE_ID, continuation, personal = true).getOrElse { return failed() }
+            val page =
+                YouTube
+                    .webGridBrowse(
+                        HOME_BROWSE_ID,
+                        continuation,
+                        personal = true,
+                        onBody = feedback::note,
+                    ).getOrElse { return failed() }
             if (page.loggedOut) {
                 accounts.expire(generation, ExpiryReason.SIGNED_OUT_RESPONSE)
                 return Result.failure(AccountFeedUnavailable(R.string.auth_feed_expired))

@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.engagement
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.ViewHistory
@@ -17,6 +18,7 @@ import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.stats.LedgerAction
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
+import java.util.Optional
 import javax.inject.Inject
 
 /** A channel a block applied to, named as the viewer knows it. */
@@ -41,7 +43,10 @@ class VideoFeedbackUseCase
         private val watchLaterCleanup: WatchLaterCleanup,
         private val blockedNames: BlockedChannelNames,
         private val accountWatchLater: AccountWatchLater,
+        accountActions: Optional<AccountActions> = Optional.empty(),
     ) {
+        private val account = accountActions.orElse(null)
+
         /** Adds [video] to Watch later, or takes it out; returns whether it is saved afterwards. */
         suspend fun toggleWatchLater(video: Video): Boolean {
             if (saveToWatchLater(video)) return true
@@ -99,17 +104,20 @@ class VideoFeedbackUseCase
             blockedNames.remember(channelId, channelName)
             videoStats.onAction(LedgerAction.BLOCK_CHANNEL)
             FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelBlocked(channelId, video.id))
+            if (picked == null || channelId == video.channelId) account?.onChannelHidden(video.id, channelId)
             return BlockedChannel(channelId, channelName)
         }
 
         suspend fun unblockChannel(channelId: String) {
             FlowNeuroEngine.unblockChannel(context, channelId)
             blockedNames.forget(channelId)
+            account?.onChannelShown(channelId)
         }
 
         suspend fun markNotInterested(video: Video): FeedbackUndo {
             val brain = FlowNeuroEngine.markNotInterested(context, video)
             videoStats.onAction(LedgerAction.NOT_INTERESTED)
+            account?.onNotInterested(video.id)
             FeedInvalidationBus.emit(FeedInvalidationBus.Event.NotInterested(video.id, video.channelId))
             return FeedbackUndo(video, brain = brain, ledger = LedgerAction.NOT_INTERESTED, returnsToFeeds = true)
         }
@@ -170,6 +178,7 @@ class VideoFeedbackUseCase
                 if (entry == null) viewHistory.clearVideoHistory(undo.video.id) else viewHistory.restoreEntry(entry)
             }
             undo.ledger?.let(videoStats::onActionUndone)
+            if (undo.ledger == LedgerAction.NOT_INTERESTED) account?.onNotInterested(undo.video.id, undone = true)
             undo.brain?.let { FlowNeuroEngine.revert(context, it) }
             if (undo.returnsToFeeds) FeedInvalidationBus.emit(FeedInvalidationBus.Event.Restored(undo.video))
         }

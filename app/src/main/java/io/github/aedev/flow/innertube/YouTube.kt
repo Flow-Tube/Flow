@@ -692,10 +692,11 @@ object YouTube {
         browseId: String?,
         continuation: String? = null,
         personal: Boolean = false,
+        onBody: (JsonElement) -> Unit = {},
     ): Result<WebGridPage> =
         runCatching {
             val response = innerTube.webGridBrowse(currentWebClient(), browseId, continuation, personal)
-            bodyGate.withPermit { Json.parseToJsonElement(response.bodyAsText()) }.toWebGridPage()
+            bodyGate.withPermit { Json.parseToJsonElement(response.bodyAsText()) }.also(onBody).toWebGridPage()
         }
 
     suspend fun channelVideosContinuation(

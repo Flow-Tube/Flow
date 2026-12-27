@@ -4,6 +4,7 @@ import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
+import io.github.aedev.flow.auth.feed.HomeFeedback
 import io.github.aedev.flow.auth.history.WatchHistoryReporter
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.account.AccountActions
@@ -27,7 +28,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Sends each like, dislike and subscription change the viewer makes in Flow to the account. Taps on the same video or
+ * Sends each like, dislike, subscription, "Not interested" and reminder to the account. Taps on the same video or
  * channel within [SETTLE_MS] collapse into the last one, so a quick undo sends nothing extra. A rating is also kept
  * until a read of the account shows it ([LikeSync] sends it again until then), and a subscription change until YouTube
  * answers it ([PendingWrites]).
@@ -42,6 +43,7 @@ class YouTubeAccountActions
         private val syncState: SubscriptionSyncState,
         private val likeState: LikeSyncState,
         private val pendingWrites: PendingWrites,
+        private val homeFeedback: HomeFeedback,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
@@ -88,6 +90,23 @@ class YouTubeAccountActions
                 if (accounts.follow(channelId, subscribed, music) != null) pendingWrites.done(write)
             }
         }
+
+        override fun onNotInterested(
+            videoId: String,
+            undone: Boolean,
+        ) = settle("n:$videoId") { if (undone) homeFeedback.undo(videoId) else homeFeedback.notInterested(videoId) }
+
+        override fun onChannelHidden(
+            videoId: String,
+            channelId: String,
+        ) = settle("h:$channelId") { homeFeedback.hideChannel(videoId, channelId) }
+
+        override fun onChannelShown(channelId: String) = settle("h:$channelId") { homeFeedback.undo(channelId) }
+
+        override fun onReminderChanged(
+            videoId: String,
+            wanted: Boolean,
+        ) = settle("r:$videoId") { accounts.setReminder(videoId, wanted) }
 
         /** A music action goes to YouTube Music as its own web player sends it; the rest go to YouTube. */
         private suspend fun send(

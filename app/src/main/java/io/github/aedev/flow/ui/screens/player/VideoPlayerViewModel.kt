@@ -149,6 +149,7 @@ class VideoPlayerViewModel
                 savedQueue = videoQueueStore::load,
                 resumeQueue = ::playSavedQueue,
                 accountWatch = accountWatch.orElse(null),
+                accountActions = accountActions.orElse(null),
             )
 
         private val comments = collaborators.comments

@@ -40,6 +40,27 @@ interface AccountActions {
         flowChannelId: String = channelId,
     )
 
+    /** The viewer said a video is not for them, or took that back. */
+    fun onNotInterested(
+        videoId: String,
+        undone: Boolean = false,
+    ) {}
+
+    /** The viewer hid [channelId] from its video [videoId]. */
+    fun onChannelHidden(
+        videoId: String,
+        channelId: String,
+    ) {}
+
+    /** The viewer took back hiding [channelId]. */
+    fun onChannelShown(channelId: String) {}
+
+    /** The viewer asked to be told when the premiere or stream [videoId] starts, or no longer. */
+    fun onReminderChanged(
+        videoId: String,
+        wanted: Boolean,
+    ) {}
+
     /** The viewer has watched [videoId] up to [positionMs]; called every few seconds while it plays. */
     fun onWatchProgress(
         videoId: String,
