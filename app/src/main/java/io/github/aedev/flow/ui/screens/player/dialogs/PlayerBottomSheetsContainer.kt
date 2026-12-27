@@ -118,6 +118,7 @@ internal fun PlayerBottomSheetsContainer(
             onSheetProgressChange = onMediaSheetProgressChange,
             onDismiss = { screenState.closeSheet() },
             isReplay = !uiState.isLive,
+            videoId = video.id,
         )
     }
 

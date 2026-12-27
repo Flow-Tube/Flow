@@ -13,6 +13,7 @@ import io.github.aedev.flow.auth.comments.YouTubeCommentAccount
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
 import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.auth.library.YouTubeLibrary
+import io.github.aedev.flow.auth.livechat.YouTubeLiveChatAccount
 import io.github.aedev.flow.auth.playlists.YouTubePlaylistEditor
 import io.github.aedev.flow.auth.session.SessionManager
 import io.github.aedev.flow.auth.store.KeystoreSessionStore
@@ -33,6 +34,7 @@ import io.github.aedev.flow.innertube.RequestSigner
 import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.shared.CommentAccount
+import io.github.aedev.flow.ui.components.videoplayer.sheet.LiveChatAccount
 import java.io.File
 import javax.inject.Singleton
 
@@ -59,6 +61,9 @@ abstract class AuthModule {
 
     @Binds
     abstract fun commentAccount(account: YouTubeCommentAccount): CommentAccount
+
+    @Binds
+    abstract fun liveChatAccount(account: YouTubeLiveChatAccount): LiveChatAccount
 
     companion object {
         /** One session per Flow profile, in that profile's never-backed-up folder, under a key only it uses. */

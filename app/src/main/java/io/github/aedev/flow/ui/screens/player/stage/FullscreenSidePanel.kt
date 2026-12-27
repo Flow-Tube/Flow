@@ -359,6 +359,7 @@ internal fun BoxScope.FullscreenSidePanel(
                 onClose = closeFullscreenSidePanel,
                 modifier = Modifier.fillMaxSize(),
                 isReplay = !playerUiState.isLive,
+                videoId = video.id,
             )
         } else if (panelState.showComments) {
             PlayerCommentsPanelHost(

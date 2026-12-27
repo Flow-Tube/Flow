@@ -15,6 +15,7 @@ import io.github.aedev.flow.innertube.RequestSigner
 import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.shared.CommentAccount
+import io.github.aedev.flow.ui.components.videoplayer.sheet.LiveChatAccount
 
 /** Hooks a build with sign-in fills. Every other build binds none of them, and each caller treats that as absent. */
 @Module
@@ -40,6 +41,9 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun commentAccount(): CommentAccount
+
+    @BindsOptionalOf
+    abstract fun liveChatAccount(): LiveChatAccount
 
     @BindsOptionalOf
     abstract fun accountIdentity(): AccountIdentity

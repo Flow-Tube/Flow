@@ -53,6 +53,8 @@ import io.github.aedev.flow.ui.components.shared.HardwareKeyboardState
 import io.github.aedev.flow.ui.components.shared.LocalHardwareKeyboard
 import io.github.aedev.flow.ui.components.shared.LocalOwnChannelId
 import io.github.aedev.flow.ui.components.shared.LocalTextTranslator
+import io.github.aedev.flow.ui.components.videoplayer.sheet.LiveChatAccount
+import io.github.aedev.flow.ui.components.videoplayer.sheet.LocalLiveChatAccount
 import io.github.aedev.flow.ui.startup.FlowRoot
 import io.github.aedev.flow.ui.startup.SplashController
 import io.github.aedev.flow.ui.startup.ThemeSettings
@@ -124,6 +126,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var accountPrompts: Optional<AccountPrompts>
+
+    @Inject
+    lateinit var liveChatAccount: Optional<LiveChatAccount>
 
     @Inject
     lateinit var nowPlayingWidgetPublisher: dagger.Lazy<io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher>
@@ -241,6 +246,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val ownChannel by ownChannelId.collectAsStateWithLifecycle(initialValue = null)
             CompositionLocalProvider(
+                LocalLiveChatAccount provides liveChatAccount.orElse(null),
                 LocalHardwareKeyboard provides hardwareKeyboard,
                 LocalTextTranslator provides textTranslator,
                 LocalOwnChannelId provides ownChannel,

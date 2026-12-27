@@ -27,6 +27,7 @@ fun FlowLiveChatBottomSheet(
     onSheetProgressChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
     isReplay: Boolean = false,
+    videoId: String? = null,
 ) {
     val sheetState = rememberFlowBottomSheetState()
     FlowBottomSheet(
@@ -56,5 +57,6 @@ fun FlowLiveChatBottomSheet(
                     .weight(1f),
             contentPadding = PaddingValues(vertical = 8.dp),
         )
+        LiveChatComposer(videoId, isReplay)
     }
 }

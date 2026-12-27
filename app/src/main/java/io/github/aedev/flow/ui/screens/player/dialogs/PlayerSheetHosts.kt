@@ -46,6 +46,7 @@ import io.github.aedev.flow.ui.components.shared.rememberDateDisplaySettings
 import io.github.aedev.flow.ui.components.videoplayer.sheet.FlowChaptersBottomSheet
 import io.github.aedev.flow.ui.components.videoplayer.sheet.FlowPlaylistQueueBottomSheet
 import io.github.aedev.flow.ui.components.videoplayer.sheet.FlowTranscriptBottomSheet
+import io.github.aedev.flow.ui.components.videoplayer.sheet.LiveChatComposer
 import io.github.aedev.flow.ui.components.videoplayer.sheet.LiveChatList
 import io.github.aedev.flow.ui.components.videoplayer.sheet.PlayerCommentsPanel
 import io.github.aedev.flow.ui.components.videoplayer.sheet.PlayerPanelHeaderPadding
@@ -356,6 +357,7 @@ internal fun PlayerLiveChatColumn(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     isReplay: Boolean = false,
+    videoId: String? = null,
 ) {
     Column(modifier.fillMaxHeight()) {
         FlowSheetHeader(
@@ -370,5 +372,6 @@ internal fun PlayerLiveChatColumn(
             isLoading = isLoading,
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
+        LiveChatComposer(videoId, isReplay)
     }
 }
