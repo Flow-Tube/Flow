@@ -12,17 +12,17 @@ internal data class RestingSidePane(
 )
 
 /**
- * With related videos off the pane shows comments rather than an empty column (#1022), until the
- * viewer closes them (#2659), and the description after that. A live stream has no comments to
- * show, so it goes straight to the description, with the chat one tap away but closed: an open chat
- * column polls (#1042).
+ * With related videos off the pane shows the description (#3014), or the comments for a viewer who
+ * opened them there and has not closed them since (#1022, #2659). A live stream has no comments to
+ * show, so it keeps the description, with the chat one tap away but closed: an open chat column
+ * polls (#1042).
  */
 internal fun restingSidePane(
     liveChatAvailable: Boolean,
     liveChatOpen: Boolean,
     showRelatedVideos: Boolean,
     commentsEnabled: Boolean,
-    commentsClosed: Boolean,
+    commentsKeptOpen: Boolean,
     isLive: Boolean,
 ): RestingSidePane =
     when {
@@ -37,7 +37,7 @@ internal fun restingSidePane(
         else -> {
             RestingSidePane(
                 content =
-                    if (commentsEnabled && !commentsClosed && !isLive) RestingPaneContent.COMMENTS else RestingPaneContent.DESCRIPTION,
+                    if (commentsEnabled && commentsKeptOpen && !isLive) RestingPaneContent.COMMENTS else RestingPaneContent.DESCRIPTION,
                 liveChatEntry = liveChatAvailable,
             )
         }

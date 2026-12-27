@@ -19,23 +19,23 @@ class RestingSidePaneTest {
     }
 
     @Test
-    fun `with related off the pane shows comments until they are closed, then the description`() {
-        assertThat(resting(showRelatedVideos = false)).isEqualTo(RestingSidePane(RestingPaneContent.COMMENTS))
-        assertThat(resting(showRelatedVideos = false, commentsClosed = true))
-            .isEqualTo(RestingSidePane(RestingPaneContent.DESCRIPTION))
-        assertThat(resting(showRelatedVideos = false, commentsEnabled = false))
+    fun `with related off the pane shows the description, or the comments once they were left open`() {
+        assertThat(resting(showRelatedVideos = false)).isEqualTo(RestingSidePane(RestingPaneContent.DESCRIPTION))
+        assertThat(resting(showRelatedVideos = false, commentsKeptOpen = true))
+            .isEqualTo(RestingSidePane(RestingPaneContent.COMMENTS))
+        assertThat(resting(showRelatedVideos = false, commentsKeptOpen = true, commentsEnabled = false))
             .isEqualTo(RestingSidePane(RestingPaneContent.DESCRIPTION))
     }
 
     @Test
     fun `a live stream with related off shows the description under a closed chat entry`() {
-        assertThat(resting(showRelatedVideos = false, liveChatAvailable = true, isLive = true))
+        assertThat(resting(showRelatedVideos = false, commentsKeptOpen = true, liveChatAvailable = true, isLive = true))
             .isEqualTo(RestingSidePane(RestingPaneContent.DESCRIPTION, liveChatEntry = true))
     }
 
     @Test
     fun `a chat replay with related off keeps its comments under the entry`() {
-        assertThat(resting(showRelatedVideos = false, liveChatAvailable = true))
+        assertThat(resting(showRelatedVideos = false, commentsKeptOpen = true, liveChatAvailable = true))
             .isEqualTo(RestingSidePane(RestingPaneContent.COMMENTS, liveChatEntry = true))
     }
 
@@ -44,7 +44,7 @@ class RestingSidePaneTest {
         liveChatOpen: Boolean = false,
         showRelatedVideos: Boolean = true,
         commentsEnabled: Boolean = true,
-        commentsClosed: Boolean = false,
+        commentsKeptOpen: Boolean = false,
         isLive: Boolean = false,
-    ) = restingSidePane(liveChatAvailable, liveChatOpen, showRelatedVideos, commentsEnabled, commentsClosed, isLive)
+    ) = restingSidePane(liveChatAvailable, liveChatOpen, showRelatedVideos, commentsEnabled, commentsKeptOpen, isLive)
 }

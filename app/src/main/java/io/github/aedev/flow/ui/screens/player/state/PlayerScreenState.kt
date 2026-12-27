@@ -56,10 +56,6 @@ class PlayerScreenState(
 
     var writingComment by mutableStateOf(false)
 
-    // The tablet side pane's resting comments, once closed, stay closed for the next videos too:
-    // autoplay bringing them back was the same complaint (#2659). The Comments card still opens them.
-    var sidePaneCommentsClosed by mutableStateOf(false)
-
     var commentSortFilter: CommentSortFilter
         get() = commentsPlace.sort
         set(value) {
