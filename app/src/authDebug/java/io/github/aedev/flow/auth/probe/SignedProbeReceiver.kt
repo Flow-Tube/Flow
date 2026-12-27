@@ -8,7 +8,9 @@ import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.feed.HomeFeedback
 import io.github.aedev.flow.auth.history.WatchProgressSync
+import io.github.aedev.flow.auth.library.AccountHistory
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.sapisidHash
 import io.github.aedev.flow.auth.sync.LikeSync
@@ -105,6 +107,10 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
     @Inject lateinit var playerPreferences: PlayerPreferences
 
+    @Inject lateinit var homeFeedback: HomeFeedback
+
+    @Inject lateinit var accountHistory: AccountHistory
+
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -176,7 +182,8 @@ class SignedProbeReceiver : BroadcastReceiver() {
     /**
      * Runs one sync check: playlist (arg = 4 song ids, comma-separated), likes, musiclike, history, artist, subs, kinds
      * (arg = song id,video id), likesync (arg = a video neither side likes), album (arg = MPREb id), musiclib, contents (arg = video id,video id), historyremove (arg = optional video id to remove), pending (arg = video id), likedmusic, watchlater (arg = a video neither side holds), follow (arg = a channel not followed),
-     * resume (arg = a video never watched; with +keep the watch stays, for a look in the player, until unwatch), dislike (arg = an unrated video), cleanup (arg = two videos in neither Watch later, comma-separated), bell (arg = a followed channel), bells.
+     * resume (arg = a video never watched; with +keep the watch stays, for a look in the player, until unwatch), dislike (arg = an unrated video), cleanup (arg = two videos in neither Watch later, comma-separated), bell (arg = a followed channel), bells,
+     * notinterested, historypause, reminder (arg = a premiere), privacy.
      */
     private suspend fun syncProbe(
         test: String,
@@ -220,6 +227,22 @@ class SignedProbeReceiver : BroadcastReceiver() {
 
             "contents" -> {
                 librarySync().contentsRun(arg.substringBefore(','), arg.substringAfter(','), playlistPages, signer)
+            }
+
+            "notinterested" -> {
+                AccountControlsProbe(accounts).notInterestedRun(homeFeedback)
+            }
+
+            "historypause" -> {
+                AccountControlsProbe(accounts).historyPauseRun(accountHistory)
+            }
+
+            "reminder" -> {
+                AccountControlsProbe(accounts).reminderRun(arg)
+            }
+
+            "privacy" -> {
+                AccountControlsProbe(accounts).privacyRun(playlists)
             }
 
             "watchlater" -> {
