@@ -37,6 +37,12 @@ class PendingWrites
             state.write(account) { PendingWritesRecord(it?.writes.orEmpty() - write) }
         }
 
+        /** Forgets the writes still waiting that match [undone]. */
+        internal suspend fun withdraw(undone: (PendingWrite) -> Boolean) {
+            val account = accounts.current?.accountKey ?: return
+            state.write(account) { PendingWritesRecord(it?.writes.orEmpty().filterNot(undone)) }
+        }
+
         private val draining = Mutex()
 
         /** The number of writes sent, or null when nothing waited or a drain is already going. */

@@ -36,6 +36,7 @@ class AccountWatchLaterTest {
             coEvery { playlists.holds("WL", "flowOnly") } returns false
             coEvery { playlists.holds("WL", "unknown") } returns null
             coEvery { playlists.holds("WL", "justSaved") } returns false
+            coEvery { playlists.withdrawRemoval("WL", any()) } returns Unit
             val watchLater = AccountWatchLater(backgroundScope, Optional.of(playlists))
 
             watchLater.set(listOf("justSaved"), saved = true)
@@ -45,7 +46,9 @@ class AccountWatchLaterTest {
             coVerify(exactly = 1) { playlists.setSaved("WL", "flowOnly", false) }
             coVerify(exactly = 0) { playlists.setSaved("WL", "flowOnly", true) }
             coVerify(exactly = 1) { playlists.setSaved("WL", "held", true) }
-            coVerify(exactly = 1) { playlists.setSaved("WL", "unknown", true) }
+            coVerify(exactly = 0) { playlists.setSaved("WL", "unknown", true) }
+            coVerify(exactly = 1) { playlists.withdrawRemoval("WL", any()) }
+            coVerify(exactly = 1) { playlists.withdrawRemoval("WL", "unknown") }
             coVerify(exactly = 2) { playlists.setSaved("WL", "justSaved", true) }
         }
 }

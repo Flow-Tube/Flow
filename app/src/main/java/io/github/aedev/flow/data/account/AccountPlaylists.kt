@@ -47,6 +47,12 @@ interface AccountPlaylists {
         saved: Boolean,
     ): Boolean
 
+    /** Drops the removal of [videoId] from [playlistId] if it still waits for the network; it is not undone once sent. */
+    suspend fun withdrawRemoval(
+        playlistId: String,
+        videoId: String,
+    ) = Unit
+
     /** Whether the account's [playlistId] holds [videoId]; null when YouTube could not be asked. */
     suspend fun holds(
         playlistId: String,

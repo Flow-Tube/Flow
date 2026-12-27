@@ -138,6 +138,11 @@ class YouTubePlaylistEditor
             return true
         }
 
+        override suspend fun withdrawRemoval(
+            playlistId: String,
+            videoId: String,
+        ) = pendingWrites.withdraw { it.playlistId == playlistId && it.videoId == videoId && !it.saved }
+
         override suspend fun holds(
             playlistId: String,
             videoId: String,

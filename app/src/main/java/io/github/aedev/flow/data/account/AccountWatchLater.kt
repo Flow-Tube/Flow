@@ -27,6 +27,9 @@ class AccountWatchLater
         /** Videos this run of the app took out of the account's Watch later, which an Undo may put back. */
         private val takenOut = HashSet<String>()
 
+        /** Videos taken out while YouTube could not say whether it held them. */
+        private val maybeTakenOut = HashSet<String>()
+
         /** Videos this run saved there, which YouTube can take a while to list. */
         private val savedHere = HashSet<String>()
 
@@ -56,7 +59,11 @@ class AccountWatchLater
             edit: Edit,
         ) {
             edit.videoIds.forEach { videoId ->
-                if (edit.onlyTakenOut && videoId !in takenOut) return@forEach
+                if (edit.onlyTakenOut && videoId !in takenOut) {
+                    // Nothing to put back while the removal itself still waits for the network: it is not sent at all.
+                    if (maybeTakenOut.remove(videoId)) runCatching { account.withdrawRemoval(WATCH_LATER_ID, videoId) }
+                    return@forEach
+                }
                 // YouTube answers a removal of a video it never held as done, so only one it held may come back with Undo.
                 val held = if (edit.saved) null else runCatching { account.holds(WATCH_LATER_ID, videoId) }.getOrNull()
                 val done = runCatching { account.setSaved(WATCH_LATER_ID, videoId, edit.saved) }.getOrDefault(false)
@@ -65,11 +72,16 @@ class AccountWatchLater
 
                     edit.saved -> {
                         takenOut.remove(videoId)
+                        maybeTakenOut.remove(videoId)
                         savedHere.add(videoId)
                     }
 
                     else -> {
-                        if (held != false || videoId in savedHere) takenOut.add(videoId)
+                        if (held == true || videoId in savedHere) {
+                            takenOut.add(videoId)
+                        } else if (held == null) {
+                            maybeTakenOut.add(videoId)
+                        }
                         savedHere.remove(videoId)
                     }
                 }
