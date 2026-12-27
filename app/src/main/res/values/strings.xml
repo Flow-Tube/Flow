@@ -6174,6 +6174,9 @@
         <item quantity="other">Added %1$d channels</item>
     </plurals>
     <string name="auth_source_youtube">YouTube</string>
+    <string name="auth_inbox_youtube">YouTube</string>
+    <string name="auth_inbox_failed">Couldn\'t load your YouTube notifications</string>
+    <string name="auth_inbox_clear_note">Notifications from YouTube stay.</string>
     <string name="auth_source_youtube_music">YouTube Music</string>
     <string name="auth_feed_signed_out">Sign in with YouTube from your profile to see your YouTube home. Showing Flow\'s instead.</string>
     <string name="auth_feed_expired">YouTube signed you out. Sign in again from your profile. Showing Flow\'s feed instead.</string>

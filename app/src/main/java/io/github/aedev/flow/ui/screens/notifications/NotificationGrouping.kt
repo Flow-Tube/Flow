@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.notifications
 
+import io.github.aedev.flow.data.account.isFromAccount
 import io.github.aedev.flow.data.local.entity.NotificationEntity
 import java.time.DayOfWeek
 import java.time.Instant
@@ -84,6 +85,12 @@ internal fun notificationTime(
         NotificationBucket.EARLIER -> NotificationTime.Date(moment.toLocalDate())
     }
 }
+
+/** YouTube tells only how long ago it sent one, so the account's never show a time of day or a date. */
+internal fun NotificationEntity.time(
+    today: LocalDate,
+    zone: ZoneId,
+): NotificationTime = if (isFromAccount) NotificationTime.Relative(timestamp) else notificationTime(timestamp, today, zone)
 
 /** A row of a section: one notification, or the uploads of one channel shown together. */
 internal sealed interface InboxRow {
