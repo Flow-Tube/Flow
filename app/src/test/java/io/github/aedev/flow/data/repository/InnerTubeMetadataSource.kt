@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.repository
 
 import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.pages.channel.ChannelHeader
 import io.github.aedev.flow.innertube.pages.channel.ChannelPage
@@ -58,6 +59,7 @@ internal data class SourceChannel(
  */
 internal class InnerTubeMetadataSource {
     private val pages = mutableMapOf<String, SourceWatchPage>()
+    private val refusals = mutableMapOf<String, String>()
     private val channels = mutableMapOf<String, SourceChannel>()
     private val json =
         Json {
@@ -67,6 +69,9 @@ internal class InnerTubeMetadataSource {
 
     /** Every `/player` request for a video's details, by video id, in order. */
     val playerRequests = CopyOnWriteArrayList<String>()
+
+    /** Every second `/player` request, made after the first came back without details. */
+    val secondPlayerRequests = CopyOnWriteArrayList<String>()
 
     /** Every `/next` request, by video id, in order. */
     val watchRequests = CopyOnWriteArrayList<String>()
@@ -82,6 +87,15 @@ internal class InnerTubeMetadataSource {
         coEvery { YouTube.videoSummary(any()) } answers {
             val id = firstArg<String>()
             playerRequests += id
+            refusals[id]?.let { status ->
+                val bare = """{"responseContext":{},"playabilityStatus":{"status":"$status"}}"""
+                return@answers Result.success(json.decodeFromString<PlayerResponse>(bare))
+            }
+            pages[id]?.let { Result.success(playerResponse(id, it)) } ?: Result.failure(java.io.IOException("missing $id"))
+        }
+        coEvery { YouTube.player(any(), client = YouTubeClient.ANDROID, localeOverride = any()) } answers {
+            val id = firstArg<String>()
+            secondPlayerRequests += id
             pages[id]?.let { Result.success(playerResponse(id, it)) } ?: Result.failure(java.io.IOException("missing $id"))
         }
         coEvery { YouTube.watchNextJson(any()) } answers {
@@ -114,6 +128,14 @@ internal class InnerTubeMetadataSource {
         page: SourceWatchPage,
     ) {
         pages[videoId] = page
+    }
+
+    /** Answers [videoId]'s first `/player` request with [status] and no details. */
+    fun refusePlayer(
+        videoId: String,
+        status: String,
+    ) {
+        refusals[videoId] = status
     }
 
     fun serveChannel(channel: SourceChannel) {
