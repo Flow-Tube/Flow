@@ -9,10 +9,13 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.NotificationButton
+import io.github.aedev.flow.data.local.NotificationButtonPair
 
 @OptIn(UnstableApi::class)
 internal class MusicNotificationProvider(
     private val context: Context,
+    private val extras: () -> NotificationButtonPair,
 ) : DefaultMediaNotificationProvider(context) {
     init {
         setSmallIcon(R.drawable.ic_notification_logo)
@@ -51,33 +54,30 @@ internal class MusicNotificationProvider(
                 .setEnabled(playerCommands.contains(Player.COMMAND_SEEK_TO_NEXT))
                 .build()
 
-        var shuffleButton: CommandButton? = null
-        var repeatButton: CommandButton? = null
-        var likeButton: CommandButton? = null
-        var closeButton: CommandButton? = null
+        val chosen = extras()
+        val byButton =
+            customLayout
+                .mapNotNull { button -> button.notificationButton()?.let { it to button } }
+                .toMap()
 
-        for (button in customLayout) {
-            if (button.sessionCommand?.customAction == Media3MusicService.ACTION_TOGGLE_SHUFFLE) {
-                shuffleButton = button
-            } else if (button.sessionCommand?.customAction == Media3MusicService.ACTION_TOGGLE_REPEAT) {
-                repeatButton = button
-            } else if (button.sessionCommand?.customAction == Media3MusicService.ACTION_TOGGLE_LIKE) {
-                likeButton = button
-            } else if (button.sessionCommand?.customAction == Media3MusicService.ACTION_STOP) {
-                closeButton = button
-            }
-        }
-
-        val builder = ImmutableList.builder<CommandButton>()
-
-        likeButton?.let { builder.add(it) }
-        shuffleButton?.let { builder.add(it) }
-        builder.add(prevButton)
-        builder.add(playPauseButton)
-        builder.add(nextButton)
-        repeatButton?.let { builder.add(it) }
-        closeButton?.let { builder.add(it) }
-
-        return builder.build()
+        // Android draws the first five, so the chosen two sit on either side of the transport.
+        return ImmutableList.copyOf(
+            listOfNotNull(
+                byButton[chosen.first],
+                prevButton,
+                playPauseButton,
+                nextButton,
+                byButton[chosen.second],
+            ) + byButton.filterKeys { it !in chosen }.values,
+        )
     }
+
+    private fun CommandButton.notificationButton(): NotificationButton? =
+        when (sessionCommand?.customAction) {
+            Media3MusicService.ACTION_TOGGLE_SHUFFLE -> NotificationButton.SHUFFLE
+            Media3MusicService.ACTION_TOGGLE_REPEAT -> NotificationButton.REPEAT
+            Media3MusicService.ACTION_TOGGLE_LIKE -> NotificationButton.LIKE
+            Media3MusicService.ACTION_STOP -> NotificationButton.CLOSE
+            else -> null
+        }
 }

@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
+import io.github.aedev.flow.data.local.NotificationButtonPair
 import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -112,6 +113,8 @@ class PlaybackSettingsViewModel
         val sponsorBlockButton = preferences.overlaySponsorBlockEnabled.asState(overlay.sponsorBlockEnabled)
         val nextPrevButtons = preferences.overlayNextPrevEnabled.asState(overlay.nextPrevButtonsEnabled)
         val notificationSeekButtons = preferences.notificationSeekButtons.asState(false)
+        val videoNotificationButtons = preferences.videoNotificationButtons.asState(NotificationButtonPair.videoDefault())
+        val musicNotificationButtons = preferences.musicNotificationButtons.asState(NotificationButtonPair.musicDefault())
 
         val autoPip = preferences.autoPipEnabled.asState(true)
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
@@ -231,7 +234,7 @@ class PlaybackSettingsViewModel
         fun setKeepPlayingAfterSwipe(value: Boolean) = write { preferences.setKeepPlayingAfterSwipe(value) }
 
         fun setResumeFromHeadphones(value: Boolean) {
-            if (!value) HeadphoneResume.set(context, allowed = false)
+            if (!value) HeadphoneResume.block(context)
             write { preferences.setResumeFromHeadphones(value) }
         }
 
@@ -338,6 +341,10 @@ class PlaybackSettingsViewModel
         fun setNextPrevButtons(value: Boolean) = write { preferences.setOverlayNextPrevEnabled(value) }
 
         fun setNotificationSeekButtons(value: Boolean) = write { preferences.setNotificationSeekButtons(value) }
+
+        fun setVideoNotificationButtons(value: NotificationButtonPair) = write { preferences.setVideoNotificationButtons(value) }
+
+        fun setMusicNotificationButtons(value: NotificationButtonPair) = write { preferences.setMusicNotificationButtons(value) }
 
         fun setAutoPip(value: Boolean) = write { preferences.setAutoPipEnabled(value) }
 

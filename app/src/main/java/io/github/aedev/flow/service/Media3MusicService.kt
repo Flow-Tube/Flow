@@ -50,6 +50,8 @@ import io.github.aedev.flow.data.download.DownloadUtil
 import io.github.aedev.flow.data.download.LegacySongDownloads
 import io.github.aedev.flow.data.local.BufferProfile
 import io.github.aedev.flow.data.local.DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
+import io.github.aedev.flow.data.local.NotificationButton
+import io.github.aedev.flow.data.local.NotificationButtonPair
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.QueuePersistence
 import io.github.aedev.flow.data.localmedia.LocalLyricsReader
@@ -262,6 +264,8 @@ class Media3MusicService : MediaLibraryService() {
     private var radioStallRetries = 0
     private var radioAutoplayEnabled = true
     private var radioSimilarMixEnabled = true
+    private var resumeCard: ResumeCard? = null
+    private var notificationButtons = NotificationButtonPair.musicDefault()
     private var pauseWhenMuted = false
     private lateinit var pauseLog: MusicPauseLog
     private var pausedForMute = false
@@ -411,6 +415,12 @@ class Media3MusicService : MediaLibraryService() {
             }
         }
         lifecycleScope.launch { prefs.pauseMusicWhenMuted.collect { pauseWhenMuted = it } }
+        lifecycleScope.launch {
+            prefs.musicNotificationButtons.distinctUntilChanged().collect {
+                notificationButtons = it
+                updateNotification()
+            }
+        }
         lifecycleScope.launch {
             prefs.musicLoudnessNormalizationEnabled.collect {
                 loudnessNormalizationEnabled = it
@@ -893,7 +903,7 @@ class Media3MusicService : MediaLibraryService() {
                     widgetPublisher.publish(player)
                     if (isPlaying) {
                         lifecycleScope.launch {
-                            HeadphoneResume.set(this@Media3MusicService, prefs.resumeFromHeadphones.first())
+                            HeadphoneResume.musicPlayed(this@Media3MusicService, settingOn = prefs.resumeFromHeadphones.first())
                         }
                         val playingId = player.currentMediaItem?.mediaId
                         if (learnMediaId == null) learnMediaId = playingId?.let(videoSwitch::listenId)
@@ -1526,7 +1536,7 @@ class Media3MusicService : MediaLibraryService() {
     }
 
     private fun stopPlaybackAndService() {
-        HeadphoneResume.set(this, allowed = false)
+        HeadphoneResume.closed(this)
         retryJobCancel()
         waitingForNetwork = false
         if (::player.isInitialized) {
@@ -1589,7 +1599,7 @@ class Media3MusicService : MediaLibraryService() {
             session.player.release()
         }
 
-        setMediaNotificationProvider(MusicNotificationProvider(this))
+        setMediaNotificationProvider(MusicNotificationProvider(this) { notificationButtons })
 
         updateNotification()
     }
@@ -1726,6 +1736,7 @@ class Media3MusicService : MediaLibraryService() {
 
     private fun onPlaybackActivityChanged(isPlaybackActive: Boolean) {
         lockScreenPlayer.setPlaying(isPlaybackActive)
+        resumeCard?.refresh()
         idleJob?.cancel()
         idleJob = null
         if (isPlaybackActive) return
@@ -2029,6 +2040,27 @@ class Media3MusicService : MediaLibraryService() {
         }
     }
 
+    private fun resumeCard(session: MediaSession): ResumeCard =
+        resumeCard ?: ResumeCard(
+            context = this,
+            session = session,
+            commands =
+                MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                    .buildUpon()
+                    .add(CommandToggleShuffle)
+                    .add(CommandToggleRepeat)
+                    .add(CommandToggleLike)
+                    .add(CommandStop)
+                    .add(CommandSkipTo)
+                    .add(CommandHoldForNewQueue)
+                    .add(CommandArmSeek)
+                    .build(),
+            musicPlaying = ::isPlaybackActive,
+        ).also {
+            resumeCard = it
+            it.attach(lifecycleScope, prefs.resumeFromHeadphones)
+        }
+
     private fun updateNotification() {
         if (!::mediaLibrarySession.isInitialized) return
 
@@ -2081,9 +2113,17 @@ class Media3MusicService : MediaLibraryService() {
                 .setEnabled(true)
                 .build()
 
-        // The Android 13+ card shows only the first two overflow buttons next to previous and next;
-        // the rest stay for older notifications, Auto and Wear (#1347).
-        mediaLibrarySession.setMediaButtonPreferences(listOf(shuffleButton, repeatButton, likeButton, closeButton))
+        // The Android 13+ card shows only the first two overflow buttons next to previous and next, so
+        // the chosen two lead; the rest stay for Auto and Wear (#1347).
+        val extras = notificationButtons
+        mediaLibrarySession.setMediaButtonPreferences(
+            listOf(
+                NotificationButton.SHUFFLE to shuffleButton,
+                NotificationButton.REPEAT to repeatButton,
+                NotificationButton.LIKE to likeButton,
+                NotificationButton.CLOSE to closeButton,
+            ).sortedByDescending { (button, _) -> button in extras }.map { it.second },
+        )
     }
 
     @OptIn(UnstableApi::class)
@@ -2213,6 +2253,8 @@ class Media3MusicService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
             if (ProfileSwitchGate.isSwitching) return MediaSession.ConnectionResult.reject()
+            val card = resumeCard(session)
+            if (card.refuses(controller)) return MediaSession.ConnectionResult.reject()
             // Music started from the car joins the app's queue, with its saving, radio and learning,
             // even when the app was never opened (#1221).
             if (session.isCar(controller)) {
@@ -2222,20 +2264,9 @@ class Media3MusicService : MediaLibraryService() {
                 io.github.aedev.flow.player.EnhancedMusicPlayerManager
                     .initialize(applicationContext, musicDownloads::isDownloaded)
             }
-            val validCommands =
-                MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
-                    .buildUpon()
-                    .add(CommandToggleShuffle)
-                    .add(CommandToggleRepeat)
-                    .add(CommandToggleLike)
-                    .add(CommandStop)
-                    .add(CommandSkipTo)
-                    .add(CommandHoldForNewQueue)
-                    .add(CommandArmSeek)
-                    .build()
             return MediaSession.ConnectionResult
                 .AcceptedResultBuilder(session)
-                .setAvailableSessionCommands(validCommands)
+                .setAvailableSessionCommands(card.commandsFor(controller))
                 .build()
         }
 

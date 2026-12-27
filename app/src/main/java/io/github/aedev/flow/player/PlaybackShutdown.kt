@@ -24,8 +24,16 @@ internal object PlaybackShutdown {
         withTimeoutOrNull(MUSIC_STOP_TIMEOUT_MS) { MusicServiceState.running.first { !it } }
     }
 
+    /** Close on the video's media card, with or without a screen open. The queue is kept, as when the mini player closes. */
+    fun closeVideo() {
+        GlobalPlayerState.requestDismissIfShown()
+        val player = EnhancedPlayerManager.getInstance()
+        player.stop()
+        player.stopBackgroundService()
+    }
+
     private fun stopVideo(context: Context) {
-        HeadphoneResume.set(context, allowed = false)
+        HeadphoneResume.closed(context)
         EnhancedPlayerManager.getInstance().stopBackgroundService()
         GlobalPlayerState.release()
     }

@@ -417,6 +417,15 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
         )
+    val musicNotificationButtons =
+        SettingEntry(
+            key = "playback.music_notification_buttons",
+            title = R.string.settings_music_notification_buttons_title,
+            keywords = R.string.settings_keywords_notification_buttons,
+            section = R.string.settings_section_music,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val musicSpeedSwipe =
         SettingEntry(
             key = "playback.music_speed_swipe",
@@ -525,6 +534,7 @@ internal object PlaybackIndex {
             listOf(
                 musicResume,
                 resumeFromHeadphones,
+                musicNotificationButtons,
                 musicSpeedSwipe,
                 musicVolumeSwipe,
                 musicVideoSwitch,

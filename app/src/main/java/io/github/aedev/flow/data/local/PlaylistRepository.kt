@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.local.entity.coverUrl
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.playlist.watchLaterEntries
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.utils.relativedate.RelativeUploadDateParser
 import kotlinx.coroutines.flow.Flow
@@ -127,6 +128,23 @@ class PlaylistRepository
                 android.util.Log.e("PlaylistRepository", "Failed to add to Watch Later", e)
                 throw e
             }
+        }
+
+        /**
+         * Adds [videos] at the top of Watch Later with the first of them first, skipping ones already
+         * there. Returns how many were added.
+         */
+        suspend fun addVideosToWatchLater(
+            videos: List<Video>,
+            savedAt: Long = System.currentTimeMillis(),
+        ): Int {
+            ensureFixedPlaylist(WATCH_LATER_ID)
+            val present = playlistDao.getVideoIdsInPlaylist(WATCH_LATER_ID).toHashSet()
+            val added = videos.filter { present.add(it.id) }
+            if (added.isEmpty()) return 0
+            videoDao.mergeMetadata(added.map(::normalizedEntity))
+            playlistDao.restorePlaylistVideos(watchLaterEntries(added.map(Video::id), savedAt))
+            return added.size
         }
 
         /**

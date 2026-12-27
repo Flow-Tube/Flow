@@ -121,6 +121,15 @@ internal object PlaybackButtonsIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val videoNotificationButtons =
+        SettingEntry(
+            key = "playback.video_notification_buttons",
+            title = R.string.settings_video_notification_buttons_title,
+            keywords = R.string.settings_keywords_notification_buttons,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
 
     val all =
         listOf(
@@ -137,5 +146,6 @@ internal object PlaybackButtonsIndex {
             sponsorBlockButton,
             nextPrevButtons,
             notificationSeekButtons,
+            videoNotificationButtons,
         )
 }

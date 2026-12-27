@@ -56,6 +56,11 @@ class SaveVideoViewModel
 
         private var loadedVideoId: String? = null
 
+        private val _filledIds = MutableStateFlow<Set<String>>(emptySet())
+
+        /** The lists that got every video since [startSavingSeveral]. */
+        val filledIds: StateFlow<Set<String>> = _filledIds.asStateFlow()
+
         val playlists: StateFlow<List<PlaylistInfo>> =
             repository
                 .getUserCreatedVideoPlaylistsFlow()
@@ -150,6 +155,42 @@ class SaveVideoViewModel
                 }.onFailure {
                     _savedIds.update { ids -> if (wasSaved) ids + collectionId else ids - collectionId }
                 }
+            }
+        }
+
+        fun startSavingSeveral() {
+            _filledIds.value = emptySet()
+            loadedVideoId = null
+        }
+
+        /** Adds [videos] to a list in their order; ones already in it stay where they are. */
+        fun addAll(
+            videos: List<Video>,
+            collectionId: String,
+        ) {
+            if (collectionId in _filledIds.value) return
+            _filledIds.update { it + collectionId }
+            viewModelScope.launch {
+                runCatching {
+                    if (collectionId == PlaylistRepository.WATCH_LATER_ID) {
+                        repository.addVideosToWatchLater(videos)
+                    } else {
+                        repository.addVideosToPlaylist(collectionId, videos)
+                    }
+                }.onFailure { _filledIds.update { it - collectionId } }
+            }
+        }
+
+        fun createAndAddAll(
+            videos: List<Video>,
+            name: String,
+            description: String,
+        ) {
+            viewModelScope.launch {
+                val playlistId = System.currentTimeMillis().toString()
+                repository.createPlaylist(playlistId, name, description, true)
+                repository.addVideosToPlaylist(playlistId, videos)
+                _filledIds.update { it + playlistId }
             }
         }
 

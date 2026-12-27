@@ -659,6 +659,8 @@ class PlayerPreferences(
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
         val NOTIF_SEEK_BUTTONS = device(booleanPreferencesKey("notif_seek_buttons"))
+        val NOTIF_VIDEO_BUTTONS = device(stringPreferencesKey("notif_video_buttons"))
+        val NOTIF_MUSIC_BUTTONS = device(stringPreferencesKey("notif_music_buttons"))
         val UPDATE_PAGE_ON_LAUNCH = device(booleanPreferencesKey("update_page_on_launch"))
 
         // Overlay Controls preferences
@@ -3306,6 +3308,38 @@ class PlayerPreferences(
     suspend fun setNotificationSeekButtons(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.NOTIF_SEEK_BUTTONS] = enabled
+        }
+    }
+
+    val videoNotificationButtons: Flow<NotificationButtonPair> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                NotificationButtonPair.parse(
+                    preferences[DeviceKeys.NOTIF_VIDEO_BUTTONS],
+                    allowed = NotificationButtonPair.forVideo,
+                    default = NotificationButtonPair.videoDefault(),
+                )
+            }
+
+    suspend fun setVideoNotificationButtons(buttons: NotificationButtonPair) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.NOTIF_VIDEO_BUTTONS] = buttons.name
+        }
+    }
+
+    val musicNotificationButtons: Flow<NotificationButtonPair> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                NotificationButtonPair.parse(
+                    preferences[DeviceKeys.NOTIF_MUSIC_BUTTONS],
+                    allowed = NotificationButtonPair.entries,
+                    default = NotificationButtonPair.musicDefault(),
+                )
+            }
+
+    suspend fun setMusicNotificationButtons(buttons: NotificationButtonPair) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.NOTIF_MUSIC_BUTTONS] = buttons.name
         }
     }
 

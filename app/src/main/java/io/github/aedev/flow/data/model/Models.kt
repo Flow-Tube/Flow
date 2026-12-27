@@ -122,6 +122,8 @@ data class Comment(
     val menuActions: List<CommentMenuAction> = emptyList(),
     /** Written by the signed-in viewer. */
     val isOwn: Boolean = false,
+    /** A page of [replies] is on its way. In memory only. */
+    val isLoadingReplies: Boolean = false,
 )
 
 /** What a [CommentMenuAction] does to the comment, so the list can show it at once. */

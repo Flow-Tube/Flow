@@ -558,6 +558,7 @@ class EnhancedPlayerManager private constructor() {
                         if (queue.loopEnabled != target.queueLoop) toggleQueueLoop(target.queueLoop)
                     },
                     onShuffle = ::toggleQueueShuffle,
+                    onClose = { PlaybackShutdown.closeVideo() },
                     onMediaKey = ::handOffMediaKeyToMusic,
                 )
             val builder =
@@ -575,8 +576,12 @@ class EnhancedPlayerManager private constructor() {
                         _playerState.map { it.toVideoSessionState() }.distinctUntilChanged(),
                         prefs.notificationSeekButtons,
                         prefs.doubleTapSeekSeconds,
-                    ) { state, seekButtons, doubleTapSeconds ->
-                        state.copy(seekStepSeconds = VideoSessionControls.seekStepSeconds(seekButtons, doubleTapSeconds))
+                        prefs.videoNotificationButtons,
+                    ) { state, seekButtons, doubleTapSeconds, extras ->
+                        state.copy(
+                            seekStepSeconds = VideoSessionControls.seekStepSeconds(seekButtons, doubleTapSeconds),
+                            extras = extras,
+                        )
                     }.distinctUntilChanged()
                         .collect { state ->
                             sessionSeekStepMs = state.seekStepSeconds?.let { it * 1_000L }

@@ -41,6 +41,8 @@ internal enum class PlaybackDialog {
     SHEET_SPEED,
     SEEK_BAR_DRAG,
     MUSIC_VIDEO_QUALITY,
+    VIDEO_NOTIFICATION_BUTTONS,
+    MUSIC_NOTIFICATION_BUTTONS,
 }
 
 /**
