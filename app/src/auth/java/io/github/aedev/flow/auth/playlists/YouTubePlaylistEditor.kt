@@ -11,6 +11,7 @@ import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
+import io.github.aedev.flow.auth.sync.savedShortIds
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylistChoice
@@ -142,10 +143,9 @@ class YouTubePlaylistEditor
                 }
             }
             playlistCache.trimMemory()
-            if (playlistId == WATCH_LATER_ID) {
-                if (!saved) library.dropShown(AccountList.WATCH_LATER, setOf(videoId))
-                library.forget(AccountList.WATCH_LATER)
-            }
+            val list = FixedLists[playlistId] ?: return true
+            if (!saved) library.dropShown(list, setOf(videoId))
+            library.forget(list)
             return true
         }
 
@@ -157,7 +157,14 @@ class YouTubePlaylistEditor
         override suspend fun holds(
             playlistId: String,
             videoId: String,
-        ): Boolean? = saveChoice(playlistId, videoId)?.containsVideo
+        ): Boolean? =
+            if (playlistId ==
+                SAVED_SHORTS_ID
+            ) {
+                savedShortIds(playlistCache)?.contains(videoId)
+            } else {
+                saveChoice(playlistId, videoId)?.containsVideo
+            }
 
         // The save sheet is the one answer that names each playlist's privacy; it needs a video, and any will do.
         override suspend fun privacyOf(playlistId: String): PlaylistPrivacy? = saveChoice(playlistId, ANY_VIDEO_ID)?.privacy
@@ -293,6 +300,8 @@ class YouTubePlaylistEditor
 
         private companion object {
             const val WATCH_LATER_ID = "WL"
+            const val SAVED_SHORTS_ID = "YS"
+            val FixedLists = mapOf(WATCH_LATER_ID to AccountList.WATCH_LATER, SAVED_SHORTS_ID to AccountList.SAVED_SHORTS)
             const val ANY_VIDEO_ID = "jNQXAC9IVRw"
             const val ALBUM_PREFIX = "MPRE"
             const val ALBUM_PLAYLIST_PREFIX = "OLAK5uy_"
@@ -300,7 +309,7 @@ class YouTubePlaylistEditor
             const val MAX_PAGES = 50
 
             /** YouTube's own lists, mixes, albums and podcasts, which no account can rename, delete or reorder. */
-            private val FixedIds = setOf("LL", "WL", "LM", "SE")
+            private val FixedIds = setOf("LL", "WL", "LM", "SE", "YS")
             private val FixedPrefixes = listOf("RD", "OLAK", "MPRE", "FE", "MPSP", "LP", "UU")
 
             fun isEditable(playlistId: String): Boolean = playlistId !in FixedIds && FixedPrefixes.none(playlistId::startsWith)

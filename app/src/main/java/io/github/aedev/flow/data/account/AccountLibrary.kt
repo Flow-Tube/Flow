@@ -15,6 +15,7 @@ enum class AccountList {
     LIKED_VIDEOS,
     LIKED_MUSIC,
     HISTORY,
+    SAVED_SHORTS,
 
     /** Songs added to the account's YouTube Music library, apart from its likes. */
     LIBRARY_SONGS,

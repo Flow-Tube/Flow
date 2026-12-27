@@ -172,8 +172,8 @@ class PlaylistRepository
         }
 
         /** When each video in Watch later was saved. */
-        suspend fun watchLaterSavedAt(): Map<String, Long> =
-            playlistDao.observeVideoRefsOf(listOf(WATCH_LATER_ID)).first().associate { it.videoId to it.addedAt }
+        suspend fun savedAt(playlistId: String): Map<String, Long> =
+            playlistDao.observeVideoRefsOf(listOf(playlistId)).first().associate { it.videoId to it.addedAt }
 
         suspend fun clearWatchLater() {
             playlistDao.deletePlaylist(WATCH_LATER_ID)

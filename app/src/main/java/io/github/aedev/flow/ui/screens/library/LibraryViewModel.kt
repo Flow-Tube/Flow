@@ -152,7 +152,8 @@ class LibraryViewModel
         private val allWatchLater =
             combine(playlistRepository.getVideoOnlyWatchLaterFlow(), accountList(AccountList.WATCH_LATER), ::mergedVideos).shared()
         private val accountHistory = accountList(AccountList.HISTORY)
-        private val allSavedShorts = playlistRepository.getVideoOnlySavedShortsFlow().shared()
+        private val allSavedShorts =
+            combine(playlistRepository.getVideoOnlySavedShortsFlow(), accountList(AccountList.SAVED_SHORTS), ::mergedVideos).shared()
 
         private val allDownloads =
             combine(
@@ -187,7 +188,7 @@ class LibraryViewModel
 
         internal val watchLater = allWatchLater.map { it?.items?.take(LIBRARY_SHELF_ITEM_LIMIT) }.shared()
 
-        internal val savedShorts = allSavedShorts.map { it?.take(LIBRARY_SHELF_ITEM_LIMIT) }.shared()
+        internal val savedShorts = allSavedShorts.map { it?.items?.take(LIBRARY_SHELF_ITEM_LIMIT) }.shared()
 
         internal val downloads =
             allDownloads
@@ -231,7 +232,7 @@ class LibraryViewModel
                     if (video == null || music == null) null else video.size to music.size
                 },
                 combine(allWatchLater, allSavedShorts) { later, shorts ->
-                    if (later == null || shorts == null) null else later.count to shorts.size
+                    if (later == null || shorts == null) null else later.count to shorts.count
                 },
                 combine(allLikedVideos, allLikedMusic) { videos, music ->
                     if (videos == null || music == null) null else videos.count to music.count

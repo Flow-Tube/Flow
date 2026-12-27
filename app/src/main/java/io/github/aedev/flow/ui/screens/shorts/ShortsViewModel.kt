@@ -16,7 +16,7 @@ import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
 import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SavedShorts
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.model.toVideo
@@ -66,7 +66,7 @@ class ShortsViewModel
         private val streams: ShortsStreamResolver,
         private val metadata: ShortsMetadataRepository,
         private val engagement: VideoEngagementUseCase,
-        private val playlistRepository: PlaylistRepository,
+        savedShorts: SavedShorts,
         private val watchHistory: ShortsWatchHistory,
         private val queueFactory: ShortsQueueLoaderFactory,
         private val playerPreferences: PlayerPreferences,
@@ -118,7 +118,7 @@ class ShortsViewModel
 
         private val watchSignals = ShortsWatchSignals(viewModelScope, watchHistory, videoStats, accountActions.orElse(null))
 
-        private val engagementState = ShortsEngagementState(viewModelScope, engagement, playlistRepository)
+        private val engagementState = ShortsEngagementState(viewModelScope, engagement, savedShorts)
 
         private val _restoredPage = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 

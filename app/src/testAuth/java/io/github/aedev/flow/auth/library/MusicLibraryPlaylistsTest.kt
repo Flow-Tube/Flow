@@ -57,4 +57,22 @@ class MusicLibraryPlaylistsTest {
                 .playlist.id,
         ).isEqualTo("MPREb_blue")
     }
+
+    @Test
+    fun `podcasts are listed as the playlists of their episodes, without the add button`() {
+        val body =
+            Json.parseToJsonElement(
+                """{"items":[
+                  {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Add podcast","navigationEndpoint":{"openPopupAction":{}}}]}}},
+                  {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"A show"}]},
+                    "navigationEndpoint":{"browseEndpoint":{"browseId":"MPSPPL123"}}}},
+                  {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Episodes for Later",
+                    "navigationEndpoint":{"browseEndpoint":{"browseId":"VLSE"}}}]}}}
+                ]}""",
+            )
+
+        assertThat(parseMusicLibraryPodcasts(body).map { it.playlist.id to it.playlist.name })
+            .containsExactly("PL123" to "A show", "SE" to "Episodes for Later")
+            .inOrder()
+    }
 }

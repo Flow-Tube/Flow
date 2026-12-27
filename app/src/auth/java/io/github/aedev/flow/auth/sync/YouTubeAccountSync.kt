@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reads the account's likes, follows and Watch later again each time Flow comes to the front, at most every [EVERY_MS], so what
+ * Reads the account's likes, follows, Watch later and Saved Shorts again each time Flow comes to the front, at most every [EVERY_MS], so what
  * changed in YouTube's apps shows without the viewer asking. Every return to the front sends the writes the network
  * turned away, and one after [PROGRESS_EVERY_MS] reads where videos were left, so the next one opened goes on from there. Nothing starts while Flow is in the background.
  */
@@ -29,6 +29,7 @@ class YouTubeAccountSync
         private val bells: BellSync,
         private val follows: SubscriptionRepository,
         private val watchLater: WatchLaterSync,
+        private val savedShorts: SavedShortsSync,
         private val pendingWrites: PendingWrites,
         private val progress: WatchProgressSync,
         @ApplicationScope private val scope: CoroutineScope,
@@ -58,6 +59,7 @@ class YouTubeAccountSync
                         if (coldStart) progress.run()
                         likes.run()
                         watchLater.run()
+                        savedShorts.run()
                         subscriptions.run()
                         likes.runFullWhenDue()
                     }

@@ -45,6 +45,8 @@ object CredentialPolicy {
             "VLLL",
             "VLWL",
             "VLLM",
+            "VLYS",
+            "VLSE",
             "FEmusic_history",
         )
     private val PersonalBrowsePrefixes = listOf("FEmusic_liked_", "FEmusic_library_")

@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -152,14 +153,18 @@ class YouTubeLibrary
         )
 
         /**
-         * Music lists what YouTube Music's library holds, its saved albums last, and Videos the rest of YouTube's
+         * Music lists what YouTube Music's library holds, its podcasts and then its saved albums last, and Videos the rest of YouTube's
          * playlists, each under one only, as [splitAccountPlaylists] decides; both playlist lists are read together, and
          * neither shows until both are read.
          */
         override fun playlists(music: Boolean): Flow<List<AccountLibraryPlaylist>> {
             val listed =
                 if (music) {
-                    combine(playlistSplit(), albums()) { split, albums -> split.music + albums.map(LibraryAlbum::asLibraryPlaylist) }
+                    // Podcasts join when they arrive: the lists every account has do not wait for them.
+                    combine(playlistSplit(), albums(), podcasts().onStart { emit(emptyList()) }) { split, albums, podcasts ->
+                        val listed = split.music + podcasts + albums.map(LibraryAlbum::asLibraryPlaylist)
+                        listed.distinctBy { it.playlist.id }
+                    }
                 } else {
                     playlistSplit().map { it.videos }
                 }
@@ -262,7 +267,8 @@ class YouTubeLibrary
             val removed =
                 videoIds.filter { videoId ->
                     when (list) {
-                        AccountList.WATCH_LATER -> removeFromWatchLater(videoId)
+                        AccountList.WATCH_LATER -> removeSaved(WATCH_LATER_ID, videoId)
+                        AccountList.SAVED_SHORTS -> removeSaved(SAVED_SHORTS_ID, videoId)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
                         AccountList.HISTORY -> history.remove(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
@@ -311,6 +317,7 @@ class YouTubeLibrary
         fun forgetPlaylists() {
             reads.remove(PLAYLISTS)
             reads.remove(MUSIC_ALBUMS)
+            reads.remove(MUSIC_PODCASTS)
             changes.update { it + 1 }
         }
 
@@ -363,6 +370,12 @@ class YouTubeLibrary
             when (list) {
                 AccountList.WATCH_LATER -> {
                     playlistPage(WATCH_LATER_ID, token)
+                }
+
+                AccountList.SAVED_SHORTS -> {
+                    playlistPage(SAVED_SHORTS_ID, token)?.let { page ->
+                        ListPage(page.videos.map { it.copy(isShort = true) }, page.next, page.total)
+                    }
                 }
 
                 AccountList.LIKED_VIDEOS -> {
@@ -444,6 +457,13 @@ class YouTubeLibrary
         private fun albums(): Flow<List<LibraryAlbum>> =
             cached(MUSIC_ALBUMS, emptyList()) { musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums) }
 
+        private fun podcasts(): Flow<List<AccountLibraryPlaylist>> =
+            cached(MUSIC_PODCASTS, emptyList()) { account ->
+                musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
+                    ?.flatMap(::parseMusicLibraryPodcasts)
+                    ?.also { podcasts -> signer.rememberPlaylists(account, podcasts.map { it.playlist.id }) }
+            }
+
         /** The albums in the account's YouTube Music library, by browse id and playlist id; empty without an account. */
         suspend fun albumIds(): Set<String> = albums().first().flatMapTo(HashSet()) { listOfNotNull(it.browseId, it.playlistId) }
 
@@ -504,11 +524,14 @@ class YouTubeLibrary
             return ListPage(songs.map { it.video }, libraryContinuation(body), null)
         }
 
-        private suspend fun removeFromWatchLater(videoId: String): Boolean =
-            when (accounts.editPlaylist(WATCH_LATER_ID, videoId, saved = false)) {
+        private suspend fun removeSaved(
+            listId: String,
+            videoId: String,
+        ): Boolean =
+            when (accounts.editPlaylist(listId, videoId, saved = false)) {
                 true -> true
                 false -> false
-                null -> true.also { pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), WATCH_LATER_ID, saved = false)) }
+                null -> true.also { pendingWrites.add(PendingWrite(videoId, System.currentTimeMillis(), listId, saved = false)) }
             }
 
         private suspend fun removeFromMusicLibrary(videoId: String): Boolean {
@@ -538,13 +561,16 @@ class YouTubeLibrary
             const val MAX_PLAYLIST_PAGES = 5
             const val PLAYLISTS = "playlists"
             const val MUSIC_ALBUMS = "music_albums"
+            const val MUSIC_PODCASTS = "music_podcasts"
+            const val MUSIC_PODCASTS_BROWSE_ID = "FEmusic_library_non_music_audio_list"
             const val MUSIC_ALBUMS_BROWSE_ID = "FEmusic_liked_albums"
             const val PLAYLISTS_BROWSE_ID = "FEplaylist_aggregation"
             const val MUSIC_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
             const val LIBRARY_SONGS_BROWSE_ID = "FEmusic_liked_videos"
             const val LIKED_ID = "LL"
             const val WATCH_LATER_ID = "WL"
+            const val SAVED_SHORTS_ID = "YS"
             const val LIKED_MUSIC_ID = "LM"
-            val ACCOUNT_LISTS = setOf(LIKED_ID, WATCH_LATER_ID, LIKED_MUSIC_ID)
+            val ACCOUNT_LISTS = setOf(LIKED_ID, WATCH_LATER_ID, SAVED_SHORTS_ID, LIKED_MUSIC_ID)
         }
     }

@@ -100,7 +100,7 @@ internal class YouTubeSyncProbe(
             step("start", false, "signed in ${account != null}; the video must be in neither list")
             return result()
         }
-        val others = playlists.watchLaterSavedAt().keys
+        val others = playlists.savedAt(PlaylistRepository.WATCH_LATER_ID).keys
         try {
             playlists.addToWatchLater(Video(videoId, "Sync check", "", "", "", duration = 0, viewCount = 0L, uploadDate = ""))
             val savedAt = System.currentTimeMillis() - 2 * WATCH_LATER_SETTLE_MS
@@ -128,7 +128,7 @@ internal class YouTubeSyncProbe(
                 removed.isNotEmpty()
             }
             step("gone from Flow", removed == setOf(videoId) && !playlists.isInWatchLater(videoId), removed)
-            step("the others stay", playlists.watchLaterSavedAt().keys == others, "${others.size} others")
+            step("the others stay", playlists.savedAt(PlaylistRepository.WATCH_LATER_ID).keys == others, "${others.size} others")
         } finally {
             playlists.removeFromWatchLater(videoId)
             accounts.editPlaylist(WATCH_LATER, videoId, saved = false)

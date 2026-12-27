@@ -45,7 +45,7 @@ class WatchLaterSync
             accounts.ensureRestoring()
             accounts.awaitRestored()
             val account = accounts.current?.accountKey ?: return emptySet()
-            val own = playlists.watchLaterSavedAt()
+            val own = playlists.savedAt(PlaylistRepository.WATCH_LATER_ID)
             if (own.isEmpty()) return emptySet()
             val record = state.read(account)
             val held = HashMap<String, Boolean>()

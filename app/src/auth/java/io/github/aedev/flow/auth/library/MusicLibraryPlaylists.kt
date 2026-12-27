@@ -111,19 +111,44 @@ internal fun parseMusicLibraryAlbums(body: JsonElement): List<LibraryAlbum> {
 }
 
 /** The album as one of the account's saved music playlists, opened by its browse id. */
-internal fun LibraryAlbum.asLibraryPlaylist(): AccountLibraryPlaylist =
-    AccountLibraryPlaylist(
-        PlaylistInfo(
-            id = browseId,
-            name = title,
-            description = "",
-            videoCount = 0,
-            thumbnailUrl = thumbnailUrl,
-            isPrivate = false,
-            createdAt = 0L,
-        ),
-        isOwn = false,
-    )
+internal fun LibraryAlbum.asLibraryPlaylist(): AccountLibraryPlaylist = libraryCard(browseId, title, thumbnailUrl)
+
+/**
+ * The podcasts in the account's YouTube Music library, from `FEmusic_library_non_music_audio_list`: each show as the
+ * playlist of its episodes, and YouTube's own episode lists, such as Episodes for Later. "Add podcast" opens nothing.
+ */
+internal fun parseMusicLibraryPodcasts(body: JsonElement): List<AccountLibraryPlaylist> {
+    val podcasts = mutableListOf<AccountLibraryPlaylist>()
+    body.collect("musicTwoRowItemRenderer") { renderer ->
+        var browseId: String? = null
+        listOf(renderer["navigationEndpoint"], renderer["title"]).forEach { source ->
+            source.collect("browseEndpoint") { endpoint -> browseId = browseId ?: endpoint["browseId"].stringOrNull() }
+        }
+        val id = PodcastPrefixes.firstNotNullOfOrNull { prefix -> browseId?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix) }
+        val title = renderer["title"].runsText()?.takeIf(String::isNotBlank)
+        if (id != null && title != null) podcasts += libraryCard(id, title, renderer.largestThumbnail())
+    }
+    return podcasts.distinctBy { it.playlist.id }
+}
+
+private val PodcastPrefixes = listOf("MPSP", "VL")
+
+private fun libraryCard(
+    id: String,
+    title: String,
+    thumbnailUrl: String,
+) = AccountLibraryPlaylist(
+    PlaylistInfo(
+        id = id,
+        name = title,
+        description = "",
+        videoCount = 0,
+        thumbnailUrl = thumbnailUrl,
+        isPrivate = false,
+        createdAt = 0L,
+    ),
+    isOwn = false,
+)
 
 /** The token for a YouTube Music library page's next page, if it has one. */
 internal fun libraryContinuation(body: JsonElement): String? {
