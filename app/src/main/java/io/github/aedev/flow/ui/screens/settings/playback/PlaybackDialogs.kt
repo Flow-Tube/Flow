@@ -12,6 +12,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
+import io.github.aedev.flow.data.local.NotificationButtonPair
 import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
@@ -120,6 +121,30 @@ internal fun PlaybackDialogs(
                 options = SeekBarDrag.entries.map { FlowChoice(it, seekBarDragLabel(it), seekBarDragDetail(it)) },
                 selected = drag,
                 onSelect = viewModel::setSeekBarDrag,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.VIDEO_NOTIFICATION_BUTTONS -> {
+            val buttons by viewModel.videoNotificationButtons.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_video_notification_buttons_title),
+                description = stringResource(R.string.settings_notification_buttons_dialog_body),
+                options = NotificationButtonPair.forVideo.map { FlowChoice(it, notificationButtonsLabel(it)) },
+                selected = buttons,
+                onSelect = viewModel::setVideoNotificationButtons,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.MUSIC_NOTIFICATION_BUTTONS -> {
+            val buttons by viewModel.musicNotificationButtons.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_music_notification_buttons_title),
+                description = stringResource(R.string.settings_notification_buttons_dialog_body),
+                options = NotificationButtonPair.entries.map { FlowChoice(it, notificationButtonsLabel(it)) },
+                selected = buttons,
+                onSelect = viewModel::setMusicNotificationButtons,
                 onDismiss = onDismiss,
             )
         }
