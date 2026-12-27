@@ -1,13 +1,23 @@
 package io.github.aedev.flow.auth.comments
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
@@ -17,19 +27,26 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -37,12 +54,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.ui.AccountAvatar
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.ui.components.shared.ReleaseFocusWhenKeyboardCloses
 
 private const val COMPOSER_MAX_LINES = 4
 
 /**
- * Writes a comment on the video, or a reply once a comment's Reply was tapped: the account's picture, a field with a
- * button that adds the current playback time when [positionMs] is known, and a row of quick emoji.
+ * Writes a comment on the video, or a reply once a comment's Reply was tapped. At rest it is one slim pill beside the
+ * account's picture. Tapping it, or replying, opens it: the pill grows with the text, and the quick emoji, the button
+ * that adds the current playback time (when [positionMs] is known) and Send appear. Leaving it empty closes it again.
  */
 @Composable
 internal fun CommentComposer(
@@ -56,37 +75,54 @@ internal fun CommentComposer(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val avatarUrl by viewModel.avatarUrl.collectAsStateWithLifecycle()
     var text by rememberSaveable(videoId, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    var focused by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
     val posting = state == PostState.POSTING
+    val open = focused || text.text.isNotEmpty() || replyTo != null
+    LaunchedEffect(replyTo?.id) { if (replyTo != null) focusRequester.requestFocus() }
+    ReleaseFocusWhenKeyboardCloses()
     Column(modifier = modifier.imePadding()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (replyTo != null) ReplyingTo(replyTo, onClearReply)
-        QuickEmoji(enabled = !posting, onPick = { text = text.inserting(it) })
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+            exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+        ) {
+            QuickEmoji(enabled = !posting, onPick = { text = text.inserting(it) })
+        }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = if (open) 8.dp else 16.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AccountAvatar(avatarUrl, AvatarSize)
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text(stringResource(R.string.auth_comment_hint)) },
-                maxLines = COMPOSER_MAX_LINES,
+            Box(modifier = Modifier.height(PillHeight), contentAlignment = Alignment.Center) { AccountAvatar(avatarUrl, AvatarSize) }
+            CommentPill(
+                text = text,
+                onTextChange = { text = it },
                 enabled = !posting,
-                shape = MaterialTheme.shapes.extraLarge,
-                trailingIcon = positionMs?.let { position -> { TimestampButton(position) { text = text.inserting(it) } } },
+                onFocusChange = { focused = it },
+                focusRequester = focusRequester,
+                trailing = positionMs?.takeIf { open }?.let { position -> { TimestampButton(position) { text = text.inserting(it) } } },
                 modifier = Modifier.weight(1f),
             )
-            FilledIconButton(
-                onClick = {
-                    viewModel.post(videoId, text.text, replyTo) {
-                        text = TextFieldValue()
-                        onClearReply()
-                    }
-                },
-                enabled = text.text.isNotBlank() && !posting,
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.auth_comment_send))
+            if (open) {
+                FilledIconButton(
+                    onClick = {
+                        viewModel.post(videoId, text.text, replyTo) {
+                            text = TextFieldValue()
+                            onClearReply()
+                        }
+                    },
+                    enabled = text.text.isNotBlank() && !posting,
+                    modifier = Modifier.size(PillHeight),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = stringResource(R.string.auth_comment_send),
+                        modifier = Modifier.size(SendIconSize),
+                    )
+                }
             }
         }
         val status =
@@ -103,6 +139,55 @@ internal fun CommentComposer(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
         }
+    }
+}
+
+/** Material's text fields are at least 56 dp tall, so the pill is a plain field on a themed surface, as in FlowSearchField. */
+@Composable
+private fun CommentPill(
+    text: TextFieldValue,
+    onTextChange: (TextFieldValue) -> Unit,
+    enabled: Boolean,
+    onFocusChange: (Boolean) -> Unit,
+    focusRequester: FocusRequester,
+    trailing: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+    Surface(
+        modifier = modifier.heightIn(min = PillHeight),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = onTextChange,
+            enabled = enabled,
+            textStyle = style,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            maxLines = COMPOSER_MAX_LINES,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged { onFocusChange(it.isFocused) },
+            decorationBox = { field ->
+                Row(
+                    modifier = Modifier.heightIn(min = PillHeight).padding(start = 16.dp, end = if (trailing == null) 16.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.weight(1f).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                        if (text.text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.auth_comment_hint),
+                                style = style,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        field()
+                    }
+                    trailing?.invoke()
+                }
+            },
+        )
     }
 }
 
@@ -188,3 +273,5 @@ internal fun commentTimestamp(positionMs: Long): String {
 }
 
 private val AvatarSize = 32.dp
+private val PillHeight = 40.dp
+private val SendIconSize = 20.dp
