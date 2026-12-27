@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.backup.ExportKind
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -58,6 +59,7 @@ import io.github.aedev.flow.ui.components.library.message
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MediaKind
+import io.github.aedev.flow.ui.components.shared.PlaylistPrivacyPicker
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlaylistsViewModel
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
@@ -360,6 +362,8 @@ fun PlaylistsScreen(
 
     creationTarget?.let { target ->
         val isVideo = target == PlaylistCreationTarget.Video
+        val onAccount by viewModel.createsOnAccount.collectAsStateWithLifecycle()
+        var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
         CollectionEditDialog(
             title =
                 stringResource(
@@ -367,9 +371,10 @@ fun PlaylistsScreen(
                 ),
             confirmLabel = stringResource(R.string.create),
             icon = if (isVideo) Icons.Default.VideoLibrary else Icons.Default.MusicNote,
+            extra = if (onAccount) ({ PlaylistPrivacyPicker(privacy, onSelect = { privacy = it }) }) else null,
             onDismiss = { creationTarget = null },
             onConfirm = { name, description ->
-                viewModel.createOnAccount(name, description, music = !isVideo) {
+                viewModel.createOnAccount(name, description, music = !isVideo, privacy = privacy) {
                     if (isVideo) {
                         viewModel.createPlaylist(name, description)
                     } else {

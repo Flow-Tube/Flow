@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.coverUrl
 import io.github.aedev.flow.data.model.Video
@@ -32,6 +33,8 @@ data class MusicCollectionUiState(
     val customCover: String? = null,
     /** A YouTube playlist the signed-in account made, which Flow changes on YouTube. */
     val isAccountOwn: Boolean = false,
+    /** Who can see that playlist on YouTube; null until YouTube says. */
+    val accountPrivacy: PlaylistPrivacy? = null,
     /** Whether the signed-in account keeps this album or playlist in its library; null without an account. */
     val inAccountLibrary: Boolean? = null,
 ) {

@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.playlists
 
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.CoroutineScope
@@ -29,7 +30,12 @@ internal class PlaylistAccountEdits(
     /** Marks the playlist as the account's once YouTube lists it among the account's own. */
     fun check() {
         val account = account ?: return
-        scope.launch { if (account.owns(playlistId)) uiState.update { it.copy(isAccountOwn = true) } }
+        scope.launch {
+            if (!account.owns(playlistId)) return@launch
+            uiState.update { it.copy(isAccountOwn = true) }
+            val privacy = account.privacyOf(playlistId)
+            uiState.update { it.copy(accountPrivacy = privacy) }
+        }
     }
 
     fun remove(videoIds: Set<String>): Boolean {
@@ -66,13 +72,16 @@ internal class PlaylistAccountEdits(
     fun edit(
         name: String,
         description: String,
+        privacy: PlaylistPrivacy?,
     ): Boolean {
         val account = account?.takeIf { isOwn } ?: return false
         val before = uiState.value
-        uiState.update { it.copy(playlistName = name, description = description) }
+        uiState.update { it.copy(playlistName = name, description = description, accountPrivacy = privacy ?: it.accountPrivacy) }
         scope.launch {
-            if (!account.edit(playlistId, name, description)) {
-                uiState.update { it.copy(playlistName = before.playlistName, description = before.description) }
+            if (!account.edit(playlistId, name, description, privacy.takeIf { it != before.accountPrivacy })) {
+                uiState.update {
+                    it.copy(playlistName = before.playlistName, description = before.description, accountPrivacy = before.accountPrivacy)
+                }
                 tell(PlaylistUiMessage(stringRes = R.string.auth_playlist_change_refused))
             }
         }

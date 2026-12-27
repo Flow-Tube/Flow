@@ -28,6 +28,7 @@ import io.github.aedev.flow.ui.components.shared.CoverCandidate
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.MergeIntoCollectionSheet
+import io.github.aedev.flow.ui.components.shared.PlaylistPrivacyPicker
 
 /** The dialog or sheet the playlist page has open, if any. */
 internal sealed interface PlaylistDialog {
@@ -63,15 +64,17 @@ internal fun PlaylistDetailDialogs(
         }
 
         PlaylistDialog.Edit -> {
+            var privacy by remember { mutableStateOf(uiState.accountPrivacy) }
             CollectionEditDialog(
                 title = stringResource(R.string.edit_playlist_action),
                 confirmLabel = stringResource(R.string.action_save),
                 initialName = uiState.playlistName,
                 initialDescription = uiState.description,
                 icon = Icons.Default.Edit,
+                extra = privacy?.let { shown -> { PlaylistPrivacyPicker(shown, onSelect = { privacy = it }) } },
                 onDismiss = onDismiss,
                 onConfirm = { name, description ->
-                    viewModel.updatePlaylist(name, description)
+                    viewModel.updatePlaylist(name, description, privacy)
                     onDismiss()
                 },
             )

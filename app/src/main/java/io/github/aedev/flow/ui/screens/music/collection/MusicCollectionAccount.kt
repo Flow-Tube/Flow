@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.music.collection
 
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,8 @@ internal class MusicCollectionAccount(
         scope.launch {
             if (account.owns(playlistId)) {
                 state.update { it.copy(isAccountOwn = true) }
+                val privacy = account.privacyOf(playlistId)
+                state.update { it.copy(accountPrivacy = privacy) }
             } else {
                 account.isInLibrary(playlistId)?.let { kept -> state.update { it.copy(inAccountLibrary = kept) } }
             }
@@ -72,11 +75,20 @@ internal class MusicCollectionAccount(
     fun edit(
         name: String,
         description: String,
+        privacy: PlaylistPrivacy?,
     ): Boolean {
         val account = own() ?: return false
-        val before = state.value.details
-        state.update { it.copy(details = it.details?.copy(title = name, description = description)) }
-        launchOrUndo({ state.update { it.copy(details = before) } }) { account.edit(playlistId, name, description) }
+        val before = state.value
+        state.update {
+            it.copy(
+                details = it.details?.copy(title = name, description = description),
+                accountPrivacy =
+                    privacy ?: it.accountPrivacy,
+            )
+        }
+        launchOrUndo({ state.update { it.copy(details = before.details, accountPrivacy = before.accountPrivacy) } }) {
+            account.edit(playlistId, name, description, privacy.takeIf { it != before.accountPrivacy })
+        }
         return true
     }
 

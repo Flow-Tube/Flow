@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.account.moveFromFlow
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -140,15 +141,20 @@ class PlaylistsViewModel
             viewModelScope.launch { repository.reorderPlaylists(orderedIds) }
         }
 
+        /** Whether a new playlist goes to a signed-in account, where the viewer can choose who sees it. */
+        val createsOnAccount: StateFlow<Boolean> =
+            (accountEdits?.isSignedIn ?: flowOf(false)).stateIn(viewModelScope, sharing, false)
+
         /** Makes the playlist on the account when there is one; [inFlow] makes it in Flow without one, or if YouTube refused. */
         fun createOnAccount(
             name: String,
             description: String,
             music: Boolean,
+            privacy: PlaylistPrivacy = PlaylistPrivacy.PRIVATE,
             inFlow: () -> Unit,
         ) {
             val account = accountEdits ?: return inFlow()
-            viewModelScope.launch { if (account.create(name, description, music, emptyList()) == null) inFlow() }
+            viewModelScope.launch { if (account.create(name, description, music, emptyList(), privacy) == null) inFlow() }
         }
 
         /** Moves Flow's [playlist] to the account, as [moveFromFlow] does. */

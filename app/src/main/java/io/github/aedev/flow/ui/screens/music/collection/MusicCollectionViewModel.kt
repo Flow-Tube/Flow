@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
@@ -277,9 +278,10 @@ class MusicCollectionViewModel
         fun updateDetails(
             name: String,
             description: String,
+            privacy: PlaylistPrivacy? = null,
         ) {
             if (!_state.value.isOwn) {
-                onAccount.edit(name, description)
+                onAccount.edit(name, description, privacy)
                 return
             }
             viewModelScope.launch(PerformanceDispatcher.diskIO) {

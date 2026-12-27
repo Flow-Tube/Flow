@@ -1,6 +1,8 @@
 package io.github.aedev.flow.data.account
 
 import androidx.annotation.StringRes
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** Who can see a playlist on YouTube. */
 enum class PlaylistPrivacy {
@@ -32,13 +34,20 @@ interface AccountPlaylists {
         music: Boolean = false,
     ): Result<List<AccountPlaylistChoice>>?
 
-    /** Makes a private playlist on the account holding [videoIds]: its id, or null when YouTube refused. */
+    /** Whether an account is signed in, so a new playlist would go to it. */
+    val isSignedIn: Flow<Boolean> get() = flowOf(false)
+
+    /** Makes a playlist on the account holding [videoIds]: its id, or null when YouTube refused. */
     suspend fun create(
         title: String,
         description: String,
         music: Boolean,
         videoIds: List<String>,
+        privacy: PlaylistPrivacy = PlaylistPrivacy.PRIVATE,
     ): String? = null
+
+    /** Who can see the account's own [playlistId]; null when YouTube did not say. */
+    suspend fun privacyOf(playlistId: String): PlaylistPrivacy? = null
 
     /** Adds [videoId] to [playlistId] or takes it out; false when YouTube refused. */
     suspend fun setSaved(
@@ -62,11 +71,12 @@ interface AccountPlaylists {
     /** Whether the account made [playlistId], so Flow can change it on YouTube. */
     suspend fun owns(playlistId: String): Boolean = false
 
-    /** Renames the account's [playlistId] and sets its description, unless that is null; false when YouTube refused. */
+    /** Renames the account's [playlistId] and sets its description and [privacy], unless null; false when YouTube refused. */
     suspend fun edit(
         playlistId: String,
         title: String,
         description: String?,
+        privacy: PlaylistPrivacy? = null,
     ): Boolean = false
 
     /** Deletes the account's [playlistId] on YouTube; false when YouTube refused. */

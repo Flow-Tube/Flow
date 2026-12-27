@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.AccountWatchLater
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -268,8 +269,9 @@ class PlaylistDetailViewModel
         fun updatePlaylist(
             name: String,
             description: String,
+            privacy: PlaylistPrivacy? = null,
         ) {
-            if (accountEdits.edit(name, description)) return
+            if (accountEdits.edit(name, description, privacy)) return
             viewModelScope.launch {
                 repository.updatePlaylistMetadata(playlistId, name, description, _uiState.value.isPrivate)
                 _uiState.update { it.copy(playlistName = name, description = description) }

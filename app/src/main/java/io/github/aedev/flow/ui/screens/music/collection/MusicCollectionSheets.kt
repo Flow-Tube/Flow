@@ -23,6 +23,7 @@ import io.github.aedev.flow.ui.components.shared.CollectionTarget
 import io.github.aedev.flow.ui.components.shared.CoverCandidate
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MergeIntoCollectionSheet
+import io.github.aedev.flow.ui.components.shared.PlaylistPrivacyPicker
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
 private const val CANDIDATE_PX = 300
@@ -104,15 +105,18 @@ internal fun CollectionSheets(
         }
 
         CollectionSheet.Edit -> {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            var privacy by remember { mutableStateOf(state.accountPrivacy) }
             CollectionEditDialog(
                 title = stringResource(R.string.edit_playlist_action),
                 confirmLabel = stringResource(R.string.action_save),
                 initialName = details.title,
                 initialDescription = details.description.orEmpty(),
                 icon = Icons.Rounded.Edit,
+                extra = privacy?.let { shown -> { PlaylistPrivacyPicker(shown, onSelect = { privacy = it }) } },
                 onDismiss = onDismiss,
                 onConfirm = { name, description ->
-                    viewModel.updateDetails(name, description)
+                    viewModel.updateDetails(name, description, privacy)
                     onDismiss()
                 },
             )

@@ -6,6 +6,7 @@ import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
+import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
@@ -19,7 +20,10 @@ import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -87,13 +91,14 @@ class YouTubePlaylistEditor
             description: String,
             music: Boolean,
             videoIds: List<String>,
+            privacy: PlaylistPrivacy,
         ): String? {
             val account = accounts.current?.accountKey ?: return null
             val fields =
                 buildJsonObject {
                     put("title", title)
                     if (description.isNotBlank()) put("description", description)
-                    put("privacyStatus", PlaylistPrivacy.PRIVATE.name)
+                    put("privacyStatus", privacy.name)
                     if (videoIds.isNotEmpty()) putJsonArray("videoIds") { videoIds.forEach { add(it) } }
                 }
             val result =
@@ -146,10 +151,20 @@ class YouTubePlaylistEditor
         override suspend fun holds(
             playlistId: String,
             videoId: String,
-        ): Boolean? {
+        ): Boolean? = saveChoice(playlistId, videoId)?.containsVideo
+
+        // The save sheet is the one answer that names each playlist's privacy; it needs a video, and any will do.
+        override suspend fun privacyOf(playlistId: String): PlaylistPrivacy? = saveChoice(playlistId, ANY_VIDEO_ID)?.privacy
+
+        override val isSignedIn: Flow<Boolean> = accounts.state.map { it is SessionState.Active }.distinctUntilChanged()
+
+        private suspend fun saveChoice(
+            playlistId: String,
+            videoId: String,
+        ): AccountPlaylistChoice? {
             val fields = buildJsonObject { putJsonArray("videoIds") { add(videoId) } }
             val answer = accounts.call("playlist/get_add_to_playlist", fields, CallPurpose.PERSONAL) as? SignedResult.Ok ?: return null
-            return parseAddToPlaylist(answer.body).firstOrNull { it.id == playlistId }?.containsVideo
+            return parseAddToPlaylist(answer.body).firstOrNull { it.id == playlistId }
         }
 
         override suspend fun owns(playlistId: String): Boolean {
@@ -163,6 +178,7 @@ class YouTubePlaylistEditor
             playlistId: String,
             title: String,
             description: String?,
+            privacy: PlaylistPrivacy?,
         ): Boolean =
             changed(
                 accounts.editPlaylist(
@@ -170,6 +186,7 @@ class YouTubePlaylistEditor
                     listOfNotNull(
                         playlistAction("ACTION_SET_PLAYLIST_NAME", "playlistName" to title),
                         description?.let { playlistAction("ACTION_SET_PLAYLIST_DESCRIPTION", "playlistDescription" to it) },
+                        privacy?.let { playlistAction("ACTION_SET_PLAYLIST_PRIVACY", "playlistPrivacy" to it.name) },
                     ),
                 ),
             )
@@ -270,6 +287,7 @@ class YouTubePlaylistEditor
 
         private companion object {
             const val WATCH_LATER_ID = "WL"
+            const val ANY_VIDEO_ID = "jNQXAC9IVRw"
             const val ALBUM_PREFIX = "MPRE"
             const val ALBUM_PLAYLIST_PREFIX = "OLAK5uy_"
             const val MAX_ACTIONS = 100
