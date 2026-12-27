@@ -501,6 +501,11 @@
     <string name="cd_track_artwork">Track artwork for %1$s</string>
     <!-- Save to Playlist Dialog -->
     <string name="save_to">Save to...</string>
+    <string name="save_queue">Save queue to a playlist</string>
+    <plurals name="save_videos_to_title">
+        <item quantity="one">Save %1$d video to...</item>
+        <item quantity="other">Save %1$d videos to...</item>
+    </plurals>
     <string name="watch_later">Watch later</string>
     <string name="watch_later_unsave">Unsave Watch Later</string>
     <string name="create_new_playlist">Create new playlist</string>
