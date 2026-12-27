@@ -19,8 +19,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -116,8 +118,21 @@ class AccountHistory
         }
 
         internal suspend fun remove(videoId: String): Boolean {
+            // Removed from a card's menu before the history was opened.
+            if (removeTokens.isEmpty()) page(null)
             val token = removeTokens[videoId] ?: return false
             return accounts.sendFeedback(token).also { if (it) removeTokens.remove(videoId) }
+        }
+
+        /** YouTube Music keeps songs in a history of its own, a song once for each day it was played. */
+        internal suspend fun removeSong(songId: String): Boolean {
+            val fields = buildJsonObject { put("browseId", MUSIC_HISTORY_BROWSE_ID) }
+            val page = accounts.call("browse", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+            val tokens = (page as? SignedResult.Ok)?.body?.let { parseMusicHistoryRemoveTokens(it, songId) }.orEmpty()
+            if (tokens.isEmpty()) return false
+            val removal = buildJsonObject { putJsonArray("feedbackTokens") { tokens.forEach { add(it) } } }
+            return accounts.call("feedback", removal, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST) is
+                SignedResult.Ok
         }
 
         /** Each token is read just before it is sent: the toggle's changes with every press. */
@@ -144,5 +159,6 @@ class AccountHistory
 
         private companion object {
             const val HISTORY_BROWSE_ID = "FEhistory"
+            const val MUSIC_HISTORY_BROWSE_ID = "FEmusic_history"
         }
     }

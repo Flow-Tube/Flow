@@ -1,5 +1,6 @@
 package io.github.aedev.flow.auth.library
 
+import io.github.aedev.flow.auth.playlists.walk
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -35,6 +36,27 @@ internal fun parseHistoryRemoveTokens(body: JsonElement): Map<String, String> {
     }
     visit(body)
     return tokens
+}
+
+/**
+ * The "Remove from history" tokens of [songId] on YouTube Music's history page. A song's menu holds other tokens too, to
+ * save or pin it, so the item is told by its icon, which is the same in every language.
+ */
+internal fun parseMusicHistoryRemoveTokens(
+    body: JsonElement,
+    songId: String,
+): List<String> {
+    val tokens = LinkedHashSet<String>()
+    body.walk { node ->
+        val row = node["musicResponsiveListItemRenderer"] as? JsonObject ?: return@walk
+        if ((row["playlistItemData"] as? JsonObject)?.text("videoId") != songId) return@walk
+        row["menu"]?.walk { item ->
+            val action = item["menuServiceItemRenderer"] as? JsonObject ?: return@walk
+            if ((action["icon"] as? JsonObject)?.text("iconType") != "REMOVE_FROM_HISTORY") return@walk
+            action.firstString("feedbackToken")?.let { tokens += it }
+        }
+    }
+    return tokens.toList()
 }
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.contentfilter.aislist.AiChannelReporter
 import io.github.aedev.flow.data.contentfilter.aislist.AiReportCheck
 import io.github.aedev.flow.data.contentfilter.aislist.AiReportResult
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Provider
 import io.github.aedev.flow.data.music.PlaylistRepository as MusicPlaylistRepository
@@ -75,6 +77,7 @@ class QuickActionsViewModel
         private val viewHistory: ViewHistory,
         private val musicPlaylists: MusicPlaylistRepository,
         private val savedShorts: SavedShorts,
+        private val accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
         val watchLaterIds: StateFlow<Set<String>> =
             playlistRepository
@@ -217,6 +220,7 @@ class QuickActionsViewModel
                     val entry = viewHistory.getVideoHistory(video.id).first() ?: return@runAction
                     viewHistory.clearVideoHistory(video.id)
                     musicPlaylists.removeFromHistory(video.id)
+                    accountLibrary.ifPresent { viewModelScope.launch { it.removeFromHistory(video.id, entry.isMusic) } }
                     emit(R.string.removed_from_history, undo = QuickActionUndo.HistoryRemoval(entry))
                 }
             }

@@ -280,6 +280,13 @@ class YouTubeLibrary
             dropShown(list, removed.toSet())
         }
 
+        override suspend fun removeFromHistory(
+            videoId: String,
+            isMusic: Boolean,
+        ) {
+            if (isMusic) history.removeSong(videoId) else remove(AccountList.HISTORY, setOf(videoId))
+        }
+
         override val historyPaused: Flow<Boolean?> =
             combine(feeds.accountKey, history.controls) { account, _ -> history.pausedFor(account) }
 

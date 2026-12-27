@@ -72,6 +72,12 @@ interface AccountLibrary {
         videoIds: Set<String>,
     )
 
+    /** Takes one watch out of the account's history: a song out of YouTube Music's, anything else out of YouTube's. */
+    suspend fun removeFromHistory(
+        videoId: String,
+        isMusic: Boolean,
+    )
+
     /** Whether the account's YouTube history is paused; null when nobody is signed in or YouTube has not said. */
     val historyPaused: Flow<Boolean?> get() = flowOf(null)
 

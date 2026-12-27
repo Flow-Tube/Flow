@@ -83,7 +83,7 @@ fun HistoryScreen(
     val removedLabel = stringResource(R.string.removed_from_history)
     val undoLabel = stringResource(R.string.action_undo)
     val onRemove: (VideoHistoryEntry) -> Unit = { entry ->
-        viewModel.removeFromHistory(entry.videoId)
+        viewModel.removeFromHistory(entry.videoId, entry.isMusic)
         scope.launch {
             val result =
                 snackbarHostState.showSnackbar(
