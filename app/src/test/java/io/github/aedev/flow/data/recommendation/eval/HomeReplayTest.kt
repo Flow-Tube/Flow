@@ -29,6 +29,16 @@ class HomeReplayTest {
     }
 
     @Test
+    fun `synthetic tech viewer with an exploration search`() {
+        val fixture = HomeReplayFixtures.techViewer(exploring = true)
+        val metrics = HomeReplay.replay(fixture.snapshot, fixture.labels)
+        log(metrics.render(fixture.name))
+        assertThat(metrics.cards).isAtLeast(10)
+        // Short of the #907 target: a second video that shares one word with the viewer reaches the first ten.
+        assertThat(metrics.onTopicTop10).isAtLeast(0.8)
+    }
+
+    @Test
     fun `recorded snapshots`() {
         val fixtures = HomeReplayFixtures.recorded()
         assumeTrue("No recorded snapshots in ${HomeReplayFixtures.replayDirectory}", fixtures.isNotEmpty())
