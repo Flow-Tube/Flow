@@ -7,6 +7,8 @@ import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.ui.components.shared.CommentAccount
+import io.github.aedev.flow.ui.components.shared.CommentComposerEvents
+import io.github.aedev.flow.ui.components.shared.CommentComposerTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,12 +43,10 @@ class YouTubeCommentAccount
 
         @Composable
         override fun Composer(
-            videoId: String,
-            replyTo: Comment?,
-            onClearReply: () -> Unit,
-            positionMs: (() -> Long)?,
+            target: CommentComposerTarget,
+            events: CommentComposerEvents,
             modifier: Modifier,
-        ) = CommentComposer(videoId = videoId, replyTo = replyTo, onClearReply = onClearReply, positionMs = positionMs, modifier = modifier)
+        ) = CommentComposer(target, events, modifier)
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L

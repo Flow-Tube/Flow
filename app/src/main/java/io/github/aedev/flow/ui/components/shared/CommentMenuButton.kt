@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -79,6 +80,7 @@ private val CommentMenuKind.icon: ImageVector?
             CommentMenuKind.PIN, CommentMenuKind.UNPIN -> Icons.Outlined.PushPin
             CommentMenuKind.DELETE -> Icons.Outlined.Delete
             CommentMenuKind.HIDE_AUTHOR -> Icons.Outlined.Block
+            CommentMenuKind.EDIT -> Icons.Outlined.Edit
             CommentMenuKind.OTHER -> null
         }
 

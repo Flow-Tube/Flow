@@ -1,5 +1,6 @@
 package io.github.aedev.flow.innertube.pages
 
+import io.github.aedev.flow.data.model.CommentEditText
 import io.github.aedev.flow.data.model.CommentMenuAction
 import io.github.aedev.flow.data.model.CommentMenuConfirm
 import io.github.aedev.flow.data.model.CommentMenuKind
@@ -35,6 +36,7 @@ private fun JsonObject.toCommentMenuAction(): CommentMenuAction? {
     val kind = menuKind(renderer["icon"].objectOrNull()?.get("iconType").stringOrNull())
     val panel = renderer.panelParams()?.let(::commentPanelDialog)
     if (panel != null) return CommentMenuAction(label, kind, panel.action, panel.confirm)
+    renderer.editAction(label)?.let { return it }
     val action = renderer.performCommentAction() ?: return null
     val dialog = renderer.findFirstRenderer("confirmDialogRenderer").objectOrNull()
     return CommentMenuAction(
@@ -56,6 +58,25 @@ private fun JsonObject.toCommentMenuAction(): CommentMenuAction? {
                 )
             },
     )
+}
+
+private fun JsonObject.editAction(label: String): CommentMenuAction? {
+    val dialog = findFirstRenderer("commentDialogRenderer") ?: findFirstRenderer("commentReplyDialogRenderer") ?: return null
+    val text = dialog.objectOrNull()?.get("editableText").youtubeText() ?: return null
+    val comment =
+        dialog
+            .findFirstRenderer("updateCommentEndpoint")
+            .objectOrNull()
+            ?.get("updateCommentParams")
+            .stringOrNull()
+    val reply =
+        dialog
+            .findFirstRenderer("updateCommentReplyEndpoint")
+            .objectOrNull()
+            ?.get("updateReplyParams")
+            .stringOrNull()
+    val params = comment ?: reply ?: return null
+    return CommentMenuAction(label, CommentMenuKind.EDIT, params, edit = CommentEditText(text, isReply = comment == null))
 }
 
 private fun JsonObject.panelParams(): String? =

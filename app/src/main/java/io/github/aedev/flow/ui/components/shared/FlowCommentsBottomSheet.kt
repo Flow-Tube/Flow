@@ -26,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,11 +41,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.data.model.CommentMenuKind
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.ui.components.shared.FlowBottomSheet
 import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
 import io.github.aedev.flow.ui.components.shared.rememberFlowBottomSheetState
 import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
+import kotlinx.coroutines.launch
 
 @Composable
 fun FlowCommentsBottomSheet(
@@ -77,6 +81,7 @@ fun FlowCommentsBottomSheet(
     saves: CommentSaves? = null,
     videoId: String? = null,
     positionMs: (() -> Long)? = null,
+    onWriting: (Boolean) -> Unit = {},
     accountViewModel: CommentAccountViewModel = hiltViewModel(),
 ) {
     val sheetState = rememberFlowBottomSheetState()
@@ -84,17 +89,60 @@ fun FlowCommentsBottomSheet(
     val account = accountViewModel.account
     val canComment = account?.canComment?.collectAsStateWithLifecycle()?.value == true
     var replyTo by remember(videoId) { mutableStateOf<Comment?>(null) }
+    var editing by remember(videoId) { mutableStateOf<Comment?>(null) }
     val actions =
         remember(accountViewModel, canComment) {
             CommentActions(
                 setLiked = accountViewModel::setLiked,
-                reply = { replyTo = it },
+                reply = {
+                    editing = null
+                    replyTo = it
+                },
                 setHearted = accountViewModel::setHearted,
-                runMenu = accountViewModel::runMenu,
+                runMenu = { comment, action ->
+                    if (action.kind == CommentMenuKind.EDIT) {
+                        replyTo = null
+                        editing = comment
+                    } else {
+                        accountViewModel.runMenu(comment, action)
+                    }
+                },
             ).takeIf { canComment }
         }
     val edits by accountViewModel.edits.collectAsStateWithLifecycle()
-    val shownComments = remember(comments, edits) { comments.withEdits(edits) }
+    val threads = threadState ?: rememberCommentThreadState(selectedFilter)
+    val latestComments by rememberUpdatedState(comments)
+    val latestOnWriting by rememberUpdatedState(onWriting)
+    val latestOnLoadReplies by rememberUpdatedState(onLoadReplies)
+    val scope = rememberCoroutineScope()
+    val listed = selectedFilter != CommentSortFilter.SAVED && selectedFilter != CommentSortFilter.TIMED
+    val shownComments =
+        remember(comments, edits, videoId, listed) {
+            val posted = if (listed) edits.posted.filter { it.videoId == videoId } else emptyList()
+            comments.withPosted(posted).withEdits(edits)
+        }
+    val composerEvents =
+        remember(accountViewModel, threads, listState, scope) {
+            CommentComposerEvents(
+                onDone = {
+                    replyTo = null
+                    editing = null
+                },
+                onPosted = { posted ->
+                    accountViewModel.addPosted(posted)
+                    val parentId = posted.replyToId
+                    if (parentId == null) {
+                        scope.launch { listState.animateScrollToItem(0) }
+                    } else {
+                        val parent = latestComments.firstOrNull { it.id == parentId }
+                        if (parent != null && parent.replies.isEmpty() && parent.continuationToken != null) latestOnLoadReplies(parent)
+                        if (!threads.isRepliesOpen(parentId)) threads.toggleReplies(parentId)
+                    }
+                },
+                onEdited = accountViewModel::setText,
+                onWriting = { latestOnWriting(it) },
+            )
+        }
     val context = LocalContext.current
     LaunchedEffect(accountViewModel) {
         accountViewModel.refused.collect {
@@ -145,7 +193,7 @@ fun FlowCommentsBottomSheet(
                 hasMore = hasMore,
                 tint = tint,
                 timedFollow = timedFollow,
-                threadState = threadState,
+                threadState = threads,
                 isDisabled = isDisabled,
                 saves = saves,
                 modifier =
@@ -156,10 +204,8 @@ fun FlowCommentsBottomSheet(
         }
         if (canComment && account != null && videoId != null && !isDisabled) {
             account.Composer(
-                videoId = videoId,
-                replyTo = replyTo,
-                onClearReply = { replyTo = null },
-                positionMs = positionMs,
+                target = CommentComposerTarget(videoId, replyTo, editing, positionMs),
+                events = composerEvents,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

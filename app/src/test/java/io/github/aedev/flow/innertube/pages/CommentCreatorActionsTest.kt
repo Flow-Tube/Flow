@@ -2,6 +2,7 @@ package io.github.aedev.flow.innertube.pages
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.data.model.CommentEditText
 import io.github.aedev.flow.data.model.CommentMenuConfirm
 import io.github.aedev.flow.data.model.CommentMenuKind
 import io.github.aedev.flow.utils.protobuf.ProtobufWriter
@@ -91,7 +92,9 @@ class CommentCreatorActionsTest {
               {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Pin"}]},"icon":{"iconType":"KEEP"},
                 "navigationEndpoint":{"showEngagementPanelEndpoint":{"globalConfiguration":{"params":"$pin"}}}}},
               {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Edit"}]},"icon":{"iconType":"EDIT"},
-                "navigationEndpoint":{"updateCommentDialogEndpoint":{"dialog":{}}}}},
+                "navigationEndpoint":{"updateCommentDialogEndpoint":{"dialog":{"commentDialogRenderer":{
+                  "editableText":{"runs":[{"text":"Nice "},{"text":"🎉"}]},
+                  "submitButton":{"buttonRenderer":{"serviceEndpoint":{"updateCommentEndpoint":{"updateCommentParams":"EDIT-PARAMS"}}}}}}}}}},
               {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Delete"}]},"icon":{"iconType":"DELETE"},
                 "navigationEndpoint":{"confirmDialogEndpoint":{"content":{"confirmDialogRenderer":{
                   "title":{"runs":[{"text":"Delete comment"}]},
@@ -103,11 +106,16 @@ class CommentCreatorActionsTest {
         val menu = comment("TOOLBAR_HEART_STATE_UNHEARTED_EDITABLE", toolbar, "{}").menuActions
 
         assertThat(menu.map { it.kind to it.action })
-            .containsExactly(CommentMenuKind.PIN to "PIN-TOKEN", CommentMenuKind.DELETE to "DELETE-TOKEN")
-            .inOrder()
+            .containsExactly(
+                CommentMenuKind.PIN to "PIN-TOKEN",
+                CommentMenuKind.EDIT to "EDIT-PARAMS",
+                CommentMenuKind.DELETE to "DELETE-TOKEN",
+            ).inOrder()
+        assertThat(menu[1].edit).isEqualTo(CommentEditText("Nice 🎉", isReply = false))
         assertThat(menu.map { it.confirm })
             .containsExactly(
                 CommentMenuConfirm("Pin this comment?", "It replaces the pinned one.", "Pin"),
+                null,
                 CommentMenuConfirm("Delete comment", null, "Delete"),
             ).inOrder()
     }

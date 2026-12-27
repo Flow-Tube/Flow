@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.shared
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.data.model.CommentEditText
 import io.github.aedev.flow.data.model.CommentMenuAction
 import io.github.aedev.flow.data.model.CommentMenuKind
 import org.junit.Test
@@ -52,5 +53,50 @@ class CommentEditsTest {
 
         assertThat(list.withEdits(CommentEdits(hearted = mapOf("a" to true))).single().isHearted).isTrue()
         assertThat(list.withEdits(CommentEdits())).isSameInstanceAs(list)
+    }
+
+    private fun posted(
+        id: String,
+        replyTo: String? = null,
+    ) = PostedComment("video", replyTo, comment(id))
+
+    @Test
+    fun `a posted comment shows first, under the pinned one, until the list holds it`() {
+        val list = listOf(comment("pin", pinned = true), comment("a"))
+
+        assertThat(list.withPosted(listOf(posted("n1"), posted("n2"))).map { it.id }).containsExactly("pin", "n2", "n1", "a").inOrder()
+        assertThat(list.withPosted(listOf(posted("a"))).map { it.id }).containsExactly("pin", "a").inOrder()
+        assertThat(emptyList<Comment>().withPosted(listOf(posted("n1"))).map { it.id }).containsExactly("n1")
+    }
+
+    @Test
+    fun `a posted reply ends its thread, and a thread still to load only counts it`() {
+        val loaded = comment("a").copy(replies = listOf(comment("a.1")), replyCount = 1)
+        val unloaded = comment("b").copy(replyCount = 4, continuationToken = "more")
+        val replies = listOf(posted("a.2", "a"), posted("b.9", "b"), posted("c.1", "c"))
+
+        val (a, b, c) = listOf(loaded, unloaded, comment("c")).withPosted(replies)
+
+        assertThat(a.replies.map { it.id }).containsExactly("a.1", "a.2").inOrder()
+        assertThat(a.replyCount).isEqualTo(2)
+        assertThat(b.replies).isEmpty()
+        assertThat(b.replyCount).isEqualTo(5)
+        assertThat(c.replies.map { it.id }).containsExactly("c.1")
+    }
+
+    @Test
+    fun `an edited comment shows its new text and is edited again from it`() {
+        val edit = CommentMenuAction("Edit", CommentMenuKind.EDIT, "PARAMS", edit = CommentEditText("a", isReply = false))
+        val list = listOf(comment("a").copy(menuActions = listOf(edit)))
+
+        val shown = list.withEdits(CommentEdits(rewritten = mapOf("a" to CommentText("new", null)))).single()
+
+        assertThat(shown.text).isEqualTo("new")
+        assertThat(
+            shown.menuActions
+                .single()
+                .edit
+                ?.text,
+        ).isEqualTo("new")
     }
 }

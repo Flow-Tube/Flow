@@ -6140,6 +6140,7 @@
     </plurals>
     <string name="auth_comment_hint">Add a comment</string>
     <string name="auth_comment_replying_to">Replying to %1$s</string>
+    <string name="auth_comment_editing">Editing your comment</string>
     <string name="auth_comment_send">Send</string>
     <string name="auth_comment_posted">Posted. It can take a moment to show up.</string>
     <string name="auth_comment_failed">Couldn\'t post. Try again.</string>

@@ -34,19 +34,35 @@ interface CommentAccount {
     /** Carries out one of a comment's own action tokens, such as a heart or a pin; false when YouTube refused. */
     suspend fun perform(action: String): Boolean
 
-    /**
-     * The field a comment on [videoId] is written in, or a reply to [replyTo] when it is set; [positionMs] reads the
-     * playback time to add to the text, null where nothing plays.
-     */
+    /** The field a comment is written in, for [target]. */
     @Composable
     fun Composer(
-        videoId: String,
-        replyTo: Comment?,
-        onClearReply: () -> Unit,
-        positionMs: (() -> Long)?,
+        target: CommentComposerTarget,
+        events: CommentComposerEvents,
         modifier: Modifier,
     )
 }
+
+/**
+ * What is being written on [videoId]: a comment, a reply to [replyTo], or a new text for [editing]. [positionMs] reads
+ * the playback time to add to the text, null where nothing plays.
+ */
+@Stable
+class CommentComposerTarget(
+    val videoId: String,
+    val replyTo: Comment? = null,
+    val editing: Comment? = null,
+    val positionMs: (() -> Long)? = null,
+)
+
+/** [onDone] leaves the reply or edit; [onWriting] says whether the viewer is in the middle of writing. */
+@Stable
+class CommentComposerEvents(
+    val onDone: () -> Unit,
+    val onPosted: (posted: PostedComment) -> Unit,
+    val onEdited: (comment: Comment, text: CommentText) -> Unit,
+    val onWriting: (Boolean) -> Unit,
+)
 
 /** What a comment row may do for the viewer; absent on builds and sessions that cannot act. */
 @Stable
@@ -74,6 +90,13 @@ class CommentAccountViewModel
 
         /** Emits when YouTube refused a heart or a menu action, which the edits have already undone. */
         val refused: SharedFlow<Unit> = _refused.asSharedFlow()
+
+        fun addPosted(posted: PostedComment) = _edits.update { it.copy(posted = it.posted + posted) }
+
+        fun setText(
+            comment: Comment,
+            text: CommentText,
+        ) = _edits.update { it.copy(rewritten = it.rewritten + (comment.id to text)) }
 
         fun setHearted(
             comment: Comment,

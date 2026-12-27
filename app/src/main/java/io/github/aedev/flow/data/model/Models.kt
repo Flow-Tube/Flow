@@ -130,6 +130,7 @@ enum class CommentMenuKind {
     UNPIN,
     DELETE,
     HIDE_AUTHOR,
+    EDIT,
     OTHER,
 }
 
@@ -139,6 +140,13 @@ data class CommentMenuAction(
     val kind: CommentMenuKind,
     val action: String,
     val confirm: CommentMenuConfirm? = null,
+    /** On [CommentMenuKind.EDIT] only: the text as written, and whether it is a reply. [action] is what the edit is sent with. */
+    val edit: CommentEditText? = null,
+)
+
+data class CommentEditText(
+    val text: String,
+    val isReply: Boolean,
 )
 
 data class CommentMenuConfirm(

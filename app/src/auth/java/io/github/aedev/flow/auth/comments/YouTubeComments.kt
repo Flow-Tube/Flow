@@ -3,11 +3,14 @@ package io.github.aedev.flow.auth.comments
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.innertube.pages.arrayOrNull
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.stringOrNull
+import io.github.aedev.flow.innertube.pages.toPostedComment
 import io.github.aedev.flow.utils.protobuf.ProtobufWriter
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -38,25 +41,55 @@ class YouTubeComments
         suspend fun comment(
             videoId: String,
             text: String,
-        ): Boolean {
-            val fields =
-                buildJsonObject {
-                    put("commentText", text)
-                    put("createCommentParams", createCommentParams(videoId))
-                }
-            return ok(accounts.call("comment/create_comment", fields, CallPurpose.PERSONAL)) != null
-        }
+        ): Sent? =
+            send("comment/create_comment", videoId) {
+                put("commentText", text)
+                put("createCommentParams", createCommentParams(videoId))
+            }
 
         suspend fun reply(
+            videoId: String,
             replyParams: String,
             text: String,
-        ): Boolean {
-            val fields =
-                buildJsonObject {
-                    put("commentText", text)
-                    put("createReplyParams", replyParams)
+        ): Sent? =
+            send("comment/create_comment_reply", videoId) {
+                put("commentText", text)
+                put("createReplyParams", replyParams)
+            }
+
+        /** Gives one of the account's comments or replies a new text, with the parameters its Edit entry carried. */
+        suspend fun edit(
+            videoId: String,
+            params: String,
+            text: String,
+            isReply: Boolean,
+        ): Sent? =
+            if (isReply) {
+                send("comment/update_comment_reply", videoId) {
+                    put("replyText", text)
+                    put("updateReplyParams", params)
                 }
-            return ok(accounts.call("comment/create_comment_reply", fields, CallPurpose.PERSONAL)) != null
+            } else {
+                send("comment/update_comment", videoId) {
+                    put("commentText", text)
+                    put("updateCommentParams", params)
+                }
+            }
+
+        /** YouTube took the text; [comment] is what it answered with, null when the answer could not be read. */
+        class Sent(
+            val comment: Comment?,
+        )
+
+        /** Null when YouTube refused: it can answer 200 with a failed action result. */
+        private suspend fun send(
+            endpoint: String,
+            videoId: String,
+            fields: JsonObjectBuilder.() -> Unit,
+        ): Sent? {
+            val body = ok(accounts.call(endpoint, buildJsonObject(fields), CallPurpose.PERSONAL)) ?: return null
+            val result = body["actionResult"].objectOrNull()?.get("status").stringOrNull()
+            return if (result == null || result == STATUS_SUCCEEDED) Sent(body.toPostedComment(videoId)) else null
         }
 
         private fun ok(result: SignedResult): JsonObject? = (result as? SignedResult.Ok)?.body
