@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -387,34 +388,37 @@ internal class CommentsPager(
     ) {
         val continuation = comment.continuationToken ?: return
         if (!repliesInFlight.add(comment.id)) return
+        updateComment(comment.id) { it.copy(isLoadingReplies = true) }
         scope.launch {
             try {
-                val page = source.replies(videoId, continuation)
-                val replies = page.comments
-                _comments.value =
-                    _comments.value.map { current ->
-                        if (current.id != comment.id) {
-                            current
-                        } else {
-                            current.copy(
-                                replies =
-                                    if (append) {
-                                        current.replies.mergeDistinctByNonBlankKey(replies, Comment::id)
-                                    } else {
-                                        replies.distinctByNonBlankKey(Comment::id)
-                                    },
-                                continuationToken = page.continuation,
-                            )
-                        }
-                    }
+                val page = source.replies(videoId, continuation) ?: return@launch
+                updateComment(comment.id) { current ->
+                    current.copy(
+                        replies =
+                            if (append) {
+                                current.replies.mergeDistinctByNonBlankKey(page.comments, Comment::id)
+                            } else {
+                                page.comments.distinctByNonBlankKey(Comment::id)
+                            },
+                        continuationToken = page.continuation,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading replies", e)
             } finally {
                 repliesInFlight.remove(comment.id)
+                updateComment(comment.id) { it.copy(isLoadingReplies = false) }
             }
         }
+    }
+
+    private fun updateComment(
+        id: String,
+        transform: (Comment) -> Comment,
+    ) {
+        _comments.update { comments -> comments.map { if (it.id == id) transform(it) else it } }
     }
 
     private suspend fun fetch(block: suspend () -> CommentsPageResult?): CommentsPageResult? =

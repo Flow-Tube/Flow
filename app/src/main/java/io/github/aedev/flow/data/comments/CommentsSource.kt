@@ -15,10 +15,11 @@ internal interface CommentsSource {
         continuation: String,
     ): CommentsPageResult
 
+    /** Null when the page could not be read, so the caller can offer it again. */
     suspend fun replies(
         videoId: String,
         continuation: String,
-    ): CommentsPageResult
+    ): CommentsPageResult?
 
     /** YouTube's own Timed list, read through any token of the section; empty when there is none. */
     suspend fun timed(

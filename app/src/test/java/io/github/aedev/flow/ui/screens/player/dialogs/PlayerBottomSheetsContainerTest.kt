@@ -50,6 +50,8 @@ class PlayerBottomSheetsContainerTest {
         rule.setContent {
             MaterialTheme {
                 PlayerBottomSheetsContainer(
+                    onLoadReplies = {},
+                    onLoadMoreReplies = {},
                     screenState = screenState,
                     uiState = uiState,
                     video = video,
