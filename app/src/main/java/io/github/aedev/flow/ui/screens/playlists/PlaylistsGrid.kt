@@ -7,15 +7,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -50,6 +53,15 @@ internal class PlaylistsGridActions(
     val onMoveToAccount: (PlaylistInfo) -> Unit = {},
 )
 
+/** A list resting at its top shows a playlist that arrives above; left alone, the grid keeps to the row it was on. */
+@Composable
+private fun LazyGridState.StayAtTop(firstId: String?) {
+    remember(firstId) {
+        val atTop = Snapshot.withoutReadObservation { firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0 }
+        if (atTop) requestScrollToItem(0)
+    }
+}
+
 @Composable
 internal fun PlaylistsGrid(
     kind: MediaKind,
@@ -65,6 +77,8 @@ internal fun PlaylistsGrid(
     movableIds: Set<String> = emptySet(),
 ) {
     val cards = compact && compactCards
+    val gridState = rememberLazyGridState()
+    if (accountOwnIds.isNotEmpty()) gridState.StayAtTop(playlists.firstOrNull()?.id)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val videoGrid = remember(maxWidth) { libraryGridLayoutFor(maxWidth) }
         val videoCards = !compact && kind == MediaKind.Videos && videoGrid.isGrid
@@ -77,6 +91,7 @@ internal fun PlaylistsGrid(
             }
         val partialRows = remember(playlists.size, videoGrid) { videoGrid.partialRows(playlists.size) }
         LazyVerticalGrid(
+            state = gridState,
             columns =
                 when {
                     compact -> GridCells.Adaptive(CompactCellMinWidth)
