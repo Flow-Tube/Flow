@@ -636,6 +636,36 @@ class CommentsPagerTest {
         }
 
     @Test
+    fun `a reply page that fails keeps its link, stops loading and can be tried again`() =
+        runTest(testDispatcher) {
+            val scope = CoroutineScope(testDispatcher)
+            val parent = comment("c1", continuationToken = "replies_token", replies = listOf(comment("r1")))
+            coEvery { repository.getVideoComments("vid_a", null) } returns
+                CommentsPageResult(comments = listOf(parent, comment("c2")))
+            coEvery { repository.getVideoCommentReplies("vid_a", "replies_token") } returns null andThen
+                CommentsPageResult(comments = listOf(comment("r2")), continuation = "page_3")
+            val pager = pager(scope)
+            val thread = { pager.comments.value.first() }
+
+            pager.load("vid_a")
+            advanceUntilIdle()
+            pager.loadMoreReplies("vid_a", thread())
+            assertThat(pager.comments.value.map { it.isLoadingReplies }).containsExactly(true, false).inOrder()
+            advanceUntilIdle()
+
+            assertThat(thread().isLoadingReplies).isFalse()
+            assertThat(thread().replies.map { it.id }).containsExactly("r1")
+            assertThat(thread().continuationToken).isEqualTo("replies_token")
+
+            pager.loadMoreReplies("vid_a", thread())
+            advanceUntilIdle()
+            assertThat(thread().isLoadingReplies).isFalse()
+            assertThat(thread().replies.map { it.id }).containsExactly("r1", "r2").inOrder()
+            assertThat(thread().continuationToken).isEqualTo("page_3")
+            scope.cancel()
+        }
+
+    @Test
     fun `a video with comments turned off is marked disabled and the next video is not`() =
         runTest(testDispatcher) {
             val scope = CoroutineScope(testDispatcher)

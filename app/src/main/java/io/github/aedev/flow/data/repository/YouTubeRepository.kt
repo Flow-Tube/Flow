@@ -654,12 +654,13 @@ class YouTubeRepository
                     ?: CommentsPageResult.EMPTY
             }
 
+        /** Null when the page could not be read. */
         suspend fun getVideoCommentReplies(
             videoId: String,
             continuation: String,
-        ): CommentsPageResult =
+        ): CommentsPageResult? =
             withContext(Dispatchers.IO) {
-                val page = YouTube.commentReplies(continuation, videoId).getOrNull() ?: return@withContext CommentsPageResult.EMPTY
+                val page = YouTube.commentReplies(continuation, videoId).getOrNull() ?: return@withContext null
                 CommentsPageResult(comments = page.comments, continuation = page.continuation)
             }
 

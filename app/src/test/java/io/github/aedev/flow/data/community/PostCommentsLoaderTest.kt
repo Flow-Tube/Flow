@@ -117,6 +117,25 @@ class PostCommentsLoaderTest {
         }
 
     @Test
+    fun `a reply page that fails keeps its link and stops loading`() =
+        runTest(dispatcher) {
+            val loader = loader()
+            val parent = comment("c1", continuation = "r1")
+            firstPages["p1"] = CompletableDeferred(Result.success(page(listOf(parent))))
+            continuations["r1"] = Result.failure(IllegalStateException("offline"))
+
+            loader.open(post("p1"))
+            advanceUntilIdle()
+            loader.loadReplies(parent)
+            loader.loadReplies(parent)
+            assertThat(loader.thread().isLoadingReplies).isTrue()
+            advanceUntilIdle()
+
+            assertThat(loader.thread()).isEqualTo(parent)
+            assertThat(requestedContinuations).containsExactly("r1")
+        }
+
+    @Test
     fun `closing forgets the post`() =
         runTest(dispatcher) {
             val loader = loader()

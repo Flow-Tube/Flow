@@ -70,10 +70,9 @@ internal class ShortsCommentsSource(
     override suspend fun replies(
         videoId: String,
         continuation: String,
-    ): CommentsPageResult =
+    ): CommentsPageResult? =
         if (readsPanel(videoId)) {
             replyPage(continuation, videoId)?.let { CommentsPageResult(comments = it.comments, continuation = it.continuation) }
-                ?: CommentsPageResult.EMPTY
         } else {
             fallback.replies(videoId, continuation)
         }
