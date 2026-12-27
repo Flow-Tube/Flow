@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.ui.components.shared.AccountPlaylistOptions
 import io.github.aedev.flow.ui.components.shared.CollectionCoverLabels
 import io.github.aedev.flow.ui.components.shared.CollectionCoverSheet
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
@@ -23,7 +24,6 @@ import io.github.aedev.flow.ui.components.shared.CollectionTarget
 import io.github.aedev.flow.ui.components.shared.CoverCandidate
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MergeIntoCollectionSheet
-import io.github.aedev.flow.ui.components.shared.PlaylistPrivacyPicker
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
 private const val CANDIDATE_PX = 300
@@ -113,7 +113,17 @@ internal fun CollectionSheets(
                 initialName = details.title,
                 initialDescription = details.description.orEmpty(),
                 icon = Icons.Rounded.Edit,
-                extra = privacy?.let { shown -> { PlaylistPrivacyPicker(shown, onSelect = { privacy = it }) } },
+                extra =
+                    privacy?.let { shown ->
+                        {
+                            AccountPlaylistOptions(
+                                viewModel.collectionId.removePrefix("VL"),
+                                state.accountPrivacy,
+                                shown,
+                                onSelect = { privacy = it },
+                            )
+                        }
+                    },
                 onDismiss = onDismiss,
                 onConfirm = { name, description ->
                     viewModel.updateDetails(name, description, privacy)

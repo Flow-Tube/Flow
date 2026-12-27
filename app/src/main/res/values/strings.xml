@@ -6118,6 +6118,10 @@
     <string name="auth_playlist_public">Public</string>
     <string name="auth_playlist_unlisted">Unlisted</string>
     <string name="auth_playlist_private">Private</string>
+    <string name="auth_playlist_collaborate">Collaborate</string>
+    <string name="auth_playlist_collaborate_body">People with the invite link can add videos</string>
+    <string name="auth_playlist_collaborate_private">Make it unlisted or public first, then save</string>
+    <string name="auth_playlist_invite">Share invite link</string>
     <string name="auth_playlist_move_music">Move to YouTube Music</string>
     <string name="auth_playlist_move_video">Move to YouTube</string>
     <string name="auth_playlist_moved">%1$s is now on your account</string>
@@ -6140,6 +6144,8 @@
     </plurals>
     <string name="auth_comment_hint">Add a comment</string>
     <string name="auth_comment_replying_to">Replying to %1$s</string>
+    <string name="auth_chat_hint">Chat publicly</string>
+    <string name="auth_chat_failed">YouTube didn\'t accept that message</string>
     <string name="auth_comment_editing">Editing your comment</string>
     <string name="auth_comment_send">Send</string>
     <string name="auth_comment_posted">Posted. It can take a moment to show up.</string>

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.ui.components.shared.AccountPlaylistOptions
 import io.github.aedev.flow.ui.components.shared.CollectionCoverLabels
 import io.github.aedev.flow.ui.components.shared.CollectionCoverSheet
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
@@ -28,7 +29,6 @@ import io.github.aedev.flow.ui.components.shared.CoverCandidate
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.MergeIntoCollectionSheet
-import io.github.aedev.flow.ui.components.shared.PlaylistPrivacyPicker
 
 /** The dialog or sheet the playlist page has open, if any. */
 internal sealed interface PlaylistDialog {
@@ -71,7 +71,15 @@ internal fun PlaylistDetailDialogs(
                 initialName = uiState.playlistName,
                 initialDescription = uiState.description,
                 icon = Icons.Default.Edit,
-                extra = privacy?.let { shown -> { PlaylistPrivacyPicker(shown, onSelect = { privacy = it }) } },
+                extra =
+                    privacy?.let { shown ->
+                        {
+                            AccountPlaylistOptions(viewModel.playlistId, uiState.accountPrivacy, shown, onSelect = {
+                                privacy =
+                                    it
+                            })
+                        }
+                    },
                 onDismiss = onDismiss,
                 onConfirm = { name, description ->
                     viewModel.updatePlaylist(name, description, privacy)

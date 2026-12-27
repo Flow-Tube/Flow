@@ -54,8 +54,14 @@ internal suspend fun YouTubeAccounts.editPlaylist(
     playlistId: String,
     actions: List<JsonObject>,
     music: Boolean = false,
-): Boolean {
-    if (actions.isEmpty()) return true
+): Boolean = actions.isEmpty() || sendPlaylistEdit(playlistId, actions, music) != null
+
+/** What YouTube answered to [actions] on the account's [playlistId]; null when it refused. */
+internal suspend fun YouTubeAccounts.sendPlaylistEdit(
+    playlistId: String,
+    actions: List<JsonObject>,
+    music: Boolean = false,
+): JsonObject? {
     val fields =
         buildJsonObject {
             put("playlistId", playlistId)
@@ -66,9 +72,9 @@ internal suspend fun YouTubeAccounts.editPlaylist(
             call("browse/edit_playlist", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
         } else {
             call("browse/edit_playlist", fields, CallPurpose.PERSONAL)
-        } as? SignedResult.Ok ?: return false
+        } as? SignedResult.Ok ?: return null
     val status = result.body["status"].stringOrNull()
-    return status == null || status == STATUS_SUCCEEDED
+    return result.body.takeIf { status == null || status == STATUS_SUCCEEDED }
 }
 
 internal fun playlistAction(

@@ -79,6 +79,18 @@ interface AccountPlaylists {
         privacy: PlaylistPrivacy? = null,
     ): Boolean = false
 
+    /** Whether others with its invite link can add to the account's [playlistId]; null when YouTube did not say. */
+    suspend fun isCollaborative(playlistId: String): Boolean? = null
+
+    /** Lets others add to the account's [playlistId], or stops it and removes them; false when YouTube refused. */
+    suspend fun setCollaborative(
+        playlistId: String,
+        collaborative: Boolean,
+    ): Boolean = false
+
+    /** A new link that lets whoever opens it add to the account's [playlistId]; null when YouTube gave none. */
+    suspend fun inviteLink(playlistId: String): String? = null
+
     /** Deletes the account's [playlistId] on YouTube; false when YouTube refused. */
     suspend fun delete(playlistId: String): Boolean = false
 

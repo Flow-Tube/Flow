@@ -204,6 +204,17 @@ class YouTubePlaylistEditor
                 ),
             )
 
+        override suspend fun isCollaborative(playlistId: String): Boolean? =
+            if (isEditable(playlistId)) accounts.readCollaboration(playlistId) else null
+
+        override suspend fun setCollaborative(
+            playlistId: String,
+            collaborative: Boolean,
+        ): Boolean = isEditable(playlistId) && accounts.editPlaylist(playlistId, listOf(collaborationAction(collaborative)))
+
+        override suspend fun inviteLink(playlistId: String): String? =
+            accounts.sendPlaylistEdit(playlistId, listOf(collaborationAction(true), inviteLinkAction()))?.let(::parseInviteLink)
+
         override suspend fun delete(playlistId: String): Boolean {
             if (!isEditable(playlistId)) return false
             val fields = buildJsonObject { put("playlistId", playlistId) }
