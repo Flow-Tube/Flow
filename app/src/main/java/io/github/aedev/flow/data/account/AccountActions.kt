@@ -4,6 +4,9 @@ package io.github.aedev.flow.data.account
 enum class WatchKind {
     VIDEO,
     SHORT,
+
+    /** A stream still on air, which has no place to go on from. */
+    LIVE,
 }
 
 /** How the viewer rated a video, as a change to mirror. */
@@ -49,6 +52,12 @@ interface AccountActions {
     fun onWatchPaused(
         videoId: String,
         positionMs: Long,
+    ) {}
+
+    /** The player left [videoId]; [positionMs] is null when it already plays something else. */
+    fun onWatchClosed(
+        videoId: String,
+        positionMs: Long?,
     ) {}
 
     /** A listen of a song began playing; [positionOf] reads how far into it the player is, or null once another one plays. */

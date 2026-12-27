@@ -116,6 +116,11 @@ class YouTubeAccountActions
             positionMs: Long,
         ) = history.onPaused(videoId, positionMs)
 
+        override fun onWatchClosed(
+            videoId: String,
+            positionMs: Long?,
+        ) = history.onClosed(videoId, positionMs)
+
         override fun onSongStarted(
             videoId: String,
             positionOf: () -> Long?,

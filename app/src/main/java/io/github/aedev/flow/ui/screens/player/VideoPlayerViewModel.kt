@@ -102,7 +102,7 @@ class VideoPlayerViewModel
         accountActions: Optional<AccountActions> = Optional.empty(),
         accountWatch: Optional<AccountWatch> = Optional.empty(),
     ) : ViewModel() {
-        private val accountActions: AccountActions? = accountActions.orElse(null)
+        internal val accountReports = PlayerAccountReports(accountActions.orElse(null), playerManager, viewModelScope)
 
         private val _uiState = MutableStateFlow(VideoPlayerUiState())
         val uiState: StateFlow<VideoPlayerUiState> = _uiState.asStateFlow()
@@ -301,7 +301,7 @@ class VideoPlayerViewModel
                 .onEach(requests::onPlayerStateChanged)
                 .launchIn(viewModelScope)
 
-            this.accountActions?.let(::reportPauses)
+            accountReports.reportPauses()
 
             playerManager.playbackCompletedEvent
                 .onEach { completion ->
@@ -438,18 +438,8 @@ class VideoPlayerViewModel
                 isShort = isShort,
                 isLocal = LocalMediaIds.isLocal(videoId),
             )
-            if (!isShort && !LocalMediaIds.isLocal(videoId)) accountActions?.onWatchProgress(videoId, position, duration)
+            accountReports.onProgress(videoId, position, duration, isShort)
             viewModelScope.launch { watchLaterCleanup.onProgress(videoId, position, duration) }
-        }
-
-        private fun reportPauses(actions: AccountActions) {
-            var playing: String? = null
-            playerManager.playerState
-                .onEach { state ->
-                    val paused = playing?.takeIf { it == state.currentVideoId && !state.playWhenReady }
-                    playing = state.currentVideoId?.takeIf { state.playWhenReady }
-                    if (paused != null) actions.onWatchPaused(paused, playerManager.getCurrentPosition())
-                }.launchIn(viewModelScope)
         }
 
         /** The app is going to the background: the recap gets the open session's progress so far. */
@@ -489,11 +479,14 @@ class VideoPlayerViewModel
             }
         }
 
-        /** Live streams keep no history row; their watching time goes to the recap only. */
+        /** Live streams keep no history row in Flow; their watching time goes to the recap. */
         fun trackLivePlayback(
             video: Video,
             position: Long,
-        ) = watchSessions.trackLive(video, position)
+        ) {
+            watchSessions.trackLive(video, position)
+            accountReports.onLive(video.id, position)
+        }
 
         /** A SponsorBlock segment the player just skipped, for the recap's time-saved total. */
         fun onSponsorSegmentSkipped(

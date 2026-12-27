@@ -9,6 +9,7 @@ import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.auth.sync.PendingWrite
 import io.github.aedev.flow.auth.sync.PendingWrites
 import io.github.aedev.flow.data.account.WatchKind
+import io.github.aedev.flow.data.local.PrivacyGate
 import io.github.aedev.flow.di.ApplicationScope
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -33,7 +34,7 @@ import kotlin.math.abs
  * Puts what the viewer watches in Flow into the account's history: videos and songs once they have played for
  * [THRESHOLD_MS], Shorts after [SHORT_THRESHOLD_MS]. One account read of the player answer gives the tracking URLs, then
  * a playback and a watchtime ping go out; songs ask YouTube Music so they land in its history. A video or song is
- * reported on every play, a Short once per app run, and none while the viewer has history reporting off. While the
+ * reported on every play, a Short or a live stream once per app run, and none while [mayReport] says no. While the
  * reported video plays on, a watchtime ping every [WATCHTIME_STEP_MS] of progress, and one where it is paused, keep the
  * account's resume point with it, so YouTube's apps go on from where Flow stopped. YouTube keeps that point only once a
  * watch has gone on a while: on the phone 77 s of a 4 min video kept none, 190 s of a 6 min one did.
@@ -46,8 +47,12 @@ class WatchHistoryReporter
         private val settings: AccountSettings,
         @ApplicationScope private val scope: CoroutineScope,
         private val pendingWrites: PendingWrites,
+        private val privacy: PrivacyGate,
     ) {
-        private val reportedShorts =
+        /** Not with reporting off, and nothing Flow itself was told not to remember: Deep Flow, or paused history. */
+        private suspend fun mayReport(): Boolean = settings.reportHistory.first() && privacy.allowsListeningHistory()
+
+        private val reportedOnce =
             object : LinkedHashMap<String, Unit>() {
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Unit>?) = size > REMEMBERED
             }
@@ -58,13 +63,16 @@ class WatchHistoryReporter
             kind: WatchKind,
         ) {
             watching?.takeIf { it.videoId == videoId }?.let { watch ->
+                watch.seenMs = positionMs
                 if (abs(positionMs - watch.pingedMs) >= WATCHTIME_STEP_MS) follow(watch, positionMs, paused = false)
                 return
             }
-            val short = kind == WatchKind.SHORT
-            if (positionMs < (if (short) SHORT_THRESHOLD_MS else THRESHOLD_MS)) return
-            if (if (short) !claimShort(videoId) else !claimPlay(videoId)) return
-            scope.launch(PerformanceDispatcher.networkIO) { report(videoId, positionMs, music = false, followOn = !short) }
+            val playedMs = if (kind == WatchKind.LIVE) live.played(videoId, SystemClock.elapsedRealtime()) else positionMs
+            if (playedMs < (if (kind == WatchKind.SHORT) SHORT_THRESHOLD_MS else THRESHOLD_MS)) return
+            if (if (kind == WatchKind.VIDEO) !claimPlay(videoId) else !claimOnce(videoId)) return
+            scope.launch(PerformanceDispatcher.networkIO) {
+                report(videoId, playedMs, music = false, followOn = kind == WatchKind.VIDEO)
+            }
         }
 
         /** The viewer paused [videoId] at [positionMs]: the account's resume point goes there. */
@@ -76,13 +84,26 @@ class WatchHistoryReporter
             if (abs(positionMs - watch.pingedMs) >= MIN_PAUSE_MOVE_MS) follow(watch, positionMs, paused = true)
         }
 
+        /** The player left [videoId], maybe between two pings: the account's resume point goes to where it was last. */
+        fun onClosed(
+            videoId: String,
+            positionMs: Long?,
+        ) {
+            val watch = watching?.takeIf { it.videoId == videoId } ?: return
+            onPaused(videoId, positionMs ?: watch.seenMs)
+        }
+
+        private val live = LiveWatchClock()
+
         private class Watch(
             val videoId: String,
             val cpn: String,
             val watchtimeUrl: String,
             val startedAt: Long,
             @Volatile var pingedMs: Long,
-        )
+        ) {
+            @Volatile var seenMs: Long = pingedMs
+        }
 
         @Volatile
         private var watching: Watch? = null
@@ -95,7 +116,7 @@ class WatchHistoryReporter
             val from = watch.pingedMs
             watch.pingedMs = positionMs
             scope.launch(PerformanceDispatcher.networkIO) {
-                if (!settings.reportHistory.first()) return@launch
+                if (!mayReport()) return@launch
                 val url =
                     WatchPings.watchtime(
                         watch.watchtimeUrl,
@@ -156,7 +177,7 @@ class WatchHistoryReporter
             music: Boolean,
             followOn: Boolean = false,
         ) {
-            if (!settings.reportHistory.first()) return
+            if (!mayReport()) return
             // YouTube Music's player answers "The page needs to be reloaded", with no tracking, unless the request
             // names the player script's signature timestamp.
             val timestamp = if (music) CipherDeobfuscator.ensureSignatureTimestamp() ?: return else null
@@ -201,9 +222,9 @@ class WatchHistoryReporter
             }
         }
 
-        private fun claimShort(videoId: String): Boolean =
-            synchronized(reportedShorts) {
-                if (videoId in reportedShorts) false else true.also { reportedShorts[videoId] = Unit }
+        private fun claimOnce(videoId: String): Boolean =
+            synchronized(reportedOnce) {
+                if (videoId in reportedOnce) false else true.also { reportedOnce[videoId] = Unit }
             }
 
         private companion object {
