@@ -68,7 +68,8 @@ class WatchHistoryReporter
             positionMs: Long,
             kind: WatchKind,
         ) {
-            watching?.takeIf { it.videoId == videoId }?.let { watch ->
+            watching?.takeIf { it.videoId == videoId && it.goesOn(SystemClock.elapsedRealtime()) }?.let { watch ->
+                watch.closedAt = null
                 watch.seenMs = positionMs
                 if (abs(positionMs - watch.pingedMs) >= WATCHTIME_STEP_MS) follow(watch, positionMs, paused = false)
                 return
@@ -97,6 +98,7 @@ class WatchHistoryReporter
         ) {
             val watch = watching?.takeIf { it.videoId == videoId } ?: return
             onPaused(videoId, positionMs ?: watch.seenMs)
+            watch.closedAt = SystemClock.elapsedRealtime()
         }
 
         private val live = LiveWatchClock()
@@ -109,6 +111,11 @@ class WatchHistoryReporter
             @Volatile var pingedMs: Long,
         ) {
             @Volatile var seenMs: Long = pingedMs
+
+            @Volatile var closedAt: Long? = null
+
+            /** Closed and played again within [SAME_PLAY_MS], or rebuilt with the screen, it is still the same play. */
+            fun goesOn(now: Long): Boolean = closedAt?.let { now - it < SAME_PLAY_MS } ?: true
         }
 
         @Volatile
