@@ -6112,6 +6112,8 @@
     <string name="auth_history_now_paused">YouTube history paused</string>
     <string name="auth_history_now_resumed">YouTube history is on again</string>
     <string name="auth_history_now_cleared">YouTube history cleared</string>
+    <string name="auth_plan_premium">YouTube Premium</string>
+    <string name="auth_plan_free">No Premium</string>
     <string name="auth_playlist_visibility">Who can see it on YouTube</string>
     <string name="auth_playlist_public">Public</string>
     <string name="auth_playlist_unlisted">Unlisted</string>

@@ -4,21 +4,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.R
+import io.github.aedev.flow.auth.account.AccountPlan
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
+import io.github.aedev.flow.auth.account.plan
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.auth.sync.SubscriptionImport
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,6 +48,17 @@ class YouTubeAccountViewModel
 
         val historyPaused: StateFlow<Boolean?> =
             library.historyPaused.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+        /** Read when the page opens, for the account shown; null while loading and when YouTube does not say. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val plan: StateFlow<AccountPlan?> =
+            accounts.state
+                .map { (it as? SessionState.Active)?.session?.accountKey }
+                .distinctUntilChanged()
+                .transformLatest { account ->
+                    emit(null)
+                    if (account != null) emit(accounts.plan())
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         fun setReportHistory(enabled: Boolean) {
             viewModelScope.launch { settings.setReportHistory(enabled) }

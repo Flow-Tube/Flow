@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.auth.account.AccountPlan
 import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.SessionState
@@ -92,8 +93,10 @@ internal fun YouTubeAccountScreen(
         item("auth.account.card") {
             val channels by viewModel.channels.collectAsStateWithLifecycle()
             val loading by viewModel.loadingChannels.collectAsStateWithLifecycle()
+            val plan by viewModel.plan.collectAsStateWithLifecycle()
             AccountCard(
                 session = session,
+                plan = plan,
                 expired = !active,
                 channels = channels,
                 loadingChannels = loading,
@@ -179,6 +182,7 @@ internal fun YouTubeAccountScreen(
 @Composable
 private fun AccountCard(
     session: AccountSession,
+    plan: AccountPlan?,
     expired: Boolean,
     channels: List<ChannelChoice>?,
     loadingChannels: Boolean,
@@ -199,7 +203,7 @@ private fun AccountCard(
                     disabledContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
         ) {
-            AccountCardContent(session, expired, loadingChannels, menuOpen = channels != null)
+            AccountCardContent(session, plan, expired, loadingChannels, menuOpen = channels != null)
         }
         DropdownMenu(
             expanded = channels != null,
@@ -228,6 +232,7 @@ private fun AccountCard(
 @Composable
 private fun AccountCardContent(
     session: AccountSession,
+    plan: AccountPlan?,
     expired: Boolean,
     loadingChannels: Boolean,
     menuOpen: Boolean,
@@ -242,6 +247,13 @@ private fun AccountCardContent(
             Text(session.display.name, style = MaterialTheme.typography.titleLarge)
             session.display.handle?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (plan != null && !expired) {
+                Text(
+                    stringResource(if (plan == AccountPlan.PREMIUM) R.string.auth_plan_premium else R.string.auth_plan_free),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (expired) {
                 Text(
