@@ -43,4 +43,15 @@ class SessionSkipIndexTest {
         assertThat(index(Player.COMMAND_SEEK_TO_NEXT, -1)).isNull()
         assertThat(index(Player.COMMAND_SEEK_TO_NEXT, 5)).isNull()
     }
+
+    @Test
+    fun `a seek within the playing song can fade, a song change can't`() {
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, 2, 2)).isTrue()
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_BACK, 2, 2)).isTrue()
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_FORWARD, 2, 2)).isTrue()
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_TO_MEDIA_ITEM, 2, 2)).isTrue()
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_TO_MEDIA_ITEM, 3, 2)).isFalse()
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_TO_PREVIOUS, 2, 2)).isFalse()
+        assertThat(isSeekInSong(Player.COMMAND_SEEK_TO_NEXT, 3, 2)).isFalse()
+    }
 }

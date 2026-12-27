@@ -71,7 +71,9 @@ fun TvProfileGate(
     hasLink: Boolean,
     content: @Composable (startSettings: SettingsTarget?) -> Unit,
 ) {
-    if (WhoIsWatchingAnswer.answered) {
+    // Read once: moving [content] to the other call below would rebuild the whole app, player included.
+    val answeredBefore = remember { WhoIsWatchingAnswer.answered }
+    if (answeredBefore) {
         content(null)
         return
     }
@@ -82,7 +84,10 @@ fun TvProfileGate(
     val registry = state ?: return
     val ask = asksWhoIsWatching(registry.profiles.size, registry.askWhosWatching, viewModel.afterSwitch, hasLink)
     if (!ask || picked) {
-        SideEffect { WhoIsWatchingAnswer.answered = true }
+        SideEffect {
+            WhoIsWatchingAnswer.answered = true
+            picked = true
+        }
         content(startSettings)
         return
     }

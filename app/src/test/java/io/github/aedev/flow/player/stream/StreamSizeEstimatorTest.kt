@@ -105,6 +105,28 @@ class StreamSizeEstimatorTest {
         assertNull(sizes[VideoCodecUtils.streamSizeKey(1920, "h264")])
     }
 
+    @Test
+    fun `data use lists each resolution once, highest first, in the codec playback picks`() {
+        val formats =
+            listOf(
+                videoFormat(itag = 136, mimeType = MP4_VIDEO, height = 720, contentLength = 26_000_000L),
+                videoFormat(itag = 137, mimeType = MP4_VIDEO, height = 1080, contentLength = 80_000_000L),
+                videoFormat(itag = 248, mimeType = WEBM_VIDEO, height = 1080, contentLength = 30_000_000L),
+                audioMp4,
+            )
+
+        assertEquals(listOf(1080 to 81_000_000L, 720 to 27_000_000L), StreamSizeEstimator.bytesByHeight(formats, "auto"))
+        assertEquals(listOf(1080 to 31_000_000L, 720 to 27_000_000L), StreamSizeEstimator.bytesByHeight(formats, "vp9"))
+    }
+
+    @Test
+    fun `data use counts the stereo track, not a surround one`() {
+        val video = videoFormat(itag = 160, mimeType = MP4_VIDEO, height = 144, contentLength = 4_000_000L)
+        val surround = audioFormat(itag = 258, mimeType = MP4_AUDIO, bitrate = 388_000, contentLength = 30_000_000L).copy(audioChannels = 6)
+
+        assertEquals(listOf(144 to 5_000_000L), StreamSizeEstimator.bytesByHeight(listOf(video, surround, audioMp4), null))
+    }
+
     private companion object {
         const val MP4_VIDEO = "video/mp4; codecs=\"avc1.640028\""
         const val WEBM_VIDEO = "video/webm; codecs=\"vp9\""

@@ -239,7 +239,7 @@ class PlayerScreenStateTest {
         val dirty = state.snapshot()
         val before = System.currentTimeMillis()
 
-        state.resetForNewVideo()
+        state.resetForNewVideo("v1")
 
         val expected = dirty + defaults.filterKeys { it in resetForNewVideoTouches }
         assertThat(state.snapshot()).containsExactlyEntriesIn(expected)
@@ -256,11 +256,27 @@ class PlayerScreenStateTest {
         state.commentThreads.toggleReplies("a")
         state.commentThreads.expandText("b")
 
-        state.resetForNewVideo()
+        state.resetForNewVideo("v1")
 
         assertThat(state.commentsListState).isNotSameInstanceAs(listState)
         assertThat(state.commentThreads.isRepliesOpen("a")).isFalse()
         assertThat(state.commentThreads.isTextExpanded("b")).isFalse()
+    }
+
+    @Test
+    fun `the same video again keeps the comments place and sort`() {
+        val place = CommentsPlace()
+        PlayerScreenState(place).resetForNewVideo("v1")
+        val returned = PlayerScreenState(place)
+        returned.commentSortFilter = CommentSortFilter.NEWEST
+        val listState = returned.commentsListState
+        returned.commentThreads.toggleReplies("a")
+
+        returned.resetForNewVideo("v1")
+
+        assertThat(returned.commentsListState).isSameInstanceAs(listState)
+        assertThat(returned.commentSortFilter).isEqualTo(CommentSortFilter.NEWEST)
+        assertThat(returned.commentThreads.isRepliesOpen("a")).isTrue()
     }
 
     @Test
@@ -371,6 +387,22 @@ class PlayerScreenStateTest {
         assertThat(state.zoomIndicatorFromButton).isTrue()
         assertThat(state.zoomIndicatorSequence).isEqualTo(1)
         assertThat(state.zoomScale).isEqualTo(2f)
+    }
+
+    @Test
+    fun `cycleResizeMode brings a picture shrunk below fit back to fit size`() {
+        val state =
+            PlayerScreenState().apply {
+                zoomScale = 0.6f
+                zoomOffsetX = 12f
+                zoomOffsetY = -8f
+            }
+
+        state.cycleResizeMode(PlayerResizeMode.FIT)
+
+        assertThat(state.zoomScale).isEqualTo(1f)
+        assertThat(state.zoomOffsetX).isEqualTo(0f)
+        assertThat(state.zoomOffsetY).isEqualTo(0f)
     }
 
     @Test

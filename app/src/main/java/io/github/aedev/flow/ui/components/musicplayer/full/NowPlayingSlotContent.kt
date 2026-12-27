@@ -121,8 +121,12 @@ internal fun NowPlayingHeader(
     modifier: Modifier = Modifier,
     rowButtons: List<PlayerRowButton> = emptyList(),
     plainActions: Boolean = false,
+    accentTitle: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val navigator = LocalMediaNavigator.current
+    val deviceFile = LocalMediaIds.isLocal(uiState.currentTrack?.videoId)
     MaterialTheme(colorScheme = controlScheme) {
         PlayerTrackHeader(
             title = title,
@@ -139,16 +143,18 @@ internal fun NowPlayingHeader(
                 }
             },
             animateTrackText = animateTrackText,
-            showLibraryActions = !LocalMediaIds.isLocal(uiState.currentTrack?.videoId),
             isLiked = uiState.isLiked,
             isDownloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
             onLikeClick = { viewModel.toggleLike() },
             onDownloadClick = { viewModel.downloadTrack() },
-            onAddToPlaylist = { sheets.save = true },
+            onAddToPlaylist = { if (!deviceFile) sheets.save = true },
             modifier = modifier,
             showLike = PlayerRowButton.LIKE !in rowButtons,
-            showDownload = PlayerRowButton.DOWNLOAD !in rowButtons,
+            showDownload = PlayerRowButton.DOWNLOAD !in rowButtons && !deviceFile,
             plainActions = plainActions,
+            accentTitle = accentTitle,
+            trailing = trailing,
+            leading = leading,
         )
     }
 }
@@ -160,6 +166,7 @@ internal fun NowPlayingSidePane(
     onTabChange: (PlayerSidePaneTab) -> Unit,
     onOpenFullLyrics: () -> Unit,
     lyricsBackdrop: Color,
+    lyricsAccent: Color,
     uiState: MusicPlayerUiState,
     viewModel: MusicPlayerViewModel,
     positionState: State<Long>,
@@ -194,7 +201,7 @@ internal fun NowPlayingSidePane(
             NowPlayingLyricsPane(
                 uiState = uiState,
                 viewModel = viewModel,
-                accentColor = MaterialTheme.colorScheme.primary,
+                accentColor = lyricsAccent,
                 backdropColor = lyricsBackdrop,
                 positionState = positionState,
                 active = isPlayerSheetExpanded && !showLyricsSheet,

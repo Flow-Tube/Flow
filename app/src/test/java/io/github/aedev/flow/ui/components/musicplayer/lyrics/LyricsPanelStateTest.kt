@@ -111,4 +111,55 @@ class LyricsPanelStateTest {
         val offsets = lyricsRowOffsets(items, heights = mapOf(0 to 100, 1 to 50, 2 to 100, 3 to 40), activeIndex = 0, metrics = metrics)
         assertThat(offsets).containsExactly(0, 0f, 1, 100f, 2, 166f, 3, 266f)
     }
+
+    @Test
+    fun `the smooth styles light the next line early and scroll to it ahead of the singing`() {
+        val classic = tracking(4_600L)
+        classic.advance(lines, 4_850L, hasWordTimings = false)
+        assertThat(classic.activeLineIndices).containsExactly(1)
+        assertThat(classic.scrollTargetIndex).isEqualTo(2)
+
+        val early = tracking(4_600L)
+        early.advance(lines, 4_700L, hasWordTimings = false, smoothLines = true)
+        assertThat(early.activeLineIndices).containsExactly(1)
+        assertThat(early.scrollTargetIndex).isEqualTo(2)
+
+        early.advance(lines, 4_850L, hasWordTimings = false, smoothLines = true)
+        assertThat(early.activeLineIndices).containsExactly(2)
+    }
+
+    @Test
+    fun `following the song is not a seek, a seek or a tap is`() {
+        val state = tracking(0L)
+        state.follow(1)
+        state.follow(2)
+        assertThat(state.previousLineIndex).isEqualTo(1)
+        assertThat(state.lastMoveWasSeek).isFalse()
+
+        state.jumpTo(4)
+        assertThat(state.previousLineIndex).isEqualTo(2)
+        assertThat(state.lastMoveWasSeek).isTrue()
+
+        state.advance(lines, 9_500L, hasWordTimings = false)
+        state.advance(lines, 1_200L, hasWordTimings = false)
+        assertThat(state.deferredCurrentLineIndex).isEqualTo(1)
+        assertThat(state.lastMoveWasSeek).isTrue()
+    }
+
+    @Test
+    fun `a jump forward makes the next move a seek`() {
+        val state = tracking(1_100L)
+        state.advance(lines, 1_100L, hasWordTimings = false)
+        state.follow(state.scrollTargetIndex)
+        assertThat(state.lastMoveWasSeek).isFalse()
+
+        state.advance(lines, 13_200L, hasWordTimings = false)
+        state.follow(state.scrollTargetIndex)
+        assertThat(state.deferredCurrentLineIndex).isEqualTo(4)
+        assertThat(state.lastMoveWasSeek).isTrue()
+
+        state.advance(lines, 13_280L, hasWordTimings = false)
+        state.follow(3)
+        assertThat(state.lastMoveWasSeek).isFalse()
+    }
 }

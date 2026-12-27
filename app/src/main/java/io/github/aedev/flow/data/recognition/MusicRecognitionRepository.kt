@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.net.Uri
+import android.util.Log
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
@@ -23,12 +24,14 @@ import kotlinx.coroutines.withContext
 import java.nio.ByteOrder
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.measureTimedValue
 
 // Music recognizer is built based on Metrolist's implementation, view https://github.com/MetrolistGroup/Metrolist
 
 /**
- * Orchestrates one recognition: record → resample → fingerprint → query Shazam.
- * Owns the shared [status] so the screen reflects progress in real time.
+ * Orchestrates one recognition: listen → resample → fingerprint → query Shazam, trying early clips
+ * while still listening (see [recognizeWhileListening]). Owns the shared [status] so the screen
+ * reflects progress in real time.
  */
 @Singleton
 class MusicRecognitionRepository
@@ -61,17 +64,22 @@ class MusicRecognitionRepository
 
                 _status.value = RecognitionStatus.Listening
                 try {
-                    val audioData = AudioRecorder.record()
-                    _status.value = RecognitionStatus.Processing
-
-                    val decoded =
-                        DecodedAudio(
-                            data = audioData,
-                            channelCount = 1,
-                            sampleRate = AudioRecorder.RECORDING_SAMPLE_RATE,
-                            pcmEncoding = AudioRecorder.AUDIO_FORMAT,
-                        )
-                    match(decoded)
+                    val outcome =
+                        recognizeWhileListening(
+                            chunks = AudioRecorder.stream(),
+                            bytesPerSecond = AudioRecorder.BYTES_PER_SECOND,
+                            onListeningDone = { _status.value = RecognitionStatus.Processing },
+                        ) { pcm ->
+                            tryMatch(
+                                DecodedAudio(
+                                    data = pcm,
+                                    channelCount = 1,
+                                    sampleRate = AudioRecorder.RECORDING_SAMPLE_RATE,
+                                    pcmEncoding = AudioRecorder.AUDIO_FORMAT,
+                                ),
+                            )
+                        }
+                    publish(outcome)
                 } catch (ce: CancellationException) {
                     _status.value = RecognitionStatus.Ready
                     throw ce
@@ -93,7 +101,7 @@ class MusicRecognitionRepository
                         } catch (e: Exception) {
                             return@withContext fail(context.getString(R.string.recognition_file_unreadable))
                         }
-                    match(decoded)
+                    publish(tryMatch(decoded))
                 } catch (ce: CancellationException) {
                     _status.value = RecognitionStatus.Ready
                     throw ce
@@ -102,11 +110,11 @@ class MusicRecognitionRepository
                 }
             }
 
-        private suspend fun match(decoded: DecodedAudio): RecognitionStatus {
+        private suspend fun tryMatch(decoded: DecodedAudio): TryOutcome {
             val resampled =
                 AudioResampler
                     .resample(decoded, VibraSignature.REQUIRED_SAMPLE_RATE)
-                    .getOrElse { return fail("Failed to process audio.") }
+                    .getOrElse { return TryOutcome.Failed(Exception("Failed to process audio.")) }
 
             require(
                 resampled.channelCount == 1 &&
@@ -119,20 +127,30 @@ class MusicRecognitionRepository
             val signature = VibraSignature.fromI16(resampled.data)
             val sampleDurationMs = (resampled.data.size / 2) * 1000L / VibraSignature.REQUIRED_SAMPLE_RATE
 
-            shazamClient.recognize(signature, sampleDurationMs).fold(
-                onSuccess = { _status.value = RecognitionStatus.Success(it) },
-                onFailure = { error ->
-                    val message = error.message ?: "Unknown error"
-                    _status.value =
-                        if (message.contains("No match", ignoreCase = true)) {
-                            RecognitionStatus.NoMatch("No match found. Try again with clearer audio.")
-                        } else {
-                            RecognitionStatus.Error(mapError(message))
-                        }
-                },
-            )
-            return _status.value
+            val (outcome, took) =
+                measureTimedValue {
+                    shazamClient.recognize(signature, sampleDurationMs).fold(
+                        onSuccess = { TryOutcome.Match(it) },
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            if (error.message?.contains("No match", ignoreCase = true) == true) {
+                                TryOutcome.NoMatch
+                            } else {
+                                TryOutcome.Failed(error)
+                            }
+                        },
+                    )
+                }
+            Log.d(TAG, "Try with ${sampleDurationMs / 1000} s of audio: ${outcome::class.simpleName} in ${took.inWholeMilliseconds} ms")
+            return outcome
         }
+
+        private fun publish(outcome: TryOutcome): RecognitionStatus =
+            when (outcome) {
+                is TryOutcome.Match -> RecognitionStatus.Success(outcome.result)
+                TryOutcome.NoMatch -> RecognitionStatus.NoMatch("No match found. Try again with clearer audio.")
+                is TryOutcome.Failed -> RecognitionStatus.Error(mapError(outcome.error.message ?: "Unknown error"))
+            }.also { _status.value = it }
 
         private fun fail(message: String): RecognitionStatus = RecognitionStatus.Error(message).also { _status.value = it }
 
@@ -150,4 +168,8 @@ class MusicRecognitionRepository
                     message
                 }
             }
+
+        private companion object {
+            const val TAG = "MusicRecognition"
+        }
     }

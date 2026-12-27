@@ -4835,4 +4835,6 @@
     <string name="app_lock_unlock">Buka kunci</string>
     <string name="music_refresh_failed">Tidak dapat memperbarui musik</string>
     <string name="lyrics_animation">Animasi lirik</string>
+    <string name="premiered_date_template">Disiarkan</string>
+    <string name="local_on_device">Di perangkat ini</string>
 </resources>

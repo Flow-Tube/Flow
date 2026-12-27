@@ -70,6 +70,11 @@ internal class LocalLibraryLoader(
             awaitClose()
         }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMs, replayExpirationMillis = 0), replay = 1)
 
+    /** Reads the device again without asking it to index anything, for a change in what is read. */
+    fun readAgain() {
+        scope.launch { reload(force = true) }
+    }
+
     fun refresh() {
         if (refreshJob?.isActive == true) return
         _refreshing.value = true

@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -125,6 +126,8 @@ internal fun FullscreenCover(
     animatedArtwork: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
     controlScheme: ColorScheme,
+    lyricLineColor: Color,
+    titleColor: Color,
     uiState: MusicPlayerUiState,
     viewModel: MusicPlayerViewModel,
     positionState: State<Long>,
@@ -197,6 +200,7 @@ internal fun FullscreenCover(
                     style = MusicPlayerBackgroundStyle.IMMERSIVE,
                     backdrop = backdrop,
                     animatedArtwork = animatedArtwork,
+                    motionRunning = cover.settled && uiState.isPlaying && !underSheet,
                     immersiveArt = immersiveArt,
                 )
             }
@@ -221,6 +225,7 @@ internal fun FullscreenCover(
                     isPlaying = uiState.isPlaying,
                     positionKey = positionKey,
                     active = !underSheet,
+                    color = lyricLineColor,
                     modifier =
                         Modifier.padding(horizontal = PlayerHorizontalPadding).clickable(
                             interactionSource = null,
@@ -236,6 +241,7 @@ internal fun FullscreenCover(
                 subtitle = track?.artist,
                 titleMaxLines = 1,
                 titleStyle = MaterialTheme.typography.titleMedium,
+                titleColor = titleColor,
                 modifier = Modifier.padding(top = 8.dp, start = SongRowInset, end = SongRowInset),
                 thumbnail = {
                     AsyncImage(
@@ -251,6 +257,7 @@ internal fun FullscreenCover(
                     positionProvider = { positionState.value },
                     duration = uiState.duration,
                     onSeekTo = { viewModel.seekTo(it) },
+                    onSeekStart = viewModel::armSeek,
                     isPlaying = uiState.isPlaying && !underSheet,
                     modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
                 )
@@ -259,9 +266,9 @@ internal fun FullscreenCover(
     }
 }
 
-/** Hides the status and navigation bars while the cover is full screen; a swipe from the edge shows them for a moment. */
+/** Hides the status and navigation bars while it is composed; a swipe from the edge shows them for a moment. */
 @Composable
-private fun HiddenSystemBarsEffect() {
+internal fun HiddenSystemBarsEffect() {
     val window = LocalActivity.current?.window ?: return
     DisposableEffect(window) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)

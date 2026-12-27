@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.card.LocalVideoWatchProgress
-import io.github.aedev.flow.ui.components.shared.card.WATCHED_PROGRESS_THRESHOLD
-import io.github.aedev.flow.ui.components.shared.card.rememberWatchProgress
+import io.github.aedev.flow.ui.components.shared.card.isWatchedProgress
+import io.github.aedev.flow.ui.components.shared.card.rememberShortWatchProgress
 import io.github.aedev.flow.ui.theme.ArtworkScrimContent
 import io.github.aedev.flow.ui.theme.artworkScrim
 
@@ -43,9 +43,9 @@ fun ShortWatchedIndicator(
     videoId: String,
     modifier: Modifier = Modifier,
 ) {
-    val progress = rememberWatchProgress(videoId) ?: return
+    val progress = rememberShortWatchProgress(videoId) ?: return
     Box(modifier = modifier.fillMaxSize()) {
-        if (progress >= WATCHED_PROGRESS_THRESHOLD) {
+        if (isWatchedProgress(progress)) {
             Surface(
                 modifier =
                     Modifier

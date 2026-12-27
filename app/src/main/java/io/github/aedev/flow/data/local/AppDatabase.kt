@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.dao.NoteDao
 import io.github.aedev.flow.data.local.dao.NotificationDao
 import io.github.aedev.flow.data.local.dao.PlaylistDao
 import io.github.aedev.flow.data.local.dao.RecognitionHistoryDao
+import io.github.aedev.flow.data.local.dao.SavedCommentDao
 import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
 import io.github.aedev.flow.data.local.dao.SyncLogDao
 import io.github.aedev.flow.data.local.dao.SyncPeerDao
@@ -36,6 +37,7 @@ import io.github.aedev.flow.data.local.entity.NotificationEntity
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.local.entity.RecognitionHistoryEntity
+import io.github.aedev.flow.data.local.entity.SavedCommentEntity
 import io.github.aedev.flow.data.local.entity.SubscriptionFeedEntity
 import io.github.aedev.flow.data.local.entity.SubscriptionGroupEntity
 import io.github.aedev.flow.data.local.entity.SyncLogEntity
@@ -71,6 +73,7 @@ import io.github.aedev.flow.data.profile.ProfileFiles
         NoteEntity::class,
         DownloadCollectionEntity::class,
         DownloadCollectionItemEntity::class,
+        SavedCommentEntity::class,
     ],
     autoMigrations = [
         AutoMigration(from = 24, to = 25, spec = Migration24To25::class),
@@ -84,8 +87,9 @@ import io.github.aedev.flow.data.profile.ProfileFiles
         AutoMigration(from = 32, to = 33),
         AutoMigration(from = 33, to = 34),
         AutoMigration(from = 34, to = 35),
+        AutoMigration(from = 35, to = 36),
     ],
-    version = 35,
+    version = 36,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -96,6 +100,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun notificationDao(): NotificationDao
 
     abstract fun noteDao(): NoteDao
+
+    abstract fun savedCommentDao(): SavedCommentDao
 
     abstract fun cacheDao(): CacheDao
 

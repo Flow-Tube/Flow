@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.QueuePlayNext
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -32,6 +33,7 @@ internal fun LocalSelectionToolbar(
     selected: List<LocalMediaItem>,
     onAddToQueue: (List<LocalMediaItem>) -> Unit,
     onShare: (List<LocalMediaItem>) -> Unit,
+    onHide: (List<LocalMediaItem>) -> Unit,
     onDelete: (List<LocalMediaItem>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -42,6 +44,7 @@ internal fun LocalSelectionToolbar(
             listOf(
                 FlowSelectionAction(Icons.Outlined.QueuePlayNext, stringResource(R.string.add_to_queue)) { onAddToQueue(selected) },
                 FlowSelectionAction(Icons.Outlined.Share, stringResource(R.string.share)) { onShare(selected) },
+                FlowSelectionAction(Icons.Outlined.VisibilityOff, stringResource(R.string.local_action_hide)) { onHide(selected) },
                 FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) { onDelete(selected) },
             ),
         modifier = modifier,

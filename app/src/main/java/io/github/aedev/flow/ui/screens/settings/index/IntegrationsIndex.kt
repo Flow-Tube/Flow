@@ -75,6 +75,15 @@ internal object IntegrationsIndex {
             keywords = R.string.settings_keywords_dearrow,
             destination = page,
         )
+    val deArrowTitlesOnly =
+        SettingEntry(
+            key = "integrations.dearrow.titles_only",
+            title = R.string.dearrow_titles_only,
+            summary = R.string.dearrow_titles_only_subtitle,
+            section = R.string.player_settings_dearrow,
+            keywords = R.string.settings_keywords_dearrow,
+            destination = page,
+        )
     val deArrowRandomFrame =
         SettingEntry(
             key = "integrations.dearrow.random_frame",
@@ -224,6 +233,7 @@ internal object IntegrationsIndex {
             contribute,
             userId,
             deArrow,
+            deArrowTitlesOnly,
             deArrowRandomFrame,
             deArrowThumbnailsOnly,
             deArrowBadge,

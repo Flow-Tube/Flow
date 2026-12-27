@@ -9,6 +9,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import io.github.aedev.flow.data.comments.SavedCommentTargetKind
 import io.github.aedev.flow.data.local.ContentType
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SearchFilter
@@ -27,7 +28,10 @@ import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
 import io.github.aedev.flow.ui.screens.channel.ChannelScreen
 import io.github.aedev.flow.ui.screens.equalizer.EqualizerScreen
+import io.github.aedev.flow.ui.screens.history.HISTORY_FILTER_ARG
+import io.github.aedev.flow.ui.screens.history.HISTORY_ROUTE_PATTERN
 import io.github.aedev.flow.ui.screens.history.HistoryScreen
+import io.github.aedev.flow.ui.screens.history.UNFINISHED_HISTORY_ROUTE
 import io.github.aedev.flow.ui.screens.home.HomeScreen
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import io.github.aedev.flow.ui.screens.library.LibraryScreen
@@ -41,6 +45,7 @@ import io.github.aedev.flow.ui.screens.playlists.PlaylistsScreen
 import io.github.aedev.flow.ui.screens.recap.RecapRoutes
 import io.github.aedev.flow.ui.screens.recap.RecapScreen
 import io.github.aedev.flow.ui.screens.recap.story.RecapStoryScreen
+import io.github.aedev.flow.ui.screens.savedcomments.toVideo
 import io.github.aedev.flow.ui.screens.search.MAX_SEARCH_DEPTH
 import io.github.aedev.flow.ui.screens.search.SEARCH_DEPTH_ARG
 import io.github.aedev.flow.ui.screens.search.SEARCH_FILTERS_ARG
@@ -104,6 +109,7 @@ fun NavGraphBuilder.flowAppGraph(
                     playerViewModel.playVideo(it)
                 }
             },
+            onContinueWatchingClick = playerViewModel::playFromHistory,
             onOpenPreview = { video, positionMs -> playerViewModel.playVideo(video, startPositionMs = positionMs) },
             onShortClick = { source ->
                 navController.openShortsOrPlayer(source, disableShortsPlayer)
@@ -111,7 +117,7 @@ fun NavGraphBuilder.flowAppGraph(
             onSearchClick = openSearch,
             showSearchAction = showTopBarSearch(),
             onNavigateToHistory = {
-                navController.navigate("history")
+                navController.navigate(UNFINISHED_HISTORY_ROUTE)
             },
             onOpenShortsFeed = {
                 navController.openShorts(ShortsQueueSource.Feed)
@@ -232,11 +238,17 @@ fun NavGraphBuilder.flowAppGraph(
             onNavigateToNotes = {
                 navController.navigate("notes")
             },
+            onNavigateToSavedComments = {
+                navController.navigate("savedComments")
+            },
             onManageData = {
                 navController.navigate("settings")
             },
             onVideoClick = { video ->
                 navController.openVideoOrShorts(video, disableShortsPlayer) { playerViewModel.playVideo(it) }
+            },
+            onHistoryVideoClick = { video ->
+                navController.openVideoOrShorts(video, disableShortsPlayer, playerViewModel::playFromHistory)
             },
             onMusicClick = { track, queue, sourceName ->
                 musicPlayerViewModel.loadAndPlayTrack(track, queue, sourceName)
@@ -434,7 +446,17 @@ fun NavGraphBuilder.flowAppGraph(
     }
 
     // History Screen
-    page("history") {
+    page(
+        route = HISTORY_ROUTE_PATTERN,
+        arguments =
+            listOf(
+                navArgument(HISTORY_FILTER_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) {
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
         HistoryScreen(
             onVideoClick = { track ->
@@ -453,7 +475,7 @@ fun NavGraphBuilder.flowAppGraph(
                         )
                     playerViewModel.playLocalVideo(video, deviceFile.toString())
                 } else {
-                    playerViewModel.playVideo(track.toVideo())
+                    playerViewModel.playFromHistory(track.toVideo())
                 }
             },
             onShortsQueue = { source ->
@@ -492,6 +514,9 @@ fun NavGraphBuilder.flowAppGraph(
             },
             onMusicPlaylistClick = { playlist ->
                 mediaNavigator.openMusicPlaylist(playlist.id)
+            },
+            onPlayPlaylist = { playlist ->
+                navController.navigate(widgetPlaylistRoute(playlist.id, shuffle = false))
             },
         )
     }
@@ -532,6 +557,19 @@ fun NavGraphBuilder.flowAppGraph(
         io.github.aedev.flow.ui.screens.notes.NotesScreen(
             onBackClick = { navController.popBackStack() },
             onPlay = { video, startPositionMs -> playerViewModel.playVideo(video, startPositionMs = startPositionMs) },
+        )
+    }
+
+    page("savedComments") {
+        io.github.aedev.flow.ui.screens.savedcomments.SavedCommentsScreen(
+            onBackClick = { navController.popBackStack() },
+            onOpen = { target ->
+                if (target.kind == SavedCommentTargetKind.Post) {
+                    navController.navigate(communityPostRoute(target.id))
+                } else {
+                    navController.openVideoOrShorts(target.toVideo(), disableShortsPlayer) { playerViewModel.playVideo(it) }
+                }
+            },
         )
     }
 

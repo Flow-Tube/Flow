@@ -84,7 +84,7 @@ Before writing any component, effect, animation, formatter, parser, scheduler, o
 
 | Need | Use | Do not hand-roll |
 | --- | --- | --- |
-| Any UI component | `androidx.compose.material3` 1.5.0-alpha26 (M3 Expressive) | Custom buttons, chips, sheets, FABs, carousels, progress indicators, search fields |
+| Any UI component | `androidx.compose.material3` 1.5.0-rc01 (M3 Expressive) | Custom buttons, chips, sheets, FABs, carousels, progress indicators, search fields |
 | Motion | `MaterialTheme.motionScheme` specs | Bespoke `tween`/`spring` constants at call sites |
 | Shapes | `MaterialTheme.shapes`, `androidx.graphics.shapes` | Hand-drawn paths for standard shapes |
 | Haptics | `HapticFeedbackType` constants | `Vibrator` calls with hardcoded durations |

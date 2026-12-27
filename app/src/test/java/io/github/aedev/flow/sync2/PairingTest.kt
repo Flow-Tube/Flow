@@ -11,6 +11,7 @@ import io.github.aedev.flow.sync2.crypto.pairingProof
 import io.github.aedev.flow.sync2.crypto.pairingSlot
 import io.github.aedev.flow.sync2.engine.LinkedException
 import io.github.aedev.flow.sync2.engine.Session
+import io.github.aedev.flow.sync2.engine.push
 import io.github.aedev.flow.sync2.linking.Channel
 import io.github.aedev.flow.sync2.linking.Code
 import io.github.aedev.flow.sync2.linking.DeviceMeta

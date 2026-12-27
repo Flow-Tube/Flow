@@ -9,6 +9,8 @@ internal fun VideoCardSheets(
     state: VideoCardState,
     showChannel: Boolean,
     whyShown: String? = null,
+    onRemoveFromCollection: (() -> Unit)? = null,
+    removeFromCollectionLabel: String? = null,
 ) {
     val sheets = state.sheets
     if (sheets.showQuickActions) {
@@ -20,6 +22,8 @@ internal fun VideoCardSheets(
             showChannel = showChannel,
             whyShown = whyShown,
             onDismiss = { sheets.showQuickActions = false },
+            onRemoveFromCollection = onRemoveFromCollection,
+            removeFromCollectionLabel = removeFromCollectionLabel,
         )
     }
 

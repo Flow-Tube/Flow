@@ -6,13 +6,16 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.IdleProgressBar
+import io.github.aedev.flow.data.local.PinchZoomMode
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
@@ -44,12 +47,13 @@ internal class VideoPlayerPreferencesState(
     val sponsorBlockEnabled: Boolean,
     val doubleTapSeekSeconds: Int,
     val doubleTapSeekZone: DoubleTapSeekZone,
-    val waitForDoubleTap: Boolean,
+    val controlsShowDelay: ControlsShowDelay,
     val seekIndicatorStyle: SeekIndicatorStyle,
     val longPressPlaybackSpeed: Float,
     val speedSwipeSide: SpeedSwipeSide,
     val speedSwipeStep: Float,
     val twoFingerSpeedSwipe: Boolean,
+    val pinchZoomMode: PinchZoomMode,
     val holdSpeedSlide: Boolean,
     val disableShortsPlayer: Boolean,
     val showShortsPlayerPrompt: Boolean,
@@ -79,7 +83,7 @@ internal class VideoPlayerPreferencesState(
     val deArrowEnabled: Boolean,
     val tiltFullscreenRotationLocked: Boolean,
     val fullscreenSidePanelWidth: FullscreenSidePanelWidth,
-    val fullscreenZoomToFill: Boolean,
+    val fullscreenStartSize: FullscreenPictureSize,
 )
 
 @Composable
@@ -101,12 +105,13 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val sponsorBlockEnabled by playerPreferences.sponsorBlockEnabled.collectAsState(initial = false)
     val doubleTapSeekSeconds by playerPreferences.doubleTapSeekSeconds.collectAsState(initial = 10)
     val doubleTapSeekZone by playerPreferences.doubleTapSeekZone.collectAsState(initial = DoubleTapSeekZone.NORMAL)
-    val waitForDoubleTap by playerPreferences.waitForDoubleTap.collectAsState(initial = true)
+    val controlsShowDelay by playerPreferences.controlsShowDelay.collectAsState(initial = ControlsShowDelay.DOUBLE_TAP)
     val seekIndicatorStyle by playerPreferences.seekIndicatorStyle.collectAsState(initial = SeekIndicatorStyle.DOME)
     val longPressPlaybackSpeed by playerPreferences.longPressPlaybackSpeed.collectAsState(initial = 2.0f)
     val speedSwipeSide by playerPreferences.speedSwipeSide.collectAsState(initial = SpeedSwipeSide.OFF)
     val speedSwipeStep by playerPreferences.speedSwipeStep.collectAsState(initial = DEFAULT_SPEED_SWIPE_STEP)
     val twoFingerSpeedSwipe by playerPreferences.twoFingerSpeedSwipe.collectAsState(initial = false)
+    val pinchZoomMode by playerPreferences.pinchZoomMode.collectAsState(initial = PinchZoomMode.ZOOM_IN_OUT)
     val holdSpeedSlide by playerPreferences.holdSpeedSlide.collectAsState(initial = true)
     val disableShortsPlayer by playerPreferences.effectiveDisableShortsPlayer.collectAsState(initial = false)
     val showShortsPlayerPrompt by playerPreferences.showShortsPlayerPrompt.collectAsState(initial = true)
@@ -139,7 +144,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val tiltFullscreenRotationLocked by playerPreferences.tiltFullscreenRotationLocked.collectAsState(initial = false)
     val fullscreenSidePanelWidth by playerPreferences.fullscreenSidePanelWidth
         .collectAsState(initial = FullscreenSidePanelWidth.DEFAULT)
-    val fullscreenZoomToFill by playerPreferences.fullscreenZoomToFill.collectAsState(initial = false)
+    val fullscreenStartSize by playerPreferences.fullscreenStartSize.collectAsState(initial = FullscreenPictureSize.FIT)
 
     return VideoPlayerPreferencesState(
         preferences = playerPreferences,
@@ -158,12 +163,13 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         sponsorBlockEnabled = sponsorBlockEnabled,
         doubleTapSeekSeconds = doubleTapSeekSeconds,
         doubleTapSeekZone = doubleTapSeekZone,
-        waitForDoubleTap = waitForDoubleTap,
+        controlsShowDelay = controlsShowDelay,
         seekIndicatorStyle = seekIndicatorStyle,
         longPressPlaybackSpeed = longPressPlaybackSpeed,
         speedSwipeSide = speedSwipeSide,
         speedSwipeStep = speedSwipeStep,
         twoFingerSpeedSwipe = twoFingerSpeedSwipe,
+        pinchZoomMode = pinchZoomMode,
         holdSpeedSlide = holdSpeedSlide,
         disableShortsPlayer = disableShortsPlayer,
         showShortsPlayerPrompt = showShortsPlayerPrompt,
@@ -193,6 +199,6 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         deArrowEnabled = deArrowEnabled,
         tiltFullscreenRotationLocked = tiltFullscreenRotationLocked,
         fullscreenSidePanelWidth = fullscreenSidePanelWidth,
-        fullscreenZoomToFill = fullscreenZoomToFill,
+        fullscreenStartSize = fullscreenStartSize,
     )
 }

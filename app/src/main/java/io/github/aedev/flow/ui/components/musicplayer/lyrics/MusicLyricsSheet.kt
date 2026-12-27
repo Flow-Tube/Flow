@@ -1,11 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.lyrics
 
-import android.content.ClipData
-import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,19 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
-import io.github.aedev.flow.data.lyrics.LyricsCandidate
-import io.github.aedev.flow.data.lyrics.LyricsEntry
-import io.github.aedev.flow.data.lyrics.lrcText
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -66,52 +52,23 @@ internal fun MusicLyricsSheet(
     retainContent: Boolean,
     backdropBaseColor: Color,
     accentColor: Color,
-    trackTitle: String,
-    trackArtist: String,
-    artworkUrl: String,
+    menu: LyricsMenuModel,
     isPlaying: Boolean,
     isBuffering: Boolean,
-    lyrics: String?,
-    syncedLyrics: List<LyricsEntry>,
-    positionProvider: () -> Long,
     isLoading: Boolean,
-    providerName: String,
-    alignPref: String,
-    syncOffsetMs: Long,
-    display: LyricsDisplayOptions,
     baseTextSize: Float,
-    candidates: List<LyricsCandidate>,
-    isBrowsing: Boolean,
     onSeekTo: (Long) -> Unit,
-    onRefresh: () -> Unit,
     onTogglePlayPause: () -> Unit,
-    onAlignChange: (String) -> Unit,
-    onDisplayChange: (LyricsDisplayOptions) -> Unit,
-    onAdjustOffset: (Long) -> Unit,
-    onResetOffset: () -> Unit,
-    /** Null for a device song, whose lyrics only ever come from its own file. */
-    onBrowseSources: (() -> Unit)?,
-    onSearchSources: (title: String, artist: String) -> Unit,
-    onCancelBrowse: () -> Unit,
-    onSelectCandidate: (LyricsCandidate) -> Unit,
-    onApplyEditedLyrics: (String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sheetShown = remember { Animatable(0f) }
     val backProgress = remember { Animatable(0f) }
     var panelComposed by remember { mutableStateOf(false) }
-    var showActionsSheet by remember { mutableStateOf(false) }
-    var showSourcesSheet by remember { mutableStateOf(false) }
-    var showEditDialog by remember { mutableStateOf(false) }
-    var showSyncControls by remember { mutableStateOf(false) }
-    var showShareSheet by remember { mutableStateOf(false) }
-    var pendingSaveText by remember { mutableStateOf<String?>(null) }
+    val menuState = rememberLyricsMenuState()
     val visibleState = rememberUpdatedState(visible)
     val onDismissState = rememberUpdatedState(onDismiss)
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val clipboard = LocalClipboard.current
 
     LaunchedEffect(visible) {
         if (visible) {
@@ -128,11 +85,7 @@ internal fun MusicLyricsSheet(
             delay(140)
             panelComposed = true
         } else {
-            showActionsSheet = false
-            showSourcesSheet = false
-            showEditDialog = false
-            showSyncControls = false
-            showShareSheet = false
+            menuState.closeAll()
             sheetShown.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
@@ -160,34 +113,6 @@ internal fun MusicLyricsSheet(
         }
     }
 
-    val saveLauncher =
-        rememberLauncherForActivityResult(
-            // LRC is UTF-8 text; a text MIME keeps document providers, previews and
-            // share targets treating the export as the plain text it is.
-            ActivityResultContracts.CreateDocument("text/plain"),
-        ) { uri ->
-            val text = pendingSaveText
-            pendingSaveText = null
-            if (uri != null && text != null) {
-                scope.launch(Dispatchers.IO) {
-                    val ok =
-                        runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { out ->
-                                out.write(text.toByteArray(Charsets.UTF_8))
-                            } != null
-                        }.getOrDefault(false)
-                    withContext(Dispatchers.Main) {
-                        Toast
-                            .makeText(
-                                context,
-                                context.getString(if (ok) R.string.lyrics_saved else R.string.lyrics_save_failed),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                    }
-                }
-            }
-        }
-
     val panelAlpha by animateFloatAsState(
         targetValue = if (panelComposed) 1f else 0f,
         animationSpec = tween(durationMillis = 180),
@@ -197,8 +122,8 @@ internal fun MusicLyricsSheet(
     val sheetAtRestHidden by remember { derivedStateOf { !sheetShown.isRunning && sheetShown.value == 0f } }
     if (!visible && !panelComposed && sheetAtRestHidden) return
 
-    val usesCover = display.background != LyricsBackgroundStyle.SOLID
-    val cover = rememberLyricsCover(artworkUrl, enabled = usesCover && visible)
+    val usesCover = menu.display.background != LyricsBackgroundStyle.SOLID
+    val cover = rememberLyricsCover(menu.artworkUrl, enabled = usesCover && visible)
     val backdropColor =
         remember(backdropBaseColor, cover, usesCover) {
             cover?.backdrop?.takeIf { usesCover } ?: lyricsBackdrop(backdropBaseColor)
@@ -223,7 +148,7 @@ internal fun MusicLyricsSheet(
         if (usesCover) {
             LyricsCoverLayer(
                 cover = cover,
-                moving = display.background == LyricsBackgroundStyle.MOVING,
+                moving = menu.display.background == LyricsBackgroundStyle.MOVING,
                 running = visible && isPlaying,
             )
         }
@@ -237,9 +162,9 @@ internal fun MusicLyricsSheet(
                 contentAlignment = Alignment.Center,
             ) {
                 LyricsTrackPill(
-                    title = trackTitle,
-                    artist = trackArtist,
-                    artworkUrl = artworkUrl,
+                    title = menu.trackTitle,
+                    artist = menu.trackArtist,
+                    artworkUrl = menu.artworkUrl,
                     // The sheet stays composed at alpha 0 while retained — neither the pill's
                     // waveform nor its loading indicator may animate behind an invisible layer.
                     isPlaying = isPlaying && visible,
@@ -261,22 +186,22 @@ internal fun MusicLyricsSheet(
                                 .graphicsLayer { alpha = panelAlpha },
                     ) {
                         InlineLyricsPanel(
-                            lyrics = lyrics,
-                            syncedLyrics = syncedLyrics,
-                            positionProvider = positionProvider,
+                            lyrics = menu.lyrics,
+                            syncedLyrics = menu.syncedLyrics,
+                            positionProvider = menu.positionProvider,
                             isLoading = isLoading && visible,
                             accentColor = accentColor,
                             onSeekTo = onSeekTo,
-                            providerName = providerName,
-                            textAlign = lyricsTextAlignFor(alignPref),
-                            syncOffsetMs = syncOffsetMs,
+                            providerName = menu.providerName,
+                            textAlign = lyricsTextAlignFor(menu.alignPref),
+                            syncOffsetMs = menu.syncOffsetMs,
                             // Retention keeps the panel composed for an instant reopen; the
                             // position loops must still pause while the sheet is hidden.
                             active = visible,
                             isPlaying = isPlaying,
                             backdropColor = backdropColor,
                             baseTextSize = baseTextSize,
-                            display = display,
+                            display = menu.display,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -284,15 +209,15 @@ internal fun MusicLyricsSheet(
             }
 
             AnimatedVisibility(
-                visible = showSyncControls,
+                visible = menuState.syncControlsOpen,
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 LyricsSyncOffsetRow(
-                    offsetMs = syncOffsetMs,
-                    onAdjust = onAdjustOffset,
-                    onReset = onResetOffset,
-                    onHide = { showSyncControls = false },
+                    offsetMs = menu.syncOffsetMs,
+                    onAdjust = menu.onAdjustOffset,
+                    onReset = menu.onResetOffset,
+                    onHide = { menuState.syncControlsOpen = false },
                     modifier =
                         Modifier
                             .padding(horizontal = 20.dp)
@@ -305,7 +230,7 @@ internal fun MusicLyricsSheet(
                 isBuffering = isBuffering,
                 onBack = { onDismissState.value() },
                 onTogglePlayPause = onTogglePlayPause,
-                onMenu = { showActionsSheet = true },
+                onMenu = { menuState.actionsOpen = true },
                 modifier =
                     Modifier
                         .padding(horizontal = 20.dp)
@@ -315,88 +240,5 @@ internal fun MusicLyricsSheet(
         }
     }
 
-    if (showActionsSheet) {
-        LyricsActionsSheet(
-            hasLyrics = !lyrics.isNullOrBlank() || syncedLyrics.isNotEmpty(),
-            providerName = providerName,
-            alignPref = alignPref,
-            syncOffsetMs = syncOffsetMs,
-            display = display,
-            japaneseLyrics =
-                remember(lyrics, syncedLyrics) {
-                    isJapaneseLyrics(syncedLyrics.map { it.text }.ifEmpty { lyrics?.lines().orEmpty() })
-                },
-            hasTranslation = remember(syncedLyrics) { syncedLyrics.any { !it.translation.isNullOrBlank() } },
-            onRefresh = onRefresh,
-            onChooseSource =
-                onBrowseSources?.let { browse ->
-                    {
-                        showSourcesSheet = true
-                        browse()
-                    }
-                },
-            onEdit = { showEditDialog = true },
-            onCopy = {
-                val text = lyrics ?: syncedLyrics.joinToString("\n") { it.text }
-                if (text.isNotBlank()) {
-                    scope.launch {
-                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(trackTitle, text)))
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            Toast
-                                .makeText(context, R.string.lyrics_copied, Toast.LENGTH_SHORT)
-                                .show()
-                        }
-                    }
-                }
-            },
-            onSaveFile = {
-                pendingSaveText = lrcText(syncedLyrics, lyrics)
-                saveLauncher.launch(lyricsFileName(trackTitle, trackArtist, "lrc"))
-            },
-            onShare = { showShareSheet = true },
-            onAlignChange = onAlignChange,
-            onDisplayChange = onDisplayChange,
-            onAdjustSync = { showSyncControls = true },
-            onDismiss = { showActionsSheet = false },
-        )
-    }
-
-    if (showSourcesSheet) {
-        LyricsSourcesSheet(
-            candidates = candidates,
-            isBrowsing = isBrowsing,
-            currentProviderName = providerName,
-            initialTitle = trackTitle,
-            initialArtist = trackArtist,
-            onSearch = onSearchSources,
-            onSelect = {
-                onSelectCandidate(it)
-                showSourcesSheet = false
-            },
-            onDismiss = {
-                onCancelBrowse()
-                showSourcesSheet = false
-            },
-        )
-    }
-
-    if (showShareSheet) {
-        LyricsShareSheet(
-            title = trackTitle,
-            artist = trackArtist,
-            artworkUrl = artworkUrl,
-            lines = remember(lyrics, syncedLyrics) { buildLines(lyrics, syncedLyrics) },
-            positionProvider = positionProvider,
-            initialAlign = lyricsShareAlignFor(alignPref),
-            onDismiss = { showShareSheet = false },
-        )
-    }
-
-    if (showEditDialog) {
-        LyricsEditDialog(
-            initialText = lrcText(syncedLyrics, lyrics),
-            onApply = onApplyEditedLyrics,
-            onDismiss = { showEditDialog = false },
-        )
-    }
+    LyricsMenuHost(state = menuState, menu = menu)
 }

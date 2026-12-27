@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.music.MusicCache
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.PendingSlice
+import io.github.aedev.flow.data.profile.PendingWatchLater
 import io.github.aedev.flow.data.profile.PostSwitchWork
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.data.profile.ProfileSlices
@@ -41,8 +42,8 @@ import io.github.aedev.flow.notification.DailyLimitGuard
 import io.github.aedev.flow.notification.NotificationHelper
 import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.platform.memory.HeapSampler
+import io.github.aedev.flow.player.CloseApp
 import io.github.aedev.flow.player.GlobalPlayerState
-import io.github.aedev.flow.player.PlaybackShutdown
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
@@ -60,6 +61,7 @@ import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
 import io.github.aedev.flow.utils.contentYouTubeLocale
 import io.github.aedev.flow.utils.potoken.VisitorIdentityStore
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -115,6 +117,12 @@ class FlowApplication :
 
     @Inject
     lateinit var profileSlices: dagger.Lazy<ProfileSlices>
+
+    @Inject
+    lateinit var pendingWatchLater: PendingWatchLater
+
+    @Inject
+    lateinit var closeApp: dagger.Lazy<CloseApp>
 
     @Inject
     lateinit var linkedForeground: LinkedForeground
@@ -228,6 +236,7 @@ class FlowApplication :
         }
         LinkedCatchUp.start(CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
             PendingSlice.await()
+            pendingWatchLater.apply()
             if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -240,7 +249,10 @@ class FlowApplication :
             launch { postSwitchWork.runIfSwitched() }
             BackgroundCheckScheduler.follow(this@FlowApplication, playerPreferences, subscriptionRepository.get().getAllSubscriptions())
         }
-        SleepTimerManager.attachExitCallback { PlaybackShutdown.closeApp(this) }
+        SleepTimerManager.attachExitCallback {
+            val logFailure = CoroutineExceptionHandler { _, e -> Log.e(TAG, "Close app did not finish", e) }
+            CoroutineScope(SupervisorJob() + Dispatchers.Main + logFailure).launch { closeApp.get().run() }
+        }
 
         val warmups = StartupWarmups(this) { repairSubscriptionAvatars(playerPreferences) }
         warmups.startWithFirstActivity()

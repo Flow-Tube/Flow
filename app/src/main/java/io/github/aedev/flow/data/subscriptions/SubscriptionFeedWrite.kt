@@ -16,8 +16,8 @@ internal data class SubscriptionFeedWrite(
 /**
  * A channel keeps its earlier rows when it is written again: RSS lists only its last fifteen
  * uploads, so replacing a channel with what one pass saw would cut a quiet channel down to a week or
- * two (#1099). The lookback window still ages rows out, and each channel keeps its newest
- * [maxPerChannel].
+ * two (#1099). Rows older than [notBefore], the cutoff the pass fetched with, age out, and each
+ * channel keeps its newest [maxPerChannel].
  *
  * A cached row of an upload the pass knows is a reel ([reelIds]) is filed as a Short: an earlier
  * pass that could not tell may have kept it as a video, and RSS repeats a reel for weeks (#1393).
@@ -33,7 +33,7 @@ internal fun subscriptionFeedWrite(
     failedChannelIds: Set<String>,
     subscribedChannelIds: Set<String>,
     now: Long,
-    windowMs: Long,
+    notBefore: Long,
     maxPerChannel: Int,
     reelIds: Set<String> = emptySet(),
 ): SubscriptionFeedWrite {
@@ -49,7 +49,7 @@ internal fun subscriptionFeedWrite(
                 freshVideos = freshVideos.map { fresh -> fresh.preservingEnrichedMetadata(priorById[fresh.id]) },
                 cachedVideos = cached,
                 now = now,
-                windowMs = windowMs,
+                windowMs = now - notBefore,
                 maxItems = Int.MAX_VALUE,
             ).filter { it.channelId.isBlank() || it.channelId in subscribedChannelIds }
             .newestPerChannel(maxPerChannel)

@@ -148,7 +148,9 @@ internal class CommentsPager(
         videoId: String,
         sort: VideoCommentSort,
     ) {
-        val sameSection = loadingVideoId == videoId && activeSortToken == sort.token
+        // The first page comes in the order YouTube marks as selected, so that order is already showing.
+        val showing = activeSortToken ?: _sortOptions.value.firstOrNull { it.selected }?.token
+        val sameSection = loadingVideoId == videoId && showing == sort.token
         if (sameSection && loadJob?.isActive == true) return
         if (sameSection && _comments.value.isNotEmpty()) return
         startLoad(videoId, sortToken = sort.token)

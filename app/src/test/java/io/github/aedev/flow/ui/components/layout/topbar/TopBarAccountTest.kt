@@ -34,4 +34,21 @@ class TopBarAccountTest {
             }
         }
     }
+
+    @Test
+    fun `the bell shows unless it was switched off`() {
+        assertThat(TopBarAccountSettings(showProfile = true, settingsInProfileMenu = false).showNotifications).isTrue()
+    }
+
+    @Test
+    fun `hiding the bell changes no account button`() {
+        for (showProfile in listOf(true, false)) {
+            for (settingsInMenu in listOf(true, false)) {
+                for (crowded in listOf(true, false)) {
+                    val shown = TopBarAccountSettings(showProfile, settingsInMenu, showNotifications = true)
+                    assertThat(topBarAccount(shown.copy(showNotifications = false), crowded)).isEqualTo(topBarAccount(shown, crowded))
+                }
+            }
+        }
+    }
 }

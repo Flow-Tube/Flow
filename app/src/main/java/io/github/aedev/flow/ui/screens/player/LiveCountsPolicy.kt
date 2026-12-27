@@ -8,6 +8,8 @@ internal data class LiveCountsCursor(
     val continuation: String? = null,
     val dueAtMs: Long,
     val stopped: Boolean = false,
+    /** Failed requests in a row; a success clears it. */
+    val failures: Int = 0,
 )
 
 /**
@@ -16,6 +18,12 @@ internal data class LiveCountsCursor(
  */
 internal object LiveCountsPolicy {
     const val MIN_INTERVAL_MS = 5_000L
+
+    /** YouTube's own wait after a failed `updated_metadata` request. */
+    const val RETRY_AFTER_FAILURE_MS = 30_000L
+
+    /** Failures in a row after which the page stops asking until it is opened again. */
+    const val MAX_FAILURES = 5
 
     fun start(
         videoId: String,
@@ -31,14 +39,25 @@ internal object LiveCountsPolicy {
         nowMs: Long,
     ): Long = (cursor.dueAtMs - nowMs).coerceAtLeast(0L)
 
-    /** A failed request, an answer with no continuation or a stream that has ended stops it for good. */
+    /**
+     * A failed request is asked again on the same continuation after [RETRY_AFTER_FAILURE_MS], up to
+     * [MAX_FAILURES] in a row. An answer with no continuation or a stream that has ended stops it.
+     */
     fun after(
         cursor: LiveCountsCursor,
         update: LiveMetadataUpdate?,
         nowMs: Long,
     ): LiveCountsCursor {
-        val continuation = update?.continuation
+        if (update == null) {
+            val failures = cursor.failures + 1
+            return cursor.copy(
+                failures = failures,
+                stopped = failures >= MAX_FAILURES,
+                dueAtMs = nowMs + RETRY_AFTER_FAILURE_MS,
+            )
+        }
+        val continuation = update.continuation
         if (continuation == null || update.isLive == false) return cursor.copy(stopped = true)
-        return cursor.copy(continuation = continuation, dueAtMs = nowMs + intervalMs(update.timeoutMs))
+        return cursor.copy(continuation = continuation, dueAtMs = nowMs + intervalMs(update.timeoutMs), failures = 0)
     }
 }

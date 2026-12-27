@@ -38,9 +38,7 @@ internal fun rememberPlayerVideoMetadata(
     deArrowEnabled: Boolean,
     context: Context,
 ): PlayerVideoMetadata {
-    val deArrowResult = rememberDeArrowResult(video, deArrowEnabled, useRandomFrame = false)
-    val cachedOriginal = rememberKnownOriginalTitle(video.id, LocalVideoCardPreferences.current.originalTitlesEnabled)
-    val resolvedVideoTitle = deArrowResult?.title ?: cachedOriginal ?: video.title
+    val resolvedVideoTitle = rememberResolvedVideoTitle(video, deArrowEnabled)
     val needsCollaboratorResolution = video.needsCollaboratorResolution()
     val resolvedCollaborators by produceState(
         initialValue = video.collaborators,
@@ -83,4 +81,15 @@ internal fun rememberPlayerVideoMetadata(
         streamUploadDate = streamUploadDate,
         dialogVideo = dialogVideo,
     )
+}
+
+/** The title the watch page shows: DeArrow's, then a known original, then YouTube's. */
+@Composable
+internal fun rememberResolvedVideoTitle(
+    video: Video,
+    deArrowEnabled: Boolean,
+): String {
+    val deArrowResult = rememberDeArrowResult(video, deArrowEnabled, useRandomFrame = false)
+    val cachedOriginal = rememberKnownOriginalTitle(video.id, LocalVideoCardPreferences.current.originalTitlesEnabled)
+    return deArrowResult?.title ?: cachedOriginal ?: video.title
 }

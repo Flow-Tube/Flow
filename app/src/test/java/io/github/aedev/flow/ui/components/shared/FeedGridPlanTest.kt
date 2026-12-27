@@ -132,6 +132,22 @@ class FeedGridPlanTest {
     }
 
     @Test
+    fun `the Small thumbnail size narrows phone rows and leaves wide grids alone`() {
+        fun listPlan(width: Dp) =
+            feedGridPlanFor(
+                layout = feedGridLayoutFor(width, maxAutoColumns = FEED_MAX_AUTO_COLUMNS),
+                listMode = true,
+                itemCount = 4,
+                spansOwnRow = { false },
+                includeLastRun = true,
+                compactRowThumbnailWidth = VideoCardDefaults.SmallRowThumbnailWidth,
+            )
+
+        assertThat(listPlan(360.dp).listThumbnailWidth).isEqualTo(VideoCardDefaults.SmallRowThumbnailWidth)
+        assertThat(listPlan(1200.dp).listThumbnailWidth).isEqualTo(plan(1200.dp).listThumbnailWidth)
+    }
+
+    @Test
     fun `a compact thumbnail keeps its fixed width, a wide one matches a grid column`() {
         assertThat(plan(360.dp).listThumbnailWidth).isEqualTo(VideoCardDefaults.RowThumbnailWidth)
 

@@ -15,6 +15,7 @@ import io.github.aedev.flow.ui.screens.widgets.PlaylistConfigScreen
 import io.github.aedev.flow.ui.screens.widgets.QuickActionsConfigScreen
 import io.github.aedev.flow.ui.startup.FlowTheme
 import io.github.aedev.flow.ui.startup.themeSettings
+import io.github.aedev.flow.ui.utils.AppMotionScale
 import io.github.aedev.flow.widget.playlist.PlaylistWidgetReceiver
 import io.github.aedev.flow.widget.quickactions.QuickActionsWidgetReceiver
 import javax.inject.Inject
@@ -27,6 +28,9 @@ import javax.inject.Inject
 class WidgetConfigActivity : ComponentActivity() {
     @Inject
     lateinit var appFontPreferences: AppFontPreferences
+
+    @Inject
+    lateinit var motionScale: AppMotionScale
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
@@ -48,6 +52,7 @@ class WidgetConfigActivity : ComponentActivity() {
         }
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
         val theme = LocalDataManager(applicationContext).themeSettings(appFontPreferences)
+        motionScale.install(this)
         setContent {
             val settings = theme.collectAsState(initial = null).value ?: return@setContent
             FlowTheme(settings) {

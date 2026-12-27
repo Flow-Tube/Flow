@@ -23,8 +23,10 @@ internal enum class PlaybackDialog {
     LONG_PRESS_SPEED,
     DOUBLE_TAP_SEEK,
     SEEK_ZONE_WIDTH,
+    CONTROLS_SHOW_DELAY,
     SPEED_SWIPE_SIDE,
     SPEED_SWIPE_STEP,
+    PINCH_ZOOM,
     AUDIO_LANGUAGE,
     SUBTITLE_LANGUAGE,
     SHORTS_MODE,
@@ -33,8 +35,12 @@ internal enum class PlaybackDialog {
     CROSSFADE_DURATION,
     CROSSFADE_CURVE,
     PAUSE_FADE_DURATION,
+    SEEK_CROSSFADE_DURATION,
     TRACK_GAP,
     AUDIO_BAR_TAP,
+    SHEET_SPEED,
+    SEEK_BAR_DRAG,
+    MUSIC_VIDEO_QUALITY,
 }
 
 /**
@@ -62,8 +68,10 @@ internal fun PlaybackSettingsScreen(
     val disableShortsPlayer by viewModel.disableShortsPlayer.collectAsStateWithLifecycle()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsStateWithLifecycle()
     val pauseFadeEnabled by viewModel.pauseFadeEnabled.collectAsStateWithLifecycle()
+    val seekCrossfadeEnabled by viewModel.seekCrossfadeEnabled.collectAsStateWithLifecycle()
     val trackGapMs by viewModel.trackGapMs.collectAsStateWithLifecycle()
     val lyricsOnLockScreen by viewModel.lyricsOnLockScreen.collectAsStateWithLifecycle()
+    val musicVideoSwitch by viewModel.musicVideoSwitch.collectAsStateWithLifecycle()
     val lyricsOnLockScreenDelayMs by viewModel.lyricsOnLockScreenDelayMs.collectAsStateWithLifecycle()
     val resumeRewindSeconds by viewModel.resumeRewindSeconds.collectAsStateWithLifecycle()
     val resumeRewindMinPauseSeconds by viewModel.resumeRewindMinPauseSeconds.collectAsStateWithLifecycle()
@@ -96,8 +104,10 @@ internal fun PlaybackSettingsScreen(
                     backgroundRestricted = !backgroundAllowed,
                     crossfadeEnabled = crossfadeEnabled,
                     pauseFadeEnabled = pauseFadeEnabled,
+                    seekCrossfadeEnabled = seekCrossfadeEnabled,
                     trackGapOn = trackGapMs > 0,
                     lyricsOnLockScreen = lyricsOnLockScreen,
+                    musicVideoSwitch = musicVideoSwitch,
                     lyricsOnLockScreenDelayMs = lyricsOnLockScreenDelayMs,
                     twoFingerSpeedSwipe = twoFingerSpeedSwipe,
                     holdSpeedSlide = holdSpeedSlide,
@@ -130,8 +140,10 @@ internal data class PlaybackStructure(
     val backgroundRestricted: Boolean,
     val crossfadeEnabled: Boolean,
     val pauseFadeEnabled: Boolean,
+    val seekCrossfadeEnabled: Boolean,
     val trackGapOn: Boolean,
     val lyricsOnLockScreen: Boolean,
+    val musicVideoSwitch: Boolean,
     val lyricsOnLockScreenDelayMs: Int,
     val twoFingerSpeedSwipe: Boolean,
     val holdSpeedSlide: Boolean,

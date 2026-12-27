@@ -153,7 +153,7 @@ internal fun ChannelTabItems(
         val append = pagingItems.loadState.append
 
         LazyVerticalGrid(
-            columns = if (isShorts) GridCells.Adaptive(ShortCardDefaults.MinWidth) else plan.cells,
+            columns = if (isShorts) GridCells.Adaptive(ShortCardDefaults.gridMinWidth()) else plan.cells,
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = padding,

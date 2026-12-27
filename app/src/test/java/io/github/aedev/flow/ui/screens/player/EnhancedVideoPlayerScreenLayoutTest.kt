@@ -79,6 +79,7 @@ class EnhancedVideoPlayerScreenLayoutTest {
                         onVideoClick = {},
                         onChannelClick = {},
                         onPlaylistClick = {},
+                        canSaveComments = false,
                     )
                 }
             }

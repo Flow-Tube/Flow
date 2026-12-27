@@ -330,7 +330,7 @@ class SignedProbeReceiver : BroadcastReceiver() {
         var loaded = first.tracks.size
         repeat(LIST_PAGES) { page ->
             val next = token ?: return@repeat
-            val (tracks, after) = YouTubeMusicService.fetchPlaylistContinuation(playlistId, next)
+            val (tracks, after) = YouTubeMusicService.fetchPlaylistContinuation(playlistId, next) ?: return@repeat
             loaded += tracks.size
             token = after
             steps += """{"step":"more$page","tracks":$loaded,"next":${after != null}}"""

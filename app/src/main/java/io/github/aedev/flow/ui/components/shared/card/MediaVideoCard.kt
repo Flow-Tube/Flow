@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.shared.card
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,14 @@ enum class VideoCardDensity {
 object VideoCardDefaults {
     /** One grid column on a phone; callers widen it to line a row up with the grid above. */
     val RowThumbnailWidth: Dp = 168.dp
+
+    /** [RowThumbnailWidth] at the Small thumbnail size. */
+    val SmallRowThumbnailWidth: Dp = 112.dp
+
+    /** A phone row's thumbnail at the size picked in Appearance. */
+    @Composable
+    @ReadOnlyComposable
+    fun rowThumbnailWidth(): Dp = if (smallThumbnails()) SmallRowThumbnailWidth else RowThumbnailWidth
 
     /** The card's side inset, and the gap between its thumbnail, avatar and text. */
     val Inset: Dp = 12.dp
@@ -105,7 +114,7 @@ fun MediaVideoCard(
     layout: VideoCardLayout = VideoCardLayout.Stacked,
     showChannel: Boolean = true,
     useInternalPadding: Boolean = true,
-    thumbnailWidth: Dp = VideoCardDefaults.RowThumbnailWidth,
+    thumbnailWidth: Dp = VideoCardDefaults.rowThumbnailWidth(),
     reason: String? = null,
     whyShown: String? = null,
     density: VideoCardDensity = VideoCardDensity.Regular,

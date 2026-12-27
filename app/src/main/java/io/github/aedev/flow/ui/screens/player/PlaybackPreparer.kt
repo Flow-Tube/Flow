@@ -125,7 +125,7 @@ internal class PlaybackPreparer(
                 liveDvrEnabled = isDvrEnabled,
                 livePegRule = pegRule,
             )
-            applyRememberedPlaybackSpeed(isLive = true)
+            applyRememberedPlaybackSpeed(videoId, isLive = true)
 
             if (!isCurrent()) return@withContext false
             if (!playerManager.isStartPausedArmed(videoId)) playerManager.play()
@@ -187,7 +187,7 @@ internal class PlaybackPreparer(
             preferSabr = preferSabr,
             preferredLiveQualityHeight = preferredLiveQualityHeight,
         )
-        applyRememberedPlaybackSpeed(isLive = false, speedContext = speedContext)
+        applyRememberedPlaybackSpeed(videoId, isLive = false, speedContext = speedContext)
 
         if (!isCurrent()) return@withContext
         if (!playerManager.isStartPausedArmed(videoId)) playerManager.play()
@@ -222,50 +222,45 @@ internal class PlaybackPreparer(
             subtitles = subtitles,
         )
         if (subtitleOffsetMs != 0L) playerManager.setSubtitleOffset(subtitleOffsetMs)
-        applyRememberedPlaybackSpeed(isLive = false, speedContext = speedContext)
+        applyRememberedPlaybackSpeed(videoId, isLive = false, speedContext = speedContext)
 
         if (!isCurrent()) return@withContext
         if (!playerManager.isStartPausedArmed(videoId)) playerManager.play()
     }
 
-    private var speedBeforeOverride: Float? = null
+    private var speedDecidedFor: String? = null
 
+    /**
+     * A re-prepare of the same video (recovery from IDLE, a URL refresh, the switch to a local copy)
+     * keeps whatever speed the viewer has picked since; only a different video decides afresh.
+     */
     private suspend fun applyRememberedPlaybackSpeed(
+        videoId: String,
         isLive: Boolean,
         speedContext: PlaybackSpeedContext = PlaybackSpeedContext.Unknown,
     ) {
         if (isLive) {
+            speedDecidedFor = videoId
             playerManager.setPlaybackSpeed(1.0f)
             return
         }
-        when (val decision = decideSpeed(speedContext)) {
-            is SpeedDecision.Override -> {
-                applySpeedOverride(decision.speed)
+        if (videoId == speedDecidedFor) return
+        speedDecidedFor = videoId
+        val speed =
+            when (val decision = decideSpeed(speedContext)) {
+                is SpeedDecision.Override -> decision.speed
+                is SpeedDecision.Remembered -> decision.speed
+                SpeedDecision.Normal -> 1.0f
             }
-
-            is SpeedDecision.Remembered -> {
-                speedBeforeOverride = null
-                playerManager.setPlaybackSpeed(decision.speed)
-            }
-
-            SpeedDecision.Keep -> {
-                speedBeforeOverride?.let(playerManager::setPlaybackSpeed)
-                speedBeforeOverride = null
-            }
-        }
+        playerManager.setPlaybackSpeed(speed)
     }
 
     /** The category can arrive after playback started; only a new override is worth a speed change then. */
     suspend fun applyLateMusicSignal(speedContext: PlaybackSpeedContext) =
         withContext(Dispatchers.Main) {
             val decision = decideSpeed(speedContext.copy(knownMusic = true))
-            if (decision is SpeedDecision.Override) applySpeedOverride(decision.speed)
+            if (decision is SpeedDecision.Override) playerManager.setPlaybackSpeed(decision.speed)
         }
-
-    private fun applySpeedOverride(speed: Float) {
-        if (speedBeforeOverride == null) speedBeforeOverride = playerManager.playerState.value.playbackSpeed
-        playerManager.setPlaybackSpeed(speed)
-    }
 
     private suspend fun decideSpeed(speedContext: PlaybackSpeedContext): SpeedDecision {
         val channelSpeed =

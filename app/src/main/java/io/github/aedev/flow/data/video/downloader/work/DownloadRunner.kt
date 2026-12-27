@@ -1,8 +1,6 @@
 package io.github.aedev.flow.data.video.downloader.work
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
@@ -30,6 +28,7 @@ import io.github.aedev.flow.data.video.storage.DownloadPlacement
 import io.github.aedev.flow.data.video.storage.PlacedFile
 import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.utils.FlowCrashHandler
+import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -166,18 +165,7 @@ class DownloadRunner
 
         private suspend fun settingsOf(threads: Int): String =
             "threads=$threads blockKiB=${RangeDownloader.BLOCK_SIZE / 1024} " +
-                "concurrent=${preferences.concurrentDownloads.first()} net=${networkKind()}"
-
-        private fun networkKind(): String {
-            val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return "unknown"
-            val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return NO_NETWORK
-            return when {
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-                else -> "other"
-            }
-        }
+                "concurrent=${preferences.concurrentDownloads.first()} net=${NetworkState.kind(context)}"
 
         private suspend fun finish(
             request: DownloadRequest,
@@ -423,7 +411,7 @@ class DownloadRunner
                 StopAction.WAIT -> {
                     downloadDao.updateAllItemsStatus(videoId, DownloadItemStatus.PENDING)
                     // The system stops the queue when the network goes; say so rather than "Queued".
-                    val offline = waits.stoppedForNetwork || networkKind() == NO_NETWORK
+                    val offline = waits.stoppedForNetwork || NetworkState.kind(context) == NetworkState.NO_NETWORK
                     if (offline) {
                         val saved = downloadDao.getItemById(itemId)
                         downloads.emitProgress(
@@ -449,7 +437,6 @@ class DownloadRunner
         private companion object {
             const val TAG = "DownloadRunner"
             const val TRACE_TAG = "DownloadTrace"
-            const val NO_NETWORK = "none"
             const val NANOS_PER_MS = 1_000_000L
 
             // A SABR download does not say its frame rate; most videos are 30 fps.

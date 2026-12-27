@@ -238,7 +238,7 @@ private fun applyPrefix(
     return template.format(value)
 }
 
-private val StreamOrPremiereWords = Regex("(?i)^(streamed|premiered)\\s+(live\\s+)?(on\\s+)?")
+private val StreamOrPremiereWords = Regex("(?i)^(streamed|premiered|started streaming)\\s+(live\\s+)?(on\\s+)?")
 
 internal fun withoutStreamOrPremiereWords(text: String): String = text.replace(StreamOrPremiereWords, "").trim()
 

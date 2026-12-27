@@ -138,5 +138,7 @@ class LocalMediaFiltersTest {
         val showAll = LocalMediaSettings(hideAppAudio = false, minAudioSeconds = 0)
         assertThat(song(1, seconds = 20).hiddenReason(showAll)).isNull()
         assertThat(video(4).hiddenReason(LocalMediaSettings(hiddenFolderIds = setOf("camera")))).isEqualTo(HiddenReason.FOLDER)
+        val fileAndFolder = LocalMediaSettings(hiddenFolderIds = setOf("camera"), hiddenFileIds = setOf("local_4"))
+        assertThat(video(4).hiddenReason(fileAndFolder)).isEqualTo(HiddenReason.FILE)
     }
 }

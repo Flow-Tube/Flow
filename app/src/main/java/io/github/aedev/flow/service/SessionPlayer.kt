@@ -21,7 +21,10 @@ import kotlinx.coroutines.launch
  * resume here, which turns offload back on. A Next or Previous from those buttons that changes song
  * goes to [onSkip], which holds the old song for the fade like the app's own buttons, and falls back
  * to the player's seek when it returns false (#2163). Pauses and plays go through [pauseFade], which fades
- * them when that option is on (#2552).
+ * them when that option is on (#2552), and a seek inside the song goes through [seekFade] the same way (#2775),
+ * which returns false when it has no crossfader. While [heldSeekMs] has a seek waiting for its fade, the
+ * state plays on from where that seek will land, and while [seekCovered] the old spot still sounds over the
+ * session loading the new one, so neither reads as buffering (#2790).
  */
 @OptIn(UnstableApi::class)
 internal class SessionPlayer(
@@ -29,6 +32,9 @@ internal class SessionPlayer(
     private val requester: () -> MediaSession.ControllerInfo?,
     private val onSkip: (index: Int, mediaId: String) -> Boolean,
     private val pauseFade: () -> PauseFade? = { null },
+    private val seekFade: (positionMs: Long, seek: (landingMs: Long) -> Unit) -> Boolean = { _, _ -> false },
+    private val heldSeekMs: () -> Long? = { null },
+    private val seekCovered: () -> Boolean = { false },
     private val onResume: () -> Unit,
 ) : ForwardingSimpleBasePlayer(player) {
     private var lyricLine: String? = null
@@ -54,13 +60,24 @@ internal class SessionPlayer(
     override fun getState(): State {
         val state = super.getState()
         val followed = PlaybackTarget.followed.value
-        if (followed == null || state.playlist.isEmpty()) return state.withLyricLine()
+        if (followed == null || state.playlist.isEmpty()) return state.withHeldSeek().withLyricLine()
         return state
             .buildUpon()
             .setPlaybackState(STATE_READY)
             .setPlayWhenReady(followed.playing, PLAY_WHEN_READY_CHANGE_REASON_REMOTE)
             .setContentPositionMs { followed.positionAt(System.currentTimeMillis()) }
             .build()
+    }
+
+    /**
+     * The seek is answered at once, so Media3 shows no buffering placeholder for it: the old position still
+     * plays out loud while the seek waits for its crossfade. The position is where it will land.
+     */
+    private fun State.withHeldSeek(): State {
+        if (playlist.isEmpty()) return this
+        if (heldSeekMs() != null) return buildUpon().setContentPositionMs { heldSeekMs() ?: player.contentPosition }.build()
+        if (playbackState == STATE_BUFFERING && seekCovered()) return buildUpon().setPlaybackState(STATE_READY).build()
+        return this
     }
 
     private fun State.withLyricLine(): State {
@@ -99,6 +116,12 @@ internal class SessionPlayer(
             val skipTo =
                 sessionSkipIndex(seekCommand, mediaItemIndex, player.currentMediaItemIndex, player.mediaItemCount, player.playWhenReady)
             if (skipTo != null && onSkip(skipTo, player.getMediaItemAt(skipTo).mediaId)) return Futures.immediateVoidFuture()
+            if (isSeekInSong(seekCommand, mediaItemIndex, player.currentMediaItemIndex)) {
+                val mediaId = player.currentMediaItem?.mediaId
+                // The seek may wait for the fade, so it must not land on another song the queue moved here.
+                val faded = seekFade(positionMs) { at -> if (player.currentMediaItem?.mediaId == mediaId) player.seekTo(at) }
+                if (faded) return Futures.immediateVoidFuture()
+            }
             return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
         }
         when (seekCommand) {
@@ -118,6 +141,21 @@ private val songSkips =
         Player.COMMAND_SEEK_TO_PREVIOUS,
         Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
     )
+
+private val seeksInSong =
+    setOf(
+        Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+        Player.COMMAND_SEEK_BACK,
+        Player.COMMAND_SEEK_FORWARD,
+        Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+    )
+
+/** Whether a seek moves within the song that plays, which a seek crossfade can blend; Previous and Next never do. */
+internal fun isSeekInSong(
+    seekCommand: Int,
+    targetIndex: Int,
+    currentIndex: Int,
+): Boolean = seekCommand in seeksInSong && targetIndex == currentIndex
 
 /**
  * The queue slot a Next or Previous from outside the app moves to, when it changes song while the

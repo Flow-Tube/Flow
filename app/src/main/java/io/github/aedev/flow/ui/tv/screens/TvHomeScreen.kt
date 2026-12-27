@@ -36,6 +36,7 @@ private val CardInset = 16.dp
 fun TvHomeScreen(
     viewModel: HomeViewModel,
     onVideoClick: (Video) -> Unit,
+    onContinueWatchingClick: (Video) -> Unit,
     onPlayPlaylist: (List<Video>, String) -> Unit,
     onOpenLibrary: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,6 +95,7 @@ fun TvHomeScreen(
                 isListView = false,
                 homeFeedEnabled = feedEnabled,
                 onVideoClick = onVideoClick,
+                onContinueWatchingClick = onContinueWatchingClick,
                 onPlayMix = onPlayPlaylist,
                 onShortClick = {},
                 onNavigateToHistory = onOpenLibrary,

@@ -26,6 +26,7 @@ import io.github.aedev.flow.ui.components.search.SUGGESTION_DEBOUNCE_MS
 import io.github.aedev.flow.ui.components.search.SUGGESTION_TIMEOUT_MS
 import io.github.aedev.flow.ui.components.search.collectLatestSuggestions
 import io.github.aedev.flow.ui.components.search.recentOrMatching
+import io.github.aedev.flow.ui.components.search.rememberSearchHistoryRemoval
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -154,6 +155,7 @@ fun rememberSearchState(
     val feedColumns = viewModel.feedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
     val deepFlow = viewModel.deepFlow.collectAsStateWithLifecycle(DeepFlowState())
     val active by rememberUpdatedState(suggestionsActive)
+    val removeHistoryItem = rememberSearchHistoryRemoval(viewModel::deleteHistoryItem, viewModel::restoreHistoryItem)
 
     // Coming back from a result recreates this composable while the ViewModel keeps the query, so the
     // field and the typing mode are seeded from it rather than starting empty.
@@ -176,7 +178,7 @@ fun rememberSearchState(
                 deepFlowState = deepFlow,
                 setDeepFlow = { DeepFlowManager.setEnabled(context, it) },
                 fetchSuggestions = viewModel::getSearchSuggestions,
-                onDeleteHistoryItem = viewModel::deleteHistoryItem,
+                onDeleteHistoryItem = removeHistoryItem,
                 onClearHistory = viewModel::clearSearchHistory,
                 onGridModeChange = viewModel::setGridMode,
             )

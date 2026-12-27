@@ -9,11 +9,11 @@ class PlayerResizeModeTest {
         isFullscreen: Boolean = true,
         spherical: Boolean = false,
         override: Int? = null,
-        zoomToFill: Boolean = true,
+        startMode: Int = PlayerResizeMode.ZOOM,
         videoAspectRatio: Float = 16f / 9f,
         portraitLayout: Boolean = false,
         croppedByPanel: Boolean = false,
-    ) = effectiveResizeMode(isFullscreen, spherical, override, zoomToFill, videoAspectRatio, portraitLayout, croppedByPanel)
+    ) = effectiveResizeMode(isFullscreen, spherical, override, startMode, videoAspectRatio, portraitLayout, croppedByPanel)
 
     @Test
     fun `the page player always fits, whatever the button or the setting say`() {
@@ -29,7 +29,7 @@ class PlayerResizeModeTest {
 
     @Test
     fun `fullscreen fits with the setting off`() {
-        assertThat(mode(zoomToFill = false)).isEqualTo(PlayerResizeMode.FIT)
+        assertThat(mode(startMode = PlayerResizeMode.FIT)).isEqualTo(PlayerResizeMode.FIT)
     }
 
     @Test
@@ -47,9 +47,22 @@ class PlayerResizeModeTest {
     }
 
     @Test
+    fun `starting in fill follows the same rule as zoom`() {
+        assertThat(mode(startMode = PlayerResizeMode.FILL)).isEqualTo(PlayerResizeMode.FILL)
+        assertThat(mode(startMode = PlayerResizeMode.FILL, portraitLayout = true)).isEqualTo(PlayerResizeMode.FIT)
+    }
+
+    @Test
+    fun `every size maps to a resize mode and back`() {
+        listOf(PlayerResizeMode.FIT, PlayerResizeMode.FILL, PlayerResizeMode.ZOOM).forEach {
+            assertThat(pictureSizeOf(it).toResizeMode()).isEqualTo(it)
+        }
+    }
+
+    @Test
     fun `the button's choice wins over the setting for the session`() {
         assertThat(mode(override = PlayerResizeMode.FIT)).isEqualTo(PlayerResizeMode.FIT)
-        assertThat(mode(zoomToFill = false, override = PlayerResizeMode.FILL)).isEqualTo(PlayerResizeMode.FILL)
+        assertThat(mode(startMode = PlayerResizeMode.FIT, override = PlayerResizeMode.FILL)).isEqualTo(PlayerResizeMode.FILL)
         assertThat(mode(portraitLayout = true, override = PlayerResizeMode.ZOOM)).isEqualTo(PlayerResizeMode.ZOOM)
     }
 
@@ -68,7 +81,7 @@ class PlayerResizeModeTest {
     @Test
     fun `a panel never crops the 360 view or changes fullscreen`() {
         assertThat(mode(isFullscreen = false, spherical = true, croppedByPanel = true)).isEqualTo(PlayerResizeMode.FIT)
-        assertThat(mode(zoomToFill = false, croppedByPanel = true)).isEqualTo(PlayerResizeMode.FIT)
+        assertThat(mode(startMode = PlayerResizeMode.FIT, croppedByPanel = true)).isEqualTo(PlayerResizeMode.FIT)
     }
 
     @Test

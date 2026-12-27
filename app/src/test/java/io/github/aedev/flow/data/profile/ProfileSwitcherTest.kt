@@ -23,6 +23,10 @@ class ProfileSwitcherTest {
             calls += "reopenGate"
         }
 
+        override fun holdLink(link: String) {
+            calls += "holdLink:$link"
+        }
+
         override fun finishOpenSessions() {
             calls += "finishOpenSessions"
         }
@@ -94,6 +98,28 @@ class ProfileSwitcherTest {
             val result = ProfileSwitcher(steps, writeTimeoutMs = 1_000).switchTo("a")
 
             assertThat(result).isEqualTo(SwitchResult.Refused(SwitchRefusal.ALREADY_ACTIVE))
+            assertThat(steps.calls).containsExactly("refusal")
+        }
+
+    @Test
+    fun `a link is held for the next profile once the switch is certain, and before its music stops`() =
+        runTest {
+            val steps = RecordingSteps()
+
+            ProfileSwitcher(steps, writeTimeoutMs = 1_000).switchTo("b", link = "https://www.youtube.com/watch?v=x")
+
+            assertThat(steps.calls.take(4))
+                .containsExactly("refusal", "closeGate", "holdLink:https://www.youtube.com/watch?v=x", "finishOpenSessions")
+                .inOrder()
+        }
+
+    @Test
+    fun `a refused switch holds no link`() =
+        runTest {
+            val steps = RecordingSteps(refusal = SwitchRefusal.CAR_CONNECTED)
+
+            ProfileSwitcher(steps, writeTimeoutMs = 1_000).switchTo("b", link = "https://www.youtube.com/watch?v=x")
+
             assertThat(steps.calls).containsExactly("refusal")
         }
 

@@ -43,9 +43,16 @@ class LibrarySectionVisibilityTest {
     @Test
     fun `notes follows the notes switch and every settings row can be hidden`() {
         assertThat(visibleSettingsSections(emptySet(), notesEnabled = false))
-            .containsExactly(LibrarySection.LOCAL_MEDIA, LibrarySection.SETTINGS)
+            .containsExactly(LibrarySection.LOCAL_MEDIA, LibrarySection.SAVED_COMMENTS, LibrarySection.SETTINGS)
             .inOrder()
         assertThat(visibleSettingsSections(LibrarySection.settingsAndData.toSet(), notesEnabled = true)).isEmpty()
+    }
+
+    @Test
+    fun `saved comments sit right below notes`() {
+        val shown = visibleSettingsSections(emptySet(), notesEnabled = true)
+
+        assertThat(shown.indexOf(LibrarySection.SAVED_COMMENTS)).isEqualTo(shown.indexOf(LibrarySection.NOTES) + 1)
     }
 
     @Test

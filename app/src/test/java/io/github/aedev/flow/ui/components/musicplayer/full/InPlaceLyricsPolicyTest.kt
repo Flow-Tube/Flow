@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import io.github.aedev.flow.data.local.LyricsBackdrop
+import io.github.aedev.flow.ui.components.musicplayer.common.InPlaceLyricsSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,17 +9,17 @@ import org.junit.Test
 
 class InPlaceLyricsPolicyTest {
     @Test
-    fun `with the switch on, a phone upright or sideways shows lyrics in place on any background`() {
+    fun `with lyrics on the cover, a phone upright or sideways shows them in the cover's place`() {
         MusicPlayerLayout.entries.forEach { layout ->
             val phone = layout == MusicPlayerLayout.COMPACT || layout == MusicPlayerLayout.SPLIT
-            assertEquals("$layout", phone, lyricsShowInPlace(true, layout))
+            assertEquals("$layout", phone, inPlaceLyricsAvailable(InPlaceLyricsSettings(onCover = true), layout))
         }
     }
 
     @Test
     fun `with the switch off, the lyrics button always opens the sheet`() {
         MusicPlayerLayout.entries.forEach { layout ->
-            assertFalse("$layout", lyricsShowInPlace(false, layout))
+            assertFalse("$layout", inPlaceLyricsAvailable(InPlaceLyricsSettings(), layout))
         }
     }
 

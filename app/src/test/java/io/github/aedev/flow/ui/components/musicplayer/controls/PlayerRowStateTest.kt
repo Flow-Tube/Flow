@@ -9,6 +9,7 @@ class PlayerRowStateTest {
     private fun state(
         liked: Boolean = false,
         downloaded: Boolean = false,
+        animatedArtwork: Boolean = false,
     ) = PlayerRowState(
         lyricsActive = false,
         shuffleEnabled = false,
@@ -17,6 +18,7 @@ class PlayerRowStateTest {
         sleepTimerActive = false,
         liked = liked,
         downloaded = downloaded,
+        animatedArtwork = animatedArtwork,
     )
 
     @Test
@@ -31,5 +33,11 @@ class PlayerRowStateTest {
     fun `like and download in the row change their icon with the song's state`() {
         assertThat(state(liked = true).iconFor(PlayerRowButton.LIKE)).isNotEqualTo(state().iconFor(PlayerRowButton.LIKE))
         assertThat(state(downloaded = true).iconFor(PlayerRowButton.DOWNLOAD)).isNotEqualTo(state().iconFor(PlayerRowButton.DOWNLOAD))
+    }
+
+    @Test
+    fun `the animated artwork button lights up while the setting is on`() {
+        assertThat(state().isChecked(PlayerRowButton.ANIMATED_ARTWORK)).isFalse()
+        assertThat(state(animatedArtwork = true).isChecked(PlayerRowButton.ANIMATED_ARTWORK)).isTrue()
     }
 }

@@ -48,6 +48,8 @@ internal fun NetworkCapabilities?.countsAsWifi(): Boolean =
  * [NetworkConnectivityObserver] answers the reactive version of the same questions.
  */
 object NetworkState {
+    const val NO_NETWORK = "none"
+
     private val meteredWifiIsMobileState = MutableStateFlow(DEFAULT_METERED_WIFI_AS_MOBILE)
 
     /**
@@ -90,6 +92,17 @@ object NetworkState {
         } catch (_: SecurityException) {
             true
         }
+
+    /** The active network's kind for a log line, or [NO_NETWORK]. */
+    fun kind(context: Context): String {
+        val capabilities = capabilities(context) ?: return NO_NETWORK
+        return when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+            else -> "other"
+        }
+    }
 
     private fun capabilities(context: Context): NetworkCapabilities? =
         try {

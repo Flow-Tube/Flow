@@ -28,7 +28,7 @@ private val ProfileStateKeys =
     )
 
 /**
- * The seed a new profile starts from: only the ticked [parts], and never history, playlists, likes or notes.
+ * The seed a new profile starts from: only the ticked [parts], and never history, playlists, likes, notes or saved comments.
  * Settings always come along with an explicit onboarding_done, so a profile without the engine runs onboarding even
  * when the one it was copied from had finished it.
  */
@@ -44,6 +44,7 @@ internal fun BackupData.seedFor(parts: Set<SlicePart>): BackupData {
         videos = null,
         subscriptionGroups = subscriptionGroups.takeIf { SlicePart.SUBSCRIPTIONS in parts },
         notes = null,
+        savedComments = null,
         likedVideos = null,
         contentPreferences = contentPreferences.takeIf { SlicePart.RECOMMENDATIONS in parts },
         settings = settings.copy(booleans = settings.booleans + (ONBOARDING_DONE to (SlicePart.RECOMMENDATIONS in parts))),

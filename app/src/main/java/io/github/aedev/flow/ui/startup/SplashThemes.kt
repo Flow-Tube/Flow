@@ -85,6 +85,90 @@ private val ExpressiveSplashes =
                 R.style.Theme_Flow_Starting_Dark_Material_Mint,
                 R.style.Theme_Flow_Starting_Black_Material_Mint,
             ),
+        ".IconArtClapper" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Clapper,
+                R.style.Theme_Flow_Starting_Dark_Art_Clapper,
+                R.style.Theme_Flow_Starting_Black_Art_Clapper,
+            ),
+        ".IconArtClapperDark" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_ClapperDark,
+                R.style.Theme_Flow_Starting_Dark_Art_ClapperDark,
+                R.style.Theme_Flow_Starting_Black_Art_ClapperDark,
+            ),
+        ".IconArtNeon" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Neon,
+                R.style.Theme_Flow_Starting_Dark_Art_Neon,
+                R.style.Theme_Flow_Starting_Black_Art_Neon,
+            ),
+        ".IconArtAurora" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Aurora,
+                R.style.Theme_Flow_Starting_Dark_Art_Aurora,
+                R.style.Theme_Flow_Starting_Black_Art_Aurora,
+            ),
+        ".IconArtMallow" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Mallow,
+                R.style.Theme_Flow_Starting_Dark_Art_Mallow,
+                R.style.Theme_Flow_Starting_Black_Art_Mallow,
+            ),
+        ".IconArtWafer" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Wafer,
+                R.style.Theme_Flow_Starting_Dark_Art_Wafer,
+                R.style.Theme_Flow_Starting_Black_Art_Wafer,
+            ),
+        ".IconArtBaklava" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Baklava,
+                R.style.Theme_Flow_Starting_Dark_Art_Baklava,
+                R.style.Theme_Flow_Starting_Black_Art_Baklava,
+            ),
+        ".IconArtGummy" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Gummy,
+                R.style.Theme_Flow_Starting_Dark_Art_Gummy,
+                R.style.Theme_Flow_Starting_Black_Art_Gummy,
+            ),
+        ".IconArtDonut" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Donut,
+                R.style.Theme_Flow_Starting_Dark_Art_Donut,
+                R.style.Theme_Flow_Starting_Black_Art_Donut,
+            ),
+        ".IconArtCandyCane" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_CandyCane,
+                R.style.Theme_Flow_Starting_Dark_Art_CandyCane,
+                R.style.Theme_Flow_Starting_Black_Art_CandyCane,
+            ),
+        ".IconArtTelly" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Telly,
+                R.style.Theme_Flow_Starting_Dark_Art_Telly,
+                R.style.Theme_Flow_Starting_Black_Art_Telly,
+            ),
+        ".IconArtMixtape" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Mixtape,
+                R.style.Theme_Flow_Starting_Dark_Art_Mixtape,
+                R.style.Theme_Flow_Starting_Black_Art_Mixtape,
+            ),
+        ".IconArtBauhaus" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Bauhaus,
+                R.style.Theme_Flow_Starting_Dark_Art_Bauhaus,
+                R.style.Theme_Flow_Starting_Black_Art_Bauhaus,
+            ),
+        ".IconArtTide" to
+            ExpressiveSplash(
+                R.style.Theme_Flow_Starting_Light_Art_Tide,
+                R.style.Theme_Flow_Starting_Dark_Art_Tide,
+                R.style.Theme_Flow_Starting_Black_Art_Tide,
+            ),
     )
 
 /**

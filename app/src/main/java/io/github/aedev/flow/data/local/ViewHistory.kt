@@ -273,20 +273,6 @@ class ViewHistory private constructor(
         announce(entry.videoId)
     }
 
-    private fun VideoHistoryEntry.toEntity() =
-        WatchHistoryEntity(
-            videoId = videoId,
-            position = position,
-            duration = duration,
-            timestamp = timestamp,
-            title = title,
-            thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl),
-            channelName = channelName,
-            channelId = channelId,
-            isMusic = isMusic,
-            isShort = isShort,
-        )
-
     suspend fun clearVideoHistory(videoId: String) {
         dao.deleteEntry(videoId)
         announce(videoId)
@@ -465,3 +451,17 @@ data class VideoHistoryEntry(
     val progressPercentage: Float
         get() = if (duration > 0) (position.toFloat() / duration.toFloat()) * 100f else 0f
 }
+
+internal fun VideoHistoryEntry.toEntity() =
+    WatchHistoryEntity(
+        videoId = videoId,
+        position = position,
+        duration = duration,
+        timestamp = timestamp,
+        title = title,
+        thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl),
+        channelName = channelName,
+        channelId = channelId,
+        isMusic = isMusic,
+        isShort = isShort,
+    )

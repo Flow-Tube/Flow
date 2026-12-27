@@ -34,6 +34,7 @@ import io.github.aedev.flow.ui.components.music.search.musicSearchFilters
 import io.github.aedev.flow.ui.components.music.section.MusicMoodsShelf
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
+import io.github.aedev.flow.ui.components.search.rememberSearchHistoryRemoval
 import io.github.aedev.flow.ui.components.search.searchHistoryItems
 import io.github.aedev.flow.ui.components.search.shownHistory
 import io.github.aedev.flow.ui.components.search.withoutShownHistory
@@ -168,6 +169,7 @@ internal fun MusicSearchBody(
         }
     }
 
+    val removeHistoryItem = rememberSearchHistoryRemoval(viewModel::deleteHistoryItem, viewModel::restoreHistoryItem)
     if (!uiState.isSearching) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -182,7 +184,7 @@ internal fun MusicSearchBody(
                     viewModel.performSearch(item.query)
                     dismissSearchInput()
                 },
-                onDeleteHistoryItem = viewModel::deleteHistoryItem,
+                onDeleteHistoryItem = removeHistoryItem,
                 onClearHistory = viewModel::clearHistory,
             )
             items(uiState.recommendedItems, key = { it.stableLazyKey("recommended") }) { item ->

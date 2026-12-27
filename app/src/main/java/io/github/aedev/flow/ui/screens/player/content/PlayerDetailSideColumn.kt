@@ -69,6 +69,7 @@ internal fun PlayerDetailSideColumn(
     onPlaylistClick: (String) -> Unit,
     onChannelClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    canSaveComments: Boolean = true,
     queueCard: (@Composable () -> Unit)? = null,
 ) {
     val commentsUiState = rememberPlayerCommentsUiState(viewModel)
@@ -104,14 +105,14 @@ internal fun PlayerDetailSideColumn(
                 BackHandler(onBack = closeCommentsSheet)
                 PaneContentColor {
                     PlayerCommentsPanelHost(
-                        videoId = video.id,
+                        video = video,
                         screenState = screenState,
                         viewModel = viewModel,
                         commentsUiState = commentsUiState,
-                        artworkUrl = video.thumbnailUrl,
                         onNavigateToChannel = onChannelClick,
                         onClose = closeCommentsSheet,
                         modifier = paneModifier,
+                        canSaveComments = canSaveComments,
                     )
                 }
             }
@@ -257,14 +258,14 @@ internal fun PlayerDetailSideColumn(
                             RestingPaneContent.COMMENTS -> {
                                 PaneContentColor {
                                     PlayerCommentsPanelHost(
-                                        videoId = video.id,
+                                        video = video,
                                         screenState = screenState,
                                         viewModel = viewModel,
                                         commentsUiState = commentsUiState,
-                                        artworkUrl = video.thumbnailUrl,
                                         onNavigateToChannel = onChannelClick,
                                         onClose = closeComments,
                                         modifier = paneModifier,
+                                        canSaveComments = canSaveComments,
                                     )
                                 }
                             }

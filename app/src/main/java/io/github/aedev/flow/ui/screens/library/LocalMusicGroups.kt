@@ -45,12 +45,19 @@ private const val DISC_FACTOR = 1000
  * MediaStore's track number carries the disc too (1002 is disc 1, track 2), but files tagged
  * without a disc give a bare track, so a missing disc counts as the first.
  */
-private val trackOrder: Comparator<LocalMediaItem> =
+internal val trackOrder: Comparator<LocalMediaItem> =
     compareBy<LocalMediaItem> {
         if (it.track > 0) (it.track / DISC_FACTOR).coerceAtLeast(1) * DISC_FACTOR + it.track % DISC_FACTOR else Int.MAX_VALUE
     }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
 
-private fun LocalMediaItem.creditedArtist(): String = albumArtist.ifBlank { artist }
+internal fun LocalMediaItem.creditedArtist(): String = albumArtist.ifBlank { artist }
+
+/** Albums by name, untagged songs last, each album's songs in track order. */
+internal val albumOrder: Comparator<LocalMediaItem> =
+    compareBy<LocalMediaItem> { it.album.isEmpty() }
+        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.album }
+        .thenBy { it.albumId }
+        .then(trackOrder)
 
 /** The album's artist when every tagged song agrees on one, else empty. */
 private fun List<LocalMediaItem>.creditedArtist(): String =

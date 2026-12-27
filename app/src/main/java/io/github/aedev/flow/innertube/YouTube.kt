@@ -868,7 +868,7 @@ object YouTube {
                     continuation = continuation,
                     continuationOf = "VL$playlistId",
                 )
-            response.parsedJson().toVideoPlaylistPage()
+            response.parsedJson().toVideoPlaylistPage(dropUnplayable = params == null && hasAccount())
         }
 
     /** A mix's queue, which is the only list of it: the playlist browse refuses mixes. */
@@ -2012,6 +2012,23 @@ object YouTube {
                 .toVideoCategory()
         }
 
+    /**
+     * What YouTube Music holds [videoId] to be, and its length: a search lists a music video that is also
+     * in a podcast as an episode, without either. Only the two fields are asked for.
+     */
+    suspend fun musicVideoFacts(videoId: String): Result<MusicVideoFacts> =
+        runCatching {
+            innerTube
+                .player(
+                    currentMusicClient(),
+                    videoId,
+                    playlistId = null,
+                    signatureTimestamp = null,
+                    fieldMask = MUSIC_VIDEO_FIELDS,
+                ).body<JsonObject>()
+                .toMusicVideoFacts()
+        }
+
     /** [videoId]'s details and microformat, in the app's content language; no streams are needed from it. */
     suspend fun videoSummary(videoId: String): Result<PlayerResponse> =
         runCatching {
@@ -2219,6 +2236,10 @@ object YouTube {
             )
         }
 
+    /** The music `/next` response for [videoId] as plain JSON, for the song↔video pairing its queue carries. */
+    suspend fun musicNextJson(videoId: String): Result<JsonObject> =
+        runCatching { innerTube.next(currentMusicClient(), videoId, null, null, null, null).parsedBody<JsonObject>() }
+
     private fun NextResponse.lyricsBrowseEndpoint(): BrowseEndpoint? =
         contents.singleColumnMusicWatchNextResultsRenderer
             ?.tabbedRenderer
@@ -2364,6 +2385,7 @@ object YouTube {
     const val MAX_GET_QUEUE_SIZE = 1000
 
     private const val VIDEO_CATEGORY_FIELDS = "microformat.playerMicroformatRenderer.category"
+    private const val MUSIC_VIDEO_FIELDS = "videoDetails(musicVideoType,lengthSeconds)"
 
     /**
      * One page of the reel feed: the seedless first page for a null token, else the page a

@@ -72,7 +72,9 @@ class PostCommentsLoader(
     /** Reloads the open post's comments in the order [sort] names, one of the post's own sort menu. */
     fun selectSort(sort: VideoCommentSort) {
         val postId = _state.value.activePost?.id ?: return
-        if (_state.value.sortToken == sort.token) return
+        val state = _state.value
+        val showing = state.sortToken ?: state.sortOptions.firstOrNull { it.selected }?.token
+        if (showing == sort.token) return
         _state.update {
             it.copy(
                 comments = emptyList(),

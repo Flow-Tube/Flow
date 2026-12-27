@@ -1,5 +1,6 @@
 package io.github.aedev.flow.player.crossfade
 
+import androidx.media3.exoplayer.audio.AudioSink
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,6 +16,14 @@ class CrossfadeTraceTest {
         assertEquals(
             "player=session buffer=35280B/200ms sinceFeed=312ms",
             CrossfadeTrace.underrun("session", 35_280, 200L, 312L),
+        )
+    }
+
+    @Test
+    fun `a track line names the player and the track's format`() {
+        assertEquals(
+            "player=tail rate=48000 channels=2 encoding=2 offload=false buffer=61440B",
+            CrossfadeTrace.track("tail", AudioSink.AudioTrackConfig(2, 48_000, 12, false, false, 61_440)),
         )
     }
 

@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
-import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
@@ -48,12 +47,14 @@ fun PlayerBackground(
     preloadCovers: List<String> = emptyList(),
     // Shapes only: whose shape the background draws.
     trackId: String = "",
-    // Moving colours only: whether the field may drift, false while the player is hidden or the song paused.
+    // Moving colours, Liquid and Immersive's Liquid behind the art: whether they may move, false while the player is hidden or the song paused.
     motionRunning: Boolean = false,
     // Immersive only: how far the art fades into the ground, read while drawing so a fade never recomposes.
     dim: () -> Float = { 0f },
     // Immersive only: the art fades under a scrim it shows through, instead of into the ground.
     dimWithScrim: Boolean = false,
+    // Immersive only: what the art fades into instead of the ground when it is not dimmed under a scrim.
+    hiddenArt: (@Composable () -> Unit)? = null,
     // Immersive only: whether a still cover fills the top of the screen or shows whole, and whether the art shows in full.
     immersiveArt: ImmersiveArt = ImmersiveArt(),
 ) {
@@ -90,6 +91,7 @@ fun PlayerBackground(
                 motionRunning,
                 dim,
                 dimWithScrim,
+                hiddenArt,
                 immersiveArt,
             )
         }
@@ -107,6 +109,7 @@ private fun PlayerBackgroundLayers(
     motionRunning: Boolean,
     dim: () -> Float,
     dimWithScrim: Boolean,
+    hiddenArt: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
 ) {
     val baseColor = backdrop.base.copy(alpha = 0.78f)
@@ -130,18 +133,16 @@ private fun PlayerBackgroundLayers(
             )
         }
 
+        MusicPlayerBackgroundStyle.LIQUID -> {
+            LiquidCoverLayer(thumbnailUrl = thumbnailUrl, ground = ground, running = motionRunning)
+        }
+
         MusicPlayerBackgroundStyle.SHAPES -> {
             CoverShapesLayer(trackId = trackId, own = backdrop.accent, partner = backdrop.base)
         }
 
         MusicPlayerBackgroundStyle.BLUR -> {
-            BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.62f)
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(ground.copy(alpha = 0.58f)),
-            )
+            BlurBackgroundLayer(rememberLoadedCover(thumbnailUrl), ground)
         }
 
         MusicPlayerBackgroundStyle.GRADIENT -> {
@@ -164,83 +165,23 @@ private fun PlayerBackgroundLayers(
         }
 
         MusicPlayerBackgroundStyle.IMMERSIVE -> {
-            // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
-            // its own blurred continuation and a scrim so the controls stay readable. Full
-            // artwork (#2439) drops all three and shows the art itself behind the controls.
-            val cover = rememberLoadedCover(thumbnailUrl)
-            val layers = immersiveLayers(immersiveArt, artworkAtStart)
-            if (layers.blur) BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
-            when (immersiveArt.look) {
-                ImmersiveArtworkLook.FILL -> {
-                    ImmersiveArtworkLayer(
-                        thumbnailUrl = cover,
-                        atStart = artworkAtStart,
-                        animatedArtwork = animatedArtwork,
-                        fade = layers.fade,
-                        fillScreen = layers.fillScreen,
-                    )
-                }
-
-                ImmersiveArtworkLook.WHOLE_COVER -> {
-                    WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
-                    if (animatedArtwork != null) {
-                        WholeLoopLayer(animatedArtwork = animatedArtwork, atStart = artworkAtStart, ground = ground, fade = layers.fade)
-                    }
-                }
-            }
-            if (layers.shade) ImmersiveShade()
-            // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
-            val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
-            Box(
-                modifier =
-                    Modifier.fillMaxSize().drawBehind {
-                        val alpha = dim()
-                        if (alpha > 0f) drawRect(dimColor, alpha = alpha)
-                    },
+            ImmersiveBackground(
+                thumbnailUrl,
+                backdrop,
+                artworkAtStart,
+                animatedArtwork,
+                motionRunning,
+                dim,
+                dimWithScrim,
+                hiddenArt,
+                immersiveArt,
             )
         }
 
         MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {
-            BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.55f)
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops =
-                                    arrayOf(
-                                        0.00f to ground.copy(alpha = 0.40f),
-                                        0.30f to accentColor.copy(alpha = 0.22f),
-                                        0.55f to baseColor.copy(alpha = 0.34f),
-                                        0.80f to ground.copy(alpha = 0.80f),
-                                        1.00f to ground.copy(alpha = 0.95f),
-                                    ),
-                            ),
-                        ),
-            )
+            BlurGradientBackgroundLayer(rememberLoadedCover(thumbnailUrl), backdrop)
         }
     }
-}
-
-/** Immersive's shade over the art, darkest at the bottom where the controls sit. */
-@Composable
-private fun ImmersiveShade() {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops =
-                            arrayOf(
-                                0.00f to Color.Transparent,
-                                0.52f to Color.Black.copy(alpha = 0.28f),
-                                1.00f to Color.Black.copy(alpha = 0.86f),
-                            ),
-                    ),
-                ),
-    )
 }
 
 /**
@@ -248,7 +189,7 @@ private fun ImmersiveShade() {
  * has both pictures. A failed load lets go too, so the art can't stay stuck on the old song.
  */
 @Composable
-private fun rememberLoadedCover(url: String?): String? {
+internal fun rememberLoadedCover(url: String?): String? {
     val context = LocalContext.current
     var loaded by remember { mutableStateOf(url) }
     LaunchedEffect(url) {
@@ -280,4 +221,46 @@ internal fun BlurredArtworkLayer(
             contentScale = ContentScale.Crop,
         )
     }
+}
+
+/** The Blur style: the blurred cover under the ground, so the controls keep their contrast. */
+@Composable
+internal fun BlurBackgroundLayer(
+    cover: String?,
+    ground: Color,
+) {
+    BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.62f)
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(ground.copy(alpha = 0.58f)),
+    )
+}
+
+/** The Blur + gradient style: the blurred cover under a scrim in the cover's tones, darkest behind the controls. */
+@Composable
+internal fun BlurGradientBackgroundLayer(
+    cover: String?,
+    backdrop: PlayerBackdropColors,
+) {
+    val ground = backdrop.ground
+    BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.55f)
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops =
+                            arrayOf(
+                                0.00f to ground.copy(alpha = 0.40f),
+                                0.30f to backdrop.accent.copy(alpha = 0.22f),
+                                0.55f to backdrop.base.copy(alpha = 0.34f),
+                                0.80f to ground.copy(alpha = 0.80f),
+                                1.00f to ground.copy(alpha = 0.95f),
+                            ),
+                    ),
+                ),
+    )
 }

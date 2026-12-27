@@ -234,6 +234,11 @@ class SearchViewModel
             viewModelScope.launch { searchHistory.deleteSearchItem(item.id) }
         }
 
+        // Kept newest first by time, so the search returns to the place it was removed from.
+        fun restoreHistoryItem(item: SearchHistoryItem) {
+            viewModelScope.launch { searchHistory.importSearches(listOf(item), SearchHistoryScope.VIDEO) }
+        }
+
         fun clearSearchHistory() {
             viewModelScope.launch { searchHistory.clearSearchHistory(SearchHistoryScope.VIDEO) }
             videoStats.onSearchHistoryCleared()

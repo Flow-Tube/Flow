@@ -86,6 +86,12 @@ fun FlowTvApp(
         playerViewModel.playVideo(video)
     }
 
+    fun playFromHistory(video: Video) {
+        returnFocus.key = video.id
+        EnhancedMusicPlayerManager.pause()
+        playerViewModel.playFromHistory(video)
+    }
+
     fun playPlaylist(
         videos: List<Video>,
         startIndex: Int,
@@ -184,6 +190,7 @@ fun FlowTvApp(
                                 homeViewModel = homeViewModel,
                                 musicPlayerViewModel = musicPlayerViewModel,
                                 onPlayVideo = ::play,
+                                onPlayFromHistory = ::playFromHistory,
                                 onPlayPlaylist = ::playPlaylist,
                                 onPlayVideoId = { playById(it) },
                                 activeMusicTrack = visibleMusicTrack,

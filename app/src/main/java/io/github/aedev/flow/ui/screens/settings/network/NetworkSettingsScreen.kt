@@ -93,6 +93,11 @@ internal fun NetworkSettingsScreen(
             ) { Text(stringResource(R.string.save)) }
         },
     ) {
+        // First, because a TV remote stops at every proxy field below, each opening the keyboard, and
+        // before the draft loads, because a page with no row yet can't take the remote's focus.
+        group(key = "network.streams", header = R.string.settings_section_stream_client, footer = R.string.settings_stream_client_footer) {
+            nav(NetworkIndex.streamClient, value = streamClientLabel, showChevron = false, onClick = { pickingStreamClient = true })
+        }
         val form = draft ?: return@SettingsPage
         notice("network.about", text = { stringResource(R.string.proxy_settings_description) }, icon = Icons.Outlined.Info)
         group(key = "network.proxy", header = R.string.proxy_settings_title) {
@@ -141,9 +146,6 @@ internal fun NetworkSettingsScreen(
             }
         }
         notice("network.restart", text = { stringResource(R.string.proxy_settings_restart_notice) })
-        group(key = "network.streams", header = R.string.settings_section_stream_client, footer = R.string.settings_stream_client_footer) {
-            nav(NetworkIndex.streamClient, value = streamClientLabel, showChevron = false, onClick = { pickingStreamClient = true })
-        }
     }
 
     if (pickingStreamClient) {

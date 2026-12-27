@@ -55,7 +55,7 @@ fun QuickActionsHost(
                 snackbarHostState.showSnackbar(
                     message = text,
                     actionLabel = undo?.let { context.getString(R.string.undo) },
-                    duration = SnackbarDuration.Short,
+                    duration = if (undo is QuickActionUndo.PlaylistDeletion) SnackbarDuration.Long else SnackbarDuration.Short,
                 )
             if (undo != null && result == SnackbarResult.ActionPerformed) {
                 if (undo is QuickActionUndo.RestoreFromTrash) {

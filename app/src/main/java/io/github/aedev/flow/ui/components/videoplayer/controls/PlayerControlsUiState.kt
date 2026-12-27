@@ -48,6 +48,10 @@ internal data class PlayerControlsUiState(
     val isLiveChatAvailable: Boolean = false,
     val isCommentsAvailable: Boolean = false,
     val isCommentsPanelOpen: Boolean = false,
+    /** Comments or live chat is open in the fullscreen side panel. */
+    val isChatPanelOpen: Boolean = false,
+    val likeState: String? = null,
+    val isSaved: Boolean = false,
     val isSleepTimerActive: Boolean = false,
     val showRemainingTime: Boolean = false,
     val isTouchLocked: Boolean = false,

@@ -48,6 +48,7 @@ class IntegrationsViewModel
         val deArrowBadge = preferences.deArrowBadgeEnabled.asState(false)
         val deArrowRandomFrame = preferences.deArrowRandomFrame.asState(true)
         val deArrowThumbnailsOnly = preferences.deArrowThumbnailsOnly.asState(false)
+        val deArrowTitlesOnly = preferences.deArrowTitlesOnly.asState(false)
         val dislikes = preferences.rytdEnabled.asState(true)
         val aiListBlock = aiList.blockEnabled.asState(false)
         val aiListWarn = aiList.warnEnabled.asState(false)
@@ -138,6 +139,8 @@ class IntegrationsViewModel
         fun setDeArrowRandomFrame(value: Boolean) = write { preferences.setDeArrowRandomFrame(value) }
 
         fun setDeArrowThumbnailsOnly(value: Boolean) = write { preferences.setDeArrowThumbnailsOnly(value) }
+
+        fun setDeArrowTitlesOnly(value: Boolean) = write { preferences.setDeArrowTitlesOnly(value) }
 
         fun setDislikes(value: Boolean) = write { preferences.setRytdEnabled(value) }
 

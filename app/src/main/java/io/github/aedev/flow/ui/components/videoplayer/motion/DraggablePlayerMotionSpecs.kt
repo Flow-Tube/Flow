@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 
 /** Open and expand: M3's standard slow spatial spring, about 300 ms like YouTube's own. */
 internal val playerOpenSpringSpec: FiniteAnimationSpec<Float> = MotionScheme.standard().slowSpatialSpec()
@@ -13,6 +14,24 @@ internal val playerResizeSpringSpec: FiniteAnimationSpec<Float> = MotionScheme.s
 
 /** Collapse: critically damped and slower than the open, a glide of about 580 ms into the corner. */
 internal val playerCollapseSpringSpec = spring<Float>(dampingRatio = 1f, stiffness = 130f)
+
+/** The Fast open (#2068): M3's default spatial spring, the quicker sibling of the standard open. */
+internal val playerFastOpenSpringSpec: FiniteAnimationSpec<Float> = MotionScheme.standard().defaultSpatialSpec()
+
+/** The Fast collapse: the same critically damped glide, landing in about 380 ms. */
+internal val playerFastCollapseSpringSpec = spring<Float>(dampingRatio = 1f, stiffness = 300f)
+
+internal fun playerOpenSpec(speed: PlayerSheetSpeed): FiniteAnimationSpec<Float> =
+    when (speed) {
+        PlayerSheetSpeed.STANDARD -> playerOpenSpringSpec
+        PlayerSheetSpeed.FAST -> playerFastOpenSpringSpec
+    }
+
+internal fun playerCollapseSpec(speed: PlayerSheetSpeed): FiniteAnimationSpec<Float> =
+    when (speed) {
+        PlayerSheetSpeed.STANDARD -> playerCollapseSpringSpec
+        PlayerSheetSpeed.FAST -> playerFastCollapseSpringSpec
+    }
 
 // Hand-tuned on device; a MaterialTheme.motionScheme mapping changes the feel and is a design
 // decision, not a refactor.

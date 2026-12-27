@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
+import androidx.compose.ui.util.packFloats
 import io.github.aedev.flow.data.local.NavBarLabels
 
 /** Item sizes of the floating bar, in px. */
@@ -13,7 +14,6 @@ internal data class FloatingNavMetrics(
     val namedItemPadding: Float,
     val plainItem: Float,
     val gap: Float,
-    val belowIndicatorWidth: Float,
 )
 
 /** Where a tab's name sits. */
@@ -28,14 +28,12 @@ internal enum class FloatingNavNames {
     NONE,
 }
 
-/** The bar at rest: each item's width and start, and the indicator's span over the open tab. */
+/** The bar at rest: each item's width and start. */
 internal data class FloatingNavGeometry(
     val widths: List<Float>,
     val starts: List<Float>,
     val names: FloatingNavNames,
     val width: Float,
-    val indicatorStart: Float,
-    val indicatorEnd: Float,
 ) {
     /** The item whose centre is nearest [x], ignoring items folded away. */
     fun itemAt(x: Float): Int {
@@ -50,18 +48,6 @@ internal data class FloatingNavGeometry(
             }
         }
         return best
-    }
-
-    /** The indicator's span when it sits on [index]. */
-    fun indicatorSpan(
-        index: Int,
-        metrics: FloatingNavMetrics,
-    ): ClosedFloatingPointRange<Float> {
-        val start = starts[index]
-        val width = widths[index]
-        if (names != FloatingNavNames.BELOW) return start..(start + width)
-        val centre = start + width / 2f
-        return (centre - metrics.belowIndicatorWidth / 2f)..(centre + metrics.belowIndicatorWidth / 2f)
     }
 }
 
@@ -93,9 +79,61 @@ internal fun floatingNavGeometry(
         x += width
         if (index < count - 1 && width > 0f && widths.drop(index + 1).any { it > 0f }) x += metrics.gap
     }
-    val geometry = FloatingNavGeometry(widths, starts, names, x, 0f, 0f)
-    val span = geometry.indicatorSpan(open.coerceIn(0, count - 1), metrics)
-    return geometry.copy(indicatorStart = span.start, indicatorEnd = span.endInclusive)
+    return FloatingNavGeometry(widths, starts, names, x)
+}
+
+/**
+ * Where an indicator edge at tab [position] falls over items placed at [starts], [widths] wide: the item's start,
+ * or its end when [end]. A fractional position blends the two items it lies between, so the indicator follows
+ * them while they resize, and a position past either end carries on by that end item's width per tab.
+ */
+internal fun indicatorEdge(
+    position: Float,
+    starts: FloatArray,
+    widths: FloatArray,
+    end: Boolean,
+): Float {
+    val last = starts.lastIndex
+
+    fun edge(index: Int): Float = if (end) starts[index] + widths[index] else starts[index]
+    return when {
+        position <= 0f -> {
+            edge(0) + position * widths[0]
+        }
+
+        position >= last -> {
+            edge(last) + (position - last) * widths[last]
+        }
+
+        else -> {
+            val index = position.toInt()
+            edge(index) + (edge(index + 1) - edge(index)) * (position - index)
+        }
+    }
+}
+
+/**
+ * The indicator from [start] to [end] kept inside the row, 0 to [total], and at least [minWidth] wide. An
+ * overshoot at either end presses against it instead of running into the bar's rounded end. Packed with
+ * [packFloats].
+ */
+internal fun fitIndicator(
+    start: Float,
+    end: Float,
+    total: Float,
+    minWidth: Float,
+): Long {
+    var from = minOf(start, end).coerceAtLeast(0f)
+    var to = maxOf(start, end).coerceAtMost(total)
+    if (to - from < minWidth) {
+        if (from + minWidth <= total) {
+            to = from + minWidth
+        } else {
+            to = total
+            from = maxOf(0f, total - minWidth)
+        }
+    }
+    return packFloats(from, to)
 }
 
 private fun totalWidth(

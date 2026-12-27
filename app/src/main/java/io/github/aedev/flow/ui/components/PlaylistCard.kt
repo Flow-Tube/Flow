@@ -2,7 +2,7 @@ package io.github.aedev.flow.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +17,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -47,6 +49,9 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Playlist
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.ui.components.shared.MediaTextBadge
+import io.github.aedev.flow.ui.components.shared.card.VideoCardDefaults
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
+import io.github.aedev.flow.ui.components.shared.onMenuKey
 import io.github.aedev.flow.ui.components.shared.rememberArtworkAccent
 import io.github.aedev.flow.ui.components.shared.thumbnailUrlOrNull
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -70,11 +75,14 @@ enum class PlaylistCardLayout {
     SHELF,
 }
 
+/** [selected] is null unless the list is picking playlists; [onSelect] starts picking with this one. */
 @Composable
 fun PlaylistCard(
     playlist: PlaylistInfo,
     onClick: () -> Unit,
     onDeleteClick: (() -> Unit)? = null,
+    onSelect: (() -> Unit)? = null,
+    selected: Boolean? = null,
     layout: PlaylistCardLayout = PlaylistCardLayout.LIST,
     modifier: Modifier = Modifier,
     useInternalPadding: Boolean = true,
@@ -88,6 +96,8 @@ fun PlaylistCard(
         onClick = onClick,
         onDeleteClick = onDeleteClick,
         onMoveToAccount = onMoveToAccount,
+        onSelect = onSelect,
+        selected = selected,
         layout = layout,
         modifier = modifier,
         useInternalPadding = useInternalPadding,
@@ -129,6 +139,8 @@ private fun PlaylistCardContent(
     useInternalPadding: Boolean,
     isCourse: Boolean = false,
     onMoveToAccount: (() -> Unit)? = null,
+    onSelect: (() -> Unit)? = null,
+    selected: Boolean? = null,
 ) {
     val metadata =
         videoCount?.let {
@@ -144,7 +156,8 @@ private fun PlaylistCardContent(
             modifier =
                 Modifier
                     .then(modifier)
-                    .clickable(onClick = onClick)
+                    .then(if (onSelect != null) Modifier.onMenuKey(onSelect) else Modifier)
+                    .combinedClickable(onClick = onClick, onLongClick = onSelect)
                     .padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -162,8 +175,15 @@ private fun PlaylistCardContent(
                     compact = true,
                     modifier = Modifier.weight(1f),
                 )
-                if (onDeleteClick != null) {
-                    PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onMoveToAccount = onMoveToAccount)
+                if (selected != null) {
+                    Checkbox(checked = selected, onCheckedChange = { onClick() })
+                } else if (onDeleteClick != null) {
+                    PlaylistCardMenu(
+                        onOpen = onClick,
+                        onDelete = onDeleteClick,
+                        onMoveToAccount = onMoveToAccount,
+                        onSelect = onSelect,
+                    )
                 }
             }
         }
@@ -174,7 +194,8 @@ private fun PlaylistCardContent(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .then(if (onSelect != null) Modifier.onMenuKey(onSelect) else Modifier)
+                .combinedClickable(onClick = onClick, onLongClick = onSelect)
                 .padding(vertical = 4.dp)
                 .then(
                     if (useInternalPadding) {
@@ -189,7 +210,7 @@ private fun PlaylistCardContent(
         StackedPlaylistArtwork(
             thumbnailUrl = thumbnailUrl,
             videoCount = videoCount,
-            coverModifier = Modifier.width(ListCoverWidth),
+            coverModifier = Modifier.width(if (smallThumbnails()) VideoCardDefaults.SmallRowThumbnailWidth else ListCoverWidth),
         )
 
         PlaylistCardText(
@@ -200,8 +221,10 @@ private fun PlaylistCardContent(
             modifier = Modifier.weight(1f),
         )
 
-        if (onDeleteClick != null) {
-            PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onMoveToAccount = onMoveToAccount)
+        if (selected != null) {
+            Checkbox(checked = selected, onCheckedChange = { onClick() })
+        } else if (onDeleteClick != null) {
+            PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onMoveToAccount = onMoveToAccount, onSelect = onSelect)
         }
     }
 }
@@ -211,6 +234,7 @@ private fun PlaylistCardMenu(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onMoveToAccount: (() -> Unit)?,
+    onSelect: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Box {
@@ -241,6 +265,16 @@ private fun PlaylistCardMenu(
                         onMoveToAccount()
                     },
                     leadingIcon = { Icon(Icons.Outlined.CloudUpload, null) },
+                )
+            }
+            if (onSelect != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.select_videos)) },
+                    onClick = {
+                        showMenu = false
+                        onSelect()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Checklist, null) },
                 )
             }
             DropdownMenuItem(

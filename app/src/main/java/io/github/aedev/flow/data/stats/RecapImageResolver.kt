@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.safePreferencesDataStore
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -161,6 +162,16 @@ fun RecapSummary.withImages(images: Map<String, String>): RecapSummary {
                 blockedArtists = music.blockedArtists.filled(),
             ),
     )
+}
+
+/** Gives the device videos among [RecapSummary]'s rows their own frame, which no id-built URL can. */
+fun RecapSummary.withLocalVideoFrames(frameOf: (String) -> String? = { LocalMediaIds.videoUri(it)?.toString() }): RecapSummary {
+    fun List<RankedItem>.framed() =
+        map { item ->
+            val frame = if (item.imageUrl.isBlank() && LocalMediaIds.isLocal(item.id)) frameOf(item.id) else null
+            frame?.let { item.copy(imageUrl = it) } ?: item
+        }
+    return copy(video = video.copy(topVideos = video.topVideos.framed(), skippedVideos = video.skippedVideos.framed()))
 }
 
 private const val SHOWN_RANKS = 5

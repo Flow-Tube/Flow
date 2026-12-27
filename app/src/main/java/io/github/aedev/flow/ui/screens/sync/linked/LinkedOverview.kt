@@ -77,6 +77,7 @@ internal fun LinkedOverview(
         devices = state.devices.orEmpty(),
         presence = state.presence,
         nearby = state.nearby,
+        unreadable = state.lastSync?.unreadable.orEmpty(),
         kinds = state.kinds,
         busy = state.busy,
         consent = consent,

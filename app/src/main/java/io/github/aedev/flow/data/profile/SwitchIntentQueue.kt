@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Log
 import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.data.playlist.PLAYLIST_FILE_MAX_BYTES
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,12 @@ object SwitchIntentQueue {
         held.set(scope.async { if (playlist != null) copyPlaylist(app, playlist) else relaunchable(app, copy) })
         return true
     }
+
+    /** Holds [link], which the viewer asked the next profile to open. */
+    internal fun hold(
+        context: Context,
+        link: String,
+    ) = held.set(CompletableDeferred(Intent(Intent.ACTION_VIEW, Uri.parse(link), context, MainActivity::class.java)))
 
     /** What the restart opens: the held link, or the app as the launcher opens it. */
     internal suspend fun relaunchIntent(context: Context): Intent {

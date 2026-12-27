@@ -170,7 +170,7 @@ internal class DraggablePlayerGestureHandler(
                     if (isCollapseDrag && detectedDirection == 1) {
                         change.consume()
                         cumulativeDragY += delta.y
-                        val collapseTravel = (metrics.targetMiniY - metrics.statusBarHeight).coerceAtLeast(1f)
+                        val collapseTravel = (gestureTargetMiniY - metrics.statusBarHeight).coerceAtLeast(1f)
                         pendingFraction = (startFraction + cumulativeDragY / collapseTravel).coerceIn(0f, 1f)
                         pendingMode = DRAG_MODE_FRACTION
                         snapSignal.trySend(Unit)
@@ -213,7 +213,7 @@ internal class DraggablePlayerGestureHandler(
 
         if (isCollapseDrag) {
             val velY = velocityTracker.calculateVelocity().y
-            val collapseTravel = metrics.targetMiniY - metrics.statusBarHeight
+            val collapseTravel = gestureTargetMiniY - metrics.statusBarHeight
             if (shouldCollapseOnRelease(state.expandFraction.value, velY, metrics.thresholds)) {
                 metrics.onCollapseGesture?.invoke()
                 state.collapse(fractionVelocity(velY, collapseTravel))

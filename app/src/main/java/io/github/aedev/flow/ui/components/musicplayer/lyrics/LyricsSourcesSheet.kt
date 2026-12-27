@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.lyrics.LyricsCandidate
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
+import io.github.aedev.flow.ui.components.shared.lyricsSourceName
 import io.github.aedev.flow.ui.components.shared.rememberFlowSheetState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -225,7 +226,7 @@ private fun LyricsCandidateRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = candidate.providerName,
+                        text = lyricsSourceName(candidate.providerName),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -265,7 +266,7 @@ private fun LyricsCandidateRow(
             if (isCurrent) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = stringResource(R.string.lyrics_current_source, candidate.providerName),
+                    contentDescription = stringResource(R.string.lyrics_current_source, lyricsSourceName(candidate.providerName)),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),
                 )

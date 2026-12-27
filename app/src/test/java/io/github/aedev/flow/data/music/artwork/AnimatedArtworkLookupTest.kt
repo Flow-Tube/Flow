@@ -39,6 +39,21 @@ class AnimatedArtworkLookupTest {
     )
 
     @Test
+    fun `each version of a song has its own canvas key, whatever album it is on`() {
+        val song =
+            video.copy(
+                title = "Zara Sa (From \"Jannat\")",
+                artists = listOf(MusicArtist("Pritam"), MusicArtist("KK")),
+                album = "I Love You...Forever",
+            )
+        val ballad = song.copy(title = "Zara Sa (Power Ballad)", album = "Jannat (Original Motion Picture Soundtrack)")
+
+        assertThat(AnimatedArtworkLookup.canvasKey(ballad)).isNotEqualTo(AnimatedArtworkLookup.canvasKey(song))
+        assertThat(AnimatedArtworkLookup.canvasKey(song.copy(album = "I love you, 2"))).isEqualTo(AnimatedArtworkLookup.canvasKey(song))
+        assertThat(AnimatedArtworkLookup.canvasKey(ballad)).isNotEqualTo("canvas:pritam|zara sa")
+    }
+
+    @Test
     fun `the search asks for the plain title and the artist`() {
         val bracketed = video.copy(title = "Besharam Rang (Official Video)", artists = emptyList(), artist = "Shilpa Rao - Topic")
 

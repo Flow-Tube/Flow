@@ -2,11 +2,12 @@ package io.github.aedev.flow.ui.components.layout.topbar
 
 import androidx.compose.runtime.Immutable
 
-/** The two account switches as stored. */
+/** The top bar switches as stored. */
 @Immutable
 data class TopBarAccountSettings(
     val showProfile: Boolean,
     val settingsInProfileMenu: Boolean,
+    val showNotifications: Boolean = true,
 )
 
 /** Which account buttons a root top bar ends with. */

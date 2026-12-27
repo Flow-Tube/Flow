@@ -78,7 +78,6 @@ internal fun PlayerTrackHeader(
     artist: String,
     onArtistClick: () -> Unit,
     animateTrackText: Boolean,
-    showLibraryActions: Boolean,
     isLiked: Boolean,
     isDownloaded: Boolean,
     onLikeClick: () -> Unit,
@@ -88,6 +87,12 @@ internal fun PlayerTrackHeader(
     showLike: Boolean = true,
     showDownload: Boolean = true,
     plainActions: Boolean = false,
+    // The title in the controls' accent, which the header draws with.
+    accentTitle: Boolean = false,
+    // Takes the Like and Download place, as the lyrics on the cover do with their own buttons.
+    trailing: (@Composable () -> Unit)? = null,
+    // Before the title, as the cover's thumbnail is while lyrics hold its place.
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -95,6 +100,7 @@ internal fun PlayerTrackHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.invoke()
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             AnimatedContent(
                 targetState = title,
@@ -104,7 +110,7 @@ internal fun PlayerTrackHeader(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleLarge,
-                    color = colorScheme.onSurface,
+                    color = if (accentTitle) colorScheme.primary else colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -129,7 +135,10 @@ internal fun PlayerTrackHeader(
             }
         }
 
-        if (showLibraryActions && (showLike || showDownload)) {
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            trailing()
+        } else if (showLike || showDownload) {
             Spacer(modifier = Modifier.width(12.dp))
             PlayerMainActionButtons(
                 isLiked = isLiked,
@@ -172,6 +181,7 @@ internal fun PlayerActionRow(
     style: MusicButtonStyle = MusicButtonStyle.MODERN,
     onLikeClick: () -> Unit = {},
     onDownloadClick: () -> Unit = {},
+    onAnimatedArtworkClick: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val onClick = { button: PlayerRowButton ->
@@ -182,6 +192,7 @@ internal fun PlayerActionRow(
             PlayerRowButton.SHUFFLE -> onShuffleClick()
             PlayerRowButton.REPEAT -> onRepeatClick()
             PlayerRowButton.QUEUE -> onQueueClick()
+            PlayerRowButton.ANIMATED_ARTWORK -> onAnimatedArtworkClick()
             else -> sheets.open(button)
         }
     }

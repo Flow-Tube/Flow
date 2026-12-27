@@ -5,15 +5,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 import io.github.aedev.flow.data.local.GestureOverlayStyle
-import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
+import io.github.aedev.flow.data.local.LyricsAnimationStyle
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.data.local.QueueSwipeAction
 import io.github.aedev.flow.data.local.SliderStyle
+import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationDetail
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsAnimationLabel
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsColourDetail
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsColourLabel
 import io.github.aedev.flow.ui.components.musicplayer.queue.labelRes
 import io.github.aedev.flow.ui.components.musicplayer.queue.rowSwipe
 import io.github.aedev.flow.ui.components.settings.SettingsPreviewSheet
+import io.github.aedev.flow.ui.components.shared.FlowChoice
+import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.labelRes
 
 internal enum class PreviewSheet {
@@ -26,6 +36,11 @@ internal enum class PreviewSheet {
     QUEUE_SWIPE_LEFT,
     QUEUE_SWIPE_RIGHT,
     PLAYER_BUTTONS,
+    LYRICS_ANIMATION,
+    ARTWORK_SOURCES,
+    LYRICS_COLOUR,
+    BEHIND_ART,
+    PICTURE_SIZE,
 }
 
 /** The Player appearance sheet [sheet] names, each reading its current choice from [viewModel]. */
@@ -66,15 +81,17 @@ internal fun PlayerAppearanceSheets(
 
         PreviewSheet.IMMERSIVE_LOOK -> {
             val immersiveLook by viewModel.immersiveLook.collectAsStateWithLifecycle()
+            val shade by viewModel.immersiveShade.collectAsStateWithLifecycle()
+            val behind by viewModel.immersiveBehindArt.collectAsStateWithLifecycle()
             val followLightTheme by viewModel.followLightTheme.collectAsStateWithLifecycle()
             SettingsPreviewSheet(
                 title = stringResource(R.string.player_appearance_immersive_look_title),
-                options = ImmersiveArtworkLook.entries,
+                options = ImmersiveLookOrder,
                 selected = immersiveLook,
                 label = { stringResource(immersiveLookLabel(it)) },
                 onSelect = viewModel::setImmersiveLook,
                 onDismiss = onDismiss,
-                preview = { MusicBackgroundPreview(MusicPlayerBackgroundStyle.IMMERSIVE, followLightTheme, it) },
+                preview = { ImmersiveLookPreview(ImmersiveArt(it, shade, behind), followLightTheme) },
             )
         }
 
@@ -127,6 +144,67 @@ internal fun PlayerAppearanceSheets(
         PreviewSheet.PLAYER_BUTTONS -> {
             val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
             FullPlayerButtonsSheet(chosen = playerButtons, onChange = viewModel::setPlayerButtons, onDismiss = onDismiss)
+        }
+
+        PreviewSheet.LYRICS_ANIMATION -> {
+            val style by viewModel.lyricsAnimationStyle.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.lyrics_animation),
+                options =
+                    LyricsAnimationStyle.entries.map {
+                        FlowChoice(it, stringResource(lyricsAnimationLabel(it)), stringResource(lyricsAnimationDetail(it)))
+                    },
+                selected = style,
+                onSelect = viewModel::setLyricsAnimationStyle,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.LYRICS_COLOUR -> {
+            val colour by viewModel.lyricsColour.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.lyrics_colour),
+                options =
+                    LyricsColour.entries.map {
+                        FlowChoice(it, stringResource(lyricsColourLabel(it)), stringResource(lyricsColourDetail(it)))
+                    },
+                selected = colour,
+                onSelect = viewModel::setLyricsColour,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.BEHIND_ART -> {
+            val behind by viewModel.immersiveBehindArt.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_appearance_behind_art_title),
+                options =
+                    ImmersiveBehindArt.entries.map {
+                        FlowChoice(it, stringResource(immersiveBehindArtLabel(it)), stringResource(immersiveBehindArtDetail(it)))
+                    },
+                selected = behind,
+                onSelect = viewModel::setImmersiveBehindArt,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.PICTURE_SIZE -> {
+            val size by viewModel.fullscreenPictureSize.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_fullscreen_picture_size_title),
+                options =
+                    FullscreenPictureSize.entries.map {
+                        FlowChoice(it, stringResource(pictureSizeLabel(it)), stringResource(pictureSizeDetail(it)))
+                    },
+                selected = size,
+                onSelect = viewModel::setFullscreenPictureSize,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PreviewSheet.ARTWORK_SOURCES -> {
+            val sources by viewModel.animatedArtworkSources.collectAsStateWithLifecycle()
+            ArtworkSourcesSheet(sources = sources, onChange = viewModel::setAnimatedArtworkSources, onDismiss = onDismiss)
         }
 
         null -> {

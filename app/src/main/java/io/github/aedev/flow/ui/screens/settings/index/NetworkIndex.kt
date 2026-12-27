@@ -43,5 +43,5 @@ internal object NetworkIndex {
             keywords = R.string.settings_keywords_stream_client,
         )
 
-    val all = listOf(enabled, type, bypassOnVpn, host, port, username, password, streamClient)
+    val all = listOf(streamClient, enabled, type, bypassOnVpn, host, port, username, password)
 }

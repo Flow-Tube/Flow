@@ -1,7 +1,9 @@
 package io.github.aedev.flow.sync2.changes
 
+import android.util.Log
 import io.github.aedev.flow.sync.apply.ReceivedCollection
 import io.github.aedev.flow.sync.protocol.CollectionWire
+import io.github.aedev.flow.sync.protocol.RecordPages
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
 import io.github.aedev.flow.sync2.crypto.ProtocolError
@@ -14,6 +16,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
+
+private const val TAG = "LinkedSync"
 
 /** FLOW-SYNC/1's chunk size; it keeps every batch well under the 4 MiB object limit. */
 private const val RECORDS_PER_BATCH = 1000
@@ -44,12 +48,6 @@ class Batch(
     val content: ByteArray,
 )
 
-/** Batches to upload, plus the hashes to record once the upload succeeded. */
-class Outgoing(
-    val batches: List<Batch>,
-    internal val sent: List<SentRecord>,
-)
-
 /** A batch read back: its collection, link, the roster head it names, and its records. */
 class IncomingBatch(
     val collection: String,
@@ -73,19 +71,20 @@ private fun recordKey(
         SyncCollection.SUBSCRIPTIONS -> field("name")
         SyncCollection.SUBSCRIBED_CHANNELS -> field("channelId")
         SyncCollection.NOTES -> field("id")
+        SyncCollection.WATCH_TIME -> field("id")
         PROFILES -> field("link")
         in BRAINS -> ""
         else -> null
     }
 }
 
-/** A brain record carries the time it was exported, which says nothing about its content. */
+/** A brain or watch time record carries the time it was exported, which says nothing about its content. */
 private fun recordHash(
     collection: String,
     record: JsonObject,
     line: String,
 ): String =
-    if (collection in BRAINS) {
+    if (collection in BRAINS || collection == SyncCollection.WATCH_TIME) {
         SyncSerialization.sha256Hex(SyncSerialization.canonicalJson(JsonObject(record - "hlc")))
     } else {
         SyncSerialization.sha256Hex(line)
@@ -109,51 +108,85 @@ fun batchContent(
 }
 
 /**
- * Keeps the exported records whose canonical form changed since the last upload. [head] is this
- * device's roster head, [link] the profile link id, or null for [PROFILES].
+ * Hands [onBatch] the exported records whose canonical form changed since the last upload, in batches, and returns
+ * the hashes to record once every batch reached the store. [head] is this device's roster head, [link] the profile
+ * link id, or null for [PROFILES]. Each page is checked against the ledger for its own keys only: loading a
+ * collection's whole ledger held one row per history entry (#2836).
  */
 suspend fun outgoingBatches(
     sentDao: SentDao,
-    exported: Map<String, CollectionWire>,
+    exported: Map<String, RecordPages>,
     head: String,
     link: String?,
     nowMs: Long,
-): Outgoing {
-    val batches = ArrayList<Batch>()
+    onBatch: suspend (Batch) -> Unit,
+): List<SentRecord> {
     val sent = ArrayList<SentRecord>()
-    for ((collection, wire) in exported) {
-        val previous = sentDao.forCollection(link.orEmpty(), collection).associateBy { it.recordKey }
-        val changed =
-            wire.lines.filter { line ->
-                val record = Json.parseToJsonElement(line).jsonObject
-                val key = recordKey(collection, record) ?: return@filter false
-                val hash = recordHash(collection, record, line)
-                val last = previous[key]
-                val tooSoon = collection in BRAINS && !brainUploadDue(last?.sentAt, nowMs)
-                (last?.hash != hash && !tooSoon).also { if (it) sent += SentRecord(link.orEmpty(), collection, key, hash, nowMs) }
+    for ((collection, pages) in exported) {
+        val changed = ArrayList<String>()
+        pages.forEach { page ->
+            for (part in page.chunked(SENT_KEYS_PER_QUERY)) {
+                val records =
+                    part.mapNotNull { line ->
+                        val record = Json.parseToJsonElement(line).jsonObject
+                        recordKey(collection, record)?.let { key -> Triple(line, key, recordHash(collection, record, line)) }
+                    }
+                val keys = records.map { it.second }.distinct()
+                val previous = sentDao.forKeys(link.orEmpty(), collection, keys).associateBy { it.recordKey }
+                for ((line, key, hash) in records) {
+                    val last = previous[key]
+                    val tooSoon = collection in BRAINS && !brainUploadDue(last?.sentAt, nowMs)
+                    if (last?.hash != hash && !tooSoon) {
+                        changed += line
+                        sent += SentRecord(link.orEmpty(), collection, key, hash, nowMs)
+                    }
+                }
+                while (changed.size >= RECORDS_PER_BATCH) {
+                    val batch = changed.subList(0, RECORDS_PER_BATCH)
+                    onBatch(Batch(collection, batchContent(collection, head, link, batch)))
+                    batch.clear()
+                }
             }
-        changed.chunked(RECORDS_PER_BATCH).mapTo(batches) { Batch(collection, batchContent(collection, head, link, it)) }
+        }
+        if (changed.isNotEmpty()) onBatch(Batch(collection, batchContent(collection, head, link, changed)))
     }
-    return Outgoing(batches, sent)
+    return sent
 }
 
 /** Records what was uploaded; call only after every batch reached the store. */
 suspend fun markSent(
     sentDao: SentDao,
-    outgoing: Outgoing,
-) = sentDao.upsert(outgoing.sent)
+    sent: List<SentRecord>,
+) = sentDao.upsert(sent)
 
-/** A batch whose header or a record the merges can't read is a payload error, which discards its object. */
-fun parseBatch(content: ByteArray): IncomingBatch =
+/**
+ * A batch whose header can't be read is a payload error, which discards its object. A record the merges can't
+ * read is left out and the rest still apply, as Flow Desktop does: discarding the object stopped every later
+ * change from its sender, for good (#2789).
+ */
+fun parseBatch(content: ByteArray): IncomingBatch {
+    val lines = content.toString(Charsets.UTF_8).split('\n')
+    val header =
+        try {
+            Json.decodeFromString(BatchHeader.serializer(), lines.first())
+        } catch (_: IllegalArgumentException) {
+            reject(ProtocolError.PAYLOAD)
+        }
+    val (records, unreadable) = lines.drop(1).filter { it.isNotEmpty() }.partition { readable(header.collection, it) }
+    if (unreadable.isNotEmpty()) Log.w(TAG, "Skipped ${unreadable.size} unreadable ${header.collection} records")
+    return IncomingBatch(header.collection, header.link, header.head, content.size, records)
+}
+
+private fun readable(
+    collection: String,
+    line: String,
+): Boolean =
     try {
-        val lines = content.toString(Charsets.UTF_8).split('\n')
-        val header = Json.decodeFromString(BatchHeader.serializer(), lines.first())
-        val records = lines.drop(1).filter { it.isNotEmpty() }
-        records.forEach { recordKey(header.collection, Json.parseToJsonElement(it).jsonObject) }
-        SyncSerialization.checkRecords(header.collection, records)
-        IncomingBatch(header.collection, header.link, header.head, content.size, records)
+        recordKey(collection, Json.parseToJsonElement(line).jsonObject)
+        SyncSerialization.checkRecords(collection, listOf(line))
+        true
     } catch (_: IllegalArgumentException) {
-        reject(ProtocolError.PAYLOAD)
+        false
     }
 
 /**

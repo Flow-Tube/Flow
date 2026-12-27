@@ -128,21 +128,24 @@ fun MediaDownloadSheetCompact(
     }
     val smoothItags by rememberSmoothItags(videoStreams)
     val formatsAtHeight = videoStreams.filter { DownloadStreamPolicy.videoHeight(it) == selectedHeight }
+    val codecPriority = remember { DownloadStreamPolicy.codecPriority() }
     val codecsForHeight =
         formatsAtHeight
             .map(DownloadStreamPolicy::videoCodecKey)
             .distinct()
-            .sortedBy { DownloadStreamPolicy.DOWNLOAD_CODEC_PRIORITY[it] ?: UNRANKED_CODEC }
+            .sortedBy { codecPriority[it] ?: UNRANKED_CODEC }
     val smoothCodecs =
         codecsForHeight
             .filter { codec -> formatsAtHeight.any { DownloadStreamPolicy.videoCodecKey(it) == codec && smoothItags.playsSmoothly(it) } }
             .ifEmpty { codecsForHeight }
     var selectedCodec by remember(selectedHeight, lastCodec, preferredDownloadCodecKey, smoothCodecs) {
         mutableStateOf(
-            smoothCodecs.firstOrNull { it == preferredDownloadCodecKey }
-                ?: smoothCodecs.firstOrNull { it == lastCodec }
-                ?: smoothCodecs.firstOrNull { it == currentPlayingCodec }
-                ?: smoothCodecs.firstOrNull() ?: "",
+            DownloadStreamPolicy.openingCodec(
+                available = smoothCodecs,
+                preferred = preferredDownloadCodecKey,
+                last = lastCodec,
+                playing = currentPlayingCodec,
+            ) ?: "",
         )
     }
     var selectedAudioIndex by remember(audioStreams, lastAudioLabel, preferredLang) {

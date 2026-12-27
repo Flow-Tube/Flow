@@ -14,6 +14,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,10 +33,11 @@ class LocalMediaRepository
     constructor(
         @param:ApplicationContext private val context: Context,
         embeddedTags: LocalEmbeddedTags,
+        preferences: LocalMediaPreferences,
     ) {
         private val loader =
             LocalLibraryLoader(
-                source = MediaStoreSource(context, embeddedTags),
+                source = MediaStoreSource(context, embeddedTags) { preferences.settings.first() },
                 scope = CoroutineScope(SupervisorJob() + PerformanceDispatcher.diskIO),
                 changeDebounceMs = CHANGE_DEBOUNCE_MS,
                 stopTimeoutMs = STOP_TIMEOUT_MS,
@@ -48,15 +50,24 @@ class LocalMediaRepository
 
         /** Reads the device again, after a permission is granted or on pull to refresh. */
         fun refresh() = loader.refresh()
+
+        /** Reads again after videos or music were turned back on, which the last read skipped. */
+        fun readAgain() = loader.readAgain()
     }
 
 private class MediaStoreSource(
     private val context: Context,
     private val embeddedTags: LocalEmbeddedTags,
+    private val settings: suspend () -> LocalMediaSettings,
 ) : LocalMediaSource {
     private val store = LocalMediaStore(context.contentResolver)
 
-    override suspend fun read(): LocalLibrary = embeddedTags.withKnown(LocalLibrary(videos = store.videos(), music = store.music()))
+    override suspend fun read(): LocalLibrary {
+        val reads = settings()
+        val videos = if (reads.readsVideos) store.videos() else emptyList()
+        val music = if (reads.readsMusic) store.music() else emptyList()
+        return embeddedTags.withKnown(LocalLibrary(videos = videos, music = music))
+    }
 
     override suspend fun complete(read: LocalLibrary): LocalLibrary = embeddedTags.withAll(read)
 

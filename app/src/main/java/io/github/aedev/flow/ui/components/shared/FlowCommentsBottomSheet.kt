@@ -43,6 +43,7 @@ import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.ui.components.shared.FlowBottomSheet
 import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
 import io.github.aedev.flow.ui.components.shared.rememberFlowBottomSheetState
+import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
 @Composable
 fun FlowCommentsBottomSheet(
@@ -73,6 +74,7 @@ fun FlowCommentsBottomSheet(
     listState: LazyListState = rememberLazyListState(),
     threadState: CommentThreadState? = null,
     isDisabled: Boolean = false,
+    saves: CommentSaves? = null,
     videoId: String? = null,
     positionMs: (() -> Long)? = null,
     accountViewModel: CommentAccountViewModel = hiltViewModel(),
@@ -123,6 +125,7 @@ fun FlowCommentsBottomSheet(
                 onFilterChanged = onFilterChanged,
                 onClose = { sheetState.dismiss() },
                 dragModifier = dragModifier,
+                saves = saves,
             )
         },
     ) {
@@ -144,6 +147,7 @@ fun FlowCommentsBottomSheet(
                 timedFollow = timedFollow,
                 threadState = threadState,
                 isDisabled = isDisabled,
+                saves = saves,
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -174,6 +178,7 @@ private fun CommentsSheetHeader(
     onFilterChanged: (CommentSortFilter) -> Unit,
     onClose: () -> Unit,
     dragModifier: Modifier,
+    saves: CommentSaves?,
 ) {
     Column(modifier = dragModifier) {
         Box(
@@ -224,6 +229,7 @@ private fun CommentsSheetHeader(
                 sortOptions = sortOptions,
                 showTimed = showTimed,
                 note = sortNote,
+                saves = saves,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }

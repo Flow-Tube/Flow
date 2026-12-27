@@ -17,14 +17,17 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -78,6 +81,7 @@ internal fun PlayerSeekbarRow(
     isScrubbing: Boolean = false,
     interactive: Boolean = true,
     onFineScrub: (() -> Unit)? = null,
+    relativeDrag: Boolean = false,
 ) {
     if (isLive && duration <= 0L) {
         Box(
@@ -97,6 +101,8 @@ internal fun PlayerSeekbarRow(
         derivedStateOf { if (isLive) duration.coerceAtLeast(positionProvider()) else duration }
     }
     var trackWidthPx by remember { mutableIntStateOf(0) }
+    var cancelArmed by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
 
     // Above the pills row (zIndex 1f), so the scrub read-out overlays the time and chapter pills
     // rather than sliding behind them.
@@ -119,6 +125,7 @@ internal fun PlayerSeekbarRow(
                 content = content,
                 horizontalPadding = horizontalPadding,
                 trackWidthPx = trackWidthPx,
+                cancelArmed = cancelArmed,
             )
         }
         SeekBar(
@@ -132,6 +139,11 @@ internal fun PlayerSeekbarRow(
             onTrackWidth = { trackWidthPx = it },
             interactive = interactive,
             onFineScrub = onFineScrub,
+            relativeDrag = relativeDrag,
+            onCancelArmedChange = { armed ->
+                if (armed) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                cancelArmed = armed
+            },
         )
     }
 }
@@ -150,6 +162,7 @@ private fun ScrubOverlay(
     content: PlayerSeekbarContent,
     horizontalPadding: () -> Dp,
     trackWidthPx: Int,
+    cancelArmed: Boolean,
 ) {
     val trackPx =
         (trackWidthPx - 2 * with(LocalDensity.current) { horizontalPadding().roundToPx() }).coerceAtLeast(0)
@@ -164,6 +177,7 @@ private fun ScrubOverlay(
             positionProvider = positionProvider,
             durationMs = duration,
             content = content,
+            cancelArmed = cancelArmed,
         )
         if (content.storyboard.isNotEmpty() && trackPx > 0) {
             Spacer(modifier = Modifier.height(SeekInfoGap))
@@ -241,6 +255,8 @@ private fun SeekBar(
     onTrackWidth: (Int) -> Unit,
     interactive: Boolean,
     onFineScrub: (() -> Unit)?,
+    relativeDrag: Boolean,
+    onCancelArmedChange: (Boolean) -> Unit,
 ) {
     MediaSeekBar(
         value = {
@@ -260,6 +276,8 @@ private fun SeekBar(
         duration = seekDuration,
         bufferedValue = content.bufferedPercentage,
         edgeAligned = edgeAligned,
+        relativeDrag = relativeDrag,
+        onCancelArmedChange = onCancelArmedChange,
         modifier =
             Modifier
                 .fillMaxWidth()

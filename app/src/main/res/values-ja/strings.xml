@@ -370,7 +370,7 @@
     <string name="remove">取り除く</string>
     <string name="related_content">関連コンテンツ</string>
     <string name="no_related_content">関連コンテンツが見つかりませんでした</string>
-    <string name="share_message_template">この曲をチェックしてください: %2$s の %1$s\nhttps://music.youtube.com/watch?v=%3$s</string>
+    <string name="share_message_template">この曲をチェックしてください: %1$s (%2$s)\nhttps://music.youtube.com/watch?v=%3$s</string>
     <string name="hz">Hz</string>
     <string name="kbps">kbps</string>
     <string name="audio_bitrate_kbps_template">%1$d kbps</string>
@@ -394,7 +394,7 @@
     <string name="share_video">動画を共有</string>
     <string name="check_out_video_template">この動画をチェックしてください: %1$s\nhttps://youtube.com/watch?v=%2$s</string>
     <string name="share_link_only_template">https://youtube.com/watch?v=%1$s</string>
-    <string name="check_out_short_template">このショートを確認してください: %1$s\nhttps://youtube.com/shorts/%2$s</string>
+    <string name="check_out_short_template">このショート動画をチェックしてください: %1$s\nhttps://youtube.com/shorts/%2$s</string>
     <string name="link_not_supported">Flow はこの種のリンクを開けません</string>
     <string name="content_settings_share_without_text_title">テキストなしでリンクを共有する</string>
     <string name="content_settings_share_without_text_subtitle">「この動画をチェックしてください」というメッセージを表示せずに、動画リンクのみを共有する</string>
@@ -923,7 +923,7 @@
     <string name="player_appearance_hide_music_artwork_title">音楽プレーヤーのアートワークを非表示にする</string>
     <string name="player_appearance_hide_music_artwork_subtitle">代わりに、抽出されたアートワークの色にアプリのアイコンを表示します</string>
     <string name="player_appearance_haptics_title">振動</string>
-    <string name="player_appearance_haptics_subtitle">プレーヤーのタップやジェスチャーで軽く振動します</string>
+    <string name="player_appearance_haptics_subtitle">タップやジェスチャーで軽く振動します</string>
     <string name="player_appearance_gesture_overlay_title">ジェスチャーオーバーレイスタイル</string>
     <string name="player_appearance_gesture_overlay_subtitle">スワイプ中の音量と明るさの表示方法</string>
     <string name="gesture_overlay_style_circular">円形</string>
@@ -1028,7 +1028,7 @@
     <string name="lyrics_provider_lrclib_desc">ライン同期・オープンデータベース</string>
     <string name="lyrics_provider_unison_desc">コミュニティ歌詞・小さなカタログ</string>
     <string name="lyrics_provider_youtube_captions_desc">ライン同期 · 動画のキャプション</string>
-    <string name="lyrics_provider_youtube_music_desc">プレーンテキスト · 「歌詞」タブ</string>
+    <string name="lyrics_provider_youtube_music_desc">行同期 · 「歌詞」タブ</string>
     <string name="theme_name_system_default">システムのデフォルト</string>
     <string name="theme_desc_system_default">明暗の間でデバイスを追跡します。</string>
     <string name="theme_name_material_you">Material You</string>
@@ -1111,7 +1111,7 @@
     <string name="content_settings_header_display">画面</string>
     <string name="content_settings_header_home_layout">ホームレイアウト</string>
     <string name="content_settings_home_layout_title">ホーム表示モード</string>
-    <string name="content_settings_home_layout_subtitle">ホーム画面での動画の表示方法を選択します</string>
+    <string name="content_settings_home_layout_subtitle">他のフィードでは、変更しない限りこの設定を使用します</string>
     <string name="content_settings_home_columns_title">列ごとのカード数</string>
     <string name="content_settings_home_columns_subtitle">画面に自動的にフィットします。修正するには番号を選択してください。</string>
     <string name="content_settings_home_columns_auto">自動</string>
@@ -2007,7 +2007,7 @@
     <string name="settings_music_side_swipes_summary">左側にスワイプすると速度が変わり、右側にスワイプすると音量が変わります</string>
     <string name="music_watch_video_desc">動画プレーヤーでミュージックビデオを開きます</string>
     <string name="player_appearance_animated_artwork_title">アニメーション作品</string>
-    <string name="player_appearance_animated_artwork_subtitle">アルバムにモーション アートワークがある場合はそれをループします</string>
+    <string name="player_appearance_animated_artwork_subtitle">音楽にモーション アートワークがある場合はそれをループします</string>
     <string name="player_appearance_animated_artwork_wifi_title">Wi-Fi のみでのアニメーションアートワーク</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">アートワークをモバイルデータに保存しておく</string>
     <string name="music_content_language_title">コンテンツの言語</string>
@@ -3424,8 +3424,8 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">ローカルメディア</string>
-    <string name="settings_local_media_summary">隠しフォルダーと短い音声</string>
-    <string name="settings_local_media_keywords">ローカル、デバイス、ファイル、オフライン、非表示、フォルダー、ボイスメモ、録音</string>
+    <string name="settings_local_media_summary">フォルダー、動画や音楽、短い音声</string>
+    <string name="settings_local_media_keywords">ローカル、デバイス、ファイル、オフライン、非表示、フォルダー、ボイスメモ、録音、動画、音楽、楽曲</string>
     <string name="local_setting_hide_app_audio">ボイスメモと録音を非表示にする</string>
     <string name="local_setting_hide_app_audio_desc">チャットアプリ、レコーダー、着信音フォルダー</string>
     <string name="local_setting_min_audio">より短い音声を非表示にする</string>
@@ -3733,7 +3733,7 @@
     <string name="settings_hide_password">パスワードを隠す</string>
     <string name="settings_proxy_unsaved">未保存の変更があります</string>
     <string name="settings_keywords_history">最近の検索、プライバシー、忘れる、削除、オートコンプリート</string>
-    <string name="settings_keywords_wellbeing">スクリーンタイム、デジタルウェルビーイング、睡眠、就寝時間、休憩、視聴時間、使用状況</string>
+    <string name="settings_keywords_wellbeing">スクリーンタイム、digital wellbeing、睡眠、就寝時間、休憩、視聴時間、使用状況、タイムリミット、時間制限</string>
     <string name="settings_sleep_window_summary">睡眠時間枠: %1$s</string>
     <string name="settings_notification_permission_needed">通知によるリマインダーの取得を許可する</string>
     <string name="settings_watch_time_week_total">今週の%1$s</string>
@@ -4134,7 +4134,7 @@
     <string name="onboarding_step_artists">アーティスト</string>
     <string name="scrobbling_title">スクロブル</string>
     <string name="scrobbling_summary">聞いたものを Last.fm、Libre.fm、または ListenBrainz に送信します</string>
-    <string name="settings_keywords_scrobbling">スクロブル スクロブリング last.fm lastfm libre.fm librefm listenbrainz</string>
+    <string name="settings_keywords_scrobbling">scrobble スクロブル scrobbling last.fm lastfm libre.fm librefm listenbrainz webhook web scrobbler</string>
     <string name="scrobbling_lastfm">Last.fm</string>
     <string name="scrobbling_librefm">Libre.fm</string>
     <string name="scrobbling_listenbrainz">ListenBrainz</string>
@@ -4366,4 +4366,7 @@
     <string name="sb_action_jump_button">ジャンプ(スキップ)ボタンを表示</string>
     <string name="sb_jump_to_highlight">ハイライトまでスキップ</string>
     <string name="sb_action_jump_button_detail">動画の開始から10秒間表示します</string>
+    <string name="mark_as_repetitive">重複コンテンツとしてマークする</string>
+    <string name="mark_as_repetitive_toast">了解しました。1週間このようなコンテンツを減らします。</string>
+    <string name="mark_as_repetitive_subject_toast">1週間 「%1$s」の表示を減らす</string>
 </resources>

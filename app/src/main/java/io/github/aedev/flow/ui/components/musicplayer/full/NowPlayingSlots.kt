@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerProgressSlider
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerRowState
 import io.github.aedev.flow.ui.components.shared.SkipDirection
@@ -57,8 +58,10 @@ internal class NowPlayingActionSlot(
     val style: MusicButtonStyle,
     val lyricsActive: Boolean,
     val queueActive: Boolean,
+    val animatedArtwork: Boolean,
     val onLyricsClick: () -> Unit,
     val onQueueClick: () -> Unit,
+    val onAnimatedArtworkClick: () -> Unit,
 )
 
 internal fun nowPlayingSlots(
@@ -68,6 +71,8 @@ internal fun nowPlayingSlots(
     videoSwitchEnabled: Boolean,
     videoMode: Boolean,
     hideTitle: Boolean,
+    compactTopBar: Boolean,
+    accentTitle: Boolean,
     expanded: Boolean,
     contentColorScheme: ColorScheme,
     controlScheme: ColorScheme,
@@ -79,17 +84,20 @@ internal fun nowPlayingSlots(
     artist: String,
     // False while the player can't be seen: collapsed, under the lyrics sheet or covered.
     animating: Boolean,
-    splitTransport: Boolean,
+    transport: MusicTransport,
     positionState: State<Long>,
     sheets: FullPlayerSheetState,
     artistScope: CoroutineScope,
     actions: NowPlayingActionSlot,
+    headerTrailing: (@Composable () -> Unit)? = null,
+    headerLeading: (@Composable () -> Unit)? = null,
 ): NowPlayingSlots =
     NowPlayingSlots(
         topBar = { modifier ->
             PlayerTopBar(
                 playingFrom = uiState.playingFrom,
                 showTitle = !hideTitle,
+                compact = compactTopBar,
                 modifier = modifier,
                 contentColor = contentColorScheme.onSurface,
                 modeSwitch =
@@ -142,6 +150,9 @@ internal fun nowPlayingSlots(
                 modifier = modifier,
                 rowButtons = actions.buttons,
                 plainActions = actions.style != MusicButtonStyle.MODERN,
+                accentTitle = accentTitle,
+                trailing = headerTrailing,
+                leading = headerLeading,
             )
         },
         progress = { modifier ->
@@ -150,6 +161,7 @@ internal fun nowPlayingSlots(
                     positionProvider = { positionState.value },
                     duration = uiState.duration,
                     onSeekTo = { viewModel.seekTo(it) },
+                    onSeekStart = viewModel::armSeek,
                     // The tree stays composed while collapsed (warm for a jank-free expand) and under the
                     // lyrics sheet and the queue, so the squiggly/wavy per-frame wave animations must stop
                     // when nobody can see them; they otherwise burn a frame budget for the whole session.
@@ -162,7 +174,8 @@ internal fun nowPlayingSlots(
             MaterialTheme(colorScheme = controlScheme) {
                 NowPlayingTransport(
                     style = actions.style,
-                    split = splitTransport,
+                    split = transport.split,
+                    plainPlay = transport.plainPlay,
                     uiState = uiState,
                     isBuffering = uiState.isBuffering && expanded,
                     viewModel = viewModel,
@@ -174,10 +187,10 @@ internal fun nowPlayingSlots(
         actions = { modifier ->
             MaterialTheme(colorScheme = controlScheme) {
                 PlayerActionRow(
-                    // A local file can't be liked or downloaded, so its row leaves those out as the title does.
+                    // A local file can't be downloaded, so its row leaves that out as the title does.
                     buttons =
                         if (LocalMediaIds.isLocal(uiState.currentTrack?.videoId)) {
-                            actions.buttons - setOf(PlayerRowButton.LIKE, PlayerRowButton.DOWNLOAD)
+                            actions.buttons - PlayerRowButton.DOWNLOAD
                         } else {
                             actions.buttons
                         },
@@ -190,6 +203,7 @@ internal fun nowPlayingSlots(
                             sleepTimerActive = SleepTimerManager.isActive,
                             liked = uiState.isLiked,
                             downloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
+                            animatedArtwork = actions.animatedArtwork,
                         ),
                     onLyricsClick = actions.onLyricsClick,
                     onShuffleClick = { viewModel.toggleShuffle() },
@@ -200,6 +214,7 @@ internal fun nowPlayingSlots(
                     style = actions.style,
                     onLikeClick = { viewModel.toggleLike() },
                     onDownloadClick = { viewModel.downloadTrack() },
+                    onAnimatedArtworkClick = actions.onAnimatedArtworkClick,
                 )
             }
         },

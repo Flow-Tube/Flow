@@ -3,7 +3,9 @@ package io.github.aedev.flow.ui.components.shared.quickactions
 import androidx.annotation.StringRes
 import io.github.aedev.flow.data.engagement.FeedbackUndo
 import io.github.aedev.flow.data.local.LikedVideoInfo
+import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
+import io.github.aedev.flow.data.local.entity.StoredPlaylist
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.RemovedQueueEntry
@@ -41,9 +43,19 @@ sealed interface QuickActionUndo {
         val entries: List<PlaylistVideoCrossRef>,
     ) : QuickActionUndo
 
+    /** Whole playlists deleted after they were merged into a new one. */
+    data class PlaylistDeletion(
+        val playlists: List<StoredPlaylist>,
+    ) : QuickActionUndo
+
     /** Likes taken off the Liked videos or Liked music page. */
     data class Unlike(
         val likes: List<LikedVideoInfo>,
+    ) : QuickActionUndo
+
+    /** A video taken out of the watch history, with the progress to put back. */
+    data class HistoryRemoval(
+        val entry: VideoHistoryEntry,
     ) : QuickActionUndo
 
     /** Files moved to the system trash; putting them back needs the system's consent, asked by the host. */

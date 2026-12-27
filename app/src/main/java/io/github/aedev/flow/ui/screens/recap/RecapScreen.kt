@@ -128,12 +128,9 @@ private fun LazyStaggeredGridScope.recapCards(
     val period = summary.period
     val showVideo = source != RecapSource.MUSIC && !summary.video.isEmpty
     val showMusic = source != RecapSource.VIDEO && !summary.music.isEmpty
-    val activity =
-        when (source) {
-            RecapSource.ALL -> summary.combined
-            RecapSource.VIDEO -> summary.video.activity
-            RecapSource.MUSIC -> summary.music.activity
-        }
+    // The view model folds only the chosen source's ledger, so the combined pattern is that source's own,
+    // with the time linked devices spent on it.
+    val activity = summary.combined
     val canPlay = period != RecapPeriod.AllTime
 
     item(key = "overview", span = StaggeredGridItemSpan.FullLine) {

@@ -4,6 +4,7 @@ import io.github.aedev.flow.innertube.models.response.PlayerResponse
 
 object StreamSizeEstimator {
     private const val BITS_PER_BYTE = 8
+    private const val STEREO = 2
 
     /**
      * @param fallbackDurationMs used when a format carries no `approxDurationMs` of its own
@@ -44,6 +45,25 @@ object StreamSizeEstimator {
             )
         }
         return sizes
+    }
+
+    /**
+     * What playing a video takes at each resolution, highest first, in the codec playback would pick for
+     * [preferredCodecKey]. Surround tracks are left out: they are far larger than the stereo one that plays.
+     */
+    fun bytesByHeight(
+        formats: List<PlayerResponse.StreamingData.Format>,
+        preferredCodecKey: String?,
+        fallbackDurationMs: Long = 0L,
+    ): List<Pair<Int, Long>> {
+        val (audio, video) = formats.filterNot { it.isText }.partition { it.isAudio }
+        val stereo = audio.filter { (it.audioChannels ?: STEREO) <= STEREO }
+        return fromInnerTubeFormats(video, stereo.ifEmpty { audio }, fallbackDurationMs)
+            .entries
+            .groupBy({ it.key.substringBefore('_').toInt() }) { it.key.substringAfter('_') to it.value }
+            .map { (height, codecs) ->
+                height to codecs.minBy { (codec, _) -> VideoCodecUtils.codecRankWithPreference(codec, preferredCodecKey) }.second
+            }.sortedByDescending { it.first }
     }
 
     private fun MutableMap<String, Long>.keepLargest(

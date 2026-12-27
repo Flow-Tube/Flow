@@ -26,8 +26,10 @@ import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
 import io.github.aedev.flow.data.music.model.toMusicTrack
+import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.data.recommendation.music.DailyMixStore
 import io.github.aedev.flow.data.recommendation.music.graph.MusicGraphStore
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -59,7 +62,6 @@ import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 
 private const val REMOTE_TIMEOUT_MS = 12_000L
 private const val TAG = "MusicCollectionVM"
-private const val MAX_PAGES = 60
 
 // Liked music's next page is the account's, which the account library reads; YouTube Music has no token for it here.
 private const val ACCOUNT_LIKES_CONTINUATION = "account-likes"
@@ -94,6 +96,7 @@ class MusicCollectionViewModel
 
         val collectionId: String = checkNotNull(savedStateHandle[MUSIC_COLLECTION_ARG])
 
+        private val detailsRequest = PlaylistDetailsRequest(context)
         private val _state = MutableStateFlow(MusicCollectionUiState())
         val state: StateFlow<MusicCollectionUiState> = _state.asStateFlow()
 
@@ -108,6 +111,7 @@ class MusicCollectionViewModel
         val mergeTargets: StateFlow<List<PlaylistInfo>> =
             playlists
                 .getUserCreatedMusicPlaylistsFlow()
+                .inListOrder(preferences.playlistListOrder)
                 .map { list -> list.filterNot { it.id == collectionId } }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_TIMEOUT_MS), emptyList())
 
@@ -174,29 +178,26 @@ class MusicCollectionViewModel
             moreJob =
                 viewModelScope.launch(PerformanceDispatcher.networkIO) {
                     _state.update { it.copy(isLoadingMore = true, moreFailed = false) }
-                    val (tracks, next) = YouTubeMusicService.fetchPlaylistContinuation(details.id, token)
+                    val page = YouTubeMusicService.fetchPlaylistContinuation(details.id, token)
                     _state.update { state ->
                         val current = state.details ?: return@update state
-                        if (tracks.isEmpty() && next == null) {
+                        if (page == null) {
                             state.copy(isLoadingMore = false, moreFailed = true)
                         } else {
-                            state.copy(details = current.appending(tracks, next), isLoadingMore = false)
+                            state.copy(details = current.appending(page.first, page.second), isLoadingMore = false)
                         }
                     }
+                    val loaded = _state.value
+                    if (page != null && loaded.isSaved && !loaded.isOwn) loaded.details?.let { storeSavedCopy(it) }
                 }
         }
 
         /** Every page of a YouTube playlist, for saving, downloading or queueing the whole of it. */
         suspend fun loadAll(): PlaylistDetails? {
             moreJob?.join()
-            var details = _state.value.details ?: return null
-            var pages = 0
-            while (details.continuation.let { it != null && it != ACCOUNT_LIKES_CONTINUATION } && pages < MAX_PAGES) {
-                val (tracks, next) = YouTubeMusicService.fetchPlaylistContinuation(details.id, details.continuation.orEmpty())
-                if (tracks.isEmpty() && next == null) break
-                details = details.appending(tracks, next)
-                pages++
-            }
+            val loaded = _state.value.details ?: return null
+            val readByAccount = loaded.continuation == ACCOUNT_LIKES_CONTINUATION || loaded.continuation == ACCOUNT_SONGS_CONTINUATION
+            val details = if (readByAccount) loaded else loaded.withEveryPage()
             _state.update { it.copy(details = details) }
             return details
         }
@@ -468,7 +469,7 @@ class MusicCollectionViewModel
         private suspend fun observeStored(kind: MusicCollectionKind) {
             combine(
                 playlists.observePlaylistEntity(collectionId),
-                playlists.getPlaylistVideosWithAddedAtFlow(collectionId),
+                playlists.getPlaylistVideosWithAddedAtFlow(collectionId).onEach { detailsRequest.onRows(collectionId, it) },
             ) { entity, videos -> entity?.let { storedCollection(it, videos, context.getString(R.string.you)) } }
                 .collect { collection ->
                     if (collection == null) {
@@ -517,9 +518,14 @@ class MusicCollectionViewModel
                     needsFullRefresh(savedIds, remote, lastSyncedAt(), System.currentTimeMillis()) -> loadAll()
                     else -> null
                 }
-            if (complete == null || complete.continuation != null) return
+            if (complete != null) storeSavedCopy(complete)
+        }
+
+        /** Makes the saved songs those of [complete], which has to be the whole playlist. */
+        private suspend fun storeSavedCopy(complete: PlaylistDetails) {
+            if (complete.continuation != null) return
             runCatching {
-                savedCopyRefresh(savedIds, complete)?.let { tracks ->
+                savedCopyRefresh(playlists.getPlaylistVideoIds(collectionId), complete)?.let { tracks ->
                     playlists.syncSavedPlaylistVideos(collectionId, tracks.map { it.toStoredVideo() })
                 }
                 syncState.markSynced(collectionId, System.currentTimeMillis())

@@ -97,7 +97,44 @@ class DownloadStreamPolicyTest {
         preferredLang: String? = null,
     ) = DownloadStreamPolicy.pickAacAudio(audio, preferredLang)
 
-    private fun ladder(vararg formats: Format) = DownloadStreamPolicy.buildDownloadVideoFormats(formats.toList())
+    private fun ladder(
+        vararg formats: Format,
+        sdk: Int = 35,
+    ) = DownloadStreamPolicy.buildDownloadVideoFormats(formats.toList(), sdk)
+
+    @Test
+    fun `before Android 12 h264 leads each resolution, and a resolution without it keeps vp9`() {
+        val vp91440 = video(271, VP9, 1440)
+        val vp91080 = video(248, VP9, 1080)
+        val h2641080 = video(137, H264, 1080)
+        val av11080 = video(399, AV1, 1080)
+
+        assertThat(ladder(av11080, vp91080, h2641080, vp91440, sdk = 30))
+            .containsExactly(vp91440, h2641080, vp91080, av11080)
+            .inOrder()
+    }
+
+    @Test
+    fun `before Android 10 av1 is not offered`() {
+        val h2641080 = video(137, H264, 1080)
+
+        assertThat(ladder(video(399, AV1, 1080), h2641080, sdk = 28)).containsExactly(h2641080)
+    }
+
+    @Test
+    fun `a codec used before does not bring back one Android can't read, but the setting does`() {
+        fun opening(
+            sdk: Int,
+            preferred: String? = null,
+            last: String? = null,
+            playing: String? = null,
+        ) = DownloadStreamPolicy.openingCodec(listOf("h264", "vp9"), preferred, last, playing, sdk)
+
+        assertThat(opening(sdk = 30, last = "vp9", playing = "vp9")).isEqualTo("h264")
+        assertThat(opening(sdk = 30, preferred = "vp9")).isEqualTo("vp9")
+        assertThat(opening(sdk = 31, last = "vp9")).isEqualTo("vp9")
+        assertThat(opening(sdk = 31, last = "av1", playing = "vp9")).isEqualTo("vp9")
+    }
 
     @Test
     fun `bitrate is reported in kbps from the average bitrate first`() {

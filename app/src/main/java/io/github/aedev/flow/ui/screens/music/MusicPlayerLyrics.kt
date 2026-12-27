@@ -433,7 +433,7 @@ internal class MusicPlayerLyrics(
         val track = uiState.value.currentTrack ?: return
         lyricsJob?.cancel()
         scope.launch {
-            lyricsHelper.applyManualLyrics(track.videoId, candidate.entries)
+            lyricsHelper.applyManualLyrics(track.videoId, candidate.entries, candidate.providerName)
             if (!isCurrent(track)) return@launch
             val plainText = candidate.entries.joinToString("\n") { it.text }
             uiState.update {
@@ -471,7 +471,7 @@ internal class MusicPlayerLyrics(
             if (entries.isEmpty()) return@launch
             videoTimingJob?.cancel()
             val synced = lyricsHelper.entriesAreSynced(entries)
-            lyricsHelper.applyManualLyrics(track.videoId, entries)
+            lyricsHelper.applyManualLyrics(track.videoId, entries, LyricsHelper.EDITED_SOURCE)
             if (!isCurrent(track)) return@launch
             val plainText = entries.joinToString("\n") { it.text }
             uiState.update {
@@ -479,7 +479,7 @@ internal class MusicPlayerLyrics(
                     isLyricsLoading = false,
                     lyrics = plainText.takeIf { t -> t.isNotBlank() },
                     syncedLyrics = if (synced) entries else emptyList(),
-                    lyricsProviderName = context.getString(io.github.aedev.flow.R.string.lyrics_source_edited),
+                    lyricsProviderName = LyricsHelper.EDITED_SOURCE,
                 )
             }
         }

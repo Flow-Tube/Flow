@@ -67,6 +67,7 @@ fun SettingsMenuDialog(
     onSphericalDragSpeedSelected: (Float) -> Unit = {},
     onCastClick: () -> Unit = {},
     onPipClick: () -> Unit = {},
+    onOpenInPlayer: (() -> Unit)? = null,
     onSleepTimerClick: () -> Unit = {},
     onStatsForNerds: () -> Unit = {},
     sponsorBlockSegmentCount: Int = 0,
@@ -80,6 +81,7 @@ fun SettingsMenuDialog(
     enableVerticalDismiss: Boolean = true,
     useGroupedQualitySelector: Boolean = false,
     highFrameRateHidden: Boolean = false,
+    streamSizes: Map<String, Long> = emptyMap(),
     onStreamOnline: (() -> Unit)? = null,
     onSheetProgressChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -164,6 +166,7 @@ fun SettingsMenuDialog(
                         },
                         onCastClick = { leaveFor(onCastClick) },
                         onPipClick = { sheetState.dismiss(onPipClick) },
+                        onOpenInPlayer = onOpenInPlayer?.let { open -> { sheetState.dismiss(open) } },
                         onSleepTimerClick = { leaveFor(onSleepTimerClick) },
                         onStatsForNerds = { leaveFor(onStatsForNerds) },
                         onLoopToggle = onLoopToggle,
@@ -198,6 +201,7 @@ fun SettingsMenuDialog(
                         currentQualityKey = playerState.currentQualityKey,
                         useGroupedQualitySelector = useGroupedQualitySelector,
                         highFrameRateHidden = highFrameRateHidden,
+                        streamSizes = streamSizes,
                         onQualitySelected = {
                             onQualitySelected(it)
                             sheetState.dismiss()

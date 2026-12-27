@@ -28,4 +28,20 @@ class PlayerControlInsetsTest {
         assertThat(playerSeekbarBottomPadding(isFullscreen = true, isPortraitFullscreen = false, cutoutBottom = 48.dp)).isEqualTo(48.dp)
         assertThat(playerSeekbarBottomPadding(isFullscreen = false, isPortraitFullscreen = false, cutoutBottom = 48.dp)).isEqualTo(0.dp)
     }
+
+    @Test
+    fun `the fullscreen action row sits 12 dp off the bottom in both orientations`() {
+        assertThat(
+            playerSeekbarBottomPadding(isFullscreen = true, isPortraitFullscreen = false, cutoutBottom = 0.dp, hasActionRow = true),
+        ).isEqualTo(12.dp)
+        assertThat(
+            playerSeekbarBottomPadding(isFullscreen = true, isPortraitFullscreen = true, cutoutBottom = 0.dp, hasActionRow = true),
+        ).isEqualTo(12.dp)
+        assertThat(
+            playerSeekbarBottomPadding(isFullscreen = true, isPortraitFullscreen = false, cutoutBottom = 48.dp, hasActionRow = true),
+        ).isEqualTo(48.dp)
+        assertThat(
+            playerSeekbarBottomPadding(isFullscreen = false, isPortraitFullscreen = false, cutoutBottom = 0.dp, hasActionRow = true),
+        ).isEqualTo(0.dp)
+    }
 }

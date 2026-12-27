@@ -24,6 +24,7 @@ import io.github.aedev.flow.ui.components.home.ContinueWatchingShelfDefaults
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.shared.FlowFeedProgress
+import io.github.aedev.flow.ui.components.shared.FlowLoadMoreFailed
 import io.github.aedev.flow.ui.components.shared.MediaPostCard
 import io.github.aedev.flow.ui.components.shared.MediaShortsShelf
 import io.github.aedev.flow.ui.components.shared.PostsShelf
@@ -187,7 +188,7 @@ internal fun HomeFeedGrid(
                 contentType = HomeContentType.LoadMoreFailed,
                 span = { GridItemSpan(maxLineSpan) },
             ) {
-                HomeLoadMoreFailed(onRetry = onRetryLoadMore)
+                FlowLoadMoreFailed(onRetry = onRetryLoadMore)
             }
         }
 

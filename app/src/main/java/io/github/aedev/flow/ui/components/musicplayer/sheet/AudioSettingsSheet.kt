@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.components.equalizer.EqQuickPanel
@@ -56,7 +57,7 @@ fun AudioSettingsSheet(onDismiss: () -> Unit) {
     val navigator = LocalMediaNavigator.current
     val context = LocalContext.current
     val preferences = remember { PlayerPreferences(context) }
-    val normalizationEnabled by preferences.musicLoudnessNormalizationEnabled.collectAsState(initial = true)
+    val normalizationEnabled by preferences.musicLoudnessNormalizationEnabled.collectAsState(initial = DEFAULT_MUSIC_LOUDNESS_NORMALIZATION)
     val offloadEnabled by preferences.musicAudioOffloadEnabled.collectAsState(initial = false)
     val customSpeedsEnabled by preferences.customSpeedsEnabled.collectAsState(initial = false)
     val customSpeedPresetsRaw by preferences.customSpeedPresets.collectAsState(initial = "")

@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.state.EnhancedPlayerState
+import io.github.aedev.flow.ui.components.shared.savedcomments.OpenOnSavedCommentsEffect
 import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
 import io.github.aedev.flow.ui.components.videoplayer.PlayerSheetValue
 import io.github.aedev.flow.ui.components.videoplayer.isImmersivePlayer
@@ -98,6 +99,10 @@ internal fun VideoPlayerSessionEffects(
             viewModel = playerViewModel,
         )
     }
+
+    // Both a new video's reset and a collapsed player close every sheet, so this waits until the player is open.
+    val commentsCanOpen = prefs.commentsEnabled && playerSheetState.currentValue == PlayerSheetValue.Expanded
+    OpenOnSavedCommentsEffect(video.id.takeIf { commentsCanOpen }) { screenState.openSavedComments(video.id) }
 
     val globalCurrentVideo by GlobalPlayerState.currentVideo.collectAsStateWithLifecycle()
     GlobalVideoSyncEffect(

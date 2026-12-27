@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.state.SubtitleLoadFailure
@@ -27,7 +28,7 @@ internal fun VideoLoadEffect(
     viewModel: VideoPlayerViewModel,
 ) {
     LaunchedEffect(videoId) {
-        screenState.resetForNewVideo()
+        screenState.resetForNewVideo(videoId)
 
         viewModel.loadVideoInfo(videoId, NetworkState.isOnWifi(context))
     }
@@ -104,7 +105,7 @@ internal fun GlobalVideoSyncEffect(
         val current = currentVideo() ?: return@LaunchedEffect
         if (uiState.isRestoredSession || commentsLoadedFor == current.id) return@LaunchedEffect
         commentsLoadedFor = current.id
-        viewModel.loadComments(current.id)
+        viewModel.ensureCommentsLoaded(current.id)
     }
 }
 
@@ -142,9 +143,10 @@ internal fun SubscriptionAndLikeEffect(
     // result is what stopped the subscribe button and the like state ever loading once the load
     // stopped producing one. The video id is a key too, or the next video from the same channel
     // kept the previous video's collector.
+    // A file on the device has no channel, but its like button still reads its favourite.
     LaunchedEffect(uiState.cachedVideo?.channelId, videoId) {
         val channelId = uiState.cachedVideo?.channelId.orEmpty()
-        if (channelId.isNotEmpty()) {
+        if (channelId.isNotEmpty() || LocalMediaIds.isLocal(videoId)) {
             viewModel.loadSubscriptionAndLikeState(channelId, videoId)
         }
     }

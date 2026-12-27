@@ -30,6 +30,31 @@ class LyricsCacheManagerTest {
         }
 
     @Test
+    fun `saved lyrics keep the name of their source`() =
+        runTest {
+            LyricsCacheManager.saveLyrics(context, "v", found, "LrcLib")
+            assertThat(LyricsCacheManager.savedSource(context, "v")).isEqualTo("LrcLib")
+
+            LyricsCacheManager.saveManualLyrics(context, "v", picked, "Paxsenix")
+            assertThat(LyricsCacheManager.savedSource(context, "v")).isEqualTo("Paxsenix")
+
+            LyricsCacheManager.saveLyrics(context, "v", found, "YouTube")
+            assertThat(LyricsCacheManager.savedSource(context, "v")).isEqualTo("Paxsenix")
+        }
+
+    @Test
+    fun `lyrics without a named source do not keep the last one`() =
+        runTest {
+            LyricsCacheManager.saveLyrics(context, "v", found, "LrcLib")
+            LyricsCacheManager.saveLyrics(context, "v", picked)
+            assertThat(LyricsCacheManager.savedSource(context, "v")).isNull()
+
+            LyricsCacheManager.saveLyrics(context, "w", found, "LrcLib")
+            LyricsCacheManager.evictLyrics(context, "w")
+            assertThat(LyricsCacheManager.savedSource(context, "w")).isNull()
+        }
+
+    @Test
     fun `clearing the mark lets a provider save again`() =
         runTest {
             LyricsCacheManager.saveManualLyrics(context, "v", picked)

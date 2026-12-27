@@ -229,6 +229,14 @@ internal object PlaybackIndex {
             section = R.string.settings_section_pip,
             destination = page,
         )
+    val sheetSpeed =
+        SettingEntry(
+            key = "playback.player_sheet_speed",
+            title = R.string.player_settings_sheet_speed_title,
+            keywords = R.string.player_settings_sheet_speed_keywords,
+            section = R.string.settings_section_pip,
+            destination = page,
+        )
     val restoreMusicMiniPlayer =
         SettingEntry(
             key = "playback.restore_music_mini_player",
@@ -435,6 +443,15 @@ internal object PlaybackIndex {
             section = R.string.settings_section_music,
             destination = page,
         )
+    val musicVideoQuality =
+        SettingEntry(
+            key = "playback.music_video_quality",
+            title = R.string.settings_music_video_quality_title,
+            summary = R.string.settings_music_video_quality_summary,
+            section = R.string.settings_section_music,
+            revealVia = "playback.music_video_switch",
+            destination = page,
+        )
     val lockScreenPlayer =
         SettingEntry(
             key = "playback.lock_screen_player",
@@ -479,6 +496,7 @@ internal object PlaybackIndex {
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,
                 audioBarTap,
+                sheetSpeed,
                 restoreMusicMiniPlayer,
                 openMusicPlayerOnPlay,
                 audioLanguage,
@@ -510,6 +528,7 @@ internal object PlaybackIndex {
                 musicSpeedSwipe,
                 musicVolumeSwipe,
                 musicVideoSwitch,
+                musicVideoQuality,
                 lockScreenPlayer,
             ) +
             PlaybackLyricsIndex.all

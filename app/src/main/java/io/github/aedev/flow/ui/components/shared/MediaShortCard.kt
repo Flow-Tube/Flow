@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import io.github.aedev.flow.ui.components.FeedGridLayout
 import io.github.aedev.flow.ui.components.rememberDeArrowResult
 import io.github.aedev.flow.ui.components.shared.card.LocalVideoCardPreferences
 import io.github.aedev.flow.ui.components.shared.card.rememberOriginalTitle
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.components.shared.quickactions.VideoQuickActionsBottomSheet
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.theme.extendedColors
@@ -43,6 +45,12 @@ import io.github.aedev.flow.utils.formatViewCount
 /** The one size every Shorts grid and strip agrees on, so cells line up across screens. */
 object ShortCardDefaults {
     val MinWidth = 160.dp
+
+    /** [MinWidth] at the Small thumbnail size: three columns on every phone from 360 dp. */
+    val SmallMinWidth = 100.dp
+
+    /** A strip reel at the Small thumbnail size. */
+    val SmallStripWidth = 108.dp
     val Spacing = 12.dp
 
     /** The gap between reels in a horizontal strip, a little tighter than a grid's. */
@@ -54,6 +62,16 @@ object ShortCardDefaults {
         layout: FeedGridLayout,
         compactPadding: Dp = Spacing,
     ): Dp = if (layout.isCompact) compactPadding else layout.contentPadding + layout.cardInset
+
+    /** The narrowest a Shorts grid lets a cell get, at the size picked in Appearance. */
+    @Composable
+    @ReadOnlyComposable
+    fun gridMinWidth(): Dp = if (smallThumbnails()) SmallMinWidth else MinWidth
+
+    /** A reel's width in a horizontal strip, at the size picked in Appearance. */
+    @Composable
+    @ReadOnlyComposable
+    fun stripWidth(): Dp = if (smallThumbnails()) SmallStripWidth else MinWidth
 }
 
 private val TitleSpacing = 8.dp
@@ -67,7 +85,7 @@ private val TitleSpacing = 8.dp
 fun MediaShortCard(
     video: Video,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(ShortCardDefaults.MinWidth),
+    modifier: Modifier = Modifier.width(ShortCardDefaults.stripWidth()),
     trailingContent: (@Composable () -> Unit)? = null,
     removableFromSavedShorts: Boolean = false,
 ) {

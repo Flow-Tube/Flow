@@ -81,4 +81,10 @@ class LinkedDeviceStatusTest {
             },
         )
     }
+
+    @Test
+    fun changes_it_can_t_read_come_before_what_it_plays() {
+        assertEquals(DeviceStatus.Unreadable, deviceStatusOf(phone, playing, nearby, unreadable = setOf("p")))
+        assertEquals(DeviceStatus.ThisDevice, deviceStatusOf(phone.copy(thisDevice = true), playing, nearby, setOf("p")))
+    }
 }

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.IntentCompat
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
@@ -15,13 +16,15 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.aedev.flow.R
 
-/** What the video notification's repeat and shuffle buttons show and do. */
+/** What the video notification's seek, repeat and shuffle buttons show and do. */
 internal object VideoSessionControls {
+    /** [seekStepSeconds] is null while the card keeps previous and next. */
     data class State(
         val videoLooping: Boolean,
         val queueLooping: Boolean,
         val queueShuffled: Boolean,
         val queueSize: Int,
+        val seekStepSeconds: Int? = null,
     ) {
         val hasQueue: Boolean get() = queueSize > 1
 
@@ -34,6 +37,40 @@ internal object VideoSessionControls {
         val queueLoop: Boolean,
     )
 
+    data class SeekIcons(
+        val back: Int,
+        val forward: Int,
+    )
+
+    /** The card's seek step: the double-tap step, or [DEFAULT_SEEK_STEP_SECONDS] while double tap is off. */
+    fun seekStepSeconds(
+        enabled: Boolean,
+        doubleTapSeconds: Int,
+    ): Int? = if (enabled) doubleTapSeconds.takeIf { it > 0 } ?: DEFAULT_SEEK_STEP_SECONDS else null
+
+    /** Media3 draws numbered icons for 5, 10, 15 and 30 seconds only. */
+    @OptIn(UnstableApi::class)
+    fun seekIcons(seconds: Int): SeekIcons =
+        when (seconds) {
+            5 -> SeekIcons(CommandButton.ICON_SKIP_BACK_5, CommandButton.ICON_SKIP_FORWARD_5)
+            10 -> SeekIcons(CommandButton.ICON_SKIP_BACK_10, CommandButton.ICON_SKIP_FORWARD_10)
+            15 -> SeekIcons(CommandButton.ICON_SKIP_BACK_15, CommandButton.ICON_SKIP_FORWARD_15)
+            30 -> SeekIcons(CommandButton.ICON_SKIP_BACK_30, CommandButton.ICON_SKIP_FORWARD_30)
+            else -> SeekIcons(CommandButton.ICON_SKIP_BACK, CommandButton.ICON_SKIP_FORWARD)
+        }
+
+    /** [positionMs] moved by [deltaMs], kept inside the video when its length is known ([durationMs] < 0 when not). */
+    fun seekTarget(
+        positionMs: Long,
+        deltaMs: Long,
+        durationMs: Long,
+    ): Long {
+        val target = (positionMs + deltaMs).coerceAtLeast(0L)
+        return if (durationMs >= 0L) target.coerceAtMost(durationMs) else target
+    }
+
+    const val DEFAULT_SEEK_STEP_SECONDS = 10
+
     /** Off, then the whole queue, then this video; a single video goes straight to looping itself. */
     fun nextLoop(state: State): LoopTarget {
         val next = state.repeat.next().let { if (it == RepeatMode.ALL && !state.hasQueue) RepeatMode.ONE else it }
@@ -42,8 +79,10 @@ internal object VideoSessionControls {
 }
 
 /**
- * Repeat and shuffle on the video session, for the media card and older notifications. They are
- * session commands because the queue lives in the app: the player only ever holds the current video.
+ * Seek, repeat and shuffle on the video session, for the media card and older notifications. Repeat and
+ * shuffle are session commands because the queue lives in the app: the player only ever holds the
+ * current video. Seek buttons in the back and forward slots take the place of previous and next there,
+ * while media keys keep using previous and next.
  * [onMediaKey] takes a media key first and returns true when it handled it elsewhere.
  */
 @OptIn(UnstableApi::class)
@@ -115,7 +154,8 @@ internal class VideoSessionButtons(
                 .setSessionCommand(REPEAT)
                 .setSlots(CommandButton.SLOT_OVERFLOW)
                 .build()
-        if (!state.hasQueue) return listOf(repeat)
+        val seek = state.seekStepSeconds?.let(::seekButtons).orEmpty()
+        if (!state.hasQueue) return seek + repeat
         val shuffle =
             CommandButton
                 .Builder(if (state.queueShuffled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
@@ -124,7 +164,26 @@ internal class VideoSessionButtons(
                 .setSessionCommand(SHUFFLE)
                 .setSlots(CommandButton.SLOT_OVERFLOW)
                 .build()
-        return listOf(repeat, shuffle)
+        return seek + repeat + shuffle
+    }
+
+    private fun seekButtons(seconds: Int): List<CommandButton> {
+        val icons = VideoSessionControls.seekIcons(seconds)
+        val back =
+            CommandButton
+                .Builder(icons.back)
+                .setDisplayName(context.resources.getQuantityString(R.plurals.video_notification_seek_back, seconds, seconds))
+                .setPlayerCommand(Player.COMMAND_SEEK_BACK)
+                .setSlots(CommandButton.SLOT_BACK)
+                .build()
+        val forward =
+            CommandButton
+                .Builder(icons.forward)
+                .setDisplayName(context.resources.getQuantityString(R.plurals.video_notification_seek_forward, seconds, seconds))
+                .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
+                .setSlots(CommandButton.SLOT_FORWARD)
+                .build()
+        return listOf(back, forward)
     }
 
     private companion object {

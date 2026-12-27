@@ -36,7 +36,7 @@ internal object WatchActionOrder {
         )
 
     private val byName = WatchAction.entries.associateBy { it.name }
-    private val deviceFileActions = setOf(WatchAction.BACKGROUND, WatchAction.SHARE)
+    private val deviceFileActions = setOf(WatchAction.LIKE_DISLIKE, WatchAction.BACKGROUND, WatchAction.SHARE)
 
     /** Every button, in the saved order. */
     fun ordered(saved: String): List<WatchAction> {
@@ -92,8 +92,8 @@ internal object WatchActionOrder {
     ): List<WatchAction> = if (aiReportEnabled) actions else actions - WatchAction.REPORT_AI
 
     /**
-     * The buttons one video can use: a file on the device can only play in the background and be
-     * shared, the note button needs notes switched on, Report AI needs reporting on, and a live
+     * The buttons one video can use: a file on the device can only be liked into the device's
+     * favourites, play in the background and be shared, the note button needs notes switched on, Report AI needs reporting on, and a live
      * stream has no end to mark watched.
      */
     fun forVideo(

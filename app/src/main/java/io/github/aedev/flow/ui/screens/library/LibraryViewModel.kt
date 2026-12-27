@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.librarySongsCard
 import io.github.aedev.flow.data.account.withAccountItems
+import io.github.aedev.flow.data.comments.SavedCommentsRepository
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -79,6 +80,7 @@ class LibraryViewModel
         playerPreferences: PlayerPreferences,
         private val recapReadiness: RecapReadiness,
         notesRepository: NotesRepository,
+        savedCommentsRepository: SavedCommentsRepository,
         @param:ApplicationContext private val context: Context,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
@@ -96,6 +98,9 @@ class LibraryViewModel
             combine(playerPreferences.notesEnabled, notesRepository.observeCount()) { enabled, count -> count.takeIf { enabled } }
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, sharing, null)
+
+        internal val savedCommentsCount: StateFlow<Int> =
+            savedCommentsRepository.observeCount().stateIn(viewModelScope, sharing, 0)
 
         private val _recapReady = MutableStateFlow<RecapPeriod?>(null)
 

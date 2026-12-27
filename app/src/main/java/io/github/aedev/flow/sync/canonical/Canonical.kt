@@ -135,6 +135,18 @@ data class CanonicalNote(
     val subscriberCountText: String? = null,
 )
 
+/** One day of one device's recap time; FLOW-SYNC/2 only (spec/protocol.md, `watch_time`). */
+@Serializable
+data class CanonicalWatchTime(
+    val id: String,
+    val ledger: String,
+    val date: String,
+    val device: String,
+    val videoMs: Long,
+    val musicMs: Long,
+    val hlc: String,
+)
+
 @Serializable
 data class CanonicalSubscriptionGroup(
     val name: String,

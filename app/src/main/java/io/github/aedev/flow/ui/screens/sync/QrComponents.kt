@@ -9,17 +9,13 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -33,29 +29,8 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import io.github.aedev.flow.R
-import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-
-private val QrMaxWidthWithRemote = 240.dp
-
-/**
- * Caps a QR code's plate at phone-camera size where a remote drives the page. A full-width square is
- * taller than a TV screen, and TV scrolls a focused button a third of the way down, which pushed the
- * top of the code under the title bar (#2192). Full width elsewhere.
- *
- * With [bringIntoView], the plate also scrolls fully into view when it appears: nothing below the
- * code takes focus, so a remote has no other way to scroll to its bottom on a short TV screen.
- */
-@Composable
-internal fun Modifier.dpadQrPlate(bringIntoView: Boolean = false): Modifier {
-    if (!LocalDpadNavigation.current) return this
-    val capped = widthIn(max = QrMaxWidthWithRemote)
-    if (!bringIntoView) return capped
-    val requester = remember { BringIntoViewRequester() }
-    LaunchedEffect(requester) { requester.bringIntoView() }
-    return capped.bringIntoViewRequester(requester)
-}
 
 /** Renders [text] as a QR code (ZXing, FOSS). */
 @Composable
@@ -63,25 +38,26 @@ fun QrCodeImage(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val bitmap = remember(text) { generateQrBitmap(text, 640) }
+    val bitmap = remember(text) { generateQrBitmap(text) }
     if (bitmap != null) {
+        // One pixel per module, scaled without smoothing: modules stay sharp-edged at any size, which a camera
+        // across a room needs (#2799).
         Image(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = stringResource(R.string.sync_qr_content_description),
             modifier = modifier,
+            filterQuality = FilterQuality.None,
         )
     }
 }
 
-private fun generateQrBitmap(
-    text: String,
-    size: Int,
-): Bitmap? =
+private fun generateQrBitmap(text: String): Bitmap? =
     try {
         // The spec's minimum quiet zone is 4 modules; the code is shown on a dark container in dark
         // theme, so anything less leaves scanners hunting for the finder patterns.
         val hints = mapOf(EncodeHintType.MARGIN to 4)
-        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
+        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
+        val size = matrix.width
         val pixels = IntArray(size * size)
         for (y in 0 until size) {
             val offset = y * size

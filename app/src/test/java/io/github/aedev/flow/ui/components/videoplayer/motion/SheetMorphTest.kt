@@ -63,9 +63,18 @@ class SheetMorphTest {
     }
 
     @Test
-    fun `without an open the mini player's corner applies past ten percent`() {
-        assertThat(morphCornerRadiusPx(0.05f, null, 1080f, 36f, 0.45f)).isEqualTo(0f)
-        assertThat(morphCornerRadiusPx(0.5f, null, 1080f, 36f, 0.45f)).isWithin(0.01f).of(80f)
+    fun `without an open the mini player's corner grows over the middle of a collapse`() {
+        assertThat(morphCornerRadiusPx(0.3f, null, 1080f, 36f, 0.45f)).isEqualTo(0f)
+        assertThat(morphCornerRadiusPx(0.45f, null, 1080f, 36f, 0.45f)).isWithin(0.01f).of(40f)
+        assertThat(morphCornerRadiusPx(0.6f, null, 1080f, 36f, 0.45f)).isWithin(0.01f).of(80f)
+        assertThat(morphCornerRadiusPx(1f, null, 1080f, 36f, 0.45f)).isWithin(0.01f).of(80f)
+    }
+
+    @Test
+    fun `the mini player's corner never steps between two close fractions`() {
+        val steps = (300..600).map { morphCornerRadiusPx(it / 1000f, null, 1080f, 36f, 0.45f) }
+
+        assertThat(steps.zipWithNext { a, b -> b - a }.max()).isLessThan(0.5f)
     }
 
     @Test

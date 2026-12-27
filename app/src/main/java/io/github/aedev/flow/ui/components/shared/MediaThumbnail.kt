@@ -40,12 +40,14 @@ fun MediaThumbnail(
     modifier: Modifier = Modifier,
     width: Dp = MediaThumbnailDefaults.VideoWidth,
     shape: Shape = MaterialTheme.shapes.small,
+    aspectRatio: Float = MediaThumbnailDefaults.VideoAspectRatio,
     durationSeconds: Int? = null,
     showWatchProgress: Boolean = false,
     placeholder: ImageVector? = null,
     onModelLoaded: ((Any) -> Unit)? = null,
     youTubeFrames: Boolean = LocalYouTubeFramesOnly.current,
     showImage: Boolean = true,
+    onImageCached: ((diskCacheKey: String) -> Unit)? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val openOrigin = rememberMediaOpenOrigin(videoId, shape)
@@ -55,7 +57,7 @@ fun MediaThumbnail(
         modifier =
             modifier
                 .width(width)
-                .aspectRatio(MediaThumbnailDefaults.VideoAspectRatio)
+                .aspectRatio(aspectRatio)
                 .mediaOpenOrigin(openOrigin)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -82,6 +84,7 @@ fun MediaThumbnail(
                 onImageKey = reportImageKey,
                 onModelLoaded = onModelLoaded,
                 youTubeFrames = youTubeFrames,
+                onImageCached = onImageCached,
             )
         }
 
@@ -113,6 +116,7 @@ fun ArtworkThumbnail(
     size: Dp = MediaThumbnailDefaults.ArtworkSize,
     shape: Shape = MaterialTheme.shapes.small,
     placeholder: ImageVector? = null,
+    onLoaded: (() -> Unit)? = null,
 ) {
     Box(
         modifier =
@@ -139,6 +143,7 @@ fun ArtworkThumbnail(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
+                onSuccess = onLoaded?.let { loaded -> { loaded() } },
             )
         }
     }

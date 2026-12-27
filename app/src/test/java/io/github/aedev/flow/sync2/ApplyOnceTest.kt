@@ -43,6 +43,7 @@ class ApplyOnceTest {
                     coEvery { deviceId() } returns "device"
                 },
             slices = slices,
+            watchTime = mockk(),
         )
 
     private val received = mapOf(SyncCollection.LIKES to ReceivedCollection(listOf("""{"kind":"video","id":"a"}"""), "hash"))

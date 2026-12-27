@@ -12,6 +12,7 @@ import io.github.aedev.flow.sync2.crypto.sealChain
 import io.github.aedev.flow.sync2.data.LinkedDatabase
 import io.github.aedev.flow.sync2.engine.LinkedException
 import io.github.aedev.flow.sync2.engine.Session
+import io.github.aedev.flow.sync2.engine.push
 import io.github.aedev.flow.sync2.roster.Op
 import io.github.aedev.flow.sync2.roster.Role
 import io.github.aedev.flow.sync2.roster.buildEntry
@@ -117,12 +118,27 @@ class SessionTest {
         }
 
     @Test
-    fun a_batch_the_merges_cant_read_stops_only_its_sender_s_log_on_every_page() =
+    fun a_record_the_merges_cant_read_is_left_out_and_its_sender_s_log_goes_on() =
+        runTest {
+            val g = LinkedGroup(this).apply { create() }
+            val dbA = g.deviceDb()
+            val dbB = g.deviceDb()
+            val unreadable = """{"collection":"watch_history","head":"h","link":"$LINK"}""" + "\n{\"videoId\":"
+            Session.open(dbA, g.store, g.a).write(ObjectType.CHANGES, unreadable.toByteArray())
+            sync(dbA, g.store, g.a, App().apply { watch("aaaaaaaaaaa") })
+            val appB = App()
+            sync(dbB, OnePerPage(g.store), g.b, appB)
+            assertEquals(listOf("aaaaaaaaaaa"), appB.watched.keys.toList())
+            assertEquals(listOf(SyncBytes.toHex(g.a.did)), dbB.groups().streams().map { it.did })
+        }
+
+    @Test
+    fun a_batch_whose_header_cant_be_read_stops_only_its_sender_s_log_on_every_page() =
         runTest {
             val g = LinkedGroup(this).apply { create() }
             val c = g.addDevice(0, g.epochKey)
             val (dbA, dbB, dbC) = Triple(g.deviceDb(), g.deviceDb(), g.deviceDb())
-            val malformed = """{"collection":"watch_history","head":"h","link":"$LINK"}""" + "\n{\"videoId\":"
+            val malformed = """{"collection":"watch_history","head":"h"""
             Session.open(dbA, g.store, g.a).write(ObjectType.CHANGES, malformed.toByteArray())
             sync(dbA, g.store, g.a, App().apply { watch("aaaaaaaaaaa") })
             sync(dbC, g.store, c, App().apply { watch("ccccccccccc") })

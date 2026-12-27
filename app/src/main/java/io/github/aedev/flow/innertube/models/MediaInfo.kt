@@ -1,5 +1,7 @@
 package io.github.aedev.flow.innertube.models
 
+import io.github.aedev.flow.innertube.models.response.PlayerResponse
+
 data class MediaInfo(
     val videoId: String,
     val title: String? = null,
@@ -21,5 +23,6 @@ data class MediaInfo(
     val height: Int? = null,
     val contentLength: String? = null,
     val qualityLabel: String? = null,
-    val videoId_tag: Int? = null // itag
+    val videoId_tag: Int? = null, // itag
+    val formats: List<PlayerResponse.StreamingData.Format> = emptyList(),
 )

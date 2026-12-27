@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimPanel
 import io.github.aedev.flow.ui.theme.defaultSponsorBlockColor
@@ -47,6 +48,7 @@ internal fun SeekScrubInfoRow(
     durationMs: Long,
     content: PlayerSeekbarContent,
     modifier: Modifier = Modifier,
+    cancelArmed: Boolean = false,
 ) {
     val info by remember(content, positionProvider) {
         derivedStateOf {
@@ -61,6 +63,10 @@ internal fun SeekScrubInfoRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ScrubChip(text = remember(elapsedSeconds) { formatDuration(elapsedSeconds.toInt(), padMinutes = true) })
+        if (cancelArmed) {
+            ScrubChip(text = stringResource(R.string.player_seek_release_to_cancel))
+            return@Row
+        }
         info.chapterTitle?.let { title ->
             ScrubChip(text = title, modifier = Modifier.weight(1f, fill = false))
         }

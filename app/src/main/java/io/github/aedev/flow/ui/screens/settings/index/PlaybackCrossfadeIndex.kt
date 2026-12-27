@@ -96,6 +96,24 @@ internal object PlaybackCrossfadeIndex {
             destination = page,
             revealVia = "playback.pause_fade",
         )
+    val seekCrossfade =
+        SettingEntry(
+            key = "playback.seek_crossfade",
+            title = R.string.settings_seek_crossfade_title,
+            summary = R.string.settings_seek_crossfade_summary,
+            keywords = R.string.settings_keywords_seek_crossfade,
+            section = R.string.settings_section_music,
+            destination = page,
+        )
+    val seekCrossfadeDuration =
+        SettingEntry(
+            key = "playback.seek_crossfade_duration",
+            title = R.string.settings_seek_crossfade_duration_title,
+            keywords = R.string.settings_keywords_seek_crossfade,
+            section = R.string.settings_section_music,
+            destination = page,
+            revealVia = "playback.seek_crossfade",
+        )
 
     val all =
         listOf(
@@ -109,5 +127,7 @@ internal object PlaybackCrossfadeIndex {
             trackGapKeepAlbums,
             pauseFade,
             pauseFadeDuration,
+            seekCrossfade,
+            seekCrossfadeDuration,
         )
 }

@@ -83,14 +83,14 @@ class PlayerEffectGatesTest {
         }
         rule.waitForIdle()
 
-        verify(exactly = 0) { viewModel.loadComments(any()) }
+        verify(exactly = 0) { viewModel.ensureCommentsLoaded(any()) }
         // The model sync is not part of the gate: the UI must still adopt the playing video.
         verify(atLeast = 1) { viewModel.syncWithCurrentPlayerVideo(any()) }
 
         expanded = true
         rule.waitForIdle()
 
-        verify(exactly = 1) { viewModel.loadComments(video.id) }
+        verify(exactly = 1) { viewModel.ensureCommentsLoaded(video.id) }
     }
 
     @Test
@@ -116,7 +116,7 @@ class PlayerEffectGatesTest {
         expanded = true
         rule.waitForIdle()
 
-        verify(exactly = 1) { viewModel.loadComments(video.id) }
+        verify(exactly = 1) { viewModel.ensureCommentsLoaded(video.id) }
     }
 
     // ---- (b) the premiere poll pauses in the background ----

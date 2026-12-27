@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -174,59 +173,60 @@ fun SyncScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .imePadding()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
-                    .padding(bottom = LocalFlowBottomInsets.current.contentBottom),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Keyed on which step is showing, not on the state itself: `Transferring` changes on
-            // every progress tick and would otherwise cross-fade the screen a few times a second.
-            AnimatedContent(
-                targetState = screenKey,
-                transitionSpec = { fadeIn(fadeSpec) togetherWith fadeOut(fadeSpec) },
-                label = "syncStep",
-                contentAlignment = Alignment.TopCenter,
-            ) { _ ->
-                Column(
-                    // Capped so the flow stays a readable column on tablets and unfolded devices
-                    // instead of stretching every card the full width of the display.
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 520.dp)
-                            .then(dpadFocusOnEnter()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    SyncStepContent(
-                        state = state,
-                        step = step,
-                        selected = selected,
-                        hostOnly = hostOnly,
-                        oneTimeElsewhere = oneTimeElsewhere,
-                        onStepChange = { step = it },
-                        onSelectedChange = { selected = it },
-                        onHost = { role -> viewModel.host(role, selected.toList()) },
-                        onJoin = { role, qr -> viewModel.join(role, qr, selected.toList()) },
-                        onPrepareConnectionData = viewModel::extendPairingForManualShare,
-                        onCancel = {
-                            viewModel.cancel()
-                            step = Step.CHOOSER
-                        },
-                        onConfirmSas = viewModel::confirmSas,
-                        onConfirmConsent = viewModel::confirmConsent,
-                        onFinish = {
-                            restart()
-                            onNavigateBack()
-                        },
-                        onRetry = ::restart,
-                    )
+        val bottom = LocalFlowBottomInsets.current.contentBottom
+        ProvideSyncPage(padding, bottom) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = SyncPagePadding, vertical = SyncPagePadding)
+                        .padding(bottom = bottom),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Keyed on which step is showing, not on the state itself: `Transferring` changes on
+                // every progress tick and would otherwise cross-fade the screen a few times a second.
+                AnimatedContent(
+                    targetState = screenKey,
+                    transitionSpec = { fadeIn(fadeSpec) togetherWith fadeOut(fadeSpec) },
+                    label = "syncStep",
+                    contentAlignment = Alignment.TopCenter,
+                ) { _ ->
+                    Column(
+                        // Capped so the flow stays a readable column on tablets and unfolded devices
+                        // instead of stretching every card the full width of the display.
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = SyncColumnMaxWidth)
+                                .then(dpadFocusOnEnter()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        SyncStepContent(
+                            state = state,
+                            step = step,
+                            selected = selected,
+                            hostOnly = hostOnly,
+                            oneTimeElsewhere = oneTimeElsewhere,
+                            onStepChange = { step = it },
+                            onSelectedChange = { selected = it },
+                            onHost = { role -> viewModel.host(role, selected.toList()) },
+                            onJoin = { role, qr -> viewModel.join(role, qr, selected.toList()) },
+                            onPrepareConnectionData = viewModel::extendPairingForManualShare,
+                            onCancel = {
+                                viewModel.cancel()
+                                step = Step.CHOOSER
+                            },
+                            onConfirmSas = viewModel::confirmSas,
+                            onConfirmConsent = viewModel::confirmConsent,
+                            onFinish = {
+                                restart()
+                                onNavigateBack()
+                            },
+                            onRetry = ::restart,
+                        )
+                    }
                 }
             }
         }

@@ -108,6 +108,9 @@
     <string name="history_tab_shorts">Shorts</string>
     <string name="history_tab_local_videos">Local videos</string>
     <string name="history_tab_local_music">Local music</string>
+    <string name="history_tab_unfinished">Unfinished</string>
+    <string name="history_unfinished_empty">Nothing left half-watched</string>
+    <string name="history_unfinished_empty_body">Videos you stop partway through will appear here</string>
     <string name="liked">Liked</string>
     <string name="liked_music">Liked Music</string>
     <string name="liked_videos">Likes</string>
@@ -141,6 +144,10 @@
     <string name="music_player_tab_up_next">Up next</string>
     <string name="music_player_tab_lyrics">Lyrics</string>
     <string name="music_player_lyrics_full_screen">Full screen lyrics</string>
+    <string name="lyrics_open_page">Open lyrics page</string>
+    <string name="lyrics_on_cover_expand">Expand lyrics</string>
+    <string name="lyrics_on_cover_collapse">Show controls</string>
+    <string name="lyrics_on_cover_menu">Lyrics options</string>
     <string name="lyrics_play_from_line">Play from this line</string>
     <!-- After a lyric line that repeats the one before it: (×2), (×3). -->
     <string name="lyrics_repeat_count">(×%1$d)</string>
@@ -171,6 +178,18 @@
     <string name="lyrics_animation_classic_detail">Words lift as they fill</string>
     <string name="lyrics_animation_calm">Calm</string>
     <string name="lyrics_animation_calm_detail">Fill only, no movement</string>
+    <string name="lyrics_animation_apple_music">Apple Music</string>
+    <string name="lyrics_animation_apple_music_detail">Words rise softly, short held words swell</string>
+    <string name="lyrics_animation_braccato">Braccato</string>
+    <string name="lyrics_animation_braccato_detail">Letters ride a low wave behind the fill</string>
+    <string name="lyrics_colour">Lyrics colour</string>
+    <string name="lyrics_colour_summary">The colour sung lines take in the music player</string>
+    <string name="lyrics_colour_artwork">Artwork</string>
+    <string name="lyrics_colour_controls">Like the controls</string>
+    <string name="lyrics_colour_neutral">Neutral</string>
+    <string name="lyrics_colour_artwork_detail">Takes the cover\'s main colour</string>
+    <string name="lyrics_colour_controls_detail">Matches the play button</string>
+    <string name="lyrics_colour_neutral_detail">The player\'s plain text colour</string>
     <string name="lyrics_glow">Held-note glow</string>
     <string name="lyrics_glow_summary">How brightly long notes glow while sung</string>
     <string name="lyrics_glow_off">Off</string>
@@ -188,15 +207,34 @@
     <string name="player_appearance_lyrics_backdrop_hide">Hide the art</string>
     <string name="player_appearance_lyrics_backdrop_dim">Dim the art</string>
     <string name="player_appearance_immersive_look_title">Immersive look</string>
-    <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
+    <string name="player_appearance_immersive_look_subtitle">How the cover sits behind the controls</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
-    <string name="player_appearance_immersive_look_whole_cover">Whole cover</string>
-    <string name="player_appearance_full_artwork_title">Full artwork</string>
-    <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
+    <string name="player_appearance_immersive_look_whole_cover">Backdrop</string>
+    <string name="player_appearance_immersive_look_reflection">Reflection</string>
+    <string name="player_appearance_immersive_look_fade">Fade</string>
+    <string name="player_appearance_immersive_look_ambient">Ambient</string>
+    <string name="player_appearance_shade_title">Shade</string>
+    <string name="player_appearance_shade_subtitle">Darken the art behind the controls</string>
+    <string name="player_appearance_behind_art_title">Behind the art</string>
+    <string name="player_appearance_behind_art_subtitle">What fills the space around the cover</string>
+    <string name="player_appearance_behind_art_blur">Blurred artwork</string>
+    <string name="player_appearance_behind_art_colours">Cover colors</string>
+    <string name="player_appearance_behind_art_plain">Plain</string>
+    <string name="player_appearance_behind_art_liquid">Liquid</string>
+    <string name="player_appearance_behind_art_blur_gradient">Blur + gradient</string>
+    <string name="player_appearance_behind_art_blur_detail">The cover, softly blurred</string>
+    <string name="player_appearance_behind_art_colours_detail">Soft colors from the cover</string>
+    <string name="player_appearance_behind_art_plain_detail">The player\'s plain background</string>
+    <string name="player_appearance_behind_art_liquid_detail">The cover\'s colors, slowly turning</string>
+    <string name="player_appearance_behind_art_blur_gradient_detail">The blurred cover under a tinted gradient</string>
+    <string name="player_appearance_moving_reflection_title">Moving reflection</string>
+    <string name="player_appearance_moving_reflection_subtitle">The mirror follows animated artwork. Uses more battery</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
     <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
+    <string name="player_appearance_accent_title_title">Coloured song title</string>
+    <string name="player_appearance_accent_title_subtitle">Show the song title in the controls\' colour</string>
     <string name="player_appearance_lyric_line_title">Lyric line</string>
-    <string name="player_appearance_lyric_line_subtitle">Shows the line being sung under the title</string>
+    <string name="player_appearance_lyric_line_subtitle">Shows the line being sung above the title</string>
     <string name="player_appearance_cover_tap_title">Tap the cover</string>
     <string name="player_appearance_cover_tap_immersive">Immersive</string>
     <string name="player_appearance_cover_tap_fullscreen">Full screen</string>
@@ -229,6 +267,8 @@
     <string name="player_appearance_button_style_vintage">Vintage</string>
     <string name="player_appearance_split_transport_title">Split buttons</string>
     <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
+    <string name="player_appearance_classic_plain_play_title">Plain play button</string>
+    <string name="player_appearance_classic_plain_play_subtitle">No shape behind play and pause</string>
     <string name="player_appearance_player_buttons_title">Player buttons</string>
     <string name="player_appearance_player_buttons_subtitle">Up to five under the controls, in the order you set</string>
     <string name="settings_section_music_mini_player">Music mini player</string>
@@ -293,6 +333,7 @@
     <string name="player_background_style_color">Solid Color</string>
     <string name="player_background_style_cover_colours">Cover Colors</string>
     <string name="player_background_style_moving_colours">Moving Colors</string>
+    <string name="player_background_style_liquid">Liquid</string>
     <string name="player_background_style_shapes">Cover Shapes</string>
     <string name="player_background_style_black">True Black</string>
     <string name="player_appearance_mini_background_title">Background</string>
@@ -394,6 +435,7 @@
     <string name="lyrics_source_edited">Edited</string>
     <string name="lyrics_source_local_file">Lyrics file</string>
     <string name="lyrics_source_embedded">Embedded lyrics</string>
+    <string name="lyrics_source_saved">Saved lyrics</string>
     <string name="lyrics_current_source">Current source: %1$s</string>
     <string name="lyrics_display_header">Display</string>
     <string name="playing">Playing</string>
@@ -497,6 +539,8 @@
     <string name="uploaded">Uploaded</string>
     <string name="description_premiered">Premiered</string>
     <string name="description_streamed">Streamed</string>
+    <string name="description_started_streaming">Started streaming</string>
+    <string name="live_watching_now">Watching now</string>
     <string name="itag">iTag</string>
     <string name="mime_type">Mime Type</string>
     <!-- Video Status & Metadata -->
@@ -556,6 +600,20 @@
     <string name="verified">Verified</string>
     <string name="comments_with_count_template">Comments · %1$s</string>
     <string name="no_comments_yet">No comments yet</string>
+    <string name="save_comment">Save comment</string>
+    <string name="comment_saved_on_device">Comment saved on this device only</string>
+    <string name="no_saved_comments">No saved comments</string>
+    <string name="saved_comments_title">Saved comments</string>
+    <string name="saved_comments_library_subtitle">Comments you kept with the thumb</string>
+    <plurals name="saved_comments_count">
+        <item quantity="one">%d comment</item>
+        <item quantity="other">%d comments</item>
+    </plurals>
+    <string name="saved_comments_search_placeholder">Search saved comments</string>
+    <string name="saved_comments_empty_body">Tap the thumb on a comment to keep it on this device</string>
+    <string name="saved_comments_no_match">No saved comments match</string>
+    <string name="saved_comment_remove">Remove saved comment</string>
+    <string name="saved_comment_removed">Comment removed</string>
     <string name="comments_turned_off">Comments are turned off</string>
     <string name="add_comment_placeholder">Add a comment...</string>
     <string name="comment_edited">edited</string>
@@ -649,6 +707,7 @@
     <string name="view_artist">View Artist</string>
     <string name="view_album">View Album</string>
     <string name="album_art">Album art</string>
+    <string name="music_lyrics_show_cover">Show the cover</string>
     <string name="close_player">Close player</string>
     <string name="views_template">%1$s views</string>
     <string name="chapters">Chapters</string>
@@ -757,6 +816,7 @@
     <string name="loading_more">Loading more…</string>
     <string name="load_failed">Load failed</string>
     <string name="recent_searches">Recent Searches</string>
+    <string name="search_history_removed">Search removed</string>
     <string name="recent_searches_show_all">Show all</string>
     <string name="search_empty_prompt">Search for videos, music and more</string>
     <string name="import_success_count">Imported %1$d %2$s</string>
@@ -909,6 +969,7 @@
     <string name="no_playlists_found">No playlists found</string>
     <string name="subscribers_count_template">%1$s subscribers</string>
     <string name="views_count_short_template">%1$s views</string>
+    <string name="live_watching_short_template">%1$s watching</string>
     <!-- Channel Search -->
     <string name="channel_search_hint">Search in channel</string>
     <string name="channel_search_open">Search in channel</string>
@@ -1173,6 +1234,20 @@
     <string name="icon_name_expressive_cookie">Night Cookie</string>
     <string name="icon_name_expressive_oval">Oval</string>
     <string name="icon_name_expressive_pill">Pill</string>
+    <string name="icon_name_clapper">Clapper</string>
+    <string name="icon_name_clapper_dark">Clapper Dark</string>
+    <string name="icon_name_neon">Neon</string>
+    <string name="icon_name_aurora">Aurora</string>
+    <string name="icon_name_mallow">Mallow</string>
+    <string name="icon_name_wafer">Wafer</string>
+    <string name="icon_name_baklava">Baklava</string>
+    <string name="icon_name_gummy">Gummy</string>
+    <string name="icon_name_donut">Donut</string>
+    <string name="icon_name_cane">Candy Cane</string>
+    <string name="icon_name_telly">Telly</string>
+    <string name="icon_name_mixtape">Mixtape</string>
+    <string name="icon_name_bauhaus">Bauhaus</string>
+    <string name="icon_name_tide">Tide</string>
     <!-- Player Appearance -->
     <string name="player_appearance_title">Player Appearance</string>
     <string name="player_appearance_header">Customize Player Controls</string>
@@ -1196,6 +1271,7 @@
     <string name="gesture_overlay_style_vertical">Vertical</string>
     <string name="gesture_overlay_style_horizontal">Bar</string>
     <string name="gesture_overlay_style_minimal">Minimal</string>
+    <string name="gesture_overlay_style_slim">Slim</string>
     <string name="player_appearance_shorts_ui_title">Shorts player UI</string>
     <string name="player_appearance_shorts_ui_subtitle">Choose how much of the Shorts overlay stays visible</string>
     <string name="shorts_player_ui_default">Default</string>
@@ -1249,6 +1325,11 @@
     <string name="player_appearance_volume_gesture_subtitle">Swipe the right edge in fullscreen to adjust volume</string>
     <string name="player_appearance_seek_gesture_title">Seek Gesture</string>
     <string name="player_appearance_seek_gesture_subtitle">Swipe sideways on the video to seek</string>
+    <string name="player_settings_seek_bar_drag_title">Seek bar drag</string>
+    <string name="player_settings_seek_bar_drag_from_playhead">From the playhead</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">A touch only grabs the bar. Dragging moves the video by as much as you drag</string>
+    <string name="player_settings_seek_bar_drag_jump">Jump to where you touch</string>
+    <string name="player_settings_seek_bar_drag_jump_detail">A touch moves the video to that point</string>
     <string name="player_appearance_more_videos_gesture_title">Swipe up for more videos</string>
     <string name="player_appearance_more_videos_gesture_subtitle">Swipe up in fullscreen to see related videos</string>
     <string name="player_appearance_chapter_skip_gesture_title">Two-finger double tap for chapters</string>
@@ -1292,6 +1373,11 @@
     <string name="player_appearance_fullscreen_header">Fullscreen</string>
     <string name="player_adaptive_size_title">Adaptive Player Size</string>
     <string name="player_adaptive_size_subtitle">Grow the player for taller videos. Off keeps it 16:9.</string>
+    <string name="player_fullscreen_picture_size_title">Fullscreen picture size</string>
+    <string name="player_picture_size_fit_detail">Shows the whole video</string>
+    <string name="player_picture_size_fill_detail">Stretches to the edges</string>
+    <string name="player_picture_size_last_used">Last used</string>
+    <string name="player_picture_size_last_used_detail">Keeps the size you chose last</string>
     <string name="player_fullscreen_zoom_to_fill_title">Zoom to fill in fullscreen</string>
     <string name="player_fullscreen_zoom_to_fill_subtitle">Crops the edges so there are no black bars</string>
     <string name="player_scroll_away_title">Scroll the player away</string>
@@ -1336,6 +1422,7 @@
     <string name="lyrics_provider_kugou">KuGou</string>
     <string name="lyrics_provider_paxsenix">Apple Music (Paxsenix)</string>
     <string name="lyrics_provider_unison">Unison</string>
+    <string name="lyrics_provider_limusic">Limusic</string>
     <string name="lyrics_provider_netease">NetEase</string>
     <string name="lyrics_provider_amll">AMLL</string>
     <string name="lyrics_provider_youtube_captions">YouTube captions</string>
@@ -1348,6 +1435,7 @@
     <string name="lyrics_provider_paxsenix_desc">Word sync</string>
     <string name="lyrics_provider_lrclib_desc">Line sync · open database</string>
     <string name="lyrics_provider_unison_desc">Community lyrics · small catalogue</string>
+    <string name="lyrics_provider_limusic_desc">Word sync · community lyrics by video</string>
     <string name="lyrics_provider_netease_desc">Line sync · large catalogue</string>
     <string name="lyrics_provider_amll_desc">Word sync · community lyrics</string>
     <string name="lyrics_provider_youtube_captions_desc">Line sync · the video\'s captions</string>
@@ -1360,6 +1448,7 @@
     <string name="lyrics_provider_paxsenix_hosts" translatable="false">lyrics.paxsenix.org, itunes.apple.com, amp-api.music.apple.com, beta.music.apple.com</string>
     <string name="lyrics_provider_lrclib_hosts" translatable="false">lrclib.net</string>
     <string name="lyrics_provider_unison_hosts" translatable="false">unison.boidu.dev</string>
+    <string name="lyrics_provider_limusic_hosts" translatable="false">lyrics.limusic.app</string>
     <string name="lyrics_provider_netease_hosts" translatable="false">music.163.com</string>
     <string name="lyrics_provider_amll_hosts" translatable="false">api.amll.dev</string>
     <string name="lyrics_provider_youtube_hosts" translatable="false">music.youtube.com</string>
@@ -1540,6 +1629,9 @@
     <string name="settings_profile_menu_settings_title">Settings in the profile menu</string>
     <string name="settings_profile_menu_settings_summary">Hide the settings icon and open Settings from your profile</string>
     <string name="settings_top_bar_profile_keywords">profile, avatar, account, top bar, settings icon, gear</string>
+    <string name="settings_top_bar_notifications_title">Notifications button</string>
+    <string name="settings_top_bar_notifications_summary">Show the bell in the top bar</string>
+    <string name="settings_top_bar_notifications_keywords">notifications, bell, inbox, top bar, hide</string>
     <string name="settings_top_bar_hide_on_scroll_title">Hide top bar on scroll</string>
     <string name="settings_top_bar_hide_on_scroll_summary">On Home, Subscriptions and Music</string>
     <string name="settings_top_bar_hide_on_scroll_keywords">top bar, header, chips, scroll, hide, status bar</string>
@@ -1548,6 +1640,11 @@
     <string name="settings_video_card_style_keywords">card, thumbnail, corners, rounded, full width, edge to edge, bleed</string>
     <string name="settings_video_card_style_rounded">Rounded</string>
     <string name="settings_video_card_style_full_width">Full width</string>
+    <string name="settings_thumbnail_size_title">Thumbnail size</string>
+    <string name="settings_thumbnail_size_summary">Smaller list rows and Shorts</string>
+    <string name="settings_thumbnail_size_keywords">thumbnail, size, small, smaller, compact, shorts, list, rows</string>
+    <string name="settings_thumbnail_size_default">Default</string>
+    <string name="settings_thumbnail_size_small">Small</string>
     <string name="content_settings_header_shorts">Shorts</string>
     <string name="content_settings_shorts_content_title">Show Shorts</string>
     <string name="content_settings_shorts_content_subtitle">Hide Shorts everywhere. Saved Shorts and history are kept.</string>
@@ -1578,6 +1675,10 @@
     <string name="settings_keywords_count_imported_watched">takeout, import, youtube history, seen</string>
     <string name="content_settings_watched_threshold_dialog_body">How much of a video you need to watch before it counts as watched.</string>
     <string name="content_settings_watched_threshold_90">90% played</string>
+    <string name="content_settings_watched_threshold_85">85% played</string>
+    <string name="content_settings_watched_threshold_80">80% played</string>
+    <string name="content_settings_watched_threshold_75">75% played</string>
+    <string name="content_settings_watched_threshold_70">70% played</string>
     <string name="content_settings_watched_threshold_95">95% played</string>
     <string name="content_settings_watched_threshold_99">99% played</string>
     <string name="content_settings_watched_threshold_almost">Almost finished (last minute)</string>
@@ -1629,6 +1730,8 @@
     <string name="content_settings_subs_collaborations_subtitle">Videos made with channels you follow</string>
     <string name="content_settings_subs_posts_chip_title">Posts chip</string>
     <string name="content_settings_subs_posts_chip_subtitle">Show the Posts chip above the feed</string>
+    <string name="content_settings_subs_groups_title">Channel groups</string>
+    <string name="content_settings_subs_groups_subtitle">Off hides groups from Subscriptions and shows every channel</string>
     <string name="content_settings_subs_all_chip_title">All chip</string>
     <string name="content_settings_subs_all_chip_subtitle">Off opens the feed on your first group</string>
     <string name="content_settings_subs_ungrouped_title">Ungrouped group</string>
@@ -1680,6 +1783,12 @@
     <string name="player_settings_minimize_to_audio_bar_title">Minimize to audio bar</string>
     <string name="player_settings_minimize_to_audio_bar_subtitle">Collapsed videos keep playing as sound only</string>
     <string name="player_settings_audio_bar_tap_title">Tapping the audio bar</string>
+    <string name="player_settings_sheet_speed_title">Player open and close speed</string>
+    <string name="player_settings_sheet_speed_standard">Standard</string>
+    <string name="player_settings_sheet_speed_standard_detail">A calm glide in and out of the mini player</string>
+    <string name="player_settings_sheet_speed_fast">Fast</string>
+    <string name="player_settings_sheet_speed_fast_detail">About a third quicker, for both players</string>
+    <string name="player_settings_sheet_speed_keywords">speed, fast, slow, animation, swipe, collapse, expand, mini player, minibar</string>
     <string name="player_settings_audio_bar_tap_sound_only">Opens the player, sound only</string>
     <string name="player_settings_audio_bar_tap_sound_only_detail">Every part of the player, with video still off</string>
     <string name="player_settings_audio_bar_tap_card">Opens a control card</string>
@@ -1815,7 +1924,9 @@
     <string name="dearrow_badge_toggle">Show DeArrow Badge</string>
     <string name="dearrow_random_frame">Use a video frame</string>
     <string name="dearrow_random_frame_subtitle">When nothing is submitted, show a frame from the video</string>
-    <string name="dearrow_thumbnails_only">DeArrow thumbnails only</string>
+    <string name="dearrow_thumbnails_only">No uploader thumbnails</string>
+    <string name="dearrow_titles_only">DeArrow titles only</string>
+    <string name="dearrow_titles_only_subtitle">Keep the uploader\'s thumbnails</string>
     <string name="dearrow_thumbnails_only_subtitle">Never show the uploader\'s thumbnail</string>
     <string name="dearrow_badge_toggle_subtitle">Display a badge on thumbnails corrected by DeArrow</string>
     <string name="global_loop">Global Video Loop</string>
@@ -1948,10 +2059,18 @@
     <string name="player_settings_speed_swipe_left">Left side</string>
     <string name="player_settings_speed_swipe_right">Right side</string>
     <string name="player_settings_speed_swipe_step">Speed step</string>
-    <string name="player_settings_wait_for_double_tap">Wait for double tap</string>
-    <string name="player_settings_wait_for_double_tap_summary">Show the controls after a short pause, so a double tap never flashes them</string>
+    <string name="player_settings_controls_show_delay">Show controls after a tap</string>
+    <string name="player_settings_controls_show_delay_dialog_body">Waiting lets a double tap seek without the controls flashing</string>
+    <string name="player_settings_controls_show_delay_instant">Instantly</string>
+    <string name="player_settings_controls_show_delay_double_tap">After a double tap</string>
     <string name="player_settings_two_finger_speed_swipe">Two-finger swipe for speed</string>
     <string name="player_settings_two_finger_speed_swipe_summary">Swipe up or down with two fingers in fullscreen</string>
+    <string name="settings_pinch_zoom_title">Pinch to zoom</string>
+    <string name="settings_pinch_zoom_dialog_body">What pinching the video with two fingers does. The resize button still switches between fit and fill.</string>
+    <string name="settings_pinch_zoom_off">Off</string>
+    <string name="settings_pinch_zoom_in">Zoom in only</string>
+    <string name="settings_pinch_zoom_in_out">Zoom in and out</string>
+    <string name="settings_pinch_zoom_keywords">zoom, pinch, fill, crop, shrink, two fingers</string>
     <string name="player_settings_hold_speed_slide">Slide while holding</string>
     <string name="player_settings_hold_speed_slide_summary">Slide sideways during a hold to change its speed</string>
     <string name="player_settings_speed_swipe_step_dialog_body">How much each step of a speed swipe changes the speed.</string>
@@ -2652,6 +2771,8 @@
     <string name="rename_playlist_title">Rename Playlist</string>
     <string name="action_rename">Rename</string>
     <string name="link_copied">Link copied</string>
+    <string name="playlist_copy_youtube_link">Copy YouTube link</string>
+    <string name="playlist_youtube_link_first">The link holds the first %1$d videos</string>
     <string name="link_cannot_open">No app on this device can open this link</string>
     <string name="copy_video_link">Copy video link</string>
     <string name="copy_channel_link">Copy channel link</string>
@@ -2737,6 +2858,8 @@
     <string name="music_radio_similar_mix_desc">Endless radio adds songs other listeners pair with this one</string>
     <string name="settings_music_video_switch_title">Song and video switch</string>
     <string name="settings_music_video_switch_summary">Switch between a song and its music video in the player</string>
+    <string name="settings_music_video_quality_title">Music video quality</string>
+    <string name="settings_music_video_quality_summary">Auto plays up to 720p on Wi-Fi and 480p on mobile data</string>
     <string name="settings_lock_screen_player_title">Lock screen player</string>
     <string name="settings_lock_screen_player_summary">Shows the cover and controls when you lock the phone during music</string>
     <string name="settings_lock_screen_player_permission">Allow Display over other apps so the player can open over the lock screen</string>
@@ -2774,12 +2897,31 @@
     <string name="player_appearance_animated_artwork_subtitle">Loop the song\'s motion artwork when it has one</string>
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
-    <string name="player_appearance_animated_artwork_source_title">Animated artwork source</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Both tries one, then the other</string>
-    <string name="player_appearance_animated_artwork_first_title">Try first</string>
+    <string name="animated_artwork_wifi_only_toast">Animated artwork plays on Wi-Fi only</string>
+    <string name="animated_artwork_automatic">Automatic</string>
+    <string name="animated_artwork_automatic_desc">Your order from Settings</string>
+    <string name="animated_artwork_still">Still cover</string>
+    <string name="animated_artwork_still_desc">No animation for this song</string>
+    <string name="animated_artwork_nothing_found">Nothing found for this song</string>
+    <string name="animated_artwork_search">Search for another</string>
+    <string name="animated_artwork_search_empty">Nothing found. Try other words.</string>
+    <string name="animated_artwork_search_failed">Some sources didn\'t answer. Try again.</string>
+    <string name="animated_artwork_search_no_loop">No animated artwork here</string>
+    <string name="animated_artwork_search_check_failed">Couldn\'t check this one. Try again.</string>
+    <string name="player_appearance_animated_artwork_sources_title">Animated artwork sources</string>
+    <string name="player_appearance_animated_artwork_sources_subtitle">Tried in this order until one has a loop</string>
+    <string name="player_appearance_animated_artwork_sources_none">None</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
+    <string name="player_appearance_animated_artwork_source_apple_desc">The album\'s motion loop</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
-    <string name="player_appearance_animated_artwork_source_both">Both</string>
+    <string name="player_appearance_animated_artwork_source_canvas_desc">The song\'s Canvas</string>
+    <string name="player_appearance_animated_artwork_source_music_video">YouTube music video</string>
+    <string name="player_appearance_animated_artwork_source_music_video_desc">Clips of the song\'s official music video</string>
+    <string name="player_appearance_music_video_artwork_quality_title">Music video artwork quality</string>
+    <string name="player_appearance_music_video_artwork_length_title">Music video artwork</string>
+    <string name="player_appearance_music_video_artwork_short_clips">Short clips</string>
+    <string name="player_appearance_music_video_artwork_full_video">Full video</string>
+    <string name="player_appearance_music_video_artwork_full_video_cost">Downloads the whole video, about 25 to 35 MB a song</string>
     <string name="player_appearance_animated_artwork_quality_title">Animated artwork quality</string>
     <string name="player_appearance_animated_artwork_quality_subtitle">Auto matches the artwork\'s size on screen</string>
     <string name="player_appearance_animated_artwork_quality_auto">Auto</string>
@@ -2791,7 +2933,7 @@
     <string name="music_content_language_dialog_title">Select content language</string>
     <string name="music_content_country_title">Content country</string>
     <string name="music_normalize_volume_title">Normalize volume</string>
-    <string name="music_normalize_volume_desc">Level every track to the YouTube Music loudness target</string>
+    <string name="music_normalize_volume_desc">Turn loud songs down so every song plays at a similar level</string>
     <string name="music_audio_offload_title">Audio offload</string>
     <string name="music_audio_offload_desc">Saves battery. Some phones play silence with it on</string>
     <string name="section_other_versions">Other versions</string>
@@ -3203,6 +3345,8 @@
     <string name="dlna_google_cast_unsupported">Chromecast and other Google Cast devices aren\'t supported.</string>
     <string name="dlna_now_casting">Now casting: %1$s</string>
     <string name="dlna_cast_no_stream">This video can\'t be cast</string>
+    <string name="open_in_external_player">Open in another player</string>
+    <string name="external_player_unavailable">This video can\'t be opened in another player</string>
     <string name="dlna_stop_casting">Stop Casting</string>
     <string name="cast_to_tv_desc">Play the queue on a TV or speaker</string>
     <string name="cast_song_unavailable">Can\'t cast %1$s, skipped</string>
@@ -3370,6 +3514,7 @@
     <string name="linked_device_nearby">%1$s, on this network, synced %2$s</string>
     <string name="linked_device_synced">%1$s, synced %2$s</string>
     <string name="linked_device_online">%1$s, online</string>
+    <string name="linked_device_unreadable">Can\'t read its changes. Update both apps.</string>
     <string name="linked_device_name_with_id">%1$s · %2$s</string>
     <string name="linked_this_device">This device</string>
     <string name="linked_rename_title">Rename device</string>
@@ -3784,10 +3929,22 @@
     <string name="player_settings_overlay_speed_indicator_subtitle">Show the current speed on the video player overlay</string>
     <string name="player_settings_overlay_comments">Comments Button</string>
     <string name="player_settings_overlay_comments_subtitle">Open comments in a side panel in fullscreen</string>
+    <string name="player_settings_overlay_fullscreen_actions">Fullscreen action row</string>
+    <string name="player_settings_overlay_fullscreen_actions_subtitle">Like, comments, save and share under the seek bar</string>
     <string name="player_settings_overlay_sponsorblock">SponsorBlock Button</string>
     <string name="player_settings_overlay_sponsorblock_subtitle">Shown when SponsorBlock is on and the video has segments</string>
     <string name="player_settings_overlay_next_prev">Previous and Next Buttons</string>
     <string name="player_settings_overlay_next_prev_subtitle">Show previous and next video buttons on the video player overlay</string>
+    <string name="player_settings_notification_seek">Rewind and forward in notification</string>
+    <string name="player_settings_notification_seek_subtitle">Instead of previous and next</string>
+    <plurals name="video_notification_seek_back">
+        <item quantity="one">Back %d second</item>
+        <item quantity="other">Back %d seconds</item>
+    </plurals>
+    <plurals name="video_notification_seek_forward">
+        <item quantity="one">Forward %d second</item>
+        <item quantity="other">Forward %d seconds</item>
+    </plurals>
     <string name="player_action_background">Background</string>
     <string name="player_action_copy_link">Copy link</string>
     <string name="player_action_copy_link_at_time">Copy at time</string>
@@ -3841,6 +3998,10 @@
     <string name="profiles_manage">Manage profiles</string>
     <string name="profiles_switching_to">Switching to %1$s</string>
     <string name="master_backup_export_missing">Backup saved, without %1$s. Open each of them once, then back up again to include them.</string>
+    <string name="profiles_open_in_another">Open in another profile</string>
+    <string name="profiles_switch_and_play">Switch and play</string>
+    <string name="profiles_saved_for_later">Will be in Watch Later</string>
+    <string name="profiles_watch_later_in">Watch Later in %1$s</string>
     <string name="profiles_ask_whos_watching">Ask who\'s watching</string>
     <string name="profiles_ask_whos_watching_summary">With two or more profiles, choose one when the app opens</string>
     <string name="profiles_whos_watching">Who\'s watching?</string>
@@ -3925,6 +4086,11 @@
         <item quantity="one">Added %1$d song to “%2$s”</item>
         <item quantity="other">Added %1$d songs to “%2$s”</item>
     </plurals>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">Added %1$d video to “%2$s”</item>
+        <item quantity="other">Added %1$d videos to “%2$s”</item>
+    </plurals>
+    <string name="merge_playlist_nothing_new">Everything here is already in “%1$s”</string>
     <string name="merge_playlist_no_playlists">No playlists yet. Create one first!</string>
     <!-- Profile Export/Import Toasts -->
     <string name="profile_export_success">Profile exported successfully</string>
@@ -4089,7 +4255,6 @@
     <string name="search_in_flow">Search in Flow</string>
     <string name="recognition_from_file">From a file</string>
     <string name="recognition_file_unreadable">This file has no audio Flow can read.</string>
-    <string name="recognition_finding">Finding it…</string>
     <string name="recognition_no_match_hint">No match. Try closer to the speaker.</string>
     <string name="recognition_file_no_match">No match found in this file.</string>
     <string name="recognition_open_in_shazam">Open in Shazam</string>
@@ -4531,6 +4696,8 @@
     <string name="local_sort_length">Length</string>
     <string name="local_sort_size">Size</string>
     <string name="local_sort_recently_played">Recently played</string>
+    <string name="local_sort_album">Album</string>
+    <string name="local_sort_artist">Artist</string>
     <string name="local_filter_length_any">Any length</string>
     <string name="local_filter_length_short">Under 4 min</string>
     <string name="local_filter_length_medium">4 to 20 min</string>
@@ -4547,6 +4714,8 @@
     <string name="local_view_artists">Artists</string>
     <string name="local_view_folders">Folders</string>
     <string name="local_search_hint">Search videos and music</string>
+    <string name="local_search_videos_hint">Search videos</string>
+    <string name="local_search_music_hint">Search music</string>
     <string name="local_continue_watching">Continue watching</string>
     <string name="local_new_badge">New</string>
     <string name="local_grid_view">Show as grid</string>
@@ -4570,6 +4739,17 @@
         <item quantity="other">%1$d songs</item>
     </plurals>
     <string name="local_menu_hide_folder">Hide this folder</string>
+    <string name="local_menu_hide_file">Hide this file</string>
+    <string name="local_menu_add_favourite">Add to favourites</string>
+    <string name="local_menu_remove_favourite">Remove from favourites</string>
+    <string name="local_menu_remove_continue">Remove from Continue watching</string>
+    <string name="local_filter_favourites">Favourites</string>
+    <string name="local_favourite_mark">Favourite</string>
+    <string name="local_action_hide">Hide</string>
+    <plurals name="local_files_hidden">
+        <item quantity="one">Hid %1$d file</item>
+        <item quantity="other">Hid %1$d files</item>
+    </plurals>
     <string name="local_menu_delete_trash">Moves it to the trash for 30 days</string>
     <string name="local_menu_delete_permanent">Deletes it from this device</string>
     <plurals name="local_files_trashed">
@@ -4589,8 +4769,8 @@
     <string name="local_detail_fps">%1$s fps</string>
     <string name="local_detail_resolution_value">%1$d × %2$d</string>
     <string name="settings_local_media_title">Local media</string>
-    <string name="settings_local_media_summary">Hidden folders and short audio</string>
-    <string name="settings_local_media_keywords">local, device, files, offline, hidden, folders, voice notes, recordings</string>
+    <string name="settings_local_media_summary">Folders, videos and music, short audio</string>
+    <string name="settings_local_media_keywords">local, device, files, offline, hidden, folders, voice notes, recordings, videos, music, songs</string>
     <string name="local_setting_hide_app_audio">Hide voice notes and recordings</string>
     <string name="local_setting_hide_app_audio_desc">Chat app, recorder and ringtone folders</string>
     <string name="local_setting_min_audio">Hide audio shorter than</string>
@@ -4599,8 +4779,22 @@
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
     </plurals>
-    <string name="local_setting_hidden_folders">Hidden folders</string>
-    <string name="local_setting_no_hidden_folders">No hidden folders</string>
+    <string name="local_setting_show_videos">Show videos</string>
+    <string name="local_setting_show_music">Show music</string>
+    <string name="local_setting_continue_watching">Continue watching</string>
+    <string name="local_setting_continue_watching_desc">Videos you started, above the list</string>
+    <string name="local_setting_folders">Folders</string>
+    <string name="local_setting_folders_desc">Turn a folder off to hide its files</string>
+    <string name="local_setting_no_folders">No folders with videos or music yet</string>
+    <string name="local_setting_folder_unknown">Unnamed folder</string>
+    <string name="local_setting_folder_missing">Not on this device</string>
+    <string name="local_setting_remove_folder">Remove</string>
+    <plurals name="local_setting_folder_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="local_setting_hidden_files">Hidden files</string>
+    <string name="local_setting_no_hidden_files">No hidden files</string>
     <string name="local_setting_show_folder">Show</string>
     <string name="local_section_library">Library</string>
     <string name="downloads_search_hint">Search downloads</string>
@@ -4643,6 +4837,8 @@
     <string name="error_playback_retry_hint">Try again later or check your network connection.</string>
     <string name="error_video_decoder_failed">The video decoder stopped working</string>
     <string name="error_video_decoder_failed_hint">Tap Retry to load the video again.</string>
+    <string name="error_servers_unreachable">Couldn\'t reach YouTube\'s video servers</string>
+    <string name="error_servers_unreachable_hint">Your connection works, but these servers didn\'t answer. Tap Retry or switch networks.</string>
     <string name="download_waiting_for_wifi">Waiting for WiFi</string>
     <string name="download_waiting_network">Waiting for network</string>
     <string name="notification_download_waiting_network">Waiting for network. It resumes on its own.</string>
@@ -4766,7 +4962,7 @@
     <string name="settings_backup_summary">Export, import and automatic backups</string>
     <string name="settings_history_summary">Search history and suggestions</string>
     <string name="settings_downloads_summary">Download locations, defaults and media cache</string>
-    <string name="settings_network_summary">Proxy for remote traffic</string>
+    <string name="settings_network_summary">Stream client and proxy</string>
     <string name="settings_wellbeing_summary">Watch time and break reminders</string>
     <string name="settings_about_summary">Version, licence and links</string>
     <string name="settings_theme_summary">Palette and light or dark style</string>
@@ -4803,6 +4999,9 @@
     <string name="settings_marquee_title">Scrolling text</string>
     <string name="settings_marquee_summary">Scroll long titles and names. Turn off on slower devices</string>
     <string name="settings_marquee_keywords">marquee, scrolling title, artist name, low end, performance</string>
+    <string name="settings_keep_animations_title">Keep animations</string>
+    <string name="settings_keep_animations_summary">Animate even when system animations are off</string>
+    <string name="settings_keep_animations_keywords">animations, motion, transitions, remove animations, animator duration scale</string>
     <string name="settings_classic_loader_title">Classic loading indicator</string>
     <string name="settings_classic_loader_summary">Use the spinning circle instead of the shape-shifting indicator</string>
     <string name="settings_classic_loader_keywords">loader, spinner, progress, circle, loading animation</string>
@@ -4845,15 +5044,25 @@
     <string name="settings_nav_style_summary">Full width, or floating above the page</string>
     <string name="settings_nav_style_standard">Standard</string>
     <string name="settings_nav_style_floating">Floating</string>
+    <string name="settings_keywords_nav_colours">color, colour, theme, artwork, background, bottom bar</string>
+    <string name="settings_nav_colours_title">Bar colours</string>
+    <string name="settings_nav_colours_summary">Your theme, or the music player while a song is open</string>
+    <string name="settings_nav_colours_theme">Active theme</string>
+    <string name="settings_nav_colours_music">Music player</string>
     <string name="settings_nav_scroll_title">When you scroll</string>
     <string name="settings_nav_scroll_summary">Hide the bar, or shrink it to the open tab</string>
     <string name="settings_nav_scroll_hide">Hide</string>
     <string name="settings_nav_scroll_shrink">Shrink</string>
     <string name="settings_nav_mini_beside_title">Mini player beside the bubble</string>
     <string name="settings_nav_mini_beside_summary">While the bar is shrunk, the mini player moves into its row</string>
+    <string name="settings_bar_blur_title">Blur behind bars</string>
+    <string name="settings_bar_blur_summary">See the page through the top and bottom bars</string>
+    <string name="settings_bar_blur_keywords">blur, glass, frosted, translucent, transparent, see through</string>
     <string name="settings_nav_scrub_title">Drag to switch tabs</string>
-    <string name="settings_nav_scrub_summary">Slide along the floating bar to move between tabs</string>
+    <string name="settings_nav_scrub_summary">Slide along the bar to move between tabs</string>
     <string name="settings_nav_icon_pop_title">Icon pop</string>
+    <string name="settings_nav_bouncy_pill_title">Bouncy highlight</string>
+    <string name="settings_nav_bouncy_pill_summary">The highlight bounces as it moves between tabs</string>
     <string name="settings_nav_icon_pop_summary">The tab icon bounces when you open it</string>
     <string name="settings_apply">Apply</string>
     <string name="settings_custom_theme_saved">Custom theme saved</string>
@@ -4908,6 +5117,7 @@
     <string name="settings_keywords_captions">subtitles, cc, closed captions</string>
     <string name="settings_keywords_watch_actions">reorder, hide, like, save, download, share, copy link</string>
     <string name="settings_keywords_next_prev">skip, previous video, next video, double tap</string>
+    <string name="settings_keywords_notification_seek">notification, lock screen, rewind, forward, seek</string>
     <string name="settings_keywords_gestures">swipe, double tap, touch</string>
     <string name="settings_keywords_haptics">haptics, haptic feedback, vibrate, touch</string>
     <string name="settings_keywords_tilt_fullscreen">rotate, rotation lock, auto-rotate, landscape, sideways</string>
@@ -4950,6 +5160,10 @@
     <string name="settings_pause_fade_summary">Fade out when you pause, fade in when you play</string>
     <string name="settings_pause_fade_duration_title">Pause fade length</string>
     <string name="settings_keywords_pause_fade">fade, pause, resume, play, smooth, volume</string>
+    <string name="settings_seek_crossfade_title">Crossfade on seek</string>
+    <string name="settings_seek_crossfade_summary">Blend into the new spot when you seek in a song</string>
+    <string name="settings_seek_crossfade_duration_title">Seek crossfade length</string>
+    <string name="settings_keywords_seek_crossfade">seek, crossfade, fade, jump, skip ahead, rewind, smooth, gap</string>
     <string name="crossfade_chart_outgoing">Current song</string>
     <string name="crossfade_chart_incoming">Next song</string>
     <string name="crossfade_pause">Pause crossfade</string>
@@ -4985,6 +5199,8 @@
     <string name="settings_quality_metered_wifi">Metered Wi-Fi uses mobile data quality</string>
     <string name="settings_quality_metered_wifi_summary">Hotspots and networks marked metered in Android</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
+    <string name="settings_quality_sizes">Show sizes in the quality menu</string>
+    <string name="settings_quality_sizes_summary">About how much data each quality uses</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>
     <string name="quality_stream_online">Stream online</string>
     <string name="quality_stream_online_summary">Plays from YouTube instead of the download, with every quality</string>
@@ -5105,6 +5321,9 @@
     <string name="settings_sleep_window_summary">Sleep window: %1$s</string>
     <string name="settings_notification_permission_needed">Allow notifications to get reminders</string>
     <string name="settings_watch_time_average_and_week">Daily average %1$s · %2$s this week</string>
+    <string name="settings_watch_time_this_device">This device</string>
+    <string name="settings_watch_time_other_devices">Other devices</string>
+    <string name="settings_watch_time_device_legend">%1$s, %2$s</string>
     <string name="settings_section_this_device">This device</string>
     <string name="settings_section_report">Report</string>
     <string name="settings_diagnostics_model">Model</string>
@@ -5288,6 +5507,7 @@
     <string name="recap_source_video">Videos</string>
     <string name="recap_source_music">Music</string>
     <string name="recap_total_time">Time in Flow</string>
+    <string name="recap_other_devices_time">Includes %1$s from your other devices</string>
     <string name="recap_delta_up">%1$s more than the time before</string>
     <string name="recap_delta_down">%1$s less than the time before</string>
     <string name="recap_delta_same">About the same as the time before</string>
@@ -5476,6 +5696,7 @@
     <string name="liked_videos_empty_body">Videos you like show up here</string>
     <string name="remove_selected_likes_text">They will be unliked.</string>
     <string name="removed_from_liked_music">Removed from Liked music</string>
+    <string name="removed_from_liked_videos">Removed from Liked videos</string>
     <string name="liked_video_template">Liked %1$s</string>
     <string name="liked_music_empty_title">No liked songs yet</string>
     <string name="liked_music_empty_body">Songs you like in the music player show up here</string>
@@ -5523,6 +5744,7 @@
     <string name="daily_mix_saved_as_playlist">Saved %1$s to your playlists</string>
     <string name="home_reason_channel_memory">From a channel you watch</string>
     <string name="details_why_shown">Why you see this</string>
+    <string name="details_data_use">Data use by quality</string>
     <string name="home_origin_subscription">From a channel you follow</string>
     <string name="home_origin_related">Related to %1$s</string>
     <string name="home_origin_related_watched">Related to a video you watched</string>
@@ -5567,11 +5789,34 @@
     <string name="playlists_sort_oldest">Oldest</string>
     <string name="playlists_sort_name">Name</string>
     <string name="playlists_sort_custom">Custom order</string>
+    <string name="playlists_merge">Merge playlists</string>
+    <string name="playlists_merge_confirm">Merge</string>
+    <string name="playlists_merge_order">Duplicates are skipped. Order: %1$s</string>
+    <string name="playlists_merge_delete_originals">Delete originals</string>
+    <string name="playlists_merge_source_failed">Couldn\'t load “%1$s”, so nothing was merged</string>
+    <string name="playlists_merge_empty">These playlists are empty</string>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">Added %1$d song to “%2$s” and deleted the originals</item>
+        <item quantity="other">Added %1$d songs to “%2$s” and deleted the originals</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">Added %1$d video to “%2$s” and deleted the originals</item>
+        <item quantity="other">Added %1$d videos to “%2$s” and deleted the originals</item>
+    </plurals>
     <string name="playlists_reorder">Reorder playlists</string>
     <string name="playlists_show_list">Show as list</string>
     <string name="playlists_show_grid">Show as grid</string>
     <string name="settings_separate_playlists_title">Separate video and music playlists</string>
     <string name="settings_separate_playlists_summary">Show them as two entries in Library</string>
+    <string name="settings_playlist_cards_title">Playlist cards</string>
+    <string name="settings_playlist_cards_summary">Show compact playlists as cards</string>
+    <string name="settings_playlist_cards_keywords">playlist, card, compact, list, play, rows</string>
+    <string name="settings_playlist_card_colour_title">Card colour</string>
+    <string name="settings_playlist_card_colour_summary">How much of the cover\'s colour the cards take</string>
+    <string name="settings_playlist_card_colour_keywords">playlist, card, colour, color, tint, soft, theme</string>
+    <string name="settings_playlist_card_colour_artwork">Artwork</string>
+    <string name="settings_playlist_card_colour_soft">Soft</string>
+    <string name="settings_playlist_card_colour_theme">Theme</string>
     <string name="music_home_your_playlists">Your playlists</string>
     <string name="settings_music_normal_speed_title">Play music at normal speed</string>
     <string name="settings_music_normal_speed_summary">Music videos start at 1x</string>

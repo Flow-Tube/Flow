@@ -17,15 +17,17 @@ internal fun playerBottomControlsSidePadding(
 
 /**
  * Gap under the fullscreen seek bar, never inside a camera cutout at the bottom. The player in the
- * page sits at the top of the screen, so it keeps none.
+ * page sits at the top of the screen, so it keeps none. The action row under the seek bar sits
+ * 12 dp off the bottom edge in every orientation, as YouTube's quick actions do (#2842).
  */
 internal fun playerSeekbarBottomPadding(
     isFullscreen: Boolean,
     isPortraitFullscreen: Boolean,
     cutoutBottom: Dp,
+    hasActionRow: Boolean = false,
 ): Dp =
     when {
-        isFullscreen && isPortraitFullscreen -> maxOf(12.dp, cutoutBottom)
+        isFullscreen && (isPortraitFullscreen || hasActionRow) -> maxOf(12.dp, cutoutBottom)
         isFullscreen -> maxOf(30.dp, cutoutBottom)
         else -> 0.dp
     }

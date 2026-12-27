@@ -16,4 +16,11 @@ class MusicTitleKeyTest {
     fun `an artist channel's Topic suffix is not part of the name`() {
         assertThat(musicArtistKey("Fairuz - Topic")).isEqualTo(musicArtistKey("FAIRUZ"))
     }
+
+    @Test
+    fun `a recording keeps the brackets that tell its versions apart`() {
+        assertThat(musicRecordingKey("Zara Sa (Power Ballad)")).isEqualTo("zara sa power ballad")
+        assertThat(musicRecordingKey("ZARA SA (From \"Jannat\")")).isEqualTo("zara sa from jannat")
+        assertThat(musicRecordingKey("Café del Mar")).isEqualTo("cafe del mar")
+    }
 }

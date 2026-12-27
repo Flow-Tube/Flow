@@ -9,6 +9,7 @@ import io.github.aedev.flow.sync.canonical.CanonicalSetting
 import io.github.aedev.flow.sync.canonical.CanonicalSubscribedChannel
 import io.github.aedev.flow.sync.canonical.CanonicalSubscriptionGroup
 import io.github.aedev.flow.sync.canonical.CanonicalWatchHistory
+import io.github.aedev.flow.sync.canonical.CanonicalWatchTime
 import io.github.aedev.flow.sync.merge.MusicBrainMerger
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -156,6 +157,12 @@ object SyncSerialization {
     fun decodeNotes(lines: List<String>): List<CanonicalNote> =
         lines.filter { it.isNotBlank() }.map { json.decodeFromString(CanonicalNote.serializer(), it) }
 
+    // --- watch time ---
+    fun encodeWatchTime(records: List<CanonicalWatchTime>) = wire(records.sortedBy { it.id }, CanonicalWatchTime.serializer())
+
+    fun decodeWatchTime(lines: List<String>): List<CanonicalWatchTime> =
+        lines.filter { it.isNotBlank() }.map { json.decodeFromString(CanonicalWatchTime.serializer(), it) }
+
     private val recordSerializers: Map<String, KSerializer<*>> =
         mapOf(
             SyncCollection.WATCH_HISTORY to CanonicalWatchHistory.serializer(),
@@ -165,6 +172,7 @@ object SyncSerialization {
             SyncCollection.SUBSCRIBED_CHANNELS to CanonicalSubscribedChannel.serializer(),
             SyncCollection.SUBSCRIPTIONS to CanonicalSubscriptionGroup.serializer(),
             SyncCollection.NOTES to CanonicalNote.serializer(),
+            SyncCollection.WATCH_TIME to CanonicalWatchTime.serializer(),
             SyncCollection.FLOW_NEURO_BRAIN to CanonicalBrain.serializer(),
             SyncCollection.MUSIC_BRAIN to CanonicalMusicBrain.serializer(),
         )

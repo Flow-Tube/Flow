@@ -127,7 +127,7 @@ private fun <T> MediaQualitySelectorCodecRow(
         ) {
             codecOptions.forEach { option ->
                 FlowFilterChip(
-                    label = option.codecLabel.ifBlank { option.label },
+                    label = listOfNotNull(option.codecLabel.ifBlank { option.label }, option.supportingText).joinToString(" · "),
                     selected = option.selected,
                     onClick = { onOptionSelected(option.item) },
                 )

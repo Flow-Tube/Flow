@@ -40,14 +40,8 @@ internal fun filterHomeHistory(
         if (continueWatchingEnabled) {
             history
                 .asSequence()
-                .filter { ContinueWatchingRule.isStarted(it.isShort, it.position, it.duration) }
-                .filter { entry ->
-                    if (hideWatchedVideos) {
-                        entry.videoId !in watchedVideoIds
-                    } else {
-                        ContinueWatchingRule.isUnfinished(entry.position, entry.duration)
-                    }
-                }.toList()
+                .filter { ContinueWatchingRule.isListed(it.isShort, it.position, it.duration, hideWatchedVideos, watchedThreshold) }
+                .toList()
         } else {
             emptyList()
         }

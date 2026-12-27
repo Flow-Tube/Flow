@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.media3.common.MimeTypes
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.aedev.flow.data.video.downloader.work.DownloadValidator
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +104,19 @@ class Mp4RemuxerTest {
         assertEquals(Mp4Remuxer.Result.Success(MimeTypes.VIDEO_MP4, MimeTypes.VIDEO_VP9, MimeTypes.AUDIO_AAC), result)
         assertEquals(listOf(MimeTypes.VIDEO_VP9, MimeTypes.AUDIO_AAC), trackMimes(out))
         assertInterleaved(out)
+    }
+
+    @Test
+    fun theValidatorKeepsVp9InMp4OnEveryAndroidVersion() {
+        assumeTrue(SyntheticMedia.hasEncoder(MimeTypes.VIDEO_VP9))
+        val video = File(dir, "video.webm").also { SyntheticMedia.webm(it, MimeTypes.VIDEO_VP9) }
+        val audio = File(dir, "audio.m4a").also { SyntheticMedia.fragmentedMp4(it, MimeTypes.AUDIO_AAC) }
+        val withVideo = File(dir, "out.mp4").also { remuxer.remux(video.path, audio.path, it.path, tags) }
+        val audioOnly = File(dir, "out.m4a").also { remuxer.remux(null, audio.path, it.path, tags) }
+        val validator = DownloadValidator(VideoTrackReader(context))
+
+        assertTrue(validator.isPlayable(withVideo, expectVideo = true, expectedDurationMs = 2_000L))
+        assertFalse(validator.isPlayable(audioOnly, expectVideo = true, expectedDurationMs = 2_000L))
     }
 
     @Test

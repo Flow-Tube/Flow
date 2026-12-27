@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.outlined.Album
+import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Cast
@@ -65,9 +66,16 @@ class CrossfadePauseRow(
     val onToggle: () -> Unit,
 )
 
+/** The player's "Animated artwork" row, with this song's current [choice]. */
+@Immutable
+class AnimatedArtworkRow(
+    val choice: String,
+    val onClick: () -> Unit,
+)
+
 /**
- * A song's menu. [onAudioEffectsClick], [onSleepTimerClick], [crossfadePause] and [onCastClick] are
- * the player's own, so their rows appear only when the player passes them.
+ * A song's menu. [onAudioEffectsClick], [onSleepTimerClick], [crossfadePause], [onCastClick] and
+ * [animatedArtwork] are the player's own, so their rows appear only when the player passes them.
  */
 @Composable
 fun MusicQuickActionsSheet(
@@ -77,6 +85,7 @@ fun MusicQuickActionsSheet(
     onSleepTimerClick: (() -> Unit)? = null,
     crossfadePause: CrossfadePauseRow? = null,
     onCastClick: (() -> Unit)? = null,
+    animatedArtwork: AnimatedArtworkRow? = null,
     viewModel: MusicPlayerViewModel = sharedMusicPlayerViewModel(),
     quickActions: QuickActionsViewModel = sharedQuickActionsViewModel(),
 ) {
@@ -138,7 +147,7 @@ fun MusicQuickActionsSheet(
                             track,
                             viewModel,
                             quickActions,
-                            PlayerRows(onAudioEffectsClick, onSleepTimerClick, crossfadePause, onCastClick),
+                            PlayerRows(onAudioEffectsClick, onSleepTimerClick, crossfadePause, onCastClick, animatedArtwork),
                             close,
                         ),
                 )
@@ -227,6 +236,7 @@ private class PlayerRows(
     val onSleepTimerClick: (() -> Unit)?,
     val crossfadePause: CrossfadePauseRow?,
     val onCastClick: (() -> Unit)?,
+    val animatedArtwork: AnimatedArtworkRow?,
 )
 
 @Composable
@@ -302,6 +312,19 @@ private fun playbackRows(
             add(
                 actionRow("sleep_timer", Icons.Outlined.Bedtime, stringResource(R.string.sleep_timer)) {
                     open()
+                    onDismiss()
+                },
+            )
+        }
+        player.animatedArtwork?.let { row ->
+            add(
+                actionRow(
+                    "animated_artwork",
+                    Icons.Outlined.Animation,
+                    stringResource(R.string.player_appearance_animated_artwork_title),
+                    row.choice,
+                ) {
+                    row.onClick()
                     onDismiss()
                 },
             )

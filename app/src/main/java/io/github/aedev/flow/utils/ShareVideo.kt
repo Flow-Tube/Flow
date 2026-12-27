@@ -25,31 +25,39 @@ fun youtubeWatchUrl(
     return if (positionSeconds == null) watchUrl else "$watchUrl&t=${positionSeconds}s"
 }
 
+/** The link YouTube apps register for themselves. Unlike a web link, Android never hands it back to Flow (#1420). */
+internal fun youtubeAppUrl(videoId: String): String = "vnd.youtube:$videoId"
+
 /**
- * Opens the video in the YouTube app. A bare link comes back to Flow wherever Flow is the YouTube
- * link handler (#1420); without the app, the chooser offers every other app that can open it.
+ * Opens the video in a YouTube app, official or not (#2922): the only one installed, or the one
+ * picked in Android's own "Open with". Without one, the watch link opens in the browser.
  */
 fun openInYouTube(
     context: Context,
     videoId: String,
 ) {
-    val view = Intent(Intent.ACTION_VIEW, Uri.parse(youtubeWatchUrl(videoId)))
     try {
-        context.startActivity(Intent(view).setPackage(YOUTUBE_PACKAGE))
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(youtubeAppUrl(videoId))))
     } catch (_: ActivityNotFoundException) {
-        val chooser =
-            Intent.createChooser(view, context.getString(R.string.ui_open_in_youtube)).apply {
-                putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
-            }
-        try {
-            context.startActivity(chooser)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, context.getString(R.string.link_cannot_open), Toast.LENGTH_SHORT).show()
-        }
+        openInBrowser(context, youtubeWatchUrl(videoId))
     }
 }
 
-private const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+/** The selector matches browsers only, so a link Flow also handles doesn't come back to it. */
+private fun openInBrowser(
+    context: Context,
+    url: String,
+) {
+    val browser =
+        Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            selector = Intent(Intent.ACTION_VIEW, Uri.parse("http:")).addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+    try {
+        context.startActivity(browser)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, context.getString(R.string.link_cannot_open), Toast.LENGTH_SHORT).show()
+    }
+}
 
 fun youtubeShortsUrl(videoId: String): String = "https://youtube.com/shorts/$videoId"
 

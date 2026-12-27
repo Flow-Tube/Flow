@@ -26,7 +26,7 @@ class NowPlayingLyricLineTest {
     }
 
     @Test
-    fun `credits, background vocals and blank breaks are dropped and lines are sorted`() {
+    fun `credits, background vocals and short blank breaks are dropped and lines are sorted`() {
         val lines =
             lyricLineLines(
                 listOf(
@@ -43,13 +43,28 @@ class NowPlayingLyricLineTest {
     }
 
     @Test
+    fun `a long blank break stays as a marker, so lyrics timed by line clear in it`() {
+        val lines =
+            lyricLineLines(
+                listOf(
+                    LyricsEntry(time = 0, text = "first line"),
+                    LyricsEntry(time = 4_000, text = ""),
+                    LyricsEntry(time = 20_000, text = "second line"),
+                    LyricsEntry(time = 24_000, text = ""),
+                ),
+                offsetMs = 0,
+            )
+        assertEquals(listOf("first line", "", "second line", ""), lines?.lines?.map { it.text })
+    }
+
+    @Test
     fun `a song with nothing left to sing has no line`() {
         assertNull(lyricLineLines(emptyList(), 0))
         assertNull(lyricLineLines(listOf(LyricsEntry(time = 0, text = "Synced by Someone")), 0))
     }
 
     @Test
-    fun `the line keeps the lock screen's room under the title`() {
-        assertEquals(76f, PlayerLyricLineSpace.value)
+    fun `the line keeps room for two rows and its gap above the title`() {
+        assertEquals(60f, PlayerLyricLineSpace.value)
     }
 }

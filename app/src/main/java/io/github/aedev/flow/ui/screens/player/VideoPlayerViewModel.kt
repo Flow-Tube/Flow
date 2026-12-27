@@ -23,6 +23,8 @@ import io.github.aedev.flow.data.repository.SponsorBlockRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.transcript.TranscriptRepository
 import io.github.aedev.flow.data.video.AutoDownloadTrigger
+import io.github.aedev.flow.data.video.RecentVideoQueues
+import io.github.aedev.flow.data.video.SavedVideoQueue
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.VideoQueueStore
 import io.github.aedev.flow.di.IoDispatcher
@@ -30,7 +32,9 @@ import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
+import io.github.aedev.flow.player.external.ExternalPlayerHandoff
 import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.ResetYouTubeSession
@@ -74,6 +78,7 @@ class VideoPlayerViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoDownloadManager: VideoDownloadManager,
         private val videoQueueStore: VideoQueueStore,
+        private val recentQueues: RecentVideoQueues,
         private val queueSources: PlaylistQueueSources,
         private val watchLaterCleanup: WatchLaterCleanup,
         private val offlineSubtitleStore: io.github.aedev.flow.data.video.OfflineSubtitleStore,
@@ -91,6 +96,7 @@ class VideoPlayerViewModel
         private val autoDownload: AutoDownloadTrigger,
         private val resetYouTubeSession: ResetYouTubeSession,
         private val feedback: VideoFeedbackUseCase,
+        private val externalPlayer: ExternalPlayerHandoff,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         accountActions: Optional<AccountActions> = Optional.empty(),
@@ -141,9 +147,7 @@ class VideoPlayerViewModel
                 autoDownload = autoDownload,
                 resumePlayback = ::playVideo,
                 savedQueue = videoQueueStore::load,
-                resumeQueue = { saved ->
-                    playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
-                },
+                resumeQueue = ::playSavedQueue,
                 accountWatch = accountWatch.orElse(null),
             )
 
@@ -249,11 +253,34 @@ class VideoPlayerViewModel
             loads.start()
 
             // The first value is the empty queue of a fresh process; saving it would erase the one to restore.
-            combine(playerManager.queueVideos, playerManager.currentQueueIndexState, ::Pair)
-                .drop(1)
+            // Closing the player empties the queue too, so only a video playing on its own drops the saved one.
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.map { it != null }.distinctUntilChanged(),
+                ::Triple,
+            ).drop(1)
                 .debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .filter { (videos, _, isVideoOpen) -> videos.isNotEmpty() || isVideoOpen }
                 .onEach { (videos, index) ->
                     videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle, playerManager.queueSourceSpec)
+                }.launchIn(viewModelScope)
+
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.distinctUntilChanged { old, new -> old?.id == new?.id },
+                ::Triple,
+            ).debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .onEach { (videos, index, playing) ->
+                    playing ?: return@onEach
+                    recentQueues.onPlaying(
+                        playing,
+                        videos,
+                        index,
+                        playerManager.playerState.value.queueTitle,
+                        playerManager.queueSourceSpec,
+                    )
                 }.launchIn(viewModelScope)
 
             playerPreferences.liveChatEnabled.onEach(liveChat::setEnabled).launchIn(viewModelScope)
@@ -264,6 +291,11 @@ class VideoPlayerViewModel
                 }.launchIn(viewModelScope)
 
             recovery.collectPlayerEvents()
+
+            // The player outlives this screen; a recreated one must not show video it holds back (#2785).
+            playerManager.soundOnlyHeld
+                .onEach { held -> _uiState.update { it.withSoundOnlyHeld(held) } }
+                .launchIn(viewModelScope)
 
             playerManager.playerState
                 .onEach(requests::onPlayerStateChanged)
@@ -312,6 +344,17 @@ class VideoPlayerViewModel
             startPositionMs: Long? = null,
         ) = requests.playVideo(video, userOpened, startPositionMs)
 
+        /** Opens [video] from History, inside the playlist it was last played from when there was one. */
+        fun playFromHistory(video: Video) {
+            viewModelScope.launch {
+                val queue = if (GlobalPlayerState.currentVideo.value?.id == video.id) null else recentQueues.find(video.id)
+                if (queue != null) playSavedQueue(queue) else playVideo(video)
+            }
+        }
+
+        private fun playSavedQueue(saved: SavedVideoQueue) =
+            playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
+
         fun playLocalVideo(
             video: Video,
             contentUri: String,
@@ -333,6 +376,14 @@ class VideoPlayerViewModel
         fun resetSessionAndRetry() = requests.resetSessionAndRetry()
 
         fun retryLoadVideo(reuseLoadedStreams: Boolean = true) = requests.retryLoadVideo(reuseLoadedStreams)
+
+        /** Pauses here and plays the open video in another app on this phone, or says why it can't. */
+        fun openInExternalPlayer(
+            videoId: String,
+            title: String,
+            isShort: Boolean,
+            isLive: Boolean,
+        ) = externalPlayer.open(videoId, title, isShort, isLive)
 
         fun streamOnline() = requests.streamOnline()
 
@@ -471,9 +522,25 @@ class VideoPlayerViewModel
             channelId: String = "",
         ) = engagementState.like(videoId, title, thumbnail, channelName, channelId)
 
-        fun dislikeVideo(videoId: String) = engagementState.dislike(videoId)
+        /** Likes [video] under [title], the one the screen shows, or clears a like already there. */
+        fun toggleLike(
+            video: Video,
+            title: String,
+        ) {
+            if (_uiState.value.likeState == "LIKED") {
+                engagementState.removeLike(video.id)
+            } else {
+                likeVideo(video.id, title, video.thumbnailUrl, video.channelName)
+            }
+        }
 
-        fun removeLikeState(videoId: String) = engagementState.removeLike(videoId)
+        fun toggleDislike(videoId: String) {
+            if (_uiState.value.likeState == "DISLIKED") {
+                engagementState.removeLike(videoId)
+            } else {
+                engagementState.dislike(videoId)
+            }
+        }
 
         fun loadSubscriptionAndLikeState(
             channelId: String,

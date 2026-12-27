@@ -90,13 +90,18 @@ internal class VideoPlayerViewModelHarness(
             likedVideosRepository = likedVideosRepository,
             signals = VideoEngagementSignals(context, repository),
             videoStats = videoStats,
+            localMedia = mockk(relaxed = true),
         )
     }
 
     val playerState = MutableStateFlow(EnhancedPlayerState())
     val playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val serversUnreachableEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val queueVideos = MutableStateFlow<List<Video>>(emptyList())
+    val soundOnlyHeld = MutableStateFlow(false)
     val videoQueueStore = mockk<io.github.aedev.flow.data.video.VideoQueueStore>(relaxed = true)
+    val recentQueues =
+        mockk<io.github.aedev.flow.data.video.RecentVideoQueues>(relaxed = true) { coEvery { find(any()) } returns null }
     val queueSources = mockk<io.github.aedev.flow.data.repository.PlaylistQueueSources>(relaxed = true)
     val musicCurrentTrack = MutableStateFlow<MusicTrack?>(null)
     val autoplayEnabled = MutableStateFlow(true)
@@ -112,7 +117,10 @@ internal class VideoPlayerViewModelHarness(
         every { EnhancedPlayerManager.getInstance() } returns playerManager
         every { playerManager.playerState } returns playerState
         every { playerManager.playbackAbandonedEvent } returns playbackAbandonedEvent
+        every { playerManager.serversUnreachableEvent } returns serversUnreachableEvent
         every { playerManager.queueVideos } returns queueVideos
+        every { playerManager.soundOnlyHeld } returns soundOnlyHeld
+        every { playerManager.holdSoundOnly(any()) } answers { soundOnlyHeld.value = firstArg() }
         every { playerManager.currentQueueIndexState } returns MutableStateFlow(-1)
         every { playerManager.getPlayer() } returns null
         every { playerManager.isPreparedForPlayback(any()) } returns false
@@ -202,6 +210,7 @@ internal class VideoPlayerViewModelHarness(
             playerPreferences = playerPreferences,
             videoDownloadManager = videoDownloadManager,
             videoQueueStore = videoQueueStore,
+            recentQueues = recentQueues,
             queueSources = queueSources,
             watchLaterCleanup = mockk(relaxed = true),
             offlineSubtitleStore = offlineSubtitleStore,
@@ -229,6 +238,7 @@ internal class VideoPlayerViewModelHarness(
             autoDownload = autoDownload,
             resetYouTubeSession = mockk(relaxed = true),
             feedback = mockk(relaxed = true),
+            externalPlayer = mockk(relaxed = true),
             networkDispatcher = testDispatcher,
             ioDispatcher = testDispatcher,
         )

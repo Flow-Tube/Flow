@@ -10,12 +10,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
+import io.github.aedev.flow.data.local.PinchZoomMode
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.PauseFadePolicy
+import io.github.aedev.flow.player.crossfade.SeekCrossfadePolicy
 import io.github.aedev.flow.player.crossfade.TrackGapPolicy
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
@@ -44,6 +50,18 @@ internal fun PlaybackDialogs(
                 options = AutoplayCountdownOptions.map { FlowChoice(it, countdownLabel(it)) },
                 selected = seconds,
                 onSelect = viewModel::setAutoplayCountdown,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.MUSIC_VIDEO_QUALITY -> {
+            val quality by viewModel.musicVideoQuality.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_music_video_quality_title),
+                description = stringResource(R.string.settings_music_video_quality_summary),
+                options = MusicVideoQuality.entries.map { FlowChoice(it, musicVideoQualityLabel(it)) },
+                selected = quality,
+                onSelect = viewModel::setMusicVideoQuality,
                 onDismiss = onDismiss,
             )
         }
@@ -83,6 +101,29 @@ internal fun PlaybackDialogs(
             )
         }
 
+        PlaybackDialog.PINCH_ZOOM -> {
+            val mode by viewModel.pinchZoomMode.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_pinch_zoom_title),
+                description = stringResource(R.string.settings_pinch_zoom_dialog_body),
+                options = PinchZoomMode.entries.map { FlowChoice(it, pinchZoomModeLabel(it)) },
+                selected = mode,
+                onSelect = viewModel::setPinchZoomMode,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.SEEK_BAR_DRAG -> {
+            val drag by viewModel.seekBarDrag.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_seek_bar_drag_title),
+                options = SeekBarDrag.entries.map { FlowChoice(it, seekBarDragLabel(it), seekBarDragDetail(it)) },
+                selected = drag,
+                onSelect = viewModel::setSeekBarDrag,
+                onDismiss = onDismiss,
+            )
+        }
+
         PlaybackDialog.AUDIO_BAR_TAP -> {
             val tap by viewModel.audioBarTap.collectAsStateWithLifecycle()
             FlowChoiceDialog(
@@ -90,6 +131,17 @@ internal fun PlaybackDialogs(
                 options = AudioBarTap.entries.map { FlowChoice(it, audioBarTapLabel(it), audioBarTapDetail(it)) },
                 selected = tap,
                 onSelect = viewModel::setAudioBarTap,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.SHEET_SPEED -> {
+            val speed by viewModel.sheetSpeed.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_sheet_speed_title),
+                options = PlayerSheetSpeed.entries.map { FlowChoice(it, sheetSpeedLabel(it), sheetSpeedDetail(it)) },
+                selected = speed,
+                onSelect = viewModel::setSheetSpeed,
                 onDismiss = onDismiss,
             )
         }
@@ -114,6 +166,19 @@ internal fun PlaybackDialogs(
                 stepSeconds = seconds,
                 onSelect = viewModel::setSeekZone,
                 onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.CONTROLS_SHOW_DELAY -> {
+            val delay by viewModel.controlsShowDelay.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_controls_show_delay),
+                description = stringResource(R.string.player_settings_controls_show_delay_dialog_body),
+                options = ControlsShowDelay.entries.map { FlowChoice(it, controlsShowDelayLabel(it)) },
+                selected = delay,
+                onSelect = viewModel::setControlsShowDelay,
+                onDismiss = onDismiss,
+                searchable = false,
             )
         }
 
@@ -199,6 +264,18 @@ internal fun PlaybackDialogs(
                 options = PauseFadePolicy.DURATIONS_MS.map { FlowChoice(it, pauseFadeDurationLabel(it)) },
                 selected = ms.toLong(),
                 onSelect = viewModel::setPauseFadeMs,
+                onDismiss = onDismiss,
+                searchable = false,
+            )
+        }
+
+        PlaybackDialog.SEEK_CROSSFADE_DURATION -> {
+            val ms by viewModel.seekCrossfadeMs.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_seek_crossfade_duration_title),
+                options = SeekCrossfadePolicy.DURATIONS_MS.map { FlowChoice(it, pauseFadeDurationLabel(it)) },
+                selected = ms.toLong(),
+                onSelect = viewModel::setSeekCrossfadeMs,
                 onDismiss = onDismiss,
                 searchable = false,
             )

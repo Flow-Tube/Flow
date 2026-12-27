@@ -28,6 +28,7 @@ import io.github.aedev.flow.ui.components.library.libraryListThumbnailWidth
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.animateMediaListItem
+import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.components.shared.reorderHandleDrag
 import io.github.aedev.flow.ui.components.shared.reorderLift
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -79,7 +80,8 @@ internal fun PlaylistDetailList(
             .collect { onNearEnd() }
     }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val thumbnailWidth = remember(maxWidth) { libraryListThumbnailWidth(maxWidth) }
+        val small = smallThumbnails()
+        val thumbnailWidth = remember(maxWidth, small) { libraryListThumbnailWidth(maxWidth, small) }
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
             if (header != null) item(key = "playlist-header", contentType = "header") { header() }
             if (videos.isEmpty() && mode.searchQuery.isNotBlank()) {

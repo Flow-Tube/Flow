@@ -58,6 +58,7 @@ import io.github.aedev.flow.ui.components.videoplayer.VideoBarSwipeActions
 import io.github.aedev.flow.ui.screens.player.VideoPlayerHost
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.audiocard.AudioControlCard
+import io.github.aedev.flow.ui.screens.player.state.CommentsPlace
 import io.github.aedev.flow.ui.screens.player.state.SheetOnNewVideo
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.sheetOnNewVideo
@@ -157,6 +158,8 @@ internal fun FlowPlayerSessionEffects(
             if (playerUiState.isBackgroundPlaybackMode) {
                 // The open player switched to sound only, or the next video kept it: it stays open.
                 if (playerVisible && playerSheetState.currentValue == PlayerSheetValue.Expanded) return@LaunchedEffect
+                // A PiP window shows whatever is behind the player; the dismiss collapses it once PiP ends.
+                if (currentIsInPipMode) return@LaunchedEffect
                 playerSheetState.snapTo(PlayerSheetValue.Collapsed)
                 GlobalPlayerState.hideMiniPlayer()
                 playerVisible = false
@@ -249,6 +252,8 @@ internal fun FlowPlayerOverlays(
     val quickActions = sharedQuickActionsViewModel()
     val removedFromQueue = stringResource(R.string.removed_from_queue)
     val scope = rememberCoroutineScope()
+    val commentsPlace = remember { CommentsPlace() }
+    LaunchedEffect(activeVideo?.id) { activeVideo?.id?.let(commentsPlace::resetFor) ?: commentsPlace.clear() }
     val closeVideo: () -> Unit = {
         playerVisible = false
         playerViewModel.clearVideo()
@@ -322,6 +327,7 @@ internal fun FlowPlayerOverlays(
             miniPlayerScale = miniPlayerScale,
             miniPlayerShowSkipControls = miniPlayerShowSkipControls,
             miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,
+            commentsPlace = commentsPlace,
             onClose = {
                 playerVisible = false
                 if (playerUiState.isRestoredSession) {
@@ -385,6 +391,7 @@ internal fun FlowPlayerOverlays(
             AudioControlCard(
                 viewModel = playerViewModel,
                 actions = videoBarActions,
+                commentsPlace = commentsPlace,
                 onOpenPlayer = playerViewModel::openSoundOnly,
                 onNavigateToChannel = mediaNavigator::openChannel,
                 onDismiss = { showAudioCard = false },

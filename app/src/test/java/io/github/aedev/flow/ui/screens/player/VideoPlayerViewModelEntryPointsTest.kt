@@ -107,6 +107,79 @@ class VideoPlayerViewModelEntryPointsTest {
         }
 
     @Test
+    fun `a video opened from history plays inside the playlist it was last played from`() =
+        runTest {
+            val queue = listOf(video("a"), video("b"), video("c"))
+            coEvery { harness.recentQueues.find("b") } returns
+                io.github.aedev.flow.data.video
+                    .SavedVideoQueue(queue, 1, "Weekend builds")
+            val viewModel = newViewModel()
+
+            viewModel.playFromHistory(video("b"))
+            advanceUntilIdle()
+
+            verify { harness.playerManager.setQueue(queue, 1, "Weekend builds", null) }
+        }
+
+    @Test
+    fun `a video opened from history without a playlist, or already playing, plays as any other`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.playFromHistory(video("x"))
+            advanceUntilIdle()
+            assertThat(GlobalPlayerState.currentVideo.value?.id).isEqualTo("x")
+
+            viewModel.playFromHistory(video("x"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.recentQueues.find("x") }
+            verify(exactly = 0) { harness.playerManager.setQueue(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `each video played alone ends its link to a playlist`() =
+        runTest {
+            newViewModel()
+            GlobalPlayerState.setCurrentVideo(video("x"))
+            advanceUntilIdle()
+            GlobalPlayerState.setCurrentVideo(video("y"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.recentQueues.onPlaying(match { it.id == "x" }, emptyList(), any(), any(), any()) }
+            coVerify(exactly = 1) { harness.recentQueues.onPlaying(match { it.id == "y" }, emptyList(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `closing the player keeps the saved queue`() =
+        runTest {
+            val queue = listOf(video("a"), video("b"))
+            newViewModel()
+            advanceUntilIdle()
+            GlobalPlayerState.setCurrentVideo(queue.first())
+            harness.queueVideos.value = queue
+            advanceUntilIdle()
+
+            harness.queueVideos.value = emptyList()
+            GlobalPlayerState.setCurrentVideo(null)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.videoQueueStore.save(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { harness.videoQueueStore.save(queue, any(), any(), any()) }
+        }
+
+    @Test
+    fun `a video played on its own drops the saved queue, also after the player was closed`() =
+        runTest {
+            newViewModel()
+            advanceUntilIdle()
+
+            GlobalPlayerState.setCurrentVideo(video("x"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { harness.videoQueueStore.save(emptyList(), any(), any(), any()) }
+        }
+
+    @Test
     fun `an unfinished history entry becomes a restored session that resumeRestoredSession turns into a play`() =
         runTest {
             val entity = historyEntity("hist_1")
@@ -367,6 +440,30 @@ class VideoPlayerViewModelEntryPointsTest {
             assertThat(shown.isBackgroundPlaybackMode).isFalse()
             verify(exactly = 1) { harness.playerManager.restoreVideoOutput() }
             assertThat(GlobalPlayerState.isExplicitBackgroundPlaybackActive.value).isFalse()
+        }
+
+    @Test
+    fun `a screen created over a player held to sound only shows sound only`() =
+        runTest {
+            harness.soundOnlyHeld.value = true
+
+            val viewModel = newViewModel()
+
+            assertThat(viewModel.uiState.value.isBackgroundPlaybackMode).isTrue()
+        }
+
+    @Test
+    fun `turning video back on from a recreated screen releases the hold`() =
+        runTest {
+            harness.soundOnlyHeld.value = true
+            val viewModel = newViewModel()
+
+            viewModel.showVideoPlayer()
+            advanceUntilIdle()
+
+            assertThat(harness.soundOnlyHeld.value).isFalse()
+            assertThat(viewModel.uiState.value.isBackgroundPlaybackMode).isFalse()
+            verify(exactly = 1) { harness.playerManager.restoreVideoOutput() }
         }
 
     @Test

@@ -42,6 +42,8 @@ internal fun openGroundCornerRadius(
 /** The page behind the player clears between these fractions, the feed coming back in the second half. */
 private const val GROUND_FADE_START = 0.3f
 private const val GROUND_FADE_END = 0.95f
+private const val MINI_CORNER_GROW_START = 0.3f
+private const val MINI_CORNER_GROW_END = 0.6f
 
 internal fun openBodyAlpha(fraction: Float): Float = 1f - smoothStep(OPEN_BODY_FADE_START, OPEN_BODY_FADE_END, fraction)
 
@@ -58,7 +60,8 @@ private fun smoothStep(
 
 /**
  * The video box's corner radius in its own, pre-scale px. During an open it follows the card's
- * radius down to square; otherwise the mini player's radius applies once the box is past 10%.
+ * radius down to square; otherwise it grows into the mini player's radius over the middle of the
+ * collapse, so a slow drag never sees it snap (#2254).
  */
 internal fun morphCornerRadiusPx(
     fraction: Float,
@@ -71,7 +74,8 @@ internal fun morphCornerRadiusPx(
         val scale = lerpClamped(1f, origin.width / expandedVideoWidth.coerceAtLeast(1f), fraction)
         return openGroundCornerRadius(origin, fraction) / scale.coerceAtLeast(0.01f)
     }
-    return if (fraction > 0.1f) miniCornerRadiusPx / visualMiniScale.coerceAtLeast(0.01f) else 0f
+    val grown = smoothStep(MINI_CORNER_GROW_START, MINI_CORNER_GROW_END, fraction)
+    return grown * miniCornerRadiusPx / visualMiniScale.coerceAtLeast(0.01f)
 }
 
 /** Clips to [rect], given in the clipped layer's own coordinates. */

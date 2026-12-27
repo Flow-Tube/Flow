@@ -29,6 +29,13 @@ class PrivacyGate internal constructor(
     /** Listens go to scrobbling services unless Deep Flow is on and the user kept them private. */
     suspend fun allowsScrobbling(): Boolean = !deepFlowActive() || scrobbleDuringDeepFlow()
 
+    /**
+     * Songs go into the recently played list that music recommendations read only while Deep Flow is
+     * off and watch history runs. "Save to watch history" in Deep Flow keeps history without teaching
+     * recommendations, so it does not open this list.
+     */
+    suspend fun allowsListeningHistory(): Boolean = !deepFlowActive() && !watchHistoryPaused()
+
     /** Searches stay out of history during Deep Flow, whatever the watch history switch says. */
     suspend fun allowsSearchHistory(): Boolean = !deepFlowActive()
 }

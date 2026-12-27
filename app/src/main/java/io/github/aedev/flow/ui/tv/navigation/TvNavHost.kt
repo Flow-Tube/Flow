@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.DownloadedTrack
 import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.music.model.toVideo
+import io.github.aedev.flow.data.shorts.queue.openAtVideoId
 import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
@@ -46,6 +47,7 @@ fun TvNavHost(
     homeViewModel: HomeViewModel,
     musicPlayerViewModel: MusicPlayerViewModel,
     onPlayVideo: (Video) -> Unit,
+    onPlayFromHistory: (Video) -> Unit,
     onPlayPlaylist: (videos: List<Video>, startIndex: Int, title: String, shuffle: Boolean, more: QueuePageSource?) -> Unit,
     onPlayVideoId: (String) -> Unit,
     onSelectRoot: (String) -> Unit,
@@ -74,6 +76,7 @@ fun TvNavHost(
             TvHomeScreen(
                 viewModel = homeViewModel,
                 onVideoClick = onPlayVideo,
+                onContinueWatchingClick = onPlayFromHistory,
                 onPlayPlaylist = { videos, title -> onPlayPlaylist(videos, 0, title, false, null) },
                 onOpenLibrary = { onSelectRoot(FlowTab.Library.route) },
                 modifier = Modifier.fillMaxSize(),
@@ -91,6 +94,7 @@ fun TvNavHost(
             TvSearchScreen(
                 viewModel = hiltViewModel<SearchViewModel>(activity),
                 onVideoClick = onPlayVideo,
+                onPlayVideoId = onPlayVideoId,
                 onChannelClick = { channel -> openChannel(channel.url.ifBlank { channel.id }) },
                 onPlaylistClick = { playlist -> navController.navigate(TvRoutes.playlist(playlist.id)) },
                 onPlayTrack = musicPlayerViewModel::loadAndPlayTrack,
@@ -108,6 +112,7 @@ fun TvNavHost(
         composable(FlowTab.Library.route) {
             TvLibraryScreen(
                 onVideoClick = onPlayVideo,
+                onHistoryVideoClick = onPlayFromHistory,
                 onMusicClick = musicPlayerViewModel::loadAndPlayTrack,
                 onOpenHistory = { navController.navigate(TvRoutes.HISTORY) },
                 onOpenPlaylists = { kind -> navController.navigate(TvRoutes.playlists(kind)) },
@@ -136,9 +141,9 @@ fun TvNavHost(
         composable(TvRoutes.HISTORY) {
             TvScreenFrame {
                 HistoryScreen(
-                    onVideoClick = { track -> onPlayVideo(track.toVideo()) },
+                    onVideoClick = { track -> onPlayFromHistory(track.toVideo()) },
                     onBackClick = { navController.popBackStack() },
-                    onShortsQueue = {},
+                    onShortsQueue = { source -> source.openAtVideoId?.let(onPlayVideoId) },
                     onMusicClick = { track, queue -> musicPlayerViewModel.loadAndPlayTrack(track, queue) },
                 )
             }

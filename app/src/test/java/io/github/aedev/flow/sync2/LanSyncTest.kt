@@ -17,6 +17,7 @@ import io.github.aedev.flow.sync2.data.LinkedDatabase
 import io.github.aedev.flow.sync2.data.toEntries
 import io.github.aedev.flow.sync2.engine.LinkedException
 import io.github.aedev.flow.sync2.engine.Session
+import io.github.aedev.flow.sync2.engine.push
 import io.github.aedev.flow.sync2.lan.LanLink
 import io.github.aedev.flow.sync2.lan.LanPeer
 import io.github.aedev.flow.sync2.lan.SESSION_PATH

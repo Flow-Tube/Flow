@@ -22,6 +22,7 @@ import io.github.aedev.flow.player.PlaybackResumePolicy
 import io.github.aedev.flow.player.ResumePositionSource
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.player.WatchedSuggestionsSource
+import io.github.aedev.flow.player.dlna.StreamProxyServer
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -83,6 +84,10 @@ object PlayerManagerModule {
 
     @Provides
     fun provideShortsPlayerPool(): ShortsPlayerPool = ShortsPlayerPool.getInstance()
+
+    /** Transitional: the cast proxy is still a legacy singleton, shared with DLNA casting. */
+    @Provides
+    fun provideStreamProxyServer(): StreamProxyServer = StreamProxyServer.getInstance()
 
     @Provides
     @NetworkIoDispatcher

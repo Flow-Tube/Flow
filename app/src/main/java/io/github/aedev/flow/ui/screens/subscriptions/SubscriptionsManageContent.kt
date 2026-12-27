@@ -70,6 +70,7 @@ internal fun SubscriptionsManageContent(
     onPinnedOrderChanged: (List<String>) -> Unit = {},
     autoDownloadChannelIds: Set<String>? = null,
     onAutoDownloadChange: (String, Boolean) -> Unit = { _, _ -> },
+    groupsEnabled: Boolean = true,
 ) {
     val selectedTabIndex = if (showsMusic) 1 else 0
 
@@ -117,6 +118,7 @@ internal fun SubscriptionsManageContent(
         isPinned = channel.id in pinnedIds,
         onTogglePin = onTogglePin?.let { toggle -> { toggle(channel.id) } },
         dragHandle = dragHandle,
+        groupsEnabled = groupsEnabled,
     )
 
     Column(modifier = modifier.fillMaxSize()) {

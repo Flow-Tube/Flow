@@ -8,8 +8,8 @@ import kotlin.math.abs
  * Offloaded audio skips every audio processor and may not apply a speed or pitch, so offload stays
  * off while the sound is changed. A paused offloaded track also keeps the audio hardware out of
  * standby, and the system holds its AudioOffload wake lock until the player lets that track go, so a
- * pause that lasts gives offload up. Crossfade lines two players up by their positions, which an
- * offloaded track reports too coarsely, so offload stays off while it is on.
+ * pause that lasts gives offload up. Crossfade, on song changes or on seeks, lines two players up by
+ * their positions, which an offloaded track reports too coarsely, so offload stays off while either is on.
  */
 internal data class MusicOffloadState(
     val enabledByUser: Boolean = false,
@@ -17,8 +17,9 @@ internal data class MusicOffloadState(
     val playbackChanged: Boolean = false,
     val pausedLong: Boolean = false,
     val crossfade: Boolean = false,
+    val seekCrossfade: Boolean = false,
 ) {
-    val allowed: Boolean get() = enabledByUser && !processing && !playbackChanged && !pausedLong && !crossfade
+    val allowed: Boolean get() = enabledByUser && !processing && !playbackChanged && !pausedLong && !crossfade && !seekCrossfade
 
     companion object {
         // Sonic's own threshold: a speed saved from a slider can read 0.99999994, which plays untouched.

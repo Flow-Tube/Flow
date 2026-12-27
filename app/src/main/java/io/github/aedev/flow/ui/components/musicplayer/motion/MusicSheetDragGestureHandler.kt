@@ -3,7 +3,6 @@ package io.github.aedev.flow.ui.components.musicplayer.motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -142,9 +141,3 @@ internal fun Modifier.musicSheetVerticalDragGesture(
         )
     }
 }
-
-internal fun musicSheetSettleSpring(dampingRatio: Float) =
-    spring<Float>(
-        dampingRatio = dampingRatio,
-        stiffness = Spring.StiffnessLow,
-    )

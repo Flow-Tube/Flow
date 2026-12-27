@@ -34,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -62,6 +63,7 @@ import io.github.aedev.flow.data.recognition.RecognitionResult
 import io.github.aedev.flow.ui.components.music.common.rememberMusicArtworkColors
 import io.github.aedev.flow.ui.components.music.sheet.SaveSongSheet
 import io.github.aedev.flow.ui.components.shared.FlowPopIn
+import io.github.aedev.flow.ui.components.shared.FlowSpinner
 import io.github.aedev.flow.ui.components.shared.flowArtistShape
 import io.github.aedev.flow.ui.components.shared.flowHeroArtworkSize
 import io.github.aedev.flow.utils.shareLink
@@ -69,16 +71,20 @@ import io.github.aedev.flow.utils.youtubeMusicWatchUrl
 
 private const val SUBTITLE_ALPHA = 0.8f
 private const val YEAR_LENGTH = 4
+private const val DISABLED_CONTAINER_ALPHA = 0.12f
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /**
  * The recognised song in the colours of its cover, which lands in the cookie the listening shapes
- * formed. Play and Radio need the [track] that was looked up; without one, Search in Flow leads.
+ * formed. Play and Radio need the [track] that was looked up: they wait, disabled, while
+ * [lookingUp], and without a track found Search in Flow leads.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RecognitionResultCard(
     result: RecognitionResult,
     track: MusicTrack?,
+    lookingUp: Boolean,
     onPlay: (MusicTrack) -> Unit,
     onRadio: (MusicTrack) -> Unit,
     onSearch: (String) -> Unit,
@@ -161,12 +167,19 @@ internal fun RecognitionResultCard(
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 ) {
                     val primaryColors =
-                        ButtonDefaults.buttonColors(containerColor = colors.onContainer, contentColor = colors.container)
-                    if (track != null) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.onContainer,
+                            contentColor = colors.container,
+                            disabledContainerColor = colors.onContainer.copy(alpha = DISABLED_CONTAINER_ALPHA),
+                            disabledContentColor = colors.onContainer.copy(alpha = DISABLED_CONTENT_ALPHA),
+                        )
+                    if (track != null || lookingUp) {
                         ResultButton(
                             icon = Icons.Rounded.PlayArrow,
                             label = stringResource(R.string.play),
-                            onClick = { onPlay(track) },
+                            onClick = { track?.let(onPlay) },
+                            enabled = track != null,
+                            loading = track == null,
                             colors = primaryColors,
                             shapes =
                                 ButtonDefaults.shapes(
@@ -177,11 +190,14 @@ internal fun RecognitionResultCard(
                         ResultButton(
                             icon = Icons.Rounded.Radio,
                             label = stringResource(R.string.radio),
-                            onClick = { onRadio(track) },
+                            onClick = { track?.let(onRadio) },
+                            enabled = track != null,
                             colors =
                                 ButtonDefaults.buttonColors(
                                     containerColor = colors.tonalContainer,
                                     contentColor = colors.onContainer,
+                                    disabledContainerColor = colors.onContainer.copy(alpha = DISABLED_CONTAINER_ALPHA),
+                                    disabledContentColor = colors.onContainer.copy(alpha = DISABLED_CONTENT_ALPHA),
                                 ),
                             shapes =
                                 ButtonDefaults.shapes(
@@ -219,10 +235,13 @@ private fun RowScope.ResultButton(
     onClick: () -> Unit,
     colors: ButtonColors,
     shapes: ButtonShapes,
+    enabled: Boolean = true,
+    loading: Boolean = false,
 ) {
     val height = ButtonDefaults.MinHeight
     Button(
         onClick = onClick,
+        enabled = enabled,
         shapes = shapes,
         colors = colors,
         contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
@@ -231,7 +250,11 @@ private fun RowScope.ResultButton(
                 .weight(1f)
                 .heightIn(min = height),
     ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)))
+        if (loading) {
+            FlowSpinner(modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)), color = LocalContentColor.current)
+        } else {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)))
+        }
         Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(height)))
         Text(text = label, style = ButtonDefaults.textStyleFor(height), maxLines = 1)
     }

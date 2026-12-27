@@ -5,12 +5,15 @@ import android.os.SystemClock
 import android.util.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.LocalDataManager
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.recommendation.music.MusicStatsStorage
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.data.stats.RecapAggregates
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
+import io.github.aedev.flow.data.stats.byDevice
 import io.github.aedev.flow.data.wellbeing.DailyLimitPolicy
 import io.github.aedev.flow.data.wellbeing.DailyLimitSettings
 import io.github.aedev.flow.data.wellbeing.DailyLimitStore
@@ -48,6 +51,7 @@ class WellbeingViewModel
         private val videoStats: VideoStatsRecorder,
         private val musicBrain: MusicBrainEngine,
         private val dailyLimitStore: DailyLimitStore,
+        private val linkedWatchTime: LinkedWatchTime,
     ) : SettingsViewModel() {
         /** Measured once per visit, and again at midnight while the page stays open so the week ends on the new today. */
         val summary =
@@ -120,7 +124,8 @@ class WellbeingViewModel
 
         /**
          * The recap ledgers' real watching time is used once they cover the whole week; until then the
-         * history estimate (last position on the last-watched day) stands in.
+         * history estimate (last position on the last-watched day) stands in. Linked devices' days are added
+         * beside it, each device apart; the daily limit still counts this device only.
          */
         private suspend fun measureWeek(
             today: LocalDate,
@@ -133,10 +138,15 @@ class WellbeingViewModel
                     val days = RecapAggregates.dailyTime(it, music, today.minusDays((WEEK_DAYS - 1).toLong()), today)
                     summarizeLedgerTime(days, RecapAggregates.videoLedgerStart(it), today)
                 }
-            return ledger ?: summarizeWatchTime(
-                viewHistory.getProgressSince(weekStartMillis(today, zone)).map { WatchRecord(it.timestamp, it.position) },
-                today,
-                zone,
+            val own =
+                ledger ?: summarizeWatchTime(
+                    viewHistory.getProgressSince(weekStartMillis(today, zone)).map { WatchRecord(it.timestamp, it.position) },
+                    today,
+                    zone,
+                )
+            return own.withOtherDevices(
+                linkedWatchTime.otherDays().byDevice(),
+                context.getString(R.string.settings_watch_time_other_devices),
             )
         }
 

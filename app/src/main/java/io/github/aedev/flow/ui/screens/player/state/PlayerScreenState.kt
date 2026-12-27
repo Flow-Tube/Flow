@@ -12,7 +12,9 @@ import io.github.aedev.flow.ui.components.videoplayer.surface.VideoFrameSource
 
 // Every property is snapshot state, so composables taking this instance can skip on identity.
 @Stable
-class PlayerScreenState {
+class PlayerScreenState(
+    private val commentsPlace: CommentsPlace = CommentsPlace(),
+) {
     internal val relatedFocus = PlayerRelatedFocus()
     val videoFrames = VideoFrameSource()
 
@@ -56,13 +58,14 @@ class PlayerScreenState {
     // autoplay bringing them back was the same complaint (#2659). The Comments card still opens them.
     var sidePaneCommentsClosed by mutableStateOf(false)
 
-    // Comment Sorting
-    var commentSortFilter by mutableStateOf(CommentSortFilter.TOP)
+    var commentSortFilter: CommentSortFilter
+        get() = commentsPlace.sort
+        set(value) {
+            commentsPlace.sort = value
+        }
 
-    // Outlives the comments sheet and panel, which leave composition on every close, collapse and rotation.
-    var commentsListState by mutableStateOf(LazyListState())
-        private set
-    val commentThreads = CommentThreadState()
+    val commentsListState: LazyListState get() = commentsPlace.listState
+    val commentThreads: CommentThreadState get() = commentsPlace.threads
 
     // Written by the host from the player sheet's settled anchor; the comments sheet outlives a collapse.
     var isPlayerExpanded by mutableStateOf(true)
@@ -95,11 +98,11 @@ class PlayerScreenState {
     // a transcript in another language should not put that language on top of the video.
     var selectedTranscriptUrl by mutableStateOf<String?>(null)
 
-    /** The fullscreen button's pick for this fullscreen session; null follows the settings. */
+    /** The fullscreen button's pick for this fullscreen session; null follows the picture size setting. */
     var resizeModeOverride by mutableStateOf<Int?>(null)
 
-    /** False once the fullscreen button has picked Fill or Zoom. */
-    val fitChosen: Boolean get() = resizeModeOverride.let { it == null || it == PlayerResizeMode.FIT }
+    /** False while the fullscreen picture is stretched or cropped. */
+    val isFullscreenFitted: Boolean get() = !isFullscreen || resizeModeOnScreen == PlayerResizeMode.FIT
 
     /** The resize mode the stage last drew with, for the surfaces outside it that switch it. */
     var resizeModeOnScreen by mutableIntStateOf(PlayerResizeMode.FIT)
@@ -133,7 +136,7 @@ class PlayerScreenState {
     var showShortsPrompt by mutableStateOf(false)
     var hasShownShortsPrompt by mutableStateOf(false)
 
-    fun resetForNewVideo() {
+    fun resetForNewVideo(videoId: String) {
         lastInteractionTimestamp = System.currentTimeMillis()
         showControls = true
         isScrubbing = false
@@ -146,8 +149,7 @@ class PlayerScreenState {
         lockOverlayRevealSignal = 0
         currentPosition = 0L
         duration = 0L
-        commentSortFilter = CommentSortFilter.TOP
-        resetCommentsPlace()
+        commentsPlace.resetFor(videoId)
         selectedTranscriptUrl = null
         showBrightnessOverlay = false
         showVolumeOverlay = false
@@ -174,12 +176,14 @@ class PlayerScreenState {
     fun changeCommentSort(filter: CommentSortFilter) {
         if (filter == commentSortFilter) return
         commentSortFilter = filter
-        resetCommentsPlace()
+        commentsPlace.resetScroll()
     }
 
-    private fun resetCommentsPlace() {
-        commentsListState = LazyListState()
-        commentThreads.clear()
+    /** Opens the comments of [videoId] on its Saved chip. */
+    internal fun openSavedComments(videoId: String) {
+        commentsPlace.resetFor(videoId)
+        changeCommentSort(CommentSortFilter.SAVED)
+        open(PlayerSheet.Comments())
     }
 
     internal fun open(sheet: PlayerSheet) {
@@ -209,6 +213,12 @@ class PlayerScreenState {
     fun cycleResizeMode(current: Int) {
         val next = PlayerResizeMode.next(current)
         resizeModeOverride = next
+        // Only a fitted picture may sit smaller than the view; a zoom in is kept across modes.
+        if (zoomScale < 1f) {
+            zoomScale = 1f
+            zoomOffsetX = 0f
+            zoomOffsetY = 0f
+        }
         announceZoom(resizeModeLabel(next), fromButton = true)
     }
 
@@ -249,7 +259,8 @@ class PlayerScreenState {
 }
 
 @Composable
-fun rememberPlayerScreenState(): PlayerScreenState = remember { PlayerScreenState() }
+fun rememberPlayerScreenState(commentsPlace: CommentsPlace = remember { CommentsPlace() }): PlayerScreenState =
+    remember(commentsPlace) { PlayerScreenState(commentsPlace) }
 
 internal fun transcriptTrackUrl(
     playerState: io.github.aedev.flow.player.EnhancedPlayerState,

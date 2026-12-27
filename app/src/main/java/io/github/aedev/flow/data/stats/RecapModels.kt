@@ -143,6 +143,8 @@ data class RecapSummary(
     /** The previous period's combined time, or null when there is nothing to compare with. */
     val previousTotalMs: Long?,
     val insights: List<RecapInsight>,
+    /** How much of [combined]'s total linked devices sent. */
+    val otherDevicesMs: Long = 0L,
 ) {
-    val isEmpty: Boolean get() = video.isEmpty && music.isEmpty
+    val isEmpty: Boolean get() = video.isEmpty && music.isEmpty && otherDevicesMs == 0L
 }

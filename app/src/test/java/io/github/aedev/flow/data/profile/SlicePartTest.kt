@@ -53,6 +53,7 @@ class SlicePartTest {
             assertThat(seed.playlists).isNull()
             assertThat(seed.likedVideos).isNull()
             assertThat(seed.notes).isNull()
+            assertThat(seed.savedComments).isNull()
             assertThat(seed.searchHistory).isNull()
             assertThat(seed.subscriptions != null).isEqualTo(SlicePart.SUBSCRIPTIONS in parts)
             assertThat(seed.subscriptionGroups != null).isEqualTo(SlicePart.SUBSCRIPTIONS in parts)

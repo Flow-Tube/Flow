@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,7 +40,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -71,8 +71,9 @@ fun VideoPlayerSurface(
     resizeMode: Int,
     modifier: Modifier = Modifier,
     onVideoAspectRatioChanged: ((Float) -> Unit)? = null,
-    cornerRadiusDp: Float = 0f,
+    cornerRadiusPx: () -> Float = { 0f },
     ambientMode: Boolean = false,
+    ambientAlpha: () -> Float = { 1f },
     ambientFrames: AmbientFrameHolder? = null,
     ambientGlow: Boolean = false,
     ambientStoryboard: List<StoryboardLevel> = emptyList(),
@@ -89,7 +90,6 @@ fun VideoPlayerSurface(
     val localAmbientFrames = remember { AmbientFrameHolder() }
     val frames = ambientFrames ?: localAmbientFrames
     val context = LocalContext.current
-    val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var surfaceRestoreTrigger by remember { mutableIntStateOf(0) }
     var attachedVideoId by remember { mutableStateOf<String?>(null) }
@@ -106,7 +106,6 @@ fun VideoPlayerSurface(
             ambientVideoAspect = ratio
             onVideoAspectRatioChanged?.invoke(ratio)
         }
-    val cornerRadiusPx = with(density) { cornerRadiusDp.dp.toPx() }
 
     val playerView =
         remember(spherical, tvInterface) {
@@ -254,6 +253,12 @@ fun VideoPlayerSurface(
 
     val currentSurfaceRestoreTrigger = surfaceRestoreTrigger
 
+    // Follows the sheet's drag without recomposing: only the outline is invalidated.
+    val currentCornerRadiusPx by rememberUpdatedState(cornerRadiusPx)
+    LaunchedEffect(playerView) {
+        snapshotFlow { currentCornerRadiusPx() }.collect(playerView::clipToCornerRadius)
+    }
+
     AmbientFrameCaptureEffect(
         playerView = playerView,
         active = !spherical && (ambientActive || ambientGlow),
@@ -265,7 +270,7 @@ fun VideoPlayerSurface(
     )
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (ambientActive) AmbientBars(frames, ambientVideoAspect)
+        if (ambientActive) AmbientBars(frames, ambientVideoAspect, ambientAlpha)
         key(playerView) {
             AndroidView(
                 factory = { playerView },
@@ -345,8 +350,6 @@ fun VideoPlayerSurface(
                     view.setBackgroundColor(
                         if (ambientActive) android.graphics.Color.TRANSPARENT else android.graphics.Color.BLACK,
                     )
-
-                    view.clipToCornerRadius(cornerRadiusPx)
                 },
                 modifier = Modifier.fillMaxSize().then(rememberPipSourceHintModifier(context as? Activity)),
             )
@@ -427,6 +430,7 @@ private const val SEEK_FRAME_REDRAW_DELAY_MS = 50L
 private fun AmbientBars(
     frames: AmbientFrameHolder,
     videoAspect: Float?,
+    alpha: () -> Float,
 ) {
     // Held back until the first frame is sampled, then faded in: before that the glow is only
     // its dark base, which used to black out the backdrop around the video for a moment.
@@ -437,7 +441,7 @@ private fun AmbientBars(
     VideoAmbientBackground(
         frames = frames,
         videoAspect = videoAspect,
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = ambientAppear.value },
+        modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = ambientAppear.value * alpha() },
     )
 }
 
@@ -445,11 +449,6 @@ private fun Context.isDisplayInteractive(): Boolean =
     runCatching {
         (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
     }.getOrDefault(true)
-
-private val Float.dp: androidx.compose.ui.unit.Dp
-    get() =
-        androidx.compose.ui.unit
-            .Dp(this)
 
 /**
  * Publishes where the video is drawn as the PiP source hint. The sheet and the fullscreen layouts move

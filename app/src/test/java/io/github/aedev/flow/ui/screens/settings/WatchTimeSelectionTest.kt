@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.settings
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.stats.OtherDevice
 import io.github.aedev.flow.ui.screens.settings.wellbeing.DayWatchTime
 import io.github.aedev.flow.ui.screens.settings.wellbeing.WatchTimeSummary
 import io.github.aedev.flow.ui.screens.settings.wellbeing.millisUntilNextDay
@@ -115,5 +116,25 @@ class WatchTimeSelectionTest {
         val midnight = LocalDate.of(2026, 3, 8).atStartOfDay(zone)
 
         assertThat(millisUntilNextDay(midnight)).isEqualTo(Duration.ofHours(23).toMillis())
+    }
+
+    @Test
+    fun `other devices add to each day, the third and later as one`() {
+        val week = weekEnding(today) { if (it == today) 60_000L else 0L }
+        val others =
+            listOf(
+                OtherDevice("pc", "Desktop", mapOf(today to 120_000L)),
+                OtherDevice("tv", "TV", mapOf(today to 30_000L)),
+                OtherDevice("tab", "Tablet", mapOf(today to 10_000L)),
+                OtherDevice("old", "Old phone", mapOf(today.minusDays(30) to 99_000L)),
+            )
+
+        val combined = week.withOtherDevices(others, "Other devices")
+
+        assertThat(combined.otherDevices).containsExactly("Desktop", "Other devices").inOrder()
+        assertThat(combined.days.last().otherMillis).containsExactly(120_000L, 40_000L).inOrder()
+        assertThat(combined.todayMillis).isEqualTo(220_000L)
+        assertThat(combined.days.last().millis).isEqualTo(60_000L)
+        assertThat(week.withOtherDevices(others.takeLast(1), "Other devices")).isEqualTo(week)
     }
 }

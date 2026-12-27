@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -18,8 +19,10 @@ import io.github.aedev.flow.data.contentfilter.aislist.AiListMatcher
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ThumbnailQuality
+import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
 import io.github.aedev.flow.data.local.WatchProgressStore
+import io.github.aedev.flow.data.local.WatchedThreshold
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.isImportedWatch
 import io.github.aedev.flow.data.model.Video
@@ -56,7 +59,9 @@ data class VideoCardPreferences(
     val originalTitlesEnabled: Boolean = false,
     val deArrowRandomFrame: Boolean = true,
     val deArrowThumbnailsOnly: Boolean = false,
+    val deArrowTitlesOnly: Boolean = false,
     val cardStyle: VideoCardStyle = VideoCardStyle.ROUNDED,
+    val thumbnailSize: ThumbnailSize = ThumbnailSize.DEFAULT,
 )
 
 /**
@@ -64,6 +69,11 @@ data class VideoCardPreferences(
  * rare write invalidates the subtree wholesale instead of being tracked per reader.
  */
 val LocalVideoCardPreferences = staticCompositionLocalOf { VideoCardPreferences() }
+
+/** Whether the viewer picked Small thumbnails, for the list rows and Shorts that follow it. */
+@Composable
+@ReadOnlyComposable
+fun smallThumbnails(): Boolean = LocalVideoCardPreferences.current.thumbnailSize == ThumbnailSize.SMALL
 
 /**
  * Watch progress for every video in history, backed by one Room observer.
@@ -76,7 +86,12 @@ val LocalVideoCardPreferences = staticCompositionLocalOf { VideoCardPreferences(
 class VideoWatchProgressStore internal constructor(
     private val entries: State<CardProgressRows>,
 ) {
-    internal fun progressFor(videoId: String): Float? = entries.value.let { it.rows[videoId]?.cardProgress(it.countImported) }
+    internal fun progressFor(videoId: String): Float? = entries.value.let { it.rows[videoId]?.cardProgress(it.countImported, it.threshold) }
+
+    internal fun shortProgressFor(videoId: String): Float? =
+        entries.value.let {
+            it.rows[videoId]?.cardProgress(it.countImported, SHORT_WATCHED_THRESHOLD)
+        }
 
     internal companion object {
         val Empty = VideoWatchProgressStore(mutableStateOf(CardProgressRows()))
@@ -92,6 +107,7 @@ class VideoWatchProgressStore internal constructor(
 internal class CardProgressRows(
     val rows: Map<String, WatchProgress> = emptyMap(),
     val countImported: Boolean = false,
+    val threshold: WatchedThreshold = WatchedThreshold.PERCENT_90,
 )
 
 val LocalVideoWatchProgress = staticCompositionLocalOf { VideoWatchProgressStore.Empty }
@@ -109,13 +125,22 @@ fun rememberWatchProgress(videoId: String): Float? {
     return progress.value
 }
 
-internal const val WATCHED_PROGRESS_THRESHOLD = 0.90f
+/** [rememberWatchProgress] for a Short, which counts as watched at its own fixed line, not the viewer's threshold. */
+@Composable
+fun rememberShortWatchProgress(videoId: String): Float? {
+    val store = LocalVideoWatchProgress.current
+    val progress = remember(store, videoId) { derivedStateOf { store.shortProgressFor(videoId) } }
+    return progress.value
+}
+
+private val SHORT_WATCHED_THRESHOLD = WatchedThreshold.PERCENT_90
 
 /**
- * Whether a card should read as watched. Marking a video watched writes a history entry at its full
- * length, so the progress store is the one answer for every screen.
+ * Whether a card should read as watched: a full bar, which [cardProgress] draws only once the video
+ * passes the viewer's threshold. Marking a video watched writes a history entry at its full length,
+ * so the progress store is the one answer for every screen.
  */
-internal fun isWatchedProgress(watchProgress: Float?): Boolean = (watchProgress ?: 0f) >= WATCHED_PROGRESS_THRESHOLD
+internal fun isWatchedProgress(watchProgress: Float?): Boolean = (watchProgress ?: 0f) >= 1f
 
 /** The feedback a card sends without opening its sheet. */
 @Stable
@@ -173,8 +198,12 @@ fun ProvideVideoCardState(
                 cardPreferences.copy(deArrowRandomFrame = randomFrame)
             }.combine(playerPreferences.deArrowThumbnailsOnly) { cardPreferences, thumbnailsOnly ->
                 cardPreferences.copy(deArrowThumbnailsOnly = thumbnailsOnly)
+            }.combine(playerPreferences.deArrowTitlesOnly) { cardPreferences, titlesOnly ->
+                cardPreferences.copy(deArrowTitlesOnly = titlesOnly)
             }.combine(playerPreferences.videoCardStyle) { cardPreferences, cardStyle ->
                 cardPreferences.copy(cardStyle = cardStyle)
+            }.combine(playerPreferences.thumbnailSize) { cardPreferences, thumbnailSize ->
+                cardPreferences.copy(thumbnailSize = thumbnailSize)
             }.distinctUntilChanged()
         }
     val preferences by preferencesFlow.collectAsStateWithLifecycle(VideoCardPreferences())
@@ -198,7 +227,12 @@ fun ProvideVideoCardState(
 
     val progressFlow =
         remember(watchProgress, playerPreferences) {
-            watchProgress.entries.combine(playerPreferences.countImportedAsWatched.distinctUntilChanged(), ::CardProgressRows)
+            combine(
+                watchProgress.entries,
+                playerPreferences.countImportedAsWatched.distinctUntilChanged(),
+                playerPreferences.watchedThreshold.distinctUntilChanged(),
+                ::CardProgressRows,
+            )
         }
     val progressEntries = progressFlow.collectAsStateWithLifecycle(CardProgressRows())
     val progressStore = remember(progressEntries) { VideoWatchProgressStore(progressEntries) }
@@ -208,7 +242,7 @@ fun ProvideVideoCardState(
         LocalVideoWatchProgress provides progressStore,
         LocalVideoCardActions provides actions,
         LocalThumbnailQuality provides thumbnailQuality,
-        LocalYouTubeFramesOnly provides (preferences.deArrowEnabled && preferences.deArrowThumbnailsOnly),
+        LocalYouTubeFramesOnly provides (preferences.deArrowThumbnailMode == DeArrowThumbnailMode.FramesOnly),
         LocalArtworkColors provides artworkColors,
         LocalOriginalTitles provides originalTitles,
         LocalDeArrow provides deArrow,
@@ -223,15 +257,15 @@ fun ProvideVideoCardState(
  * sliver short of the end. With [countImported], a video from a YouTube history import fills the bar
  * too; music and local files never do.
  */
-internal fun WatchProgress.cardProgress(countImported: Boolean = false): Float? {
+internal fun WatchProgress.cardProgress(
+    countImported: Boolean = false,
+    threshold: WatchedThreshold = WatchedThreshold.PERCENT_90,
+): Float? {
     if (countImported && !isMusic && !isLocal && isImportedWatch(position, duration)) return 1f
     if (duration <= 0) return null
+    if (threshold.isWatched(position, duration)) return 1f
     val percentage = position.toFloat() / duration.toFloat() * 100f
-    return when {
-        percentage >= 90f -> 1f
-        percentage >= 3f -> percentage / 100f
-        else -> null
-    }
+    return if (percentage >= 3f) percentage / 100f else null
 }
 
 /** Which of a card's sheets is open. Kept apart from [VideoCardState] so a new title or progress value never closes one. */
@@ -278,10 +312,10 @@ internal data class VideoCardState(
 @Composable
 internal fun rememberVideoCardState(video: Video): VideoCardState {
     val preferences = LocalVideoCardPreferences.current
-    val thumbnailsOnly = preferences.deArrowEnabled && preferences.deArrowThumbnailsOnly
-    val lookup = rememberDeArrowLookup(video, preferences.deArrowEnabled, preferences.deArrowRandomFrame || thumbnailsOnly)
+    val thumbnailMode = preferences.deArrowThumbnailMode
+    val lookup = rememberDeArrowLookup(video, preferences.deArrowEnabled, thumbnailMode.useRandomFrame(preferences.deArrowRandomFrame))
     val deArrow = lookup.result
-    val thumbnail = CardThumbnailPolicy.resolve(video, lookup, thumbnailsOnly)
+    val thumbnail = CardThumbnailPolicy.resolve(video, lookup, thumbnailMode)
     val originalTitle = rememberOriginalTitle(video.id, preferences.originalTitlesEnabled && deArrow?.title == null)
     val collaborators = rememberCollaboratorItems(video)
     val channelName = rememberCollaboratorChannelDisplayName(video.channelName, collaborators)

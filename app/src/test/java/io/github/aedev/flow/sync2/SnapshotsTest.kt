@@ -11,10 +11,11 @@ import io.github.aedev.flow.sync2.crypto.Purpose
 import io.github.aedev.flow.sync2.crypto.decodePayload
 import io.github.aedev.flow.sync2.crypto.purposeKey
 import io.github.aedev.flow.sync2.crypto.sha256
+import io.github.aedev.flow.sync2.engine.BlobChunks
 import io.github.aedev.flow.sync2.engine.Session
-import io.github.aedev.flow.sync2.engine.chunks
 import io.github.aedev.flow.sync2.engine.isDue
 import io.github.aedev.flow.sync2.engine.parseManifest
+import io.github.aedev.flow.sync2.engine.push
 import io.github.aedev.flow.sync2.engine.writeSnapshot
 import io.github.aedev.flow.sync2.roster.Op
 import io.github.aedev.flow.sync2.roster.Role
@@ -92,12 +93,16 @@ class SnapshotsTest {
     }
 
     @Test
-    fun records_are_split_below_the_blob_limit() {
-        val record = "x".repeat(2 * 1024 * 1024 / 3)
-        val split = chunks(List(7) { record })
-        assertEquals(7, split.sumOf { it.size })
-        assertTrue(split.all { it.size in 1..2 })
-    }
+    fun records_are_split_below_the_blob_limit() =
+        runTest {
+            val record = "x".repeat(2 * 1024 * 1024 / 3)
+            val split = ArrayList<List<String>>()
+            val chunks = BlobChunks { split += it }
+            repeat(7) { chunks.add(record) }
+            chunks.finish()
+            assertEquals(7, split.sumOf { it.size })
+            assertTrue(split.all { it.size in 1..2 })
+        }
 
     @Test
     fun other_devices_read_past_a_snapshot_manifest() =

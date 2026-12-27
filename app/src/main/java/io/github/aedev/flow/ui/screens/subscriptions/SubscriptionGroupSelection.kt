@@ -11,6 +11,14 @@ internal const val UNGROUPED_LAST = -1
 
 internal fun SubscriptionGroup.isUngrouped(): Boolean = name == UNGROUPED_GROUP_KEY
 
+/** The group settings the Subscriptions screen follows, read together. */
+internal data class SubscriptionGroupSettings(
+    val hidden: Set<String>,
+    val outOfAll: Set<String>,
+    val allChip: Boolean,
+    val enabled: Boolean,
+)
+
 /** Subscribed channels that are in no group, in subscription order. */
 internal fun ungroupedChannelIds(
     subscribedIds: Collection<String>,

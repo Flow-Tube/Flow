@@ -91,7 +91,7 @@ internal fun entriesLookSynced(entries: List<LyricsEntry>): Boolean {
  * lyrics give no line an end, so a line followed by a long silence is taken to last as long as a
  * very slow singer would need: Hua Main holds a 40-character line for 14 s before a 55 s solo.
  */
-private fun wordsEndBefore(
+internal fun wordsEndBefore(
     line: LyricsEntry,
     nextStart: Long,
 ): Long? =

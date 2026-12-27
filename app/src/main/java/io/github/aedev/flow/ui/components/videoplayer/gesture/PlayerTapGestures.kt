@@ -21,9 +21,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.NORMAL_PLAYBACK_SPEED
 import io.github.aedev.flow.ui.components.shared.SpeedSwipeStepTravel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val LongPressBottomExclusion = 40.dp
 private val LongPressBottomExclusionFullscreen = 28.dp
@@ -44,7 +49,7 @@ internal fun Modifier.playerTapGestures(
     doubleTapSeekMs: State<Long>,
     seekZoneFraction: State<Float>,
     seekZoneReachesEdges: State<Boolean>,
-    waitForDoubleTap: State<Boolean>,
+    controlsShowDelay: State<ControlsShowDelay>,
     longPressPlaybackSpeed: State<Float>,
     holdSpeedSlide: State<Boolean>,
     speedStep: State<Float>,
@@ -70,7 +75,7 @@ internal fun Modifier.playerTapGestures(
     val currentDoubleTapSeekMs by doubleTapSeekMs
     val currentSeekZoneFraction by seekZoneFraction
     val currentSeekZoneReachesEdges by seekZoneReachesEdges
-    val currentWaitForDoubleTap by waitForDoubleTap
+    val currentControlsShowDelay by controlsShowDelay
     val currentLongPressPlaybackSpeed by longPressPlaybackSpeed
     val currentHoldSpeedSlide by holdSpeedSlide
     val currentSpeedStep by speedStep
@@ -93,6 +98,12 @@ internal fun Modifier.playerTapGestures(
 
         var revealedOnTap = false
         var revealAfterWindow = false
+        var delayedReveal: Job? = null
+
+        fun cancelDelayedReveal() {
+            delayedReveal?.cancel()
+            delayedReveal = null
+        }
 
         fun zoneOf(x: Float): TapZone =
             tapZoneOf(
@@ -158,113 +169,140 @@ internal fun Modifier.playerTapGestures(
             }
         }
 
-        detectPlayerTaps(
-            isEdge = { offset -> zoneOf(offset.x) == TapZone.EDGE },
-            isNearEdge = { offset -> offset.x < currentSideEdgeIgnorePx || offset.x > size.width - currentSideEdgeIgnorePx },
-            onTapWindowChange = { open -> currentOnTapWindowChange(open) },
-            onTapUp = { offset ->
-                if (!currentIsSpeedBoostActive) {
-                    val zone = zoneOf(offset.x)
-                    val tap =
-                        PlayerTapPolicy.onTapUp(
-                            zone = zone,
-                            controlsShown = currentShowControls,
-                            seekBackActive = currentIsSeekBackActive,
-                            seekForwardActive = currentIsSeekForwardActive,
-                            waitForDoubleTap = currentWaitForDoubleTap,
-                        )
-                    revealedOnTap = tap == PlayerTapUp.SHOW_CONTROLS
-                    revealAfterWindow = tap == PlayerTapUp.SHOW_AFTER_WINDOW
-                    when (tap) {
-                        PlayerTapUp.CONTINUE_SEEK -> applyZoneSeek(forward = zone == TapZone.FORWARD)
-                        PlayerTapUp.SHOW_CONTROLS -> currentOnShowControlsChange(true)
-                        PlayerTapUp.SHOW_AFTER_WINDOW -> Unit
-                        PlayerTapUp.HIDE_CONTROLS -> currentOnShowControlsChange(false)
-                    }
-                }
-            },
-            onSingleTapConfirmed = {
-                if (revealAfterWindow) currentOnShowControlsChange(true)
-                revealAfterWindow = false
-            },
-            onDoubleTap = { offset ->
-                revealAfterWindow = false
-                val zone = zoneOf(offset.x)
-                if (PlayerTapPolicy.hidesControlsOnDoubleTap(zone, revealedOnTap)) {
-                    currentOnShowControlsChange(false)
-                }
-                revealedOnTap = false
-
-                when (zone) {
-                    TapZone.BACK -> applyZoneSeek(forward = false)
-                    TapZone.FORWARD -> applyZoneSeek(forward = true)
-                    TapZone.CENTER -> togglePlayPause()
-                    TapZone.EDGE -> Unit
-                }
-            },
-            onLongPress = { offset ->
-                if (currentLongPressPlaybackSpeed <= 0f) return@detectPlayerTaps false
-
-                val bottomExclusion = if (currentIsFullscreen) LongPressBottomExclusionFullscreen else LongPressBottomExclusion
-                if (offset.y > size.height - bottomExclusion.toPx()) return@detectPlayerTaps false
-
-                val manager = EnhancedPlayerManager.getInstance()
-                val player = manager.getPlayer()
-                if (player == null || currentIsSpeedBoostActive) {
-                    false
-                } else {
-                    val restoreSpeed = PlayerSpeedBoost.speedToRestore(manager, player)
-                    val boostSpeed =
-                        PlayerSpeedBoost.boostedPlaybackSpeed(
-                            currentSpeed = restoreSpeed,
-                            targetSpeed = currentLongPressPlaybackSpeed,
-                        )
-                    speedBeforeLongPress = restoreSpeed
-                    slide =
-                        if (currentHoldSpeedSlide) {
-                            HoldSpeedSlide(
-                                startSpeed = boostSpeed,
-                                step = currentSpeedStep,
-                                isLive = manager.playerState.value.isLive || player.isCurrentMediaItemLive,
-                                isRtl = currentIsRtl,
-                                deadZonePx = HoldSlideDeadZone.toPx(),
-                                stepTravelPx = SpeedSwipeStepTravel.toPx(),
+        coroutineScope {
+            detectPlayerTaps(
+                isEdge = { offset -> zoneOf(offset.x) == TapZone.EDGE },
+                isNearEdge = { offset -> offset.x < currentSideEdgeIgnorePx || offset.x > size.width - currentSideEdgeIgnorePx },
+                onTapWindowChange = { open -> currentOnTapWindowChange(open) },
+                onTapUp = { offset ->
+                    if (!currentIsSpeedBoostActive) {
+                        val zone = zoneOf(offset.x)
+                        val tap =
+                            PlayerTapPolicy.onTapUp(
+                                zone = zone,
+                                controlsShown = currentShowControls,
+                                seekBackActive = currentIsSeekBackActive,
+                                seekForwardActive = currentIsSeekForwardActive,
+                                showDelay = currentControlsShowDelay,
                             )
-                        } else {
-                            null
+                        cancelDelayedReveal()
+                        revealedOnTap = tap == PlayerTapUp.SHOW_CONTROLS
+                        revealAfterWindow = tap == PlayerTapUp.SHOW_AFTER_WINDOW
+                        when (tap) {
+                            PlayerTapUp.CONTINUE_SEEK -> {
+                                applyZoneSeek(forward = zone == TapZone.FORWARD)
+                            }
+
+                            PlayerTapUp.SHOW_CONTROLS -> {
+                                currentOnShowControlsChange(true)
+                            }
+
+                            PlayerTapUp.SHOW_AFTER_DELAY -> {
+                                val delayMs = currentControlsShowDelay.storedMs.toLong()
+                                delayedReveal =
+                                    launch {
+                                        delay(delayMs)
+                                        revealedOnTap = true
+                                        currentOnShowControlsChange(true)
+                                    }
+                            }
+
+                            PlayerTapUp.SHOW_AFTER_WINDOW -> {
+                                Unit
+                            }
+
+                            PlayerTapUp.HIDE_CONTROLS -> {
+                                currentOnShowControlsChange(false)
+                            }
                         }
-                    currentOnNormalSpeedChange(restoreSpeed)
-                    currentOnBoostSpeedChange(boostSpeed)
-                    currentOnSpeedBoostChange(true)
-                    manager.beginSpeedBoost(boostSpeed)
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    true
-                }
-            },
-            onHoldMove = { travel ->
-                val held = slide
-                val next = held?.moveTo(travel)
-                if (held != null && next != null) {
-                    EnhancedPlayerManager.getInstance().setPlaybackSpeed(next)
-                    currentOnBoostSpeedChange(next)
-                    val landmark = next == NORMAL_PLAYBACK_SPEED || next == held.startSpeed
-                    haptics.performHapticFeedback(
-                        if (landmark) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentFrequentTick,
-                    )
-                }
-            },
-            onLongPressReleased = {
-                slide = null
-                val restoreSpeed = speedBeforeLongPress
-                if (restoreSpeed != null) {
-                    EnhancedPlayerManager.getInstance().endSpeedBoost(restoreSpeed)
-                    currentOnNormalSpeedChange(restoreSpeed)
-                    speedBeforeLongPress = null
-                    currentOnSpeedBoostChange(false)
-                    haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                }
-            },
-        )
+                    }
+                },
+                onSingleTapConfirmed = {
+                    // A window shorter than the delay closes first: the tap is a single tap, so it shows now.
+                    if (revealAfterWindow || delayedReveal?.isActive == true) currentOnShowControlsChange(true)
+                    cancelDelayedReveal()
+                    revealAfterWindow = false
+                },
+                onDoubleTap = { offset ->
+                    cancelDelayedReveal()
+                    revealAfterWindow = false
+                    val zone = zoneOf(offset.x)
+                    if (PlayerTapPolicy.hidesControlsOnDoubleTap(zone, revealedOnTap)) {
+                        currentOnShowControlsChange(false)
+                    }
+                    revealedOnTap = false
+
+                    when (zone) {
+                        TapZone.BACK -> applyZoneSeek(forward = false)
+                        TapZone.FORWARD -> applyZoneSeek(forward = true)
+                        TapZone.CENTER -> togglePlayPause()
+                        TapZone.EDGE -> Unit
+                    }
+                },
+                onLongPress = { offset ->
+                    if (currentLongPressPlaybackSpeed <= 0f) return@detectPlayerTaps false
+
+                    val bottomExclusion = if (currentIsFullscreen) LongPressBottomExclusionFullscreen else LongPressBottomExclusion
+                    if (offset.y > size.height - bottomExclusion.toPx()) return@detectPlayerTaps false
+
+                    val manager = EnhancedPlayerManager.getInstance()
+                    val player = manager.getPlayer()
+                    if (player == null || currentIsSpeedBoostActive) {
+                        false
+                    } else {
+                        val restoreSpeed = PlayerSpeedBoost.speedToRestore(manager, player)
+                        val boostSpeed =
+                            PlayerSpeedBoost.boostedPlaybackSpeed(
+                                currentSpeed = restoreSpeed,
+                                targetSpeed = currentLongPressPlaybackSpeed,
+                            )
+                        speedBeforeLongPress = restoreSpeed
+                        slide =
+                            if (currentHoldSpeedSlide) {
+                                HoldSpeedSlide(
+                                    startSpeed = boostSpeed,
+                                    step = currentSpeedStep,
+                                    isLive = manager.playerState.value.isLive || player.isCurrentMediaItemLive,
+                                    isRtl = currentIsRtl,
+                                    deadZonePx = HoldSlideDeadZone.toPx(),
+                                    stepTravelPx = SpeedSwipeStepTravel.toPx(),
+                                )
+                            } else {
+                                null
+                            }
+                        currentOnNormalSpeedChange(restoreSpeed)
+                        currentOnBoostSpeedChange(boostSpeed)
+                        currentOnSpeedBoostChange(true)
+                        manager.beginSpeedBoost(boostSpeed)
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        true
+                    }
+                },
+                onHoldMove = { travel ->
+                    val held = slide
+                    val next = held?.moveTo(travel)
+                    if (held != null && next != null) {
+                        EnhancedPlayerManager.getInstance().setPlaybackSpeed(next)
+                        currentOnBoostSpeedChange(next)
+                        val landmark = next == NORMAL_PLAYBACK_SPEED || next == held.startSpeed
+                        haptics.performHapticFeedback(
+                            if (landmark) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentFrequentTick,
+                        )
+                    }
+                },
+                onLongPressReleased = {
+                    slide = null
+                    val restoreSpeed = speedBeforeLongPress
+                    if (restoreSpeed != null) {
+                        EnhancedPlayerManager.getInstance().endSpeedBoost(restoreSpeed)
+                        currentOnNormalSpeedChange(restoreSpeed)
+                        speedBeforeLongPress = null
+                        currentOnSpeedBoostChange(false)
+                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                    }
+                },
+            )
+        }
     }
 }
 

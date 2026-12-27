@@ -1,9 +1,10 @@
 package io.github.aedev.flow.data.local
 
 /**
- * How much of a video counts as watched. [isWatched] is the only definition: every watched video
- * filter reads history rows and applies it here rather than restating it in SQL. Shorts filters use
- * `finishedShortIds` instead (#979).
+ * How much of a video counts as watched. [isWatched] is the definition: watched video filters read
+ * history rows and apply it here. The one SQL copy is History's Unfinished chip (#2844), which
+ * compares in the same doubles; `ContinueWatchingRuleTest` holds the two together. Shorts filters
+ * use `finishedShortIds` instead (#979).
  *
  * [ALMOST_FINISHED] means the last minute of a long video, and at least 90 % of a short one, so a
  * one-minute Short is not watched the moment it starts.
@@ -12,6 +13,10 @@ enum class WatchedThreshold(
     val minPercent: Float,
     val maxRemainingMs: Long,
 ) {
+    PERCENT_70(70f, Long.MAX_VALUE),
+    PERCENT_75(75f, Long.MAX_VALUE),
+    PERCENT_80(80f, Long.MAX_VALUE),
+    PERCENT_85(85f, Long.MAX_VALUE),
     PERCENT_90(90f, Long.MAX_VALUE),
     PERCENT_95(95f, Long.MAX_VALUE),
     PERCENT_99(99f, Long.MAX_VALUE),
@@ -23,8 +28,7 @@ enum class WatchedThreshold(
         durationMs: Long,
     ): Boolean {
         if (positionMs <= 0L || durationMs <= 0L) return false
-        val percent = positionMs.toFloat() / durationMs.toFloat() * 100f
-        return percent >= minPercent && durationMs - positionMs <= maxRemainingMs
+        return positionMs * 100.0 >= durationMs * minPercent.toDouble() && durationMs - positionMs <= maxRemainingMs
     }
 }
 

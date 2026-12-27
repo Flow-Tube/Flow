@@ -2,6 +2,9 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,8 +42,19 @@ fun PlayerTopBar(
     showTitle: Boolean = true,
     contentColor: Color = Color.White,
     modeSwitch: (@Composable () -> Unit)? = null,
+    // A phone held sideways has no height to spare: no "Now playing" bar, only the switch and device buttons when shown.
+    compact: Boolean = false,
     cast: MusicCastViewModel = hiltViewModel(),
 ) {
+    if (compact) {
+        Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            modeSwitch?.invoke()
+            Spacer(modifier = Modifier.weight(1f))
+            MusicCastButton(cast)
+            PlayOnButton(tint = contentColor)
+        }
+        return
+    }
     val elsewhere =
         LocalPlayOn.current
             ?.elsewhere

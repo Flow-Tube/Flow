@@ -14,12 +14,24 @@ private const val WATCHED_FRACTION = 0.9f
 
 enum class LocalSort(
     @param:StringRes val labelRes: Int,
+    /** Only songs carry an album and an artist, so the Videos tab neither offers nor applies this sort. */
+    val songsOnly: Boolean = false,
 ) {
     DATE_ADDED(R.string.local_sort_date_added),
     NAME(R.string.local_sort_name),
     LENGTH(R.string.local_sort_length),
     SIZE(R.string.local_sort_size),
     RECENTLY_PLAYED(R.string.local_sort_recently_played),
+    ALBUM(R.string.local_sort_album, songsOnly = true),
+    ARTIST(R.string.local_sort_artist, songsOnly = true),
+    ;
+
+    /** This sort on the tab for [isVideos], or the default where it doesn't apply. */
+    fun on(isVideos: Boolean): LocalSort = if (songsOnly && isVideos) DATE_ADDED else this
+
+    companion object {
+        fun offered(isVideos: Boolean): List<LocalSort> = entries.filter { !it.songsOnly || !isVideos }
+    }
 }
 
 /** YouTube search's length bands. */
@@ -71,9 +83,10 @@ data class LocalFilters(
     val quality: QualityFilter = QualityFilter.ANY,
     val portraitOnly: Boolean = false,
     val unwatchedOnly: Boolean = false,
+    val favouritesOnly: Boolean = false,
 ) {
     val isFiltering: Boolean
-        get() = length != LengthFilter.ANY || quality != QualityFilter.ANY || portraitOnly || unwatchedOnly
+        get() = length != LengthFilter.ANY || quality != QualityFilter.ANY || portraitOnly || unwatchedOnly || favouritesOnly
 }
 
 /** The choices worth keeping between visits: everything but the search. */
@@ -84,6 +97,7 @@ fun LocalFilters.toSaved(): SavedLocalFilters =
         quality = quality.name,
         portraitOnly = portraitOnly,
         unwatchedOnly = unwatchedOnly,
+        favouritesOnly = favouritesOnly,
     )
 
 /** [saved] over these filters; a name this version doesn't know keeps the current choice. */
@@ -94,6 +108,7 @@ fun LocalFilters.restoring(saved: SavedLocalFilters): LocalFilters =
         quality = QualityFilter.entries.firstOrNull { it.name == saved.quality } ?: quality,
         portraitOnly = saved.portraitOnly,
         unwatchedOnly = saved.unwatchedOnly,
+        favouritesOnly = saved.favouritesOnly,
     )
 
 /** Progress and the last time each file was played, keyed by its `local_` id. */
@@ -120,21 +135,27 @@ fun List<LocalMediaItem>.applyLocalFilters(
     playback: LocalPlayback,
     nowMs: Long,
     keepOrder: Boolean = false,
+    favouriteIds: Set<String> = emptySet(),
 ): List<LocalMediaItem> {
     val words = filters.query.searchWords()
     val filtered =
         asSequence()
             .filter { item -> words.all { it in item.searchText } }
             .filter { filters.length.matches(it.durationMs) }
+            .filter { !filters.favouritesOnly || it.mediaId in favouriteIds }
+            // Quality, orientation and unwatched are Videos chips, but the filters are shared with Music, so songs skip them.
             .filter { !it.isVideo || filters.quality.matches(it) }
-            .filter { !filters.portraitOnly || it.isPortrait }
+            .filter { !it.isVideo || !filters.portraitOnly || it.isPortrait }
             .filter { item ->
-                !filters.unwatchedOnly || item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
+                !item.isVideo ||
+                    !filters.unwatchedOnly ||
+                    item.watchState(playback, nowMs).let { it == WatchState.NEW || it == WatchState.UNWATCHED }
             }
     if (keepOrder) return filtered.toList()
+    val sort = filters.sort.on(isVideos = any { it.isVideo })
     return filtered
         .sortedWith(
-            when (filters.sort) {
+            when (sort) {
                 LocalSort.DATE_ADDED -> {
                     compareByDescending { it.dateAddedMs }
                 }
@@ -156,6 +177,16 @@ fun List<LocalMediaItem>.applyLocalFilters(
                         playback.lastPlayedMs[it.mediaId] ?: 0L
                     }.thenByDescending { it.dateAddedMs }
                 }
+
+                LocalSort.ALBUM -> {
+                    albumOrder
+                }
+
+                LocalSort.ARTIST -> {
+                    compareBy<LocalMediaItem> { it.creditedArtist().isEmpty() }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.creditedArtist() }
+                        .then(albumOrder)
+                }
             },
         ).toList()
 }
@@ -176,10 +207,12 @@ fun List<LocalMediaItem>.folders(): List<LocalFolder> =
         .map { (id, items) -> LocalFolder(id = id, name = items.first().folderName, items = items.sortedByDescending { it.dateAddedMs }) }
         .sortedByDescending { folder -> folder.items.first().dateAddedMs }
 
-/** Files started and not finished, most recently played first. */
+/** Files started and not finished, most recently played first, but none taken off since it was last played. */
 fun List<LocalMediaItem>.continueWatching(
     playback: LocalPlayback,
     nowMs: Long,
+    dismissedAtMs: Map<String, Long> = emptyMap(),
 ): List<LocalMediaItem> =
     filter { it.watchState(playback, nowMs) == WatchState.IN_PROGRESS }
+        .filter { item -> dismissedAtMs[item.mediaId]?.let { at -> (playback.lastPlayedMs[item.mediaId] ?: 0L) > at } ?: true }
         .sortedByDescending { playback.lastPlayedMs[it.mediaId] ?: 0L }

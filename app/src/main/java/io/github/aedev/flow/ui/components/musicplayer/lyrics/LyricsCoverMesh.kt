@@ -23,17 +23,23 @@ internal class LyricsCoverColors(
     val brightest: Color,
 )
 
-internal fun lyricsCoverColors(pixels: IntArray): LyricsCoverColors {
-    val scrim = lyricsCoverScrim(pixels)
+internal fun lyricsCoverColors(
+    pixels: IntArray,
+    minContrast: Float = MIN_TEXT_CONTRAST,
+): LyricsCoverColors {
+    val scrim = lyricsCoverScrim(pixels, minContrast)
     val cells = IntArray(pixels.size) { darkened(pixels[it], scrim) }
     return LyricsCoverColors(cells, Color(cells.maxBy { Color(it).luminance() }))
 }
 
-/** The least darkening at or above [MIN_SCRIM] that keeps white text readable on every cell. */
-internal fun lyricsCoverScrim(pixels: IntArray): Float {
+/** The least darkening at or above [MIN_SCRIM] that keeps white text at [minContrast] on every cell. */
+internal fun lyricsCoverScrim(
+    pixels: IntArray,
+    minContrast: Float = MIN_TEXT_CONTRAST,
+): Float {
     val brightest = pixels.maxBy { Color(it).luminance() }
     var scrim = MIN_SCRIM
-    while (scrim < MAX_SCRIM && contrastWithWhite(Color(darkened(brightest, scrim))) < MIN_TEXT_CONTRAST) {
+    while (scrim < MAX_SCRIM && contrastWithWhite(Color(darkened(brightest, scrim))) < minContrast) {
         scrim += SCRIM_STEP
     }
     return scrim

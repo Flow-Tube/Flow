@@ -3,7 +3,6 @@ package io.github.aedev.flow.ui.components.musicplayer.sheet
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -45,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
-import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.rememberMusicPlayerAppearance
@@ -58,6 +56,7 @@ import io.github.aedev.flow.ui.components.musicplayer.mini.rememberMiniPlayerLoo
 import io.github.aedev.flow.ui.components.musicplayer.mini.rememberMiniPlayerLyrics
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSheetDragGestureHandler
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSheetMotionController
+import io.github.aedev.flow.ui.components.musicplayer.motion.musicSheetDefaultSpring
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSheetVerticalDragGesture
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarBounds
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
@@ -73,12 +72,6 @@ import kotlin.math.roundToInt
 
 // The share of its own height the mini bar sinks while fading out when swiped away.
 private const val MINI_BAR_FADE_DISTANCE = 0.6f
-
-private val SheetDefaultSpring =
-    spring<Float>(
-        dampingRatio = 0.85f,
-        stiffness = 380f,
-    )
 
 /**
  * The music player as a single morphing card: the mini bar and the full player are two content
@@ -133,7 +126,6 @@ internal fun UnifiedMusicPlayerSheet(
                 translationY = state.translationY,
                 expansionFraction = state.expansionFraction,
                 mutex = state.mutex,
-                defaultAnimationSpec = SheetDefaultSpring,
             )
         }
     val overshootScaleY = remember { Animatable(1f) }
@@ -141,7 +133,6 @@ internal fun UnifiedMusicPlayerSheet(
     val dismissOffset = remember { Animatable(0f) }
 
     var positionInitialized by remember { mutableStateOf(false) }
-    var isDragging by remember { mutableStateOf(false) }
 
     LaunchedEffect(collapsedTargetY, hiddenY) {
         if (!positionInitialized) {
@@ -151,7 +142,7 @@ internal fun UnifiedMusicPlayerSheet(
                 motionController.animateTo(
                     targetExpanded = state.isExpanded,
                     collapsedY = collapsedTargetY,
-                    animationSpec = SheetDefaultSpring,
+                    animationSpec = musicSheetDefaultSpring(state.speed),
                 )
             }
         } else {
@@ -175,7 +166,6 @@ internal fun UnifiedMusicPlayerSheet(
         collapsedY = { collapsedTargetYState.value },
         hiddenY = hiddenY,
         overshootScaleY = overshootScaleY,
-        defaultSpring = SheetDefaultSpring,
     )
 
     PredictiveBackHandler(enabled = state.isExpanded && positionInitialized) { progressFlow ->
@@ -237,7 +227,7 @@ internal fun UnifiedMusicPlayerSheet(
                 collapsedYProvider = { collapsedTargetYState.value },
                 miniHeightPxProvider = { miniHeightPx },
                 isExpandedProvider = { state.isExpanded },
-                onDraggingChange = { isDragging = it },
+                onDraggingChange = { state.isDragging = it },
                 onSettle = { targetExpanded, velocity, dampingRatio, squash ->
                     state.settleFromGesture(targetExpanded, velocity, dampingRatio, squash)
                 },
@@ -269,7 +259,7 @@ internal fun UnifiedMusicPlayerSheet(
         derivedStateOf {
             // A shadow drawn while the bar fades out would be cut at the bar's edges.
             val sinking = state.translationY.value > collapsedTargetYState.value + 1f
-            if (isDragging || sinking || state.expansionFraction.isRunning || state.expansionFraction.value > 0.18f) {
+            if (state.isDragging || sinking || state.expansionFraction.isRunning || state.expansionFraction.value > 0.18f) {
                 0.dp
             } else {
                 6.dp
@@ -389,7 +379,7 @@ internal fun UnifiedMusicPlayerSheet(
                             enabled = state.isCollapsed,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onLongClick = miniActions.longPress(miniLook.longPress, LocalMediaIds.isLocal(displayTrack.videoId)),
+                            onLongClick = miniActions.longPress(miniLook.longPress),
                         ) {
                             state.expand()
                         },
@@ -471,18 +461,21 @@ internal fun UnifiedMusicPlayerSheet(
                         FullMusicPlayerContent(
                             track = track,
                             isPlayerSheetExpanded = state.isExpanded,
+                            sheetDragged = state.isDragging,
                             palette = appearance.palette,
                             backdrop = appearance.backdrop,
                             backgroundStyle = appearance.backgroundStyle,
                             hideArtwork = appearance.hideArtwork,
                             rowButtons = appearance.rowButtons,
-                            splitTransport = appearance.splitTransport,
+                            transport = appearance.transport,
                             buttonStyle = appearance.buttonStyle,
-                            lyricsOnCover = appearance.lyricsOnCover,
+                            inPlaceLyrics = appearance.inPlaceLyrics,
                             lyricsBackdrop = appearance.lyricsBackdrop,
+                            lyricsColour = appearance.lyricsColour,
                             immersiveArt = appearance.immersiveArt,
                             lyricLine = appearance.lyricLine,
                             hideTitle = appearance.hideTitle,
+                            accentTitle = appearance.accentTitle,
                             coverTap = appearance.coverTap,
                             controlScheme = controlScheme,
                             onLyricsShownChange = { state.isLyricsShown = it },

@@ -7,6 +7,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.local.entity.VideoEntity
+import io.github.aedev.flow.data.playlist.PlaylistDetailsWorker
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.di.ProfileDb
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -361,6 +362,7 @@ internal class YouTubeTakeoutImporter(
                 isUserCreated = true,
             )
         fillPlaylist(entity, videoIds.map { videoEntity(it, title = "", artists = "", isMusic = it in knownMusic) })
+        PlaylistDetailsWorker.enqueue(context, playlistId)
         if (isMusic) database.playlistDao().setPlaylistIsMusic(playlistId, isMusic = true)
         return isMusic
     }

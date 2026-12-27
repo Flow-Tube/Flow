@@ -213,3 +213,7 @@ internal fun VideoPlayerUiState.canStreamLocalCopyOnline(isOnline: Boolean): Boo
     val videoId = localFileVideoId ?: return false
     return localFilePath != null && shouldLoadOnlineMetadataForLocalCopy(videoId, isOnline)
 }
+
+/** Sound only as the player holds it, which a screen created after the choice never saw made. */
+internal fun VideoPlayerUiState.withSoundOnlyHeld(held: Boolean): VideoPlayerUiState =
+    if (isBackgroundPlaybackMode == held) this else copy(isBackgroundPlaybackMode = held)

@@ -51,15 +51,46 @@ class SyncChangeTracker
 
         // --- watch history ---
 
-        suspend fun watchHistory(node: String): List<CanonicalWatchHistory> {
-            val live = data.readWatchHistory(node)
+        suspend fun watchHistory(node: String): List<CanonicalWatchHistory> = buildList { watchHistoryPages(node) { addAll(it) } }
+
+        /**
+         * [watchHistory] handed to [onPage] a page at a time, the tombstones last, so a long history is never held
+         * whole: the ledger only needs the ids (#2836).
+         */
+        suspend fun watchHistoryPages(
+            node: String,
+            onPage: suspend (List<CanonicalWatchHistory>) -> Unit,
+        ) {
+            val present = HashMap<String, Int>()
+            var after = ""
+            while (true) {
+                val page = data.readWatchHistoryPage(node, after, HISTORY_PAGE)
+                if (page.isEmpty()) break
+                page.forEach { present[it.videoId] = PRESENT }
+                onPage(page)
+                if (page.size < HISTORY_PAGE) break
+                after = page.last().videoId
+            }
             val at = now()
-            val ledger = store.update(WATCH_HISTORY) { it.observe(live.associate { r -> r.videoId to PRESENT }, at) }
-            return live +
+            val ledger = store.update(WATCH_HISTORY) { it.observe(present, at) }
+            val tombstones =
                 ledger.tombstones().map { (videoId, e) ->
                     peerRecord(e, CanonicalWatchHistory.serializer())
                         ?: CanonicalWatchHistory(videoId = videoId, hlc = stamp(e.atMs, node), deleted = true)
                 }
+            if (tombstones.isNotEmpty()) onPage(tombstones)
+        }
+
+        /** Every synced history id, read without the rest of each row. */
+        private suspend fun watchHistoryKeys(): Map<String, Int> {
+            val keys = HashMap<String, Int>()
+            var after = ""
+            while (true) {
+                val page = data.readWatchHistoryKeys(after, KEY_PAGE)
+                page.forEach { keys[it] = PRESENT }
+                if (page.size < KEY_PAGE) return keys
+                after = page.last()
+            }
         }
 
         suspend fun settleWatchHistory(merged: List<CanonicalWatchHistory>) =
@@ -71,14 +102,18 @@ class SyncChangeTracker
 
         /**
          * [watchHistory] for just [videoIds]: what a merge of received records reads, so applying a part of a
-         * sync costs that part and not the whole history (#2497). The first sync reads it all once to set up
-         * the ledger.
+         * sync costs that part and not the whole history (#2497). The first sync sets the ledger up once from
+         * the ids alone.
          */
         suspend fun watchHistoryOf(
             node: String,
             videoIds: Set<String>,
         ): List<CanonicalWatchHistory> {
-            if (!store.load(WATCH_HISTORY).initialized) return watchHistory(node).filter { it.videoId in videoIds }
+            if (!store.load(WATCH_HISTORY).initialized) {
+                val keys = watchHistoryKeys()
+                val at = now()
+                store.update(WATCH_HISTORY) { it.observe(keys, at) }
+            }
             val live = data.readWatchHistoryOf(node, videoIds)
             val at = now()
             val ledger = store.update(WATCH_HISTORY) { it.observeKeys(live.associate { r -> r.videoId to PRESENT }, videoIds, at) }
@@ -371,6 +406,8 @@ class SyncChangeTracker
 
         private companion object {
             const val PRESENT = 1
+            const val HISTORY_PAGE = 500
+            const val KEY_PAGE = 5_000
             val PROTECTED_PLAYLISTS = setOf(CanonicalPlaylist.RESERVED_WATCH_LATER, PlaylistMapper.SAVED_SHORTS_ID)
 
             fun stamp(

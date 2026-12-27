@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.video.downloader.resolve
 
 import android.content.Context
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -117,6 +118,7 @@ class DownloadStreamResolver
                 avoidItags: Set<Int>,
                 defaults: SelectionDefaults,
                 acceptOtherTrack: Boolean = false,
+                sdk: Int = Build.VERSION.SDK_INT,
                 playsSmoothly: (Format) -> Boolean = { true },
             ): ResolveOutcome {
                 val audioFormats =
@@ -169,7 +171,7 @@ class DownloadStreamResolver
 
                 val videoFormats =
                     DownloadStreamPolicy
-                        .buildDownloadVideoFormats(result.videoFormats)
+                        .buildDownloadVideoFormats(result.videoFormats, sdk)
                         .filterNot { it.itag in avoidItags }
                 request.videoItag
                     ?.let { itag -> videoFormats.firstOrNull { it.itag == itag } }
@@ -189,7 +191,7 @@ class DownloadStreamResolver
                 val atHeight = candidates.filter { DownloadStreamPolicy.videoHeight(it) == height }
                 val codec =
                     DefaultDownloadSelection
-                        .rankCodecs(atHeight.map(DownloadStreamPolicy::videoCodecKey), request.videoCodec ?: defaults.codec)
+                        .rankCodecs(atHeight.map(DownloadStreamPolicy::videoCodecKey), request.videoCodec ?: defaults.codec, sdk)
                         .firstOrNull() ?: return ResolveOutcome.Unavailable
                 val video = atHeight.first { DownloadStreamPolicy.videoCodecKey(it) == codec }
                 return ResolveOutcome.Resolved(

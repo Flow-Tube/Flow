@@ -15,6 +15,10 @@ import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.ChannelOrganizeActions
 
+/** These actions without "Add to group", for while channel groups are switched off. */
+internal fun ChannelOrganizeActions.withoutGroupsUnless(groupsEnabled: Boolean): ChannelOrganizeActions =
+    if (groupsEnabled || onManageGroups == null) this else ChannelOrganizeActions(onAddNote = onAddNote, onManageGroups = null)
+
 /**
  * The long-press menu of a subscribed channel: pin or unpin it, open it where a tap does something
  * else, and the note and group actions every channel menu has.

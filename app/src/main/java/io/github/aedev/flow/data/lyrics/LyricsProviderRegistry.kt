@@ -13,6 +13,7 @@ class LyricsProviderRegistry(
             val providers =
                 listOf(
                     YouTubeLyricsProvider(),
+                    LimusicLyricsProvider(client),
                     BetterLyricsProvider(client),
                     LrcRedLyricsProvider(client),
                     LyricsPlusProvider(client),

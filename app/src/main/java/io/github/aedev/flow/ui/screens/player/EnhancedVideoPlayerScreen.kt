@@ -89,6 +89,7 @@ internal fun EnhancedVideoPlayerScreen(
     onVideoClick: (Video) -> Unit,
     onChannelClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
+    canSaveComments: Boolean = true,
 ) {
     val context = LocalContext.current
     val windowSizeClass = LocalWindowSizeClass.current
@@ -206,6 +207,7 @@ internal fun EnhancedVideoPlayerScreen(
                             onPlaylistClick = onPlaylistClick,
                             onChannelClick = onChannelClick,
                             modifier = Modifier.fillMaxSize(),
+                            canSaveComments = canSaveComments,
                             queueCard =
                                 if (dockPlacement == QueueDockPlacement.IN_PANE) {
                                     {

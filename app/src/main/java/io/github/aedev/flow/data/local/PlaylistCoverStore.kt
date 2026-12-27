@@ -44,8 +44,19 @@ class PlaylistCoverStore
             withContext(PerformanceDispatcher.diskIO) { dirFor(playlistId).deleteRecursively() }
         }
 
-        private fun dirFor(playlistId: String): File =
-            File(ProfileFiles.file(context, StoreScope.PROFILE_LIBRARY, DIR), URLEncoder.encode(playlistId, Charsets.UTF_8.name()))
+        /** Drops the covers of playlists that are no longer among [playlistIds]. */
+        suspend fun deleteAllExcept(playlistIds: Collection<String>) {
+            withContext(PerformanceDispatcher.diskIO) {
+                val kept = playlistIds.mapTo(HashSet(), ::folderName)
+                root().listFiles()?.filterNot { it.name in kept }?.forEach(File::deleteRecursively)
+            }
+        }
+
+        private fun root(): File = ProfileFiles.file(context, StoreScope.PROFILE_LIBRARY, DIR)
+
+        private fun folderName(playlistId: String): String = URLEncoder.encode(playlistId, Charsets.UTF_8.name())
+
+        private fun dirFor(playlistId: String): File = File(root(), folderName(playlistId))
 
         companion object {
             private const val DIR = "playlist-covers"

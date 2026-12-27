@@ -10,9 +10,11 @@ import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.AccountSaveChoices
 import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.account.withAccountItems
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.playlist.inListOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +41,7 @@ class SaveVideoViewModel
     @Inject
     constructor(
         private val repository: PlaylistRepository,
+        playerPreferences: PlayerPreferences,
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
@@ -55,8 +58,8 @@ class SaveVideoViewModel
 
         val playlists: StateFlow<List<PlaylistInfo>> =
             repository
-                .getAllPlaylistsFlow()
-                .map { all -> all.filter { it.id != PlaylistRepository.WATCH_LATER_ID && it.id != PlaylistRepository.SAVED_SHORTS_ID } }
+                .getUserCreatedVideoPlaylistsFlow()
+                .inListOrder(playerPreferences.playlistListOrder)
                 .distinctUntilChanged()
                 .stateIn(
                     viewModelScope,

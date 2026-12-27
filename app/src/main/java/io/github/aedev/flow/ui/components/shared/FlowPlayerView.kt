@@ -31,21 +31,24 @@ fun flowPlayerViewLayout(
 fun PlayerView.clipToCornerRadius(radiusPx: Float) {
     val current = getTag(R.id.player_view) as? Float
     if (current != null && current == radiusPx) return
+    setTag(R.id.player_view, radiusPx)
     if (radiusPx <= 0f) {
         clipToOutline = false
         outlineProvider = ViewOutlineProvider.BACKGROUND
     } else {
-        outlineProvider =
-            object : ViewOutlineProvider() {
-                override fun getOutline(
-                    v: View,
-                    outline: Outline,
-                ) {
-                    outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
-                }
-            }
+        // One provider reading the tag, so a radius that follows a drag allocates nothing per frame.
+        outlineProvider = TaggedRadiusOutline
         clipToOutline = true
     }
     invalidateOutline()
-    setTag(R.id.player_view, radiusPx)
 }
+
+private val TaggedRadiusOutline =
+    object : ViewOutlineProvider() {
+        override fun getOutline(
+            view: View,
+            outline: Outline,
+        ) {
+            outline.setRoundRect(0, 0, view.width, view.height, view.getTag(R.id.player_view) as? Float ?: 0f)
+        }
+    }

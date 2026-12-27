@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.shared
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -36,6 +37,7 @@ fun CollectionEditDialog(
     initialDescription: String = "",
     icon: ImageVector? = null,
     showDescription: Boolean = true,
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
     var description by remember(initialDescription) { mutableStateOf(initialDescription) }
@@ -76,6 +78,8 @@ fun CollectionEditDialog(
                         maxLines = DESCRIPTION_MAX_LINES,
                     )
                 }
+
+                extra?.invoke(this)
             }
         },
         confirmButton = {

@@ -56,6 +56,7 @@ import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
 import io.github.aedev.flow.player.error.ReloadBackoff
+import io.github.aedev.flow.player.error.StreamDenialClassifier
 import io.github.aedev.flow.player.error.awaitReloadTurn
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
 import io.github.aedev.flow.player.factory.LoadControlFactory
@@ -103,8 +104,10 @@ import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.player.stream.ResolvedStreamData
 import io.github.aedev.flow.player.stream.ServicePlaybackStreamSelector
 import io.github.aedev.flow.player.stream.StableVolumeVariants
+import io.github.aedev.flow.player.stream.StallSnapshot
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoCodecUtils
+import io.github.aedev.flow.player.stream.VideoStallLog
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.stream.model.VideoStream
@@ -237,6 +240,7 @@ class EnhancedPlayerManager private constructor() {
     private var pendingLiveDisplaySeekAtMs: Long = 0L
     private var pendingInitialLiveEdgeSeek = false
     private val liveSessionLog = LiveSessionLog(LiveTrafficMeter::snapshot)
+    private val videoStallLog = VideoStallLog(::stallSnapshot)
     private var livePegRule: LivePegPolicy.Rule? = null
     private var liveHasPlayed = false
     private var liveRebuffering = false
@@ -245,6 +249,10 @@ class EnhancedPlayerManager private constructor() {
     private var sabrPreferred = false
 
     private val audioOnlyMode = AudioOnlyMode()
+    private val _soundOnlyHeld = MutableStateFlow(false)
+
+    /** The viewer's sound-only choice; a screen created over a held player reads it to show the same. */
+    val soundOnlyHeld: StateFlow<Boolean> = _soundOnlyHeld.asStateFlow()
     private var currentLocalFilePath: String? = null
     private val clearedMediaRecoveryState = ClearedMediaRecoveryState()
     private var pendingSurfaceFirstFrameStartedAtMs = 0L
@@ -455,6 +463,9 @@ class EnhancedPlayerManager private constructor() {
     @Volatile private var videoMediaSession: MediaSession? = null
     private var videoSessionButtonsJob: Job? = null
 
+    /** The media card's seek step while its rewind and forward buttons show; null keeps ExoPlayer's own. */
+    @Volatile private var sessionSeekStepMs: Long? = null
+
     fun getVideoMediaSession(): MediaSession? = videoMediaSession
 
     private fun initializeVideoMediaSession(context: Context) {
@@ -501,6 +512,20 @@ class EnhancedPlayerManager private constructor() {
                         if (currentIsLiveStream || !skipSegmentAt(positionMs)) super.seekTo(positionMs)
                     }
 
+                    override fun getSeekBackIncrement(): Long = sessionSeekStepMs ?: super.getSeekBackIncrement()
+
+                    override fun getSeekForwardIncrement(): Long = sessionSeekStepMs ?: super.getSeekForwardIncrement()
+
+                    override fun seekBack() {
+                        seekTo(VideoSessionControls.seekTarget(currentPosition, -seekBackIncrement, sessionDuration()))
+                    }
+
+                    override fun seekForward() {
+                        seekTo(VideoSessionControls.seekTarget(currentPosition, seekForwardIncrement, sessionDuration()))
+                    }
+
+                    private fun sessionDuration(): Long = duration.takeIf { it != C.TIME_UNSET } ?: -1L
+
                     override fun seekToNext() {
                         autoNextLog("MediaSession seekToNext")
                         this@EnhancedPlayerManager.skipToNextFromSession()
@@ -543,12 +568,20 @@ class EnhancedPlayerManager private constructor() {
                     .setCallback(controls.callback)
             if (sessionActivity != null) builder.setSessionActivity(sessionActivity)
             videoMediaSession = builder.build()
+            val prefs = PlayerPreferences(appCtx)
             videoSessionButtonsJob =
                 scope.launch {
-                    _playerState
-                        .map { it.toVideoSessionState() }
-                        .distinctUntilChanged()
-                        .collect { state -> videoMediaSession?.setMediaButtonPreferences(controls.buttons(state)) }
+                    combine(
+                        _playerState.map { it.toVideoSessionState() }.distinctUntilChanged(),
+                        prefs.notificationSeekButtons,
+                        prefs.doubleTapSeekSeconds,
+                    ) { state, seekButtons, doubleTapSeconds ->
+                        state.copy(seekStepSeconds = VideoSessionControls.seekStepSeconds(seekButtons, doubleTapSeconds))
+                    }.distinctUntilChanged()
+                        .collect { state ->
+                            sessionSeekStepMs = state.seekStepSeconds?.let { it * 1_000L }
+                            videoMediaSession?.setMediaButtonPreferences(controls.buttons(state))
+                        }
                 }
             Log.d(TAG, "Video MediaSession created")
         } catch (e: Exception) {
@@ -633,6 +666,11 @@ class EnhancedPlayerManager private constructor() {
 
     private val _playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val playbackAbandonedEvent: SharedFlow<Unit> = _playbackAbandonedEvent.asSharedFlow()
+
+    private val _serversUnreachableEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The player gave up because no server holding the video answered. */
+    val serversUnreachableEvent: SharedFlow<Unit> = _serversUnreachableEvent.asSharedFlow()
 
     private val _decoderFailureEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val decoderFailureEvent: SharedFlow<Unit> = _decoderFailureEvent.asSharedFlow()
@@ -791,8 +829,10 @@ class EnhancedPlayerManager private constructor() {
                 onQualityDowngrade = { attemptQualityDowngrade() },
                 onPlaybackShutdown = { onPlaybackShutdown() },
                 isPlayingDeviceFile = { currentLocalFilePath != null },
+                isOnline = { NetworkState.isOnline(context.applicationContext) },
                 onStreamExpired = { onStreamsDenied() },
                 onPlaybackAbandoned = { if (!skipAbandonedVideo()) scope.launch { _playbackAbandonedEvent.emit(Unit) } },
+                onServersUnreachable = { if (!skipAbandonedVideo()) scope.launch { _serversUnreachableEvent.emit(Unit) } },
                 onDecoderGaveUp = { scope.launch { _decoderFailureEvent.emit(Unit) } },
                 rememberPlaybackForRecovery = { player?.let { captureClearedMediaRecovery(it, restoresOnForeground = false) } },
                 onGatedCodecFallback = { position -> qualityManager?.fallbackToAlternateCodec(position) ?: false },
@@ -804,7 +844,6 @@ class EnhancedPlayerManager private constructor() {
                     } ?: emptySet()
                 },
                 markStreamFailed = { url -> qualityManager?.markStreamFailed(url) },
-                incrementStreamErrors = { qualityManager?.let { it.streamErrorCount } },
                 getStreamErrorCount = { qualityManager?.streamErrorCount ?: 0 },
                 isAdaptiveQualityEnabled = { qualityManager?.isAdaptiveQualityEnabled ?: true },
                 getManualQualityHeight = { qualityManager?.manualQualityHeight },
@@ -1116,6 +1155,7 @@ class EnhancedPlayerManager private constructor() {
                     if (playbackState == Player.STATE_BUFFERING) {
                         logBandwidthInfo()
                         liveSessionLog.onBuffering()
+                        if (player?.playWhenReady == true) videoStallLog.onBuffering()
                         if (currentIsLiveStream && liveHasPlayed) liveRebuffering = true
                         if (isSabrSessionOnly()) sabrStall.onBuffering(::isSabrSessionStalled, ::downshiftSabrSession)
                     }
@@ -1123,6 +1163,7 @@ class EnhancedPlayerManager private constructor() {
                     if (playbackState == Player.STATE_READY) {
                         sabrStall.onReady()
                         liveSessionLog.onReady()
+                        videoStallLog.onReady()
                         liveHasPlayed = true
                         if (liveRebuffering) {
                             liveRebuffering = false
@@ -1168,6 +1209,7 @@ class EnhancedPlayerManager private constructor() {
                             releaseAdvanceWakeLock()
                             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) selfStarted.mark(preloaded.data.enrichedVideo.id)
                             promotePreloadedItem()
+                            videoStallLog.start(currentVideoId, playing = player?.playbackState == Player.STATE_READY)
                         }
                     }
                 }
@@ -1188,6 +1230,7 @@ class EnhancedPlayerManager private constructor() {
                         _seekEvent.tryEmit(Unit)
                         preload.onSeek()
                         sabrStall.onSeek()
+                        videoStallLog.onSeek()
                     }
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emitCompletionOnAdvance(oldPosition)
                 }
@@ -1521,7 +1564,7 @@ class EnhancedPlayerManager private constructor() {
         lastLiveEdgeRecoveryMs = 0L
         qualityManager?.resetForNewVideo()
         playbackTracker?.reset()
-        errorHandler?.resetForNewVideo()
+        errorHandler?.resetForNewVideo(videoId)
         mediaLoader?.releaseSabr()
         currentSabrInfo = null
         sabrPreferred = false
@@ -1621,6 +1664,7 @@ class EnhancedPlayerManager private constructor() {
         audioOnly: Boolean = false,
         playWhenReady: Boolean = !isStartPausedArmed(currentVideoId),
     ): Boolean {
+        videoStallLog.start(currentVideoId.takeUnless { currentIsLiveStream })
         FlowCrashHandler.recordPhase(
             "video-item",
             VideoLoadBreadcrumb.start(
@@ -1888,7 +1932,7 @@ class EnhancedPlayerManager private constructor() {
     }
 
     private fun abandonDeniedVideo(videoId: String) {
-        appContext?.let { context -> scope.launch(Dispatchers.IO) { PlayerPreferences(context).markVideoUnplayable(videoId) } }
+        appContext?.let { context -> scope.launch(Dispatchers.IO) { PlayerPreferences(context).markPlaybackFailed(videoId) } }
         if (skipAbandonedVideo()) return
         player?.stop()
         player?.clearMediaItems()
@@ -1896,7 +1940,10 @@ class EnhancedPlayerManager private constructor() {
     }
 
     /** A user asked for playback (play, retry): the denied-stream budget starts over. */
-    fun resetStreamRecovery() = denialReloads.onPlaybackRequested()
+    fun resetStreamRecovery() {
+        denialReloads.onPlaybackRequested()
+        errorHandler?.onPlaybackRequested()
+    }
 
     fun onStreamLoadStarted(videoId: String) = denialReloads.onLoadStarted(videoId)
 
@@ -3737,7 +3784,7 @@ class EnhancedPlayerManager private constructor() {
             )
         if (!audioOnlyMode.restore(canRestore)) {
             autoNextLog(
-                "restoreVideoOutput deferred interactive=$displayInteractive surfaceValid=$surfaceValid",
+                "restoreVideoOutput deferred held=${audioOnlyMode.held} interactive=$displayInteractive surfaceValid=$surfaceValid",
             )
             return
         }
@@ -3759,6 +3806,7 @@ class EnhancedPlayerManager private constructor() {
     fun holdSoundOnly(held: Boolean) {
         autoNextLog("holdSoundOnly $held")
         audioOnlyMode.hold(held)
+        _soundOnlyHeld.value = held
     }
 
     fun isVideoSurfaceRestorePending(): Boolean = audioOnlyMode.restorePending
@@ -3811,6 +3859,19 @@ class EnhancedPlayerManager private constructor() {
     private fun autoLadderStreams(streams: List<VideoStream>): List<VideoStream> =
         VideoDecoderSupport.forAuto(streams).filter(videoSizeCap::fits)
 
+    private fun stallSnapshot(): StallSnapshot {
+        val format = player?.videoFormat
+        return StallSnapshot(
+            positionMs = player?.currentPosition ?: 0L,
+            bufferedAheadMs = player?.totalBufferedDuration ?: 0L,
+            height = format?.height ?: 0,
+            codec = format?.let { VideoCodecUtils.codecKeyFromMimeType(it.sampleMimeType.orEmpty()) } ?: "audio",
+            client = if (isSabrSessionOnly()) "sabr" else StreamDenialClassifier.clientOf(currentVideoStream?.content) ?: "none",
+            bitsPerSecond = getBandwidthEstimate(),
+            network = appContext?.let(NetworkState::kind) ?: "unknown",
+        )
+    }
+
     fun logBandwidthInfo() {
         val mbps = getBandwidthEstimate() / 1_000_000.0
         Log.d(TAG, "Bandwidth: ${"%.2f".format(mbps)} Mbps")
@@ -3833,6 +3894,7 @@ class EnhancedPlayerManager private constructor() {
 
     fun clearCurrentVideo() {
         preload.clear()
+        videoStallLog.stop()
         audioOnlyMode.reset()
         setVideoTracksDisabled(false)
         updateLivePlaybackMode(isLive = false)

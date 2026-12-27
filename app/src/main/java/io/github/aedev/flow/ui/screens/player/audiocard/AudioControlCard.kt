@@ -40,6 +40,7 @@ import io.github.aedev.flow.ui.components.shared.rememberFlowBottomSheetState
 import io.github.aedev.flow.ui.components.videoplayer.VideoBarSwipeActions
 import io.github.aedev.flow.ui.components.videoplayer.rememberPolledPlayback
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
+import io.github.aedev.flow.ui.screens.player.state.CommentsPlace
 import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
 import io.github.aedev.flow.ui.screens.player.state.rememberPlayerScreenState
 
@@ -60,6 +61,7 @@ private const val PANEL_HEIGHT_FRACTION = 0.6f
 internal fun AudioControlCard(
     viewModel: VideoPlayerViewModel,
     actions: VideoBarSwipeActions,
+    commentsPlace: CommentsPlace,
     onOpenPlayer: () -> Unit,
     onNavigateToChannel: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -70,7 +72,7 @@ internal fun AudioControlCard(
     val video: Video = uiState.cachedVideo ?: return
     val playback by rememberPolledPlayback(playerState.playWhenReady)
     // The panels read the playhead from a screen state; the card's own one follows the 1 Hz poll.
-    val screenState = rememberPlayerScreenState()
+    val screenState = rememberPlayerScreenState(commentsPlace)
     LaunchedEffect(playback) {
         screenState.currentPosition = playback.positionMs
         screenState.duration = playback.durationMs

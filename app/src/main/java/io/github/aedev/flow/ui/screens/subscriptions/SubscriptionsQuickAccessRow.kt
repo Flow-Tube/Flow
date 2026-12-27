@@ -40,6 +40,7 @@ internal fun SubscriptionsQuickAccessRow(
     pinnedCount: Int = 0,
     onTogglePin: ((Channel) -> Unit)? = null,
     newUploadChannelIds: Set<String> = emptySet(),
+    groupsEnabled: Boolean = true,
 ) {
     val listState = rememberLazyListState()
     val pinnedIds = channels.take(pinnedCount).map(Channel::id)
@@ -87,6 +88,7 @@ internal fun SubscriptionsQuickAccessRow(
                     isPinned = true,
                     hasNewUploads = channel.id in newUploadChannelIds,
                     onTogglePin = onTogglePin?.let { toggle -> { toggle(channel) } },
+                    groupsEnabled = groupsEnabled,
                 )
             }
             if (pinnedCount > 0 && channels.size > pinnedCount) {
@@ -100,6 +102,7 @@ internal fun SubscriptionsQuickAccessRow(
                     onClick = { onChannelClick(channel) },
                     hasNewUploads = channel.id in newUploadChannelIds,
                     onTogglePin = onTogglePin?.let { toggle -> { toggle(channel) } },
+                    groupsEnabled = groupsEnabled,
                 )
             }
             item(key = "view_all") {

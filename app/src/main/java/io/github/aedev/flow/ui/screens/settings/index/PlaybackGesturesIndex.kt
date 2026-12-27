@@ -26,11 +26,10 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
-    val waitForDoubleTap =
+    val controlsShowDelay =
         SettingEntry(
-            key = "playback.wait_for_double_tap",
-            title = R.string.player_settings_wait_for_double_tap,
-            summary = R.string.player_settings_wait_for_double_tap_summary,
+            key = "playback.controls_show_delay",
+            title = R.string.player_settings_controls_show_delay,
             keywords = R.string.settings_keywords_gestures,
             section = R.string.player_appearance_gestures_header,
             destination = page,
@@ -113,6 +112,15 @@ internal object PlaybackGesturesIndex {
             destination = page,
             availability = SettingAvailability.NotOnTv,
         )
+    val pinchZoom =
+        SettingEntry(
+            key = "playback.pinch_zoom",
+            title = R.string.settings_pinch_zoom_title,
+            keywords = R.string.settings_pinch_zoom_keywords,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val speedSwipeStep =
         SettingEntry(
             key = "playback.speed_swipe_step",
@@ -126,6 +134,15 @@ internal object PlaybackGesturesIndex {
             key = "playback.seek_gesture",
             title = R.string.player_appearance_seek_gesture_title,
             summary = R.string.player_appearance_seek_gesture_subtitle,
+            keywords = R.string.settings_keywords_gestures,
+            section = R.string.player_appearance_gestures_header,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val seekBarDrag =
+        SettingEntry(
+            key = "playback.seek_bar_drag",
+            title = R.string.player_settings_seek_bar_drag_title,
             keywords = R.string.settings_keywords_gestures,
             section = R.string.player_appearance_gestures_header,
             destination = page,
@@ -165,7 +182,7 @@ internal object PlaybackGesturesIndex {
             doubleTapSeek,
             seekZoneWidth,
             seekIndicator,
-            waitForDoubleTap,
+            controlsShowDelay,
             brightnessGesture,
             rememberBrightness,
             volumeGesture,
@@ -173,8 +190,10 @@ internal object PlaybackGesturesIndex {
             speedSwipe,
             holdSpeedSlide,
             twoFingerSpeedSwipe,
+            pinchZoom,
             speedSwipeStep,
             seekGesture,
+            seekBarDrag,
             moreVideosGesture,
             chapterSkipGesture,
             controlsWhileLoading,

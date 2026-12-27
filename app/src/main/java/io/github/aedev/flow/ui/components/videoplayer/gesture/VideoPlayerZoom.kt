@@ -17,22 +17,29 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Resting bounds of the pinch transform. */
-private const val ZOOM_MIN = 1f
+/** Resting bounds of the pinch transform. Below [FIT_SCALE] the picture shrinks inside the view. */
+private const val ZOOM_MIN = 0.5f
 private const val ZOOM_MAX = 6f
 
-/** Hard stops for the stretch past [ZOOM_MIN]/[ZOOM_MAX] the fingers can reach. */
-private const val ZOOM_OVERSHOOT_MIN = 0.6f
+/** The unzoomed picture, and the lowest a picture that may not shrink rests at. */
+private const val FIT_SCALE = 1f
+
+/** Hard stops for the stretch past the resting bounds the fingers can reach. */
+private const val ZOOM_OVERSHOOT_MIN = 0.4f
+private const val FIT_OVERSHOOT_MIN = 0.6f
 private const val ZOOM_OVERSHOOT_MAX = 8f
 
 /** Share of the pinch honoured once past a bound, so it fights back instead of stopping dead. */
 private const val ZOOM_RESISTANCE = 0.35f
 
-/** Scale at which releasing settles the video all the way back to unzoomed. */
+/** Scale under which releasing a picture that may not shrink settles it back to unzoomed. */
 internal const val ZOOM_RESET_THRESHOLD = 1.02f
 
 /** How close to the fill scale, as a share of it, the pinch locks onto it and a release lands on it. */
 private const val FILL_DETENT = 0.04f
+
+/** How close to fit a picture that may shrink locks onto it, so an ordinary pinch still lands there. */
+private const val FIT_DETENT = 0.04f
 
 /** Below this fill scale the video already nearly fills the view and there is no detent to offer. */
 private const val FILL_MIN = 1.02f
@@ -52,11 +59,55 @@ internal fun fillScaleFor(
     return fill.takeIf { it >= FILL_MIN }
 }
 
-/** [scale], or exactly [fill] when it is within the detent around it. */
-internal fun snapToFill(
+/** The snap point a pinch is locked onto, if any. */
+enum class ZoomDetent { NONE, FIT, FILL }
+
+/**
+ * Which snap point [scale] is within: fill, or fit too when [fitSnaps] (a picture that may shrink).
+ * When both are near, the nearer one wins.
+ */
+internal fun detentOf(
     scale: Float,
     fill: Float?,
-): Float = if (fill != null && abs(scale / fill - 1f) <= FILL_DETENT) fill else scale
+    fitSnaps: Boolean,
+): ZoomDetent {
+    val fromFill = fill?.let { abs(scale / it - 1f) }?.takeIf { it <= FILL_DETENT }
+    val fromFit = abs(scale - FIT_SCALE).takeIf { fitSnaps && it <= FIT_DETENT }
+    return when {
+        fromFill != null && (fromFit == null || fromFill < fromFit) -> ZoomDetent.FILL
+        fromFit != null -> ZoomDetent.FIT
+        else -> ZoomDetent.NONE
+    }
+}
+
+/** [scale], or exactly the snap point it is within. */
+internal fun snapZoom(
+    scale: Float,
+    fill: Float?,
+    fitSnaps: Boolean,
+): Float =
+    when (detentOf(scale, fill, fitSnaps)) {
+        ZoomDetent.FILL -> fill ?: scale
+        ZoomDetent.FIT -> FIT_SCALE
+        ZoomDetent.NONE -> scale
+    }
+
+/**
+ * Where a released pinch comes to rest. A picture that may shrink ([zoomOut]) rests anywhere from
+ * [ZOOM_MIN] to [ZOOM_MAX], landing on a snap point it is within; one that may not goes back to fit
+ * under [ZOOM_RESET_THRESHOLD].
+ */
+internal fun settleTarget(
+    fromScale: Float,
+    fill: Float?,
+    zoomOut: Boolean,
+): Float =
+    when {
+        zoomOut && fromScale < ZOOM_MIN -> ZOOM_MIN
+        !zoomOut && fromScale < ZOOM_RESET_THRESHOLD -> FIT_SCALE
+        fromScale > ZOOM_MAX -> ZOOM_MAX
+        else -> snapZoom(fromScale, fill, fitSnaps = zoomOut)
+    }
 
 /**
  * Two-finger pinch-to-zoom with pan, for the fullscreen video surface.
@@ -72,7 +123,14 @@ internal fun snapToFill(
  *
  * The pinch scales about the fingers' focal point. Within a few percent of the scale at which the
  * video fills the view ([videoAspectRatio] against the view's own shape) it locks onto that scale,
- * and [onFillDetent] reports entering and leaving the lock; a release inside it lands exactly there.
+ * and [onDetent] reports entering and leaving the lock; a release inside it lands exactly there.
+ *
+ * When [pinchEnabled] says no as the gesture starts, a pinch leaves the picture alone, but the
+ * second finger is still claimed so two-finger taps and the speed swipe keep working.
+ *
+ * When [zoomOut] says so as the pinch starts, the picture may also shrink below fit, down to half,
+ * with a second lock at fit itself. Otherwise it springs back to fit, as a cropped picture must for
+ * [onPinchResize] to take a pinch-in back to fit.
  *
  * [onPinchResize] can take a pinch over as a switch of resize mode: it hears the scale the pinch
  * started at and its span against the starting one as the fingers move, and once more as they lift
@@ -80,7 +138,8 @@ internal fun snapToFill(
  * picture itself, so the pinch stops transforming and nothing settles.
  *
  * With [twoFingerSpeed] set, two fingers moving up or down together at 1x drive that speed swipe
- * instead, for the whole gesture, and the transform is left alone; see [isTwoFingerSpeedSwipe].
+ * instead, for the whole gesture, and the transform is left alone. Until each finger's travel tells
+ * the two apart ([classifyTwoFinger]) neither starts.
  *
  * [scale] and [offsetX]/[offsetY] read back the transform the caller is currently applying;
  * [onTransform] publishes the next one. They are plain values rather than a state object because
@@ -94,7 +153,9 @@ fun Modifier.videoPlayerZoom(
     offsetY: () -> Float,
     panEnabled: Boolean = true,
     videoAspectRatio: () -> Float = { 0f },
-    onFillDetent: (atFill: Boolean) -> Unit = {},
+    zoomOut: () -> Boolean = { false },
+    pinchEnabled: () -> Boolean = { true },
+    onDetent: (ZoomDetent) -> Unit = {},
     onPinchResize: (startScale: Float, spanRatio: Float, releasedAtFill: Boolean) -> Boolean = { _, _, _ -> false },
     onTwoFingerDoubleTap: ((forward: Boolean) -> Unit)? = null,
     twoFingerSpeed: SpeedSwipeDrag? = null,
@@ -127,19 +188,27 @@ fun Modifier.videoPlayerZoom(
 
             val firstId = firstDown.id
             val secondId = second.id
-            val startSpan = (firstDown.position - second.position).getDistance().coerceAtLeast(1f)
-            val startCentroid = (firstDown.position + second.position) / 2f
+            // The first finger may have moved before the second landed, so measure from where it is now.
+            val firstStart = currentEvent.changes.firstOrNull { it.id == firstId }?.position ?: firstDown.position
+            val secondStart = second.position
+            val startSpan = (firstStart - secondStart).getDistance().coerceAtLeast(1f)
+            val startCentroid = (firstStart + secondStart) / 2f
             var previousSpan = startSpan
             var previousCentroid = startCentroid
             // Tracked unresisted so that pushing past a bound and easing off retraces the same path.
             var rawScale = scale()
             val startScale = rawScale
+            var moved = false
             var transforming = false
             var speedSwipe = false
             var resized = false
             var liftedAtMs = firstDown.uptimeMillis
             val fill = fillScaleFor(size.width, size.height, videoAspectRatio())
-            var atFill = fill != null && scale() == fill
+            val pinches = pinchEnabled()
+            val shrinks = zoomOut()
+            val restMin = if (shrinks) ZOOM_MIN else FIT_SCALE
+            val overshootMin = if (shrinks) ZOOM_OVERSHOOT_MIN else FIT_OVERSHOOT_MIN
+            var detent = detentOf(scale(), fill, fitSnaps = shrinks)
 
             while (true) {
                 val event = awaitPointerEvent()
@@ -161,15 +230,19 @@ fun Modifier.videoPlayerZoom(
                 val centroid = (p1.position + p2.position) / 2f
                 if (!transforming) {
                     val slop = viewConfiguration.touchSlop
-                    transforming = abs(span - startSpan) > slop || (centroid - startCentroid).getDistance() > slop
-                    speedSwipe = transforming &&
-                        isTwoFingerSpeedSwipe(
-                            available = twoFingerSpeed != null,
+                    moved = moved || abs(span - startSpan) > slop || (centroid - startCentroid).getDistance() > slop
+                    val move =
+                        twoFingerMove(
+                            moved = moved,
+                            swipeOn = twoFingerSpeed != null,
                             scale = scale(),
-                            centroidDx = centroid.x - startCentroid.x,
-                            centroidDy = centroid.y - startCentroid.y,
+                            first = p1.position - firstStart,
+                            second = p2.position - secondStart,
                             spanChange = span - startSpan,
+                            slop = slop,
                         )
+                    transforming = move != TwoFingerMove.Undecided
+                    speedSwipe = move == TwoFingerMove.SpeedSwipe
                     if (speedSwipe) twoFingerSpeed?.begin()
                     previousSpan = span
                     previousCentroid = centroid
@@ -180,6 +253,7 @@ fun Modifier.videoPlayerZoom(
                     previousCentroid = centroid
                     continue
                 }
+                if (!pinches) continue
                 if (onPinchResize(startScale, span / startSpan, false)) {
                     resized = true
                     continue
@@ -188,12 +262,12 @@ fun Modifier.videoPlayerZoom(
 
                 rawScale =
                     (rawScale * (span / previousSpan))
-                        .coerceIn(ZOOM_OVERSHOOT_MIN, ZOOM_OVERSHOOT_MAX)
-                val appliedScale = snapToFill(resistedZoom(rawScale), fill)
-                val inDetent = fill != null && appliedScale == fill
-                if (inDetent != atFill) {
-                    atFill = inDetent
-                    onFillDetent(inDetent)
+                        .coerceIn(overshootMin, ZOOM_OVERSHOOT_MAX)
+                val appliedScale = snapZoom(resistedZoom(rawScale, restMin), fill, fitSnaps = shrinks)
+                val nowDetent = detentOf(appliedScale, fill, fitSnaps = shrinks)
+                if (nowDetent != detent) {
+                    detent = nowDetent
+                    onDetent(nowDetent)
                 }
                 // The point under the fingers stays under them as the scale changes.
                 val ratio = appliedScale / scale().coerceAtLeast(0.01f)
@@ -212,7 +286,7 @@ fun Modifier.videoPlayerZoom(
                 previousCentroid = centroid
             }
 
-            val tapped = !transforming && liftedAtMs - firstDown.uptimeMillis <= viewConfiguration.longPressTimeoutMillis
+            val tapped = !moved && liftedAtMs - firstDown.uptimeMillis <= viewConfiguration.longPressTimeoutMillis
             val previousTapUpMs = lastTwoFingerTapUpMs
             lastTwoFingerTapUpMs = null
             if (tapped && onTwoFingerDoubleTap != null) {
@@ -224,14 +298,15 @@ fun Modifier.videoPlayerZoom(
             }
 
             val releasedToMode =
-                transforming && !speedSwipe && !resized && onPinchResize(startScale, previousSpan / startSpan, atFill)
+                transforming && !speedSwipe && !resized && pinches &&
+                    onPinchResize(startScale, previousSpan / startSpan, detent == ZoomDetent.FILL)
             // A speed swipe never touched the transform, and a switch of resize mode redrew it, so there is nothing to settle.
-            if (!speedSwipe && !resized && !releasedToMode) {
+            if (pinches && !speedSwipe && !resized && !releasedToMode) {
                 settleJob =
                     scope.launch {
                         settleZoom(
                             fromScale = scale(),
-                            fill = fill,
+                            targetScale = settleTarget(scale(), fill, shrinks),
                             fromOffset = Offset(offsetX(), offsetY()),
                             width = size.width,
                             height = size.height,
@@ -248,9 +323,12 @@ fun Modifier.videoPlayerZoom(
         }
     }
 
-private fun resistedZoom(rawScale: Float): Float =
+private fun resistedZoom(
+    rawScale: Float,
+    restMin: Float,
+): Float =
     when {
-        rawScale < ZOOM_MIN -> ZOOM_MIN - (ZOOM_MIN - rawScale) * ZOOM_RESISTANCE
+        rawScale < restMin -> restMin - (restMin - rawScale) * ZOOM_RESISTANCE
         rawScale > ZOOM_MAX -> ZOOM_MAX + (rawScale - ZOOM_MAX) * ZOOM_RESISTANCE
         else -> rawScale
     }
@@ -281,21 +359,15 @@ private fun clampPan(
  */
 private suspend fun settleZoom(
     fromScale: Float,
-    fill: Float?,
+    targetScale: Float,
     fromOffset: Offset,
     width: Int,
     height: Int,
     aspect: Float,
     onTransform: (scale: Float, offsetX: Float, offsetY: Float) -> Unit,
 ) {
-    val targetScale =
-        when {
-            fromScale < ZOOM_RESET_THRESHOLD -> ZOOM_MIN
-            fromScale > ZOOM_MAX -> ZOOM_MAX
-            else -> snapToFill(fromScale, fill)
-        }
     val targetOffset =
-        if (targetScale <= ZOOM_MIN) {
+        if (targetScale <= FIT_SCALE) {
             Offset.Zero
         } else {
             clampPan(fromOffset, targetScale, width, height, aspect)

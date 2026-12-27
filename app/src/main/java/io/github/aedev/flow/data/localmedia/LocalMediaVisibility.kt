@@ -29,9 +29,10 @@ private val APP_AUDIO_PATH_FRAGMENTS =
     )
 
 /** Why a file is left out of the library, or null when it is shown. */
-enum class HiddenReason { FOLDER, APP_AUDIO, TOO_SHORT }
+enum class HiddenReason { FILE, FOLDER, APP_AUDIO, TOO_SHORT }
 
 fun LocalMediaItem.hiddenReason(settings: LocalMediaSettings): HiddenReason? {
+    if (mediaId in settings.hiddenFileIds) return HiddenReason.FILE
     if (folderId.isNotEmpty() && folderId in settings.hiddenFolderIds) return HiddenReason.FOLDER
     if (isVideo) return null
     if (settings.hideAppAudio) {

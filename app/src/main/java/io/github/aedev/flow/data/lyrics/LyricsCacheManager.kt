@@ -14,6 +14,7 @@ object LyricsCacheManager {
     private const val MANUAL_SUFFIX = ".manual"
     private const val SYNC_OFFSET_SUFFIX = ".offset"
     private const val NO_LYRICS_SUFFIX = ".none"
+    private const val SOURCE_SUFFIX = ".source"
     private const val UNVERIFIED_MARKER = ".unverified-expired"
     private const val WORD_SPACING_MARKER = ".word-spacing-rechecked"
     private const val WEEK_MS = 7 * 24 * 60 * 60 * 1000L
@@ -47,9 +48,11 @@ object LyricsCacheManager {
         context: Context,
         videoId: String,
         entries: List<LyricsEntry>,
+        source: String?,
     ) {
         try {
             getCacheFile(context, videoId).writeText(json.encodeToString(entries), Charsets.UTF_8)
+            sidecar(context, videoId, SOURCE_SUFFIX).run { if (source == null) delete() else writeText(source) }
             sidecar(context, videoId, NO_LYRICS_SUFFIX).delete()
             Log.d(TAG, "Successfully cached lyrics to disk for videoId: $videoId")
         } catch (e: Exception) {
@@ -62,13 +65,14 @@ object LyricsCacheManager {
         context: Context,
         videoId: String,
         entries: List<LyricsEntry>,
+        source: String? = null,
     ): Boolean {
         if (videoId.isBlank() || entries.isEmpty()) return false
 
         return withContext(Dispatchers.IO) {
             synchronized(lock) {
                 if (sidecar(context, videoId, MANUAL_SUFFIX).exists()) return@synchronized false
-                write(context, videoId, entries)
+                write(context, videoId, entries, source)
                 true
             }
         }
@@ -79,17 +83,31 @@ object LyricsCacheManager {
         context: Context,
         videoId: String,
         entries: List<LyricsEntry>,
+        source: String? = null,
     ) {
         if (videoId.isBlank() || entries.isEmpty()) return
 
         withContext(Dispatchers.IO) {
             synchronized(lock) {
-                write(context, videoId, entries)
+                write(context, videoId, entries, source)
                 runCatching { sidecar(context, videoId, MANUAL_SUFFIX).createNewFile() }
                     .onFailure { Log.e(TAG, "Failed to mark $videoId as picked by hand: ${it.message}") }
             }
         }
     }
+
+    /** Where the saved lyrics came from, or null when an older version saved them. */
+    suspend fun savedSource(
+        context: Context,
+        videoId: String,
+    ): String? =
+        withContext(Dispatchers.IO) {
+            synchronized(lock) {
+                runCatching { sidecar(context, videoId, SOURCE_SUFFIX).takeIf { it.exists() }?.readText() }
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+            }
+        }
 
     suspend fun isManual(
         context: Context,
@@ -138,6 +156,7 @@ object LyricsCacheManager {
         withContext(Dispatchers.IO) {
             synchronized(lock) {
                 try {
+                    sidecar(context, videoId, SOURCE_SUFFIX).delete()
                     val file = getCacheFile(context, videoId)
                     if (file.exists()) {
                         file.delete()

@@ -38,6 +38,7 @@ import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowPullToRefreshBox
+import io.github.aedev.flow.ui.components.shared.FlowSwipeToDelete
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.animateMediaGridItem
 
@@ -135,7 +136,7 @@ internal fun VideosDownloadsList(
                     span = { index, _ -> GridItemSpan(if (index in partialRows) maxLineSpan else 1) },
                 ) { index, video ->
                     val asCard = grid.isGrid && index !in partialRows
-                    DownloadSwipeToDelete(
+                    FlowSwipeToDelete(
                         enabled = !selection.active,
                         onDelete = { onSwipeDelete(video.video.id) },
                         modifier = animateMediaGridItem().padding(bottom = if (asCard) GridSpacing else 0.dp),
@@ -204,7 +205,7 @@ internal fun MusicDownloadsList(
                 fullWidth("no_results") { NoResults(query) }
             }
             itemsIndexed(tracks, key = { _, track -> track.track.videoId }, contentType = { _, _ -> "track" }) { index, track ->
-                DownloadSwipeToDelete(
+                FlowSwipeToDelete(
                     enabled = !selection.active,
                     onDelete = { onSwipeDelete(track.track.videoId) },
                     modifier = animateMediaGridItem(),

@@ -26,10 +26,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.innertube.models.MediaInfo
+import io.github.aedev.flow.player.stream.StreamSizeEstimator
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
+import io.github.aedev.flow.ui.components.shared.approxDownloadSizeLabel
 import io.github.aedev.flow.ui.components.shared.rememberDateDisplaySettings
 import io.github.aedev.flow.ui.components.shared.rememberDateLabels
 import io.github.aedev.flow.utils.DateContext
@@ -37,6 +40,7 @@ import io.github.aedev.flow.utils.formatDuration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import javax.inject.Inject
@@ -55,11 +59,13 @@ data class MediaDetailsSubject(
     val timestampIsExact: Boolean = false,
     val durationSeconds: Int? = null,
     val whyShown: String? = null,
+    val showDataUse: Boolean = false,
 )
 
 data class MediaDetailsState(
     val info: MediaInfo? = null,
     val durationSeconds: Int? = null,
+    val dataUse: List<Pair<Int, Long>> = emptyList(),
     val isLoading: Boolean = true,
 )
 
@@ -67,7 +73,9 @@ data class MediaDetailsState(
 @HiltViewModel
 class MediaDetailsViewModel
     @Inject
-    constructor() : ViewModel() {
+    constructor(
+        private val playerPreferences: PlayerPreferences,
+    ) : ViewModel() {
         private val cache = HashMap<String, MediaDetailsState>()
         private val _state = MutableStateFlow(MediaDetailsState())
         val state: StateFlow<MediaDetailsState> = _state.asStateFlow()
@@ -83,7 +91,17 @@ class MediaDetailsViewModel
                 val duration =
                     info?.durationSeconds?.takeIf { it > 0 }
                         ?: subject.durationSeconds?.takeIf { it > 0 }
-                val loaded = MediaDetailsState(info = info, durationSeconds = duration, isLoading = false)
+                val dataUse =
+                    if (subject.showDataUse && info != null) {
+                        StreamSizeEstimator.bytesByHeight(
+                            formats = info.formats,
+                            preferredCodecKey = playerPreferences.videoCodecPriority.first(),
+                            fallbackDurationMs = (duration ?: 0) * 1_000L,
+                        )
+                    } else {
+                        emptyList()
+                    }
+                val loaded = MediaDetailsState(info = info, durationSeconds = duration, dataUse = dataUse, isLoading = false)
                 cache[subject.videoId] = loaded
                 _state.value = loaded
             }
@@ -159,6 +177,10 @@ private fun mediaDetailLines(
     lines += stringResource(R.string.dislikes) to info?.dislike?.let { numbers.format(it.toLong()) }
     lines += stringResource(R.string.subscribers) to info?.subscribers
     lines += stringResource(R.string.duration) to state.durationSeconds?.let { formatDuration(it) }
+    lines += stringResource(R.string.details_data_use) to
+        state.dataUse
+            .mapNotNull { (height, bytes) -> approxDownloadSizeLabel(bytes)?.let { "${height}p  $it" } }
+            .joinToString("\n")
     lines += stringResource(R.string.uploaded) to
         (
             info?.uploadDate?.let { dateSettings.format(it, DateContext.WATCH, dateLabels) }
@@ -182,7 +204,13 @@ private fun mediaDetailLines(
     lines +=
         stringResource(R.string.sample_rate_label) to
         info?.sampleRate?.let { "${numbers.format(it.toLong())} ${stringResource(R.string.hz)}" }
-    lines += stringResource(R.string.file_size) to info?.contentLength?.toLongOrNull()?.let { Formatter.formatShortFileSize(context, it) }
+    lines +=
+        stringResource(R.string.file_size) to
+        info
+            ?.contentLength
+            ?.toLongOrNull()
+            ?.takeIf { state.dataUse.isEmpty() }
+            ?.let { Formatter.formatShortFileSize(context, it) }
     return lines.mapNotNull { (label, value) -> value?.takeIf { it.isNotBlank() }?.let { label to it } }
 }
 

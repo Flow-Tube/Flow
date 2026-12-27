@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -44,7 +45,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.data.lyrics.LyricsUtils
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
-import io.github.aedev.flow.ui.utils.rememberSystemAnimationsEnabled
+import io.github.aedev.flow.ui.utils.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -59,7 +60,7 @@ private const val MIN_WAIT_MS = 50L
 private const val GAP_HOLD_MS = 1_000L
 
 /** Only a pause at least this long between a line's last word and the next line counts as a gap. */
-private const val GAP_MIN_MS = 5_000L
+internal const val LYRIC_GAP_MIN_MS = 5_000L
 private const val ELLIPSIS = "…"
 
 /** A song's synced lines with the offset the user set for it. */
@@ -81,7 +82,7 @@ internal fun lyricGapStartMs(
     if (line.text.isBlank()) return line.time
     val lastWordEnd = line.words?.maxOfOrNull { it.endTime } ?: return null
     val next = lines.getOrNull(index + 1)?.time
-    if (next != null && next - lastWordEnd < GAP_MIN_MS) return null
+    if (next != null && next - lastWordEnd < LYRIC_GAP_MIN_MS) return null
     return lastWordEnd + GAP_HOLD_MS
 }
 
@@ -108,6 +109,8 @@ internal fun SyncedLyricLine(
     singleLine: Boolean = false,
     contentAlignment: Alignment = Alignment.BottomStart,
     animation: LyricsAnimationChoice = rememberLyricsAnimationChoice(),
+    // Whether a line shows rather than [empty], for a caller that gives up the line's room between lines.
+    onSungChange: (Boolean) -> Unit = {},
     empty: @Composable () -> Unit,
 ) {
     val lines = lyrics.lines
@@ -129,7 +132,10 @@ internal fun SyncedLyricLine(
             delay((wake - lyricTime).coerceAtLeast(MIN_WAIT_MS))
         }
     }
-    val motionEnabled = rememberSystemAnimationsEnabled()
+    val sung = lines.getOrNull(index)?.text?.isNotBlank() == true
+    val currentOnSungChange by rememberUpdatedState(onSungChange)
+    LaunchedEffect(sung) { currentOnSungChange(sung) }
+    val motionEnabled = rememberAnimationsEnabled()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedContent(
         targetState = index,

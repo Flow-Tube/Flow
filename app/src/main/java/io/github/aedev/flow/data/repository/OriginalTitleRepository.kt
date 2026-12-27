@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -19,6 +17,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,17 +28,18 @@ import javax.inject.Singleton
  *
  * One request per video per process: answers and refusals are cached, concurrent asks share one
  * request that finishes even when its askers leave, and [MAX_PARALLEL] keeps a fast scroll from filling the network pool.
+ * A request gets [CALL_TIMEOUT_S] rather than the shared client's minute, since a card is waiting on it (#2708).
  */
 @Singleton
 class OriginalTitleRepository
     @Inject
     constructor(
-        private val client: OkHttpClient,
+        client: OkHttpClient,
         @NetworkIoDispatcher private val dispatcher: CoroutineDispatcher,
     ) {
         private val answers = BoundedCache(CAPACITY)
-        private val lookups = SharedLookups<String?>(CoroutineScope(SupervisorJob() + dispatcher))
-        private val permits = Semaphore(MAX_PARALLEL)
+        private val titleClient = client.newBuilder().callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS).build()
+        private val lookups = SharedLookups<String?>(CoroutineScope(SupervisorJob() + dispatcher), MAX_PARALLEL)
         private val answered =
             MutableSharedFlow<String>(extraBufferCapacity = ANSWER_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -58,7 +58,7 @@ class OriginalTitleRepository
 
         suspend fun originalTitle(videoId: String): String? {
             answers[videoId]?.let { return it.ifEmpty { null } }
-            return lookups.await(videoId) { permits.withPermit { fetch(videoId) } }
+            return lookups.await(videoId) { fetch(videoId) }
         }
 
         private suspend fun fetch(videoId: String): String? =
@@ -71,7 +71,7 @@ class OriginalTitleRepository
                         .addQueryParameter("format", "json")
                         .build()
                 try {
-                    client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    titleClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
                         when {
                             // Embedding turned off, or the video is gone: both are final answers.
                             response.code == 401 || response.code == 404 -> {
@@ -125,6 +125,7 @@ class OriginalTitleRepository
             const val OEMBED_URL = "https://www.youtube.com/oembed"
             const val CAPACITY = 1_000
             const val MAX_PARALLEL = 4
+            const val CALL_TIMEOUT_S = 10L
             private const val ANSWER_BUFFER = 64
 
             private val json = Json { ignoreUnknownKeys = true }

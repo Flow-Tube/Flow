@@ -8,6 +8,7 @@ import io.github.aedev.flow.innertube.pages.channel.ChannelTabContent
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabDescriptor
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
+import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
@@ -60,6 +61,27 @@ class ChannelUploadsClientTest {
             continuations.getValue(token)
         },
     )
+
+    @Test
+    fun `the Videos tab reads one page at a time for a group's older uploads (2748)`() =
+        runTest {
+            val client =
+                client(
+                    landingPage = Result.failure(IllegalStateException("no landing needed")),
+                    tabs = mapOf(ChannelTabKind.Videos to Result.success(page(ChannelTabKind.Videos, listOf(video("v1", 1)), "next"))),
+                    continuations = mapOf("next" to Result.success(page(ChannelTabKind.Videos, listOf(video("v2", 900))))),
+                )
+            val owner = FeedItemOwner(id = "UCa", name = "Channel")
+
+            val first = client.videosPage(owner, continuation = null).getOrThrow()
+            val second = client.videosPage(owner, continuation = first.continuation).getOrThrow()
+
+            assertThat(first.videos.map { it.id }).containsExactly("v1")
+            assertThat(first.continuation).isEqualTo("next")
+            assertThat(second.videos.map { it.id }).containsExactly("v2")
+            assertThat(second.continuation).isNull()
+            assertThat(continuationCalls).containsExactly("next")
+        }
 
     @Test
     fun `a failed first page fails the channel`() =
