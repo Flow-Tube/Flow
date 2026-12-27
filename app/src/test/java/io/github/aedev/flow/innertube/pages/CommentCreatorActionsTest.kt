@@ -2,9 +2,12 @@ package io.github.aedev.flow.innertube.pages
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.data.model.CommentMenuConfirm
 import io.github.aedev.flow.data.model.CommentMenuKind
+import io.github.aedev.flow.utils.protobuf.ProtobufWriter
 import kotlinx.serialization.json.Json
 import org.junit.Test
+import java.util.Base64
 
 class CommentCreatorActionsTest {
     private fun comment(
@@ -76,6 +79,77 @@ class CommentCreatorActionsTest {
                 ?.message,
         ).isEqualTo("It replaces the pinned one.")
         assertThat(comment.menuActions[1].confirm).isNull()
+    }
+
+    @Test
+    fun `the menu on a toolbar gives the pin its panel's question and the delete its own`() {
+        val pin =
+            panelParams(title = "Pin this comment?", message = "It replaces the pinned one.", button = "Pin", action = "PIN-TOKEN")
+        val toolbar =
+            """
+            {"menuCommand":{"innertubeCommand":{"menuEndpoint":{"menu":{"menuRenderer":{"items":[
+              {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Pin"}]},"icon":{"iconType":"KEEP"},
+                "navigationEndpoint":{"showEngagementPanelEndpoint":{"globalConfiguration":{"params":"$pin"}}}}},
+              {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Edit"}]},"icon":{"iconType":"EDIT"},
+                "navigationEndpoint":{"updateCommentDialogEndpoint":{"dialog":{}}}}},
+              {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Delete"}]},"icon":{"iconType":"DELETE"},
+                "navigationEndpoint":{"confirmDialogEndpoint":{"content":{"confirmDialogRenderer":{
+                  "title":{"runs":[{"text":"Delete comment"}]},
+                  "confirmButton":{"buttonRenderer":{"text":{"runs":[{"text":"Delete"}]},
+                    "serviceEndpoint":{"performCommentActionEndpoint":{"action":"DELETE-TOKEN"}}}}}}}}}}
+            ]}}}}}}
+            """.trimIndent()
+
+        val menu = comment("TOOLBAR_HEART_STATE_UNHEARTED_EDITABLE", toolbar, "{}").menuActions
+
+        assertThat(menu.map { it.kind to it.action })
+            .containsExactly(CommentMenuKind.PIN to "PIN-TOKEN", CommentMenuKind.DELETE to "DELETE-TOKEN")
+            .inOrder()
+        assertThat(menu.map { it.confirm })
+            .containsExactly(
+                CommentMenuConfirm("Pin this comment?", "It replaces the pinned one.", "Pin"),
+                CommentMenuConfirm("Delete comment", null, "Delete"),
+            ).inOrder()
+    }
+
+    @Test
+    fun `a panel without a comment action is left out`() {
+        assertThat(commentPanelDialog("not a dialog")).isNull()
+        assertThat(commentPanelDialog(panelParams("Title", "Message", "OK", action = ""))).isNull()
+    }
+
+    private fun panelParams(
+        title: String,
+        message: String,
+        button: String,
+        action: String,
+    ): String {
+        fun ProtobufWriter.text(
+            number: Int,
+            text: String,
+        ) = writeMessage(number) { writeMessage(1) { writeString(1, text) } }
+        val bytes =
+            ProtobufWriter.encode {
+                writeMessage(104) {
+                    writeMessage(3) {
+                        writeMessage(79289575) {
+                            writeMessage(1) {
+                                writeMessage(64099105) {
+                                    text(1, title)
+                                    text(8, message)
+                                    writeMessage(12) {
+                                        writeMessage(65153809) {
+                                            text(5, button)
+                                            writeMessage(7) { writeMessage(65929205) { writeString(1, action) } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        return Base64.getUrlEncoder().encodeToString(bytes).replace("=", "%3D")
     }
 
     @Test

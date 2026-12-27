@@ -32,11 +32,14 @@ internal fun JsonElement?.commentMenuActions(): List<CommentMenuAction> {
 private fun JsonObject.toCommentMenuAction(): CommentMenuAction? {
     val renderer = (this["menuServiceItemRenderer"] ?: this["menuNavigationItemRenderer"]).objectOrNull() ?: return null
     val label = renderer["text"].youtubeText()?.takeIf(String::isNotBlank) ?: return null
+    val kind = menuKind(renderer["icon"].objectOrNull()?.get("iconType").stringOrNull())
+    val panel = renderer.panelParams()?.let(::commentPanelDialog)
+    if (panel != null) return CommentMenuAction(label, kind, panel.action, panel.confirm)
     val action = renderer.performCommentAction() ?: return null
     val dialog = renderer.findFirstRenderer("confirmDialogRenderer").objectOrNull()
     return CommentMenuAction(
         label = label,
-        kind = menuKind(renderer["icon"].objectOrNull()?.get("iconType").stringOrNull()),
+        kind = kind,
         action = action,
         confirm =
             dialog?.let {
@@ -54,6 +57,14 @@ private fun JsonObject.toCommentMenuAction(): CommentMenuAction? {
             },
     )
 }
+
+private fun JsonObject.panelParams(): String? =
+    findFirstRenderer("showEngagementPanelEndpoint")
+        .objectOrNull()
+        ?.get("globalConfiguration")
+        .objectOrNull()
+        ?.get("params")
+        .stringOrNull()
 
 private fun menuKind(iconType: String?): CommentMenuKind =
     when (iconType) {

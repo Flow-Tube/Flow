@@ -151,7 +151,7 @@ internal fun JsonObject.toModernComment(
         replyParams = surface?.get("replyCommand")?.findFirstRenderer("createReplyParams").stringOrNull(),
         heartAction = surface?.heartToolbarAction(unheart = false),
         unheartAction = surface?.heartToolbarAction(unheart = true),
-        menuActions = (commentSurface ?: entity).commentMenuActions(),
+        menuActions = (surface?.get("menuCommand") ?: commentSurface ?: entity).commentMenuActions(),
         isOwn = author?.get("isCurrentUser").booleanOrFalse(),
     )
 }
