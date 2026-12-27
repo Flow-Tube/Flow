@@ -63,6 +63,17 @@ private fun Comment.withReplies(posted: List<PostedComment>): Comment {
     return copy(replies = if (unloaded) replies else replies + added, replyCount = maxOf(replyCount, replies.size) + added.size)
 }
 
+/** This total, moved by what the viewer added or removed; one YouTube shortened, such as "1.2K", stays as it is. */
+fun String.adjustedTotal(
+    read: List<Comment>,
+    shown: List<Comment>,
+): String {
+    val total = toIntOrNull() ?: return this
+    return (total + shown.withRepliesCount() - read.withRepliesCount()).coerceAtLeast(0).toString()
+}
+
+private fun List<Comment>.withRepliesCount(): Int = sumOf { 1 + maxOf(it.replyCount, it.replies.size) }
+
 /** [comments] as the viewer's edits leave them: a newly pinned comment moves to the top and the old pin drops. */
 fun List<Comment>.withEdits(edits: CommentEdits): List<Comment> {
     if (edits == CommentEdits()) return this
@@ -82,6 +93,7 @@ private fun Comment.edited(edits: CommentEdits): Comment? {
             else -> isPinned
         }
     val pinKinds = if (pinnedNow) setOf(CommentMenuKind.PIN) else setOf(CommentMenuKind.UNPIN)
+    val keptReplies = replies.mapNotNull { it.edited(edits) }
     return copy(
         isPinned = pinnedNow,
         pinnedByText = pinnedByText.takeIf { pinnedNow },
@@ -92,6 +104,7 @@ private fun Comment.edited(edits: CommentEdits): Comment? {
             menuActions
                 .filterNot { pinnedNow != isPinned && it.kind in pinKinds }
                 .map { action -> edits.rewritten[id]?.let { new -> action.copy(edit = action.edit?.copy(text = new.text)) } ?: action },
-        replies = replies.mapNotNull { it.edited(edits) },
+        replies = keptReplies,
+        replyCount = maxOf(replyCount, replies.size) - (replies.size - keptReplies.size),
     )
 }

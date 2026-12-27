@@ -99,4 +99,19 @@ class CommentEditsTest {
                 ?.text,
         ).isEqualTo("new")
     }
+
+    @Test
+    fun `the total follows a posted comment, its reply and a deleted thread`() {
+        val thread = comment("a").copy(replies = listOf(comment("r")), replyCount = 1)
+        val read = listOf(thread, comment("b"))
+
+        val added = read.withPosted(listOf(posted("mine"), posted("answer", replyTo = "b")))
+        val withoutReply = read.withEdits(CommentEdits(removed = setOf("r")))
+        val withoutThread = read.withEdits(CommentEdits(removed = setOf("a")))
+
+        assertThat("3".adjustedTotal(read, added)).isEqualTo("5")
+        assertThat("3".adjustedTotal(read, withoutReply)).isEqualTo("2")
+        assertThat("3".adjustedTotal(read, withoutThread)).isEqualTo("1")
+        assertThat("1.2K".adjustedTotal(read, added)).isEqualTo("1.2K")
+    }
 }

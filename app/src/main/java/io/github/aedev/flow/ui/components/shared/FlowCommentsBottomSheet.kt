@@ -167,7 +167,7 @@ fun FlowCommentsBottomSheet(
                 selectedFilter = selectedFilter,
                 sortOptions = sortOptions,
                 sortNote = sortNote,
-                totalText = totalText,
+                totalText = totalText?.adjustedTotal(comments, shownComments),
                 showTimed = showTimed,
                 timedFollow = timedFollow,
                 onFilterChanged = onFilterChanged,
