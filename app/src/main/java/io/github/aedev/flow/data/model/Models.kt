@@ -107,6 +107,8 @@ data class Comment(
     /** Set when the creator answered somewhere in this comment's replies. */
     val creatorReplyThumbnail: String? = null,
     val creatorReplyName: String? = null,
+    /** A page of [replies] is on its way. In memory only. */
+    val isLoadingReplies: Boolean = false,
 )
 
 /** A GIF or picture attached to a comment, with the size YouTube gives for it. */

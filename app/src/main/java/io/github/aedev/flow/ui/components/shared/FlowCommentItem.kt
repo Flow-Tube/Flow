@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,15 +59,10 @@ fun FlowCommentItem(
     saves: CommentSaves? = null,
 ) {
     var isOverflowing by remember { mutableStateOf(false) }
-    var isLoadingReplies by remember { mutableStateOf(false) }
     var commentTextLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var showFullSizeImage by remember { mutableStateOf(false) }
 
     val uriHandler = LocalUriHandler.current
-
-    LaunchedEffect(comment.replies) {
-        isLoadingReplies = false
-    }
 
     val accent = tint?.accent ?: MaterialTheme.colorScheme.primary
     val chipColor = tint?.container ?: MaterialTheme.colorScheme.surfaceContainerHighest
@@ -207,16 +201,14 @@ fun FlowCommentItem(
                 if (comment.replyCount > 0 && (comment.continuationToken != null || comment.replies.isNotEmpty())) {
                     RepliesToggle(
                         replyCount = comment.replyCount,
-                        expanded = isRepliesVisible,
-                        loading = isLoadingReplies,
+                        expanded = threadOpen || (isRepliesVisible && comment.isLoadingReplies),
+                        loading = comment.isLoadingReplies,
                         creatorAvatar = comment.creatorReplyThumbnail,
                         creatorName = comment.creatorReplyName,
                         onClick = {
-                            if (!isRepliesVisible && comment.replies.isEmpty()) {
-                                isLoadingReplies = true
-                                onLoadReplies(comment)
-                            }
-                            onToggleReplies()
+                            val needsReplies = comment.replies.isEmpty()
+                            if (needsReplies) onLoadReplies(comment)
+                            if (!needsReplies || !isRepliesVisible) onToggleReplies()
                         },
                     )
                 }
@@ -236,7 +228,7 @@ fun FlowCommentItem(
             ReplyThread(
                 replies = comment.replies,
                 hasMore = comment.continuationToken != null,
-                loadingMore = isLoadingReplies,
+                loadingMore = comment.isLoadingReplies,
                 isUnfolded = isUnfolded,
                 onUnfold = onUnfold,
                 creatorAvatar = creatorAvatar,
@@ -245,10 +237,7 @@ fun FlowCommentItem(
                 onSeekMs = onSeekMs,
                 onAuthorClick = onAuthorClick,
                 onAvatarClick = onAvatarClick,
-                onLoadMore = {
-                    isLoadingReplies = true
-                    onLoadMoreReplies(comment)
-                },
+                onLoadMore = { onLoadMoreReplies(comment) },
             )
         }
     }

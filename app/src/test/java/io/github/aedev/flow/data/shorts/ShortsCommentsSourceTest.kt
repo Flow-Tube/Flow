@@ -45,7 +45,7 @@ class ShortsCommentsSourceTest {
             },
             replyPage = { token, _ ->
                 replies += token
-                VideoCommentsPage(comments = listOf(comment("r_$token")), continuation = null)
+                VideoCommentsPage(comments = listOf(comment("r_$token")), continuation = null).takeIf { token != "offline" }
             },
             fallback = fallback,
         )
@@ -81,6 +81,12 @@ class ShortsCommentsSourceTest {
 
             assertThat(browsed).containsExactly("first", "first+1").inOrder()
             assertThat(replies).containsExactly("thread")
+        }
+
+    @Test
+    fun `a reply page that fails is told apart from an empty one`() =
+        runTest {
+            assertThat(source.replies("reel", "offline")).isNull()
         }
 
     @Test
