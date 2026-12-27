@@ -133,12 +133,21 @@ internal object HomeReplayFixtures {
      * A viewer who watches phone reviews and nothing else (#907), with the supply YouTube gives
      * such a viewer: searches and related lists mostly on the subject, plus videos of other subjects
      * that share a word with it and some that share nothing.
+     *
+     * The engine draws its exploration search at random, and two draws in five repeat the main
+     * search and are dropped. One search list more or less moves every video to another list, so
+     * [exploring] fixes which of the two loads this is.
      */
-    fun techViewer(now: Long = System.currentTimeMillis()): Fixture =
+    fun techViewer(
+        now: Long = System.currentTimeMillis(),
+        exploring: Boolean = false,
+    ): Fixture =
         runBlocking {
             val brain = Issue907Scenarios.techBrain
             val engine = NeuroLearningBenchmark.engine(brain, NeuroLearningBenchmark.NO_JITTER)
-            val queries = engine.generateDiscoveryQueries(resetDepth = true)
+            val queries =
+                engine.generateDiscoveryQueries(resetDepth = true).take(1) +
+                    if (exploring) engine.explorationQueries(1) else emptyList()
             engine.shutdown()
 
             val techSupply =
@@ -182,7 +191,7 @@ internal object HomeReplayFixtures {
                 }
 
             Fixture(
-                name = "synthetic tech viewer",
+                name = if (exploring) "synthetic tech viewer, exploring" else "synthetic tech viewer",
                 snapshot =
                     HomeSnapshot(
                         appVersion = "test",
