@@ -59,8 +59,9 @@ private fun collectEntries(
             (node["compactLinkRenderer"] as? JsonObject)?.let { link ->
                 val endpoint = link["navigationEndpoint"] as? JsonObject
                 val url = (endpoint?.get("urlEndpoint") as? JsonObject)?.get("url").stringOrNull()
-                val page = (endpoint?.get("browseEndpoint") as? JsonObject)?.get("browseId").stringOrNull()
-                into += MenuEntry(url ?: page.orEmpty(), (link["icon"] as? JsonObject)?.get("iconType").stringOrNull())
+                val page = endpoint?.get("browseEndpoint") as? JsonObject
+                val opens = url ?: page?.get("canonicalBaseUrl").stringOrNull() ?: page?.get("browseId").stringOrNull()
+                into += MenuEntry(opens.orEmpty(), (link["icon"] as? JsonObject)?.get("iconType").stringOrNull())
             }
             node.values.forEach { collectEntries(it, into) }
         }

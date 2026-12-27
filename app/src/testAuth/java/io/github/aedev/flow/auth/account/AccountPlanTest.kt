@@ -23,6 +23,14 @@ class AccountPlanTest {
     }
 
     @Test
+    fun `the offer is also told by the address behind its page`() {
+        val offer =
+            """{"compactLinkRenderer":{"icon":{"iconType":"UNLIMITED"},"navigationEndpoint":{"browseEndpoint":
+            {"browseId":"SPunlimited","canonicalBaseUrl":"/music_premium"}}}}"""
+        assertThat(plan(offer)).isEqualTo(AccountPlan.FREE)
+    }
+
+    @Test
     fun `memberships without an offer mean Premium`() {
         assertThat(plan(url("https://www.youtube.com/paid_memberships"))).isEqualTo(AccountPlan.PREMIUM)
         assertThat(plan(page("SPmemberships", "MONETIZATION_ON"))).isEqualTo(AccountPlan.PREMIUM)
