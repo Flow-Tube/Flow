@@ -137,6 +137,28 @@ class VideoMetadataMappingTest {
             assertThat(source.playerRequests).containsExactly("aaaaaaaaaaa")
         }
 
+    @Test
+    fun `a public video refused without details is asked for once more`() =
+        runTest {
+            source.serveWatchPage("dQw4w9WgXcQ", page())
+            source.refusePlayer("dQw4w9WgXcQ", "LOGIN_REQUIRED")
+
+            val video = repository.getVideo("dQw4w9WgXcQ")!!
+
+            assertThat(video.title).isEqualTo("Rick Astley - Never Gonna Give You Up")
+            assertThat(video.duration).isEqualTo(213)
+            assertThat(source.secondPlayerRequests).containsExactly("dQw4w9WgXcQ")
+        }
+
+    @Test
+    fun `a removed video is not asked for again`() =
+        runTest {
+            source.refusePlayer("aaaaaaaaaaa", "ERROR")
+
+            assertThat(repository.getVideo("aaaaaaaaaaa")).isNull()
+            assertThat(source.secondPlayerRequests).isEmpty()
+        }
+
     // NewPipe's one StreamInfo fetch was a watch page plus several player requests; this is one
     // player and one watch request, and the watch request is shared with the rest of the app.
     @Test
@@ -149,6 +171,7 @@ class VideoMetadataMappingTest {
 
             assertThat(source.playerRequests).containsExactlyElementsIn(ids).inOrder()
             assertThat(source.watchRequests).containsExactlyElementsIn(ids)
+            assertThat(source.secondPlayerRequests).isEmpty()
         }
 
     private val channel =

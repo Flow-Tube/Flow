@@ -9,7 +9,10 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.model.needsCollaboratorResolution
 import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.innertube.models.YouTubeClient
+import io.github.aedev.flow.innertube.models.YouTubeLocale
 import io.github.aedev.flow.innertube.models.response.PaidPromotionLabel
+import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.innertube.models.response.VideoChaptersParser
 import io.github.aedev.flow.innertube.models.response.VideoHeatmap
@@ -414,10 +417,20 @@ class YouTubeRepository
                         return@coroutineScope null
                     }
                     VideoSummaryMapper
-                        .toVideo(videoId, player, watch.await()) { resolveUploadTimestamp(null, it) }
+                        .toVideo(videoId, player.orAskedAgain(videoId), watch.await()) { resolveUploadTimestamp(null, it) }
                         ?.also { video -> video.category?.let { videoCategoryCache.remember(videoId, it) } }
                 }
             }
+
+        /**
+         * The mobile web client is now and then answered without the details of a public video, so the Android client is asked,
+         * which carries its title, channel and length too. ERROR means the video is gone, for every client.
+         */
+        private suspend fun PlayerResponse.orAskedAgain(videoId: String): PlayerResponse {
+            if (videoDetails != null || playabilityStatus.status == "ERROR") return this
+            val again = YouTube.player(videoId, client = YouTubeClient.ANDROID, localeOverride = YouTubeLocale.EXTRACTION)
+            return again.getOrNull() ?: this
+        }
 
         /** The channel's header (id, name, avatar, description, keywords), best-effort. */
         suspend fun getChannelInfo(channelIdOrUrl: String): ChannelHeader? =
