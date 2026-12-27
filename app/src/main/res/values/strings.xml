@@ -6146,8 +6146,6 @@
     <string name="auth_channel_title">Switch channel</string>
     <string name="auth_studio_manage_videos">Manage videos</string>
     <string name="auth_studio_edit_video">Edit video</string>
-    <string name="auth_comment_heart">Heart</string>
-    <string name="auth_comment_unheart">Remove heart</string>
     <string name="auth_comment_action_failed">YouTube didn\'t accept that</string>
     <string name="auth_comment_add_time">Add the current time</string>
     <string-array name="auth_comment_quick_emoji" translatable="false">

@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
@@ -53,7 +52,8 @@ private val SaveTogglePadding = 8.dp
  * comment on this device; the count stays YouTube's own, since YouTube is never told.
  *
  * A signed-in session that sent the comment's own tokens ([LocalCommentActions]) turns the thumb into a like
- * toggle and adds Reply; otherwise thumbs-down and reply stay out, as decoration with no action.
+ * toggle and adds Reply; on the viewer's own video that one button hearts the comment too. Otherwise thumbs-down
+ * and reply stay out, as decoration with no action.
  *
  * [creatorAvatar] stands in when YouTube sent no avatar with this heart, which it does for replies.
  */
@@ -68,14 +68,19 @@ internal fun CommentEngagementRow(
     val canLike = actions != null && comment.likeAction != null && comment.unlikeAction != null
     var liked by remember(comment.id, comment.isLiked) { mutableStateOf(comment.isLiked) }
     val canHeart = actions != null && comment.heartAction != null && comment.unheartAction != null
-    var hearted by remember(comment.id, comment.isHearted) { mutableStateOf(comment.isHearted) }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (canLike) {
             IconToggleButton(
                 checked = liked,
                 onCheckedChange = { wanted ->
                     liked = wanted
-                    actions.setLiked(comment, wanted) { done -> if (!done) liked = !wanted }
+                    actions.setLiked(comment, wanted) { done ->
+                        if (!done) {
+                            liked = !wanted
+                        } else if (canHeart && comment.isHearted != wanted) {
+                            actions.setHearted(comment, wanted)
+                        }
+                    }
                 },
                 modifier = Modifier.size(LikeButtonSize),
             ) {
@@ -98,34 +103,11 @@ internal fun CommentEngagementRow(
         } else {
             CommentSaveToggle(comment = comment, saves = saves)
         }
-        if (canHeart) {
-            Spacer(modifier = Modifier.width(6.dp))
-            IconToggleButton(
-                checked = hearted,
-                onCheckedChange = { wanted ->
-                    hearted = wanted
-                    actions.setHearted(comment, wanted)
-                },
-                modifier = Modifier.size(LikeButtonSize),
-            ) {
-                if (hearted) {
-                    CreatorHeart(
-                        avatarUrl = comment.creatorHeartThumbnail ?: creatorAvatar,
-                        description = stringResource(R.string.auth_comment_unheart),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(R.string.auth_comment_heart),
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        } else if (comment.isHearted) {
+        if (comment.isHearted) {
             Spacer(modifier = Modifier.width(if (canLike || saves == null) HeartGap else HeartGap - SaveTogglePadding))
             CreatorHeart(
                 avatarUrl = comment.creatorHeartThumbnail ?: creatorAvatar,
-                description = comment.heartedByText ?: stringResource(R.string.comment_hearted_by_creator),
+                description = comment.heartedByText.takeIf { !canHeart } ?: stringResource(R.string.comment_hearted_by_creator),
             )
         }
         if (actions != null && comment.replyParams != null) {
