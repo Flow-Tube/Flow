@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.JoinInner
 import androidx.compose.material.icons.outlined.QueuePlayNext
@@ -28,6 +29,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
@@ -57,7 +59,7 @@ import io.github.aedev.flow.utils.YouTubeLink
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private enum class SongMenuPage { Actions, Artists, Details, Save }
+private enum class SongMenuPage { Actions, Artists, Credits, Details, Save }
 
 /** The player's "Pause crossfade" row; [paused] while crossfade is off until the app restarts. */
 @Immutable
@@ -124,6 +126,11 @@ fun MusicQuickActionsSheet(
                 )
             }
 
+            SongMenuPage.Credits -> {
+                QuickActionsPageHeader(title = stringResource(R.string.song_credits), onBack = toActions, onClose = close)
+                SongCreditsPage(videoId = track.videoId)
+            }
+
             SongMenuPage.Artists -> {
                 MusicArtistsPage(artists = artists, avatars = avatars, onBack = toActions, onClose = close)
             }
@@ -171,14 +178,12 @@ fun MusicQuickActionsSheet(
                 QuickActionsGroup(
                     title = stringResource(R.string.more_header),
                     rows =
-                        listOf(
-                            QuickActionRow("details") { shape ->
-                                FlowNavRow(
-                                    title = stringResource(R.string.details_metadata),
-                                    leadingIcon = Icons.Outlined.Info,
-                                    onClick = { page = SongMenuPage.Details },
-                                    shape = shape,
-                                )
+                        listOfNotNull(
+                            pageRow("credits", Icons.Outlined.Groups, stringResource(R.string.song_credits)) {
+                                page = SongMenuPage.Credits
+                            }.takeUnless { track.isVideoSong },
+                            pageRow("details", Icons.Outlined.Info, stringResource(R.string.details_metadata)) {
+                                page = SongMenuPage.Details
                             },
                         ),
                 )
@@ -186,6 +191,17 @@ fun MusicQuickActionsSheet(
         }
     }
 }
+
+/** A row that opens another page of the menu. */
+private fun pageRow(
+    key: String,
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+): QuickActionRow =
+    QuickActionRow(key) { shape ->
+        FlowNavRow(title = title, leadingIcon = icon, onClick = onClick, shape = shape)
+    }
 
 @Composable
 private fun SongPrimaryActions(
