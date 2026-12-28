@@ -11,8 +11,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * One reel as a shelf, grid or search result lists it. The lockup never carries its owner or a
- * duration; those come from the page around it.
+ * One reel as a shelf, grid or search result lists it. The lockup never names its owner or a duration;
+ * those come from the page around it. [channelId] is the owner's id where the watch params hold it.
  */
 data class ReelLockup(
     val id: String,
@@ -24,6 +24,7 @@ data class ReelLockup(
     val playerParams: String? = null,
     val params: String? = null,
     val sequenceParams: String? = null,
+    val channelId: String? = null,
 )
 
 fun reelPosterUrl(videoId: String): String = "https://i.ytimg.com/vi/$videoId/oar2.jpg"
@@ -78,6 +79,7 @@ internal fun JsonObject.parseReelLockup(): ReelLockup? {
                 ?.substringBefore("?")
                 ?.takeIf { it.isNotBlank() }
             ?: return null
+    val params = reelWatch?.get("params").stringOrNull()
     val overlay = lockup["overlayMetadata"].objectOrNull()
     val viewsText =
         overlay
@@ -106,7 +108,8 @@ internal fun JsonObject.parseReelLockup(): ReelLockup? {
         posterUrl = reelWatch?.get("thumbnail").largestImageUrl(),
         viewsText = viewsText,
         playerParams = reelWatch?.get("playerParams").stringOrNull(),
-        params = reelWatch?.get("params").stringOrNull(),
+        params = params,
         sequenceParams = reelWatch?.get("sequenceParams").stringOrNull(),
+        channelId = ReelParams.ownerChannelId(params),
     )
 }

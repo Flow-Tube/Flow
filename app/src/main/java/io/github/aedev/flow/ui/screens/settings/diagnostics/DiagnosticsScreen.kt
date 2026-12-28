@@ -79,6 +79,7 @@ internal fun DiagnosticsScreen(
     val session by viewModel.session.collectAsStateWithLifecycle()
     val crashes by viewModel.crashes.collectAsStateWithLifecycle()
     val snapshotCount by viewModel.snapshotCount.collectAsStateWithLifecycle()
+    val hasShortsLog by viewModel.hasShortsLog.collectAsStateWithLifecycle()
     val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     var profileToDelete by remember { mutableStateOf<Profile?>(null) }
     val newProfileName = stringResource(R.string.diagnostics_profile_new_name, (profileState?.profiles?.size ?: 0) + 1)
@@ -94,12 +95,23 @@ internal fun DiagnosticsScreen(
     val exportedMessage = stringResource(R.string.diagnostics_snapshot_exported)
     val exportFailedMessage = stringResource(R.string.diagnostics_snapshot_export_failed)
     val noSnapshotText = stringResource(R.string.diagnostics_no_home_snapshot)
+    val shortsLogExportedMessage = stringResource(R.string.diagnostics_shorts_log_exported)
+    val shortsLogFailedMessage = stringResource(R.string.diagnostics_shorts_log_export_failed)
+    val noShortsLogText = stringResource(R.string.diagnostics_no_shorts_log)
     val canPickFile = rememberDocumentPickerAvailable()
     val exportSnapshot =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri ->
             if (uri != null) {
                 scope.launch {
                     snackbarHostState.showSnackbar(if (viewModel.exportSnapshot(uri)) exportedMessage else exportFailedMessage)
+                }
+            }
+        }
+    val exportShortsLog =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    snackbarHostState.showSnackbar(if (viewModel.exportShortsLog(uri)) shortsLogExportedMessage else shortsLogFailedMessage)
                 }
             }
         }
@@ -159,6 +171,14 @@ internal fun DiagnosticsScreen(
                     enabled = snapshotCount > 0,
                     value = noSnapshotText.takeIf { snapshotCount == 0 },
                     onClick = { exportSnapshot.launch("flow_home_snapshot_${LocalDate.now()}.json.gz") },
+                )
+                nav(
+                    DiagnosticsIndex.exportShortsLog,
+                    icon = Icons.Outlined.FileDownload,
+                    showChevron = false,
+                    enabled = hasShortsLog,
+                    value = noShortsLogText.takeIf { !hasShortsLog },
+                    onClick = { exportShortsLog.launch("flow_shorts_log_${LocalDate.now()}.jsonl.gz") },
                 )
             }
             switch(

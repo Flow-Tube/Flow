@@ -850,6 +850,12 @@ internal class NeuroTokenizer(
         return current.of(key)
     }
 
+    /** Reads the frequency table and the catalog's phrases now, ahead of the first title or query that would wait for them. */
+    fun readTablesAhead() {
+        specificity("")
+        catalogPhrases.isEmpty()
+    }
+
     /** The [NeuroKeySpec] keys are made by. Spec 1 keeps lemmas; migrations up to schema 18 read keys by it. */
     var keySpec: Int = NeuroKeySpec.VERSION
         private set
@@ -1039,6 +1045,8 @@ internal class NeuroTokenizer(
 
         val title = chunker.chunk(video.title, han)
         val titleWords = title.words
+        val named = titleKeys?.of(video.title)
+        val alone = standsAlone
 
         // Use smart channel tokenization to filter names and branding
         val chWords = tokenizeChannelName(video.channelName, han)
@@ -1061,7 +1069,8 @@ internal class NeuroTokenizer(
         title.runs().forEach { run ->
             if (isPromoted(run.key, idfSnapshot, tagPhrases)) {
                 topics[run.key] = calculateIdfWeight(run.key, BIGRAM_PRIORITY_WEIGHT, idfSnapshot)
-                for (i in run.from until run.to) claimed += position(run.chunk, i)
+                // A subject of the viewer's is learned beside its words: taking them made the order worse on marked feeds.
+                if (run.key !in subjectPhrases) for (i in run.from until run.to) claimed += position(run.chunk, i)
             }
         }
         title.merged.forEach { run ->
@@ -1069,9 +1078,19 @@ internal class NeuroTokenizer(
                 topics[run] = calculateIdfWeight(run, BIGRAM_PRIORITY_WEIGHT, idfSnapshot)
             }
         }
+        // What a word was watched as is learned beside it from the first title on, "open source tools" next to
+        // "tools", at a word's weight: a phrase earns its priority as a subject two videos share.
+        named?.written?.forEach { phrase ->
+            if (phrase !in topics) topics[phrase] = calculateIdfWeight(phrase, TITLE_KEYWORD_WEIGHT, idfSnapshot)
+        }
         title.chunks.forEachIndexed { chunkIndex, chunk ->
             chunk.forEachIndexed { index, word ->
                 if (position(chunkIndex, index) in claimed || word in NeuroKeySpec.NEVER_ALONE) return@forEachIndexed
+                if (named != null && !named.keeps(word) { it in topicWordKeys || alone(it) } &&
+                    !(word in named.others && namedElsewhere(word))
+                ) {
+                    return@forEachIndexed
+                }
                 // Domain-disambiguate polysemous words using full title+description context
                 val resolvedWord =
                     if (word in domainDisambiguation) {
@@ -1405,7 +1424,36 @@ internal class NeuroTokenizer(
             .filter { chunk -> chunk.size >= 2 && chunk.sumOf { it.count { c -> c == ' ' } + 1 } <= TAG_PHRASE_MAX_WORDS }
             .map { it.joinToString(" ") }
 
-    /** A run that is an interest on its own: a compound, a catalog topic, or a pair [NeuroPhrases] has learned. */
+    /** The viewer's own subject phrases ([SubjectLexicon.phrases]); empty unless title reading rebuilt their interests. */
+    @Volatile
+    var subjectPhrases: Set<String> = emptySet()
+
+    /** Says which words of a title name something; set only while title reading rebuilt the interests ([TitleKeys]). */
+    @Volatile
+    var titleKeys: NeuroTitleKeys? = null
+
+    /** Lets an everyday word that is a whole noun group stand as a topic: a pick, or a word the viewer keeps watching alone. */
+    @Volatile
+    var standsAlone: (String) -> Boolean = { false }
+
+    /** Whether the viewer's other watched titles hold this word inside a noun group ([SubjectLexicon.held]). */
+    @Volatile
+    var namedElsewhere: (String) -> Boolean = { false }
+
+    private val topicWordKeys: Set<String> by lazy {
+        val catalog =
+            NeuroTopicCatalog.TOPIC_CATEGORIES.flatMap { it.topics }.mapNotNull {
+                chunker
+                    .chunk(
+                        it,
+                        defaultHan,
+                    ).words
+                    .singleOrNull()
+            }
+        (alwaysTopical + NeuroLanguages.channelTopics).mapTo(HashSet(catalog)) { keyOf(it) }
+    }
+
+    /** A run that is an interest on its own: a compound, a catalog topic, a subject of the viewer's, or a pair [NeuroPhrases] has learned. */
     fun isKnownPhrase(
         run: String,
         idfSnapshot: IdfSnapshot,
@@ -1413,6 +1461,7 @@ internal class NeuroTokenizer(
         run in compoundTerms ||
             run in catalogPhrases ||
             run in NeuroKeySpec.EXPRESSION_KEYS ||
+            run in subjectPhrases ||
             (run.count { it == ' ' } == 1 && NeuroPhrases.isPhrase(run, idfSnapshot))
 
     private fun isPromoted(

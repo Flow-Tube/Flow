@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.settings.taste
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Insights
@@ -10,6 +11,8 @@ import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.SubdirectoryArrowLeft
+import androidx.compose.material.icons.outlined.SubdirectoryArrowRight
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DropdownMenu
@@ -24,13 +27,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
+import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
 import io.github.aedev.flow.ui.components.settings.SettingsListScope
 import io.github.aedev.flow.ui.components.settings.info
 import io.github.aedev.flow.ui.components.settings.nav
+import io.github.aedev.flow.ui.components.settings.switch
 import io.github.aedev.flow.ui.components.shared.skipDpadFocus
 import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
 import io.github.aedev.flow.ui.screens.settings.index.TasteIndex
@@ -46,6 +53,9 @@ internal class TasteActions(
     val onBlockChannel: (String) -> Unit,
     val onForgetChannel: (String) -> Unit,
     val onClearChannelMemory: () -> Unit,
+    val onNarrowTaste: (Boolean) -> Unit,
+    val onOpenInterests: () -> Unit,
+    val onOpenGroup: (String) -> Unit,
     val onOpenHidden: () -> Unit,
     val onOpenFavouriteArtists: () -> Unit,
     val onOpenDiscoverChannels: () -> Unit,
@@ -63,12 +73,16 @@ internal fun SettingsListScope.tasteContent(
     hiddenLabel: String,
     noQueriesLabel: String,
     startersLabel: String?,
+    narrow: Boolean,
     actions: TasteActions,
 ) {
     state.persona?.let { persona -> item("taste.persona") { PersonaHeroCard(persona, state.maturity) } }
     if (state.profile != null && state.now != null) traits(state.profile, state.now)
     picks(state.picks, actions)
-    interests(state.groups, actions)
+    interests(state.groups, state.rebuilding, actions)
+    group(key = "taste.feed", header = R.string.taste_feed_header) {
+        switch(TasteIndex.narrow, checked = narrow, onCheckedChange = actions.onNarrowTaste)
+    }
     channels(state.channels, actions)
     remembered(state.remembered, actions)
     state.music?.let(::music)
@@ -149,7 +163,7 @@ private fun SettingsListScope.traits(
 }
 
 @StringRes
-private fun evidenceLabel(evidence: Int): Int =
+internal fun evidenceLabel(evidence: Int): Int =
     when {
         evidence >= OFTEN_WATCHED -> R.string.taste_evidence_often
         evidence >= SOMETIMES_WATCHED -> R.string.taste_evidence_some
@@ -170,7 +184,9 @@ private fun SettingsListScope.picks(
                     title = pick.label,
                     value = null,
                     shape = shape,
-                    detail = stringResource(R.string.taste_topic_boosted) + " · " + stringResource(evidenceLabel(pick.evidence)),
+                    detail =
+                        stringResource(if (pick.blocked) R.string.taste_topic_blocked else R.string.taste_topic_boosted) + " · " +
+                            stringResource(evidenceLabel(pick.evidence)),
                     options =
                         listOf(
                             stringResource(R.string.taste_topic_unboost) to { actions.onTopicPreferred(pick.id, false) },
@@ -184,31 +200,82 @@ private fun SettingsListScope.picks(
 
 private fun SettingsListScope.interests(
     groups: List<TasteGroup>,
+    rebuilding: Boolean,
     actions: TasteActions,
 ) {
+    if (rebuilding) {
+        header(TasteIndex.interests.key, R.string.taste_interests_header)
+        item("taste.interests.rebuilding") { TasteNote(stringResource(R.string.taste_interests_rebuilding)) }
+        return
+    }
     if (groups.isEmpty()) {
         header(TasteIndex.interests.key, R.string.taste_interests_header)
         item("taste.interests.empty") { TasteNote(stringResource(R.string.taste_interests_empty)) }
         return
     }
     group(key = TasteIndex.interests.key, header = R.string.taste_interests_header, footer = R.string.taste_interests_footer) {
-        groups.forEach { group ->
-            row("taste.group.${group.id}") { shape ->
-                val named = group.members.take(GROUP_MENU_WORDS)
-                TasteMenuRow(
-                    title = group.label,
-                    value = group.share,
-                    shape = shape,
-                    detail = stringResource(evidenceLabel(group.evidence)),
-                    options =
-                        listOf(stringResource(R.string.taste_topic_boost) to { actions.onTopicPreferred(named.first().id, true) }) +
-                            named.map { topic ->
-                                stringResource(R.string.taste_topic_block_named, topic.label) to { actions.onBlockTopic(topic.id) }
-                            },
-                )
+        tasteBranches(groups).forEach { branch ->
+            val pick = branch.pick
+            if (pick == null || !branch.isTree) {
+                groupRow(branch.groups.first(), under = pick, nested = false, actions = actions)
+            } else {
+                row("taste.branch.$pick") { shape ->
+                    val count = branch.groups.size
+                    TasteMeterRow(
+                        title = pick,
+                        value = branch.share,
+                        shape = shape,
+                        detail =
+                            stringResource(evidenceLabel(branch.evidence)) + " · " +
+                                pluralStringResource(R.plurals.taste_branch_groups, count, count),
+                    )
+                }
+                branch.groups.forEach { groupRow(it, under = null, nested = true, actions = actions) }
             }
         }
+        nav(DestinationIndex.entry(SettingsDestination.INTERESTS), onClick = actions.onOpenInterests, icon = Icons.Outlined.Category)
     }
+}
+
+/** One group of interests: under its pick's name when it stands alone, marked as a branch when [nested] beneath it. */
+private fun SettingsGroupScope.groupRow(
+    group: TasteGroup,
+    under: String?,
+    nested: Boolean,
+    actions: TasteActions,
+) {
+    row("taste.group.${group.id}") { shape ->
+        val named = group.members.take(GROUP_MENU_WORDS)
+        TasteMenuRow(
+            title = under?.let { stringResource(R.string.taste_group_under_pick, it, group.label) } ?: group.label,
+            value = group.share,
+            shape = shape,
+            detail = stringResource(evidenceLabel(group.evidence)),
+            options =
+                listOf(
+                    stringResource(R.string.taste_group_open) to { actions.onOpenGroup(group.id) },
+                    stringResource(R.string.taste_topic_boost) to { actions.onTopicPreferred(named.first().id, true) },
+                ) +
+                    named.map { topic ->
+                        stringResource(R.string.taste_topic_block_named, topic.label) to { actions.onBlockTopic(topic.id) }
+                    },
+            leading = if (nested) ({ BranchMark() }) else null,
+        )
+    }
+}
+
+/** The mark in front of a group listed beneath its pick, pointing the way the text runs. */
+@Composable
+private fun BranchMark() {
+    val towardsText =
+        if (LocalLayoutDirection.current ==
+            LayoutDirection.Rtl
+        ) {
+            Icons.Outlined.SubdirectoryArrowLeft
+        } else {
+            Icons.Outlined.SubdirectoryArrowRight
+        }
+    Icon(towardsText, contentDescription = null)
 }
 
 private fun SettingsListScope.channels(
@@ -315,51 +382,6 @@ private fun SettingsListScope.data(actions: TasteActions) {
 
 // The words of a group its menu lets the viewer block one by one.
 private const val GROUP_MENU_WORDS = 3
-
-/** A [TasteMeterRow] with a menu of [options]: its ⋮ button on touch, the whole row on a remote. */
-@Composable
-private fun TasteMenuRow(
-    title: String,
-    value: Float?,
-    shape: Shape,
-    detail: String,
-    options: List<Pair<String, () -> Unit>>,
-) {
-    var open by remember { mutableStateOf(false) }
-    TasteMeterRow(
-        title = title,
-        value = value,
-        shape = shape,
-        detail = detail,
-        trailing = { ItemMenu(label = title, options = options, open = open, onOpenChange = { open = it }) },
-        onDpadClick = { open = true },
-    )
-}
-
-@Composable
-private fun ItemMenu(
-    label: String,
-    options: List<Pair<String, () -> Unit>>,
-    open: Boolean,
-    onOpenChange: (Boolean) -> Unit,
-) {
-    Box {
-        IconButton(onClick = { onOpenChange(true) }, modifier = Modifier.skipDpadFocus()) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.taste_item_actions, label))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }) {
-            options.forEach { (text, action) ->
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = {
-                        onOpenChange(false)
-                        action()
-                    },
-                )
-            }
-        }
-    }
-}
 
 @Composable
 internal fun hiddenCountLabel(count: Int): String =

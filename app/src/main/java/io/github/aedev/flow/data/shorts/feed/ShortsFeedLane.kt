@@ -27,6 +27,8 @@ data class ShortsLaneItem(
 data class ShortsFeedProfile(
     val subscribedChannelIds: Set<String>,
     val isColdStart: Boolean,
+    /** While the Shorts log is recording, every lane gets the same share, so the lanes can be compared. */
+    val evenLanes: Boolean = false,
 ) {
     val hasSubscriptions: Boolean
         get() = subscribedChannelIds.isNotEmpty()
@@ -44,4 +46,12 @@ data class ShortsFeedFilters(
     val excludedChannelIds: Set<String> = emptySet(),
     val isBlockedText: (title: String, channelName: String) -> Boolean = { _, _ -> false },
     val isAiBlocked: (channelId: String, channelName: String) -> Boolean = { _, _ -> false },
-)
+) {
+    /** Whether [short] may be shown at all. A reel only seen before still may: that gate gives way when little is left. */
+    fun allows(short: ShortVideo): Boolean =
+        short.id !in watchedIds &&
+            short.id !in suppressedIds &&
+            (short.channelId.isBlank() || short.channelId !in excludedChannelIds) &&
+            !isBlockedText(short.title, short.channelName) &&
+            !isAiBlocked(short.channelId, short.channelName)
+}

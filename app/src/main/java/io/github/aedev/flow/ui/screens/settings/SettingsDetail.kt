@@ -37,6 +37,7 @@ import io.github.aedev.flow.ui.screens.settings.security.SecurityScreen
 import io.github.aedev.flow.ui.screens.settings.taste.DiscoverChannelsScreen
 import io.github.aedev.flow.ui.screens.settings.taste.FavouriteArtistsScreen
 import io.github.aedev.flow.ui.screens.settings.taste.HiddenContentScreen
+import io.github.aedev.flow.ui.screens.settings.taste.InterestsScreen
 import io.github.aedev.flow.ui.screens.settings.taste.TasteScreen
 import io.github.aedev.flow.ui.screens.settings.topics.TopicPreferencesScreen
 import io.github.aedev.flow.ui.screens.settings.wellbeing.WellbeingScreen
@@ -68,6 +69,10 @@ internal fun SettingsDetail(
 
         SettingsDestination.TASTE -> {
             TasteScreen(onBack = onBack, highlight = target.highlight, onNavigate = onNavigate, onOpenRecap = onOpenRecap)
+        }
+
+        SettingsDestination.INTERESTS -> {
+            InterestsScreen(onBack = onBack, highlight = target.highlight, groupRef = target.tab, onNavigate = onNavigate)
         }
 
         SettingsDestination.HIDDEN_CONTENT -> {

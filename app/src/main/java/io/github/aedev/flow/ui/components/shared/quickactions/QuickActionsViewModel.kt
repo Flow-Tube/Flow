@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.video.VideoDownloadOptions
 import io.github.aedev.flow.data.video.VideoDownloadOptionsLoader
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -252,7 +253,9 @@ class QuickActionsViewModel
         fun markAsWatched(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    emit(R.string.mark_as_watched_toast, undo = QuickActionUndo.Feedback(feedback.markWatched(video)))
+                    val playing = !video.isShort && GlobalPlayerState.currentVideo.value?.id == video.id
+                    val undo = feedback.markWatched(video, gradedAtEnd = playing)
+                    emit(R.string.mark_as_watched_toast, undo = QuickActionUndo.Feedback(undo))
                 }
             }
         }

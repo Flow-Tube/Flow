@@ -27,6 +27,41 @@ internal object NeuroDisplayForms {
 
     private val Whitespace = Regex("\\s+")
 
+    // An emoji with its skin tone and joiners. A joiner alone is part of a word in several scripts.
+    private const val EMOJI = "\\p{So}[\\p{So}\\x{1F3FB}-\\x{1F3FF}\\uFE0F\\u200D]*"
+
+    // Marks that part two words a title wrote with no space between them ("HARBOR...THE", "TRAIL(2012", "PIE!🍰EASY").
+    private val Joint = Regex("\\.{2,}|[…!?。]+|[(){}\\[\\]|\"“”«»]+|$EMOJI")
+    private const val SHOUT_MIN_LETTERS = 5
+    private const val VOWELS = "AEIOUY"
+
+    /**
+     * A word a title shouts ("MONSTERS") as people write it ("Monsters"). Initials are short or
+     * have no vowel ("MMA", "NASA", "MKBHD") and stay as they are.
+     */
+    fun unshouted(word: String): String =
+        if (word.length >= SHOUT_MIN_LETTERS && word.all { it in 'A'..'Z' } && word.any { it in VOWELS }) {
+            word.take(1) + word.drop(1).lowercase()
+        } else {
+            word
+        }
+
+    private fun trimmed(piece: String): String =
+        piece.trim { !NeuroText.isWordChar(it) && it != '+' && it != '#' }.removeSuffix("'s").removeSuffix("’s")
+
+    /** The words of [text] as it writes them. A piece of nothing but marks stays, empty: it parts the words around it. */
+    private fun piecesOf(text: String): List<String> =
+        Normalizer
+            .normalize(text, Normalizer.Form.NFKC)
+            .split(Whitespace)
+            .flatMap { spaced ->
+                spaced
+                    .split(Joint)
+                    .map(::trimmed)
+                    .filter { it.isNotEmpty() }
+                    .ifEmpty { listOf("") }
+            }
+
     /** The spelling of each of [keys] in [text], where [text] holds it. */
     fun spellingsIn(
         text: String,
@@ -35,11 +70,7 @@ internal object NeuroDisplayForms {
     ): Map<String, String> {
         val wanted = keys.mapTo(HashSet(), NeuroScoring::stripDomainTag)
         if (wanted.isEmpty() || text.isBlank()) return emptyMap()
-        val pieces =
-            Normalizer
-                .normalize(text, Normalizer.Form.NFKC)
-                .split(Whitespace)
-                .map { piece -> piece.trim { !NeuroText.isWordChar(it) && it != '+' && it != '#' }.removeSuffix("'s").removeSuffix("’s") }
+        val pieces = piecesOf(text)
         val words = ArrayList<String>()
         val pieceOf = ArrayList<Int>()
         pieces.forEachIndexed { index, piece ->
@@ -55,7 +86,7 @@ internal object NeuroDisplayForms {
                 if (to - from > 1 && pieceOf[to - 1] - pieceOf[to - 2] > 1) break
                 val key = words.subList(from, to).joinToString(" ")
                 if (key in wanted && key !in found) {
-                    val spelling = pieces.subList(pieceOf[from], pieceOf[to - 1] + 1).joinToString(" ")
+                    val spelling = pieces.subList(pieceOf[from], pieceOf[to - 1] + 1).joinToString(" ", transform = ::unshouted)
                     if (spelling != key) found[key] = spelling
                 }
             }
@@ -86,6 +117,25 @@ internal object NeuroDisplayForms {
             .sortedWith(compareByDescending<Map.Entry<String, DisplayForm>> { keep(it.key) }.thenByDescending { it.value.votes })
             .take(MAX_ENTRIES)
             .associate { it.key to it.value }
+    }
+
+    /**
+     * [forms] with the spellings kept before shouted words and joined words were read apart
+     * ("MONSTERS", "HARBOR...THE") written as they are now; [forms] itself when it holds none.
+     */
+    fun repaired(
+        forms: Map<String, DisplayForm>,
+        tokenizer: NeuroTokenizer,
+    ): Map<String, DisplayForm> {
+        val odd = forms.filterValues { stored -> Joint.containsMatchIn(stored.form) || stored.form.split(' ').any { unshouted(it) != it } }
+        if (odd.isEmpty()) return forms
+        val updated = LinkedHashMap(forms)
+        odd.forEach { (key, stored) ->
+            val spelling =
+                spellingsIn(stored.form, listOf(key), tokenizer)[key] ?: piecesOf(stored.form).joinToString(" ", transform = ::unshouted)
+            if (spelling.isBlank() || spelling == key) updated.remove(key) else updated[key] = stored.copy(form = spelling)
+        }
+        return updated
     }
 
     /** [key] as a label: its spelling in titles, else each word with a capital ("Claude 5.5"). */

@@ -10,6 +10,7 @@ internal fun shortsFeedQuotas(
 ): Map<ShortsFeedLane, Int> {
     val total = slots.coerceAtLeast(0)
     if (total == 0) return ShortsFeedLane.entries.associateWith { 0 }
+    if (profile.evenLanes) return evenQuotas(total, profile)
 
     val shares =
         when {
@@ -44,6 +45,17 @@ internal fun shortsFeedQuotas(
         ShortsFeedLane.DISCOVERY to discovery,
         ShortsFeedLane.SUBSCRIPTIONS to subscriptions,
     )
+}
+
+private fun evenQuotas(
+    total: Int,
+    profile: ShortsFeedProfile,
+): Map<ShortsFeedLane, Int> {
+    val open = ShortsFeedLane.entries.filter { it != ShortsFeedLane.SUBSCRIPTIONS || profile.hasSubscriptions }
+    return ShortsFeedLane.entries.associateWith { lane ->
+        val index = open.indexOf(lane)
+        if (index < 0) 0 else total / open.size + if (index < total % open.size) 1 else 0
+    }
 }
 
 private data class Shares(

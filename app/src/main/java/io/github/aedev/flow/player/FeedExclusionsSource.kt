@@ -6,3 +6,9 @@ import io.github.aedev.flow.data.recommendation.FeedExclusions
 fun interface FeedExclusionsSource {
     suspend fun current(): FeedExclusions
 }
+
+/** As on Home, a blocked topic does not hide a video from a channel the viewer follows. */
+fun followedChannelsExclusions(
+    exclusions: suspend () -> FeedExclusions,
+    subscribed: suspend () -> Set<String>,
+): FeedExclusionsSource = FeedExclusionsSource { exclusions().sparing(subscribed()) }

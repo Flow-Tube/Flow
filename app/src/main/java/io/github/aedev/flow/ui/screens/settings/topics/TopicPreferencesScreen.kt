@@ -22,6 +22,7 @@ import io.github.aedev.flow.data.recommendation.NeuroTopicCatalog
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.settings.SettingsTabs
 import io.github.aedev.flow.ui.components.settings.notice
+import io.github.aedev.flow.ui.components.shared.FlowConfirmDialog
 import io.github.aedev.flow.ui.components.shared.FlowConnectedToggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowPillChip
 import io.github.aedev.flow.ui.components.shared.FlowPillSection
@@ -46,9 +47,20 @@ internal fun TopicPreferencesScreen(
 ) {
     val interests by viewModel.interests.collectAsStateWithLifecycle()
     val blocked by viewModel.blocked.collectAsStateWithLifecycle()
+    val blockedPick by viewModel.blockedPick.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(tab ?: SettingsTabs.TOPICS_INTERESTS) }
     val suggestions = stringArrayResource(R.array.settings_block_suggestions).toList()
     val customInterests = interests.filterNot { it in viewModel.catalogueTopics }.sorted()
+
+    blockedPick?.let { topic ->
+        FlowConfirmDialog(
+            title = stringResource(R.string.topic_blocked_pick_title, topic),
+            text = stringResource(R.string.topic_blocked_pick_text),
+            confirmLabel = stringResource(R.string.topic_blocked_pick_confirm),
+            onConfirm = viewModel::pickBlocked,
+            onDismiss = viewModel::dismissBlockedPick,
+        )
+    }
 
     SettingsPage(
         title = stringResource(R.string.settings_topics_title),

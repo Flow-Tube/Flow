@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.settings.taste
 
 import androidx.compose.runtime.Immutable
 import io.github.aedev.flow.data.recommendation.NeuroDiscovery
+import io.github.aedev.flow.data.recommendation.NeuroDisplayForms
 import io.github.aedev.flow.data.recommendation.UserBrain
 
 /** Counts from the video engine's memory, for anyone debugging what it has learned. */
@@ -14,7 +15,7 @@ data class EngineDetails(
     val feedMemory: Int,
     val suppressed: Int,
     val shortsSeen: Int,
-    /** The words behind the discovery searches it ran most recently, newest first. */
+    /** The words behind the discovery searches it ran most recently, newest first, written as titles write them. */
     val recentQueries: List<String>,
     /** The general searches Home uses while nothing is learned or picked yet. */
     val starters: List<String>,
@@ -35,7 +36,7 @@ data class EngineDetails(
                     brain.recentQueryTokens
                         .takeLast(RECENT_QUERY_COUNT)
                         .reversed()
-                        .map { it.joinToString(" ") },
+                        .map { NeuroDisplayForms.searchText(brain.displayForms, it.joinToString(" ")) },
                 starters =
                     if (brain.globalVector.topics.isEmpty() &&
                         brain.preferredTopics.isEmpty()

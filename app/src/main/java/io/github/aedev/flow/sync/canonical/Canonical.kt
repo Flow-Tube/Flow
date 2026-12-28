@@ -406,6 +406,14 @@ data class BrainLwwMaps(
     val topicEvidence: Map<String, Lww<CanonicalTopicEvidence>> = emptyMap(),
     val feedHistory: Map<String, Lww<CanonicalFeedEntry>> = emptyMap(),
     val channelStrikes: Map<String, Lww<CanonicalChannelStrike>> = emptyMap(),
+    /**
+     * Interests the viewer removed, each with the time it was removed; 0 says it was learned again
+     * since. Left out while empty, so a brain without removals reads as it did before this field,
+     * and an app that does not know it drops it.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val forgottenTopics: Map<String, Lww<Long>> = emptyMap(),
 )
 
 @Serializable

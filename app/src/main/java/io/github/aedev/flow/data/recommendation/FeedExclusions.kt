@@ -19,6 +19,9 @@ import io.github.aedev.flow.data.model.Video
  * Search, which uses [hides], asks [hidesAsAi] on its own.
  *
  * [hideMembersOnly] is the viewer's own switch, so it joins [hides] (#2575).
+ *
+ * A blocked topic is a word, and a word also turns up in titles the viewer wants: after [sparing],
+ * it no longer hides a video from a channel the viewer subscribes to or has taken to ([takenTo]).
  */
 class FeedExclusions(
     val suppressedVideoIds: Set<String> = emptySet(),
@@ -27,6 +30,8 @@ class FeedExclusions(
     private val blockedText: (title: String, channelName: String) -> Boolean = { _, _ -> false },
     val ai: AiListMatcher = AiListMatcher.NONE,
     val hideMembersOnly: Boolean = false,
+    private val takenTo: (channelId: String) -> Boolean = { false },
+    private val sparedSubscriptions: Set<String>? = null,
 ) {
     val isEmpty: Boolean
         get() =
@@ -49,15 +54,34 @@ class FeedExclusions(
     fun hidesFromRecommendations(video: Video): Boolean =
         hides(video) ||
             (video.channelId.isNotBlank() && video.channelId in suppressedChannelIds) ||
-            blockedText(video.title, video.channelName) ||
+            (blockedText(video.title, video.channelName) && !spares(video.channelId)) ||
             ai.blocks(video)
+
+    /** True for a video on a blocked topic that is shown all the same, its channel being a spared one. */
+    fun showsDespiteTopic(video: Video): Boolean = !hides(video) && blockedText(video.title, video.channelName) && spares(video.channelId)
+
+    private fun spares(channelId: String): Boolean =
+        sparedSubscriptions != null && channelId.isNotBlank() && (channelId in sparedSubscriptions || takenTo(channelId))
+
+    /** The same exclusions, with blocked topics no longer hiding the videos of [subscribed] channels and of the ones the viewer has taken to. */
+    fun sparing(subscribed: Set<String>): FeedExclusions =
+        FeedExclusions(suppressedVideoIds, blockedChannelIds, suppressedChannelIds, blockedText, ai, hideMembersOnly, takenTo, subscribed)
 
     /** The same exclusions, also hiding every video from [channelIds]. */
     fun hidingChannels(channelIds: Set<String>): FeedExclusions =
         if (channelIds.isEmpty()) {
             this
         } else {
-            FeedExclusions(suppressedVideoIds, blockedChannelIds + channelIds, suppressedChannelIds, blockedText, ai, hideMembersOnly)
+            FeedExclusions(
+                suppressedVideoIds,
+                blockedChannelIds + channelIds,
+                suppressedChannelIds,
+                blockedText,
+                ai,
+                hideMembersOnly,
+                takenTo,
+                sparedSubscriptions,
+            )
         }
 
     companion object {

@@ -27,13 +27,7 @@ internal fun assembleShortsPage(
         pools.mapValues { (_, items) ->
             items.filter { item ->
                 val short = item.short
-                val keep =
-                    short.id !in usedIds &&
-                        short.id !in filters.watchedIds &&
-                        short.id !in filters.suppressedIds &&
-                        (short.channelId.isBlank() || short.channelId !in filters.excludedChannelIds) &&
-                        !filters.isBlockedText(short.title, short.channelName) &&
-                        !filters.isAiBlocked(short.channelId, short.channelName)
+                val keep = short.id !in usedIds && filters.allows(short)
                 if (!keep) consumed += short.id
                 keep
             }

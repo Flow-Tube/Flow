@@ -15,6 +15,15 @@ internal object TasteIndex {
 
     val shape = entry("shape", R.string.taste_shape_header)
     val interests = entry("interests", R.string.taste_interests_header)
+    val narrow =
+        SettingEntry(
+            key = "taste.narrow",
+            title = R.string.taste_narrow_title,
+            summary = R.string.taste_narrow_summary,
+            keywords = R.string.taste_narrow_keywords,
+            destination = page,
+            section = R.string.taste_feed_header,
+        )
     val channels = entry("channels", R.string.taste_channels_header)
     val music = entry("music", R.string.taste_music_header)
     val appetite = entry("appetite", R.string.music_discovery_appetite, R.string.taste_music_header)
@@ -50,6 +59,7 @@ internal object TasteIndex {
             recap,
             shape,
             interests,
+            narrow,
             channels,
             remembered,
             clearRemembered,

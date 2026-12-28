@@ -49,8 +49,11 @@ enum class TimeBucket {
     ;
 
     companion object {
-        fun current(): TimeBucket {
-            val cal = Calendar.getInstance()
+        fun current(): TimeBucket = at(System.currentTimeMillis())
+
+        /** The bucket [millis] falls in, on this device's clock. */
+        fun at(millis: Long): TimeBucket {
+            val cal = Calendar.getInstance().apply { timeInMillis = millis }
             val hour = cal.get(Calendar.HOUR_OF_DAY)
             val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
             val isWeekend =
@@ -127,6 +130,8 @@ data class UserBrain(
     val staleQueries: Map<String, Long> = emptyMap(),
     /** Subjects the viewer marked as repetitive (word keys → cooledAt); see [NeuroCooldown]. */
     val cooledSubjects: Map<String, Long> = emptyMap(),
+    /** Interests the viewer removed on Your taste (topic key → removedAt), shared with linked devices; see [NeuroForgotten]. */
+    val forgottenTopics: Map<String, Long> = emptyMap(),
     /** Interest-cluster rotation state (cluster representative → lastServedAt). */
     val clusterRotation: Map<String, Long> = emptyMap(),
     /** Tag co-occurrence edges from opened videos ("a|b" → weight), for clustering. */
@@ -337,6 +342,8 @@ data class ShortsSeedInput(
     val timestamp: Long,
     /** Watched share for [ShortsSeedSource.WATCHED]; ignored elsewhere. */
     val percentWatched: Double = 100.0,
+    /** Length of a [ShortsSeedSource.WATCHED] reel; 0 when it is not known. */
+    val lengthMs: Long = 0L,
 )
 
 /** A seed annotated with its interest cluster, for diversified selection. */
@@ -368,6 +375,8 @@ internal data class ScoringParams(
     val categoryOf: (channelId: String) -> ChannelCategory? = { null },
     /** Channel to the strength (0..1) of its strongest pair with a channel the viewer watches ([NeuroCoWatchStore]). */
     val coWatchPrior: Map<String, Double> = emptyMap(),
+    /** The lengths the viewer watches; nothing is learned until Home has read their plays. */
+    val lengthBand: NeuroLengthBand = NeuroLengthBand.NONE,
 ) {
     val preparedTaste by lazy { NeuroVectorMath.PreparedVector(NeuroVectorMath.blend(brain.globalVector, brain.recentVector)) }
     val preparedShorts by lazy { NeuroVectorMath.PreparedVector(brain.shortsVector) }

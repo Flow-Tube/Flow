@@ -15,6 +15,7 @@ import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -34,6 +35,7 @@ internal class HomeLateMerges(
     private companion object {
         const val MAX_SAVED_SEEDS = 5
         const val SAVED_RELATED_SLOTS = 8
+        const val LATER_RELATED_PER_SEED = 2
         const val LATE_SUBS_MAX = 8
         const val LATE_SUBS_PER_CHANNEL = 5
 
@@ -46,6 +48,7 @@ internal class HomeLateMerges(
     private var channelMemoryJob: Job? = null
     private var neighbourJob: Job? = null
     private var savedInterestJob: Job? = null
+    private var laterRelatedJob: Job? = null
 
     fun cancelStoreRefreshes() {
         subsTopUpJob?.cancel()
@@ -250,33 +253,19 @@ internal class HomeLateMerges(
                     val exclusions = session.feedExclusions()
                     val relatedCandidates =
                         feedSources
-                            .fetchRelatedGraphCandidates(seedInputs + longTermInputs, seeds, session::cacheFilters)
-                            .filterValidGraph()
+                            .fetchRelatedGraphCandidates(
+                                seedInputs + longTermInputs,
+                                seeds,
+                                session::cacheFilters,
+                                userSubs,
+                                session.watchedVideoIds.value,
+                            ).filterValidGraph()
                             .filterWatchedGraph(session.watchedVideoIds.value)
                             .filterRecentHomeSuggestionGraph(now)
                             .filterNot { exclusions.hidesFromRecommendations(it.video) }
                     if (relatedCandidates.isEmpty()) return@launch
 
-                    val existing = uiState.value.videos.mapTo(HashSet()) { it.id }
-                    val relatedMetadata = relatedCandidates.associateBy { it.video.id }
-                    val enriched =
-                        FlowNeuroEngine
-                            .shareByInterest(
-                                demoteByFit(
-                                    applyGraphBoost(
-                                        FlowNeuroEngine.rank(
-                                            relatedCandidates
-                                                .map { it.video }
-                                                .filterNot { existing.contains(it.id) },
-                                            userSubs,
-                                            NeuroScoring.LANE_RELEVANCE_FLOOR,
-                                            session.snapshotTrace,
-                                        ),
-                                        relatedMetadata,
-                                    ),
-                                    taste,
-                                ),
-                            ).take(SAVED_RELATED_SLOTS)
+                    val enriched = notOnScreenInTurn(relatedCandidates, userSubs, taste).take(SAVED_RELATED_SLOTS)
                     if (enriched.isEmpty()) return@launch
                     enriched.mapTo(session.relatedPickIds) { it.id }
                     val seedTitles = relatedSeedTitles(relatedCandidates, seedInputs + longTermInputs, enriched.mapTo(HashSet()) { it.id })
@@ -319,6 +308,83 @@ internal class HomeLateMerges(
                     Log.d(HOME_LOG_TAG, "Saved-interest enrichment: +${enriched.size} from ${seeds.size} seeds")
                 } catch (e: Exception) {
                     Log.d(HOME_LOG_TAG, "Saved-interest enrichment failed: ${e.message}")
+                }
+            }
+    }
+
+    /** [candidates] not on screen yet, ranked as the related lane ranks them, seed by seed in turn. */
+    private suspend fun notOnScreenInTurn(
+        candidates: List<GraphCandidate>,
+        userSubs: Set<String>,
+        taste: FeedTasteProfile,
+    ): List<Video> {
+        val onScreen = uiState.value.videos.mapTo(HashSet()) { it.id }
+        val metadata = candidates.associateBy { it.video.id }
+        val ranked =
+            FlowNeuroEngine.rank(
+                candidates.map { it.video }.filterNot { it.id in onScreen },
+                userSubs,
+                NeuroScoring.LANE_RELEVANCE_FLOOR,
+                session.snapshotTrace,
+            )
+        return seedsInTurn(FlowNeuroEngine.shareByInterest(demoteByFit(applyGraphBoost(ranked, metadata), taste)), metadata)
+    }
+
+    /**
+     * Slips in, below the cards on screen, what the related lists brought that answered after the page
+     * stopped waiting for them: at most [LATER_RELATED_PER_SEED] cards a seed, seed by seed in turn.
+     */
+    fun addLaterRelated(
+        later: Deferred<RelatedGraphFetchResult?>,
+        userSubs: Set<String>,
+        taste: FeedTasteProfile,
+    ) {
+        laterRelatedJob?.cancel()
+        laterRelatedJob =
+            scope.launch(PerformanceDispatcher.networkIO) {
+                try {
+                    val fetch = later.await() ?: return@launch
+                    if (fetch.candidates.isEmpty()) return@launch
+                    val now = System.currentTimeMillis()
+                    val exclusions = session.feedExclusions()
+                    val candidates =
+                        fetch.candidates
+                            .filterValidGraph()
+                            .filterWatchedGraph(session.watchedVideoIds.value)
+                            .filterRecentHomeSuggestionGraph(now)
+                            .filterNot { exclusions.hidesFromRecommendations(it.video) }
+                    val late =
+                        notOnScreenInTurn(candidates, userSubs, taste)
+                            .distinctBy { it.channelId.ifBlank { it.id } }
+                            .take(fetch.seedIds.size * LATER_RELATED_PER_SEED)
+                    if (late.isEmpty()) return@launch
+                    val seedTitles = relatedSeedTitles(candidates, fetch.seedInputs, late.mapTo(HashSet()) { it.id })
+                    var merged: List<Video>? = null
+                    var added = emptySet<String>()
+                    uiState.update { state ->
+                        if (state.isLoading || state.videos.isEmpty()) return@update state
+                        val below = session.lastVisibleVideoIndex.coerceAtLeast(LATE_SUBS_MIN_INDEX)
+                        val updated = insertBelowViewport(state.videos, late.filterWatched(session.watchedVideoIds.value), below)
+                        if (updated.size == state.videos.size) return@update state
+                        val before = state.videos.mapTo(HashSet()) { it.id }
+                        added = updated.mapNotNullTo(HashSet()) { video -> video.id.takeIf { it !in before } }
+                        merged = updated
+                        HomeFeedCache.update(updated, state.shorts)
+                        val joined = added.associateWith { HomeCardOrigin.related(seedTitles[it]) }.entered(HomeCardOrigin.Entry.LATER)
+                        state.copy(videos = updated, origins = state.origins + joined)
+                    }
+                    merged?.let {
+                        session.relatedPickIds += added
+                        persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins)
+                        Log.d(
+                            HOME_LOG_TAG,
+                            "Later related lists added ${added.size} cards below the viewport from ${fetch.seedIds.size} seeds",
+                        )
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (e: Exception) {
+                    Log.d(HOME_LOG_TAG, "Later related lists failed: ${e.message}")
                 }
             }
     }

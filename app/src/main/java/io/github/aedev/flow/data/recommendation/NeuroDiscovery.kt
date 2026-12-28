@@ -40,6 +40,10 @@ internal class NeuroDiscovery(
         /** What Home searches before anything is learned or picked; never recorded as learned (#907). */
         val STARTER_QUERIES = listOf("Music", "Science", "Technology", "Education", "Nature")
         private const val SPECIFIC_QUERY_MAX_WORDS = 4
+        private const val EXPLORATION_GUESSES = 6
+
+        /** From this score a topic is an interest the viewer has, and an anchor for guesses next to it. */
+        private const val ESTABLISHED_SCORE = 0.15
         private const val QUERY_MIN_SPECIFICITY = 0.65
 
         // A phrase this strong against its word alone takes the word's place in searches.
@@ -185,6 +189,8 @@ internal class NeuroDiscovery(
         depth: Int,
         maxClusters: Int,
         channelEdges: Map<String, Double>,
+        contextGroups: List<List<String>>,
+        searchable: (MatureTopic) -> Boolean,
     ): TopicSelection {
         if (matureTopics.isEmpty()) return emptySelection()
 
@@ -197,6 +203,7 @@ internal class NeuroDiscovery(
                 normalizeLemma = tokenizer::keyOf,
                 tagAffinities = brain.tagAffinities,
                 channelEdges = channelEdges,
+                contextGroups = contextGroups,
             )
         if (clusters.isEmpty()) return emptySelection()
 
@@ -218,10 +225,13 @@ internal class NeuroDiscovery(
                 .filter { it.mass > 0.0 }
                 .map { it.representative }
                 .toSet()
+        // A group whose search would not go out takes no place: eight words one video each brought
+        // filled the places, and the subjects two videos brought were never searched.
+        val placed = scheduled.filter { cluster -> cluster.topics.firstNotNullOfOrNull { byBase[it] }?.let(searchable) == true }
         val served =
             (
-                scheduled.filter { it.representative in majorKeys } +
-                    scheduled.filter { it.representative !in majorKeys && it.mass > 0.0 }
+                placed.filter { it.representative in majorKeys } +
+                    placed.filter { it.representative !in majorKeys && it.mass > 0.0 }
             ).take(budget)
         val choices =
             served.mapNotNull { cluster ->
@@ -536,6 +546,12 @@ internal class NeuroDiscovery(
         depth: Int = 0,
         channelEdges: Map<String, Double> = emptyMap(),
         phrases: TitlePhraseCursor? = null,
+        subjects: SubjectLexicon? = null,
+        contextGroups: List<List<String>> = emptyList(),
+        searches: NeuroSearchContexts.Searches = NeuroSearchContexts.Searches.NONE,
+        channels: Set<String> = emptySet(),
+        unwatchedPicks: Set<String> = emptySet(),
+        explore: Boolean = true,
         personaProvider: (UserBrain) -> FlowPersona,
     ): List<DiscoveryQuery> {
         val persona = personaProvider(brain)
@@ -563,13 +579,17 @@ internal class NeuroDiscovery(
                 FlowPersona.SPECIALIST -> 3
                 else -> NeuroScoring.MAX_CLUSTERS_PER_REFRESH
             }
-        val selection = selectDiverseTopics(matureTopics, brain, now, depth, maxClusters, channelEdges)
+        val selection =
+            selectDiverseTopics(matureTopics, brain, now, depth, maxClusters, channelEdges, contextGroups) { topic ->
+                isDiscoveryEligible(topic, isMatureBrain)
+            }
 
         // Step 3: Generate queries — every strategy is interest-rooted
         val queries = mutableListOf<DiscoveryQuery>()
         // With searching by watched titles on, a phrase takes the place of each search made of two keys (#907).
         val fromTitles = HashSet<String>()
-        val joined: (String) -> String = { glued -> phrases?.take()?.also(fromTitles::add) ?: glued }
+        // Once the watched subjects are known and all of them were searched, two learned words are not glued into a search.
+        val joined: (String) -> String = { glued -> phrases?.take()?.also(fromTitles::add) ?: if (subjects == null) glued else "" }
 
         addDirectQueries(queries, selection, brain, isMatureBrain, depth, joined)
         addCombinationQueries(queries, selection, isMatureBrain, joined)
@@ -578,14 +598,30 @@ internal class NeuroDiscovery(
         addChannelQueries(queries, brain, joined)
         addFreshQueries(queries, selection, currentYear, brain, isMatureBrain)
         addFormatQueries(queries, selection, brain, persona, isMatureBrain)
-        addExplorationQueries(queries, brain)
-        if (isMatureBrain) addPreferredTopicAnchors(queries, brain)
+        if (explore) addExplorationQueries(queries, brain)
+        if (isMatureBrain) addPreferredTopicAnchors(queries, brain, unwatchedPicks)
 
         // Step 4: Filter, sanitize, balance
+        val pickKeys = if (subjects == null) emptySet() else NeuroSubjectSearches.pickWords(brain.preferredTopics, tokenizer)
+        val blockedSearches = NeuroBlockedSearches(blocked, tokenizer)
         val filtered =
             queries
-                .filter { q ->
-                    !blocked.any { b -> q.query.lowercase().contains(b) }
+                .filterNot { blockedSearches.hides(it.query) }
+                .let { kept ->
+                    if (subjects == null) {
+                        kept
+                    } else {
+                        kept
+                            .mapNotNull { q ->
+                                if (q.query in
+                                    fromTitles
+                                ) {
+                                    q
+                                } else {
+                                    NeuroSubjectSearches.alone(q, subjects, pickKeys, searches, channels)
+                                }
+                            }.distinctBy { it.query }
+                    }
                 }.mapNotNull { q ->
                     // A phrase is searched as titles write it.
                     if (q.query in fromTitles) {
@@ -593,7 +629,7 @@ internal class NeuroDiscovery(
                     } else {
                         sanitizeQuery(NeuroDisplayForms.searchText(brain.displayForms, q.query))?.let { q.copy(query = it) }
                     }
-                }
+                }.let { spelled -> if (subjects == null) spelled else spelled.distinctBy { it.query.lowercase() } }
 
         return balanceQueryStrategies(filtered, selection.uniqueTopicCount())
     }
@@ -1003,13 +1039,18 @@ internal class NeuroDiscovery(
     ) {
         // Always reserve at least one exploration slot — no decay-to-zero bubble.
         val explorationBudget = if (brain.totalInteractions > 80) 1 else 2
-        explorationTopics(brain).shuffled().take(explorationBudget).forEach { topic ->
+        // A guess that words a search already made would be dropped as its repeat, and the place with it.
+        val made = queries.mapTo(HashSet()) { it.query.lowercase() }
+        val guesses = explorationGuesses(brain) { it.lowercase() !in made }
+        // "galaxy rumors" beside a viewer's "galaxy" is their own subject again, and its results all rank
+        // on that word: such a guess goes out only when nothing new is left to try.
+        guesses.filter { it.newGround }.ifEmpty { guesses }.shuffled().take(explorationBudget).forEach { guess ->
             queries.add(
                 DiscoveryQuery(
-                    buildNaturalQuery(topic, brain),
+                    guess.search,
                     QueryStrategy.ADJACENT_EXPLORATION,
                     0.35,
-                    "Adjacent: $topic",
+                    "Adjacent: ${guess.topic}",
                 ),
             )
         }
@@ -1019,18 +1060,43 @@ internal class NeuroDiscovery(
     fun explorationQueries(
         brain: UserBrain,
         limit: Int,
-    ): List<String> = explorationTopics(brain).take(limit).map { buildNaturalQuery(it, brain) }
+    ): List<String> {
+        // A word of a phrase the viewer watches goes out as that phrase ("galaxy" as "galaxy s26"): their
+        // own interest and no guess, so it only fills the places real guesses leave empty.
+        val guesses = explorationGuesses(brain) { search -> knownScore(brain, search) < NeuroScoring.EXPLORATION_SCORE_THRESHOLD }
+        val listed = if (guesses.size >= limit) guesses else (guesses + explorationGuesses(brain) { true }).distinctBy { it.search }
+        return listed.take(limit).map { it.search }
+    }
 
-    /** The strongest adjacent topics, best first: co-watched with real interests, or taught by liked channels. */
-    private fun explorationTopics(brain: UserBrain): List<String> {
+    private fun knownScore(
+        brain: UserBrain,
+        base: String,
+    ): Double {
+        brain.globalVector.topics[base]?.let { return it }
+        return brain.globalVector.topics.entries
+            .firstOrNull { NeuroScoring.stripDomainTag(it.key) == base }
+            ?.value ?: 0.0
+    }
+
+    /** An adjacent [topic] with the [search] it goes out as; [newGround] when it shares no word with what the viewer already watches or picked. */
+    private class Guess(
+        val topic: String,
+        val search: String,
+        val newGround: Boolean,
+    )
+
+    /**
+     * The strongest adjacent topics, new ground first, then best first, and no search twice:
+     * co-watched with real interests, or taught by liked channels. [fits] says which searches the
+     * caller has a use for.
+     */
+    private fun explorationGuesses(
+        brain: UserBrain,
+        fits: (search: String) -> Boolean,
+    ): List<Guess> {
         val blocked = brain.blockedTopics
 
-        fun globalScore(base: String): Double {
-            brain.globalVector.topics[base]?.let { return it }
-            return brain.globalVector.topics.entries
-                .firstOrNull { NeuroScoring.stripDomainTag(it.key) == base }
-                ?.value ?: 0.0
-        }
+        fun globalScore(base: String) = knownScore(brain, base)
 
         val adjacentWeights = mutableMapOf<String, Double>()
 
@@ -1041,7 +1107,7 @@ internal class NeuroDiscovery(
             if (parts.size != 2) return@forEach
             for ((anchor, partner) in listOf(parts[0] to parts[1], parts[1] to parts[0])) {
                 if (!isSubstantialTopic(partner)) continue
-                if (globalScore(anchor) >= 0.15 &&
+                if (globalScore(anchor) >= ESTABLISHED_SCORE &&
                     globalScore(partner) < NeuroScoring.EXPLORATION_SCORE_THRESHOLD
                 ) {
                     adjacentWeights.merge(partner, affinity * globalScore(anchor), Double::plus)
@@ -1066,6 +1132,8 @@ internal class NeuroDiscovery(
                 }
         }
 
+        val blockedSearches = NeuroBlockedSearches(blocked, tokenizer)
+
         // Exploration is a guess, so it also steers clear of the single words of a blocked phrase:
         // channels that taught "resident evil" go on teaching "evil".
         val blockedPhraseWords = blocked.filter { ' ' in it }.flatMapTo(HashSet()) { tokenizer.tokenize(it) }
@@ -1080,17 +1148,26 @@ internal class NeuroDiscovery(
             val base = NeuroScoring.stripDomainTag(topic)
             return NeuroQueryEvidence.earnsExploration(base, brain.topicEvidence[base] ?: brain.topicEvidence[topic], matureBrain)
         }
-        val picks =
-            adjacentWeights.entries
-                .filter { (topic, _) ->
-                    namesSubject(topic) &&
-                        earned(topic) &&
-                        !blocked.any { b -> topic.contains(b) || tokenizer.keyOf(topic).contains(b) } &&
-                        tokenizer.keyOf(topic) !in blockedPhraseWords &&
-                        !tokenizer.isNoiseTopic(topic)
-                }.sortedByDescending { it.value }
-                .take(6)
-        return picks.map { it.key }
+        val own =
+            brain.globalVector.topics.entries
+                .filter { it.value >= ESTABLISHED_SCORE }
+                .flatMapTo(HashSet()) { NeuroScoring.stripDomainTag(it.key).split(' ') }
+                .apply { brain.preferredTopics.forEach { pick -> tokenizer.keysOf(pick).forEach { addAll(it.split(' ')) } } }
+        return adjacentWeights.entries
+            .filter { (topic, _) ->
+                namesSubject(topic) &&
+                    earned(topic) &&
+                    !blockedSearches.hides(topic) &&
+                    tokenizer.keyOf(topic) !in blockedPhraseWords &&
+                    !tokenizer.isNoiseTopic(topic)
+            }.sortedByDescending { it.value }
+            .map { (topic, _) -> Guess(topic, buildNaturalQuery(topic, brain), topic.split(' ').none(own::contains)) }
+            .sortedByDescending { it.newGround }
+            .asSequence()
+            .filter { fits(it.search) }
+            .distinctBy { it.search }
+            .take(EXPLORATION_GUESSES)
+            .toList()
     }
 
     // ═══════════════════════════════════════════════
@@ -1100,6 +1177,7 @@ internal class NeuroDiscovery(
     private fun addPreferredTopicAnchors(
         queries: MutableList<DiscoveryQuery>,
         brain: UserBrain,
+        unwatched: Set<String>,
     ) {
         if (brain.preferredTopics.isEmpty()) return
 
@@ -1113,7 +1191,7 @@ internal class NeuroDiscovery(
                         .map { tokenizer.keyOf(it) }
                 }.toSet()
 
-        val blocked = brain.blockedTopics
+        val blocked = NeuroBlockedSearches(brain.blockedTopics, tokenizer)
         val missing =
             brain.preferredTopics
                 .map { it.trim() }
@@ -1121,17 +1199,24 @@ internal class NeuroDiscovery(
                     val lemma = tokenizer.keyOf(pref)
                     NeuroText.isTopicSized(lemma) &&
                         lemma !in existingTokens &&
-                        !blocked.any { b -> lemma.contains(b) }
+                        !blocked.hides(pref)
                 }.shuffled()
-                .take(3)
+                .let { shuffled ->
+                    val first = shuffled.firstOrNull { pref -> tokenizer.keysOf(pref).all(unwatched::contains) }
+                    shuffled.filter { pref -> pref == first || !tokenizer.keysOf(pref).all(unwatched::contains) }
+                }.take(3)
 
         missing.forEach { topic ->
+            // A pick never watched goes out the way a group's search does, under its key and as a group
+            // of one: title reading lets a pick's key through alone, and a group's search is not balanced away.
+            val key = tokenizer.keysOf(topic).singleOrNull()?.takeIf { it in unwatched }
             queries.add(
                 DiscoveryQuery(
-                    topic,
+                    key ?: topic,
                     QueryStrategy.DEEP_DIVE,
                     0.45,
                     "Preferred anchor: $topic",
+                    clusterKey = key,
                 ),
             )
         }

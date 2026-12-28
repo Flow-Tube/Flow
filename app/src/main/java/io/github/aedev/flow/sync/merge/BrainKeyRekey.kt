@@ -27,6 +27,7 @@ internal object BrainKeyRekey {
                 brain.lwwMaps.copy(
                     rejectionPatterns = registers(brain.lwwMaps.rejectionPatterns, keysFor),
                     topicEvidence = registers(brain.lwwMaps.topicEvidence, keysFor),
+                    forgottenTopics = registers(brain.lwwMaps.forgottenTopics, keysFor),
                 ),
         )
 
@@ -43,6 +44,7 @@ internal object BrainKeyRekey {
                 state.syncedLww.copy(
                     rejectionPatterns = registers(state.syncedLww.rejectionPatterns, keysFor),
                     topicEvidence = registers(state.syncedLww.topicEvidence, keysFor),
+                    forgottenTopics = registers(state.syncedLww.forgottenTopics, keysFor),
                 ),
         )
 

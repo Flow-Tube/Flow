@@ -340,6 +340,10 @@ class ViewHistory private constructor(
         includeShorts: Boolean,
     ): List<VideoHistoryEntry> = dao.getRecentVideoHistory(limit, includeShorts).map { it.toDomain() }
 
+    /** The latest [limit] regular videos of known length, newest first: a row without one cannot say how much was watched. */
+    suspend fun getRecentTimedVideoHistory(limit: Int): List<VideoHistoryEntry> =
+        dao.getRecentTimedVideoHistory(limit).map { it.toDomain() }
+
     /** The latest [limit] Shorts, newest first, without reading the rest of the table. */
     suspend fun getRecentShorts(limit: Int): List<VideoHistoryEntry> = dao.getRecentShorts(limit).map { it.toDomain() }
 

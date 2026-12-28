@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.model.Video
@@ -28,6 +29,7 @@ import io.github.aedev.flow.data.shorts.feed.ShortsFeedLane
 import io.github.aedev.flow.data.shorts.feed.ShortsFeedPager
 import io.github.aedev.flow.data.shorts.feed.ShortsFeedProfile
 import io.github.aedev.flow.data.shorts.feed.ShortsLaneItem
+import io.github.aedev.flow.data.shorts.log.ShortsReelLog
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +40,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+
+internal fun VideoHistoryEntry.toShortsSeed() =
+    ShortsSeedInput(videoId, channelId, ShortsSeedSource.WATCHED, timestamp, progressPercentage.toDouble(), lengthMs = duration)
 
 /**
  * The algorithmic reel feed. One [ShortsFeedPager] lives as long as it is fresh, so reopening the
@@ -57,6 +62,7 @@ class ShortsFeedRepository
         private val playerPreferences: PlayerPreferences,
         private val homeFeedCache: HomeFeedCacheRepository,
         private val aiList: AiListRepository,
+        private val reelLog: ShortsReelLog,
     ) {
         private val lock = Mutex()
         private var pager: ShortsFeedPager? = null
@@ -82,6 +88,7 @@ class ShortsFeedRepository
                             engine = engine,
                             context = feedContext,
                             roundScope = CoroutineScope(scope.coroutineContext + PerformanceDispatcher.networkIO),
+                            onServed = reelLog::served,
                         )
                     fresh.restoreReserve(loadReserve())
                     pager = fresh
@@ -105,6 +112,12 @@ class ShortsFeedRepository
         fun noteDwell(short: ShortVideo) {
             pager?.noteDwell(short)
         }
+
+        /** The viewer left [reelId]; returns the reels of a related chain that this skip has ended. */
+        fun noteLeft(
+            reelId: String,
+            skipped: Boolean,
+        ): Set<String> = pager?.noteLeft(reelId, skipped).orEmpty()
 
         suspend fun recordShown(videoId: String) {
             if (videoId.isBlank()) return
@@ -207,6 +220,7 @@ class ShortsFeedRepository
                     return ShortsFeedProfile(
                         subscribedChannelIds = subscriptionRepository.getAllSubscriptionIds(),
                         isColdStart = interactions < COLD_START_INTERACTIONS,
+                        evenLanes = reelLog.isRecording(),
                     )
                 }
 
@@ -242,15 +256,7 @@ class ShortsFeedRepository
                     val watched =
                         runCatching { viewHistory.getRecentShorts(SEED_HISTORY_MAX) }
                             .getOrDefault(emptyList())
-                            .map {
-                                ShortsSeedInput(
-                                    it.videoId,
-                                    it.channelId,
-                                    ShortsSeedSource.WATCHED,
-                                    it.timestamp,
-                                    it.progressPercentage.toDouble(),
-                                )
-                            }
+                            .map { it.toShortsSeed() }
                     return liked.take(SEED_SOURCE_MAX) + saved.take(SEED_SOURCE_MAX) + watched
                 }
             }

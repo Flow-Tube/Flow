@@ -34,6 +34,10 @@ internal object InterestChips {
     // Below this a word every subject uses names no chip ([NeuroSpecificity]).
     const val LABEL_MIN_SPECIFICITY = 0.5
     const val MIN_MASS_SHARE = 0.08
+
+    /** A row shorter than this is filled with the next heaviest clusters, down to [FILL_MIN_SHARE] of the mass. */
+    const val FULL_ROW = 3
+    const val FILL_MIN_SHARE = 0.03
     const val RECOMPUTE_AFTER_MS = 24L * 60L * 60L * 1000L
     const val MASS_CHANGE = 0.30
     const val THEME_PREFIX = "theme:"
@@ -57,22 +61,35 @@ internal object InterestChips {
      * ([categoryOf]) become a single theme when there are two of them, or one holding
      * [THEME_MIN_INTERESTS] distinct interests: "Gaming" then reads truer than "Minecraft" for a
      * cluster of three games, and one broad taste leaves room in the row for the others.
+     *
+     * A theme tells one taste from another, so the category that is the viewer's [wholeTaste] makes
+     * none: "Science & tech" says nothing to someone who watches little else, their clusters do. And
+     * a viewer of many small interests has few clusters past the bar: the next heaviest fill the row
+     * up to [FULL_ROW].
      */
     fun groups(
         clusters: List<NeuroClusters.TopicCluster>,
         hasEvidence: (NeuroClusters.TopicCluster) -> Boolean,
+        wholeTaste: String? = null,
         categoryOf: (NeuroClusters.TopicCluster) -> String? = { null },
     ): List<Group> {
         val total = clusters.sumOf { it.mass }.takeIf { it > 0.0 } ?: return emptyList()
         val eligible = clusters.filter { it.mass / total >= MIN_MASS_SHARE && hasEvidence(it) }
         val themes =
             eligible
-                .groupBy { cluster -> categoryOf(cluster)?.takeIf(NeuroCategories::isTheme) }
+                .groupBy { cluster -> categoryOf(cluster)?.takeIf { NeuroCategories.isTheme(it) && it != wholeTaste } }
                 .filter { (category, members) ->
                     category != null && (members.size >= 2 || members.sumOf { distinctInterests(it).size } >= THEME_MIN_INTERESTS)
                 }.map { (category, members) -> Group(THEME_PREFIX + category, members, category) }
         val themed = themes.flatMapTo(HashSet()) { it.members }
-        val singles = clusters.filter { it !in themed }.map { Group(it.representative, listOf(it), eligible = it in eligible) }
+        val chosen = themes.size + eligible.count { it !in themed }
+        val filling =
+            clusters
+                .filter { it !in eligible && it.mass / total >= FILL_MIN_SHARE && hasEvidence(it) }
+                .sortedByDescending { it.mass }
+                .take((FULL_ROW - chosen).coerceAtLeast(0))
+        val singles =
+            clusters.filter { it !in themed }.map { Group(it.representative, listOf(it), eligible = it in eligible || it in filling) }
         return (themes + singles).sortedByDescending { it.mass }
     }
 
@@ -112,13 +129,15 @@ internal object InterestChips {
     /**
      * The chips of [set]. A chip reads as the topic of its cluster the viewer has watched most
      * ([evidenceOf]): nine picks of equal weight would otherwise name a tech cluster after whichever
-     * sorts first ("Smartphones" for someone who watches AI).
+     * sorts first ("Smartphones" for someone who watches AI). Where title reading names the viewer's
+     * groups ([labelOf]), a chip reads as its group does on Your taste.
      */
     fun chips(
         set: InterestChipSet,
         groups: List<Group>,
         forms: Map<String, DisplayForm> = emptyMap(),
         specificity: (String) -> Double = { 1.0 },
+        labelOf: (NeuroClusters.TopicCluster) -> String? = { null },
         evidenceOf: (String) -> Int = { 0 },
     ): List<InterestChip> {
         val byKey = groups.associateBy { it.key }
@@ -132,7 +151,7 @@ internal object InterestChips {
                 candidates.maxByOrNull(evidenceOf)?.takeIf { evidenceOf(it) > 0 }
                     ?: cluster.representative.takeIf { it in candidates }
                     ?: candidates.first()
-            return InterestChip(cluster.representative, NeuroDisplayForms.label(forms, named), cluster.topics)
+            return InterestChip(cluster.representative, labelOf(cluster) ?: NeuroDisplayForms.label(forms, named), cluster.topics)
         }
         return set.masses.keys.mapNotNull { key ->
             val group = byKey[key] ?: return@mapNotNull null
