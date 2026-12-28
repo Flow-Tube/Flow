@@ -20,6 +20,7 @@ data class Video(
     val viewCount: Long,
     val likeCount: Long = 0,
     val uploadDate: String,
+    // When it was published. Pass 0 when nothing says: the default would read as an upload made just now.
     val timestamp: Long = System.currentTimeMillis(),
     // True only when [timestamp] is a real publish time (RSS); list responses carry only "3 weeks ago".
     val timestampIsExact: Boolean = false,

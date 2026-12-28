@@ -120,6 +120,7 @@ fun FlowTvApp(
             duration = 0,
             viewCount = 0L,
             uploadDate = "",
+            timestamp = 0L,
             isShort = short,
         ),
     )

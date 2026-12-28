@@ -77,7 +77,7 @@ interface VideoDao {
             duration = CASE WHEN :duration > 0 THEN :duration ELSE duration END,
             viewCount = CASE WHEN :viewCount > 0 THEN :viewCount ELSE viewCount END,
             uploadDate = CASE WHEN :uploadDate != '' THEN :uploadDate ELSE uploadDate END,
-            timestamp = CASE WHEN timestamp > 0 AND timestamp < :timestamp THEN timestamp ELSE :timestamp END,
+            timestamp = CASE WHEN :timestamp <= 0 OR (timestamp > 0 AND timestamp < :timestamp) THEN timestamp ELSE :timestamp END,
             description = CASE WHEN :description != '' THEN :description ELSE description END,
             channelThumbnailUrl = CASE WHEN :channelThumbnailUrl != '' THEN :channelThumbnailUrl ELSE channelThumbnailUrl END
         WHERE id = :id

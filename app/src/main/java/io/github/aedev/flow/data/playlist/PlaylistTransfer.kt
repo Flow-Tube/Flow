@@ -134,8 +134,7 @@ class PlaylistTransfer
                 }
             }
 
-        private fun likedVideo(like: LikedVideoInfo): Video =
-            like.toVideo().copy(timestamp = 0L, viewCount = 0L, addedAtInPlaylist = like.likedAt)
+        private fun likedVideo(like: LikedVideoInfo): Video = like.toVideo().copy(viewCount = 0L, addedAtInPlaylist = like.likedAt)
 
         /** Adds the playlist in [source] as a new playlist of the viewer's own, or into the list it holds. */
         suspend fun import(

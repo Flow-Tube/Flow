@@ -253,6 +253,7 @@ internal fun VideoHistoryEntry.toResumeVideo(): Video =
         duration = (duration / MILLIS_PER_SECOND).toInt(),
         viewCount = 0L,
         uploadDate = "",
+        timestamp = 0L,
     )
 
 @OptIn(ExperimentalMaterial3Api::class)

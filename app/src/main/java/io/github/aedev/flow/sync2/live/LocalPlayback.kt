@@ -225,5 +225,5 @@ private fun videoOf(
     about: LiveMessage.Now?,
 ): Video {
     val known = about?.takeIf { it.video == id }
-    return Video(id, known?.title.orEmpty(), known?.by.orEmpty(), "", thumbnail(id), 0, 0, uploadDate = "")
+    return Video(id, known?.title.orEmpty(), known?.by.orEmpty(), "", thumbnail(id), 0, 0, uploadDate = "", timestamp = 0L)
 }

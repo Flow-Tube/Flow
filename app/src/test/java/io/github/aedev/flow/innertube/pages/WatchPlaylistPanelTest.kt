@@ -39,6 +39,7 @@ class WatchPlaylistPanelTest {
         assertThat(window.playlistId).isEqualTo("PL1")
         assertThat(window.videos[0].duration).isEqualTo(3723)
         assertThat(window.videos[0].channelId).isEqualTo("UCowner")
+        assertThat(window.videos.map { it.timestamp }.distinct()).containsExactly(0L)
     }
 
     @Test

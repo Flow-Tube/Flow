@@ -557,5 +557,6 @@ private fun io.github.aedev.flow.data.music.model.MusicTrack.toPlaylistVideo(): 
         duration = duration,
         viewCount = views,
         uploadDate = "",
+        timestamp = 0L,
         isMusic = true,
     )

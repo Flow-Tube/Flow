@@ -413,8 +413,7 @@ class HomeChipFeeds
             val ordered =
                 watchAgain(history, rewatches, taste, disliked, now)
                     .asSequence()
-                    // History has no upload date; a zero time keeps the card from claiming "now".
-                    .map { it.toResumeVideo().copy(timestamp = 0L).withThumbnail() }
+                    .map { it.toResumeVideo().withThumbnail() }
                     .filterNot(exclusions::hidesFromRecommendations)
                     .take(limit)
                     .toList()
