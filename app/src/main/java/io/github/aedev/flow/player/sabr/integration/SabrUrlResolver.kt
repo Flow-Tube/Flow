@@ -335,6 +335,46 @@ object SabrUrlResolver {
     }
 
     /**
+     * [fresh] with the audio [playing] had: the same language, copy and container. The player keeps
+     * reading the source it opened, so a reload must not hand it another format when the response
+     * still lists that one.
+     */
+    fun withAudioOf(
+        fresh: SabrStreamInfo,
+        playing: SabrStreamInfo,
+        playerResponse: PlayerResponse,
+    ): SabrStreamInfo {
+        val container = containerOf(playing.audioMimeType)
+        val sameTrack =
+            playerResponse.streamingData
+                ?.adaptiveFormats
+                .orEmpty()
+                .filter { it.isAudio && it.audioTrack?.id.orEmpty() == playing.audioTrackId && containerOf(it.mimeType) == container }
+        val audio =
+            sameTrack.firstOrNull { it.itag == playing.audioItag && it.xtags.orEmpty() == playing.audioXtags }
+                ?: sameTrack.selectAudioVariants(false).let { copies ->
+                    copies.firstOrNull { it.itag == playing.audioItag } ?: copies.maxByOrNull { it.bitrate }
+                }
+                ?: return fresh
+        return fresh.withAudio(audio, playerResponse)
+    }
+
+    private fun SabrStreamInfo.withAudio(
+        audio: PlayerResponse.StreamingData.Format,
+        playerResponse: PlayerResponse,
+    ): SabrStreamInfo =
+        copy(
+            audioItag = audio.itag,
+            audioLmt = audio.lastModified ?: 0L,
+            audioXtags = audio.xtags.orEmpty(),
+            audioMimeType = audio.mimeType,
+            audioTrackId = audio.audioTrack?.id.orEmpty(),
+            audioLoudnessGainDb = audio.loudnessGainIn(playerResponse),
+        )
+
+    private fun containerOf(mimeType: String): String = mimeType.substringBefore(';').trim().lowercase()
+
+    /**
      * [info] with MP4 audio in place of WebM, for playback: with Opus the player's buffered position
      * stayed near 1 s while segments kept arriving, and it never started (measured 2026-12-04, VP9 at
      * four heights); VP9 with AAC played. The two tracks need not share a container. The same
