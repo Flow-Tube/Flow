@@ -625,9 +625,11 @@ class InnerTube {
         continuation: String? = null,
         setLogin: Boolean = false,
         formData: BrowseBody.FormData? = null,
+        fieldMask: String? = null,
     ) = withRetry {
         httpClient.post("browse") {
             ytClient(client, setLogin = setLogin || useLoginForBrowse)
+            fieldMask?.let { header("X-Goog-FieldMask", it) }
             setBody(
                 BrowseBody(
                     context =

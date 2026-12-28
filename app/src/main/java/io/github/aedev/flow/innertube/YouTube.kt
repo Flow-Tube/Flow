@@ -71,6 +71,7 @@ import io.github.aedev.flow.innertube.pages.SearchPage
 import io.github.aedev.flow.innertube.pages.SearchResult
 import io.github.aedev.flow.innertube.pages.SearchSuggestionPage
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
+import io.github.aedev.flow.innertube.pages.TIMED_LYRICS_FIELDS
 import io.github.aedev.flow.innertube.pages.TimedLyricLine
 import io.github.aedev.flow.innertube.pages.VideoCommentsPage
 import io.github.aedev.flow.innertube.pages.VideoCommentsPanelHeader
@@ -2555,7 +2556,11 @@ object YouTube {
 
     suspend fun timedLyrics(endpoint: BrowseEndpoint): Result<List<TimedLyricLine>> =
         runCatching {
-            timedLyricLines(innerTube.browse(ANDROID_MUSIC, endpoint.browseId, endpoint.params).parsedBody<JsonObject>())
+            timedLyricLines(
+                innerTube
+                    .browse(ANDROID_MUSIC, endpoint.browseId, endpoint.params, fieldMask = TIMED_LYRICS_FIELDS)
+                    .parsedBody<JsonObject>(),
+            )
         }
 
     suspend fun lyrics(endpoint: BrowseEndpoint): Result<String?> =
