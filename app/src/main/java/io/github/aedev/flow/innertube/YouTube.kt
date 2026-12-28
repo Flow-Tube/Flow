@@ -71,6 +71,7 @@ import io.github.aedev.flow.innertube.pages.SearchPage
 import io.github.aedev.flow.innertube.pages.SearchResult
 import io.github.aedev.flow.innertube.pages.SearchSuggestionPage
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
+import io.github.aedev.flow.innertube.pages.SongCredit
 import io.github.aedev.flow.innertube.pages.TIMED_LYRICS_FIELDS
 import io.github.aedev.flow.innertube.pages.TimedLyricLine
 import io.github.aedev.flow.innertube.pages.VideoCommentsPage
@@ -129,6 +130,7 @@ import io.github.aedev.flow.innertube.pages.search.exactMusicSearchParams
 import io.github.aedev.flow.innertube.pages.search.parseSearchSuggestions
 import io.github.aedev.flow.innertube.pages.search.searchCorrection
 import io.github.aedev.flow.innertube.pages.search.toSearchResultsPage
+import io.github.aedev.flow.innertube.pages.songCredits
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import io.github.aedev.flow.innertube.pages.throwIfRefused
 import io.github.aedev.flow.innertube.pages.timedLyricLines
@@ -1788,6 +1790,10 @@ object YouTube {
                 continuation,
             )
         }
+
+    /** Who performed, wrote and produced a song; empty for a music video, which YouTube Music lists none for. */
+    suspend fun songCredits(videoId: String): Result<List<SongCredit>> =
+        runCatching { songCredits(innerTube.browse(currentMusicClient(), browseId = "MPTC$videoId").parsedBody<JsonObject>()) }
 
     suspend fun newReleaseAlbums(): Result<List<AlbumItem>> =
         runCatching {

@@ -525,6 +525,9 @@
     <string name="quick_action_artists">Artists</string>
     <string name="quick_action_failed">That didn\'t work. Try again.</string>
     <string name="details_metadata">Details</string>
+    <string name="song_credits">Song credits</string>
+    <string name="song_credits_empty">No credits listed for this song</string>
+    <string name="song_credits_failed">Couldn\'t load the credits</string>
     <string name="mark_as_watched">Mark as watched</string>
     <string name="mark_as_watched_toast">Marked as watched</string>
     <string name="mark_as_unwatched">Mark as unwatched</string>
