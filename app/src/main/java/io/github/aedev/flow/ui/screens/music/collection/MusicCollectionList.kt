@@ -101,7 +101,7 @@ internal fun MusicCollectionList(
         verticalArrangement = Arrangement.spacedBy(FlowSegmentedGap),
     ) {
         if (header != null) item(key = "collection-header", contentType = "header") { header() }
-        if (tracks.isEmpty() && mode.searchQuery.isNotBlank()) {
+        if (tracks.isEmpty() && mode.searchQuery.isNotBlank() && !footer.isLoadingMore) {
             item(key = "collection-no-results", contentType = "empty") {
                 FlowEmptyState(
                     title = stringResource(R.string.music_collection_no_matches, mode.searchQuery.trim()),

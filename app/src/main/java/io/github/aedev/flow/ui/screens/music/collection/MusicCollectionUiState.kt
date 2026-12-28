@@ -25,12 +25,16 @@ data class MusicCollectionUiState(
     val failed: Boolean = false,
     val isLoadingMore: Boolean = false,
     val moreFailed: Boolean = false,
+    val songList: SongList = SongList.NotAsked,
     val isSaved: Boolean = false,
     val isDeleted: Boolean = false,
     /** Your own playlist's first-song cover, and the one you chose over it. */
     val automaticCover: String = "",
     val customCover: String? = null,
 ) {
+    /** A search that has every song's name needs no more pages, and one still asking for them waits. */
+    fun loadsPages(searching: Boolean): Boolean = !isLoadingMore && !moreFailed && (!searching || songList == SongList.Unavailable)
+
     val isOwn: Boolean get() = kind == MusicCollectionKind.OWN
 
     /** Your own playlist or Liked music, where songs can be taken out. */

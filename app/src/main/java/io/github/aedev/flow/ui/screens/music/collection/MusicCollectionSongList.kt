@@ -1,0 +1,57 @@
+package io.github.aedev.flow.ui.screens.music.collection
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import io.github.aedev.flow.data.music.model.MusicArtist
+import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.pages.PlaylistSongEntry
+import io.github.aedev.flow.utils.ThumbnailUrlResolver
+
+/** The names of every song in a long playlist, asked for when a search opens before all its pages are in. */
+sealed interface SongList {
+    data object NotAsked : SongList
+
+    data object Loading : SongList
+
+    /** Search falls back to loading the playlist page by page. */
+    data object Unavailable : SongList
+
+    data class Ready(
+        val tracks: List<MusicTrack>,
+    ) : SongList
+}
+
+internal fun PlaylistSongEntry.toMusicTrack(): MusicTrack =
+    MusicTrack(
+        videoId = videoId,
+        title = title,
+        artist = artists.joinToString(", "),
+        thumbnailUrl = ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(videoId),
+        duration = 0,
+        album = album.orEmpty(),
+        artists = artists.map { MusicArtist(it) },
+    )
+
+/** The whole playlist in its order: the loaded songs with all their details, the rest by name only. */
+internal fun wholePlaylist(
+    loaded: List<MusicTrack>,
+    all: List<MusicTrack>,
+): List<MusicTrack> {
+    val loadedIds = loaded.mapTo(HashSet()) { it.videoId }
+    return loaded + all.filterNot { it.videoId in loadedIds }.distinctBy { it.videoId }
+}
+
+/** The songs a page works with: while [searching] a playlist that is not all loaded, every song it has. */
+@Composable
+internal fun rememberCollectionTracks(
+    loaded: List<MusicTrack>,
+    songList: SongList,
+    searching: Boolean,
+    hasMore: Boolean,
+    onNeedSongList: () -> Unit,
+): List<MusicTrack> {
+    LaunchedEffect(searching, hasMore) { if (searching && hasMore) onNeedSongList() }
+    val all = (songList as? SongList.Ready)?.tracks
+    return remember(loaded, all, searching) { if (searching && all != null) wholePlaylist(loaded, all) else loaded }
+}

@@ -26,6 +26,7 @@ import io.github.aedev.flow.data.recommendation.music.DailyMixStore
 import io.github.aedev.flow.data.recommendation.music.graph.MusicGraphStore
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollections
+import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.ui.screens.music.MusicViewModel
 import io.github.aedev.flow.ui.screens.music.saveMusicCollection
@@ -167,6 +168,18 @@ class MusicCollectionViewModel
                     val loaded = _state.value
                     if (page != null && loaded.isSaved && !loaded.isOwn) loaded.details?.let { storeSavedCopy(it) }
                 }
+        }
+
+        /** Every song's name in one request, so a search covers songs whose page is not loaded yet. */
+        fun loadSongList() {
+            val details = _state.value.details ?: return
+            if (details.continuation == null || _state.value.songList != SongList.NotAsked) return
+            _state.update { it.copy(songList = SongList.Loading) }
+            viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                val songs = withTimeoutOrNull(REMOTE_TIMEOUT_MS) { YouTube.playlistSongList(details.id).getOrNull() }.orEmpty()
+                val list = if (songs.isEmpty()) SongList.Unavailable else SongList.Ready(songs.map { it.toMusicTrack() })
+                _state.update { it.copy(songList = list) }
+            }
         }
 
         /** Every page of a YouTube playlist, for saving, downloading or queueing the whole of it. */
