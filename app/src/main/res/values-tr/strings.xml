@@ -2920,7 +2920,7 @@
     <string name="settings_music_resume_summary">10 dakikadan uzun parçaları kaldığın yerden başlat</string>
     <string name="home_new_videos">Yeni videolar</string>
     <string name="settings_resume_from_headphones_title">Kulaklıktan devam ettir</string>
-    <string name="settings_resume_from_headphones_summary">Kulaklıktaki Oynat düğmesi son şarkılarını yeniden başlatır</string>
+    <string name="settings_resume_from_headphones_summary">Kulaklıkla veya medya kartıyla oynatma, son şarkılarınızı yeniden başlatır</string>
     <string name="playback_background_restricted_title">Arka plan etkinliği kısıtlandı</string>
     <string name="playback_background_restricted_subtitle">Telefonun, Flow\'u kapattığında durdurabilir. İzin vermek için dokun.</string>
     <string name="settings_music_side_swipes_title">Hız ve ses kaydırmaları</string>
@@ -5974,4 +5974,14 @@
     <string name="profiles_switch_and_play">Değiştir ve oynat</string>
     <string name="profiles_saved_for_later">Daha Sonra İzle listesine eklenecek</string>
     <string name="profiles_watch_later_in">Daha Sonra İzle: %1$s</string>
+    <string name="save_queue">Kuyruğu bir çalma listesine kaydet</string>
+    <plurals name="save_videos_to_title">
+        <item quantity="one">%1$d videoyu şuraya kaydet…</item>
+        <item quantity="other">%1$d videoyu şuraya kaydet…</item>
+    </plurals>
+    <string name="settings_video_notification_buttons_title">Video bildirimi butonları</string>
+    <string name="settings_music_notification_buttons_title">Müzik bildirimi butonları</string>
+    <string name="settings_notification_buttons_dialog_body">Önceki, oynat ve sonraki düğmelerinin yanında gösterilir.</string>
+    <string name="settings_notification_buttons_pair">%1$s, %2$s</string>
+    <string name="settings_keywords_notification_buttons">bildirim, medya kartı, kapat, tekrarla, karıştır, beğen</string>
 </resources>
