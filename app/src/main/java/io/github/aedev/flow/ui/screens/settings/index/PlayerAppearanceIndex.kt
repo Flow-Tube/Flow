@@ -439,6 +439,13 @@ internal object PlayerAppearanceIndex {
             R.string.player_nav_btn_subtitle,
             R.string.settings_section_mini_player,
         )
+    val miniPlayerQueue =
+        entry(
+            "mini_player_queue",
+            R.string.mini_player_queue_title,
+            R.string.mini_player_queue_summary,
+            R.string.settings_section_mini_player,
+        )
 
     val miniBarSwipeLeft =
         entry(
@@ -540,6 +547,7 @@ internal object PlayerAppearanceIndex {
             miniPlayerSize,
             miniPlayerSkip,
             miniPlayerNextPrev,
+            miniPlayerQueue,
             miniBarSwipeLeft,
             miniBarSwipeRight,
             lyricsAnimation,

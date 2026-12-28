@@ -12,6 +12,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
@@ -20,14 +21,17 @@ import kotlinx.coroutines.flow.collectLatest
 
 /**
  * What the video menus hand off to the shell: the download menu, in the style chosen in settings,
- * and each action's confirmation on the app's snackbar with its undo. Call once, in the shell.
+ * and each action's confirmation on the app's snackbar with its undo, or [onOpenQueue] after a video
+ * joins the queue. Call once, in the shell.
  */
 @Composable
 fun QuickActionsHost(
     snackbarHostState: SnackbarHostState,
+    onOpenQueue: () -> Unit,
     viewModel: QuickActionsViewModel = sharedQuickActionsViewModel(),
 ) {
     val context = LocalContext.current
+    val openQueue by rememberUpdatedState(onOpenQueue)
     val pending by viewModel.pendingDownload.collectAsStateWithLifecycle()
 
     pending?.let { options ->
@@ -54,10 +58,17 @@ fun QuickActionsHost(
             val result =
                 snackbarHostState.showSnackbar(
                     message = text,
-                    actionLabel = undo?.let { context.getString(R.string.undo) },
+                    actionLabel =
+                        when {
+                            undo != null -> context.getString(R.string.undo)
+                            message.opensQueue -> context.getString(R.string.queue_view)
+                            else -> null
+                        },
                     duration = if (undo is QuickActionUndo.PlaylistDeletion) SnackbarDuration.Long else SnackbarDuration.Short,
                 )
-            if (undo != null && result == SnackbarResult.ActionPerformed) {
+            if (undo == null && result == SnackbarResult.ActionPerformed) {
+                openQueue()
+            } else if (undo != null && result == SnackbarResult.ActionPerformed) {
                 if (undo is QuickActionUndo.RestoreFromTrash) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         val uris = undo.contentUris.map(Uri::parse)

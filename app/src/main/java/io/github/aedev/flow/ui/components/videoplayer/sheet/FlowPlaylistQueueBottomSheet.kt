@@ -11,6 +11,8 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
@@ -51,6 +53,7 @@ private class QueueDisplayItem(
     val video: Video,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlowPlaylistQueueBottomSheet(
     queueVideos: List<Video>,
@@ -68,6 +71,7 @@ fun FlowPlaylistQueueBottomSheet(
     expandedHeight: Dp? = null,
     collapsedHeight: Dp = 0.dp,
     enableVerticalDismiss: Boolean = true,
+    overPage: Boolean = false,
     onSheetProgressChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -127,8 +131,8 @@ fun FlowPlaylistQueueBottomSheet(
         expandedHeight = expandedHeight ?: defaultSheetExpandedHeight(),
         collapsedHeight = collapsedHeight,
         dismissible = enableVerticalDismiss,
-        dismissOnOutsideTap = false,
-        shape = RectangleShape,
+        dismissOnOutsideTap = overPage,
+        shape = if (overPage) BottomSheetDefaults.ExpandedShape else RectangleShape,
         containerColor = MaterialTheme.colorScheme.surface,
         onProgressChange = onSheetProgressChange,
         header = { dragModifier ->
