@@ -44,9 +44,16 @@ internal class MusicCollectionAccount(
 
     fun remove(videoIds: Set<String>): Boolean {
         val account = own() ?: return false
-        val before = state.value.details
-        state.update { it.copy(details = it.details?.let { d -> d.copy(tracks = d.tracks.filterNot { t -> t.videoId in videoIds }) }) }
-        launchOrUndo({ state.update { it.copy(details = before) } }) { account.remove(playlistId, videoIds) }
+        val before = state.value
+        state.update {
+            it.copy(
+                details = it.details?.let { d -> d.copy(tracks = d.tracks.filterNot { t -> t.videoId in videoIds }) },
+                songList = it.songList.without(videoIds),
+            )
+        }
+        launchOrUndo({ state.update { it.copy(details = before.details, songList = before.songList) } }) {
+            account.remove(playlistId, videoIds)
+        }
         return true
     }
 

@@ -964,15 +964,20 @@ class InnerTube {
         client: YouTubeClient,
         playlistId: String,
     ) = withRetry {
-        httpClient.post("get_playlist_filter_search_metadata") {
-            ytClient(client)
-            setBody(
-                GetQueueBody(
-                    context = client.toContext(locale, visitorData, null),
-                    videoIds = null,
-                    playlistId = playlistId,
-                ),
-            )
+        // Judged as the playlist's own page, so an account's private playlist is read with it and any other is not.
+        val credentials = credentialsFor(client, MUSIC_HOST, "get_playlist_filter_search_metadata", "VL$playlistId")
+        reportingTo(credentials) {
+            httpClient.post("get_playlist_filter_search_metadata") {
+                ytClient(client)
+                applyCredentials(credentials)
+                setBody(
+                    GetQueueBody(
+                        context = client.toContext(locale, credentials?.visitorData ?: visitorData, null),
+                        videoIds = null,
+                        playlistId = playlistId,
+                    ),
+                )
+            }
         }
     }
 

@@ -20,6 +20,9 @@ sealed interface SongList {
     data class Ready(
         val tracks: List<MusicTrack>,
     ) : SongList
+
+    /** Without songs just taken out of the playlist, which a search would otherwise still find. */
+    fun without(videoIds: Set<String>): SongList = if (this is Ready) Ready(tracks.filterNot { it.videoId in videoIds }) else this
 }
 
 internal fun PlaylistSongEntry.toMusicTrack(): MusicTrack =

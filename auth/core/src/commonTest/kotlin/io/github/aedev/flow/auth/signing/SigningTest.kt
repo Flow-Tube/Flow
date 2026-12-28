@@ -10,6 +10,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val SONG_LIST = "get_playlist_filter_search_metadata"
+
 class SigningTest {
     private fun session(
         cookies: String = "SID=s1; SAPISID=SAPI-123",
@@ -93,6 +95,7 @@ class SigningTest {
                 InnerTubeCall("MWEB", "m.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
                 InnerTubeCall("TVHTML5", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
                 InnerTubeCall("WEB", "www.youtube.com", "browse", "VLPLprivate", CallPurpose.PERSONAL),
+                InnerTubeCall("WEB_REMIX", "music.youtube.com", SONG_LIST, "VLPLprivate", CallPurpose.PERSONAL),
             )
 
         signed.forEach { assertTrue(CredentialPolicy.shouldSign(it), it.toString()) }
@@ -113,6 +116,7 @@ class SigningTest {
                 InnerTubeCall("ANDROID", "www.youtube.com", "like/like"),
                 InnerTubeCall("IOS", "www.youtube.com", "next"),
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", "next"),
+                InnerTubeCall("WEB_REMIX", "music.youtube.com", SONG_LIST, "VLPLsomeone"),
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse", "FEmusic_home"),
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", "browse"),
                 InnerTubeCall("ANDROID_VR", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),

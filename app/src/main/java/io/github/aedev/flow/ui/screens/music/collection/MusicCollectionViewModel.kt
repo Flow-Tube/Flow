@@ -66,7 +66,6 @@ private const val REMOTE_TIMEOUT_MS = 12_000L
 private const val TAG = "MusicCollectionVM"
 
 // Liked music's next page is the account's, which the account library reads; YouTube Music has no token for it here.
-private const val ACCOUNT_LIKES_CONTINUATION = "account-likes"
 private const val SHARING_TIMEOUT_MS = 5_000L
 
 /**
@@ -172,7 +171,7 @@ class MusicCollectionViewModel
         fun loadMore() {
             val details = _state.value.details ?: return
             val token = details.continuation ?: return
-            if (token == ACCOUNT_LIKES_CONTINUATION || token == ACCOUNT_SONGS_CONTINUATION) {
+            if (details.isReadByAccount) {
                 account?.loadMore(if (token == ACCOUNT_SONGS_CONTINUATION) AccountList.LIBRARY_SONGS else AccountList.LIKED_MUSIC)
                 return
             }
@@ -198,9 +197,13 @@ class MusicCollectionViewModel
         fun loadSongList() {
             val details = _state.value.details ?: return
             if (details.continuation == null || _state.value.songList != SongList.NotAsked) return
+            if (details.isReadByAccount) return _state.update { it.copy(songList = SongList.Unavailable) }
             _state.update { it.copy(songList = SongList.Loading) }
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                val songs = withTimeoutOrNull(REMOTE_TIMEOUT_MS) { YouTube.playlistSongList(details.id).getOrNull() }.orEmpty()
+                val songs =
+                    withTimeoutOrNull(
+                        REMOTE_TIMEOUT_MS,
+                    ) { YouTube.playlistSongList(details.id.removePrefix("VL")).getOrNull() }.orEmpty()
                 val list = if (songs.isEmpty()) SongList.Unavailable else SongList.Ready(songs.map { it.toMusicTrack() })
                 _state.update { it.copy(songList = list) }
             }
@@ -210,8 +213,7 @@ class MusicCollectionViewModel
         suspend fun loadAll(): PlaylistDetails? {
             moreJob?.join()
             val loaded = _state.value.details ?: return null
-            val readByAccount = loaded.continuation == ACCOUNT_LIKES_CONTINUATION || loaded.continuation == ACCOUNT_SONGS_CONTINUATION
-            val details = if (readByAccount) loaded else loaded.withEveryPage()
+            val details = if (loaded.isReadByAccount) loaded else loaded.withEveryPage()
             _state.update { it.copy(details = details) }
             return details
         }

@@ -14,6 +14,11 @@ import kotlinx.coroutines.flow.update
 
 /** The token the Songs page uses for "read the account's next page" rather than a YouTube Music continuation. */
 internal const val ACCOUNT_SONGS_CONTINUATION = "account-library-songs"
+internal const val ACCOUNT_LIKES_CONTINUATION = "account-likes"
+
+/** Liked music and the library's songs: YouTube has no playlist to ask for, so the account reads their next page. */
+internal val PlaylistDetails.isReadByAccount: Boolean
+    get() = continuation == ACCOUNT_LIKES_CONTINUATION || continuation == ACCOUNT_SONGS_CONTINUATION
 
 /** The songs in the signed-in account's YouTube Music library as a live collection, growing as it scrolls. */
 internal fun AccountLibrary.librarySongs(title: String): Flow<PlaylistDetails> =
