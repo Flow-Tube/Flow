@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -182,10 +181,7 @@ internal fun InlineLyricsPanel(
 
     BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
-        modifier =
-            modifier
-                .fillMaxSize()
-                .then(if (display.keepScreenOn && active && isPlaying) Modifier.keepScreenOn() else Modifier),
+        modifier = modifier.fillMaxSize(),
     ) {
         if (isLoading) {
             CircularProgressIndicator(

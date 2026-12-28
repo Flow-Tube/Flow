@@ -578,8 +578,6 @@ class MusicPlayerViewModel
 
         fun setLyricsRomanizationOnly(enabled: Boolean) = lyrics.setRomanizationOnly(enabled)
 
-        fun setLyricsKeepScreenOn(enabled: Boolean) = lyrics.setKeepScreenOn(enabled)
-
         fun setLyricsBlurOtherLines(enabled: Boolean) = lyrics.setBlurOtherLines(enabled)
 
         fun setLyricsAnimationStyle(style: LyricsAnimationStyle) = lyrics.setAnimationStyle(style)

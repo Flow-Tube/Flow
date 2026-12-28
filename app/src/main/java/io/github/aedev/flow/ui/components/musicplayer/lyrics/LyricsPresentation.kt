@@ -121,7 +121,6 @@ internal data class LyricsDisplayOptions(
     val showRomanization: Boolean = true,
     val autoRomanize: Boolean = false,
     val romanizationOnly: Boolean = false,
-    val keepScreenOn: Boolean = false,
     val blurOtherLines: Boolean = true,
     val background: LyricsBackgroundStyle = LyricsBackgroundStyle.SOLID,
     val animationStyle: LyricsAnimationStyle = LyricsAnimationStyle.CADENCE,

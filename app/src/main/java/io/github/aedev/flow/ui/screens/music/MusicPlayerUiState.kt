@@ -37,7 +37,6 @@ data class MusicPlayerUiState(
     val lyricsShowRomanization: Boolean = true,
     val lyricsAutoRomanize: Boolean = false,
     val lyricsRomanizationOnly: Boolean = false,
-    val lyricsKeepScreenOn: Boolean = false,
     val lyricsBlurOtherLines: Boolean = true,
     val lyricsAnimationStyle: LyricsAnimationStyle = LyricsAnimationStyle.CADENCE,
     val lyricsGlow: LyricsGlow = LyricsGlow.NORMAL,
