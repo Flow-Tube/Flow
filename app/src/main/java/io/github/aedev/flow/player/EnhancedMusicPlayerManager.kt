@@ -70,6 +70,12 @@ object EnhancedMusicPlayerManager {
     @Volatile
     var pendingRadioSeedId: String? = null
 
+    /** The station to play for [pendingRadioSeedId] when it is not that song's own mix. Consumed with it. */
+    @Volatile
+    var pendingRadioStationId: String? = null
+
+    internal val radioTuning = MusicRadioTuning()
+
     private val _radioLoading = MutableStateFlow(false)
 
     /** True while the service is seeding or topping up the station, for the queue sheet's spinner. */
@@ -1523,6 +1529,8 @@ object EnhancedMusicPlayerManager {
         _automixItems.value = emptyList()
         playContextGenre = null
         pendingRadioSeedId = null
+        pendingRadioStationId = null
+        radioTuning.clear()
         _radioLoading.value = false
         _radioStationActive.value = false
         _currentQueueIndex.value = 0

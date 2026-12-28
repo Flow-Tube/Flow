@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.pages.RadioFilter
 import io.github.aedev.flow.player.RepeatMode
 import io.github.aedev.flow.ui.components.layout.FlowBottomInsets
 import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
@@ -79,6 +80,7 @@ internal class QueueActions(
     val onAddRadioToQueue: (MusicTrack) -> Unit,
     val onRemoveRadioTracks: (List<MusicTrack>) -> Unit,
     val onToggleEndlessRadio: (Boolean) -> Unit,
+    val onPickRadioFilter: (RadioFilter) -> Unit,
     val onShuffleQueue: () -> Unit,
     val onCycleRepeat: () -> Unit,
     val onRemoveTracks: (List<Int>) -> Unit,
@@ -107,6 +109,7 @@ internal fun QueueList(
     clearNavigationBar: Boolean = true,
     selection: QueueSelection = remember { QueueSelection() },
     selectEntry: Boolean = false,
+    radioFilters: List<RadioFilter> = emptyList(),
 ) {
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
@@ -297,6 +300,7 @@ internal fun QueueList(
 
                 queueRadioSection(
                     radioTracks = radioTracks,
+                    filters = radioFilters,
                     isPlaying = isPlaying,
                     isRadioLoading = isRadioLoading,
                     endlessRadioEnabled = endlessRadioEnabled,

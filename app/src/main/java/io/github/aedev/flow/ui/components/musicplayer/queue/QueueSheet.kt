@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.pages.RadioFilter
 import io.github.aedev.flow.player.RepeatMode
 
 /** The pull-up queue sheet used where there is no room for a side pane. */
@@ -30,6 +31,7 @@ internal fun QueueSheet(
     sheetCornerRadius: Dp,
     queue: List<MusicTrack>,
     radioTracks: List<MusicTrack>,
+    radioFilters: List<RadioFilter>,
     currentIndex: Int,
     isPlaying: Boolean,
     isRadioLoading: Boolean,
@@ -95,6 +97,7 @@ internal fun QueueSheet(
                 actions = actions,
                 modifier = Modifier.weight(1f),
                 selection = selection,
+                radioFilters = radioFilters,
             )
         }
     }

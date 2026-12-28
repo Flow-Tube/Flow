@@ -36,7 +36,7 @@ class FlowSelectionAction(
 @Composable
 fun FlowSelectionToolbar(
     visible: Boolean,
-    summary: String,
+    summary: String?,
     actions: List<FlowSelectionAction>,
     modifier: Modifier = Modifier,
 ) {
@@ -64,11 +64,13 @@ fun FlowSelectionToolbar(
                     .floatAboveBottomChrome(bottomInsets)
                     .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
             leadingContent = {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
+                if (summary != null) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
             },
         ) {
             actions.forEach { action ->

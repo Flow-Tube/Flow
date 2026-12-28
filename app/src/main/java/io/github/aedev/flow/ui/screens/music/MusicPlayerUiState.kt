@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.local.LyricsGlow
 import io.github.aedev.flow.data.lyrics.LyricsCandidate
 import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.pages.RadioFilter
 import io.github.aedev.flow.player.RepeatMode
 
 data class MusicPlayerUiState(
@@ -29,6 +30,7 @@ data class MusicPlayerUiState(
     val playingFrom: String = "",
     val endlessRadioEnabled: Boolean = true,
     val isRadioLoading: Boolean = false,
+    val radioFilters: List<RadioFilter> = emptyList(),
     val downloadedTrackIds: Set<String> = emptySet(),
     val lyricsProviderName: String = "",
     val lyricsSyncOffsetMs: Long = 0L,
