@@ -140,6 +140,10 @@ class ShortsStreamResolver internal constructor(
         }
     }
 
+    /** Whether YouTube answered the last lookup of [videoId] with a no, as opposed to not answering at all. */
+    fun isRefused(videoId: String): Boolean =
+        with(InnerTubeVideoStreamExtractor) { isGone(videoId) || refusalOf(videoId) != null || blockOf(videoId) != null }
+
     suspend fun availableQualities(videoId: String): List<ShortVideoQuality> {
         val result = extraction(videoId) ?: return emptyList()
         val durationMs = result.durationMs()
