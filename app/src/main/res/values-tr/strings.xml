@@ -5985,4 +5985,6 @@
     <string name="settings_notification_buttons_pair">%1$s, %2$s</string>
     <string name="settings_keywords_notification_buttons">bildirim, medya kartı, kapat, tekrarla, karıştır, beğen</string>
     <string name="settings_section_audio">Ses</string>
+    <string name="settings_quality_video_audio">Video ses kalitesi</string>
+    <string name="settings_quality_video_audio_body">Daha düşük kalite daha az veri kullanır. Shorts\'lar, canlı yayınlar ve indirmeler etkilenmez.</string>
 </resources>
