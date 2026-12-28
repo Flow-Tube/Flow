@@ -54,7 +54,6 @@ import io.github.aedev.flow.innertube.pages.ArtistItemsPage
 import io.github.aedev.flow.innertube.pages.ArtistPage
 import io.github.aedev.flow.innertube.pages.BrowseResult
 import io.github.aedev.flow.innertube.pages.ChartsPage
-import io.github.aedev.flow.innertube.pages.ExplorePage
 import io.github.aedev.flow.innertube.pages.HistoryPage
 import io.github.aedev.flow.innertube.pages.HomePage
 import io.github.aedev.flow.innertube.pages.LibraryContinuationPage
@@ -1780,59 +1779,6 @@ object YouTube {
             )
         }
 
-    suspend fun explore(): Result<ExplorePage> =
-        runCatching {
-            val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_explore").parsedBody<BrowseResponse>()
-            ExplorePage(
-                newReleaseAlbums =
-                    response.contents
-                        ?.singleColumnBrowseResultsRenderer
-                        ?.tabs
-                        ?.firstOrNull()
-                        ?.tabRenderer
-                        ?.content
-                        ?.sectionListRenderer
-                        ?.contents
-                        ?.find {
-                            it.musicCarouselShelfRenderer
-                                ?.header
-                                ?.musicCarouselShelfBasicHeaderRenderer
-                                ?.moreContentButton
-                                ?.buttonRenderer
-                                ?.navigationEndpoint
-                                ?.browseEndpoint
-                                ?.browseId == "FEmusic_new_releases_albums"
-                        }?.musicCarouselShelfRenderer
-                        ?.contents
-                        ?.mapNotNull { it.musicTwoRowItemRenderer }
-                        ?.mapNotNull(NewReleaseAlbumPage::fromMusicTwoRowItemRenderer)
-                        .orEmpty(),
-                moodAndGenres =
-                    response.contents
-                        ?.singleColumnBrowseResultsRenderer
-                        ?.tabs
-                        ?.firstOrNull()
-                        ?.tabRenderer
-                        ?.content
-                        ?.sectionListRenderer
-                        ?.contents
-                        ?.find {
-                            it.musicCarouselShelfRenderer
-                                ?.header
-                                ?.musicCarouselShelfBasicHeaderRenderer
-                                ?.moreContentButton
-                                ?.buttonRenderer
-                                ?.navigationEndpoint
-                                ?.browseEndpoint
-                                ?.browseId == "FEmusic_moods_and_genres"
-                        }?.musicCarouselShelfRenderer
-                        ?.contents
-                        ?.mapNotNull { it.musicNavigationButtonRenderer }
-                        ?.mapNotNull(MoodAndGenres.Companion::fromMusicNavigationButtonRenderer)
-                        .orEmpty(),
-            )
-        }
-
     suspend fun newReleaseAlbums(): Result<List<AlbumItem>> =
         runCatching {
             val response = innerTube.browse(currentMusicClient(), browseId = "FEmusic_new_releases_albums").parsedBody<BrowseResponse>()
@@ -2528,10 +2474,6 @@ object YouTube {
                 endpoint = endpoint,
             )
         }
-
-    /** The music `/next` response for [videoId] as plain JSON, for the song↔video pairing its queue carries. */
-    suspend fun musicNextJson(videoId: String): Result<JsonObject> =
-        runCatching { innerTube.next(currentMusicClient(), videoId, null, null, null, null).parsedBody<JsonObject>() }
 
     private fun NextResponse.lyricsBrowseEndpoint(): BrowseEndpoint? =
         contents.singleColumnMusicWatchNextResultsRenderer
