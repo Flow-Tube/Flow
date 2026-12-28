@@ -5197,6 +5197,9 @@
     <string name="settings_quality_mobile">On mobile data</string>
     <string name="settings_section_resolution">Resolution</string>
     <string name="settings_section_codec">Codec</string>
+    <string name="settings_section_audio">Audio</string>
+    <string name="settings_quality_video_audio">Video audio quality</string>
+    <string name="settings_quality_video_audio_body">Lower quality uses less data. Shorts, live streams and downloads are not affected.</string>
     <string name="settings_music_quality_auto_summary">High on Wi-Fi, medium on mobile data</string>
     <string name="settings_keywords_quality">resolution, 1080p, 4k, hd, data usage</string>
     <string name="settings_keywords_codec">h264, avc, vp9, av1, hardware decoding</string>

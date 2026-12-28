@@ -28,6 +28,7 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.session.MediaSession
 import dagger.hilt.android.EntryPointAccessors
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
+import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -97,6 +98,7 @@ import io.github.aedev.flow.player.state.SubtitleLoadFailure
 import io.github.aedev.flow.player.state.queuePresence
 import io.github.aedev.flow.player.stats.PlayerStatsReadings
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
+import io.github.aedev.flow.player.stream.InnerTubeStreamBridge
 import io.github.aedev.flow.player.stream.InnerTubeVideoMapper
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import io.github.aedev.flow.player.stream.LiveSegmentPosition
@@ -106,6 +108,7 @@ import io.github.aedev.flow.player.stream.ServicePlaybackStreamSelector
 import io.github.aedev.flow.player.stream.StableVolumeVariants
 import io.github.aedev.flow.player.stream.StallSnapshot
 import io.github.aedev.flow.player.stream.StreamProcessor
+import io.github.aedev.flow.player.stream.VideoAudioQuality
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.VideoStallLog
 import io.github.aedev.flow.player.stream.model.AudioStream
@@ -266,6 +269,7 @@ class EnhancedPlayerManager private constructor() {
 
     @Volatile private var autoplayEnabled: Boolean = true
     private var stableVolume = DEFAULT_VIDEO_STABLE_VOLUME
+    private var videoAudioQuality = MusicAudioQuality.HIGH
 
     @Volatile private var queueAutoplayEnabled: Boolean = true
     private var autoplayCandidates: List<Video> = emptyList()
@@ -1015,6 +1019,7 @@ class EnhancedPlayerManager private constructor() {
 
         val prefs = PlayerPreferences(context)
         built.launch { prefs.videoStableVolume.collect(::applyStableVolume) }
+        built.launch { prefs.videoAudioQuality.collect(::applyVideoAudioQuality) }
         player?.let {
             val rewind = VideoResumeRewind.attach(it, prefs.resumeRewindSeconds, prefs.resumeRewindMinPauseSeconds, built)
             VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built, onPausedForMute = rewind::forget)
@@ -1425,7 +1430,14 @@ class EnhancedPlayerManager private constructor() {
         preferredVideoCodecKey = preferredVideoCodec
         currentLocalFilePath = localFilePath
         if (localFilePath != null) configureTrackSelectorForLocalFile()
-        currentSabrInfo = StableVolumeVariants.sabr(sabrInfo, itAudioFormats, stableVolume)
+        val audioQuality = resolvedAudioQuality()
+        val stableSabrInfo = StableVolumeVariants.sabr(sabrInfo, itAudioFormats, stableVolume)
+        currentSabrInfo =
+            if (audioQuality == MusicAudioQuality.HIGH) {
+                stableSabrInfo
+            } else {
+                VideoAudioQuality.sabr(stableSabrInfo, itAudioFormats, audioQuality, stableVolume)
+            }
         sabrStall.onStreamsLoaded()
         sabrPreferred = preferSabr
         innerTubeVideoFormats = itVideoFormats
@@ -1478,7 +1490,7 @@ class EnhancedPlayerManager private constructor() {
         // Process streams using StreamProcessor
         availableVideoStreams = StreamProcessor.processVideoStreams(videoStreams)
         val playableAudioStreams = StableVolumeVariants.streams(audioStreams, itAudioFormats, stableVolume)
-        availableAudioStreams = StreamProcessor.processAudioStreams(playableAudioStreams)
+        availableAudioStreams = StreamProcessor.processAudioStreams(playableAudioStreams, audioQuality)
         castAudioStreams = playableAudioStreams
         subtitleTracks.load(videoId, StreamProcessor.processCaptions(subtitles), acceptsEmbedded = localFilePath != null)
         if (audioStream == null && availableAudioStreams.isEmpty()) {
@@ -1503,7 +1515,10 @@ class EnhancedPlayerManager private constructor() {
             currentVideoStream = smartStream ?: availableVideoStreams.firstOrNull()
             qualityManager?.setCurrentStream(currentVideoStream)
         }
-        currentAudioStream = StableVolumeVariants.stream(audioStream, itAudioFormats, stableVolume)
+        currentAudioStream =
+            StableVolumeVariants
+                .stream(audioStream, itAudioFormats, stableVolume)
+                .atAudioQuality(playableAudioStreams, audioQuality)
         if (currentAudioStream !== audioStream) audioFeaturesManager?.onAudioStreamChanged(videoId, currentAudioStream)
 
         val isAutoMode = (videoStream == null)
@@ -2682,7 +2697,7 @@ class EnhancedPlayerManager private constructor() {
             ResolvedStreamData(
                 enrichedVideo = enrichedVideo,
                 videoStream = selected.first,
-                audioStream = selected.second,
+                audioStream = selected.second.atAudioQuality(mergedAudioStreams, resolvedAudioQuality()),
                 videoStreams = mergedVideoStreams,
                 audioStreams = mergedAudioStreams,
                 subtitles =
@@ -2742,7 +2757,7 @@ class EnhancedPlayerManager private constructor() {
         currentVideoId = data.enrichedVideo.id
 
         availableVideoStreams = StreamProcessor.processVideoStreams(data.videoStreams)
-        availableAudioStreams = StreamProcessor.processAudioStreams(data.audioStreams)
+        availableAudioStreams = StreamProcessor.processAudioStreams(data.audioStreams, resolvedAudioQuality())
         castAudioStreams = data.audioStreams
         subtitleTracks.load(data.enrichedVideo.id, StreamProcessor.processCaptions(data.subtitles), acceptsEmbedded = false)
         resetSubtitleDelayFor(data.enrichedVideo.id)
@@ -3431,6 +3446,42 @@ class EnhancedPlayerManager private constructor() {
         if (audio === currentAudioStream && sabr == currentSabrInfo) return
         availableAudioStreams = StableVolumeVariants.streams(availableAudioStreams, innerTubeAudioFormats, enabled)
         castAudioStreams = StableVolumeVariants.streams(castAudioStreams, innerTubeAudioFormats, enabled)
+        reloadWithAudio(audio, sabr)
+    }
+
+    /** The audio quality to load now: Auto depends on the network the device is on. */
+    private fun resolvedAudioQuality(): MusicAudioQuality =
+        videoAudioQuality.resolve(onWifi = appContext?.let(NetworkState::isOnWifi) ?: true)
+
+    /** High keeps the stream the picker chose. */
+    private fun AudioStream?.atAudioQuality(
+        streams: List<AudioStream>,
+        quality: MusicAudioQuality,
+    ): AudioStream? = if (quality == MusicAudioQuality.HIGH) this else VideoAudioQuality.stream(this, streams, quality)
+
+    /** Moves the video that is playing to the chosen audio quality, at the same place and in the same language. */
+    private fun applyVideoAudioQuality(chosen: MusicAudioQuality) {
+        if (videoAudioQuality == chosen) return
+        videoAudioQuality = chosen
+        if (preload.preloaded != null) {
+            preload.clear()
+            preload.request("audio-quality")
+        }
+        if (currentIsLiveStream || currentLocalFilePath != null) return
+        if (innerTubeAudioFormats.isEmpty() && currentSabrInfo?.audioFormats.isNullOrEmpty()) return
+        val quality = resolvedAudioQuality()
+        val streams = InnerTubeStreamBridge.convertAudioFormats(innerTubeAudioFormats, stable = stableVolume)
+        availableAudioStreams = StreamProcessor.processAudioStreams(streams.ifEmpty { availableAudioStreams }, quality)
+        val audio = VideoAudioQuality.stream(currentAudioStream, streams, quality)
+        val sabr = VideoAudioQuality.sabr(currentSabrInfo, innerTubeAudioFormats, quality, stableVolume)
+        if (audio === currentAudioStream && sabr == currentSabrInfo) return
+        reloadWithAudio(audio, sabr)
+    }
+
+    private fun reloadWithAudio(
+        audio: AudioStream?,
+        sabr: SabrStreamInfo?,
+    ) {
         currentSabrInfo = sabr
         currentAudioStream = audio
         audioFeaturesManager?.onAudioStreamChanged(currentVideoId, audio)
