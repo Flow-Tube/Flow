@@ -1301,19 +1301,14 @@ object YouTube {
                                 ?.url!!,
                         explicit = AlbumPage.isExplicit(header),
                     )
+                val songs = if (withSongs) albumSongs(playlistId, albumItem).getOrThrow() else emptyList()
                 return@runCatching AlbumPage(
                     album = albumItem,
-                    songs =
-                        if (withSongs) {
-                            albumSongs(
-                                playlistId,
-                                albumItem,
-                            ).getOrThrow()
-                        } else {
-                            emptyList()
-                        },
+                    songs = songs,
                     otherVersions = AlbumPage.otherVersions(response, albumItem),
                     durationText = AlbumPage.durationText(header),
+                    description = header?.descriptionText,
+                    playCounts = AlbumPage.playCounts(response, songs),
                 )
             }
         }
@@ -1662,6 +1657,7 @@ object YouTube {
                         ?.sectionListRenderer
                         ?.continuations
                         ?.getContinuation(),
+                description = header.descriptionText,
                 trackCount = PlaylistPage.trackCountFrom(header.secondSubtitle),
             )
         }

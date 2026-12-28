@@ -11,7 +11,22 @@ data class MusicResponsiveHeaderRenderer(
     val secondSubtitle: Runs?,
     val straplineTextOne: Runs?,
     val subtitleBadge: List<Badges>? = null,
+    val description: Description? = null,
 ) {
+    val descriptionText: String?
+        get() =
+            description
+                ?.musicDescriptionShelfRenderer
+                ?.description
+                ?.runs
+                ?.joinToString("") { it.text }
+                ?.takeIf(String::isNotBlank)
+
+    @Serializable
+    data class Description(
+        val musicDescriptionShelfRenderer: MusicDescriptionShelfRenderer?,
+    )
+
     @Serializable
     data class Button(
         val musicPlayButtonRenderer: MusicPlayButtonRenderer?,

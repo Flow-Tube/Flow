@@ -178,7 +178,7 @@ object InnertubeMusicService {
                     author = page.playlist.author?.name ?: "",
                     authorId = page.playlist.author?.id,
                     trackCount = tracks.size,
-                    description = null,
+                    description = page.description,
                     tracks = tracks,
                     // The page's own token leads to related shelves, never to more songs (#2972).
                     continuation = page.songsContinuation,
@@ -216,6 +216,8 @@ object InnertubeMusicService {
                     continuation = null,
                     durationText = page.durationText,
                     otherVersions = page.otherVersions.map { convertAlbumToPlaylist(it) },
+                    about = page.description,
+                    playCounts = page.playCounts,
                 )
             } catch (e: Exception) {
                 e.printStackTrace()

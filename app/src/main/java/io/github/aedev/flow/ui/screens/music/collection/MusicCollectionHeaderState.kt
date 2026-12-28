@@ -39,11 +39,7 @@ internal fun rememberCollectionHeaderState(
         author = details.author,
         authorId = details.authorId,
         metadata = metadata,
-        description =
-            details.description
-                .orEmpty()
-                .takeUnless { isAlbum }
-                .orEmpty(),
+        description = (if (isAlbum) details.about else details.description).orEmpty(),
         artworkUrl = details.thumbnailUrl.ifBlank { tracks.firstOrNull()?.thumbnailUrl.orEmpty() },
         artworkKey = artworkKey,
         isSaved = state.isSaved,
