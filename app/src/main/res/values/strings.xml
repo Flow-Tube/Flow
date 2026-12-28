@@ -253,7 +253,7 @@
     <string name="lyrics_timing_earlier">%1$s s earlier</string>
     <string name="lyrics_timing_later">%1$s s later</string>
     <string name="lyrics_keep_screen_on">Keep screen on</string>
-    <string name="lyrics_keep_screen_on_summary">While lyrics are showing and music plays</string>
+    <string name="music_keep_screen_on_summary">While the music player is open and a song plays</string>
     <string name="player_appearance_artwork_control_colors_title">Artwork colors on controls</string>
     <string name="player_appearance_artwork_control_colors_subtitle">Tint the buttons and seek bar from the cover</string>
     <string name="player_appearance_video_artwork_colors_title">Colors from the thumbnail</string>

@@ -277,7 +277,7 @@ class PlayerPreferences(
         val LYRICS_SPONSORBLOCK_TIMING = booleanPreferencesKey("lyrics_sponsorblock_timing")
         val LYRICS_AUTO_ROMANIZE = booleanPreferencesKey("lyrics_auto_romanize")
         val LYRICS_ROMANIZATION_ONLY = booleanPreferencesKey("lyrics_romanization_only")
-        val LYRICS_KEEP_SCREEN_ON = booleanPreferencesKey("lyrics_keep_screen_on")
+        val MUSIC_KEEP_SCREEN_ON = booleanPreferencesKey("music_keep_screen_on")
         val LYRICS_BLUR_OTHER_LINES = booleanPreferencesKey("lyrics_blur_other_lines")
         val LYRICS_ANIMATION_STYLE = stringPreferencesKey("lyrics_animation_style")
         val LYRICS_GLOW = stringPreferencesKey("lyrics_glow")
@@ -6331,11 +6331,12 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.LYRICS_ROMANIZATION_ONLY] = enabled }
     }
 
-    val lyricsKeepScreenOn: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.LYRICS_KEEP_SCREEN_ON] ?: false }
+    /** Whether the open music player holds the screen on while a song plays. */
+    val musicKeepScreenOn: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_KEEP_SCREEN_ON] ?: true }
 
-    suspend fun setLyricsKeepScreenOn(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.LYRICS_KEEP_SCREEN_ON] = enabled }
+    suspend fun setMusicKeepScreenOn(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_KEEP_SCREEN_ON] = enabled }
     }
 
     val lyricsBackground: Flow<LyricsBackgroundStyle> =

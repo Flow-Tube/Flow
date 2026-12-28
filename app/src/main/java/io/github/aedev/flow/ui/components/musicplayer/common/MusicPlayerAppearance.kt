@@ -60,6 +60,7 @@ internal class MusicPlayerAppearance(
     val hideTitle: Boolean,
     val accentTitle: Boolean,
     val coverTap: MusicCoverTap,
+    val keepScreenOn: Boolean,
     val playerScheme: ColorScheme,
     val controlScheme: ColorScheme,
 )
@@ -101,6 +102,7 @@ internal fun rememberMusicPlayerAppearance(
     val hideTitle by playerPreferences.musicPlayerHideTitle.collectAsState(initial = false)
     val accentTitle by playerPreferences.musicPlayerAccentTitle.collectAsState(initial = false)
     val coverTap by playerPreferences.musicCoverTap.collectAsState(initial = MusicCoverTap.FULLSCREEN)
+    val keepScreenOn by playerPreferences.musicKeepScreenOn.collectAsState(initial = true)
     val followLightTheme by playerPreferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val palette = rememberMediaPalette(thumbnailUrl)
     val lightPlayer = musicPlayerTurnsLight(backgroundStyle, followLightTheme, MaterialTheme.colorScheme.surface)
@@ -126,6 +128,7 @@ internal fun rememberMusicPlayerAppearance(
         hideTitle = hideTitle,
         accentTitle = accentTitle,
         coverTap = coverTap,
+        keepScreenOn = keepScreenOn,
         playerScheme = playerScheme,
         controlScheme = controlScheme,
     )

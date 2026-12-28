@@ -267,6 +267,7 @@ internal fun PlayerAppearanceScreen(
                 options = artworkOptions,
                 onOpenSources = { sheet = PreviewSheet.ARTWORK_SOURCES },
             )
+            switch(PlayerAppearanceIndex.musicKeepScreenOn, viewModel.musicKeepScreenOn, viewModel::setMusicKeepScreenOn)
             switch(PlayerAppearanceIndex.artworkControlColors, artworkControlColors, viewModel::setArtworkControlColors)
             if (!artworkControlColors) {
                 toggleGroup(

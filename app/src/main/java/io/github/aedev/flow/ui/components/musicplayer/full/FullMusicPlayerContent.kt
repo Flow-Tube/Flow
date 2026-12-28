@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,6 +77,7 @@ internal fun FullMusicPlayerContent(
     hideTitle: Boolean = false,
     accentTitle: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
+    keepScreenOn: Boolean = false,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
     onLyricsShownChange: (Boolean) -> Unit = {},
@@ -172,7 +174,11 @@ internal fun FullMusicPlayerContent(
     }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().musicPlayerKeyboardShortcuts(isPlayerSheetExpanded && !sheets.sleepTimer, viewModel),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .musicPlayerKeyboardShortcuts(isPlayerSheetExpanded && !sheets.sleepTimer, viewModel)
+                .then(if (keepScreenOn && isPlayerSheetExpanded && uiState.isPlaybackActive) Modifier.keepScreenOn() else Modifier),
     ) {
         val lyricLineRoom = lyricLineHasRoom(lyricLine, layout)
         val measures = fullPlayerMeasures(maxWidth, maxHeight, layout, lyricLineRoom)

@@ -34,6 +34,7 @@ fun TvMusicNowPlaying(
             hideArtwork = appearance.hideArtwork,
             rowButtons = appearance.rowButtons,
             controlScheme = appearance.controlScheme,
+            keepScreenOn = appearance.keepScreenOn,
         )
     }
 }
