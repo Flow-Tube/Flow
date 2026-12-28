@@ -168,6 +168,13 @@ data class YouTubeClient(
                 attestation = AttestationPlatform.DROIDGUARD,
             )
 
+        /** The same app at a version YouTube still sends whole pages to; [ANDROID_MUSIC]'s gets none. */
+        val ANDROID_MUSIC_PAGES =
+            ANDROID_MUSIC.copy(
+                clientVersion = "9.51.51",
+                userAgent = "com.google.android.apps.youtube.music/9.51.51 (Linux; U; Android 14) gzip",
+            )
+
         val WEB_REMIX =
             YouTubeClient(
                 clientName = "WEB_REMIX",

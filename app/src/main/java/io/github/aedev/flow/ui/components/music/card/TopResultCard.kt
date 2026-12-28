@@ -237,7 +237,8 @@ private fun ButtonGroupScope.TopResultButton(
 private fun YTItem.topResultSubtitle(): String =
     when (this) {
         is ArtistItem -> {
-            stringResource(R.string.subtitle_artist)
+            val kind = stringResource(R.string.subtitle_artist)
+            subscriberCountText?.let { stringResource(R.string.subtitle_with_detail_template, kind, it) } ?: kind
         }
 
         is SongItem -> {
@@ -248,11 +249,15 @@ private fun YTItem.topResultSubtitle(): String =
                 } else {
                     stringResource(R.string.subtitle_song_prefix, names)
                 }
-            duration?.takeIf { it > 0 }?.let { stringResource(R.string.subtitle_with_detail_template, kind, formatDuration(it)) } ?: kind
+            listOfNotNull(viewCountText, duration?.takeIf { it > 0 }?.let { formatDuration(it) }).fold(kind) { line, detail ->
+                stringResource(R.string.subtitle_with_detail_template, line, detail)
+            }
         }
 
         is AlbumItem -> {
-            stringResource(R.string.subtitle_album_template, artists?.joinToString { it.name } ?: "")
+            val names = artists?.joinToString { it.name }.orEmpty()
+            releaseType?.let { stringResource(R.string.subtitle_with_detail_template, it, names) }
+                ?: stringResource(R.string.subtitle_album_template, names)
         }
 
         is PlaylistItem -> {

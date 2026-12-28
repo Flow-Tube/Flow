@@ -30,8 +30,10 @@ enum class SearchSummaryKind {
     SONGS,
     VIDEOS,
     EPISODES,
+    PODCASTS,
     ALBUMS,
     ARTISTS,
+    PROFILES,
     PLAYLISTS,
     SHELF,
 }
@@ -68,7 +70,7 @@ data class SearchSummaryPage(
                     ?.sectionListRenderer
             val contents = sectionList?.contents.orEmpty()
             val summaries = mutableListOf<SearchSummary>()
-            val loose = mutableListOf<YTItem>()
+            val loose = mutableListOf<Pair<SearchSummaryKind, YTItem>>()
 
             fun flushLoose() {
                 summaries += groupedByKind(loose)
@@ -80,7 +82,12 @@ data class SearchSummaryPage(
                     itemSection.contents
                         .orEmpty()
                         .getItems()
-                        .mapNotNullTo(loose, ::fromMusicResponsiveListItemRenderer)
+                        .mapNotNullTo(loose) { row ->
+                            fromMusicResponsiveListItemRenderer(row)?.let {
+                                (if (row.isPodcast) SearchSummaryKind.PODCASTS else kindOf(it)) to
+                                    it
+                            }
+                        }
                 } else {
                     flushLoose()
                     val summary =
@@ -165,10 +172,10 @@ data class SearchSummaryPage(
             )
         }
 
-        private fun groupedByKind(items: List<YTItem>): List<SearchSummary> =
+        private fun groupedByKind(items: List<Pair<SearchSummaryKind, YTItem>>): List<SearchSummary> =
             items
-                .distinctBy { it::class to it.id }
-                .groupBy(::kindOf)
+                .distinctBy { (_, item) -> item::class to item.id }
+                .groupBy({ it.first }, { it.second })
                 .map { (kind, grouped) -> SearchSummary(title = "", items = grouped, kind = kind) }
 
         private fun kindOf(item: YTItem): SearchSummaryKind =
@@ -186,7 +193,7 @@ data class SearchSummaryPage(
                 }
 
                 is ArtistItem -> {
-                    SearchSummaryKind.ARTISTS
+                    if (item.isProfile) SearchSummaryKind.PROFILES else SearchSummaryKind.ARTISTS
                 }
 
                 is PlaylistItem -> {
@@ -230,6 +237,7 @@ data class SearchSummaryPage(
                             renderer.subtitleBadges?.find {
                                 it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                             } != null,
+                        viewCountText = subtitle.countText(),
                     )
                 }
 
@@ -253,6 +261,7 @@ data class SearchSummaryPage(
                                 ?.buttonRenderer
                                 ?.command
                                 ?.watchPlaylistEndpoint ?: return null,
+                        subscriberCountText = subtitle?.countText(),
                     )
                 }
 
@@ -266,6 +275,7 @@ data class SearchSummaryPage(
                                 ?.command
                                 ?.anyWatchEndpoint
                                 ?.playlistId ?: return null,
+                        releaseType = subtitle?.releaseType(),
                         title =
                             renderer.title.runs
                                 ?.firstOrNull()
@@ -330,6 +340,7 @@ data class SearchSummaryPage(
         }
 
         fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): YTItem? {
+            if (renderer.isEpisode || renderer.isPodcast || renderer.isUserChannel) return SearchPage.toYTItem(renderer)
             val secondaryLine =
                 renderer.flexColumns
                     .getOrNull(1)
@@ -381,6 +392,7 @@ data class SearchSummaryPage(
                                 ?.parseTime(),
                         musicVideoType = renderer.musicVideoType,
                         thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
+                        viewCountText = renderer.countText(),
                         explicit =
                             renderer.badges?.find {
                                 it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
@@ -401,10 +413,9 @@ data class SearchSummaryPage(
                                 ?.text
                                 ?: return null,
                         thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
-                        shuffleEndpoint =
-                            renderer.menuPlaylistEndpoint("MUSIC_SHUFFLE") ?: return null,
-                        radioEndpoint =
-                            renderer.menuPlaylistEndpoint("MIX") ?: return null,
+                        shuffleEndpoint = renderer.menuPlaylistEndpoint("MUSIC_SHUFFLE"),
+                        radioEndpoint = renderer.menuPlaylistEndpoint("MIX"),
+                        subscriberCountText = secondaryLine.countText(),
                     )
                 }
 
@@ -421,6 +432,7 @@ data class SearchSummaryPage(
                                 ?.playlistId
                                 ?: renderer.menuPlaylistEndpoint("MUSIC_SHUFFLE")?.playlistId
                                 ?: return null,
+                        releaseType = secondaryLine.releaseType(),
                         title =
                             renderer.flexColumns
                                 .firstOrNull()

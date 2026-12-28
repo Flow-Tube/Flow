@@ -32,7 +32,9 @@ internal fun ArtistRoute(
     musicViewModel: MusicViewModel = sharedMusicViewModel(),
     downloads: ArtistDownloadsViewModel = hiltViewModel(),
     about: ArtistAboutViewModel = hiltViewModel(),
+    popular: ArtistPopularSongsViewModel = hiltViewModel(),
 ) {
+    val popularSongs by popular.songs.collectAsStateWithLifecycle()
     val aboutFacts by about.facts.collectAsStateWithLifecycle()
     val uiState by musicViewModel.uiState.collectAsState()
     val aiMatcher by musicViewModel.aiMatcher.collectAsState()
@@ -57,7 +59,9 @@ internal fun ArtistRoute(
             onRetry = { musicViewModel.fetchArtistDetails(channelId) },
         )
     } else {
-        uiState.artistDetails?.let { details ->
+        uiState.artistDetails?.let { loaded ->
+            LaunchedEffect(loaded.channelId) { popular.load(loaded) }
+            val details = remember(loaded, popularSongs) { loaded.withPopularSongs(popularSongs) }
             val aiNotice =
                 remember(aiMatcher, details.channelId) {
                     val verdict = aiMatcher.artistVerdict(details.channelId)

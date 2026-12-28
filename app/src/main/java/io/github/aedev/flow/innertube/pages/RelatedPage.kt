@@ -178,12 +178,7 @@ data class RelatedPage(
                     renderer.badges?.find {
                         it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                     } != null,
-                viewCountText =
-                    secondaryLine
-                        .getOrNull(1)
-                        ?.firstOrNull()
-                        ?.takeIf { it.navigationEndpoint == null }
-                        ?.text,
+                viewCountText = renderer.countText(),
             )
         }
 

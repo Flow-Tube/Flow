@@ -60,7 +60,7 @@ import io.github.aedev.flow.ui.components.shared.dpadDownTo
 import io.github.aedev.flow.ui.utils.reachUnderStatusBar
 import kotlinx.coroutines.launch
 
-private const val TOP_TRACKS_SHOWN = 5
+private const val HISTORY_TRACKS_SHOWN = 5
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,14 +240,14 @@ internal fun ArtistPage(
                                 },
                         )
                     }
-                    segmentedTracks(
-                        id = "top_songs",
-                        tracks = artistDetails.topTracks.take(TOP_TRACKS_SHOWN),
-                        queue = artistDetails.topTracks,
-                        downloadedTrackIds = downloadedTrackIds,
-                        onTrackClick = onTrackClick,
-                        onTrackMenu = musicMenus::openSong,
-                    )
+                    item(key = "top_songs") {
+                        ArtistPopularSongs(
+                            tracks = artistDetails.topTracks,
+                            downloadedTrackIds = downloadedTrackIds,
+                            onTrackClick = { onTrackClick(it, artistDetails.topTracks) },
+                            onTrackMenu = musicMenus::openSong,
+                        )
+                    }
                 }
 
                 if (insights != null && insights.topTracks.isNotEmpty()) {
@@ -259,7 +259,7 @@ internal fun ArtistPage(
                     }
                     segmentedTracks(
                         id = "history",
-                        tracks = insights.topTracks.take(TOP_TRACKS_SHOWN),
+                        tracks = insights.topTracks.take(HISTORY_TRACKS_SHOWN),
                         queue = insights.topTracks,
                         downloadedTrackIds = downloadedTrackIds,
                         onTrackClick = onTrackClick,

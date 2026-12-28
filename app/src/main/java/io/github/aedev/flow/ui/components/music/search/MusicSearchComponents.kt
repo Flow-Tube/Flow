@@ -141,8 +141,10 @@ fun searchSummaryTitle(summary: SearchSummary): String =
         SearchSummaryKind.SONGS -> stringResource(R.string.filter_songs)
         SearchSummaryKind.VIDEOS -> stringResource(R.string.tab_videos)
         SearchSummaryKind.EPISODES -> stringResource(R.string.music_search_section_episodes)
+        SearchSummaryKind.PODCASTS -> stringResource(R.string.filter_podcasts)
         SearchSummaryKind.ALBUMS -> stringResource(R.string.filter_albums)
         SearchSummaryKind.ARTISTS -> stringResource(R.string.music_search_section_artists)
+        SearchSummaryKind.PROFILES -> stringResource(R.string.filter_profiles)
         SearchSummaryKind.PLAYLISTS -> stringResource(R.string.music_search_section_playlists)
         SearchSummaryKind.SHELF -> summary.title
     }

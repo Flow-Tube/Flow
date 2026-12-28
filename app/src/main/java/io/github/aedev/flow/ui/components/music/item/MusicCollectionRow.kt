@@ -69,6 +69,7 @@ fun MusicCollectionRow(
             onClick = onClick,
             modifier = modifier,
             isDownloaded = isDownloaded,
+            showPlayCount = showPlayCount,
             showMenu = onMenuClick != null,
             onLongClick = onLongClick,
             onMenuClick = { onMenuClick?.invoke() },
@@ -140,14 +141,22 @@ private fun YTItem.rowSubtitle(showPlayCount: Boolean): String =
         }
 
         is ArtistItem -> {
-            stringResource(if (isProfile) R.string.subtitle_profile else R.string.subtitle_artist)
+            stringResource(if (isProfile) R.string.subtitle_profile else R.string.subtitle_artist).withDetail(subscriberCountText)
         }
 
         is AlbumItem -> {
-            stringResource(R.string.album_year_template, artists?.joinToString { it.name } ?: "", year ?: "")
+            releaseType
+                ?.withDetail(artists?.joinToString { it.name }?.takeIf(String::isNotBlank))
+                ?.withDetail(year?.toString())
+                ?: stringResource(R.string.album_year_template, artists?.joinToString { it.name } ?: "", year ?: "")
         }
 
         is PlaylistItem -> {
-            stringResource(R.string.subtitle_playlist_template, author?.name ?: "")
+            (author?.let { stringResource(R.string.subtitle_playlist_template, it.name) } ?: stringResource(R.string.playlist))
+                .withDetail(songCountText?.takeIf { it != author?.name })
         }
     }
+
+@Composable
+private fun String.withDetail(detail: String?): String =
+    detail?.let { stringResource(R.string.subtitle_with_detail_template, this, it) } ?: this
