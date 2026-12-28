@@ -170,6 +170,7 @@ internal fun linkedVideo(videoId: String) =
         duration = 0,
         viewCount = 0L,
         uploadDate = "",
+        timestamp = 0L,
         description = "",
         channelThumbnailUrl = "",
     )

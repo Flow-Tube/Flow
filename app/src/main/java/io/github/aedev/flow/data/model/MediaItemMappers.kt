@@ -26,7 +26,7 @@ fun VideoHistoryEntry.toVideo(): Video =
         duration = (duration / MILLIS_PER_SECOND).toInt(),
         viewCount = -1L,
         uploadDate = "",
-        timestamp = timestamp,
+        timestamp = 0L,
         isShort = isShort,
     )
 
@@ -50,6 +50,6 @@ fun LikedVideoInfo.toVideo(): Video =
         duration = durationSeconds,
         viewCount = -1L,
         uploadDate = "",
-        timestamp = likedAt,
+        timestamp = 0L,
         isMusic = isMusic,
     )

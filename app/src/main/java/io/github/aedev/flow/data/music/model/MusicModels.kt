@@ -53,6 +53,7 @@ fun MusicTrack.toVideo(): Video =
         duration = duration,
         viewCount = views,
         uploadDate = "",
+        timestamp = 0L,
     )
 
 @Serializable
