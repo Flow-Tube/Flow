@@ -303,8 +303,10 @@ class VideoPlayerViewModel
 
             val hiddenRelated = HiddenPositions()
             FeedInvalidationBus.events
-                .onEach { event -> _uiState.update { it.applyFeedInvalidation(event, hiddenRelated) } }
-                .launchIn(viewModelScope)
+                .onEach { event ->
+                    _uiState.update { it.applyFeedInvalidation(event, hiddenRelated) }
+                    if (event is FeedInvalidationBus.Event.WatchedMark) onWatchedMark(event)
+                }.launchIn(viewModelScope)
 
             settings.collectAutoplayPreference()
             upcomingPremiere.collectReminderState()
@@ -416,7 +418,8 @@ class VideoPlayerViewModel
             channelId: String = "",
             isShort: Boolean = false,
         ) {
-            if (!positionBelongsTo(videoId, playerManager.playerState.value.currentVideoId)) return
+            val player = playerManager.playerState.value
+            if (!positionBelongsTo(videoId, player.currentVideoId, playerLoaded = player.isPrepared)) return
             watchSessions.savePlaybackPosition(
                 videoId = videoId,
                 positionMs = position,
@@ -447,7 +450,8 @@ class VideoPlayerViewModel
                 if (watched) watchSessions.holdWatched(video.id) else watchSessions.releaseWatched(video.id)
                 val undo =
                     try {
-                        if (watched) feedback.markWatched(video) else feedback.markUnwatched(video)
+                        // A Short played here is not graded by its session, so its mark still teaches.
+                        if (watched) feedback.markWatched(video, gradedAtEnd = !video.isShort) else feedback.markUnwatched(video)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -455,6 +459,15 @@ class VideoPlayerViewModel
                         null
                     }
                 onDone(undo)
+            }
+        }
+
+        /** A card can mark the video that plays here, in the mini player for one; its mark is held like the player's own. */
+        private fun onWatchedMark(mark: FeedInvalidationBus.Event.WatchedMark) {
+            if (!mark.marked) {
+                watchSessions.releaseWatched(mark.videoId)
+            } else if (GlobalPlayerState.currentVideo.value?.id == mark.videoId) {
+                watchSessions.holdWatched(mark.videoId)
             }
         }
 

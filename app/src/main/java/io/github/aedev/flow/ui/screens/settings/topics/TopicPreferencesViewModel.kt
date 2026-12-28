@@ -24,6 +24,10 @@ class TopicPreferencesViewModel
         private val _blocked = MutableStateFlow<Set<String>>(emptySet())
         val blocked: StateFlow<Set<String>> = _blocked.asStateFlow()
 
+        /** A topic the user is picking while a block hides it: asked about before it is picked. */
+        private val _blockedPick = MutableStateFlow<String?>(null)
+        val blockedPick: StateFlow<String?> = _blockedPick.asStateFlow()
+
         /** Followed topics the catalogue does not list — the ones the user typed in. */
         val catalogueTopics: Set<String> = NeuroTopicCatalog.TOPIC_CATEGORIES.flatMap { it.topics }.toSet()
 
@@ -40,7 +44,7 @@ class TopicPreferencesViewModel
 
         fun toggleInterest(topic: String) =
             write {
-                if (topic in _interests.value) repository.removePreferred(topic) else repository.addPreferred(topic)
+                if (topic in _interests.value) repository.removePreferred(topic) else pick(topic)
                 refresh()
             }
 
@@ -48,10 +52,36 @@ class TopicPreferencesViewModel
             write {
                 val topic = text.trim()
                 if (topic.isNotEmpty()) {
-                    repository.addPreferred(topic)
+                    pick(topic)
                     refresh()
                 }
             }
+
+        private suspend fun pick(topic: String) {
+            if (runCatching {
+                    repository.isBlocked(
+                        topic,
+                    )
+                }.getOrDefault(false)
+            ) {
+                _blockedPick.value = topic
+            } else {
+                repository.addPreferred(topic)
+            }
+        }
+
+        /** Picks the topic that was asked about; its block stays. */
+        fun pickBlocked() =
+            write {
+                val topic = _blockedPick.value ?: return@write
+                _blockedPick.value = null
+                repository.addPreferred(topic)
+                refresh()
+            }
+
+        fun dismissBlockedPick() {
+            _blockedPick.value = null
+        }
 
         fun removeInterest(topic: String) =
             write {

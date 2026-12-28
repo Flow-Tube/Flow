@@ -18,6 +18,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 /** The engine calls the pager makes, behind an interface so the offline benchmark can fake them. */
@@ -66,6 +67,8 @@ internal class ShortsFeedPager(
     private val openingWaitMs: Long = OPENING_WAIT_MS,
     /** Runs the opening round, which outlives [open] when a lane is slower than [openingWaitMs]; null runs it on the caller's dispatcher. */
     private val roundScope: CoroutineScope? = null,
+    /** Told where each reel of a page came from, by id. */
+    private val onServed: (Map<String, ShortsReelOrigin>) -> Unit = {},
 ) {
     private class SeedChain(
         val seedId: String,
@@ -84,6 +87,8 @@ internal class ShortsFeedPager(
     private val poolLock = Any()
     private val pools = ShortsFeedLane.entries.associateWith { ArrayDeque<ShortsLaneItem>() }
     private val usedIds = LinkedHashSet<String>()
+    private val seeds = ConcurrentHashMap<String, ShortsSeedInput>()
+    private val foundBy = ConcurrentHashMap<String, String>()
     private var openingRound: Deferred<Unit>? = null
     private var recentChannels: List<String> = emptyList()
     private var profile = ShortsFeedProfile(emptySet(), isColdStart = true)
@@ -93,6 +98,7 @@ internal class ShortsFeedPager(
 
     private val chains = ArrayDeque<SeedChain>()
     private val sessionSeeds = LinkedHashMap<String, ShortsSeedInput>()
+    private val chainRuns = ShortsChainRuns()
 
     private var queries: List<String> = emptyList()
     private var queryIndex = 0
@@ -114,7 +120,7 @@ internal class ShortsFeedPager(
     suspend fun open(startVideoId: String?): List<ShortVideo> =
         lock.withLock {
             profile = context.profile()
-            val seedInputs = context.seedInputs() + sessionSeeds.values
+            val seedInputs = seedInputs()
             requestCounter.set(0)
             val scope = roundScope ?: CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
             val round =
@@ -158,7 +164,10 @@ internal class ShortsFeedPager(
     suspend fun chainFrom(short: ShortVideo): List<ShortVideo> =
         lock.withLock {
             openingRound?.join()
-            sessionSeeds[short.id] = ShortsSeedInput(short.id, short.channelId, ShortsSeedSource.WANT_MORE, nowMillis())
+            val seed = ShortsSeedInput(short.id, short.channelId, ShortsSeedSource.WANT_MORE, nowMillis())
+            synchronized(sessionSeeds) { sessionSeeds[short.id] = seed }
+            seeds[short.id] = seed
+            chainRuns.reopen(short.id)
             val chain = SeedChain(short.id)
             chains.addFirst(chain)
             val batch = advance(chain) ?: return@withLock emptyList()
@@ -168,14 +177,64 @@ internal class ShortsFeedPager(
                     .filter { it.id !in usedIds && it.id !in filters.watchedIds && it.id !in filters.suppressedIds }
                     .take(pageSize)
                     .also { page -> usedIds += page.map { it.id } }
+            }.also { page ->
+                page.forEach { chainRuns.served(it.id, short.id) }
+                onServed(
+                    page
+                        .mapIndexed { slot, reel ->
+                            reel.id to originOf(ShortsLaneItem(reel, ShortsFeedLane.RELATED, short.id), page = 0, slot = slot)
+                        }.toMap(),
+                )
             }
         }
 
+    private fun originOf(
+        item: ShortsLaneItem,
+        page: Int,
+        slot: Int,
+    ): ShortsReelOrigin {
+        val seed = item.seedId?.let(seeds::get)
+        return ShortsReelOrigin(
+            lane = item.lane,
+            page = page,
+            slot = slot,
+            seedId = item.seedId,
+            seedKind = seed?.source,
+            seedPercent = seed?.takeIf { it.source == ShortsSeedSource.WATCHED }?.percentWatched?.toInt(),
+            query = foundBy[item.short.id].takeIf { item.lane == ShortsFeedLane.DISCOVERY },
+            evenLanes = profile.evenLanes,
+        )
+    }
+
+    private fun remember(inputs: List<ShortsSeedInput>) = inputs.forEach { seeds.putIfAbsent(it.id, it) }
+
+    private suspend fun seedInputs(): List<ShortsSeedInput> =
+        (context.seedInputs() + synchronized(sessionSeeds) { sessionSeeds.values.toList() }).filterNot { chainRuns.hasEnded(it.id) }
+
     /** A reel the user dwelt on: a weak seed for later chains this session. */
     fun noteDwell(short: ShortVideo) {
-        if (short.id.isBlank() || sessionSeeds.containsKey(short.id)) return
-        sessionSeeds[short.id] = ShortsSeedInput(short.id, short.channelId, ShortsSeedSource.FEED, nowMillis())
-        while (sessionSeeds.size > SESSION_SEEDS_MAX) sessionSeeds.remove(sessionSeeds.keys.first())
+        if (short.id.isBlank()) return
+        synchronized(sessionSeeds) {
+            if (sessionSeeds.containsKey(short.id)) return
+            sessionSeeds[short.id] = ShortsSeedInput(short.id, short.channelId, ShortsSeedSource.FEED, nowMillis())
+            while (sessionSeeds.size > SESSION_SEEDS_MAX) sessionSeeds.remove(sessionSeeds.keys.first())
+        }
+    }
+
+    /**
+     * The viewer left [reelId]. A skipped reel is no seed, and when its chain ends with this skip the
+     * reels of that chain are returned, for the queue to drop the ones still to come.
+     */
+    fun noteLeft(
+        reelId: String,
+        skipped: Boolean,
+    ): Set<String> {
+        if (skipped) {
+            synchronized(sessionSeeds) { if (sessionSeeds[reelId]?.source == ShortsSeedSource.FEED) sessionSeeds.remove(reelId) }
+        }
+        val seedId = chainRuns.left(reelId, skipped) ?: return emptySet()
+        synchronized(poolLock) { pools.getValue(ShortsFeedLane.RELATED).removeAll { it.seedId == seedId } }
+        return chainRuns.reelsOf(seedId)
     }
 
     /** The unserved lane heads, for a persistent reserve that opens the next session instantly. */
@@ -218,10 +277,14 @@ internal class ShortsFeedPager(
                 } else {
                     null
                 },
-                if (short(ShortsFeedLane.SUBSCRIPTIONS)) async { refillSubscriptions(channelsToVisit = CHANNELS_PER_PAGE) } else null,
+                if (short(ShortsFeedLane.SUBSCRIPTIONS)) async { refillSubscriptions(channelsToVisit = channelsPerPage(quotas)) } else null,
             ).awaitAll()
         }
     }
+
+    /** A page takes one reel per channel, so an even share needs as many channels as it has slots. */
+    private fun channelsPerPage(quotas: Map<ShortsFeedLane, Int>): Int =
+        if (profile.evenLanes) maxOf(CHANNELS_PER_PAGE, quotas[ShortsFeedLane.SUBSCRIPTIONS] ?: 0) else CHANNELS_PER_PAGE
 
     private suspend fun assemble(): List<ShortVideo> {
         val filters = context.filters()
@@ -243,6 +306,8 @@ internal class ShortsFeedPager(
         if (page.isNotEmpty()) {
             pagesServed++
             recentChannels = (recentChannels + page.map { it.channelId }.filter { it.isNotBlank() }).takeLast(CHANNEL_GAP)
+            assembly.page.forEach { item -> item.seedId?.let { chainRuns.served(item.short.id, it) } }
+            onServed(assembly.page.mapIndexed { slot, item -> item.short.id to originOf(item, pagesServed, slot) }.toMap())
             Log.d(TAG, "Page $pagesServed: ${assembly.laneCounts} in $requestsForLastPage request(s)")
         }
         return page
@@ -261,12 +326,13 @@ internal class ShortsFeedPager(
         startVideoId: String?,
         seedInputs: List<ShortsSeedInput>,
     ) {
-        val seeds = mutableListOf<String>()
-        if (startVideoId != null) seeds += startVideoId
-        val wanted = OPENING_SEEDS - seeds.size
-        if (wanted > 0) seeds += engine.selectSeeds(seedInputs, wanted).filterNot { it in seeds }
+        remember(seedInputs)
+        val opening = mutableListOf<String>()
+        if (startVideoId != null) opening += startVideoId
+        val wanted = OPENING_SEEDS - opening.size
+        if (wanted > 0) opening += engine.selectSeeds(seedInputs, wanted).filterNot { it in opening }
         coroutineScope {
-            seeds
+            opening
                 .map { seed ->
                     SeedChain(seed).also(chains::addLast)
                 }.map { chain ->
@@ -276,9 +342,10 @@ internal class ShortsFeedPager(
     }
 
     private suspend fun refillRelated() {
-        chains.removeAll { !it.hasMore }
+        chains.removeAll { !it.hasMore || chainRuns.hasEnded(it.seedId) }
         if (chains.isEmpty()) {
-            val seedInputs = context.seedInputs() + sessionSeeds.values
+            val seedInputs = seedInputs()
+            remember(seedInputs)
             engine.selectSeeds(seedInputs, 1).forEach { chains.addLast(SeedChain(it)) }
         }
         val chain = chains.firstOrNull() ?: return
@@ -321,7 +388,7 @@ internal class ShortsFeedPager(
         queryIndex += batch.size
         if (batch.isEmpty()) return
         val shown = engine.recentlyShownIds()
-        val results =
+        val found =
             coroutineScope {
                 batch
                     .map { query ->
@@ -334,8 +401,26 @@ internal class ShortsFeedPager(
                             }
                         }
                     }.awaitAll()
-            }.flatten()
-        offer(ShortsFeedLane.DISCOVERY, rankTitled(results))
+            }
+        offer(ShortsFeedLane.DISCOVERY, bestOfEachSearch(batch, found))
+    }
+
+    /** The few best new reels of each search, the searches in turn. [found] holds the results of [searches], in their order. */
+    private suspend fun bestOfEachSearch(
+        searches: List<String>,
+        found: List<List<ShortVideo>>,
+    ): List<ShortVideo> {
+        val searchOf = HashMap<String, String>()
+        searches.zip(found) { search, reels -> reels.forEach { searchOf.putIfAbsent(it.id, search) } }
+        val filters = context.filters()
+        val taken = synchronized(poolLock) { pools.values.flatMapTo(HashSet(usedIds)) { pool -> pool.map { it.short.id } } }
+        val fresh = found.flatten().distinctBy { it.id }.filter { it.id !in taken && filters.allows(it) }
+        val best =
+            rankTitled(fresh)
+                // One seen before only takes a place that no new one can.
+                .sortedBy { it.id in filters.seenIds }
+                .groupBy { searchOf.getValue(it.id) }
+        return mixShortsSearches(searches.mapNotNull(best::get)).onEach { foundBy[it.id] = searchOf.getValue(it.id) }
     }
 
     private suspend fun refillSubscriptions(channelsToVisit: Int) {

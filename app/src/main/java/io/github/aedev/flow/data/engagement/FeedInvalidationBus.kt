@@ -31,6 +31,15 @@ object FeedInvalidationBus {
             val videoId: String,
         ) : Event()
 
+        /**
+         * The viewer marked a video watched, or took the mark back. Sent before the history row changes:
+         * a player still playing the video would save its progress over the mark.
+         */
+        data class WatchedMark(
+            val videoId: String,
+            val marked: Boolean,
+        ) : Event()
+
         data class ChannelUnsubscribed(
             val channelId: String,
         ) : Event()

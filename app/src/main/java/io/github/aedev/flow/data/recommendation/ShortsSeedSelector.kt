@@ -10,6 +10,9 @@ internal object ShortsSeedSelector {
     private const val MIN_WATCHED_PERCENT = 60.0
     private const val FULL_WATCH_PERCENT = 90.0
 
+    /** A reel this short runs out before the viewer has decided, so finishing it says little. */
+    private const val TELLING_LENGTH_MS = 15_000L
+
     fun select(
         candidates: List<ShortsSeedInput>,
         maxSeeds: Int,
@@ -43,9 +46,16 @@ internal object ShortsSeedSelector {
         when (source) {
             ShortsSeedSource.WANT_MORE -> 1.5
             ShortsSeedSource.LIKED -> 1.4
-            ShortsSeedSource.WATCHED -> if (percentWatched >= FULL_WATCH_PERCENT) 1.2 else 0.8
+            ShortsSeedSource.WATCHED -> watchedWeight()
             ShortsSeedSource.SAVED -> 1.0
             ShortsSeedSource.FEED -> 0.7
+        }
+
+    private fun ShortsSeedInput.watchedWeight(): Double =
+        when {
+            lengthMs in 1 until TELLING_LENGTH_MS -> 0.3
+            percentWatched >= FULL_WATCH_PERCENT -> 1.2
+            else -> 0.8
         }
 
     private fun recencyWeight(

@@ -64,6 +64,7 @@ internal object DestinationIndex {
         when (destination) {
             SettingsDestination.HOME -> null
             SettingsDestination.TASTE -> R.string.taste_summary
+            SettingsDestination.INTERESTS -> R.string.taste_all_interests_summary
             SettingsDestination.HIDDEN_CONTENT -> R.string.taste_hidden_summary
             SettingsDestination.FAVOURITE_ARTISTS -> R.string.favourite_artists_summary
             SettingsDestination.DISCOVER_CHANNELS -> R.string.discover_channels_summary

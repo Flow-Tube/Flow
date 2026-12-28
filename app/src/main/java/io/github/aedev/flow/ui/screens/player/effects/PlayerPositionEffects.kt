@@ -25,11 +25,13 @@ private var liveDisplayRawPositionMs: Long = 0L
 private var liveDisplayUpdatedAtMs: Long = 0L
 private var liveDisplayLastSeekAtMs: Long = 0L
 
-private fun updateScreenPositionFromPlayer(
+internal fun updateScreenPositionFromPlayer(
     player: Player,
     screenState: PlayerScreenState,
 ) {
     val managerState = EnhancedPlayerManager.getInstance().playerState.value
+    // While the next video loads, the player still holds the one that ended.
+    if (managerState.currentVideoId != null && !managerState.isPrepared) return
     if (managerState.isLive || player.isCurrentMediaItemLive) {
         updateLiveScreenPosition(player, screenState)
         return

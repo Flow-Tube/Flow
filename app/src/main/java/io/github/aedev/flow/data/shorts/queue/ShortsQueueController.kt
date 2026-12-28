@@ -231,6 +231,12 @@ class ShortsQueueController(
         return removeAll { it.channelId == channelId }
     }
 
+    /** Drops the shorts of [ids] still to come. The one on screen and the ones prepared behind it stay. */
+    fun dropAhead(ids: Set<String>): ShortsQueueChange {
+        val kept = _items.value.take(_currentIndex.value + 1 + PREPARED_AHEAD).mapTo(HashSet()) { it.id }
+        return removeAll { it.id in ids && it.id !in kept }
+    }
+
     private fun removeAll(rejected: (ShortVideo) -> Boolean): ShortsQueueChange {
         val current = _items.value
         val updated = current.filterNot(rejected)
@@ -322,6 +328,7 @@ class ShortsQueueController(
     private companion object {
         const val MAX_DEDUPE_ATTEMPTS = 3
         const val MAX_ANCHOR_PAGES = 3
+        const val PREPARED_AHEAD = 2
     }
 }
 

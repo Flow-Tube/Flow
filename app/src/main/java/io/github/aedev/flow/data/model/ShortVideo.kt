@@ -49,12 +49,13 @@ fun ReelEntry.toShortVideo(): ShortVideo =
         playerParams = playerParams,
     )
 
-/** A lockup names the reel and counts its views; its channel arrives when the reel resolves. */
+/** A lockup names the reel, counts its views and says whose it is; the channel's name arrives when the reel resolves. */
 fun ReelLockup.toShortVideo(): ShortVideo =
     ShortVideo(
         id = id,
         thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(id, thumbnailUrl.ifBlank { posterUrl }),
         title = title,
+        channelId = channelId.orEmpty(),
         viewCount = viewCount,
         playerParams = playerParams,
     )

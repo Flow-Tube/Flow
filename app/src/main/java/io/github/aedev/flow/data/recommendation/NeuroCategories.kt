@@ -61,6 +61,16 @@ internal object NeuroCategories {
     /** A category that names a theme of interests; the default ones say too little to group by. */
     fun isTheme(id: String): Boolean = id in IDS.values && id !in SPECIFICITY
 
+    /** From this share of the categorized watching a category is all the viewer watches, near enough. */
+    const val WHOLE_TASTE_SHARE = 0.7
+
+    /** The category nearly all of the viewer's watching is in, once the mix is trusted; null for a mixed taste. */
+    fun wholeTaste(affinity: Map<String, Double>): String? {
+        val total = affinity.values.sum()
+        if (total < MIN_SIGNALS) return null
+        return affinity.maxByOrNull { it.value }?.takeIf { it.value / total >= WHOLE_TASTE_SHARE }?.key
+    }
+
     /** Share of the channel votes a category needs before a cluster counts as in it. */
     private const val CLUSTER_MAJORITY = 0.6
 

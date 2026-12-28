@@ -125,12 +125,13 @@ internal object NeuroVectorMath {
     fun calculateCosineSimilarity(
         user: PreparedVector,
         content: ContentVector,
+        lengthFit: Double? = null,
     ): Double {
         // The index covers the larger side; when the content is not the smaller one, fall back so
         // the migration matches run in the same direction as before.
-        if (user.vector.topics.size <= content.topics.size) return calculateCosineSimilarity(user.vector, content)
+        if (user.vector.topics.size <= content.topics.size) return calculateCosineSimilarity(user.vector, content, lengthFit)
         val userVector = user.vector
-        val scalarScore = scalarSimilarity(userVector, content)
+        val scalarScore = scalarSimilarity(userVector, content, lengthFit)
         if (content.topics.isEmpty()) return scalarScore * SCALAR_ONLY_DAMP
 
         var dotProduct = 0.0
@@ -172,8 +173,9 @@ internal object NeuroVectorMath {
     private fun scalarSimilarity(
         user: ContentVector,
         content: ContentVector,
+        lengthFit: Double?,
     ): Double {
-        val durationSim = 1.0 - abs(user.duration - content.duration)
+        val durationSim = lengthFit ?: (1.0 - abs(user.duration - content.duration))
         val pacingSim = 1.0 - abs(user.pacing - content.pacing)
         val complexitySim = 1.0 - abs(user.complexity - content.complexity)
         return (durationSim * DURATION_SIMILARITY_WEIGHT) +
@@ -181,9 +183,14 @@ internal object NeuroVectorMath {
             (complexitySim * COMPLEXITY_SIMILARITY_WEIGHT)
     }
 
+    /**
+     * How alike [user] and [content] are. A [lengthFit] stands in for the distance between their
+     * lengths: how well the video's length fits the lengths the viewer watches ([NeuroLengthBand]).
+     */
     fun calculateCosineSimilarity(
         user: ContentVector,
         content: ContentVector,
+        lengthFit: Double? = null,
     ): Double {
         val (smallMap, largeMap) =
             if (
@@ -194,13 +201,7 @@ internal object NeuroVectorMath {
                 content.topics to user.topics
             }
 
-        val durationSim = 1.0 - abs(user.duration - content.duration)
-        val pacingSim = 1.0 - abs(user.pacing - content.pacing)
-        val complexitySim = 1.0 - abs(user.complexity - content.complexity)
-        val scalarScore =
-            (durationSim * DURATION_SIMILARITY_WEIGHT) +
-                (pacingSim * PACING_SIMILARITY_WEIGHT) +
-                (complexitySim * COMPLEXITY_SIMILARITY_WEIGHT)
+        val scalarScore = scalarSimilarity(user, content, lengthFit)
 
         if (smallMap.isEmpty()) return scalarScore * SCALAR_ONLY_DAMP
 

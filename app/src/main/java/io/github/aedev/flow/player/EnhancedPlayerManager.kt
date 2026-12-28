@@ -2286,7 +2286,7 @@ class EnhancedPlayerManager private constructor() {
         }
     }
 
-    private fun performAutoAdvance() {
+    private fun performAutoAdvance(viewerAsked: Boolean = false) {
         if (hasNext()) {
             // Queue autoplay can be disabled independently; manual next still works.
             if (!queueAutoplayEnabled) {
@@ -2295,21 +2295,21 @@ class EnhancedPlayerManager private constructor() {
             }
             if (queue.nextIndex() == null && queue.morePending && queuePages.load()) {
                 autoNextLog("auto-advance waiting for the next queue page")
-                advanceAfterPage = ::performAutoAdvance
+                advanceAfterPage = { performAutoAdvance(viewerAsked) }
                 return
             }
             autoNextLog("auto-advance queue playNext")
             _autoAdvanceEvent.tryEmit(Unit)
-            selfStarted.mark(queue.nextIndex()?.let(queue::videoAt)?.id)
+            selfStarted.onAdvance(queue.nextIndex()?.let(queue::videoAt)?.id, viewerAsked)
             playNext(loadStreamsInPlayer = true)
         } else {
             autoNextLog("auto-advance related-autoplay")
-            selfStarted.mark(autoplayCandidates.firstOrNull()?.id)
+            selfStarted.onAdvance(autoplayCandidates.firstOrNull()?.id, viewerAsked)
             if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit) else selfStarted.mark(null)
         }
     }
 
-    private fun startAutoplayCountdown(
+    internal fun startAutoplayCountdown(
         totalSeconds: Int,
         nextVideo: Video,
     ) {
@@ -2319,7 +2319,7 @@ class EnhancedPlayerManager private constructor() {
     fun skipAutoplayCountdown() {
         if (!autoplayCountdownController.stop()) return
         autoNextLog("autoplay countdown skipped -> advance now")
-        performAutoAdvance()
+        performAutoAdvance(viewerAsked = true)
     }
 
     fun cancelAutoplayCountdown() {

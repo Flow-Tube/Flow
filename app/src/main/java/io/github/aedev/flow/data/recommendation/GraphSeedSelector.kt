@@ -13,6 +13,8 @@ internal object GraphSeedSelector {
     /** What a video saved to a playlist counts for as a seed, against 1 for one watched in full. */
     internal const val SAVED_SEED_WEIGHT = 0.6
 
+    private const val BEHIND_OTHERS = 0.99
+
     private val tokenizer by lazy { NeuroTokenizer() }
 
     // Every seed of one selection reads the same topic map; index it once, not once per title word.
@@ -36,19 +38,20 @@ internal object GraphSeedSelector {
         topicScores: Map<String, Double> = emptyMap(),
         communityOf: ((String) -> String)? = null,
         communityMass: Map<String, Double> = emptyMap(),
+        groupOf: ((GraphSeedInput) -> String)? = null,
+        lastInGroup: Set<String> = emptySet(),
     ): List<String> {
         if (candidates.isEmpty() || maxSeeds <= 0) return emptyList()
-        val ranked =
+        val scored =
             candidates
                 .asSequence()
                 .filter { it.isEligible(excludedChannelIds) }
                 .map { seed ->
-                    val rawKey = clusterKey(seed.title, tokenizer, topicScores)
                     ScoredSeed(
                         id = seed.id,
                         // Mapping topic keys to interest COMMUNITIES makes the
                         // spread-first pick allocate one seed per major interest.
-                        clusterKey = communityOf?.invoke(rawKey) ?: rawKey,
+                        clusterKey = filedUnder(seed, topicScores, communityOf, groupOf),
                         weight = seed.score(now),
                     )
                 }.filter { it.weight > 0.0 }
@@ -57,20 +60,57 @@ internal object GraphSeedSelector {
                 .mapNotNull { seeds -> seeds.maxByOrNull { it.weight } }
                 .map { SeedRank(it.id, it.clusterKey, it.weight) }
                 .toList()
+        val ranked = if (lastInGroup.isEmpty()) scored else behindTheirGroup(scored, lastInGroup)
 
         // A light interest gets fewer seeds than [maxPerCluster], so a burst of one new interest takes one
         // seed rather than half of them (#907). Interests with no known weight get one each.
         val presentMass = ranked.map { it.clusterKey }.distinct().sumOf { communityMass[it] ?: 0.0 }
-        if (presentMass <= 0.0) return NeuroScoring.pickDiverseSeeds(ranked, maxSeeds, maxPerCluster)
-        return NeuroScoring.pickDiverseSeeds(ranked, maxSeeds, maxPerCluster) { community ->
-            communityMass[community]?.let { mass -> (maxSeeds * mass / presentMass).roundToInt().coerceIn(1, maxPerCluster) } ?: 1
+        val spread =
+            if (presentMass <= 0.0) {
+                NeuroScoring.pickDiverseSeeds(ranked, maxSeeds, maxPerCluster)
+            } else {
+                NeuroScoring.pickDiverseSeeds(ranked, maxSeeds, maxPerCluster) { community ->
+                    communityMass[community]?.let { mass -> (maxSeeds * mass / presentMass).roundToInt().coerceIn(1, maxPerCluster) } ?: 1
+                }
+            }
+        if (groupOf == null || spread.size >= maxSeeds) return spread
+        // The seeds no interest holds are one lot now, not a lot each: what the interests leave open is still theirs to fill.
+        val unfiled = ranked.filter { it.clusterKey == NeuroSeedGroups.UNFILED && it.id !in spread }.sortedByDescending { it.weight }
+        return spread + unfiled.take(maxSeeds - spread.size).map { it.id }
+    }
+
+    /** [seeds] with each of [last] weighing just under the lightest other seed of its group, so it is asked after them. */
+    private fun behindTheirGroup(
+        seeds: List<SeedRank>,
+        last: Set<String>,
+    ): List<SeedRank> {
+        val lightest = seeds.filter { it.id !in last }.groupBy { it.clusterKey }.mapValues { (_, others) -> others.minOf { it.weight } }
+        return seeds.map { seed ->
+            val others = lightest[seed.clusterKey]
+            if (seed.id in last && others != null) seed.copy(weight = minOf(seed.weight, others * BEHIND_OTHERS)) else seed
         }
+    }
+
+    /**
+     * The interest [seed] counts for when seeds are spread: [groupOf]'s group where the interests were
+     * learned from watched titles ([NeuroSeedGroups]), else the community of the title word the viewer knows best.
+     */
+    fun filedUnder(
+        seed: GraphSeedInput,
+        topicScores: Map<String, Double> = emptyMap(),
+        communityOf: ((String) -> String)? = null,
+        groupOf: ((GraphSeedInput) -> String)? = null,
+    ): String {
+        groupOf?.let { return it(seed) }
+        val rawKey = clusterKey(seed.title, tokenizer, topicScores)
+        return communityOf?.invoke(rawKey) ?: rawKey
     }
 
     /**
      * [select] over [candidates], skipping [cooledIds] (seeds used in the last few hours) unless too
      * few others qualify, with the last of [maxSeeds] given to a lasting interest none of the recent
-     * picks covers ([selectLongTermSeed]).
+     * picks covers ([selectLongTermSeed]) and none of [restingCommunities] is. A seed in [lastInGroup]
+     * is asked only after the other seeds of its group.
      */
     fun selectWithLongTerm(
         candidates: List<GraphSeedInput>,
@@ -82,6 +122,9 @@ internal object GraphSeedSelector {
         cooledIds: Set<String> = emptySet(),
         excludedChannelIds: Set<String> = emptySet(),
         topicScores: Map<String, Double> = emptyMap(),
+        groupOf: ((GraphSeedInput) -> String)? = null,
+        restingCommunities: Set<String> = emptySet(),
+        lastInGroup: Set<String> = emptySet(),
     ): List<String> {
         fun pick(from: List<GraphSeedInput>) =
             select(
@@ -92,6 +135,8 @@ internal object GraphSeedSelector {
                 topicScores = topicScores,
                 communityOf = communityOf,
                 communityMass = communityMass,
+                groupOf = groupOf,
+                lastInGroup = lastInGroup,
             )
 
         // Cooled seeds come back only when no other seed qualifies: half-watched history never does,
@@ -100,16 +145,18 @@ internal object GraphSeedSelector {
         val recent = fresh.ifEmpty { pick(candidates) }
         if (longTermCandidates.isEmpty() || maxSeeds < 2) return recent
         val kept = recent.take(maxSeeds - 1)
-        val covered = candidates.filter { it.id in kept }.mapTo(HashSet()) { communityOf(clusterKey(it.title, tokenizer, topicScores)) }
+        val covered = candidates.filter { it.id in kept }.mapTo(HashSet()) { filedUnder(it, topicScores, communityOf, groupOf) }
         val longTerm =
             selectLongTermSeed(
                 candidates = longTermCandidates,
-                coveredCommunities = covered,
+                coveredCommunities = covered + restingCommunities,
                 communityMass = communityMass,
                 communityOf = communityOf,
                 excludedIds = cooledIds + kept,
                 excludedChannelIds = excludedChannelIds,
                 topicScores = topicScores,
+                groupOf = groupOf,
+                lastInGroup = lastInGroup,
             ) ?: return recent
         return kept + longTerm
     }
@@ -127,16 +174,18 @@ internal object GraphSeedSelector {
         excludedIds: Set<String> = emptySet(),
         excludedChannelIds: Set<String> = emptySet(),
         topicScores: Map<String, Double> = emptyMap(),
+        groupOf: ((GraphSeedInput) -> String)? = null,
+        lastInGroup: Set<String> = emptySet(),
     ): String? {
         if (candidates.isEmpty() || communityMass.isEmpty()) return null
         return candidates
             .asSequence()
             .filter { it.id !in excludedIds && it.isEligible(excludedChannelIds) }
             .mapNotNull { seed ->
-                val community = communityOf(clusterKey(seed.title, tokenizer, topicScores))
+                val community = filedUnder(seed, topicScores, communityOf, groupOf)
                 val mass = communityMass[community] ?: return@mapNotNull null
                 if (community in coveredCommunities) return@mapNotNull null
-                Triple(seed.id, mass, seed.engagementWeight * seed.sourceWeight())
+                Triple(seed.id, mass, if (seed.id in lastInGroup) -1.0 else seed.engagementWeight * seed.sourceWeight())
             }.maxWithOrNull(compareBy<Triple<String, Double, Double>> { it.second }.thenBy { it.third })
             ?.first
     }
