@@ -378,11 +378,20 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "WEB_REMIX" -> YouTubeClient.WEB_REMIX
             "ANDROID" -> YouTubeClient.ANDROID
             "IOS" -> YouTubeClient.IOS
+            "ANDROID_MUSIC" -> YouTubeClient.ANDROID_MUSIC
+            "ANDROID_MUSIC_9" -> currentMusicApp
             else -> YouTubeClient.WEB
         }
 
+    private val currentMusicApp =
+        YouTubeClient.ANDROID_MUSIC.copy(
+            clientVersion = MUSIC_APP_VERSION,
+            userAgent = "com.google.android.apps.youtube.music/$MUSIC_APP_VERSION (Linux; U; Android 14) gzip",
+        )
+
     private companion object {
         const val TAG = "SignedProbe"
+        const val MUSIC_APP_VERSION = "9.51.51"
         const val LIST_PAGES = 3
         const val LIST_WAIT_MS = 30_000L
         val ContextJson =
