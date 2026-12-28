@@ -349,6 +349,7 @@ internal fun PlayerAppearanceScreen(
             )
             switch(PlayerAppearanceIndex.miniPlayerSkip, miniPlayerSkip, viewModel::setMiniPlayerSkip)
             switch(PlayerAppearanceIndex.miniPlayerNextPrev, miniPlayerNextPrev, viewModel::setMiniPlayerNextPrev)
+            switch(PlayerAppearanceIndex.miniPlayerQueue, viewModel.miniPlayerQueue, viewModel::setMiniPlayerQueue)
             nav(
                 PlayerAppearanceIndex.miniBarSwipeLeft,
                 value = swipeLeftLabel,

@@ -371,6 +371,7 @@ class PlayerPreferences(
         val MINI_PLAYER_SCALE = floatPreferencesKey("mini_player_scale")
         val MINI_PLAYER_SHOW_SKIP_CONTROLS = booleanPreferencesKey("mini_player_show_skip_controls")
         val MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS = booleanPreferencesKey("mini_player_show_next_prev_controls")
+        val MINI_PLAYER_QUEUE_BUTTON = booleanPreferencesKey("mini_player_queue_button")
         val MINI_PLAYER_CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("mini_player_continue_watching_enabled")
         val CONTINUE_WATCHING_DISMISSED = stringPreferencesKey("continue_watching_dismissed")
         val MINIMIZE_TO_AUDIO_BAR = booleanPreferencesKey("minimize_to_audio_bar")
@@ -6480,6 +6481,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS] = show
         }
+    }
+
+    /** Whether the floating mini player shows a button for the video queue. */
+    val miniPlayerQueueButton: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MINI_PLAYER_QUEUE_BUTTON] ?: false }
+
+    suspend fun setMiniPlayerQueueButton(show: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MINI_PLAYER_QUEUE_BUTTON] = show }
     }
 
     /** What swiping the music bar or the background video bar to the left does. */

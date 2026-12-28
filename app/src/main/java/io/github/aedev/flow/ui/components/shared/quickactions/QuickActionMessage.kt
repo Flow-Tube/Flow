@@ -12,13 +12,14 @@ import io.github.aedev.flow.player.RemovedQueueEntry
 
 /**
  * A confirmation for the app's snackbar: [text] formatted with [arg], or [plainText] already
- * resolved by a screen, and an [undo] when the action has one.
+ * resolved by a screen, and an [undo] when the action has one. [opensQueue] offers the video queue instead.
  */
 data class QuickActionMessage(
     @StringRes val text: Int = 0,
     val arg: String? = null,
     val undo: QuickActionUndo? = null,
     val plainText: String? = null,
+    val opensQueue: Boolean = false,
 )
 
 /** How to put an action back. Each carries the state to restore, not the state that was set. */

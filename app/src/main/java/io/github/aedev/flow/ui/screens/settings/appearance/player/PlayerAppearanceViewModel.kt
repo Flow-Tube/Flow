@@ -123,6 +123,7 @@ class PlayerAppearanceViewModel
         val miniPlayerScale = preferences.miniPlayerScale.asState(MiniPlayerSize.NORMAL.scale)
         val miniPlayerSkip = preferences.miniPlayerShowSkipControls.asState(false)
         val miniPlayerNextPrev = preferences.miniPlayerShowNextPrevControls.asState(false)
+        val miniPlayerQueue = preferences.miniPlayerQueueButton.asState(false)
         val miniBarSwipeLeft = preferences.miniBarSwipeLeftAction.asState(MiniBarSwipeAction.CLOSE)
         val miniBarSwipeRight = preferences.miniBarSwipeRightAction.asState(MiniBarSwipeAction.CLOSE)
         val queueSwipeLeft = preferences.queueSwipeLeftAction.asState(QueueSwipeAction.PLAY_NEXT)
@@ -267,6 +268,8 @@ class PlayerAppearanceViewModel
         fun setMiniPlayerSize(value: MiniPlayerSize) = write { preferences.setMiniPlayerScale(value.scale) }
 
         fun setMiniPlayerSkip(value: Boolean) = write { preferences.setMiniPlayerShowSkipControls(value) }
+
+        fun setMiniPlayerQueue(value: Boolean) = write { preferences.setMiniPlayerQueueButton(value) }
 
         fun setMiniPlayerNextPrev(value: Boolean) = write { preferences.setMiniPlayerShowNextPrevControls(value) }
 

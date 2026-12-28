@@ -1375,6 +1375,8 @@
     <string name="skip_button_subtitle">Show rewind/forward 10s buttons on the mini player</string>
     <string name="player_nav_btn_title">Show Next/Prev Buttons</string>
     <string name="player_nav_btn_subtitle">Show next and previous video buttons on the mini player</string>
+    <string name="mini_player_queue_title">Show Queue Button</string>
+    <string name="mini_player_queue_summary">Open the queue from the mini player when videos are queued</string>
     <string name="player_appearance_fullscreen_header">Fullscreen</string>
     <string name="player_adaptive_size_title">Adaptive Player Size</string>
     <string name="player_adaptive_size_subtitle">Grow the player for taller videos. Off keeps it 16:9.</string>
@@ -3228,6 +3230,7 @@
     <string name="add_video_to_queue">Add to queue</string>
     <string name="add_video_to_queue_desc">Add to end of video queue</string>
     <string name="added_to_queue_toast">Added to queue</string>
+    <string name="queue_view">View</string>
     <string name="play_next_toast">Will play next</string>
     <string name="no_active_queue_toast">No active video queue. Start playing a video first.</string>
     <!-- Player Dialogs -->

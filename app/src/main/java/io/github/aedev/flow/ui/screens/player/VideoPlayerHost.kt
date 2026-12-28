@@ -71,6 +71,7 @@ fun VideoPlayerHost(
     onNavigateToChannel: (String) -> Unit,
     onNavigateToShorts: (String) -> Unit,
     onNavigateToPlaylist: (String) -> Unit,
+    onOpenQueue: (() -> Unit)? = null,
 ) {
     if (video == null || !isVisible) return
 
@@ -444,6 +445,7 @@ fun VideoPlayerHost(
                     miniPlayerShowSkipControls = miniPlayerShowSkipControls,
                     miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,
                     onClose = onClose,
+                    onOpenQueue = onOpenQueue,
                 )
             },
         )
