@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.music
 import android.app.Activity
 import android.speech.RecognizerIntent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -87,6 +88,12 @@ fun MusicSearchScreen(
         }
     }
 
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    BackHandler(enabled = uiState.isSearching && uiState.isTyping) {
+        focusManager.clearFocus(force = true)
+        viewModel.returnToResults()
+    }
+
     fun dismissSearchInput() {
         keyboardController?.hide()
         focusManager.clearFocus(force = true)
@@ -102,6 +109,7 @@ fun MusicSearchScreen(
                 if (!spokenText.isNullOrBlank()) {
                     viewModel.onQueryChange(spokenText)
                     viewModel.performSearch(spokenText, SearchType.VOICE)
+                    dismissSearchInput()
                 }
             }
         }
@@ -132,7 +140,8 @@ fun MusicSearchScreen(
                     focusManager.clearFocus(force = true)
                 },
                 onBackClick = onBackClick,
-                onClearClick = viewModel::clearSearch,
+                onClearClick = { viewModel.onQueryChange("") },
+                onFieldFocused = viewModel::startTyping,
                 onVoiceSearchClick =
                     if (voiceSearchAvailable) {
                         { launchVoiceSearch(context.getString(R.string.voice_search_prompt), voiceSearchLauncher::launch) }
@@ -164,7 +173,7 @@ fun MusicSearchScreen(
                 onStartRadio = onStartRadio,
                 onPlayWatchPlaylist = onPlayWatchPlaylist,
                 dismissSearchInput = ::dismissSearchInput,
-                onSuggestionPicked = { keyboardController?.hide() },
+                onFillSuggestion = viewModel::onQueryChange,
             )
         }
     }

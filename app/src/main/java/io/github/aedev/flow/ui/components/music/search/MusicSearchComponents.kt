@@ -55,6 +55,7 @@ fun MusicSearchBar(
     onBackClick: () -> Unit,
     onClearClick: () -> Unit,
     onVoiceSearchClick: (() -> Unit)?,
+    onFieldFocused: () -> Unit = {},
     focusRequester: FocusRequester = remember { FocusRequester() },
     privateKeyboard: Boolean = false,
 ) {
@@ -82,6 +83,7 @@ fun MusicSearchBar(
                 onSearch = onSearch,
                 onClear = onClearClick,
                 focusRequester = focusRequester,
+                onFieldFocused = onFieldFocused,
                 privateKeyboard = privateKeyboard,
             )
 
@@ -124,36 +126,6 @@ fun SearchFilterChips(
                 onClick = { onFilterClick(if (selected) null else filter) },
             )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun SearchSuggestionRow(
-    suggestion: String,
-    onClick: () -> Unit,
-) {
-    ListItem(
-        onClick = onClick,
-        leadingContent = {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-            )
-        },
-        trailingContent = {
-            Icon(
-                imageVector = Icons.Rounded.ArrowOutward,
-                contentDescription = null,
-            )
-        },
-    ) {
-        Text(
-            text = suggestion,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
