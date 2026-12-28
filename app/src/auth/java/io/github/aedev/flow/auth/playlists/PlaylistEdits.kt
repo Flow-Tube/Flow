@@ -86,6 +86,23 @@ internal fun playlistAction(
         values.forEach { (key, value) -> put(key, value) }
     }
 
+/**
+ * The edits, of [size] videos at most, that add [videoIds] in their order; YouTube leaves out those the playlist already
+ * holds. A playlist that [addsOnTop], as Watch later does, keeps the order within an edit, so its last videos go first.
+ */
+internal fun addEdits(
+    videoIds: List<String>,
+    size: Int,
+    addsOnTop: Boolean,
+): List<List<JsonObject>> {
+    val edits =
+        videoIds
+            .distinct()
+            .map { playlistAction("ACTION_ADD_VIDEO", "addedVideoId" to it, "dedupeOption" to "DEDUPE_OPTION_DROP_DUPLICATE") }
+            .chunked(size)
+    return if (addsOnTop) edits.asReversed() else edits
+}
+
 /** One move of a playlist edit: [setVideoId] goes before [successor], or to the end when there is none. */
 internal data class PlaylistMove(
     val setVideoId: String,

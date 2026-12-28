@@ -83,11 +83,18 @@ class SaveSongViewModel
             }
         }
 
+        /** Lists the account's playlists for saving [tracks] together. */
+        fun startSavingSeveral(tracks: List<MusicTrack>) = account.loadForSeveral(tracks.map { it.videoId })
+
         /** Adds [tracks] to the playlist in their order; songs already in it stay where they are. */
         fun addAll(
             tracks: List<MusicTrack>,
             playlistId: String,
         ) {
+            if (account.has(playlistId)) {
+                account.addAll(tracks.map { it.videoId }, playlistId)
+                return
+            }
             viewModelScope.launch {
                 val now = System.currentTimeMillis()
                 repository.addVideosToPlaylist(playlistId, tracks.mapIndexed { i, track -> track.toPlaylistVideo(now + i) })

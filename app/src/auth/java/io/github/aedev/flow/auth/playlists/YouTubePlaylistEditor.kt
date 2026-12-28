@@ -160,6 +160,18 @@ class YouTubePlaylistEditor
             return true
         }
 
+        override suspend fun addAll(
+            playlistId: String,
+            videoIds: List<String>,
+        ): Boolean {
+            val edits = addEdits(videoIds, MAX_ACTIONS, addsOnTop = playlistId == WATCH_LATER_ID)
+            val done = edits.all { accounts.editPlaylist(playlistId, it) }
+            // Some may have gone in even when a later part was refused.
+            changed(true)
+            if (playlistId == WATCH_LATER_ID) library.forget(AccountList.WATCH_LATER)
+            return done
+        }
+
         override suspend fun withdrawRemoval(
             playlistId: String,
             videoId: String,

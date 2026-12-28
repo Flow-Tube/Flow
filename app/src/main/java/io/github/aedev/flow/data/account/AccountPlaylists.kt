@@ -56,6 +56,12 @@ interface AccountPlaylists {
         saved: Boolean,
     ): Boolean
 
+    /** Adds [videoIds] to the account's [playlistId] in their order, bar those it already holds; false when YouTube refused. */
+    suspend fun addAll(
+        playlistId: String,
+        videoIds: List<String>,
+    ): Boolean = false
+
     /** Drops the removal of [videoId] from [playlistId] if it still waits for the network; it is not undone once sent. */
     suspend fun withdrawRemoval(
         playlistId: String,

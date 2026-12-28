@@ -85,10 +85,15 @@ fun SaveSongsSheet(
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
+    LaunchedEffect(tracks) { viewModel.startSavingSeveral(tracks) }
+
+    val accountEntries = accountSaveEntries(viewModel.account, accountChoices)
+    val accountIds = remember(accountEntries) { accountEntries.mapTo(HashSet(), CollectionSheetEntry::id) }
     val entries =
-        playlists.map { playlist ->
+        playlists.filterNot { it.id in accountIds }.map { playlist ->
             CollectionSheetEntry(
                 id = playlist.id,
                 name = playlist.name,
@@ -96,7 +101,7 @@ fun SaveSongsSheet(
                 thumbnailUrl = playlist.thumbnailUrl,
                 isSaved = playlist.id in savedIds,
             )
-        }
+        } + accountEntries
 
     SaveToCollectionSheet(
         title = pluralStringResource(R.plurals.add_songs_to_playlist_title, tracks.size, tracks.size),

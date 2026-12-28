@@ -77,13 +77,18 @@ fun SaveVideosSheet(
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val watchLater by viewModel.watchLater.collectAsStateWithLifecycle()
     val filledIds by viewModel.filledIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(videos) { viewModel.startSavingSeveral() }
+    LaunchedEffect(videos) { viewModel.startSavingSeveral(videos) }
+
+    val accountEntries = accountSaveEntries(viewModel.account, accountChoices)
+    val accountIds = remember(accountEntries) { accountEntries.mapTo(HashSet(), CollectionSheetEntry::id) }
+    val own = playlists.filterNot { it.id in accountIds }
 
     SaveToCollectionSheet(
         title = pluralStringResource(R.plurals.save_videos_to_title, videos.size, videos.size),
-        entries = videoCollectionEntries(playlists, watchLater, filledIds, PlaylistRepository.WATCH_LATER_ID in filledIds),
+        entries = videoCollectionEntries(own, watchLater, filledIds, PlaylistRepository.WATCH_LATER_ID in filledIds) + accountEntries,
         placeholderIcon = Icons.AutoMirrored.Outlined.PlaylistPlay,
         createLabel = stringResource(R.string.create_new_playlist),
         emptyLabel = stringResource(R.string.no_playlists_found),

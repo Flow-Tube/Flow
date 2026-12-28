@@ -158,9 +158,10 @@ class SaveVideoViewModel
             }
         }
 
-        fun startSavingSeveral() {
+        fun startSavingSeveral(videos: List<Video>) {
             _filledIds.value = emptySet()
             loadedVideoId = null
+            account.loadForSeveral(videos.map { it.id })
         }
 
         /** Adds [videos] to a list in their order; ones already in it stay where they are. */
@@ -168,7 +169,14 @@ class SaveVideoViewModel
             videos: List<Video>,
             collectionId: String,
         ) {
+            if (collectionId != PlaylistRepository.WATCH_LATER_ID && account.has(collectionId)) {
+                account.addAll(videos.map { it.id }, collectionId)
+                return
+            }
             if (collectionId in _filledIds.value) return
+            if (collectionId == PlaylistRepository.WATCH_LATER_ID && account.has(AccountSaveChoices.WATCH_LATER_ID)) {
+                account.addAll(videos.map { it.id }, AccountSaveChoices.WATCH_LATER_ID)
+            }
             _filledIds.update { it + collectionId }
             viewModelScope.launch {
                 runCatching {
@@ -187,6 +195,7 @@ class SaveVideoViewModel
             description: String,
         ) {
             viewModelScope.launch {
+                if (account.create(name, description, videos.map { it.id })) return@launch
                 val playlistId = System.currentTimeMillis().toString()
                 repository.createPlaylist(playlistId, name, description, true)
                 repository.addVideosToPlaylist(playlistId, videos)
