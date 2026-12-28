@@ -70,6 +70,7 @@ private fun JsonObject.toLibrarySong(): LibrarySong? {
             duration = duration,
             viewCount = 0L,
             uploadDate = "",
+            timestamp = 0L,
             isMusic = true,
         ),
         removeToken = removeToken(),
