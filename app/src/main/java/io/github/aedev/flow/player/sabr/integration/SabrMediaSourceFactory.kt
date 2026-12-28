@@ -18,7 +18,6 @@ import io.github.aedev.flow.player.sabr.core.SabrSessionState
 import io.github.aedev.flow.player.sabr.core.SabrStreamController
 import io.github.aedev.flow.player.sabr.network.SabrDataSource
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
-import io.github.aedev.flow.player.stream.VideoCodecUtils
 
 @UnstableApi
 object SabrMediaSourceFactory {
@@ -70,21 +69,16 @@ object SabrMediaSourceFactory {
         val userAgent = info.clientUserAgent.ifEmpty { YouTubeClient.USER_AGENT_WEB }
         val dataSource = SabrDataSource(userAgent)
         val controller = SabrStreamController(dataSource, sessionState)
-        val reloadHeight = info.targetHeight.takeIf { it > 0 } ?: info.videoHeight
-        val reloadCodec = VideoCodecUtils.codecKeyFromMimeType(info.videoMimeType)
         // Keep the content-playback nonce stable across reloads — a fresh cpn each reload reads
         // as a new playback session and re-triggers the server's RELOAD_PLAYER_RESPONSE demand.
         val sessionCpn = sessionState.cpn
-        val reloadClient = SabrClientIdentity.sabrClientFor(info.clientNameId)
         val orchestrator =
             SabrOrchestrator(controller) { event ->
-                InnerTubeVideoStreamExtractor.resolveSabrDownload(
+                InnerTubeVideoStreamExtractor.resolveSabrReload(
                     videoId = videoId,
-                    targetHeight = reloadHeight,
-                    preferredCodec = reloadCodec,
-                    reloadToken = event.reloadToken,
+                    playing = info,
                     cpn = sessionCpn.ifEmpty(SabrCpn::generate),
-                    client = reloadClient,
+                    reloadToken = event.reloadToken,
                 )
             }
 
