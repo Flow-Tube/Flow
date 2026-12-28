@@ -626,6 +626,7 @@ class PlayerPreferences(
 
         // Audio track preference
         val MUSIC_AUDIO_QUALITY = device(stringPreferencesKey("music_audio_quality"))
+        val VIDEO_AUDIO_QUALITY = device(stringPreferencesKey("video_audio_quality"))
 
         // Shorts quality preferences
         val SHORTS_QUALITY_WIFI = device(stringPreferencesKey("shorts_quality_wifi"))
@@ -2757,6 +2758,17 @@ class PlayerPreferences(
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.MUSIC_AUDIO_QUALITY] = quality.label
         }
+    }
+
+    /** The sound of regular videos (#3020). Shorts, live streams and downloads keep their own. */
+    val videoAudioQuality: Flow<MusicAudioQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_AUDIO_QUALITY]?.let(MusicAudioQuality::fromString) ?: MusicAudioQuality.HIGH
+            }
+
+    suspend fun setVideoAudioQuality(quality: MusicAudioQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.VIDEO_AUDIO_QUALITY] = quality.label }
     }
 
     // Background play

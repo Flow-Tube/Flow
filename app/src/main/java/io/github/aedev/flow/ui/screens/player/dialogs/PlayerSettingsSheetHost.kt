@@ -13,18 +13,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
+import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PictureInPictureHelper
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
+import io.github.aedev.flow.player.stream.StreamSizeEstimator
+import io.github.aedev.flow.player.stream.VideoAudioQuality
 import io.github.aedev.flow.ui.components.videoplayer.settings.SettingsMenuDialog
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.saveChosenPlaybackSpeed
@@ -74,6 +78,11 @@ internal fun PlayerSettingsSheetHost(
     val sphericalMotion by playerPreferences.sphericalMotionEnabled.collectAsState(initial = true)
     val sphericalDragSpeed by playerPreferences.sphericalDragSpeed.collectAsState(initial = DEFAULT_SPHERICAL_DRAG_SPEED)
     val qualitySizesEnabled by playerPreferences.qualitySizesEnabled.collectAsState(initial = false)
+    val videoAudioQuality by playerPreferences.videoAudioQuality.collectAsState(initial = MusicAudioQuality.HIGH)
+    val streamSizes =
+        remember(uiState.streamSizes, uiState.innerTubeAudioFormats, videoAudioQuality) {
+            uiState.sizesAtAudioQuality(videoAudioQuality.resolve(NetworkState.isOnWifi(context)))
+        }
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsState()
     val soundOnly by GlobalPlayerState.isVideoSoundOnly.collectAsState()
     val subtitleFilePicker =
@@ -194,12 +203,24 @@ internal fun PlayerSettingsSheetHost(
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
         useGroupedQualitySelector = groupedQualitySelectorEnabled,
-        streamSizes = if (qualitySizesEnabled && uiState.localFilePath == null) uiState.streamSizes else emptyMap(),
+        streamSizes = if (qualitySizesEnabled && uiState.localFilePath == null) streamSizes else emptyMap(),
         onStreamOnline = viewModel::streamOnline.takeIf { uiState.canStreamLocalCopyOnline(NetworkState.isOnline(context)) },
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,
     )
 }
+
+/** What playing takes with the chosen sound; [VideoPlayerUiState.streamSizes] counts the best, as downloads do. */
+private fun VideoPlayerUiState.sizesAtAudioQuality(quality: MusicAudioQuality): Map<String, Long> =
+    if (quality == MusicAudioQuality.HIGH) {
+        streamSizes
+    } else {
+        StreamSizeEstimator.fromInnerTubeFormats(
+            innerTubeVideoFormats,
+            VideoAudioQuality.formats(innerTubeAudioFormats, quality),
+            (cachedVideo?.duration ?: 0) * 1_000L,
+        )
+    }
 
 /**
  * The system file picker, opening in the given folder. Subtitle files have no reliable MIME type, so

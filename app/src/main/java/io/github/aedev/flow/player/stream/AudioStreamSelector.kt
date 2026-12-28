@@ -28,18 +28,20 @@ object AudioStreamSelector {
     private fun selectByQuality(
         streams: List<AudioStream>,
         preferredMusicAudioQuality: MusicAudioQuality,
-    ): AudioStream? {
-        if (streams.isEmpty()) return null
+    ): AudioStream? = byQuality(streams, preferredMusicAudioQuality, MEDIUM_BITRATE_TARGET) { it.audioBitrate() }
 
-        val streamsWithKnownBitrate = streams.filter { it.audioBitrate() > 0 }.ifEmpty { streams }
-        return when (preferredMusicAudioQuality) {
-            MusicAudioQuality.AUTO,
-            MusicAudioQuality.HIGH,
-            -> streamsWithKnownBitrate.maxByOrNull { it.audioBitrate() }
-
-            MusicAudioQuality.MEDIUM -> streamsWithKnownBitrate.minByOrNull { abs(it.audioBitrate() - MEDIUM_BITRATE_TARGET) }
-
-            MusicAudioQuality.LOW -> streamsWithKnownBitrate.minByOrNull { it.audioBitrate() }
+    /** The item [quality] asks for by bitrate: the highest, the one nearest [mediumTarget], or the lowest. */
+    internal fun <T> byQuality(
+        items: List<T>,
+        quality: MusicAudioQuality,
+        mediumTarget: Int,
+        bitrateOf: (T) -> Int,
+    ): T? {
+        val known = items.filter { bitrateOf(it) > 0 }.ifEmpty { items }
+        return when (quality) {
+            MusicAudioQuality.AUTO, MusicAudioQuality.HIGH -> known.maxByOrNull(bitrateOf)
+            MusicAudioQuality.MEDIUM -> known.minByOrNull { abs(bitrateOf(it) - mediumTarget) }
+            MusicAudioQuality.LOW -> known.minByOrNull(bitrateOf)
         }
     }
 
