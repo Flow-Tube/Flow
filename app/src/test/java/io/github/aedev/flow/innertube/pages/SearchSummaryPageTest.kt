@@ -1,5 +1,6 @@
 package io.github.aedev.flow.innertube.pages
 
+import io.github.aedev.flow.innertube.models.AlbumItem
 import io.github.aedev.flow.innertube.models.Artist
 import io.github.aedev.flow.innertube.models.ArtistItem
 import io.github.aedev.flow.innertube.models.SongItem
@@ -143,5 +144,63 @@ class SearchSummaryPageTest {
                 .items
                 .map { it.id },
         )
+    }
+
+    @Test
+    fun `podcasts and profiles are listed, and an episode names its show`() {
+        val page =
+            SearchSummaryPage.fromSearchResponse(
+                InnerTubeJson.search(
+                    listOf(
+                        itemSection(InnerTubeJson.podcastRow("MPSPPLp1", "PLp1", "Song Exploder", "Hrishikesh")),
+                        itemSection(browseRow("UCp1", InnerTubeJson.USER, "Zantoro", listOf(run("Profile"), separator(), run("@zantoro")))),
+                        itemSection(InnerTubeJson.episodeRow("e1", "Episode one", "Apr 2", "Song Exploder")),
+                    ),
+                ),
+            )
+
+        assertEquals(
+            listOf(SearchSummaryKind.PODCASTS, SearchSummaryKind.PROFILES, SearchSummaryKind.EPISODES),
+            page.summaries.map { it.kind },
+        )
+        val profile = page.summaries[1].items.single() as ArtistItem
+        assertTrue(profile.isProfile)
+        assertEquals("@zantoro", profile.subscriberCountText)
+        val episode = page.summaries[2].items.single() as SongItem
+        assertEquals(listOf("Song Exploder"), episode.artists.map { it.name })
+        assertNull(episode.viewCountText)
+    }
+
+    @Test
+    fun `an artist keeps its audience and needs no shuffle to be listed`() {
+        val listed = SearchSummaryPage.fromMusicResponsiveListItemRenderer(InnerTubeJson.decodeRow(artist("UCa1"))) as ArtistItem
+        assertEquals("40M monthly audience", listed.subscriberCountText)
+
+        val small =
+            SearchSummaryPage.fromMusicResponsiveListItemRenderer(
+                InnerTubeJson.decodeRow(InnerTubeJson.artistRow("UCa2", "Gary", "3 subscribers")),
+            )
+        assertEquals("Gary", small?.title)
+    }
+
+    @Test
+    fun `a suggested video without a channel does not take its views for the artist`() {
+        val row = songRow("v1", "Blind spots", OMV, listOf(run("Video"), separator(), run("103K views")))
+        val video = SearchSuggestionPage.fromMusicResponsiveListItemRenderer(InnerTubeJson.decodeRow(row)) as SongItem
+
+        assertEquals(emptyList<Artist>(), video.artists)
+        assertEquals("103K views", video.viewCountText)
+    }
+
+    @Test
+    fun `an album row keeps whether it is a single, an EP or an album`() {
+        fun typeOf(vararg line: String): String? {
+            val row = InnerTubeJson.decodeRow(browseRow("MPREb_1", ALBUM, "Blinding Lights", line.toList()))
+            return (SearchSummaryPage.fromMusicResponsiveListItemRenderer(row) as AlbumItem).releaseType
+        }
+
+        assertEquals("Single", typeOf(run("Single"), separator(), byAcdc, separator(), run("2021")))
+        assertEquals("EP", typeOf(run("EP"), separator(), byAcdc, separator(), run("2005")))
+        assertNull(typeOf(byAcdc, separator(), byAcdc))
     }
 }

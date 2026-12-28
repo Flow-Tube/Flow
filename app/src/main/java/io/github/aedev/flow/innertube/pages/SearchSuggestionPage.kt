@@ -12,6 +12,15 @@ import io.github.aedev.flow.innertube.models.splitBySeparator
 
 object SearchSuggestionPage {
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): YTItem? {
+        val secondaryLine =
+            renderer.flexColumns
+                .getOrNull(1)
+                ?.musicResponsiveListItemFlexColumnRenderer
+                ?.text
+                ?.runs
+                ?.splitBySeparator()
+                .orEmpty()
+        val countText = renderer.countText()
         return when {
             renderer.isSong -> {
                 SongItem(
@@ -25,36 +34,33 @@ object SearchSuggestionPage {
                             ?.firstOrNull()
                             ?.text ?: return null,
                     artists =
-                        renderer.flexColumns
+                        secondaryLine
                             .getOrNull(1)
-                            ?.musicResponsiveListItemFlexColumnRenderer
-                            ?.text
-                            ?.runs
-                            ?.splitBySeparator()
-                            ?.getOrNull(1)
-                            ?.oddElements()
-                            ?.map {
+                            ?.takeIf { it.singleOrNull()?.text != countText }
+                            .orEmpty()
+                            .oddElements()
+                            .map {
                                 Artist(
                                     name = it.text,
                                     id = it.navigationEndpoint?.browseEndpoint?.browseId,
                                 )
-                            } ?: return null,
+                            },
                     album =
                         renderer.flexColumns
-                            .getOrNull(
-                                2,
-                            )?.musicResponsiveListItemFlexColumnRenderer
+                            .getOrNull(2)
+                            ?.musicResponsiveListItemFlexColumnRenderer
                             ?.text
                             ?.runs
                             ?.firstOrNull()
-                            ?.let {
-                                Album(
-                                    name = it.text,
-                                    id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
-                                )
+                            ?.let { run ->
+                                run.navigationEndpoint
+                                    ?.browseEndpoint
+                                    ?.browseId
+                                    ?.let { Album(name = run.text, id = it) }
                             },
                     duration = null,
                     musicVideoType = renderer.musicVideoType,
+                    viewCountText = countText,
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                     explicit =
                         renderer.badges?.find {
@@ -96,13 +102,6 @@ object SearchSuggestionPage {
             }
 
             renderer.isAlbum -> {
-                val secondaryLine =
-                    renderer.flexColumns
-                        .getOrNull(1)
-                        ?.musicResponsiveListItemFlexColumnRenderer
-                        ?.text
-                        ?.runs
-                        ?.splitBySeparator() ?: return null
                 AlbumItem(
                     browseId = renderer.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
                     playlistId =
@@ -115,6 +114,7 @@ object SearchSuggestionPage {
                             ?.navigationEndpoint
                             ?.watchPlaylistEndpoint
                             ?.playlistId ?: return null,
+                    releaseType = secondaryLine.releaseType(),
                     title =
                         renderer.flexColumns
                             .firstOrNull()

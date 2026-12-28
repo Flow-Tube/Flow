@@ -93,6 +93,7 @@ private val MusicItemDensity.horizontalPadding: Dp
  * [leadingContent] for anything before the artwork, [thumbnailOverlay] for progress or state drawn
  * on it, [trailingContent] for an extra affordance before the overflow menu. [leadingContent] wins
  * when both it and [index] are supplied.
+ * [showPlayCount] keeps the song's count beside its length; without a length it always shows.
  *
  * The playing row keeps its shape and takes its container and text colours from its own artwork,
  * so the highlight is the record's colour rather than the theme's.
@@ -106,6 +107,7 @@ fun MusicTrackItem(
     density: MusicItemDensity = MusicItemDensity.Comfortable,
     index: Int? = null,
     playCount: String? = null,
+    showPlayCount: Boolean = false,
     shape: Shape = RectangleShape,
     containerColor: Color = Color.Transparent,
     thumbnailWidth: Dp = density.thumbnailSize,
@@ -230,7 +232,7 @@ fun MusicTrackItem(
                 }
 
                 Text(
-                    text = track.metadataLine(playCount),
+                    text = track.metadataLine(playCount, showPlayCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = subtitleColor,
                     maxLines = 1,
@@ -258,14 +260,21 @@ fun MusicTrackItem(
 }
 
 @Composable
-private fun MusicTrack.metadataLine(playCount: String?): String {
-    val suffix =
-        when {
-            duration > 0 -> formatDuration(duration)
-            views > 0 -> formatViewCount(views)
-            else -> null
-        }
-    return listOfNotNull(suffix, playCount).fold(artist) { line, detail ->
+private fun MusicTrack.metadataLine(
+    playCount: String?,
+    showPlayCount: Boolean,
+): String {
+    val length = duration.takeIf { it > 0 }?.let { formatDuration(it) }
+    val count = playCount ?: countLabel().takeIf { showPlayCount || length == null }
+    return listOfNotNull(length, count).fold(artist) { line, detail ->
         stringResource(R.string.year_artist_template, line, detail)
     }
+}
+
+/** A song is played and a video is viewed, as YouTube Music words it. */
+@Composable
+private fun MusicTrack.countLabel(): String? {
+    if (views <= 0) return null
+    val template = if (isVideoSong) R.string.views_count_short_template else R.string.plays_count_short_template
+    return stringResource(template, formatViewCount(views))
 }
