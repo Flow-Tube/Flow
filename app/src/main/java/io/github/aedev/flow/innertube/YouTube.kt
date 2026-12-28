@@ -1354,11 +1354,7 @@ object YouTube {
                         ?.mapNotNull {
                             AlbumPage.getSong(it, album)
                         }.orEmpty()
-                continuation =
-                    response.continuationContents
-                        ?.musicPlaylistShelfContinuation
-                        ?.continuations
-                        ?.getContinuation()
+                continuation = AlbumPage.songsContinuation(response)
             }
             songs
         }

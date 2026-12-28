@@ -6,6 +6,7 @@ import io.github.aedev.flow.innertube.models.Artist
 import io.github.aedev.flow.innertube.models.MusicResponsiveHeaderRenderer
 import io.github.aedev.flow.innertube.models.MusicResponsiveListItemRenderer
 import io.github.aedev.flow.innertube.models.SongItem
+import io.github.aedev.flow.innertube.models.getContinuation
 import io.github.aedev.flow.innertube.models.getItems
 import io.github.aedev.flow.innertube.models.oddElements
 import io.github.aedev.flow.innertube.models.response.BrowseResponse
@@ -43,6 +44,18 @@ data class AlbumPage(
                         versions.all { version -> version.artists.orEmpty().any { it.id in albumArtistIds } }
                 }.orEmpty()
         }
+
+        /** The token after a page of an album's songs, which comes as the last row of that page. */
+        fun songsContinuation(response: BrowseResponse): String? =
+            response.onResponseReceivedActions
+                ?.firstOrNull()
+                ?.appendContinuationItemsAction
+                ?.continuationItems
+                ?.getContinuation()
+                ?: response.continuationContents
+                    ?.musicPlaylistShelfContinuation
+                    ?.continuations
+                    ?.getContinuation()
 
         fun durationText(header: MusicResponsiveHeaderRenderer?): String? =
             header
