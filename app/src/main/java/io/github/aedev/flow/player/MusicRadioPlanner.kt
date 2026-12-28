@@ -121,6 +121,12 @@ internal object MusicRadioPlanner {
         return if (fresh.isEmpty() && live.size == existing.size) existing else live + fresh
     }
 
+    /** The station YouTube mixes from two songs, both of which it plays first. */
+    fun stationOf(
+        first: String,
+        second: String,
+    ): String = "RDATv${first}v$second"
+
     const val MAX_RADIO_ANCHORS = 8
 
     /**

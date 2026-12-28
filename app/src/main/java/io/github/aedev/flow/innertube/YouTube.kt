@@ -106,6 +106,7 @@ import io.github.aedev.flow.innertube.pages.mixSeedVideoId
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.playlistSongEntries
+import io.github.aedev.flow.innertube.pages.radioFilters
 import io.github.aedev.flow.innertube.pages.reel.ReelItem
 import io.github.aedev.flow.innertube.pages.reel.ReelLockup
 import io.github.aedev.flow.innertube.pages.reel.ReelParams
@@ -2445,6 +2446,15 @@ object YouTube {
                 relatedEndpoint = relatedBrowseEndpoint,
                 continuation = playlistPanelRenderer.continuations?.getContinuation(),
                 endpoint = endpoint,
+                radioFilters =
+                    radioFilters(
+                        watchNextTabs
+                            ?.firstOrNull()
+                            ?.tabRenderer
+                            ?.content
+                            ?.musicQueueRenderer
+                            ?.subHeaderChipCloud,
+                    ),
             )
         }
 

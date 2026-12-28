@@ -34,6 +34,7 @@ internal fun rememberPlayerQueueActions(
             onAddRadioToQueue = { viewModel.addRadioTrackToQueue(it) },
             onRemoveRadioTracks = { tracks -> tracks.forEach { EnhancedMusicPlayerManager.removeAutomixItem(it.videoId) } },
             onToggleEndlessRadio = { viewModel.setEndlessRadioEnabled(it) },
+            onPickRadioFilter = EnhancedMusicPlayerManager.radioTuning::pick,
             onShuffleQueue = { viewModel.toggleShuffle() },
             onCycleRepeat = { viewModel.toggleRepeat() },
             onRemoveTracks = { indices ->

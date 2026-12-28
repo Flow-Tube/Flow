@@ -185,6 +185,7 @@ internal fun NowPlayingSidePane(
             QueueList(
                 queue = uiState.queue,
                 radioTracks = uiState.autoplaySuggestions,
+                radioFilters = uiState.radioFilters,
                 currentIndex = uiState.currentQueueIndex,
                 // The warm tree stays composed while collapsed; the row waveform must not animate there.
                 isPlaying = uiState.isPlaying && isPlayerSheetExpanded,
@@ -225,6 +226,7 @@ internal fun NowPlayingQueueSheet(
             sheetCornerRadius = cornerRadius,
             queue = uiState.queue,
             radioTracks = uiState.autoplaySuggestions,
+            radioFilters = uiState.radioFilters,
             currentIndex = uiState.currentQueueIndex,
             isPlaying = uiState.isPlaying,
             isRadioLoading = uiState.isRadioLoading,
