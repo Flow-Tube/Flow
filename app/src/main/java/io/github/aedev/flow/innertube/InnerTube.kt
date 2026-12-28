@@ -890,6 +890,22 @@ class InnerTube {
         }
     }
 
+    suspend fun playlistSongList(
+        client: YouTubeClient,
+        playlistId: String,
+    ) = withRetry {
+        httpClient.post("get_playlist_filter_search_metadata") {
+            ytClient(client)
+            setBody(
+                GetQueueBody(
+                    context = client.toContext(locale, visitorData, null),
+                    videoIds = null,
+                    playlistId = playlistId,
+                ),
+            )
+        }
+    }
+
     suspend fun getTranscript(
         client: YouTubeClient,
         videoId: String,

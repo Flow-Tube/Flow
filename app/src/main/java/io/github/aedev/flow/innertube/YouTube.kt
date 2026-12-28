@@ -66,6 +66,7 @@ import io.github.aedev.flow.innertube.pages.NextPage
 import io.github.aedev.flow.innertube.pages.NextResult
 import io.github.aedev.flow.innertube.pages.PlaylistContinuationPage
 import io.github.aedev.flow.innertube.pages.PlaylistPage
+import io.github.aedev.flow.innertube.pages.PlaylistSongEntry
 import io.github.aedev.flow.innertube.pages.RelatedPage
 import io.github.aedev.flow.innertube.pages.SearchPage
 import io.github.aedev.flow.innertube.pages.SearchResult
@@ -104,6 +105,7 @@ import io.github.aedev.flow.innertube.pages.explore.trendingVideoChart
 import io.github.aedev.flow.innertube.pages.mixSeedVideoId
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
+import io.github.aedev.flow.innertube.pages.playlistSongEntries
 import io.github.aedev.flow.innertube.pages.reel.ReelItem
 import io.github.aedev.flow.innertube.pages.reel.ReelLockup
 import io.github.aedev.flow.innertube.pages.reel.ReelParams
@@ -2576,6 +2578,10 @@ object YouTube {
         runCatching {
             RelatedPage.fromBrowseResponse(innerTube.browse(currentMusicClient(), endpoint.browseId).parsedBody<BrowseResponse>())
         }
+
+    /** Every song of a playlist in one answer, however long it is. */
+    suspend fun playlistSongList(playlistId: String): Result<List<PlaylistSongEntry>> =
+        runCatching { playlistSongEntries(innerTube.playlistSongList(currentMusicClient(), playlistId).parsedBody<JsonObject>()) }
 
     suspend fun queue(
         videoIds: List<String>? = null,
