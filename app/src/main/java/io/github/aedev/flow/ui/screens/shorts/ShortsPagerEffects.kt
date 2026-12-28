@@ -16,9 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
+import io.github.aedev.flow.ui.components.shared.LocalNetworkOnline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -55,6 +59,8 @@ internal fun ShortsPagerPlaybackEffects(
     viewModel: ShortsViewModel,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val networkOnline = LocalNetworkOnline.current
     val playerPool = remember { ShortsPlayerPool.getInstance() }
     val isLowRamDevice =
         remember(context) {
@@ -73,7 +79,7 @@ internal fun ShortsPagerPlaybackEffects(
         val preferredLang = playerPreferences.preferredAudioLanguage.first()
 
         playerPool.activatePlayer(playPage, current.id)
-        prepareReel(playerPool, viewModel, playPage, current, height, preferredLang, shouldPlay = true)
+        var prepared = prepareReel(playerPool, viewModel, playPage, current, height, preferredLang, shouldPlay = true)
         viewModel.loadShortDetails(current.id)
         launch {
             delay(SHOWN_DWELL_MS)
@@ -82,6 +88,19 @@ internal fun ShortsPagerPlaybackEffects(
 
         playerPool.releaseUnusedPlayers(playPage)
         preparedShortId.value = current.id
+
+        // Only while the app is visible: a reel found later would start playing in the background.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val online = snapshotFlow { networkOnline.value }
+            if (!prepared) {
+                prepared =
+                    retryReelLookup(online, isRefused = { viewModel.isReelRefused(current.id) }) {
+                        prepareReel(playerPool, viewModel, playPage, current, height, preferredLang, shouldPlay = true)
+                    }
+            }
+            val player = playerPool.ownedPlayer(playPage, current.id) ?: return@repeatOnLifecycle
+            reloadLostReel(player.connectionLost(), online, reload = player::prepare)
+        }
     }
 
     // Keyed on the neighbours' ids as well as the page: enrichment can reorder the reels after the
@@ -144,6 +163,7 @@ internal fun ShortsPagerPlaybackEffects(
     }
 }
 
+/** False when the reel got no streams, so nothing is loaded for it. */
 private suspend fun prepareReel(
     playerPool: ShortsPlayerPool,
     viewModel: ShortsViewModel,
@@ -152,12 +172,12 @@ private suspend fun prepareReel(
     targetHeight: Int,
     preferredLang: String,
     shouldPlay: Boolean,
-) {
+): Boolean {
     try {
         val streams = viewModel.getPlaybackStreams(short.id, targetHeight, preferredLang)
         if (streams == null) {
             Log.w(TAG, "No stream URL resolved for ${short.id}")
-            return
+            return false
         }
         playerPool.prepare(
             index = index,
@@ -171,8 +191,10 @@ private suspend fun prepareReel(
             videoAdaptiveManifest = streams.videoAdaptiveManifest,
             captions = streams.captions,
         )
+        return true
     } catch (e: Exception) {
         Log.e(TAG, "Failed to prepare player for ${short.id}", e)
+        return false
     }
 }
 
