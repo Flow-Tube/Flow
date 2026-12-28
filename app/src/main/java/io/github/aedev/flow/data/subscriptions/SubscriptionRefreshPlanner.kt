@@ -19,6 +19,12 @@ data class SubscriptionRefreshPlan(
 ) {
     val isEmpty: Boolean get() = channelIds.isEmpty()
 
+    /** This plan less the channels in [covered]. A plan that lost any channel is no longer a full one. */
+    fun without(covered: Set<String>): SubscriptionRefreshPlan {
+        val left = channelIds.filterNot { it in covered }
+        return if (left.size == channelIds.size) this else copy(channelIds = left, isFullRefresh = false)
+    }
+
     companion object {
         val NOTHING_TO_DO = SubscriptionRefreshPlan(channelIds = emptyList(), isFullRefresh = false)
     }
