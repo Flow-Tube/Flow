@@ -538,6 +538,7 @@ class VideoDownloadManager
                         duration = dwi.download.duration.toInt(),
                         viewCount = dwi.download.viewCount,
                         uploadDate = "",
+                        timestamp = 0L,
                         description = dwi.download.description,
                         likeCount = dwi.download.likeCount,
                     ),

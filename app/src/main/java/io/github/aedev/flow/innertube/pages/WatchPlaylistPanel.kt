@@ -97,5 +97,6 @@ private fun JsonObject.toPanelVideo(): Video? {
         duration = parseDurationText(this["lengthText"].youtubeText()) ?: 0,
         viewCount = 0L,
         uploadDate = "",
+        timestamp = 0L,
     )
 }

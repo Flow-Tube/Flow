@@ -72,4 +72,5 @@ internal fun Note.toVideo(): Video =
         duration = subject?.durationSeconds ?: 0,
         viewCount = 0,
         uploadDate = "",
+        timestamp = 0L,
     )

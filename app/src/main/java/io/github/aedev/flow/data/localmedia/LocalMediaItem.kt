@@ -59,6 +59,7 @@ fun LocalMediaItem.toVideo(): Video =
         duration = (durationMs / MILLIS_PER_SECOND).toInt(),
         viewCount = 0,
         uploadDate = "",
+        timestamp = 0L,
     )
 
 /** The file as the music player's track; a song without artist tags is credited to its folder. */

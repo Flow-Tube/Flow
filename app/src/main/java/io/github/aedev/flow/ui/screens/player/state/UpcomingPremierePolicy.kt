@@ -86,6 +86,7 @@ internal object UpcomingPremierePolicy {
                 duration = 0,
                 viewCount = 0L,
                 uploadDate = "",
+                timestamp = 0L,
             )
         return base.copy(
             title = base.title.ifBlank { details?.title.orEmpty() },

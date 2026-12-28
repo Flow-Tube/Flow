@@ -73,5 +73,6 @@ internal fun SavedCommentTarget.toVideo(): Video =
         duration = durationSeconds,
         viewCount = 0,
         uploadDate = "",
+        timestamp = 0L,
         isShort = kind == SavedCommentTargetKind.Short,
     )
