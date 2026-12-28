@@ -34,6 +34,7 @@ import io.github.aedev.flow.ui.components.music.search.musicSearchFilters
 import io.github.aedev.flow.ui.components.music.section.MusicMoodsShelf
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
+import io.github.aedev.flow.ui.components.search.SearchCorrectionRow
 import io.github.aedev.flow.ui.components.search.rememberSearchHistoryRemoval
 import io.github.aedev.flow.ui.components.search.searchHistoryItems
 import io.github.aedev.flow.ui.components.search.shownHistory
@@ -228,6 +229,13 @@ internal fun MusicSearchBody(
             activeFilter = uiState.activeFilter,
             onFilterClick = viewModel::applyFilter,
         )
+        uiState.correction?.takeUnless { uiState.exactQuery }?.let { correction ->
+            SearchCorrectionRow(
+                correction = correction,
+                onSearchExactly = viewModel::searchExactly,
+                onSearchCorrected = { viewModel.performSearch(it) },
+            )
+        }
 
         val searchSource = stringResource(R.string.search_source_template).format(query)
         val artistSourceTemplate = stringResource(R.string.artist_source_template)
@@ -248,7 +256,7 @@ internal fun MusicSearchBody(
                 error = error,
                 onRetry = {
                     val filter = uiState.activeFilter
-                    if (filter == null) viewModel.performSearch(query) else viewModel.applyFilter(filter)
+                    viewModel.applyFilter(filter)
                 },
             )
         } else if (!hasResults) {

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.innertube.models
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class MusicShelfRenderer(
@@ -15,6 +16,8 @@ data class MusicShelfRenderer(
     data class Content(
         val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?,
         val continuationItemRenderer: ContinuationItemRenderer?,
+        val showingResultsForRenderer: JsonObject? = null,
+        val didYouMeanRenderer: JsonObject? = null,
     )
 
     @Serializable

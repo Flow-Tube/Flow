@@ -128,10 +128,19 @@ private fun JsonObject.continuationToken(): String? =
  * `showingResultsForRenderer` (results already corrected, with the exact-search way back) or
  * `didYouMeanRenderer` (results for what was typed, with a suggestion). Both lead the first page.
  */
-private fun JsonObject.toSearchCorrection(): SearchCorrection? {
+private fun JsonObject.toSearchCorrection(): SearchCorrection? =
+    searchCorrection(
+        showingResultsFor = this["showingResultsForRenderer"].objectOrNull(),
+        didYouMean = this["didYouMeanRenderer"].objectOrNull(),
+    )
+
+internal fun searchCorrection(
+    showingResultsFor: JsonObject?,
+    didYouMean: JsonObject?,
+): SearchCorrection? {
     val (kind, renderer) =
-        this["showingResultsForRenderer"].objectOrNull()?.let { SearchCorrection.Kind.SHOWING_RESULTS_FOR to it }
-            ?: this["didYouMeanRenderer"].objectOrNull()?.let { SearchCorrection.Kind.DID_YOU_MEAN to it }
+        showingResultsFor?.let { SearchCorrection.Kind.SHOWING_RESULTS_FOR to it }
+            ?: didYouMean?.let { SearchCorrection.Kind.DID_YOU_MEAN to it }
             ?: return null
     val runs =
         renderer["correctedQuery"]

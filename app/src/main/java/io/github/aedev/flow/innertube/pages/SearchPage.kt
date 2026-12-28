@@ -11,11 +11,13 @@ import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.models.oddElements
 import io.github.aedev.flow.innertube.models.splitBySeparator
+import io.github.aedev.flow.innertube.pages.search.SearchCorrection
 import io.github.aedev.flow.innertube.utils.parseTime
 
 data class SearchResult(
     val items: List<YTItem>,
     val continuation: String? = null,
+    val correction: SearchCorrection? = null,
 )
 
 object SearchPage {
