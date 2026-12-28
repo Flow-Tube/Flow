@@ -24,6 +24,7 @@ import io.github.aedev.flow.innertube.models.WatchEndpoint
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
+import io.github.aedev.flow.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC_PAGES
 import io.github.aedev.flow.innertube.models.YouTubeClient.Companion.WEB
 import io.github.aedev.flow.innertube.models.YouTubeClient.Companion.WEB_REMIX
 import io.github.aedev.flow.innertube.models.YouTubeLocale
@@ -55,6 +56,7 @@ import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.innertube.pages.NewReleaseAlbumPage
 import io.github.aedev.flow.innertube.pages.NextPage
 import io.github.aedev.flow.innertube.pages.NextResult
+import io.github.aedev.flow.innertube.pages.POPULAR_SONGS_FIELDS
 import io.github.aedev.flow.innertube.pages.PlaylistContinuationPage
 import io.github.aedev.flow.innertube.pages.PlaylistPage
 import io.github.aedev.flow.innertube.pages.PlaylistSongEntry
@@ -100,6 +102,7 @@ import io.github.aedev.flow.innertube.pages.mixSeedVideoId
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.playlistSongEntries
+import io.github.aedev.flow.innertube.pages.popularSongs
 import io.github.aedev.flow.innertube.pages.radioFilters
 import io.github.aedev.flow.innertube.pages.reel.ReelItem
 import io.github.aedev.flow.innertube.pages.reel.ReelLockup
@@ -1375,6 +1378,15 @@ object YouTube {
     suspend fun artist(browseId: String): Result<ArtistPage> =
         runCatching {
             ArtistPage.fromBrowseResponse(browseId, innerTube.browse(currentMusicClient(), browseId).parsedBody<BrowseResponse>())
+        }
+
+    /** The artist's longer list of popular songs; empty when it does not match [known], the page's own. */
+    suspend fun artistPopularSongs(
+        browseId: String,
+        known: Set<String>,
+    ): Result<List<SongItem>> =
+        runCatching {
+            popularSongs(innerTube.browse(ANDROID_MUSIC_PAGES, browseId, fieldMask = POPULAR_SONGS_FIELDS).parsedBody<JsonObject>(), known)
         }
 
     suspend fun artistItems(endpoint: BrowseEndpoint): Result<ArtistItemsPage> =

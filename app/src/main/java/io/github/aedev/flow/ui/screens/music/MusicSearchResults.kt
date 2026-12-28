@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.innertube.YouTube.SearchFilter
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.pages.SearchSummary
@@ -40,7 +41,7 @@ internal class MusicSearchResultActions(
     val menuFor: (YTItem) -> (() -> Unit)?,
     val isDownloaded: (YTItem) -> Boolean,
     val onTopResultAction: (item: YTItem, primary: Boolean) -> Unit,
-    val onShowAllVideos: () -> Unit,
+    val onShowAll: (SearchFilter) -> Unit,
     val onLoadMore: () -> Unit,
 )
 
@@ -65,7 +66,10 @@ internal fun MusicSearchSummaryList(
             }
 
             item(key = "summary_header_$index") {
-                MusicSectionHeader(title = searchSummaryTitle(summary))
+                MusicSectionHeader(
+                    title = searchSummaryTitle(summary),
+                    action = summary.kind.filter()?.let { filter -> MusicSectionAction.SeeAll { actions.onShowAll(filter) } },
+                )
             }
 
             val isTopResult = summary.kind == SearchSummaryKind.TOP_RESULT
@@ -167,7 +171,7 @@ private fun SearchVideoShelf(
         title = searchSummaryTitle(summary),
         items = videos,
         key = { it.stableLazyKey("summary_videos") },
-        action = MusicSectionAction.SeeAll(actions.onShowAllVideos),
+        action = MusicSectionAction.SeeAll { actions.onShowAll(SearchFilter.FILTER_VIDEO) },
     ) { video ->
         SearchVideoCard(video, actions, fillMaxWidth = false)
     }
@@ -222,3 +226,16 @@ private fun LazyListScope.continuationItem(
         }
     }
 }
+
+/** The chip that lists more of a group. Playlists come from two chips, so their group has no single one. */
+private fun SearchSummaryKind.filter(): SearchFilter? =
+    when (this) {
+        SearchSummaryKind.SONGS -> SearchFilter.FILTER_SONG
+        SearchSummaryKind.VIDEOS -> SearchFilter.FILTER_VIDEO
+        SearchSummaryKind.EPISODES -> SearchFilter.FILTER_EPISODE
+        SearchSummaryKind.PODCASTS -> SearchFilter.FILTER_PODCAST
+        SearchSummaryKind.ALBUMS -> SearchFilter.FILTER_ALBUM
+        SearchSummaryKind.ARTISTS -> SearchFilter.FILTER_ARTIST
+        SearchSummaryKind.PROFILES -> SearchFilter.FILTER_PROFILE
+        SearchSummaryKind.PLAYLISTS, SearchSummaryKind.TOP_RESULT, SearchSummaryKind.SHELF -> null
+    }

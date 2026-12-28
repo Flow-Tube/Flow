@@ -86,6 +86,58 @@ class SabrAudioTrackPickTest {
         assertThat(SabrUrlResolver.withMp4Audio(info, response(formats)).audioItag).isEqualTo(251)
     }
 
+    private val aac = "audio/mp4; codecs=\"mp4a.40.2\""
+    private val opus = "audio/webm; codecs=\"opus\""
+
+    private val reloaded =
+        listOf(
+            format(251, opus, "en-US.4"),
+            format(140, aac, "en-US.4"),
+            format(251, opus, "ja.10"),
+            format(140, aac, "ja.10").copy(lastModified = 7L),
+            format(140, aac, "ja.10").copy(lastModified = 8L, xtags = "drc"),
+            format(139, aac, "ja.10").copy(bitrate = 49_000),
+        )
+
+    private val fresh = sabrInfo(audioItag = 251, audioMime = opus, trackId = "en-US.4").copy(streamingUrl = "https://gvs/fresh")
+
+    @Test
+    fun `a reload keeps the language and quality that were playing`() {
+        val playing = sabrInfo(audioItag = 139, audioMime = aac, trackId = "ja.10")
+
+        val kept = SabrUrlResolver.withAudioOf(fresh, playing, response(reloaded))
+
+        assertThat(kept.audioItag).isEqualTo(139)
+        assertThat(kept.audioTrackId).isEqualTo("ja.10")
+        assertThat(kept.audioMimeType).isEqualTo(aac)
+        assertThat(kept.streamingUrl).isEqualTo("https://gvs/fresh")
+    }
+
+    @Test
+    fun `a reload keeps the stable volume copy`() {
+        val playing = sabrInfo(audioItag = 140, audioMime = aac, trackId = "ja.10")
+
+        assertThat(SabrUrlResolver.withAudioOf(fresh, playing.copy(audioXtags = "drc"), response(reloaded)).audioLmt).isEqualTo(8L)
+        assertThat(SabrUrlResolver.withAudioOf(fresh, playing, response(reloaded)).audioLmt).isEqualTo(7L)
+    }
+
+    @Test
+    fun `a reload without the same copy stays in its language and container`() {
+        val playing = sabrInfo(audioItag = 141, audioMime = aac, trackId = "ja.10")
+
+        val kept = SabrUrlResolver.withAudioOf(fresh, playing, response(reloaded))
+
+        assertThat(kept.audioItag).isEqualTo(140)
+        assertThat(kept.audioTrackId).isEqualTo("ja.10")
+    }
+
+    @Test
+    fun `a reload whose response lost the track takes the fresh pick`() {
+        val playing = sabrInfo(audioItag = 140, audioMime = aac, trackId = "fr.10")
+
+        assertThat(SabrUrlResolver.withAudioOf(fresh, playing, response(reloaded))).isSameInstanceAs(fresh)
+    }
+
     private fun sabrInfo(
         audioItag: Int,
         audioMime: String,

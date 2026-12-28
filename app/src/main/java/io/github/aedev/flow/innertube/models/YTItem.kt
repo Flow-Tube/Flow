@@ -65,6 +65,8 @@ data class AlbumItem(
     val year: Int? = null,
     override val thumbnail: String,
     override val explicit: Boolean = false,
+    /** What YouTube calls the release, in the user's language: Album, Single or EP. */
+    val releaseType: String? = null,
 ) : YTItem() {
     override val shareLink: String
         get() = "https://music.youtube.com/playlist?list=$playlistId"

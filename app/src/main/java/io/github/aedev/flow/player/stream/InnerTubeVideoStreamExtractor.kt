@@ -523,17 +523,42 @@ object InnerTubeVideoStreamExtractor {
     }
 
     /**
-     * @param client the client that opened the session being reloaded. A reload must stay on it —
-     *   re-resolving an MWEB session as WEB would contradict the player response the server is
-     *   already tracking — so this deliberately does not walk the SABR client order.
+     * A fresh session for [playing], which the server asked to reload with [reloadToken]. It stays on
+     * the client that opened it: re-resolving an MWEB session as WEB would contradict the player
+     * response the server is already tracking, so this does not walk the SABR client order.
      */
+    suspend fun resolveSabrReload(
+        videoId: String,
+        playing: SabrStreamInfo,
+        cpn: String,
+        reloadToken: String?,
+    ): SabrStreamInfo? =
+        withContext(Dispatchers.IO) {
+            val failureReasons = mutableListOf<String>()
+            val result =
+                tryWebSabr(
+                    videoId = videoId,
+                    failureReasons = failureReasons,
+                    targetHeight = playing.targetHeight.takeIf { it > 0 } ?: playing.videoHeight,
+                    preferredCodec = VideoCodecUtils.codecKeyFromMimeType(playing.videoMimeType),
+                    cpn = cpn,
+                    reloadToken = reloadToken,
+                    client = SabrClientIdentity.sabrClientFor(playing.clientNameId),
+                    audioTrackId = playing.audioTrackId.ifEmpty { null },
+                    allowSessionOnly = true,
+                )
+            val fresh = result?.sabrInfo
+            if (fresh == null) {
+                Log.w(TAG, "SABR reload resolve failed for $videoId: ${failureReasons.joinToString(" | ")}")
+                return@withContext null
+            }
+            SabrUrlResolver.withAudioOf(fresh, playing, result.playerResponse)
+        }
+
     suspend fun resolveSabrDownload(
         videoId: String,
         targetHeight: Int = 0,
         preferredCodec: String? = null,
-        cpn: String = SabrCpn.generate(),
-        reloadToken: String? = null,
-        client: YouTubeClient = YouTubeClient.WEB,
         audioTrackId: String? = null,
     ): SabrStreamInfo? =
         withContext(Dispatchers.IO) {
@@ -543,9 +568,6 @@ object InnerTubeVideoStreamExtractor {
                 failureReasons = failureReasons,
                 targetHeight = targetHeight,
                 preferredCodec = preferredCodec,
-                cpn = cpn,
-                reloadToken = reloadToken,
-                client = client,
                 audioTrackId = audioTrackId,
             )?.sabrInfo.also { sabrInfo ->
                 if (sabrInfo == null) {

@@ -35,6 +35,7 @@ import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
+import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.music.search.MusicSearchBar
 import io.github.aedev.flow.utils.YouTubeLink
@@ -187,7 +188,7 @@ internal fun convertSongToMusicTrack(item: SongItem): MusicTrack =
         artist = item.artists.joinToString { it.name },
         thumbnailUrl = item.thumbnail,
         duration = item.duration ?: 0,
-        views = 0, // View count text is a string in SongItem
+        views = parseYouTubeViewCount(item.viewCountText),
         sourceUrl = "https://www.youtube.com/watch?v=${item.id}",
         album = item.album?.name ?: "Unknown Album",
         channelId = item.artists.firstOrNull()?.id ?: "",

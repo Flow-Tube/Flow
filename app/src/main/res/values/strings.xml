@@ -3171,6 +3171,7 @@
     <string name="subtitle_profile">Profile</string>
     <string name="subtitle_album_template">Album • %1$s</string>
     <string name="subtitle_playlist_template">Playlist • %1$s</string>
+    <string name="plays_count_short_template">%1$s plays</string>
     <string name="plays_count_template">• %1$s plays</string>
     <string name="album_year_template">Album • %1$s • %2$s</string>
     <string name="search_source_template">Search: %1$s</string>

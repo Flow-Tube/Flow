@@ -392,11 +392,7 @@ data class ArtistPage(
                         ?.musicPlayButtonRenderer
                         ?.playNavigationEndpoint
                         ?.watchEndpoint,
-                viewCountText =
-                    renderer.flexColumns
-                        .flatMap { it.musicResponsiveListItemFlexColumnRenderer.text?.runs ?: emptyList() }
-                        .find { it.text.contains("views", ignoreCase = true) || it.text.contains("plays", ignoreCase = true) }
-                        ?.text,
+                viewCountText = renderer.countText(),
             )
         }
 

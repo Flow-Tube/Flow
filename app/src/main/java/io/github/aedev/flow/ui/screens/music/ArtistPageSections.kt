@@ -1,13 +1,17 @@
 package io.github.aedev.flow.ui.screens.music
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -16,10 +20,17 @@ import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 import io.github.aedev.flow.ui.components.music.item.MusicTrackItem
 import io.github.aedev.flow.ui.components.music.item.MusicVideoCard
 import io.github.aedev.flow.ui.components.music.section.MusicShelf
+import io.github.aedev.flow.ui.components.music.section.MusicTrackShelf
 import io.github.aedev.flow.ui.components.shared.FlowSegmentedGap
+import io.github.aedev.flow.ui.components.shared.flowLaneItemWidth
 import io.github.aedev.flow.ui.components.shared.flowSegmentShape
 import io.github.aedev.flow.ui.theme.Dimensions
 import io.github.aedev.flow.utils.formatViewCount
+
+private val PopularRowMaxWidth = 400.dp
+private val PopularRowPeek = 40.dp
+private val PopularRowHeight = 72.dp
+private const val POPULAR_ROWS = 4
 
 internal fun LazyListScope.segmentedTracks(
     id: String,
@@ -43,6 +54,39 @@ internal fun LazyListScope.segmentedTracks(
                 Modifier
                     .padding(horizontal = Dimensions.ContentPaddingHorizontal)
                     .padding(bottom = FlowSegmentedGap),
+        )
+    }
+}
+
+/** Popular songs in columns of four that swipe sideways, so twenty take no more of the page than four. */
+@Composable
+internal fun ArtistPopularSongs(
+    tracks: List<MusicTrack>,
+    downloadedTrackIds: Set<String>,
+    onTrackClick: (MusicTrack) -> Unit,
+    onTrackMenu: (MusicTrack) -> Unit,
+) {
+    val rowWidth = flowLaneItemWidth(maxWidth = PopularRowMaxWidth, peek = PopularRowPeek)
+    val numbered = remember(tracks) { tracks.withIndex().toList() }
+    MusicTrackShelf(
+        title = null,
+        items = numbered,
+        key = { (_, track) -> "popular:${track.videoId}" },
+        rows = minOf(POPULAR_ROWS, tracks.size),
+        rowHeight = PopularRowHeight,
+        modifier = Modifier.padding(bottom = Dimensions.ContentPaddingVertical),
+    ) { (index, track), shape ->
+        MusicTrackItem(
+            track = track,
+            index = index + 1,
+            showPlayCount = true,
+            shape = shape,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            isDownloaded = track.videoId in downloadedTrackIds,
+            onClick = { onTrackClick(track) },
+            onLongClick = { onTrackMenu(track) },
+            onMenuClick = { onTrackMenu(track) },
+            modifier = Modifier.width(rowWidth).fillMaxHeight(),
         )
     }
 }

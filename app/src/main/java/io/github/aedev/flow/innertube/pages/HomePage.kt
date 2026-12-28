@@ -15,6 +15,7 @@ import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.models.filterExplicit
 import io.github.aedev.flow.innertube.models.filterVideoSongs
 import io.github.aedev.flow.innertube.models.oddElements
+import io.github.aedev.flow.innertube.models.splitBySeparator
 
 data class HomePage(
     val chips: List<Chip>?,
@@ -225,12 +226,7 @@ data class HomePage(
                                     id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
                                 )
                             }
-                        val viewCountText =
-                            subtitleRuns
-                                .find {
-                                    it.text.endsWith("views", ignoreCase = true) ||
-                                        it.text.endsWith("view", ignoreCase = true)
-                                }?.text
+                        val viewCountText = subtitleRuns.splitBySeparator().countText()
 
                         SongItem(
                             id = renderer.navigationEndpoint.watchEndpoint?.videoId ?: return null,

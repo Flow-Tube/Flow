@@ -17,6 +17,7 @@ import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.pages.HomePage
+import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -459,7 +460,7 @@ class MusicRecommendationAlgorithm
                 thumbnailUrl = song.thumbnail,
                 duration = song.duration ?: 0,
                 channelId = song.artists.firstOrNull()?.id ?: "",
-                views = parseViewCount(song.viewCountText),
+                views = parseYouTubeViewCount(song.viewCountText),
                 album = song.album?.name ?: "",
                 isExplicit = song.explicit,
                 isVideoSong = song.isVideoTrack,
@@ -483,37 +484,4 @@ class MusicRecommendationAlgorithm
                 }
                 return@withContext emptyList()
             }
-
-        private fun parseViewCount(text: String?): Long {
-            if (text.isNullOrEmpty()) return 0L
-            // Remove "views" and commas
-            val cleanText =
-                text
-                    .replace(" views", "", ignoreCase = true)
-                    .replace(" view", "", ignoreCase = true)
-                    .replace(",", "")
-                    .trim()
-
-            return try {
-                when {
-                    cleanText.endsWith("M", ignoreCase = true) -> {
-                        (cleanText.dropLast(1).toDouble() * 1_000_000).toLong()
-                    }
-
-                    cleanText.endsWith("K", ignoreCase = true) -> {
-                        (cleanText.dropLast(1).toDouble() * 1_000).toLong()
-                    }
-
-                    cleanText.endsWith("B", ignoreCase = true) -> {
-                        (cleanText.dropLast(1).toDouble() * 1_000_000_000).toLong()
-                    }
-
-                    else -> {
-                        cleanText.toLongOrNull() ?: 0L
-                    }
-                }
-            } catch (e: Exception) {
-                0L
-            }
-        }
     }

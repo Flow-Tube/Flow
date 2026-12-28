@@ -195,6 +195,7 @@ internal fun MusicSearchBody(
             items(uiState.recommendedItems, key = { it.stableLazyKey("recommended") }) { item ->
                 MusicCollectionRow(
                     item = item,
+                    showPlayCount = true,
                     onClick = { openItem(item, RECOMMENDED_SOURCE) },
                     onMenuClick = menuActionFor(item),
                     onLongClick = menuActionFor(item),
@@ -282,7 +283,7 @@ internal fun MusicSearchBody(
                     onTopResultAction = { item, primary ->
                         runTopResultAction(item, primary, searchSource, artistSourceTemplate.format(item.title))
                     },
-                    onShowAllVideos = { viewModel.applyFilter(SearchFilter.FILTER_VIDEO) },
+                    onShowAll = viewModel::applyFilter,
                     onLoadMore = viewModel::loadMore,
                 )
             val hasContinuation = uiState.continuation != null

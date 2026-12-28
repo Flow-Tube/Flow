@@ -25,6 +25,7 @@ import io.github.aedev.flow.innertube.pages.ChartsPage
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.innertube.pages.RelatedShelfType
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
+import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Year
@@ -324,7 +325,7 @@ object InnertubeMusicService {
                 channelId = artistItem.id,
                 subscribeChannelId = artistItem.channelId,
                 thumbnailUrl = artistItem.thumbnail ?: "",
-                subscriberCount = parseCount(page.subscriberCountText),
+                subscriberCount = parseYouTubeViewCount(page.subscriberCountText),
                 monthlyListenersText = page.monthlyListenersText,
                 description = page.description ?: "",
                 descriptionLinks = page.descriptionLinks.map { MusicTextLink(it.start, it.end, it.url) },
@@ -488,7 +489,7 @@ object InnertubeMusicService {
             name = item.title ?: "",
             channelId = item.id ?: "",
             thumbnailUrl = item.thumbnail ?: "",
-            subscriberCount = parseCount(item.subscriberCountText),
+            subscriberCount = parseYouTubeViewCount(item.subscriberCountText),
         )
 
     fun convertToMusicTrack(item: YTItem): MusicTrack? =
@@ -509,8 +510,8 @@ object InnertubeMusicService {
                             MusicArtist(it.name, it.id)
                         },
                     isVideoSong = item.isVideoTrack,
-                    views = parseCount(item.viewCountText),
-                    likes = parseCount(item.likeCountText),
+                    views = parseYouTubeViewCount(item.viewCountText),
+                    likes = parseYouTubeViewCount(item.likeCountText),
                 )
             }
 
@@ -529,19 +530,4 @@ object InnertubeMusicService {
                 null
             }
         }
-
-    private fun parseCount(text: String?): Long {
-        if (text == null) return 0
-        val cleanText = text.split(" ").firstOrNull() ?: return 0
-        return try {
-            when {
-                cleanText.endsWith("B", ignoreCase = true) -> (cleanText.dropLast(1).toDouble() * 1_000_000_000).toLong()
-                cleanText.endsWith("M", ignoreCase = true) -> (cleanText.dropLast(1).toDouble() * 1_000_000).toLong()
-                cleanText.endsWith("K", ignoreCase = true) -> (cleanText.dropLast(1).toDouble() * 1_000).toLong()
-                else -> cleanText.replace(",", "").toLong()
-            }
-        } catch (e: Exception) {
-            0
-        }
-    }
 }
