@@ -18,14 +18,9 @@ import io.github.aedev.flow.di.ProfileDb
 import io.github.aedev.flow.notification.SubscriptionInbox
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.takeWhile
-import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -65,16 +60,9 @@ class SubscriptionFeedRepository
         private val inbox: SubscriptionInbox,
         private val lengthTopUp: SubscriptionLengthTopUp,
     ) {
-        /**
-         * Guards against overlapping refreshes; the screen, the startup pass and the worker can all
-         * fire within the same second, and a second sweep would only duplicate the first one's work.
-         */
-        private val refreshLock = Mutex()
+        private val refreshes = SubscriptionRefreshQueue()
 
         private val collaborationsLock = Mutex()
-
-        /** The refresh holding [refreshLock], for a caller that arrives while it runs. */
-        private val running = MutableStateFlow<SubscriptionFeedRefreshProgress?>(null)
 
         /** Lookups for rows a running refresh shows but has not stored yet; written with those rows (#2573). */
         private val pendingLookups = LookedUpRows()
@@ -141,34 +129,19 @@ class SubscriptionFeedRepository
          * can render partial results. The channels RSS settles on its own are stored as soon as the
          * RSS stage ends; the rest are stored when the checks finish.
          *
-         * Emits nothing when the plan is empty. When another refresh already holds the lock, follows
-         * that one's progress instead of starting a second sweep.
+         * Emits nothing when the plan is empty. When another refresh is already running, follows that
+         * one's progress, then fetches the channels it did not cover.
          */
         fun refresh(plan: SubscriptionRefreshPlan): Flow<SubscriptionFeedRefreshProgress> =
             flow {
-                if (plan.isEmpty) return@flow
-                if (!refreshLock.tryLock()) {
-                    Log.d(TAG, "A subscription refresh is already running; following it")
-                    emitAll(
-                        running.takeWhile { it != null }.filterNotNull().transformWhile {
-                            emit(it)
-                            !it.finished
-                        },
-                    )
-                    return@flow
-                }
-
                 val done =
-                    try {
-                        runRefresh(plan) { progress ->
-                            running.value = progress
-                            emit(progress)
+                    refreshes.run(plan, emit = { emit(it) }) { left, publish ->
+                        try {
+                            runRefresh(left, publish)
+                        } finally {
+                            pendingLookups.clear()
                         }
-                    } finally {
-                        running.value = null
-                        pendingLookups.clear()
-                        refreshLock.unlock()
-                    }
+                    } ?: return@flow
                 val toppedUp = topUpLengths(done.videos)
                 if (refreshCollaborations() || toppedUp) {
                     emit(done.copy(videos = withContext(PerformanceDispatcher.diskIO) { loadCachedFeed(plan.scope) }))
@@ -429,7 +402,7 @@ class SubscriptionFeedRepository
                                 timestampIsExact = video.timestampIsExact,
                             ) == 0
                         }
-                    if (refreshLock.isLocked) pendingLookups.remember(unstored)
+                    if (refreshes.isRunning) pendingLookups.remember(unstored)
                 }
             }
         }
