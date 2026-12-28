@@ -49,4 +49,10 @@ class TimedLyricLinesTest {
 
         assertThat(timedLyricLines(other)).isEmpty()
     }
+
+    @Test
+    fun `the requested fields hold exactly the lines that are read`() {
+        assertThat(TIMED_LYRICS_FIELDS)
+            .isEqualTo("contents.elementRenderer.newElement.type.componentType.model.timedLyricsModel.lyricsData.timedLyricsData")
+    }
 }

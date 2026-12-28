@@ -24,6 +24,9 @@ private val LYRICS_DATA_PATH =
         "timedLyricsData",
     )
 
+/** Everything [timedLyricLines] reads; the whole answer is about fifty times larger. */
+internal val TIMED_LYRICS_FIELDS = LYRICS_DATA_PATH.joinToString(".")
+
 /**
  * The timed lines of an ANDROID_MUSIC lyrics browse. Cues without a start time are dropped, so a
  * music video row, which sends its lines with no times at all, reads as empty. So does a `♪` row,
