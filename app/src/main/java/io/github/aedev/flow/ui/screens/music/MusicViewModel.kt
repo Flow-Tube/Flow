@@ -940,23 +940,15 @@ class MusicViewModel
                 }
             }
 
-            // 8. BACKGROUND: Explore Page
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                val explore = InnertubeMusicService.fetchExplore()
-                if (explore != null) {
-                    _uiState.update { it.copy(explorePage = explore) }
-                }
-            }
-
-            // 9. DYNAMIC CONTENT: Similar To & Vibes
+            // 8. DYNAMIC CONTENT: Similar To & Vibes
             loadDynamicContent()
 
-            // 10. DAILY DISCOVER: seed-based carousel
+            // 9. DAILY DISCOVER: seed-based carousel
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 loadDailyDiscover()
             }
 
-            // 11. COMMUNITY: human-curated playlists based on listening history
+            // 10. COMMUNITY: human-curated playlists based on listening history
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 loadCommunityPlaylists()
             }
@@ -1536,7 +1528,6 @@ data class MusicUiState(
     val homeChips: List<HomePage.Chip> = emptyList(),
     val homeChipPage: MusicHomeChipPage? = null,
     val brainMaturity: String? = null, // "cold_start" / "warming" / "mature" — steers section order
-    val explorePage: io.github.aedev.flow.innertube.pages.ExplorePage? = null,
     val moodsAndGenres: List<MoodAndGenres> = emptyList(),
     val selectedGenre: String? = null,
     val isLoading: Boolean = true,

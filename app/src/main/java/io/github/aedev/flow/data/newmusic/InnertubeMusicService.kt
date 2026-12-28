@@ -22,7 +22,6 @@ import io.github.aedev.flow.innertube.models.YouTubeLocale
 import io.github.aedev.flow.innertube.pages.AlbumPage
 import io.github.aedev.flow.innertube.pages.ArtistSectionKind
 import io.github.aedev.flow.innertube.pages.ChartsPage
-import io.github.aedev.flow.innertube.pages.ExplorePage
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.innertube.pages.RelatedShelfType
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
@@ -56,16 +55,6 @@ object InnertubeMusicService {
             } catch (e: Exception) {
                 e.printStackTrace()
                 emptyList()
-            }
-        }
-
-    suspend fun fetchExplore(): ExplorePage? =
-        withContext(Dispatchers.IO) {
-            try {
-                YouTube.explore().getOrNull()
-            } catch (e: Exception) {
-                e.printStackTrace()
-                null
             }
         }
 
