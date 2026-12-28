@@ -134,6 +134,7 @@ internal fun NavGraphBuilder.tvMusicRoutes(
                 onAlbumClick = { navController.navigate(TvRoutes.musicCollection(it)) },
                 onArtistClick = { navController.navigate(TvRoutes.musicArtist(it)) },
                 onPlaylistClick = { navController.navigate(TvRoutes.musicCollection(it)) },
+                onMoreClick = { navController.navigate(TvRoutes.musicBrowse(it)) },
             )
         }
     }
