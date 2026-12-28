@@ -48,6 +48,7 @@ import io.github.aedev.flow.ui.components.shared.LoadMoreNearEnd
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberShareLinksWithoutText
+import io.github.aedev.flow.ui.utils.reachUnderStatusBar
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
 import io.github.aedev.flow.utils.filterBySearch
 import io.github.aedev.flow.utils.holdsPendingOrder
@@ -273,6 +274,7 @@ private fun CollectionContent(
 
     MaterialTheme(colorScheme = rememberMusicCollectionColorScheme(headerState.artworkUrl)) {
         Scaffold(
+            modifier = Modifier.reachUnderStatusBar(),
             topBar = {
                 MusicCollectionTopBar(
                     state =
