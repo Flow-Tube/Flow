@@ -23,6 +23,7 @@ import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.pages.ArtistSectionKind
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
+import io.github.aedev.flow.innertube.pages.search.SearchCorrection
 import io.github.aedev.flow.ui.components.search.SUGGESTION_TIMEOUT_MS
 import io.github.aedev.flow.ui.components.search.collectLatestSuggestions
 import io.github.aedev.flow.ui.components.search.recentOrMatching
@@ -130,6 +131,7 @@ class MusicSearchViewModel
         fun performSearch(
             q: String = _query.value,
             type: SearchType = SearchType.TEXT,
+            exact: Boolean = false,
         ) {
             if (q.isBlank()) return
 
@@ -139,15 +141,30 @@ class MusicSearchViewModel
                     searchHistory.saveSearchQuery(q.trim(), type, SearchHistoryScope.MUSIC)
                 }
             }
-            _uiState.update { it.copy(isLoading = true, isSearching = true, activeFilter = null, error = null, isMoreLoading = false) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    isSearching = true,
+                    activeFilter = null,
+                    error = null,
+                    isMoreLoading = false,
+                    exactQuery = exact,
+                    correction = null,
+                )
+            }
             resultsJob?.cancel()
-            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadSummary(q) }
+            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadSummary(q, exact) }
         }
 
-        private suspend fun loadSummary(q: String) {
+        fun searchExactly(q: String) = performSearch(q, exact = true)
+
+        private suspend fun loadSummary(
+            q: String,
+            exact: Boolean,
+        ) {
             val result =
                 withTimeoutOrNull(15_000L) {
-                    YouTube.searchSummary(q)
+                    YouTube.searchSummary(q, exact)
                 }
 
             result
@@ -158,6 +175,7 @@ class MusicSearchViewModel
                             isLoading = false,
                             isSearching = true,
                             continuation = summaryPage.continuation,
+                            correction = summaryPage.correction,
                         )
                     }
                 }?.onFailure { throwable ->
@@ -175,24 +193,33 @@ class MusicSearchViewModel
             val q = _query.value
             if (q.isBlank()) return
 
+            val exact = _uiState.value.exactQuery
             if (filter == null) {
-                performSearch(q)
+                performSearch(q, exact = exact)
                 return
             }
             _uiState.update { state ->
-                state.copy(isLoading = true, isSearching = true, activeFilter = filter, error = null, isMoreLoading = false)
+                state.copy(
+                    isLoading = true,
+                    isSearching = true,
+                    activeFilter = filter,
+                    error = null,
+                    isMoreLoading = false,
+                    correction = null,
+                )
             }
             resultsJob?.cancel()
-            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadFiltered(q, filter) }
+            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadFiltered(q, filter, exact) }
         }
 
         private suspend fun loadFiltered(
             q: String,
             filter: SearchFilter,
+            exact: Boolean,
         ) {
             val result =
                 withTimeoutOrNull(12_000L) {
-                    YouTube.search(q, filter)
+                    YouTube.search(q, filter, exact)
                 }
 
             result
@@ -202,6 +229,7 @@ class MusicSearchViewModel
                             filteredResults = searchResult.items.distinctByStableIdentity(),
                             isLoading = false,
                             continuation = searchResult.continuation,
+                            correction = searchResult.correction,
                         )
                     }
                 }?.onFailure { throwable ->
@@ -307,6 +335,8 @@ data class MusicSearchUiState(
     val searchSummary: SearchSummaryPage? = null,
     val filteredResults: List<YTItem> = emptyList(),
     val activeFilter: SearchFilter? = null,
+    val exactQuery: Boolean = false,
+    val correction: SearchCorrection? = null,
     val isLoading: Boolean = false,
     val isSearching: Boolean = false,
     val error: String? = null,

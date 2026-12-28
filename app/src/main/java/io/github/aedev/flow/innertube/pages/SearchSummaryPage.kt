@@ -20,6 +20,8 @@ import io.github.aedev.flow.innertube.models.getItems
 import io.github.aedev.flow.innertube.models.oddElements
 import io.github.aedev.flow.innertube.models.response.SearchResponse
 import io.github.aedev.flow.innertube.models.splitBySeparator
+import io.github.aedev.flow.innertube.pages.search.SearchCorrection
+import io.github.aedev.flow.innertube.pages.search.searchCorrection
 import io.github.aedev.flow.innertube.utils.parseTime
 
 /** What a search summary section holds; [SHELF] is a section the server titled itself. */
@@ -45,6 +47,7 @@ data class SearchSummaryPage(
     val summaries: List<SearchSummary>,
     val continuation: String? = null,
     val filterParams: List<String> = emptyList(),
+    val correction: SearchCorrection? = null,
 ) {
     companion object {
         private const val MUSIC_VIDEO_TYPE_PODCAST_EPISODE = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
@@ -104,6 +107,7 @@ data class SearchSummaryPage(
                             it.chipCloudChipRenderer.navigationEndpoint.searchEndpoint
                                 ?.params
                         }.orEmpty(),
+                correction = contents.searchCorrection(),
             )
         }
 

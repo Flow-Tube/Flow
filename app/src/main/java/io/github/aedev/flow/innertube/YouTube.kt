@@ -123,7 +123,9 @@ import io.github.aedev.flow.innertube.pages.renderer.toCommunityCommentsPage
 import io.github.aedev.flow.innertube.pages.renderer.toCommunityPostsPage
 import io.github.aedev.flow.innertube.pages.search.SearchResultsPage
 import io.github.aedev.flow.innertube.pages.search.SearchSuggestion
+import io.github.aedev.flow.innertube.pages.search.exactMusicSearchParams
 import io.github.aedev.flow.innertube.pages.search.parseSearchSuggestions
+import io.github.aedev.flow.innertube.pages.search.searchCorrection
 import io.github.aedev.flow.innertube.pages.search.toSearchResultsPage
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import io.github.aedev.flow.innertube.pages.throwIfRefused
@@ -261,19 +263,26 @@ object YouTube {
             )
         }
 
-    suspend fun searchSummary(query: String): Result<SearchSummaryPage> =
+    /** [exact] searches the text as typed, without YouTube's spelling correction. */
+    suspend fun searchSummary(
+        query: String,
+        exact: Boolean = false,
+    ): Result<SearchSummaryPage> =
         runCatching {
-            SearchSummaryPage.fromSearchResponse(innerTube.search(currentMusicClient(), query).parsedBody<SearchResponse>())
+            val params = if (exact) exactMusicSearchParams() else null
+            SearchSummaryPage.fromSearchResponse(innerTube.search(currentMusicClient(), query, params).parsedBody<SearchResponse>())
         }
 
     suspend fun search(
         query: String,
         filter: SearchFilter,
+        exact: Boolean = false,
     ): Result<SearchResult> =
         runCatching {
-            val response = innerTube.search(currentMusicClient(), query, filter.value).parsedBody<SearchResponse>()
+            val params = if (exact) exactMusicSearchParams(filter) else filter.value
+            val response = innerTube.search(currentMusicClient(), query, params).parsedBody<SearchResponse>()
             // The results shelf is not always the last section: a "did you mean" or message can follow it.
-            val shelf =
+            val sections =
                 response.contents
                     ?.tabbedSearchResultsRenderer
                     ?.tabs
@@ -282,7 +291,8 @@ object YouTube {
                     ?.content
                     ?.sectionListRenderer
                     ?.contents
-                    ?.firstNotNullOfOrNull { it.musicShelfRenderer }
+                    .orEmpty()
+            val shelf = sections.firstNotNullOfOrNull { it.musicShelfRenderer }
             SearchResult(
                 items =
                     shelf
@@ -290,6 +300,7 @@ object YouTube {
                         ?.getItems()
                         ?.mapNotNull(SearchPage::toYTItem)
                         .orEmpty(),
+                correction = sections.searchCorrection(),
                 continuation = shelf?.continuations?.getContinuation(),
             )
         }
