@@ -5984,4 +5984,5 @@
     <string name="settings_notification_buttons_dialog_body">Önceki, oynat ve sonraki düğmelerinin yanında gösterilir.</string>
     <string name="settings_notification_buttons_pair">%1$s, %2$s</string>
     <string name="settings_keywords_notification_buttons">bildirim, medya kartı, kapat, tekrarla, karıştır, beğen</string>
+    <string name="settings_section_audio">Ses</string>
 </resources>
