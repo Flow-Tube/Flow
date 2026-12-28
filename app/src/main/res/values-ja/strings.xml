@@ -2784,7 +2784,7 @@
     <string name="player_settings_overlay_controls">オーバーレイコントロール</string>
     <string name="player_settings_overlay_cast">キャストボタン</string>
     <string name="player_settings_overlay_cast_subtitle">動画プレーヤーのオーバーレイにキャスト ボタンを表示する</string>
-    <string name="player_settings_overlay_cc">クローズドキャプションボタン</string>
+    <string name="player_settings_overlay_cc">字幕ボタン</string>
     <string name="player_settings_overlay_cc_subtitle">動画プレーヤーのオーバーレイに CC ボタンを表示する</string>
     <string name="player_settings_overlay_pip">ピクチャインピクチャボタン</string>
     <string name="player_settings_overlay_pip_subtitle">動画プレーヤーオーバーレイにPiPボタンを表示します</string>
@@ -4369,4 +4369,10 @@
     <string name="mark_as_repetitive">重複コンテンツとしてマークする</string>
     <string name="mark_as_repetitive_toast">了解しました。1週間このようなコンテンツを減らします。</string>
     <string name="mark_as_repetitive_subject_toast">1週間 「%1$s」の表示を減らす</string>
+    <string name="profiles_open_in_another">別のプロファイルで開く</string>
+    <string name="profiles_switch_and_play">切り替えて再生</string>
+    <string name="player_settings_overlay_audio_only">音声のみボタン</string>
+    <string name="player_sound_only">音声のみ</string>
+    <string name="player_action_mark_watched">視聴済みとしてマーク</string>
+    <string name="player_action_watched">視聴済み</string>
 </resources>
