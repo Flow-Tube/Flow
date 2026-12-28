@@ -96,6 +96,7 @@ class SigningTest {
                 InnerTubeCall("TVHTML5", "www.youtube.com", "player", purpose = CallPurpose.AGE_GATE),
                 InnerTubeCall("WEB", "www.youtube.com", "browse", "VLPLprivate", CallPurpose.PERSONAL),
                 InnerTubeCall("WEB_REMIX", "music.youtube.com", SONG_LIST, "VLPLprivate", CallPurpose.PERSONAL),
+                InnerTubeCall("WEB_REMIX", "music.youtube.com", SONG_LIST, "VLLM"),
             )
 
         signed.forEach { assertTrue(CredentialPolicy.shouldSign(it), it.toString()) }

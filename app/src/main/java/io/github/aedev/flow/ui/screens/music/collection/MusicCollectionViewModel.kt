@@ -15,8 +15,6 @@ import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.PlaylistPrivacy
-import io.github.aedev.flow.data.account.mergedCount
-import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -26,7 +24,6 @@ import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
-import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
@@ -65,7 +62,6 @@ import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 private const val REMOTE_TIMEOUT_MS = 12_000L
 private const val TAG = "MusicCollectionVM"
 
-// Liked music's next page is the account's, which the account library reads; YouTube Music has no token for it here.
 private const val SHARING_TIMEOUT_MS = 5_000L
 
 /**
@@ -197,15 +193,13 @@ class MusicCollectionViewModel
         fun loadSongList() {
             val details = _state.value.details ?: return
             if (details.continuation == null || _state.value.songList != SongList.NotAsked) return
-            if (details.isReadByAccount) return _state.update { it.copy(songList = SongList.Unavailable) }
+            val playlistId = details.songListId ?: return _state.update { it.copy(songList = SongList.Unavailable) }
             _state.update { it.copy(songList = SongList.Loading) }
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 val songs =
-                    withTimeoutOrNull(
-                        REMOTE_TIMEOUT_MS,
-                    ) { YouTube.playlistSongList(details.id.removePrefix("VL")).getOrNull() }.orEmpty()
+                    withTimeoutOrNull(REMOTE_TIMEOUT_MS) { YouTube.playlistSongList(playlistId).getOrNull() }.orEmpty()
                 val list = if (songs.isEmpty()) SongList.Unavailable else SongList.Ready(songs.map { it.toMusicTrack() })
-                _state.update { it.copy(songList = list) }
+                _state.update { if (it.songList == SongList.Loading) it.copy(songList = list) else it }
             }
         }
 
@@ -456,19 +450,13 @@ class MusicCollectionViewModel
             val title = context.getString(R.string.liked_music_playlist)
             val onAccount = account?.read(AccountList.LIKED_MUSIC) ?: flowOf(AccountListRead())
             combine(likes.getLikedMusicFlow(), musicLibrary.favorites, onAccount) { liked, favorites, accountLikes ->
-                val tracks =
-                    likedMusicTracks(liked, favorites).withAccountItems(accountLikes.videos.map { it.toMusicTrack() }, MusicTrack::videoId)
-                PlaylistDetails(
-                    id = collectionId,
-                    title = title,
-                    thumbnailUrl = tracks.firstOrNull()?.thumbnailUrl.orEmpty(),
-                    author = "",
-                    trackCount = mergedCount(tracks.size, accountLikes),
-                    tracks = tracks,
-                    continuation = ACCOUNT_LIKES_CONTINUATION.takeIf { accountLikes.hasMore },
-                ) to liked.associate { it.videoId to it.likedAt }
+                likedCollection(collectionId, title, likedMusicTracks(liked, favorites), accountLikes) to
+                    liked.associate { it.videoId to it.likedAt }
             }.collect { (details, likedAt) ->
-                _state.update { it.copy(kind = MusicCollectionKind.LIKED, details = details, addedAt = likedAt, isLoading = false) }
+                _state.update {
+                    val songList = it.songList.afterLikes(it.addedAt.keys - likedAt.keys, details)
+                    it.copy(kind = MusicCollectionKind.LIKED, details = details, addedAt = likedAt, isLoading = false, songList = songList)
+                }
             }
         }
 
@@ -581,16 +569,7 @@ class MusicCollectionViewModel
                 _state.update { it.copy(isLoading = false, failed = true) }
                 return
             }
-            val details =
-                PlaylistDetails(
-                    id = collectionId,
-                    title = section.title,
-                    thumbnailUrl = section.thumbnailUrl ?: section.tracks.first().thumbnailUrl,
-                    author = "",
-                    trackCount = section.tracks.size,
-                    description = context.getString(R.string.daily_mix_page_description),
-                    tracks = section.tracks,
-                )
+            val details = section.toPlaylistDetails(collectionId, context.getString(R.string.daily_mix_page_description))
             _state.update { it.copy(kind = MusicCollectionKind.DAILY_MIX, details = details, isLoading = false) }
         }
 

@@ -51,6 +51,9 @@ object CredentialPolicy {
         )
     private val PersonalBrowsePrefixes = listOf("FEmusic_liked_", "FEmusic_library_")
 
+    // A playlist's song list is asked for by the playlist's own browse id, so it is judged as that page.
+    private val PageEndpoints = setOf("browse", "get_playlist_filter_search_metadata")
+
     private val ActionEndpoints = setOf("browse/edit_playlist", "feedback", "dismissal/dismiss")
     private val ActionPrefixes = listOf("like/", "subscription/", "comment/", "playlist/", "history/", "account/")
 
@@ -63,7 +66,7 @@ object CredentialPolicy {
         return when {
             call.purpose == CallPurpose.PERSONAL -> true
             call.endpoint == "player" -> call.purpose == CallPurpose.AGE_GATE
-            call.endpoint == "browse" -> call.browseId?.let(::isPersonalBrowse) == true
+            call.endpoint in PageEndpoints -> call.browseId?.let(::isPersonalBrowse) == true
             call.endpoint == "next" -> call.clientName in WatchPageClients
             call.endpoint in ActionEndpoints -> true
             else -> ActionPrefixes.any(call.endpoint::startsWith)
