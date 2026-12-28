@@ -17,6 +17,7 @@ data class PlaylistPage(
     val continuation: String?,
     /** The playlist's own song count, which can exceed the rows served when some are unavailable. */
     val trackCount: Int? = null,
+    val description: String? = null,
 ) {
     companion object {
         /**

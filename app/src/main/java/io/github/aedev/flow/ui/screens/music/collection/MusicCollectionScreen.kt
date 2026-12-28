@@ -311,6 +311,7 @@ private fun CollectionContent(
                                 viewModel::loadMore,
                             ),
                         otherVersions = details.otherVersions.takeUnless { isSearching }.orEmpty(),
+                        playCounts = details.playCounts,
                         listState = listState,
                         reorderState = reorderState,
                         onTrackClick = { key ->

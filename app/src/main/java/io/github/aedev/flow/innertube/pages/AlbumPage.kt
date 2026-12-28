@@ -18,6 +18,8 @@ data class AlbumPage(
     val songs: List<SongItem>,
     val otherVersions: List<AlbumItem>,
     val durationText: String? = null,
+    val description: String? = null,
+    val playCounts: Map<String, String> = emptyMap(),
 ) {
     companion object {
         fun otherVersions(
@@ -56,6 +58,45 @@ data class AlbumPage(
                     ?.musicPlaylistShelfContinuation
                     ?.continuations
                     ?.getContinuation()
+
+        /**
+         * Each song's play count in YouTube's own words ("24M plays"), by song id. Only the album's page
+         * has them, while [songs] come from its playlist, so a row counts only for the song with its title.
+         */
+        fun playCounts(
+            response: BrowseResponse,
+            songs: List<SongItem>,
+        ): Map<String, String> {
+            val rows =
+                response.contents
+                    ?.twoColumnBrowseResultsRenderer
+                    ?.secondaryContents
+                    ?.sectionListRenderer
+                    ?.contents
+                    ?.firstOrNull()
+                    ?.musicShelfRenderer
+                    ?.contents
+                    ?.getItems()
+                    .orEmpty()
+            return songs
+                .zip(rows)
+                .mapNotNull { (song, row) ->
+                    val plays = row.columnText(PLAYS_COLUMN) ?: return@mapNotNull null
+                    if (row.columnText(TITLE_COLUMN) == song.title) song.id to plays else null
+                }.toMap()
+        }
+
+        private const val TITLE_COLUMN = 0
+        private const val PLAYS_COLUMN = 2
+
+        private fun MusicResponsiveListItemRenderer.columnText(column: Int): String? =
+            flexColumns
+                .getOrNull(column)
+                ?.musicResponsiveListItemFlexColumnRenderer
+                ?.text
+                ?.runs
+                ?.joinToString("") { it.text }
+                ?.takeIf(String::isNotBlank)
 
         fun durationText(header: MusicResponsiveHeaderRenderer?): String? =
             header

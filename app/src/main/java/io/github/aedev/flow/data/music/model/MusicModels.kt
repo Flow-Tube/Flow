@@ -151,6 +151,10 @@ data class PlaylistDetails(
     val otherVersions: List<MusicPlaylist> = emptyList(),
     /** The song count YouTube states for the whole playlist, when it states one. */
     val totalTrackCount: Int? = null,
+    /** An album's text; [description] holds its year. */
+    val about: String? = null,
+    /** How often an album's songs were played, in YouTube's own words, by song id. */
+    val playCounts: Map<String, String> = emptyMap(),
 )
 
 data class ArtistDetails(

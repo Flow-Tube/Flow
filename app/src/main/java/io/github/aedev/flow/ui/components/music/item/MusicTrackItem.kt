@@ -105,6 +105,7 @@ fun MusicTrackItem(
     modifier: Modifier = Modifier,
     density: MusicItemDensity = MusicItemDensity.Comfortable,
     index: Int? = null,
+    playCount: String? = null,
     shape: Shape = RectangleShape,
     containerColor: Color = Color.Transparent,
     thumbnailWidth: Dp = density.thumbnailSize,
@@ -229,7 +230,7 @@ fun MusicTrackItem(
                 }
 
                 Text(
-                    text = track.metadataLine(),
+                    text = track.metadataLine(playCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = subtitleColor,
                     maxLines = 1,
@@ -257,12 +258,14 @@ fun MusicTrackItem(
 }
 
 @Composable
-private fun MusicTrack.metadataLine(): String {
+private fun MusicTrack.metadataLine(playCount: String?): String {
     val suffix =
         when {
             duration > 0 -> formatDuration(duration)
             views > 0 -> formatViewCount(views)
             else -> null
         }
-    return if (suffix != null) stringResource(R.string.year_artist_template, artist, suffix) else artist
+    return listOfNotNull(suffix, playCount).fold(artist) { line, detail ->
+        stringResource(R.string.year_artist_template, line, detail)
+    }
 }
