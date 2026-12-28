@@ -90,6 +90,7 @@ internal fun MusicCollectionList(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
     suggestions: CollectionSuggestions? = null,
+    playCounts: Map<String, String> = emptyMap(),
     onReachedEnd: () -> Unit = {},
 ) {
     LazyColumn(
@@ -99,7 +100,7 @@ internal fun MusicCollectionList(
         verticalArrangement = Arrangement.spacedBy(FlowSegmentedGap),
     ) {
         if (header != null) item(key = "collection-header", contentType = "header") { header() }
-        if (tracks.isEmpty() && mode.searchQuery.isNotBlank()) {
+        if (tracks.isEmpty() && mode.searchQuery.isNotBlank() && !footer.isLoadingMore) {
             item(key = "collection-no-results", contentType = "empty") {
                 FlowEmptyState(
                     title = stringResource(R.string.music_collection_no_matches, mode.searchQuery.trim()),
@@ -129,6 +130,7 @@ internal fun MusicCollectionList(
                             .reorderLift(isDragging),
                     density = MusicItemDensity.Compact,
                     index = mode.positions[key] ?: (index + 1),
+                    playCount = playCounts[track.videoId],
                     shape = flowSegmentShape(index = index, count = tracks.size),
                     containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else rowColor,
                     leadingContent =

@@ -103,6 +103,7 @@ internal fun NavGraphBuilder.tvMusicRoutes(
                         onCollectionClick = { navController.navigate(TvRoutes.musicCollection(it)) },
                         onPlayNext = musicPlayerViewModel::playNext,
                         onAddToQueue = musicPlayerViewModel::addToQueue,
+                        onStartRadio = musicPlayerViewModel::startRadio,
                     ),
             )
         }
@@ -134,6 +135,7 @@ internal fun NavGraphBuilder.tvMusicRoutes(
                 onAlbumClick = { navController.navigate(TvRoutes.musicCollection(it)) },
                 onArtistClick = { navController.navigate(TvRoutes.musicArtist(it)) },
                 onPlaylistClick = { navController.navigate(TvRoutes.musicCollection(it)) },
+                onMoreClick = { navController.navigate(TvRoutes.musicBrowse(it)) },
             )
         }
     }

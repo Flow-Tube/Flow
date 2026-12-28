@@ -27,6 +27,8 @@ import io.github.aedev.flow.data.video.VideoDownloadOptions
 import io.github.aedev.flow.data.video.VideoDownloadOptionsLoader
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.PlaybackTarget
+import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -282,7 +284,7 @@ class QuickActionsViewModel
 
         fun playVideoNext(video: Video) {
             playerManager.get().addVideoToQueueNext(video)
-            emit(R.string.play_next_toast)
+            announceQueued(R.string.play_next_toast)
         }
 
         /**
@@ -293,7 +295,14 @@ class QuickActionsViewModel
 
         fun addVideoToQueue(video: Video) {
             playerManager.get().addVideoToQueue(video)
-            emit(R.string.added_to_queue_toast)
+            announceQueued(R.string.added_to_queue_toast)
+        }
+
+        /** Offers the queue only when this device has one to show: another device keeps its own, and a first video just plays. */
+        private fun announceQueued(text: Int) {
+            val state = playerManager.get().playerState.value
+            val hasQueue = PlaybackTarget.current == null && hasVisibleQueue(state.queueTitle, state.queueSize)
+            _messages.tryEmit(QuickActionMessage(text, opensQueue = hasQueue))
         }
 
         /** A video shared to Download with Flow: its title and channel first, which name the file. */

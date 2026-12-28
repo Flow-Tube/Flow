@@ -70,7 +70,6 @@ internal class MusicPlayerLyrics(
         }
         scope.launch { playerPreferences.lyricsAutoRomanize.collect { on -> uiState.update { it.copy(lyricsAutoRomanize = on) } } }
         scope.launch { playerPreferences.lyricsRomanizationOnly.collect { on -> uiState.update { it.copy(lyricsRomanizationOnly = on) } } }
-        scope.launch { playerPreferences.lyricsKeepScreenOn.collect { on -> uiState.update { it.copy(lyricsKeepScreenOn = on) } } }
         scope.launch { playerPreferences.lyricsBlurOtherLines.collect { on -> uiState.update { it.copy(lyricsBlurOtherLines = on) } } }
         scope.launch {
             playerPreferences.lyricsAnimationStyle.collect { style ->
@@ -103,10 +102,6 @@ internal class MusicPlayerLyrics(
 
     fun setRomanizationOnly(enabled: Boolean) {
         scope.launch { playerPreferences.setLyricsRomanizationOnly(enabled) }
-    }
-
-    fun setKeepScreenOn(enabled: Boolean) {
-        scope.launch { playerPreferences.setLyricsKeepScreenOn(enabled) }
     }
 
     fun setBackground(style: LyricsBackgroundStyle) {

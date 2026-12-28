@@ -110,6 +110,7 @@ internal fun PlayerQueueSheetHost(
     onDismiss: () -> Unit,
     collapsedHeight: Dp = 0.dp,
     onSheetProgressChange: (Float) -> Unit = {},
+    overPage: Boolean = false,
 ) {
     val manager = EnhancedPlayerManager.getInstance()
     val queueVideos by manager.queueVideos.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -143,6 +144,7 @@ internal fun PlayerQueueSheetHost(
         expandedHeight = expandedHeight,
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
+        overPage = overPage,
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,
     )

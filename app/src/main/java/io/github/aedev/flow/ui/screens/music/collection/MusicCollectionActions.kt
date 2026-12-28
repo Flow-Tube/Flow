@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.QueuePlayNext
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.SaveAs
 import androidx.compose.material.icons.rounded.VideoLibrary
@@ -92,8 +93,10 @@ internal fun selectionActions(
     onAddTo: () -> Unit,
     onDownload: () -> Unit,
     onRemove: () -> Unit,
+    onStartRadio: (() -> Unit)?,
 ): List<FlowSelectionAction> =
     buildList {
+        onStartRadio?.let { add(FlowSelectionAction(Icons.Rounded.Radio, stringResource(R.string.start_radio), onClick = it)) }
         add(FlowSelectionAction(Icons.Rounded.QueuePlayNext, stringResource(R.string.play_next), onClick = onPlayNext))
         add(FlowSelectionAction(Icons.Rounded.AddToQueue, stringResource(R.string.add_to_queue), onClick = onAddToQueue))
         add(FlowSelectionAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.add_to_playlist), onClick = onAddTo))

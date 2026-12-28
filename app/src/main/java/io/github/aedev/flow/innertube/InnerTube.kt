@@ -688,12 +688,14 @@ class InnerTube {
         personal: Boolean = false,
         // A continuation names no browse id, so the signer judges it by the page it continues.
         continuationOf: String? = null,
+        fieldMask: String? = null,
     ) = withRetry {
         val credentials = credentialsFor(client, MUSIC_HOST, "browse", continuationOf ?: browseId, personal)
         reportingTo(credentials) {
             httpClient.post("browse") {
                 ytClient(client)
                 applyCredentials(credentials)
+                fieldMask?.let { header("X-Goog-FieldMask", it) }
                 setBody(
                     BrowseBody(
                         context = client.toContext(locale, credentials?.visitorData ?: visitorData, null),
@@ -952,6 +954,22 @@ class InnerTube {
                 GetQueueBody(
                     context = client.toContext(locale, visitorData, null),
                     videoIds = videoIds,
+                    playlistId = playlistId,
+                ),
+            )
+        }
+    }
+
+    suspend fun playlistSongList(
+        client: YouTubeClient,
+        playlistId: String,
+    ) = withRetry {
+        httpClient.post("get_playlist_filter_search_metadata") {
+            ytClient(client)
+            setBody(
+                GetQueueBody(
+                    context = client.toContext(locale, visitorData, null),
+                    videoIds = null,
                     playlistId = playlistId,
                 ),
             )

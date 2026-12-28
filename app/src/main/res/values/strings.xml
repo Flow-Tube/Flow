@@ -253,7 +253,7 @@
     <string name="lyrics_timing_earlier">%1$s s earlier</string>
     <string name="lyrics_timing_later">%1$s s later</string>
     <string name="lyrics_keep_screen_on">Keep screen on</string>
-    <string name="lyrics_keep_screen_on_summary">While lyrics are showing and music plays</string>
+    <string name="music_keep_screen_on_summary">While the music player is open and a song plays</string>
     <string name="player_appearance_artwork_control_colors_title">Artwork colors on controls</string>
     <string name="player_appearance_artwork_control_colors_subtitle">Tint the buttons and seek bar from the cover</string>
     <string name="player_appearance_video_artwork_colors_title">Colors from the thumbnail</string>
@@ -525,6 +525,9 @@
     <string name="quick_action_artists">Artists</string>
     <string name="quick_action_failed">That didn\'t work. Try again.</string>
     <string name="details_metadata">Details</string>
+    <string name="song_credits">Song credits</string>
+    <string name="song_credits_empty">No credits listed for this song</string>
+    <string name="song_credits_failed">Couldn\'t load the credits</string>
     <string name="mark_as_watched">Mark as watched</string>
     <string name="mark_as_watched_toast">Marked as watched</string>
     <string name="mark_as_unwatched">Mark as unwatched</string>
@@ -1375,6 +1378,8 @@
     <string name="skip_button_subtitle">Show rewind/forward 10s buttons on the mini player</string>
     <string name="player_nav_btn_title">Show Next/Prev Buttons</string>
     <string name="player_nav_btn_subtitle">Show next and previous video buttons on the mini player</string>
+    <string name="mini_player_queue_title">Show Queue Button</string>
+    <string name="mini_player_queue_summary">Open the queue from the mini player when videos are queued</string>
     <string name="player_appearance_fullscreen_header">Fullscreen</string>
     <string name="player_adaptive_size_title">Adaptive Player Size</string>
     <string name="player_adaptive_size_subtitle">Grow the player for taller videos. Off keeps it 16:9.</string>
@@ -3228,6 +3233,7 @@
     <string name="add_video_to_queue">Add to queue</string>
     <string name="add_video_to_queue_desc">Add to end of video queue</string>
     <string name="added_to_queue_toast">Added to queue</string>
+    <string name="queue_view">View</string>
     <string name="play_next_toast">Will play next</string>
     <string name="no_active_queue_toast">No active video queue. Start playing a video first.</string>
     <!-- Player Dialogs -->
@@ -5197,6 +5203,9 @@
     <string name="settings_quality_mobile">On mobile data</string>
     <string name="settings_section_resolution">Resolution</string>
     <string name="settings_section_codec">Codec</string>
+    <string name="settings_section_audio">Audio</string>
+    <string name="settings_quality_video_audio">Video audio quality</string>
+    <string name="settings_quality_video_audio_body">Lower quality uses less data. Shorts, live streams and downloads are not affected.</string>
     <string name="settings_music_quality_auto_summary">High on Wi-Fi, medium on mobile data</string>
     <string name="settings_keywords_quality">resolution, 1080p, 4k, hd, data usage</string>
     <string name="settings_keywords_codec">h264, avc, vp9, av1, hardware decoding</string>

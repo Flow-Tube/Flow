@@ -992,7 +992,11 @@ object InnerTubeVideoStreamExtractor {
                         audioFormats = emptyList(),
                         playerResponse = playerResponse,
                         usedClient = liveClient,
-                        sabrInfo = sabrInfo.copy(videoFormats = rawFormats.filter { !it.isAudio && !it.isText }),
+                        sabrInfo =
+                            sabrInfo.copy(
+                                videoFormats = rawFormats.filter { !it.isAudio && !it.isText },
+                                audioFormats = rawFormats.filter { it.isAudio },
+                            ),
                     )
                 if (allowSessionOnly) {
                     PlayerDiagnostics.logWarning(TAG, "$label+SABR $videoId: playing the attested session alone")

@@ -19,6 +19,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.videoplayer.MiniPlayerControls
 import io.github.aedev.flow.ui.components.videoplayer.MiniPlayerCountdown
+import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
 import io.github.aedev.flow.ui.theme.PlayerScrim
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 
@@ -29,6 +30,7 @@ internal fun MiniPlayerSlot(
     miniPlayerShowSkipControls: Boolean,
     miniPlayerShowNextPrevControls: Boolean,
     onClose: () -> Unit,
+    onOpenQueue: (() -> Unit)? = null,
 ) {
     val screenState = session.screenState
     val playerState = session.playerState
@@ -80,6 +82,11 @@ internal fun MiniPlayerSlot(
                 playerViewModel.playPrevious()
             },
             onClose = onClose,
+            // A restored video shows its Continue watching label there instead.
+            onOpenQueue =
+                onOpenQueue?.takeIf {
+                    !playerUiState.isRestoredSession && hasVisibleQueue(playerState.queueTitle, playerState.queueSize)
+                },
         )
         if (playerUiState.isRestoredSession) {
             Text(

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.NorthWest
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -13,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,11 +32,11 @@ import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.music.item.MusicCollectionRow
 import io.github.aedev.flow.ui.components.music.search.SearchFilterChips
-import io.github.aedev.flow.ui.components.music.search.SearchSuggestionRow
 import io.github.aedev.flow.ui.components.music.search.musicSearchFilters
 import io.github.aedev.flow.ui.components.music.section.MusicMoodsShelf
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
+import io.github.aedev.flow.ui.components.search.SearchCorrectionRow
 import io.github.aedev.flow.ui.components.search.rememberSearchHistoryRemoval
 import io.github.aedev.flow.ui.components.search.searchHistoryItems
 import io.github.aedev.flow.ui.components.search.shownHistory
@@ -41,14 +44,15 @@ import io.github.aedev.flow.ui.components.search.withoutShownHistory
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
+import io.github.aedev.flow.ui.components.shared.FlowSuggestionRow
 import kotlinx.coroutines.launch
 
 private const val RECOMMENDED_SOURCE = "Recommended"
 
 /**
  * What the music search shows under its bar: history, suggestions and moods while typing, then the
- * filters and results. [dismissSearchInput] hides the keyboard once a result opens; [onSuggestionPicked]
- * runs when a suggestion starts a search. Shared by the phone's music search and TV search.
+ * filters and results. [dismissSearchInput] hides the keyboard once a search starts or a result opens;
+ * [onFillSuggestion] puts a suggestion in the field to type on from. Shared by the phone's music search and TV search.
  */
 @Composable
 internal fun MusicSearchBody(
@@ -63,7 +67,7 @@ internal fun MusicSearchBody(
     onStartRadio: (MusicTrack) -> Unit,
     onPlayWatchPlaylist: suspend (playlistId: String, params: String?, shuffle: Boolean) -> Boolean,
     dismissSearchInput: () -> Unit,
-    onSuggestionPicked: () -> Unit,
+    onFillSuggestion: (String) -> Unit,
 ) {
     val query by viewModel.query.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
@@ -170,7 +174,8 @@ internal fun MusicSearchBody(
     }
 
     val removeHistoryItem = rememberSearchHistoryRemoval(viewModel::deleteHistoryItem, viewModel::restoreHistoryItem)
-    if (!uiState.isSearching) {
+    val resultsState = rememberSaveableStateHolder()
+    if (!uiState.showsResults) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = flowBottomContentPadding()),
@@ -197,12 +202,17 @@ internal fun MusicSearchBody(
                 )
             }
             items(uiState.suggestions.withoutShownHistory(history.shownHistory(showAllHistory)) { it }, key = { it }) { suggestion ->
-                SearchSuggestionRow(
-                    suggestion = suggestion,
+                FlowSuggestionRow(
+                    text = suggestion,
+                    leadingIcon = Icons.Rounded.Search,
                     onClick = {
                         viewModel.performSearch(suggestion)
-                        onSuggestionPicked()
+                        dismissSearchInput()
                     },
+                    query = query,
+                    trailingIcon = Icons.Rounded.NorthWest,
+                    trailingContentDescription = stringResource(R.string.resize_fill),
+                    onTrailingClick = { onFillSuggestion(suggestion) },
                 )
             }
             if (query.isBlank()) {
@@ -228,8 +238,15 @@ internal fun MusicSearchBody(
             activeFilter = uiState.activeFilter,
             onFilterClick = viewModel::applyFilter,
         )
+        uiState.correction?.takeUnless { uiState.exactQuery }?.let { correction ->
+            SearchCorrectionRow(
+                correction = correction,
+                onSearchExactly = viewModel::searchExactly,
+                onSearchCorrected = { viewModel.performSearch(it) },
+            )
+        }
 
-        val searchSource = stringResource(R.string.search_source_template).format(query)
+        val searchSource = stringResource(R.string.search_source_template).format(uiState.submittedQuery)
         val artistSourceTemplate = stringResource(R.string.artist_source_template)
 
         val summaries = uiState.searchSummary?.summaries
@@ -248,12 +265,12 @@ internal fun MusicSearchBody(
                 error = error,
                 onRetry = {
                     val filter = uiState.activeFilter
-                    if (filter == null) viewModel.performSearch(query) else viewModel.applyFilter(filter)
+                    viewModel.applyFilter(filter)
                 },
             )
         } else if (!hasResults) {
             FlowEmptyState(
-                title = stringResource(R.string.music_search_no_results, query),
+                title = stringResource(R.string.music_search_no_results, uiState.submittedQuery),
                 icon = Icons.Rounded.SearchOff,
             )
         } else {
@@ -269,17 +286,20 @@ internal fun MusicSearchBody(
                     onLoadMore = viewModel::loadMore,
                 )
             val hasContinuation = uiState.continuation != null
-            when {
-                uiState.activeFilter == null && summaries != null -> {
-                    MusicSearchSummaryList(summaries, hasContinuation, uiState.isMoreLoading, actions)
-                }
+            // Typing over the results hides them; back must find them at the row they were left on.
+            resultsState.SaveableStateProvider("${uiState.submittedQuery}|${uiState.activeFilter?.value}") {
+                when {
+                    uiState.activeFilter == null && summaries != null -> {
+                        MusicSearchSummaryList(summaries, hasContinuation, uiState.isMoreLoading, actions)
+                    }
 
-                uiState.activeFilter == SearchFilter.FILTER_VIDEO -> {
-                    MusicSearchVideoGrid(uiState.filteredResults, hasContinuation, uiState.isMoreLoading, actions)
-                }
+                    uiState.activeFilter == SearchFilter.FILTER_VIDEO -> {
+                        MusicSearchVideoGrid(uiState.filteredResults, hasContinuation, uiState.isMoreLoading, actions)
+                    }
 
-                else -> {
-                    MusicSearchFilteredList(uiState.filteredResults, hasContinuation, uiState.isMoreLoading, actions)
+                    else -> {
+                        MusicSearchFilteredList(uiState.filteredResults, hasContinuation, uiState.isMoreLoading, actions)
+                    }
                 }
             }
         }

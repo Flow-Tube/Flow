@@ -153,6 +153,10 @@ data class PlaylistDetails(
     val totalTrackCount: Int? = null,
     /** An album's playlist id, which an account's library keeps it by. */
     val audioPlaylistId: String? = null,
+    /** An album's text; [description] holds its year. */
+    val about: String? = null,
+    /** How often an album's songs were played, in YouTube's own words, by song id. */
+    val playCounts: Map<String, String> = emptyMap(),
 )
 
 data class ArtistDetails(

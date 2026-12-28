@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -58,6 +59,7 @@ import io.github.aedev.flow.ui.components.videoplayer.VideoBarSwipeActions
 import io.github.aedev.flow.ui.screens.player.VideoPlayerHost
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.audiocard.AudioControlCard
+import io.github.aedev.flow.ui.screens.player.dialogs.PlayerQueueSheetHost
 import io.github.aedev.flow.ui.screens.player.state.CommentsPlace
 import io.github.aedev.flow.ui.screens.player.state.SheetOnNewVideo
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
@@ -248,12 +250,21 @@ internal fun FlowPlayerOverlays(
     val swipeLeftAction by playerPreferences.miniBarSwipeLeftAction.collectAsState(initial = MiniBarSwipeAction.CLOSE)
     val swipeRightAction by playerPreferences.miniBarSwipeRightAction.collectAsState(initial = MiniBarSwipeAction.CLOSE)
     val lyricsInMiniPlayer by playerPreferences.lyricsInMiniPlayer.collectAsState(initial = false)
+    val queueButton by playerPreferences.miniPlayerQueueButton.collectAsStateWithLifecycle(initialValue = false)
     val audioBarTap by playerPreferences.audioBarTap.collectAsStateWithLifecycle(initialValue = AudioBarTap.SOUND_ONLY_PLAYER)
     val quickActions = sharedQuickActionsViewModel()
     val removedFromQueue = stringResource(R.string.removed_from_queue)
     val scope = rememberCoroutineScope()
     val commentsPlace = remember { CommentsPlace() }
     LaunchedEffect(activeVideo?.id) { activeVideo?.id?.let(commentsPlace::resetFor) ?: commentsPlace.clear() }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(activeVideo == null) { if (activeVideo == null) showQueue = false }
+    LaunchedEffect(showQueue) {
+        if (showQueue) {
+            EnhancedPlayerManager.getInstance().queueVideos.first { it.isEmpty() }
+            showQueue = false
+        }
+    }
     val closeVideo: () -> Unit = {
         playerVisible = false
         playerViewModel.clearVideo()
@@ -349,6 +360,7 @@ internal fun FlowPlayerOverlays(
                 playerSheetState.collapse()
                 navController.openPage("playlist/$playlistId")
             },
+            onOpenQueue = { showQueue = true }.takeIf { queueButton },
         )
 
         val barVideo = playerUiState.cachedVideo
@@ -428,7 +440,16 @@ internal fun FlowPlayerOverlays(
         }
 
         MusicMenuSheets(musicMenus)
-        QuickActionsHost(snackbarHostState)
+        val inPip by GlobalPlayerState.isInPipMode.collectAsStateWithLifecycle()
+        if (showQueue && !inPip) {
+            PlayerQueueSheetHost(
+                asSidePanel = false,
+                expandedHeight = null,
+                onDismiss = { showQueue = false },
+                overPage = true,
+            )
+        }
+        QuickActionsHost(snackbarHostState, onOpenQueue = { showQueue = true })
     }
 }
 

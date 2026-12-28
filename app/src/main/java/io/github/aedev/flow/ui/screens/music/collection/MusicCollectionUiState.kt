@@ -26,6 +26,7 @@ data class MusicCollectionUiState(
     val failed: Boolean = false,
     val isLoadingMore: Boolean = false,
     val moreFailed: Boolean = false,
+    val songList: SongList = SongList.NotAsked,
     val isSaved: Boolean = false,
     val isDeleted: Boolean = false,
     /** Your own playlist's first-song cover, and the one you chose over it. */
@@ -38,6 +39,9 @@ data class MusicCollectionUiState(
     /** Whether the signed-in account keeps this album or playlist in its library; null without an account. */
     val inAccountLibrary: Boolean? = null,
 ) {
+    /** A search that has every song's name needs no more pages, and one still asking for them waits. */
+    fun loadsPages(searching: Boolean): Boolean = !isLoadingMore && !moreFailed && (!searching || songList == SongList.Unavailable)
+
     val isOwn: Boolean get() = kind == MusicCollectionKind.OWN
 
     /** Your playlist, in Flow or on the account, whose songs, name and order can change. */

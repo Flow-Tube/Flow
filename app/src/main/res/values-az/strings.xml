@@ -2834,7 +2834,7 @@
     <string name="settings_music_resume_summary">10 dəqiqədən uzun trekləri qaldığınız yerdən başladın</string>
     <string name="home_new_videos">Yeni videolar</string>
     <string name="settings_resume_from_headphones_title">Qulaqlıqdan davam et</string>
-    <string name="settings_resume_from_headphones_summary">Qulaqlıqdakı Oynat düyməsi son mahnılarınızı yenidən başladır</string>
+    <string name="settings_resume_from_headphones_summary">Qulaqlıq və ya media kartındakı oynat son mahnılarınızı yenidən başladır</string>
     <string name="playback_background_restricted_title">Fon fəaliyyəti məhdudlaşdırılıb</string>
     <string name="playback_background_restricted_subtitle">Siz sürüşdürüb bağladıqda telefonunuz Flow-u dayandıra bilər. İcazə vermək üçün toxunun.</string>
     <string name="settings_music_side_swipes_title">Sürət və səs sürüşdürmələri</string>
@@ -5949,4 +5949,33 @@
     <string name="icon_name_mixtape">Miksteyp</string>
     <string name="icon_name_bauhaus">Bauhauz</string>
     <string name="icon_name_tide">Qabarma</string>
+    <string name="save_queue">Növbəni pleylistdə saxla</string>
+    <plurals name="save_videos_to_title">
+        <item quantity="one">%1$d videonu burada saxla…</item>
+        <item quantity="other">%1$d videonu burada saxla…</item>
+    </plurals>
+    <string name="player_fullscreen_picture_size_title">Tam ekran görüntü ölçüsü</string>
+    <string name="player_picture_size_fit_detail">Bütün videonu göstərir</string>
+    <string name="player_picture_size_fill_detail">Kənarlara qədər uzadır</string>
+    <string name="player_picture_size_last_used">Son istifadə edilən</string>
+    <string name="player_picture_size_last_used_detail">Son seçdiyiniz ölçünü saxlayır</string>
+    <string name="animated_artwork_automatic">Avtomatik</string>
+    <string name="animated_artwork_automatic_desc">Tənzimləmələrdəki sıranız</string>
+    <string name="animated_artwork_still">Statik üz qabığı</string>
+    <string name="animated_artwork_still_desc">Bu mahnı üçün animasiya yoxdur</string>
+    <string name="animated_artwork_nothing_found">Bu mahnı üçün heç nə tapılmadı</string>
+    <string name="animated_artwork_search">Başqasını axtar</string>
+    <string name="animated_artwork_search_empty">Heç nə tapılmadı. Başqa sözlər sınayın.</string>
+    <string name="animated_artwork_search_failed">Bəzi mənbələr cavab vermədi. Yenidən cəhd edin.</string>
+    <string name="animated_artwork_search_no_loop">Burada animasiyalı üz qabığı yoxdur</string>
+    <string name="animated_artwork_search_check_failed">Bunu yoxlamaq mümkün olmadı. Yenidən cəhd edin.</string>
+    <string name="profiles_open_in_another">Başqa profildə aç</string>
+    <string name="profiles_switch_and_play">Dəyiş və oynat</string>
+    <string name="profiles_saved_for_later">Daha sonra izlə bölməsində olacaq</string>
+    <string name="profiles_watch_later_in">%1$s profilində Daha sonra izlə</string>
+    <string name="settings_video_notification_buttons_title">Video bildiriş düymələri</string>
+    <string name="settings_music_notification_buttons_title">Musiqi bildiriş düymələri</string>
+    <string name="settings_notification_buttons_dialog_body">Əvvəlki, oynat və növbətinin yanında göstərilir.</string>
+    <string name="settings_notification_buttons_pair">%1$s, %2$s</string>
+    <string name="settings_keywords_notification_buttons">bildiriş, media kartı, bağla, təkrar, qarışdır, bəyən</string>
 </resources>

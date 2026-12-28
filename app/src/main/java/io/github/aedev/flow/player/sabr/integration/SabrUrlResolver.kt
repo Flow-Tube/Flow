@@ -37,6 +37,8 @@ data class SabrStreamInfo(
     val audioLoudnessGainDb: Float? = null,
     /** The video formats a session with no direct formats can switch between, for its quality menu. */
     val videoFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
+    /** The audio formats a session with no direct formats can switch between, for the audio quality. */
+    val audioFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
 )
 
 object SabrUrlResolver {

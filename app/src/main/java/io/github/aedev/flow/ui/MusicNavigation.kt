@@ -15,6 +15,7 @@ import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
 import io.github.aedev.flow.ui.components.layout.navigation.MediaNavigator
 import io.github.aedev.flow.ui.screens.music.EnhancedMusicScreen
 import io.github.aedev.flow.ui.screens.music.MusicViewModel
+import io.github.aedev.flow.ui.screens.music.convertSongToMusicTrack
 import io.github.aedev.flow.ui.screens.music.sharedMusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 
@@ -183,18 +184,7 @@ internal fun NavGraphBuilder.musicRoutes(
         io.github.aedev.flow.ui.screens.music.YouTubeBrowseScreen(
             onBackClick = { navController.popBackStack() },
             onSongClick = { song ->
-                val track =
-                    MusicTrack(
-                        videoId = song.id,
-                        title = song.title,
-                        artist = song.artists.joinToString(", ") { it.name },
-                        thumbnailUrl = song.thumbnail,
-                        duration = song.duration ?: 0,
-                        album = song.album?.name ?: "",
-                        channelId = song.artists.firstOrNull()?.id ?: "",
-                        artists = song.artists.map { MusicArtist(it.name, it.id) },
-                    )
-                musicPlayerViewModel.loadAndPlayTrack(track, emptyList())
+                musicPlayerViewModel.loadAndPlayTrack(convertSongToMusicTrack(song), emptyList())
                 onMusicStarted()
             },
             onAlbumClick = { albumId ->
@@ -205,6 +195,9 @@ internal fun NavGraphBuilder.musicRoutes(
             },
             onPlaylistClick = { playlistId ->
                 mediaNavigator.openMusicPlaylist(playlistId)
+            },
+            onMoreClick = { endpoint ->
+                navController.navigate("youtube_browse/${endpoint.browseId}?params=${android.net.Uri.encode(endpoint.params.orEmpty())}")
             },
         )
     }
@@ -307,6 +300,10 @@ internal fun NavGraphBuilder.musicRoutes(
                     onCollectionClick = { mediaNavigator.openMusicPlaylist(it) },
                     onPlayNext = musicPlayerViewModel::playNext,
                     onAddToQueue = musicPlayerViewModel::addToQueue,
+                    onStartRadio = { first, second ->
+                        musicPlayerViewModel.startRadio(first, second)
+                        onMusicStarted()
+                    },
                 ),
         )
     }

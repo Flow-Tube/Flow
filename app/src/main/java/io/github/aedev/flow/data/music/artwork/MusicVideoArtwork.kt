@@ -13,13 +13,11 @@ import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.durationMs
 import io.github.aedev.flow.player.stream.playableVideoFormats
 import io.github.aedev.flow.utils.PerformanceDispatcher
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.JsonElement
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,8 +30,7 @@ internal data class MusicVideoStream(
 
 /**
  * A song's official music video as its motion artwork, for songs the artwork service has no loop
- * for. A signed-in YouTube Music pairs a song with its video in the song's own `/next` answer; an
- * anonymous one never does, so without a session, or when that answer has no pairing, the video is
+ * for. YouTube Music's answers no longer pair a song with its video, so the video is
  * looked for with up to three video searches and taken only when it is the song's own official video. When
  * none is, the podcast episodes those searches listed under the song's name are asked about, since labels
  * put their official videos in podcasts too. The
@@ -44,8 +41,6 @@ internal data class MusicVideoStream(
  */
 @Singleton
 class MusicVideoArtwork internal constructor(
-    private val signedIn: () -> Boolean,
-    private val fetchNext: suspend (String) -> JsonElement,
     private val searchVideos: suspend (String) -> List<SongItem>,
     private val videoFacts: suspend (videoId: String) -> MusicVideoFacts,
     private val resolveStream: suspend (videoId: String, maxHeight: Int) -> MusicVideoStream?,
@@ -53,9 +48,6 @@ class MusicVideoArtwork internal constructor(
 ) {
     @Inject
     constructor(preferences: PlayerPreferences) : this(
-        // YouTube Music's watch request is never sent as the account, and an anonymous answer carries no pairing.
-        signedIn = { false },
-        fetchNext = { songId -> withContext(PerformanceDispatcher.networkIO) { YouTube.musicNextJson(songId).getOrThrow() } },
         searchVideos = { query ->
             withContext(PerformanceDispatcher.networkIO) {
                 YouTube
@@ -142,23 +134,7 @@ class MusicVideoArtwork internal constructor(
         pairings[songId]
             ?.takeIf { now() - it.atMs < if (it.videoId != null) FOUND_TTL_MS else MISSING_TTL_MS }
             ?.let { return it.videoId }
-        var pairingFailed = false
-        if (signedIn()) {
-            val paired =
-                try {
-                    MusicVideoCounterpart.officialVideoFor(fetchNext(songId), songId)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    pairingFailed = true
-                    null
-                }
-            if (paired != null) return keep(songId, paired)
-        }
-        val found = searchedVideo(track)
-        // A miss is kept only when every lookup answered: the pairing might yet have one.
-        if (found == null && pairingFailed) return null
-        return keep(songId, found)
+        return keep(songId, searchedVideo(track))
     }
 
     private suspend fun searchedVideo(track: MusicTrack): String? {

@@ -289,6 +289,8 @@ class ShortsViewModel
             return resolved
         }
 
+        fun isReelRefused(videoId: String): Boolean = streams.isRefused(videoId)
+
         suspend fun availableQualities(videoId: String): List<ShortVideoQuality> = streams.availableQualities(videoId)
 
         suspend fun availableAudioTracks(videoId: String): List<ShortAudioTrack> = streams.availableAudioTracks(videoId)

@@ -70,6 +70,8 @@ internal object QualityIndex {
             R.string.settings_quality_tab_video,
             summary = R.string.settings_quality_sizes_summary,
         )
+    val audio =
+        entry("video.audio", R.string.settings_quality_video_audio, SettingsTabs.QUALITY_VIDEO, R.string.settings_quality_tab_video)
     val codec =
         entry(
             "video.codec",
@@ -117,6 +119,7 @@ internal object QualityIndex {
             lowerWhenSmall,
             limitFrameRate,
             sizes,
+            audio,
             codec,
             fallbackCodec,
             thumbnailsWifi,

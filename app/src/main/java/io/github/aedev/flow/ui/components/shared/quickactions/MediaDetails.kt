@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.shared.quickactions
 
 import android.content.ClipData
+import android.content.Context
 import android.os.Build
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
@@ -25,17 +26,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.innertube.models.MediaInfo
 import io.github.aedev.flow.player.stream.StreamSizeEstimator
+import io.github.aedev.flow.player.stream.VideoAudioQuality
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.approxDownloadSizeLabel
 import io.github.aedev.flow.ui.components.shared.rememberDateDisplaySettings
 import io.github.aedev.flow.ui.components.shared.rememberDateLabels
 import io.github.aedev.flow.utils.DateContext
+import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.formatDuration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,6 +79,7 @@ class MediaDetailsViewModel
     @Inject
     constructor(
         private val playerPreferences: PlayerPreferences,
+        @param:ApplicationContext private val context: Context,
     ) : ViewModel() {
         private val cache = HashMap<String, MediaDetailsState>()
         private val _state = MutableStateFlow(MediaDetailsState())
@@ -94,7 +99,11 @@ class MediaDetailsViewModel
                 val dataUse =
                     if (subject.showDataUse && info != null) {
                         StreamSizeEstimator.bytesByHeight(
-                            formats = info.formats,
+                            formats =
+                                VideoAudioQuality.formats(
+                                    info.formats,
+                                    playerPreferences.videoAudioQuality.first().resolve(NetworkState.isOnWifi(context)),
+                                ),
                             preferredCodecKey = playerPreferences.videoCodecPriority.first(),
                             fallbackDurationMs = (duration ?: 0) * 1_000L,
                         )

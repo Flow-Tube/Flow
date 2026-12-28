@@ -8,22 +8,10 @@ import io.github.aedev.flow.innertube.models.MusicResponsiveListItemRenderer.Com
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import org.junit.Test
 import java.io.IOException
 
 class MusicVideoArtworkTest {
-    private val paired: JsonElement =
-        Json.parseToJsonElement(
-            """{"x":[{"playlistPanelVideoWrapperRenderer":{
-            |"primaryRenderer":{"playlistPanelVideoRenderer":{"videoId":"song"}},
-            |"counterpart":[{"counterpartRenderer":{"playlistPanelVideoRenderer":{"videoId":"video",
-            |"navigationEndpoint":{"watchEndpoint":{"watchEndpointMusicSupportedConfigs":
-            |{"watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_OMV"}}}}}}}]}}]}
-            """.trimMargin(),
-        )
-    private val unpaired: JsonElement = Json.parseToJsonElement("""{"x":[]}""")
     private val song = MusicTrack(videoId = "song", title = "Blinding Lights", artist = "The Weeknd", thumbnailUrl = "", duration = 200)
     private val officialRow =
         SongItem(
@@ -37,22 +25,14 @@ class MusicVideoArtworkTest {
     private val episodeRow = officialRow.copy(id = "episode", duration = null, musicVideoType = MUSIC_VIDEO_TYPE_PODCAST_EPISODE)
     private val confirmed = mutableListOf<String>()
     private var factsAnswer: (String) -> MusicVideoFacts = { MusicVideoFacts(MUSIC_VIDEO_TYPE_OMV, 210) }
-    private var signedIn = false
-    private val asked = mutableListOf<String>()
     private val searched = mutableListOf<String>()
     private val resolved = mutableListOf<String>()
     private val heights = mutableListOf<Int>()
-    private var nextAnswer: () -> JsonElement = { paired }
     private var searchAnswer: () -> List<SongItem> = { listOf(officialRow) }
     private var stream: MusicVideoStream? = MusicVideoStream("https://rr1.googlevideo.com/videoplayback?c=VISIONOS", "<MPD/>", 200_000L)
     private var clock = 0L
     private val artwork =
         MusicVideoArtwork(
-            signedIn = { signedIn },
-            fetchNext = { songId ->
-                asked += songId
-                nextAnswer()
-            },
             searchVideos = { query ->
                 searched += query
                 searchAnswer()
@@ -70,20 +50,6 @@ class MusicVideoArtworkTest {
         )
 
     @Test
-    fun `a signed-in pairing shows its video's clips from one stream, with no search`() =
-        runTest {
-            signedIn = true
-
-            val loop = artwork.loopFor(song)?.musicVideo
-
-            assertThat(loop?.videoId).isEqualTo("video")
-            assertThat(loop?.dashManifest).isEqualTo("<MPD/>")
-            assertThat(loop?.clips).hasSize(4)
-            assertThat(resolved).containsExactly("video")
-            assertThat(searched).isEmpty()
-        }
-
-    @Test
     fun `a picked video plays without a search, resolves again when dropped, and leaves the song's own video alone`() =
         runTest {
             assertThat(artwork.loopFor(song, pickedVideoId = "picked")?.musicVideo?.videoId).isEqualTo("picked")
@@ -97,22 +63,10 @@ class MusicVideoArtworkTest {
         }
 
     @Test
-    fun `without a session the video is searched for and the pairing is never asked`() =
+    fun `the video is searched for by title and artist`() =
         runTest {
             assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("found")
-            assertThat(asked).isEmpty()
             assertThat(searched).containsExactly("Blinding Lights The Weeknd")
-        }
-
-    @Test
-    fun `a signed-in song with no pairing falls back to the search`() =
-        runTest {
-            signedIn = true
-            nextAnswer = { unpaired }
-
-            assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("found")
-            assertThat(asked).containsExactly("song")
-            assertThat(searched).hasSize(1)
         }
 
     @Test
@@ -225,19 +179,6 @@ class MusicVideoArtworkTest {
 
             assertThat(artwork.loopFor(song)).isNotNull()
             assertThat(searched).hasSize(2)
-        }
-
-    @Test
-    fun `a failed pairing with nothing found by search is not kept as a miss`() =
-        runTest {
-            signedIn = true
-            nextAnswer = { throw IOException("offline") }
-            searchAnswer = { emptyList() }
-            assertThat(artwork.loopFor(song)).isNull()
-            nextAnswer = { paired }
-
-            assertThat(artwork.loopFor(song)?.musicVideo?.videoId).isEqualTo("video")
-            assertThat(asked).hasSize(2)
         }
 
     @Test

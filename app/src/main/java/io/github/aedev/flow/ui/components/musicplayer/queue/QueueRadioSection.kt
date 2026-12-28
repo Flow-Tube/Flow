@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,14 +25,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.innertube.pages.RadioFilter
+import io.github.aedev.flow.ui.components.shared.FlowFilterChip
 import io.github.aedev.flow.ui.components.shared.FlowSwitch
 
 /**
- * The endless-radio switch and its suggestions under the queue. While [picked] is set the queue is in select mode:
+ * The endless-radio switch, the station's [filters] and its suggestions under the queue. While [picked] is set the queue is in select mode:
  * the switch steps aside and a tap on a suggestion picks it, with [onToggle], instead of playing it.
  */
 internal fun LazyListScope.queueRadioSection(
     radioTracks: List<MusicTrack>,
+    filters: List<RadioFilter>,
     isPlaying: Boolean,
     isRadioLoading: Boolean,
     endlessRadioEnabled: Boolean,
@@ -77,6 +82,18 @@ internal fun LazyListScope.queueRadioSection(
     }
 
     if (!endlessRadioEnabled) return
+    if (!selecting && filters.isNotEmpty()) {
+        item(key = "radio_filters") {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().animateItem(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(filters, key = { it.playlistId }) { filter ->
+                    FlowFilterChip(label = filter.label, selected = filter.selected, onClick = { actions.onPickRadioFilter(filter) })
+                }
+            }
+        }
+    }
     itemsIndexed(radioTracks, key = { _, track -> radioKey(track) }) { _, track ->
         val key = radioKey(track)
         Box(modifier = Modifier.animateItem()) {

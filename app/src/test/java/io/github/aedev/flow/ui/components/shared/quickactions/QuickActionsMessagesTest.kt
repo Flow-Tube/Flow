@@ -20,6 +20,8 @@ import io.github.aedev.flow.data.video.VideoDownloadOptions
 import io.github.aedev.flow.data.video.VideoDownloadOptionsLoader
 import io.github.aedev.flow.innertube.models.Artist
 import io.github.aedev.flow.innertube.models.SongItem
+import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -29,6 +31,7 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,6 +84,13 @@ class QuickActionsMessagesTest {
     private val autoDownloads = MutableSharedFlow<String>(extraBufferCapacity = 1)
     private val autoDownload: AutoDownloadTrigger = mockk(relaxed = true) { every { queued } returns autoDownloads }
 
+    private val playerState = MutableStateFlow(EnhancedPlayerState())
+    private val playerManager: EnhancedPlayerManager =
+        mockk(relaxed = true) {
+            every { playerState } returns
+                this@QuickActionsMessagesTest.playerState
+        }
+
     private fun viewModel() =
         QuickActionsViewModel(
             repository = mockk(relaxed = true),
@@ -90,7 +100,7 @@ class QuickActionsMessagesTest {
             feedback = feedback,
             downloadOptions = loader,
             likedMedia = likedMedia,
-            playerManager = { mockk(relaxed = true) },
+            playerManager = { playerManager },
             musicVideos = MusicVideoVersions { videoSearch(it) },
             autoDownload = autoDownload,
             aiReporter = mockk(relaxed = true),
@@ -119,6 +129,21 @@ class QuickActionsMessagesTest {
             viewModel.undo(messages.single().undo!!)
             testDispatcher.scheduler.advanceUntilIdle()
             verify(exactly = 1) { autoDownload.undo(video.id) }
+        }
+
+    @Test
+    fun `a queued video offers the queue only once something is queued behind it`() =
+        runTest(testDispatcher) {
+            val viewModel = viewModel()
+            val messages = messagesOf(viewModel)
+            playerState.value = EnhancedPlayerState(queueSize = 1)
+            viewModel.addVideoToQueue(video)
+            playerState.value = EnhancedPlayerState(queueSize = 2)
+            viewModel.addVideoToQueue(video)
+            viewModel.playVideoNext(video)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertThat(messages.map { it.opensQueue }).containsExactly(false, true, true).inOrder()
         }
 
     @Test

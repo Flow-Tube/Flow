@@ -158,6 +158,13 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_hide_music_artwork_subtitle,
             R.string.settings_section_music_player,
         )
+    val musicKeepScreenOn =
+        entry(
+            "music_keep_screen_on",
+            R.string.lyrics_keep_screen_on,
+            R.string.music_keep_screen_on_summary,
+            R.string.settings_section_music_player,
+        )
     val animatedArtwork =
         entry(
             "animated_artwork",
@@ -439,6 +446,13 @@ internal object PlayerAppearanceIndex {
             R.string.player_nav_btn_subtitle,
             R.string.settings_section_mini_player,
         )
+    val miniPlayerQueue =
+        entry(
+            "mini_player_queue",
+            R.string.mini_player_queue_title,
+            R.string.mini_player_queue_summary,
+            R.string.settings_section_mini_player,
+        )
 
     val miniBarSwipeLeft =
         entry(
@@ -504,6 +518,7 @@ internal object PlayerAppearanceIndex {
             musicVideoArtworkLength,
             animatedArtworkWifiOnly,
             animatedArtworkQuality,
+            musicKeepScreenOn,
             artworkControlColors,
             plainControlColors,
             musicButtonStyle,
@@ -540,6 +555,7 @@ internal object PlayerAppearanceIndex {
             miniPlayerSize,
             miniPlayerSkip,
             miniPlayerNextPrev,
+            miniPlayerQueue,
             miniBarSwipeLeft,
             miniBarSwipeRight,
             lyricsAnimation,

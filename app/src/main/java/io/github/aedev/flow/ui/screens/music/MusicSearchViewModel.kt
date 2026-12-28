@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.music
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,7 @@ import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.pages.ArtistSectionKind
 import io.github.aedev.flow.innertube.pages.MoodAndGenres
 import io.github.aedev.flow.innertube.pages.SearchSummaryPage
+import io.github.aedev.flow.innertube.pages.search.SearchCorrection
 import io.github.aedev.flow.ui.components.search.SUGGESTION_TIMEOUT_MS
 import io.github.aedev.flow.ui.components.search.collectLatestSuggestions
 import io.github.aedev.flow.ui.components.search.recentOrMatching
@@ -99,9 +101,25 @@ class MusicSearchViewModel
 
         fun onQueryChange(newQuery: String) {
             _query.value = newQuery
-            if (newQuery.isBlank()) {
-                _uiState.update { it.copy(suggestions = emptyList(), recommendedItems = emptyList()) }
+            _uiState.update { state ->
+                val edited = state.isSearching && newQuery.trim() != state.submittedQuery.trim()
+                state.copy(
+                    isTyping = state.isTyping || edited,
+                    suggestions = if (newQuery.isBlank()) emptyList() else state.suggestions,
+                    recommendedItems = if (newQuery.isBlank()) emptyList() else state.recommendedItems,
+                )
             }
+        }
+
+        /** Tapping the field reopens the suggestions over a finished search. */
+        fun startTyping() {
+            _uiState.update { it.copy(isTyping = it.isSearching) }
+        }
+
+        /** Back from typing: the results on screen return, with the search they belong to in the field. */
+        fun returnToResults() {
+            _query.value = _uiState.value.submittedQuery
+            _uiState.update { it.copy(isTyping = false) }
         }
 
         // Runs inside collectLatest: a newer query cancels it, and a cancelled request never writes.
@@ -130,6 +148,7 @@ class MusicSearchViewModel
         fun performSearch(
             q: String = _query.value,
             type: SearchType = SearchType.TEXT,
+            exact: Boolean = false,
         ) {
             if (q.isBlank()) return
 
@@ -139,15 +158,32 @@ class MusicSearchViewModel
                     searchHistory.saveSearchQuery(q.trim(), type, SearchHistoryScope.MUSIC)
                 }
             }
-            _uiState.update { it.copy(isLoading = true, isSearching = true, activeFilter = null, error = null, isMoreLoading = false) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    isSearching = true,
+                    submittedQuery = q,
+                    isTyping = false,
+                    activeFilter = null,
+                    error = null,
+                    isMoreLoading = false,
+                    exactQuery = exact,
+                    correction = null,
+                )
+            }
             resultsJob?.cancel()
-            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadSummary(q) }
+            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadSummary(q, exact) }
         }
 
-        private suspend fun loadSummary(q: String) {
+        fun searchExactly(q: String) = performSearch(q, exact = true)
+
+        private suspend fun loadSummary(
+            q: String,
+            exact: Boolean,
+        ) {
             val result =
                 withTimeoutOrNull(15_000L) {
-                    YouTube.searchSummary(q)
+                    YouTube.searchSummary(q, exact)
                 }
 
             result
@@ -158,41 +194,49 @@ class MusicSearchViewModel
                             isLoading = false,
                             isSearching = true,
                             continuation = summaryPage.continuation,
+                            correction = summaryPage.correction,
                         )
                     }
                 }?.onFailure { throwable ->
                     android.util.Log.w("MusicSearchViewModel", "Search failed", throwable)
-                    _uiState.update { state -> state.copy(isLoading = false, error = context.getString(R.string.search_failed)) }
-                } ?: run {
-                _uiState.update { state -> state.copy(isLoading = false, error = context.getString(R.string.error_search_timed_out)) }
-            }
+                    showFailure(R.string.search_failed)
+                } ?: showFailure(R.string.error_search_timed_out)
         }
 
         /**
          *  PERFORMANCE OPTIMIZED: Apply filter with timeout protection
          */
         fun applyFilter(filter: SearchFilter?) {
-            val q = _query.value
+            val q = _uiState.value.submittedQuery
             if (q.isBlank()) return
 
+            val exact = _uiState.value.exactQuery
             if (filter == null) {
-                performSearch(q)
+                performSearch(q, exact = exact)
                 return
             }
             _uiState.update { state ->
-                state.copy(isLoading = true, isSearching = true, activeFilter = filter, error = null, isMoreLoading = false)
+                state.copy(
+                    isLoading = true,
+                    isSearching = true,
+                    activeFilter = filter,
+                    error = null,
+                    isMoreLoading = false,
+                    correction = null,
+                )
             }
             resultsJob?.cancel()
-            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadFiltered(q, filter) }
+            resultsJob = viewModelScope.launch(PerformanceDispatcher.networkIO) { loadFiltered(q, filter, exact) }
         }
 
         private suspend fun loadFiltered(
             q: String,
             filter: SearchFilter,
+            exact: Boolean,
         ) {
             val result =
                 withTimeoutOrNull(12_000L) {
-                    YouTube.search(q, filter)
+                    YouTube.search(q, filter, exact)
                 }
 
             result
@@ -202,15 +246,27 @@ class MusicSearchViewModel
                             filteredResults = searchResult.items.distinctByStableIdentity(),
                             isLoading = false,
                             continuation = searchResult.continuation,
+                            correction = searchResult.correction,
                         )
                     }
                 }?.onFailure { throwable ->
                     android.util.Log.w("MusicSearchViewModel", "Filtered search failed", throwable)
-                    _uiState.update { state -> state.copy(isLoading = false, error = context.getString(R.string.search_failed)) }
-                } ?: run {
-                _uiState.update { state ->
-                    state.copy(isLoading = false, error = context.getString(R.string.error_filter_search_timed_out))
-                }
+                    showFailure(R.string.search_failed)
+                } ?: showFailure(R.string.error_filter_search_timed_out)
+        }
+
+        // What is still loaded answers an earlier search or chip, so it must not stand in for this one.
+        private fun showFailure(
+            @StringRes message: Int,
+        ) {
+            _uiState.update { state ->
+                state.copy(
+                    isLoading = false,
+                    error = context.getString(message),
+                    searchSummary = state.searchSummary.takeIf { state.activeFilter != null },
+                    filteredResults = emptyList(),
+                    continuation = null,
+                )
             }
         }
 
@@ -225,12 +281,6 @@ class MusicSearchViewModel
 
         fun clearHistory() {
             viewModelScope.launch { searchHistory.clearSearchHistory(SearchHistoryScope.MUSIC) }
-        }
-
-        fun clearSearch() {
-            resultsJob?.cancel()
-            _query.value = ""
-            _uiState.value = MusicSearchUiState()
         }
 
         /**
@@ -307,10 +357,19 @@ data class MusicSearchUiState(
     val searchSummary: SearchSummaryPage? = null,
     val filteredResults: List<YTItem> = emptyList(),
     val activeFilter: SearchFilter? = null,
+    val exactQuery: Boolean = false,
+    val correction: SearchCorrection? = null,
     val isLoading: Boolean = false,
     val isSearching: Boolean = false,
+    /** The search the results belong to; the field can already hold the next one. */
+    val submittedQuery: String = "",
+    /** The field owns the screen over finished results, which stay loaded for the way back. */
+    val isTyping: Boolean = false,
     val error: String? = null,
     val continuation: String? = null,
     val isMoreLoading: Boolean = false,
     val downloadedTrackIds: Set<String> = emptySet(),
-)
+) {
+    val showsResults: Boolean
+        get() = isSearching && !isTyping
+}

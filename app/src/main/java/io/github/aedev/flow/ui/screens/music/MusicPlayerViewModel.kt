@@ -33,6 +33,7 @@ import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.recommendation.music.onRepeatShelf
 import io.github.aedev.flow.data.scrobble.Scrobbler
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
+import io.github.aedev.flow.player.MusicRadioPlanner.stationOf
 import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.ui.components.music.sheet.resolveTrackArtists
 import io.github.aedev.flow.ui.components.musicplayer.queue.QueueSwipes
@@ -317,6 +318,7 @@ class MusicPlayerViewModel
             queue: List<MusicTrack> = emptyList(),
             sourceName: String? = null,
             asRadio: Boolean = false,
+            stationId: String? = null,
         ) {
             // Tapping the song that is already loaded, from any list, keeps it going instead of
             // fetching and restarting it; a paused one resumes. The queue is left as it is.
@@ -368,6 +370,7 @@ class MusicPlayerViewModel
                     // Flagged as late as possible: the service consumes the seed on the next
                     // playlist change, and an unrelated advance during the lookup above would
                     // otherwise eat it.
+                    EnhancedMusicPlayerManager.pendingRadioStationId = stationId
                     EnhancedMusicPlayerManager.pendingRadioSeedId = track.videoId.takeIf { asRadio }
 
                     withContext(kotlinx.coroutines.Dispatchers.Main) {
@@ -430,12 +433,15 @@ class MusicPlayerViewModel
         }
 
         /**
-         * Starts a station seeded from this track alone. The seed is flagged for the service,
-         * which would otherwise read a track taken from the playing queue as an in-queue skip
-         * and leave the previous station running.
+         * Starts a station from this track, or mixed from it and a [second]. The seed is flagged for the service,
+         * which would otherwise read a track from the playing queue as a skip and leave the old station running.
          */
-        fun startRadio(track: MusicTrack) {
-            loadAndPlayTrack(track, asRadio = true)
+        fun startRadio(
+            track: MusicTrack,
+            second: MusicTrack? = null,
+        ) {
+            val stationId = second?.let { stationOf(track.videoId, it.videoId) }
+            loadAndPlayTrack(track, listOfNotNull(track, second), asRadio = true, stationId = stationId)
         }
 
         /** Local files have no InnerTube seed, so no station can be built from one. */
@@ -581,8 +587,6 @@ class MusicPlayerViewModel
         fun setLyricsAutoRomanize(enabled: Boolean) = lyrics.setAutoRomanize(enabled)
 
         fun setLyricsRomanizationOnly(enabled: Boolean) = lyrics.setRomanizationOnly(enabled)
-
-        fun setLyricsKeepScreenOn(enabled: Boolean) = lyrics.setKeepScreenOn(enabled)
 
         fun setLyricsBlurOtherLines(enabled: Boolean) = lyrics.setBlurOtherLines(enabled)
 

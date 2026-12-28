@@ -40,6 +40,7 @@ private enum class QualityPicker {
     VIDEO_MOBILE,
     SHORTS_WIFI,
     SHORTS_MOBILE,
+    AUDIO,
     CODEC,
     FALLBACK_CODEC,
     THUMBNAILS_WIFI,
@@ -59,6 +60,7 @@ internal fun QualitySettingsScreen(
     val shortsWifi by viewModel.shortsWifi.collectAsStateWithLifecycle()
     val shortsMobile by viewModel.shortsMobile.collectAsStateWithLifecycle()
     val music by viewModel.music.collectAsStateWithLifecycle()
+    val videoAudio by viewModel.videoAudio.collectAsStateWithLifecycle()
     val codec by viewModel.codec.collectAsStateWithLifecycle()
     val fallbackCodec by viewModel.fallbackCodec.collectAsStateWithLifecycle()
     val hardwareAv1 by viewModel.hardwareAv1.collectAsStateWithLifecycle()
@@ -77,6 +79,7 @@ internal fun QualitySettingsScreen(
     val videoMobileLabel = stringResource(videoQualityLabel(videoMobile))
     val shortsWifiLabel = stringResource(videoQualityLabel(shortsWifi))
     val shortsMobileLabel = stringResource(videoQualityLabel(shortsMobile))
+    val videoAudioLabel = stringResource(musicQualityLabel(videoAudio))
     val codecLabel = codecValue(codec, hardwareAv1)
     val fallbackLabel = codecValue(fallbackCodec, hardwareAv1)
     val thumbnailsWifiLabel = stringResource(thumbnailQualityLabel(thumbnailsWifi))
@@ -144,6 +147,9 @@ internal fun QualitySettingsScreen(
                     switch(QualityIndex.limitFrameRate, viewModel.limitFrameRate, viewModel::setLimitFrameRate)
                     switch(QualityIndex.sizes, viewModel.sizes, viewModel::setSizes)
                 }
+                group(key = "quality.video.audio", header = R.string.settings_section_audio) {
+                    nav(QualityIndex.audio, value = videoAudioLabel, showChevron = false, onClick = { picker = QualityPicker.AUDIO })
+                }
                 group(key = "quality.video.codec", header = R.string.settings_section_codec) {
                     nav(QualityIndex.codec, value = codecLabel, showChevron = false, onClick = { picker = QualityPicker.CODEC })
                     if (codec != VideoCodec.AUTO) {
@@ -180,6 +186,7 @@ internal fun QualitySettingsScreen(
                     videoMobile,
                     shortsWifi,
                     shortsMobile,
+                    videoAudio,
                     codec,
                     fallbackCodec,
                     thumbnailsWifi,
@@ -209,6 +216,7 @@ private data class QualityPickerState(
     val videoMobile: VideoQuality,
     val shortsWifi: VideoQuality,
     val shortsMobile: VideoQuality,
+    val videoAudio: MusicAudioQuality,
     val codec: VideoCodec,
     val fallbackCodec: VideoCodec,
     val thumbnailsWifi: ThumbnailQuality,
@@ -276,6 +284,24 @@ private fun QualityPickerDialog(
 
         QualityPicker.THUMBNAILS_MOBILE -> {
             thumbnails(R.string.settings_quality_mobile, state.thumbnailsMobile, viewModel::setThumbnailsMobile)
+        }
+
+        QualityPicker.AUDIO -> {
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_quality_video_audio),
+                description = stringResource(R.string.settings_quality_video_audio_body),
+                options =
+                    MusicQualities.map { quality ->
+                        FlowChoice(
+                            quality,
+                            stringResource(musicQualityLabel(quality)),
+                            if (quality == MusicAudioQuality.AUTO) stringResource(R.string.settings_music_quality_auto_summary) else null,
+                        )
+                    },
+                selected = state.videoAudio,
+                onSelect = viewModel::setVideoAudio,
+                onDismiss = onDismiss,
+            )
         }
 
         QualityPicker.CODEC -> {

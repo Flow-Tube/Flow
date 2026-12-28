@@ -279,7 +279,7 @@ class PlayerPreferences(
         val LYRICS_SPONSORBLOCK_TIMING = booleanPreferencesKey("lyrics_sponsorblock_timing")
         val LYRICS_AUTO_ROMANIZE = booleanPreferencesKey("lyrics_auto_romanize")
         val LYRICS_ROMANIZATION_ONLY = booleanPreferencesKey("lyrics_romanization_only")
-        val LYRICS_KEEP_SCREEN_ON = booleanPreferencesKey("lyrics_keep_screen_on")
+        val MUSIC_KEEP_SCREEN_ON = booleanPreferencesKey("music_keep_screen_on")
         val LYRICS_BLUR_OTHER_LINES = booleanPreferencesKey("lyrics_blur_other_lines")
         val LYRICS_ANIMATION_STYLE = stringPreferencesKey("lyrics_animation_style")
         val LYRICS_GLOW = stringPreferencesKey("lyrics_glow")
@@ -375,6 +375,7 @@ class PlayerPreferences(
         val MINI_PLAYER_SCALE = floatPreferencesKey("mini_player_scale")
         val MINI_PLAYER_SHOW_SKIP_CONTROLS = booleanPreferencesKey("mini_player_show_skip_controls")
         val MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS = booleanPreferencesKey("mini_player_show_next_prev_controls")
+        val MINI_PLAYER_QUEUE_BUTTON = booleanPreferencesKey("mini_player_queue_button")
         val MINI_PLAYER_CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("mini_player_continue_watching_enabled")
         val CONTINUE_WATCHING_DISMISSED = stringPreferencesKey("continue_watching_dismissed")
         val MINIMIZE_TO_AUDIO_BAR = booleanPreferencesKey("minimize_to_audio_bar")
@@ -630,6 +631,7 @@ class PlayerPreferences(
 
         // Audio track preference
         val MUSIC_AUDIO_QUALITY = device(stringPreferencesKey("music_audio_quality"))
+        val VIDEO_AUDIO_QUALITY = device(stringPreferencesKey("video_audio_quality"))
 
         // Shorts quality preferences
         val SHORTS_QUALITY_WIFI = device(stringPreferencesKey("shorts_quality_wifi"))
@@ -2778,6 +2780,17 @@ class PlayerPreferences(
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.MUSIC_AUDIO_QUALITY] = quality.label
         }
+    }
+
+    /** The sound of regular videos (#3020). Shorts, live streams and downloads keep their own. */
+    val videoAudioQuality: Flow<MusicAudioQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_AUDIO_QUALITY]?.let(MusicAudioQuality::fromString) ?: MusicAudioQuality.HIGH
+            }
+
+    suspend fun setVideoAudioQuality(quality: MusicAudioQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.VIDEO_AUDIO_QUALITY] = quality.label }
     }
 
     // Background play
@@ -6340,11 +6353,12 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.LYRICS_ROMANIZATION_ONLY] = enabled }
     }
 
-    val lyricsKeepScreenOn: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.LYRICS_KEEP_SCREEN_ON] ?: false }
+    /** Whether the open music player holds the screen on while a song plays. */
+    val musicKeepScreenOn: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_KEEP_SCREEN_ON] ?: true }
 
-    suspend fun setLyricsKeepScreenOn(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.LYRICS_KEEP_SCREEN_ON] = enabled }
+    suspend fun setMusicKeepScreenOn(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_KEEP_SCREEN_ON] = enabled }
     }
 
     val lyricsBackground: Flow<LyricsBackgroundStyle> =
@@ -6488,6 +6502,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS] = show
         }
+    }
+
+    /** Whether the floating mini player shows a button for the video queue. */
+    val miniPlayerQueueButton: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MINI_PLAYER_QUEUE_BUTTON] ?: false }
+
+    suspend fun setMiniPlayerQueueButton(show: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MINI_PLAYER_QUEUE_BUTTON] = show }
     }
 
     /** What swiping the music bar or the background video bar to the left does. */
