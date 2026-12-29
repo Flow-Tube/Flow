@@ -15,6 +15,7 @@ import io.github.aedev.flow.ui.components.shared.flowLaneItemWidth
 
 private val EpisodeMaxWidth = 360.dp
 private val EpisodePeek = 48.dp
+private const val EPISODE_ROWS = 4
 
 /** The viewer's own part of the Podcasts chip: unfinished episodes, then the shows they saved. */
 internal fun LazyListScope.podcastShelves(
@@ -31,6 +32,7 @@ internal fun LazyListScope.podcastShelves(
                 title = title,
                 items = library.continueEpisodes,
                 key = { "podcasts_continue:${it.track.videoId}" },
+                rows = library.continueEpisodes.size.coerceAtMost(EPISODE_ROWS),
             ) { episode, shape ->
                 val left = pluralStringResource(R.plurals.widget_minutes_left, episode.minutesLeft, episode.minutesLeft)
                 MusicTrackItem(

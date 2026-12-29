@@ -30,6 +30,7 @@ import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollectio
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.ui.screens.music.MusicViewModel
+import io.github.aedev.flow.ui.screens.music.keepShow
 import io.github.aedev.flow.ui.screens.music.saveMusicCollection
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -211,8 +212,7 @@ class MusicCollectionViewModel
                         R.string.toast_removed_playlist_from_library
                     } else {
                         val complete = loadAll() ?: return@launch
-                        playlists.saveMusicCollection(complete)
-                        if (state.isPodcast) podcasts.keepShow(collectionId)
+                        playlists.saveMusicCollection(complete, podcasts)
                         _state.update { it.copy(isSaved = true, kind = MusicCollectionKind.SAVED) }
                         R.string.toast_saved_playlist_to_music_library
                     }
@@ -498,7 +498,7 @@ class MusicCollectionViewModel
             val remote = fetchRemote() ?: return
             val isPodcast = remote.isPodcast()
             _state.update { it.copy(details = remote, isPodcast = it.isPodcast || isPodcast) }
-            if (isPodcast) podcasts.keepShow(collectionId)
+            if (isPodcast) playlists.keepShow(remote, podcasts)
             recordInGraph(remote)
             val savedIds = videos.map { it.id }
             val complete =
