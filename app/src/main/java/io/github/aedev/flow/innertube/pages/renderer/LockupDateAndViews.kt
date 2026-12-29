@@ -12,7 +12,8 @@ internal data class LockupDateAndViews(
  * Tells a lockup's view count from its upload date by structure rather than English words, since
  * both arrive in the request's language ("1,2 M de visualizaciones", "hace 3 semanas"): the part
  * that reads as an age is the date, and the view count is the first other part carrying a number,
- * which YouTube always puts before the date.
+ * which YouTube always puts before the date. The date is looked for from the end, because a count can
+ * read as an age too: Spanish "77 M" is 77 million views or 77 months.
  */
 internal fun lockupDateAndViews(
     parts: List<String>,
@@ -21,7 +22,7 @@ internal fun lockupDateAndViews(
 ): LockupDateAndViews {
     val candidates = parts.filterNot { it.mentionsViewers() || it.mentionsWaiting() }
     val dated =
-        candidates.firstNotNullOfOrNull { part ->
+        candidates.asReversed().firstNotNullOfOrNull { part ->
             RelativeUploadDateParser.parse(part, hl, now)?.let { part to it }
         }
     // A lone unread part has nothing to be positioned against: it stays the date row, as an

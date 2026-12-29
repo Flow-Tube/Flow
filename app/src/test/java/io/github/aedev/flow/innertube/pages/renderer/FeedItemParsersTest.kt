@@ -103,6 +103,24 @@ class FeedItemParsersTest {
     }
 
     @Test
+    fun `a collaboration on a channel tab shows its own views and date`() {
+        val previous = YouTube.locale
+        YouTube.locale = YouTubeLocale(gl = "ES", hl = "es")
+        val names = row("Linus Tech Tips y 3 más").removeSuffix("]")
+        val stats = row("1234 visualizaciones", "hace 3 semanas").removePrefix("[")
+        val video =
+            try {
+                (item(lockup("collab", "LOCKUP_CONTENT_TYPE_VIDEO", "Un video", rows = "$names,$stats")) as FeedItem.VideoItem).video
+            } finally {
+                YouTube.locale = previous
+            }
+
+        assertEquals(1234L, video.viewCount)
+        assertEquals("hace 3 semanas", video.uploadDate)
+        assertEquals("Linus Tech Tips", video.channelName)
+    }
+
+    @Test
     fun `a stream that is on now is live`() {
         val video =
             (
