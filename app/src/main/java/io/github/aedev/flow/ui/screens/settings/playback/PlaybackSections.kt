@@ -395,6 +395,12 @@ private fun SettingsListScope.watchPageSection(
         enabled = state.comments && state.commentGifs,
     )
     switch(PlaybackIndex.liveChat, viewModel.liveChat, viewModel::setLiveChat)
+    switch(
+        PlaybackIndex.liveChatInBackground,
+        viewModel.liveChatInBackground,
+        viewModel::setLiveChatInBackground,
+        enabled = state.liveChat,
+    )
 }
 
 private fun SettingsListScope.shortsPlayerSection(

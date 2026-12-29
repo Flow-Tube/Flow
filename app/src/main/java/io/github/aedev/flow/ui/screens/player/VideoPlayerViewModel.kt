@@ -192,12 +192,12 @@ class VideoPlayerViewModel
 
         fun consumeFullscreenOpen(videoId: String) = presence.consumeFullscreenOpen(videoId)
 
-        /** Arms the live chat for [videoId]; the drip loop itself waits for a visible panel. */
+        /** Arms the live chat for [videoId]; its loop waits for the panel to open. */
         fun maybeStartLiveChat(videoId: String) = liveChat.start(videoId)
 
         fun stopLiveChat() = liveChat.stop()
 
-        fun setLiveChatPanelVisible(visible: Boolean) = liveChat.setPanelVisible(visible)
+        fun setLiveChatSurface(surface: LiveChatSurface) = liveChat.setSurface(surface)
 
         fun setAutoplayHold(hold: Boolean) = playerManager.setAutoplayHold(hold)
 
@@ -275,7 +275,7 @@ class VideoPlayerViewModel
                     )
                 }.launchIn(viewModelScope)
 
-            playerPreferences.liveChatEnabled.onEach(liveChat::setEnabled).launchIn(viewModelScope)
+            liveChat.followSettings(playerPreferences, playerManager.playerState, viewModelScope)
 
             combine(liveChat.messages, liveChat.isLoading, liveChat.isAvailable, ::Triple)
                 .onEach { (messages, isLoading, isAvailable) ->

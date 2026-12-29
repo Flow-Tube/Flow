@@ -149,6 +149,7 @@ class PlaybackSettingsViewModel
             }.asState(WatchActionOrder.DEFAULT.map { WatchActionState(it, true) })
         val comments = preferences.commentsEnabled.asState(true)
         val liveChat = preferences.liveChatEnabled.asState(true)
+        val liveChatInBackground = preferences.liveChatInBackground.asState(false)
         val commentsPreview = preferences.commentsPreviewEnabled.asState(true)
         val commentGifs = preferences.commentGifsEnabled.asState(true)
         val commentGifsWifiOnly = preferences.commentGifsWifiOnly.asState(false)
@@ -381,6 +382,8 @@ class PlaybackSettingsViewModel
         fun setComments(value: Boolean) = write { preferences.setCommentsEnabled(value) }
 
         fun setLiveChat(value: Boolean) = write { preferences.setLiveChatEnabled(value) }
+
+        fun setLiveChatInBackground(value: Boolean) = write { preferences.setLiveChatInBackground(value) }
 
         fun setCommentsPreview(value: Boolean) = write { preferences.setCommentsPreviewEnabled(value) }
 
