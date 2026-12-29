@@ -2,7 +2,6 @@ package io.github.aedev.flow.ui.screens.settings.backup
 
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -40,7 +39,9 @@ import io.github.aedev.flow.ui.components.shared.FlowConfirmDialog
 import io.github.aedev.flow.ui.components.shared.FlowConnectedToggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowProgressBanner
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
+import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -115,27 +116,27 @@ internal fun BackupScreen(
         pendingExport = null
         if (uri != null && kind != null) start(kind.start(viewModel.coordinator, uri))
     }
-    val jsonExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json"), onExported)
-    val zipExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip"), onExported)
+    val jsonExport = rememberPickerLauncher(ActivityResultContracts.CreateDocument("application/json"), onExported)
+    val zipExport = rememberPickerLauncher(ActivityResultContracts.CreateDocument("application/zip"), onExported)
     val importPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri ->
             val kind = pendingImport
             pendingImport = null
             if (uri != null && kind != null) start(kind.start(viewModel.coordinator, listOf(uri)))
         }
     val multiImportPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        rememberPickerLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             val kind = pendingImport
             pendingImport = null
             if (uris.isNotEmpty() && kind != null) start(kind.start(viewModel.coordinator, uris))
         }
     val folderPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let(viewModel::setFolder)
         }
 
-    val canPickFile =
-        rememberDocumentPickerAvailable(Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_CREATE_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT_TREE)
+    val canPick = rememberDocumentPickerAvailable(backupPickerAction(selectedTab))
+    val onTv = LocalDpadNavigation.current
     val autoState =
         AutoBackupState(
             frequency = frequency,
@@ -203,8 +204,10 @@ internal fun BackupScreen(
         },
     ) {
         when {
-            !canPickFile -> {
-                notice("backup.no_picker", text = { stringResource(R.string.backup_no_file_picker) }, icon = Icons.Outlined.Info)
+            // A folder picked earlier keeps its automatic backups adjustable.
+            !canPick && (selectedTab != SettingsTabs.BACKUP_AUTO || folder == null) -> {
+                val text = if (onTv) R.string.backup_no_file_picker else R.string.backup_no_picker_app
+                notice("backup.no_picker", text = { stringResource(text) }, icon = Icons.Outlined.Info)
             }
 
             selectedTab == SettingsTabs.BACKUP_IMPORT -> {
@@ -233,6 +236,14 @@ internal fun BackupScreen(
         }
     }
 }
+
+/** The picker a tab of this page cannot work without; the tabs of one device can differ in it (#3054). */
+internal fun backupPickerAction(tab: String): String =
+    when (tab) {
+        SettingsTabs.BACKUP_IMPORT -> Intent.ACTION_OPEN_DOCUMENT
+        SettingsTabs.BACKUP_AUTO -> Intent.ACTION_OPEN_DOCUMENT_TREE
+        else -> Intent.ACTION_CREATE_DOCUMENT
+    }
 
 private fun formatLastRun(epochMillis: Long): String =
     DateTimeFormatter

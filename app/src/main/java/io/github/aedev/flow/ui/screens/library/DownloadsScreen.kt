@@ -77,6 +77,7 @@ import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.dismissKeyboardOnPress
 import io.github.aedev.flow.ui.components.shared.flowGridColumns
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -100,7 +101,7 @@ fun DownloadsScreen(
     val lostFolder by viewModel.lostFolder.collectAsStateWithLifecycle()
     var lostFolderDismissed by rememberSaveable { mutableStateOf(false) }
     val folderPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { picked -> picked?.let(viewModel::relinkFolder) }
+        rememberPickerLauncher(ActivityResultContracts.OpenDocumentTree()) { picked -> picked?.let(viewModel::relinkFolder) }
     val canPickFolder = rememberDocumentPickerAvailable(Intent.ACTION_OPEN_DOCUMENT_TREE)
     LifecycleResumeEffect(Unit) {
         access = StorageAccess.read(context)

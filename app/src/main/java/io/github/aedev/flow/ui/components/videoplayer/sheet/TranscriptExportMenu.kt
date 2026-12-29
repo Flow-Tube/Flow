@@ -2,7 +2,6 @@ package io.github.aedev.flow.ui.components.videoplayer.sheet
 
 import android.os.Build
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.transcript.TranscriptCue
 import io.github.aedev.flow.data.video.storage.DownloadNaming
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import io.github.aedev.flow.utils.copyPlainText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,10 +57,10 @@ internal fun TranscriptExportMenu(
     var pendingSave by remember { mutableStateOf<String?>(null) }
 
     val saveLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
             val text = pendingSave
             pendingSave = null
-            if (uri == null || text == null) return@rememberLauncherForActivityResult
+            if (uri == null || text == null) return@rememberPickerLauncher
             scope.launch {
                 val saved =
                     withContext(Dispatchers.IO) {

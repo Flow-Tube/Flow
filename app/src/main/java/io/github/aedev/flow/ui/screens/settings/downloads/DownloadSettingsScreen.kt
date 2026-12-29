@@ -78,6 +78,7 @@ import io.github.aedev.flow.ui.screens.settings.quality.codecLabel
 import io.github.aedev.flow.ui.screens.settings.quality.musicQualityLabel
 import io.github.aedev.flow.ui.screens.settings.quality.videoQualityLabel
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 private enum class DownloadPicker { QUALITY, CODEC, MUSIC_QUALITY, AUTO_DOWNLOAD }
 
@@ -119,7 +120,7 @@ internal fun DownloadSettingsScreen(
     }
 
     val folderPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        rememberPickerLauncher(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
             val target = locationTarget
             if (uri != null && target != null) {
                 runCatching {

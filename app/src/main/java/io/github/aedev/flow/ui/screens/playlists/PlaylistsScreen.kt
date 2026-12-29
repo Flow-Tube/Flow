@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.playlists
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -57,6 +56,7 @@ import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlaylistsViewModel
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
 import kotlinx.coroutines.launch
 
@@ -126,8 +126,8 @@ fun PlaylistsScreen(
     val quickActions = sharedQuickActionsViewModel()
     val scope = rememberCoroutineScope()
     val importLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-            if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        rememberPickerLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isEmpty()) return@rememberPickerLauncher
             scope.launch {
                 val result = viewModel.importPlaylists(uris, context.getString(R.string.imported_playlist_default_name))
                 quickActions.announce(result.message(context))
@@ -148,8 +148,8 @@ fun PlaylistsScreen(
             }
         }
     val exportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportKind.PLAYLISTS.mimeType)) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument(ExportKind.PLAYLISTS.mimeType)) { uri ->
+            if (uri == null) return@rememberPickerLauncher
             scope.launch {
                 val count = viewModel.exportAll(uri)
                 quickActions.announce(

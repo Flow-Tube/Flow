@@ -61,6 +61,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBarOverflow
 import io.github.aedev.flow.ui.components.shared.FlowModalSheetDefaults
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberFlowSheetState
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import io.github.aedev.flow.utils.shareLink
 import kotlinx.coroutines.launch
 
@@ -91,7 +92,7 @@ fun EqualizerScreen(
     val panes = rememberFlowPaneState()
     val twoPane = !inSettings && panes.showsSidePane
 
-    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::importFromFile) }
+    val openFile = rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::importFromFile) }
     val openSystemEqualizer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     val exportTitle = stringResource(R.string.eq_export)
     val share: (String?) -> Unit = { presetId -> shareLink(context, viewModel.exportText(presetId), exportTitle) }
