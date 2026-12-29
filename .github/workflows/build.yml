@@ -27,9 +27,9 @@ env:
   # installs over the previous nightly without an uninstall.
   EXPECTED_NIGHTLY_SIGNER_SHA256: e42225b5ab3ac68236e54567ef0c4878afbafcdd3d438fbaba343e2d70425bf0
 
-# checks, tests, lint, build and auth run on separate runners at the same time. Both
-# publish jobs wait for the first four, and a release also waits for auth. The CI Gradle properties replace the
-# --max-workers=1 that #1011 needed when everything shared one runner.
+# Every job but the two that publish runs on its own runner at the same time. Both publish
+# jobs wait for checks, tests, lint and build, and a release also waits for auth and auth_tests.
+# The CI Gradle properties replace the --max-workers=1 that #1011 needed when everything shared one runner.
 jobs:
   checks:
     name: Checks
@@ -112,7 +112,6 @@ jobs:
       - name: Run unit tests and compile instrumentation tests
         run: >
           ./gradlew :app:testGithubDebugUnitTest :app:testFossDebugUnitTest
-          :app:testAuthDebugUnitTest :auth:core:jvmTest
           :app:compileGithubDebugAndroidTestKotlin
           --build-cache --stacktrace
           -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
@@ -580,6 +579,55 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+  # Apart from the tests job, which already takes up to 27 of its 45 minutes for two flavors.
+  auth_tests:
+    name: Auth unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Use CI Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      # Read-only for the same reason as the checks job.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # The same heaps as the tests job, for the same reason.
+      - name: Run auth unit tests
+        run: >
+          ./gradlew :app:testAuthDebugUnitTest :auth:core:jvmTest
+          --build-cache --stacktrace
+          -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          -Pkotlin.daemon.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g"
+
+      - name: Upload auth unit test reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: auth-unit-test-reports
+          path: |
+            app/build/reports/tests/
+            auth/core/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # A rolling prerelease under the tag "nightly". GitHub's "latest release"
   # never includes a prerelease, so stable builds never see it; nightly
   # builds read it by tag (UpdateRepository).
@@ -656,7 +704,7 @@ jobs:
 
   release:
     name: Create Release
-    needs: [checks, tests, lint, build, auth]
+    needs: [checks, tests, lint, build, auth, auth_tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     if: startsWith(github.ref, 'refs/tags/v')
