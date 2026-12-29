@@ -12,6 +12,9 @@ import androidx.media3.datasource.TransferListener
  * whose download [localCopyOf] finds. Those bypass both caches, which only ever hold streamed
  * bytes under the same id, and everything else goes to [remote]. Media3 routes data sources by
  * URI scheme only, never by a lookup, so this one just picks between the two it is given.
+ *
+ * The player keeps one source, and one extractor, for as long as it has a song loaded, so the copy is looked up once: a
+ * download that finishes, or is deleted, meanwhile is another file, and reading on in it at the same byte breaks the song.
  */
 @OptIn(UnstableApi::class)
 internal class LocalCopyDataSource(
@@ -19,7 +22,13 @@ internal class LocalCopyDataSource(
     private val remote: DataSource,
     private val localCopyOf: (videoId: String) -> Uri?,
 ) : DataSource {
+    private class Started(
+        val videoId: String,
+        val copy: Uri?,
+    )
+
     private var current: DataSource? = null
+    private var started: Started? = null
 
     override fun addTransferListener(transferListener: TransferListener) {
         local.addTransferListener(transferListener)
@@ -35,9 +44,8 @@ internal class LocalCopyDataSource(
 
                 MUSIC_SCHEME -> {
                     (dataSpec.key ?: dataSpec.uri.host)
-                        ?.let(
-                            localCopyOf,
-                        )?.let {
+                        ?.let(::copyStartedFrom)
+                        ?.let {
                             dataSpec
                                 .buildUpon()
                                 .setUri(it)
@@ -54,6 +62,9 @@ internal class LocalCopyDataSource(
         current = source
         return source.open(onDevice ?: dataSpec)
     }
+
+    private fun copyStartedFrom(videoId: String): Uri? =
+        (started?.takeIf { it.videoId == videoId } ?: Started(videoId, localCopyOf(videoId)).also { started = it }).copy
 
     override fun read(
         buffer: ByteArray,
