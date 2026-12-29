@@ -37,6 +37,8 @@ data class SongItem(
     val setVideoId: String? = null,
     val viewCountText: String? = null,
     val likeCountText: String? = null,
+    /** The playlist of the show a podcast episode belongs to, where the row links it. */
+    val podcastId: String? = null,
 ) : YTItem() {
     /** An official or user-made music video; a song, an official audio upload and a podcast episode are not. */
     val isVideoSong: Boolean

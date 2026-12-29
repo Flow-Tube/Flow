@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.JoinInner
+import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.QueuePlayNext
 import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Share
@@ -405,6 +406,15 @@ private fun goToRows(
                             )
                         },
                     )
+                },
+            )
+        }
+        val podcastId = track.podcastId
+        if (!podcastId.isNullOrBlank()) {
+            add(
+                actionRow("podcast", Icons.Outlined.Podcasts, stringResource(R.string.go_to_podcast), track.artist) {
+                    navigator.openMusicPlaylist(podcastId)
+                    onDismiss()
                 },
             )
         }

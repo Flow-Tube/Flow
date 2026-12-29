@@ -73,6 +73,9 @@ data class MusicTrack(
     val albumId: String? = null,
     val artists: List<MusicArtist> = emptyList(),
     val itemType: MusicItemType = MusicItemType.SONG,
+    val isPodcastEpisode: Boolean = false,
+    /** The playlist of the show an episode belongs to, when it is known. */
+    val podcastId: String? = null,
 ) {
     val highResThumbnailUrl: String
         get() = ThumbnailUrlResolver.resolveMusicThumbnail(videoId, thumbnailUrl, 1080)

@@ -3161,6 +3161,7 @@
     <string name="filter_artists">Artists</string>
     <string name="filter_featured_playlists">Featured playlists</string>
     <string name="filter_podcasts">Podcasts</string>
+    <string name="go_to_podcast">Go to podcast</string>
     <string name="filter_episodes">Episodes</string>
     <string name="filter_profiles">Profiles</string>
     <string name="section_top_result">Top result</string>

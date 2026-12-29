@@ -508,6 +508,8 @@ object InnertubeMusicService {
                             MusicArtist(it.name, it.id)
                         },
                     isVideoSong = item.isVideoTrack,
+                    isPodcastEpisode = item.isPodcastEpisode,
+                    podcastId = item.podcastId,
                     views = parseYouTubeViewCount(item.viewCountText),
                     likes = parseYouTubeViewCount(item.likeCountText),
                 )

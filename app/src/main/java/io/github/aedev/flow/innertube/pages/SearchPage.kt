@@ -10,6 +10,7 @@ import io.github.aedev.flow.innertube.models.Run
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.models.oddElements
+import io.github.aedev.flow.innertube.models.podcastId
 import io.github.aedev.flow.innertube.models.splitBySeparator
 import io.github.aedev.flow.innertube.pages.search.SearchCorrection
 import io.github.aedev.flow.innertube.utils.parseTime
@@ -209,7 +210,9 @@ object SearchPage {
             ?.text
 
     // The linked run of an episode or podcast names its show or its channel; the rest is a date or a label.
-    private fun List<List<Run>>.linkedName(): String? = flatten().firstOrNull { it.navigationEndpoint?.browseEndpoint != null }?.text
+    private fun List<List<Run>>.linkedRun(): Run? = flatten().firstOrNull { it.navigationEndpoint?.browseEndpoint != null }
+
+    private fun List<List<Run>>.linkedName(): String? = linkedRun()?.text
 
     /** An episode plays like a song; its show stands in for the artist. */
     private fun episode(
@@ -221,6 +224,7 @@ object SearchPage {
             title = renderer.titleText() ?: return null,
             artists = listOfNotNull(secondaryLine.linkedName()?.let { Artist(name = it, id = null) }),
             musicVideoType = renderer.musicVideoType,
+            podcastId = secondaryLine.linkedRun()?.podcastId(),
             thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
         )
 

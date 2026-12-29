@@ -729,7 +729,7 @@ class MusicViewModel
                     } else {
                         homeChips.sortedByDescending { genreAffinity[it.title.trim().lowercase()] ?: 0.0 }
                     }
-                _uiState.update { it.copy(homeChips = orderedChips) }
+                _uiState.update { it.copy(homeChips = orderedChips.withPodcastsChip(context.getString(R.string.filter_podcasts))) }
 
                 if (homeSections.isNotEmpty()) {
                     processHomeSections(homeSections)
