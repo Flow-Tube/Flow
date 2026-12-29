@@ -47,6 +47,7 @@ import io.github.aedev.flow.ui.components.shared.FullSizeImageDialog
 import io.github.aedev.flow.ui.components.shared.MediaStudioButton
 import io.github.aedev.flow.ui.components.shared.StudioLinks
 import io.github.aedev.flow.ui.components.shared.isOwnChannel
+import io.github.aedev.flow.ui.components.shared.rememberBellCoverage
 import io.github.aedev.flow.ui.theme.extendedColors
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import io.github.aedev.flow.utils.copyPlainText
@@ -122,6 +123,7 @@ internal fun ChannelHeaderSection(
                     onSubscribeClick = onSubscribeClick,
                     onUnsubscribeClick = onUnsubscribeClick,
                     onNotificationChange = onNotificationChange,
+                    bellCoverage = rememberBellCoverage(header.id),
                     downloadsNewUploads = downloadsNewUploads,
                     onDownloadNewUploadsChange = onDownloadNewUploadsChange,
                     onManageGroups = onManageGroups,

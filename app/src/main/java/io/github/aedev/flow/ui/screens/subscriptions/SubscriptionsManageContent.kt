@@ -39,6 +39,7 @@ import io.github.aedev.flow.data.model.Channel
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.shared.FlowConnectedToggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
+import io.github.aedev.flow.ui.components.shared.rememberBellCoverage
 
 private val ContentHorizontalPadding = 16.dp
 private val SelectorVerticalPadding = 8.dp
@@ -119,6 +120,7 @@ internal fun SubscriptionsManageContent(
         onTogglePin = onTogglePin?.let { toggle -> { toggle(channel.id) } },
         dragHandle = dragHandle,
         groupsEnabled = groupsEnabled,
+        bellCoverage = rememberBellCoverage(channel.id),
     )
 
     Column(modifier = modifier.fillMaxSize()) {

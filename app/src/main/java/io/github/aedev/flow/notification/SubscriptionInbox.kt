@@ -8,6 +8,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.entity.NotificationEntity
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.subscriptions.StreamedUploadDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -42,6 +43,8 @@ class SubscriptionInbox
                         sinceMs = preferences.inboxFeedSince(now - INBOX_BACKFILL_MS),
                         showShorts = preferences.effectiveSubscriptionShowShorts.first(),
                         notifyShorts = preferences.notifShortsEnabled.first(),
+                        mutedShorts = preferences.mutedShortsChannels.first(),
+                        mutedLive = preferences.mutedLiveChannels.first(),
                         now = now,
                     )
                 if (picked.isNotEmpty()) inbox.recordNew(picked.map { it.toInboxEntry() })
@@ -50,6 +53,14 @@ class SubscriptionInbox
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't list new uploads in the inbox", e)
             }
+        }
+
+        /** Takes out streams from channels whose bell leaves them out: a row can be listed before a lookup tells it is one. */
+        suspend fun dropMutedStreams(lookedUp: Collection<Video>) {
+            val muted = preferences.mutedLiveChannels.first()
+            if (muted.isEmpty()) return
+            val streams = lookedUp.filter { it.channelId in muted && it.isStream() }
+            if (streams.isNotEmpty()) inbox.removeVideos(streams.mapTo(HashSet()) { it.id })
         }
 
         private companion object {
@@ -83,6 +94,8 @@ internal fun selectInboxUploads(
     showShorts: Boolean,
     notifyShorts: Boolean,
     now: Long,
+    mutedShorts: Set<String> = emptySet(),
+    mutedLive: Set<String> = emptySet(),
 ): List<Video> {
     val known = cachedBefore.mapTo(HashSet()) { it.id }
     val seenChannels = cachedBefore.mapTo(HashSet()) { it.channelId }
@@ -95,9 +108,14 @@ internal fun selectInboxUploads(
             video.id !in known &&
             !video.isUpcoming &&
             video.timestamp > floor &&
+            !(video.isShort && video.channelId in mutedShorts) &&
+            !(video.isStream() && video.channelId in mutedLive) &&
             SubscriptionNotificationPolicy.shouldAnnounce(video.id, reels, showShorts, notifyShorts)
     }
 }
+
+/** A stream still to start, on air, or finished. */
+private fun Video.isStream(): Boolean = isLive || isScheduledLive || StreamedUploadDate.isMarked(uploadDate)
 
 private fun Video.toInboxEntry() =
     NotificationEntity(

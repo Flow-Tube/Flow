@@ -5956,6 +5956,7 @@
         <item quantity="other">%d channels</item>
     </plurals>
     <string name="subscribe_menu_download_new_uploads">Download new uploads</string>
+    <string name="subscribe_menu_live_streams">Live streams</string>
     <string name="recap_top_albums">Top albums</string>
     <string name="music_home_your_subscriptions">Your subscriptions</string>
     <string name="music_home_shelf_rotation">Time of day mix</string>

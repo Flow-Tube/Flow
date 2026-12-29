@@ -524,6 +524,8 @@ class PlayerPreferences(
         val SUBSCRIPTION_SHOW_LIVE = booleanPreferencesKey("subscription_show_live")
         val SUBSCRIPTION_SHOW_UPCOMING = booleanPreferencesKey("subscription_show_upcoming")
         val SUBSCRIPTION_SHORTS_EXCLUDED_CHANNELS = stringSetPreferencesKey("subscription_shorts_excluded_channels")
+        val NOTIF_MUTED_SHORTS_CHANNELS = stringSetPreferencesKey("notif_muted_shorts_channels")
+        val NOTIF_MUTED_LIVE_CHANNELS = stringSetPreferencesKey("notif_muted_live_channels")
         val AUTO_DOWNLOAD_CHANNELS = stringSetPreferencesKey("auto_download_channels")
         val CHANNEL_AUTO_DOWNLOAD_PENDING = stringSetPreferencesKey("channel_auto_download_pending")
         val UPCOMING_VIDEO_REMINDER_IDS = stringSetPreferencesKey("upcoming_video_reminder_ids")
@@ -3360,6 +3362,38 @@ class PlayerPreferences(
     suspend fun setNotifScheduledEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.NOTIF_SCHEDULED_ENABLED] = enabled
+        }
+    }
+
+    /** Channels whose bell leaves Shorts out (#3072). */
+    val mutedShortsChannels: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.NOTIF_MUTED_SHORTS_CHANNELS].orEmpty() }
+
+    suspend fun setChannelShortsMuted(
+        channelId: String,
+        muted: Boolean,
+    ) {
+        if (channelId.isBlank()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.NOTIF_MUTED_SHORTS_CHANNELS].orEmpty()
+            preferences[Keys.NOTIF_MUTED_SHORTS_CHANNELS] = if (muted) current + channelId else current - channelId
+        }
+    }
+
+    /** Channels whose bell leaves streams out: scheduled, running and finished ones (#3072). */
+    val mutedLiveChannels: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.NOTIF_MUTED_LIVE_CHANNELS].orEmpty() }
+
+    suspend fun setChannelLiveMuted(
+        channelId: String,
+        muted: Boolean,
+    ) {
+        if (channelId.isBlank()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.NOTIF_MUTED_LIVE_CHANNELS].orEmpty()
+            preferences[Keys.NOTIF_MUTED_LIVE_CHANNELS] = if (muted) current + channelId else current - channelId
         }
     }
 

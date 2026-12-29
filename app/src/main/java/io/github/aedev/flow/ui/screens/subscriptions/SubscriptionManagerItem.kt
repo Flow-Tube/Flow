@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.model.Channel
+import io.github.aedev.flow.ui.components.shared.BellCoverage
 import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
 import io.github.aedev.flow.ui.components.shared.ChannelGroupBadge
 import io.github.aedev.flow.ui.components.shared.FlowSubscribeButton
@@ -53,6 +54,7 @@ internal fun SubscriptionManagerItem(
     downloadsNewUploads: Boolean? = null,
     onDownloadNewUploadsChange: (Boolean) -> Unit = {},
     groupsEnabled: Boolean = true,
+    bellCoverage: BellCoverage? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val organize =
@@ -119,6 +121,7 @@ internal fun SubscriptionManagerItem(
             isNotificationsEnabled = isNotificationsEnabled,
             onUnsubscribeClick = onUnsubscribe,
             onNotificationChange = onNotificationChange,
+            bellCoverage = bellCoverage,
             areShortsExcluded = areShortsExcluded,
             onShortsExcludeChange = onShortsExcludeChange,
             downloadsNewUploads = downloadsNewUploads,

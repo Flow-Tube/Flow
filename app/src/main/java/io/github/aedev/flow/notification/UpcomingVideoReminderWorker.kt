@@ -31,7 +31,7 @@ class UpcomingVideoReminderWorker(
         }
 
         val preferences = PlayerPreferences(applicationContext)
-        if (bellChannelId == null || bellStillWants(bellChannelId, preferences)) {
+        if (bellChannelId == null || bellStillWants(bellChannelId, inputData.getBoolean(KEY_IS_STREAM, false), preferences)) {
             NotificationHelper.showUpcomingVideoLiveNotification(
                 context = applicationContext,
                 videoId = videoId,
@@ -46,13 +46,16 @@ class UpcomingVideoReminderWorker(
 
     private suspend fun bellStillWants(
         channelId: String,
+        isStream: Boolean,
         preferences: PlayerPreferences,
     ): Boolean {
         val subscriptions =
             EntryPointAccessors
                 .fromApplication(applicationContext, SubscriptionCheckWorker.Dependencies::class.java)
                 .subscriptionRepository()
-        return preferences.notifNewVideosEnabled.first() && channelId in subscriptions.notifyingChannelIds().first()
+        return preferences.notifNewVideosEnabled.first() &&
+            channelId in subscriptions.notifyingChannelIds().first() &&
+            !(isStream && channelId in preferences.mutedLiveChannels.first())
     }
 
     companion object {
@@ -61,6 +64,7 @@ class UpcomingVideoReminderWorker(
         private const val KEY_CHANNEL_NAME = "channel_name"
         private const val KEY_THUMBNAIL_URL = "thumbnail_url"
         private const val KEY_BELL_CHANNEL_ID = "bell_channel_id"
+        private const val KEY_IS_STREAM = "is_stream"
 
         fun scheduleReminder(
             context: Context,
@@ -103,6 +107,7 @@ class UpcomingVideoReminderWorker(
                     .putString(KEY_CHANNEL_NAME, reminder.channelName)
                     .putString(KEY_THUMBNAIL_URL, reminder.thumbnailUrl)
                     .putString(KEY_BELL_CHANNEL_ID, reminder.bellChannelId)
+                    .putBoolean(KEY_IS_STREAM, reminder.isStream)
                     .build()
 
             val request =

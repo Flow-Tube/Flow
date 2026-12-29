@@ -46,6 +46,8 @@ class SubscriptionFeedInboxTest {
             every { subscriptionCollaborationsEnabled } returns flowOf(true)
             every { effectiveSubscriptionShowShorts } returns flowOf(true)
             every { notifShortsEnabled } returns flowOf(true)
+            every { mutedShortsChannels } returns flowOf(emptySet())
+            every { mutedLiveChannels } returns flowOf(emptySet())
             every { inboxSource } returns flowOf(InboxSource.ALL)
             coEvery { inboxFeedSince(any()) } answers { firstArg() }
         }

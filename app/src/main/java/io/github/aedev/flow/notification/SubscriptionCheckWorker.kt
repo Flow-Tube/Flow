@@ -27,6 +27,7 @@ import io.github.aedev.flow.data.shorts.ChannelReelIndex
 import io.github.aedev.flow.data.subscriptions.ChannelRssClient
 import io.github.aedev.flow.data.subscriptions.ChannelRssParser
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
+import io.github.aedev.flow.data.subscriptions.SubscriptionPlayerLookup
 import io.github.aedev.flow.data.subscriptions.fetchSubscriptionPlayerMetadata
 import io.github.aedev.flow.data.subscriptions.withCheckLookup
 import io.github.aedev.flow.data.video.ChannelAutoDownloader
@@ -198,6 +199,8 @@ class SubscriptionCheckWorker(
                         announceReelsInFeed = preferences.effectiveSubscriptionShowShorts.first(),
                         notifyShorts = preferences.notifShortsEnabled.first(),
                         notifyScheduled = preferences.notifScheduledEnabled.first(),
+                        mutedShorts = preferences.mutedShortsChannels.first(),
+                        mutedLive = preferences.mutedLiveChannels.first(),
                         autoDownloadEnabled = autoEnabled,
                         autoChannels = autoChannels,
                         includeShorts = preferences.channelAutoDownloadShorts.first(),
@@ -232,16 +235,24 @@ class SubscriptionCheckWorker(
                 }
 
                 // A collaboration two followed channels both list must still notify once.
-                val alerts = newVideos.filter(plan::alert).distinctBy { it.video.videoId }
+                val alerts = newVideos.filter(plan::alert)
                 val downloads = newVideos.filter(plan::download).distinctBy { it.video.videoId }
                 val lookedUp = ConcurrentHashMap<String, Video>()
+                val streamIds = ConcurrentHashMap.newKeySet<String>()
                 val classified =
                     classifyNewVideos(
                         (alerts + downloads).map { it.video }.distinctBy { it.videoId },
                         PerformanceDispatcher.networkIO,
-                    ) { entry -> lookUp(entry)?.also { lookedUp[entry.videoId] = it } }
+                    ) { entry ->
+                        val found = lookUp(entry)
+                        if (found?.isStream == true) streamIds += entry.videoId
+                        found?.enriched?.also { lookedUp[entry.videoId] = it }
+                    }
                 foldLookupsIntoFeed(lookedUp.values)
-                val alertChannels = alerts.associate { it.video.videoId to it.channelId }
+                val (covered, muted) = alerts.partition { plan.covers(it, isStream = it.video.videoId in streamIds) }
+                val alertChannels = covered.associate { it.video.videoId to it.channelId }
+                // The feed listed them in the inbox before the lookup could tell they are streams.
+                dependencies.notificationRepository().removeVideos(muted.mapTo(HashSet()) { it.video.videoId } - alertChannels.keys)
                 val (uniqueVideos, heldVideos) =
                     classified.filter { it.videoId in alertChannels }.partition { plan.announces(it.kind) }
                 queueStartAlerts(heldVideos.mapNotNull { plan.startAlert(alertChannels.getValue(it.videoId), it) })
@@ -313,7 +324,7 @@ class SubscriptionCheckWorker(
     }
 
     /** The player endpoint's view of [entry], which tells a stream or premiere from an upload. */
-    private suspend fun lookUp(entry: SubscriptionNotifications.NewVideoEntry): Video? =
+    private suspend fun lookUp(entry: SubscriptionNotifications.NewVideoEntry): SubscriptionPlayerLookup? =
         fetchSubscriptionPlayerMetadata(
             Video(
                 id = entry.videoId,
@@ -327,7 +338,7 @@ class SubscriptionCheckWorker(
                 timestamp = 0L,
             ),
             LOOKUP_TIMEOUT_MS,
-        )?.enriched
+        )
 
     private suspend fun checkChannel(
         subscription: ChannelSubscription,
