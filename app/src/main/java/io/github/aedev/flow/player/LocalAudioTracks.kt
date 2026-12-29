@@ -13,12 +13,11 @@ import java.util.Locale
  * instead, so this only applies while a local file plays.
  */
 internal object LocalAudioTracks {
-    fun groups(tracks: Tracks): List<Tracks.Group> = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }
+    fun groups(tracks: Tracks): List<Tracks.Group> = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
 
-    /** The picker's rows; empty for a file with one track, which has nothing to choose. */
-    fun options(groups: List<Tracks.Group>): List<AudioTrackOption> {
-        if (groups.size < 2) return emptyList()
-        return groups.mapIndexed { index, group ->
+    /** The picker's rows, one per track of the file, with the ones this device cannot play marked as such. */
+    fun options(groups: List<Tracks.Group>): List<AudioTrackOption> =
+        groups.mapIndexed { index, group ->
             val format = group.getTrackFormat(0)
             AudioTrackOption(
                 index = index,
@@ -29,19 +28,23 @@ internal object LocalAudioTracks {
                         ?.let { Locale.forLanguageTag(it).displayLanguage }
                         .orEmpty(),
                 bitrate = format.bitrate.toLong().coerceAtLeast(0L),
+                isSupported = group.isSupported,
             )
         }
-    }
 
-    fun selectedIndex(groups: List<Tracks.Group>): Int = groups.indexOfFirst { it.isSelected }.coerceAtLeast(0)
+    fun selectedIndex(groups: List<Tracks.Group>): Int =
+        groups
+            .indexOfFirst { it.isSelected }
+            .takeIf { it >= 0 }
+            ?: groups.indexOfFirst { it.isSupported }.coerceAtLeast(0)
 
-    /** [parameters] playing the [index]th audio group, or null when there is no such group. */
+    /** [parameters] playing the [index]th audio group, or null when there is no such group or it cannot play. */
     fun select(
         parameters: TrackSelectionParameters,
         groups: List<Tracks.Group>,
         index: Int,
     ): TrackSelectionParameters? {
-        val group = groups.getOrNull(index) ?: return null
+        val group = groups.getOrNull(index)?.takeIf { it.isSupported } ?: return null
         return parameters.buildUpon().setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0)).build()
     }
 }

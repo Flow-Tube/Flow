@@ -3329,6 +3329,7 @@
     </plurals>
     <string name="audio_track">Audio Track</string>
     <string name="audio_track_number_template">%1$s %2$d</string>
+    <string name="audio_track_unsupported">Not supported on this device</string>
     <string name="subtitle_auto_generated_template">%1$s (%2$s)</string>
     <string name="subtitle_translated">translated</string>
     <string name="subtitle_forced">forced</string>
