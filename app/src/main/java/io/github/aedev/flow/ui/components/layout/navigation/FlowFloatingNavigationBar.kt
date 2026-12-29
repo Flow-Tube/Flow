@@ -79,7 +79,6 @@ internal fun FlowFloatingNavigationBar(
     collapsed: Boolean,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
-    foldTab: FlowTab? = selectedTab,
     blur: BarBackdrop? = null,
 ) {
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
@@ -88,16 +87,13 @@ internal fun FlowFloatingNavigationBar(
         barTabs.map { FloatingNavSlot(it, stringResource(it.labelRes)) } +
             listOfNotNull(FloatingNavSlot(null, moreName).takeIf { overflowTabs.isNotEmpty() })
 
-    fun slotOf(tab: FlowTab?): Int =
-        when (tab) {
+    val open =
+        when (selectedTab) {
             null -> -1
-            in barTabs -> barTabs.indexOf(tab)
+            in barTabs -> barTabs.indexOf(selectedTab)
             in overflowTabs -> slots.lastIndex
             else -> -1
         }
-    val open = slotOf(selectedTab)
-    // On a page no tab is lit, so a shrunk bar folds to the tab the page belongs to, without its indicator.
-    val anchor = if (open >= 0) open else slotOf(foldTab)
     val labels = if (open < 0 && look.labels == NavBarLabels.SELECTED) NavBarLabels.NEVER else look.labels
 
     val metrics = rememberFloatingNavMetrics()
@@ -119,17 +115,17 @@ internal fun FlowFloatingNavigationBar(
             }
         }
     val geometry =
-        remember(nameWidths, anchor, labels, maxRowWidth, metrics, collapsed) {
+        remember(nameWidths, open, labels, maxRowWidth, metrics, collapsed) {
             floatingNavGeometry(
                 nameWidths,
-                anchor.coerceAtLeast(0),
+                open.coerceAtLeast(0),
                 labels,
                 maxRowWidth,
-                collapsed = collapsed && anchor >= 0,
+                collapsed = collapsed && open >= 0,
                 metrics = metrics,
             )
         }
-    val folded = collapsed && anchor >= 0
+    val folded = collapsed && open >= 0
     val fold =
         animateFloatAsState(
             targetValue = if (folded) 1f else 0f,
@@ -193,7 +189,6 @@ internal fun FlowFloatingNavigationBar(
             FloatingNavRow(
                 slots = slots,
                 open = open,
-                anchor = anchor,
                 geometry = geometry,
                 metrics = metrics,
                 scrub = scrub,
@@ -230,7 +225,6 @@ internal fun FlowFloatingNavigationBar(
 private fun FloatingNavRow(
     slots: List<FloatingNavSlot>,
     open: Int,
-    anchor: Int,
     geometry: FloatingNavGeometry,
     metrics: FloatingNavMetrics,
     scrub: NavScrubState,
@@ -242,7 +236,7 @@ private fun FloatingNavRow(
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = ShortNavigationBarItemDefaults.colors()
-    val target = if (scrub.hover >= 0) scrub.hover else anchor.coerceAtLeast(0)
+    val target = if (scrub.hover >= 0) scrub.hover else open.coerceAtLeast(0)
     val indicator = rememberTravellingSpan(target.toFloat(), bouncy)
     val placed = remember { PlacedNavItems() }
     val currentSelect by rememberUpdatedState(onSelect)
@@ -277,7 +271,7 @@ private fun FloatingNavRow(
                                 else -> colors.selectedTextColorStartIconPosition
                             },
                         pop = pop,
-                        hidden = folded && index != anchor,
+                        hidden = folded && index != open,
                         onClick = { currentSelect(index) },
                     )
                 }

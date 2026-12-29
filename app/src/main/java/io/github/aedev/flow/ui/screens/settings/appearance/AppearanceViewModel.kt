@@ -98,6 +98,7 @@ class AppearanceViewModel
         val searchShowsNavBar = preferences.searchShowsNavBar.asState(false)
         val hideTopSearchWithTab = preferences.hideTopSearchWithTab.asState(false)
         val innerPagesShowNavBar = preferences.innerPagesShowNavBar.asState(false)
+        val tabTapGoesBack = preferences.tabTapGoesBack.asState(true)
         val navTabOrder = preferences.navTabOrder.asState(DEFAULT_NAV_TAB_ORDER)
         val defaultNavTabIndex = preferences.defaultNavTabIndex.asState(0)
 
@@ -220,6 +221,8 @@ class AppearanceViewModel
         fun setHideTopSearchWithTab(enabled: Boolean) = write { preferences.setHideTopSearchWithTab(enabled) }
 
         fun setInnerPagesShowNavBar(enabled: Boolean) = write { preferences.setInnerPagesShowNavBar(enabled) }
+
+        fun setTabTapGoesBack(enabled: Boolean) = write { preferences.setTabTapGoesBack(enabled) }
 
         fun setNavTabOrder(order: List<Int>) = write { preferences.setNavTabOrder(order) }
 

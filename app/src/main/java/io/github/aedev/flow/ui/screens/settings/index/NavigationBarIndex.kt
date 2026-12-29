@@ -139,6 +139,15 @@ internal object NavigationBarIndex {
             section = R.string.settings_section_tabs,
             destination = page,
         )
+    val tapGoesBack =
+        SettingEntry(
+            key = "navigation_bar.tap_goes_back",
+            title = R.string.settings_nav_tap_goes_back_title,
+            summary = R.string.settings_nav_tap_goes_back_summary,
+            keywords = R.string.settings_keywords_nav_bar,
+            section = R.string.settings_section_tabs,
+            destination = page,
+        )
     val order =
         SettingEntry(
             key = "navigation_bar.order",
@@ -169,6 +178,7 @@ internal object NavigationBarIndex {
             hideOnScroll,
             showOnSearch,
             showOnOtherPages,
+            tapGoesBack,
             order,
         )
 }

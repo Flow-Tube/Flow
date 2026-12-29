@@ -133,6 +133,7 @@ fun FlowApp(
     val searchShowsNavBar by preferences.searchShowsNavBar.collectAsState(initial = false)
     val hideTopSearchWithTab by preferences.hideTopSearchWithTab.collectAsState(initial = false)
     val innerPagesShowNavBar by preferences.innerPagesShowNavBar.collectAsState(initial = false)
+    val tabTapGoesBack by preferences.tabTapGoesBack.collectAsState(initial = true)
     val sleepTimerCloseAppOnExpiry by preferences.sleepTimerCloseAppOnExpiry.collectAsState(
         initial = SleepTimerManager.preferredCloseAppOnExpiry,
     )
@@ -413,9 +414,9 @@ fun FlowApp(
             )
         FlowNavigationChrome(
             tabs = navigationTabs,
-            selectedTab = highlightedTab(currentTab, navigationTabs),
-            ownerTab = ownerTab,
-            onTabSelected = navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions),
+            selectedTab = ownerTab,
+            onTabSelected =
+                navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions, tabTapGoesBack),
             barVisible = barComposed,
             barCovered = isPlayerCoveringContent,
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
