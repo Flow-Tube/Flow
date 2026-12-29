@@ -520,6 +520,7 @@ class MusicPlayerViewModel
         }
 
         fun skipToPrevious() {
+            seekGuard.clear()
             EnhancedMusicPlayerManager.playPrevious()
         }
 

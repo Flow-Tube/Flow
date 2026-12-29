@@ -2306,10 +2306,10 @@ object YouTube {
     /** A fresh visitorData, unrelated to the one in use; see [VisitorDataMint] for where it comes from. */
     suspend fun visitorData(): Result<String> = runCatching { visitorDataMint.mint() }
 
-    suspend fun getMediaInfo(videoId: String): Result<MediaInfo> =
-        runCatching {
-            return innerTube.getMediaInfo(videoId)
-        }
+    suspend fun getMediaInfo(
+        videoId: String,
+        withStreams: Boolean = true,
+    ): MediaInfo = innerTube.getMediaInfo(videoId, withStreams)
 
     suspend fun returnYouTubeDislike(videoId: String): Result<ReturnYouTubeDislikeResponse> =
         runCatching {

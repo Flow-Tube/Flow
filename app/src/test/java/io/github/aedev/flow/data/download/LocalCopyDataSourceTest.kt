@@ -112,4 +112,35 @@ class LocalCopyDataSourceTest {
         assertThat(local.closed).isFalse()
         assertThat(sut.uri).isNull()
     }
+
+    @Test
+    fun `a download that finishes while its song streams waits for the next play`() {
+        val downloaded = mutableSetOf<String>()
+        val sut = source(downloaded)
+        sut.open(spec(uri("music", "abc"), key = "abc"))
+        sut.close()
+        downloaded += "abc"
+
+        val next = spec(uri("music", "abc"), key = "abc")
+        sut.open(next)
+
+        assertThat(remote.opened).isSameInstanceAs(next)
+        assertThat(local.opened).isNull()
+
+        source(downloaded).open(spec(uri("music", "abc"), key = "abc"))
+        assertThat(local.opened?.uri).isSameInstanceAs(file)
+    }
+
+    @Test
+    fun `a song playing its download never moves to the stream`() {
+        val downloaded = mutableSetOf("abc")
+        val sut = source(downloaded)
+        sut.open(spec(uri("music", "abc"), key = "abc"))
+        sut.close()
+        downloaded.clear()
+
+        sut.open(spec(uri("music", "abc"), key = "abc"))
+
+        assertThat(remote.opened).isNull()
+    }
 }

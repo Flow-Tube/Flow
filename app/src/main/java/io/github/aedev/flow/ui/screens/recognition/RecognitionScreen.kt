@@ -64,6 +64,7 @@ import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.shared.FlowStateIcon
 import io.github.aedev.flow.ui.components.shared.flowActionShape
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 private val MicButtonSize = 200.dp
 private val MicIconSize = 72.dp
@@ -93,7 +94,7 @@ fun RecognitionScreen(
 
     var fromFile by rememberSaveable { mutableStateOf(false) }
     val fileLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let {
                 fromFile = true
                 viewModel.recognizeFile(it)

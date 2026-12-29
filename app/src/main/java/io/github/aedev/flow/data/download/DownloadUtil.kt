@@ -240,6 +240,17 @@ class DownloadUtil
             musicCache.removeResource(mediaId)
         }
 
+        /** What [videoId] plays from: its download, else the file its cache holds, else what it would be streamed from now. */
+        suspend fun songStream(videoId: String): SongStream? =
+            withContext(Dispatchers.IO) {
+                downloadedSongUri(videoId)?.let { file -> readSongFile(context, file)?.let { return@withContext it } }
+                val playback = MusicPlayerUtils.playerResponseForPlayback(videoId).getOrNull()
+                val cachedFileId = runCatching { cachedSong(videoId)?.fileId }.getOrNull()
+                val stream = songStream(cachedFileId, playback?.format, playback?.audioFormats.orEmpty())
+                if (stream?.mimeType != null || !isAccountFile(cachedFileId)) return@withContext stream
+                MusicPlayerUtils.accountPlayback(videoId)?.let { songStream(cachedFileId, it.format, it.audioFormats) } ?: stream
+            }
+
         private fun cachedSong(mediaId: String): CachedSongRecord? =
             musicCache
                 .takeIf { it.getCachedSpans(mediaId).isNotEmpty() }

@@ -28,6 +28,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.download.DownloadUtil
+import io.github.aedev.flow.data.download.SongStream
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.newmusic.InnertubeMusicService
 import io.github.aedev.flow.innertube.models.MediaInfo
@@ -41,6 +43,9 @@ import io.github.aedev.flow.ui.components.shared.rememberDateLabels
 import io.github.aedev.flow.utils.DateContext
 import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.formatDuration
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,56 +69,86 @@ data class MediaDetailsSubject(
     val durationSeconds: Int? = null,
     val whyShown: String? = null,
     val showDataUse: Boolean = false,
+    val isSong: Boolean = false,
 )
 
 data class MediaDetailsState(
     val info: MediaInfo? = null,
+    val stream: SongStream? = null,
     val durationSeconds: Int? = null,
     val dataUse: List<Pair<Int, Long>> = emptyList(),
     val isLoading: Boolean = true,
-)
+) {
+    /** Every request behind it was answered. */
+    val isWhole: Boolean get() = info?.title != null && (stream?.mimeType ?: info.mimeType) != null
+}
 
-/** Loads an item's media info once per item and keeps it, so reopening Details asks nothing again. */
+/**
+ * Loads an item's media info once per item and keeps it, so reopening Details asks nothing again. An answer with parts
+ * missing is asked for again, and a song's stream is read each time, since it changes with the quality and a download.
+ */
 @HiltViewModel
 class MediaDetailsViewModel
     @Inject
     constructor(
         private val playerPreferences: PlayerPreferences,
+        private val downloads: DownloadUtil,
         @param:ApplicationContext private val context: Context,
     ) : ViewModel() {
         private val cache = HashMap<String, MediaDetailsState>()
         private val _state = MutableStateFlow(MediaDetailsState())
         val state: StateFlow<MediaDetailsState> = _state.asStateFlow()
 
+        private var loading: Job? = null
+
         fun load(subject: MediaDetailsSubject) {
-            cache[subject.videoId]?.let {
-                _state.value = it
+            loading?.cancel()
+            val known = cache[subject.videoId]
+            if (known != null && !subject.isSong) {
+                _state.value = known
                 return
             }
-            _state.value = MediaDetailsState(durationSeconds = subject.durationSeconds?.takeIf { it > 0 })
-            viewModelScope.launch {
-                val info = runCatching { InnertubeMusicService.getMediaInfo(subject.videoId) }.getOrNull()
-                val duration =
-                    info?.durationSeconds?.takeIf { it > 0 }
-                        ?: subject.durationSeconds?.takeIf { it > 0 }
-                val dataUse =
-                    if (subject.showDataUse && info != null) {
-                        StreamSizeEstimator.bytesByHeight(
-                            formats =
-                                VideoAudioQuality.formats(
-                                    info.formats,
-                                    playerPreferences.videoAudioQuality.first().resolve(NetworkState.isOnWifi(context)),
-                                ),
-                            preferredCodecKey = playerPreferences.videoCodecPriority.first(),
-                            fallbackDurationMs = (duration ?: 0) * 1_000L,
-                        )
-                    } else {
-                        emptyList()
-                    }
-                val loaded = MediaDetailsState(info = info, durationSeconds = duration, dataUse = dataUse, isLoading = false)
-                cache[subject.videoId] = loaded
-                _state.value = loaded
+            _state.value = known ?: MediaDetailsState(durationSeconds = subject.durationSeconds?.takeIf { it > 0 })
+            loading = viewModelScope.launch { fetch(subject, known) }
+        }
+
+        private suspend fun fetch(
+            subject: MediaDetailsSubject,
+            known: MediaDetailsState?,
+        ) = coroutineScope {
+            val stream = async { if (subject.isSong) downloads.songStream(subject.videoId) else null }
+            if (known != null) {
+                _state.value = known.copy(stream = stream.await() ?: known.stream)
+                return@coroutineScope
             }
+            val info = InnertubeMusicService.getMediaInfo(subject.videoId, withStreams = !subject.isSong)
+            val duration =
+                info.durationSeconds?.takeIf { it > 0 }
+                    ?: subject.durationSeconds?.takeIf { it > 0 }
+            val dataUse =
+                if (subject.showDataUse) {
+                    StreamSizeEstimator.bytesByHeight(
+                        formats =
+                            VideoAudioQuality.formats(
+                                info.formats,
+                                playerPreferences.videoAudioQuality.first().resolve(NetworkState.isOnWifi(context)),
+                            ),
+                        preferredCodecKey = playerPreferences.videoCodecPriority.first(),
+                        fallbackDurationMs = (duration ?: 0) * 1_000L,
+                    )
+                } else {
+                    emptyList()
+                }
+            val loaded =
+                MediaDetailsState(
+                    info = info,
+                    stream = stream.await(),
+                    durationSeconds = duration,
+                    dataUse = dataUse,
+                    isLoading = false,
+                )
+            if (loaded.isWhole) cache[subject.videoId] = loaded
+            _state.value = loaded
         }
     }
 
@@ -176,6 +211,7 @@ private fun mediaDetailLines(
     val dateLabels = rememberDateLabels()
     val numbers = NumberFormat.getIntegerInstance()
     val info = state.info
+    val stream = state.stream
     val lines = mutableListOf<Pair<String, String?>>()
     lines += stringResource(R.string.title_label) to detailsTitle(subject.title, info?.title)
     lines += stringResource(R.string.details_why_shown) to subject.whyShown
@@ -206,18 +242,17 @@ private fun mediaDetailLines(
     lines += stringResource(R.string.video_id_label) to subject.videoId
     lines += stringResource(R.string.channel_id) to (info?.authorId ?: subject.channelId?.takeIf { it.isNotBlank() })
     lines += stringResource(R.string.quality) to info?.qualityLabel
-    lines += stringResource(R.string.itag) to info?.videoId_tag?.toString()
-    lines += stringResource(R.string.mime_type) to info?.mimeType
+    lines += stringResource(R.string.itag) to (stream?.itag ?: info?.videoId_tag)?.toString()
+    lines += stringResource(R.string.mime_type) to (stream?.mimeType ?: info?.mimeType)
     lines +=
-        stringResource(R.string.bitrate_label) to info?.bitrate?.let { "${numbers.format(it / 1000)} ${stringResource(R.string.kbps)}" }
+        stringResource(R.string.bitrate_label) to
+        (stream?.bitrate ?: info?.bitrate)?.let { "${numbers.format(it / 1000)} ${stringResource(R.string.kbps)}" }
     lines +=
         stringResource(R.string.sample_rate_label) to
-        info?.sampleRate?.let { "${numbers.format(it.toLong())} ${stringResource(R.string.hz)}" }
+        (stream?.sampleRate ?: info?.sampleRate)?.let { "${numbers.format(it.toLong())} ${stringResource(R.string.hz)}" }
     lines +=
         stringResource(R.string.file_size) to
-        info
-            ?.contentLength
-            ?.toLongOrNull()
+        (stream?.sizeBytes ?: info?.contentLength?.toLongOrNull())
             ?.takeIf { state.dataUse.isEmpty() }
             ?.let { Formatter.formatShortFileSize(context, it) }
     return lines.mapNotNull { (label, value) -> value?.takeIf { it.isNotBlank() }?.let { label to it } }

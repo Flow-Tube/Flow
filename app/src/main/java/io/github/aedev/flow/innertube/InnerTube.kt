@@ -27,6 +27,9 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -1025,19 +1028,46 @@ class InnerTube {
             contentType(ContentType.Application.Json)
         }
 
-    suspend fun getMediaInfo(videoId: String): Result<MediaInfo> =
-        runCatching {
-            val response = next(client = webClients.live(YouTubeClient.WEB), videoId, null, null, null, null, null).body<NextResponse>()
-            val playerResponse =
-                player(
-                    client = YouTubeClient.ANDROID,
-                    videoId = videoId,
-                    playlistId = null,
-                    signatureTimestamp = null,
-                ).body<PlayerResponse>()
+    /**
+     * What the Details page lists about [videoId]. Its sources are asked apart, so one that fails leaves out only its own
+     * facts. [withStreams] is off for a song, whose stream is the player's to name.
+     */
+    suspend fun getMediaInfo(
+        videoId: String,
+        withStreams: Boolean = true,
+    ): MediaInfo =
+        coroutineScope {
+            val watchPage =
+                async {
+                    orNull {
+                        next(client = webClients.live(YouTubeClient.WEB), videoId, null, null, null, null, null).body<NextResponse>()
+                    }
+                }
+            val player =
+                async {
+                    if (!withStreams) return@async null
+                    orNull {
+                        player(
+                            client = YouTubeClient.ANDROID,
+                            videoId = videoId,
+                            playlistId = null,
+                            signatureTimestamp = null,
+                        ).body<PlayerResponse>()
+                    }
+                }
+            val votes =
+                async {
+                    if (!PlayerPreferences(FlowApplication.appContext).rytdEnabled.first()) return@async null
+                    orNull { returnYouTubeDislike(videoId).body<ReturnYouTubeDislikeResponse>() }
+                }
+            val response = watchPage.await()
+            val playerResponse = player.await()
+            val returnYouTubeDislikeResponse = votes.await()
 
             val baseForInfo =
-                response.contents.twoColumnWatchNextResults
+                response
+                    ?.contents
+                    ?.twoColumnWatchNextResults
                     ?.results
                     ?.results
                     ?.content
@@ -1046,7 +1076,9 @@ class InnerTube {
                     }?.videoSecondaryInfoRenderer
 
             val baseForTitle =
-                response.contents.twoColumnWatchNextResults
+                response
+                    ?.contents
+                    ?.twoColumnWatchNextResults
                     ?.results
                     ?.results
                     ?.content
@@ -1054,25 +1086,19 @@ class InnerTube {
                         it?.videoPrimaryInfoRenderer != null
                     }?.videoPrimaryInfoRenderer
 
-            val rytdEnabled = PlayerPreferences(FlowApplication.appContext).rytdEnabled.first()
-            val returnYouTubeDislikeResponse =
-                if (rytdEnabled) {
-                    returnYouTubeDislike(videoId).body<ReturnYouTubeDislikeResponse>()
-                } else {
-                    null
-                }
-
             val bestAudio =
-                playerResponse.streamingData
+                playerResponse
+                    ?.streamingData
                     ?.adaptiveFormats
                     ?.filter { it.isAudio }
                     ?.maxByOrNull { it.bitrate }
-                    ?: playerResponse.streamingData
+                    ?: playerResponse
+                        ?.streamingData
                         ?.formats
                         ?.filter { it.isAudio }
                         ?.maxByOrNull { it.bitrate }
 
-            return@runCatching MediaInfo(
+            MediaInfo(
                 videoId = videoId,
                 title =
                     baseForTitle
@@ -1118,7 +1144,7 @@ class InnerTube {
                 like = returnYouTubeDislikeResponse?.likes,
                 dislike = returnYouTubeDislikeResponse?.dislikes,
                 durationSeconds =
-                    playerResponse.videoDetails?.lengthSeconds?.toIntOrNull()
+                    playerResponse?.videoDetails?.lengthSeconds?.toIntOrNull()
                         ?: bestAudio
                             ?.approxDurationMs
                             ?.toLongOrNull()
@@ -1130,10 +1156,19 @@ class InnerTube {
                 frameRate = bestAudio?.fps,
                 width = bestAudio?.width,
                 height = bestAudio?.height,
-                contentLength = bestAudio?.contentLength.toString(),
+                contentLength = bestAudio?.contentLength?.toString(),
                 qualityLabel = bestAudio?.qualityLabel,
                 videoId_tag = bestAudio?.itag,
-                formats = playerResponse.streamingData?.adaptiveFormats.orEmpty(),
+                formats = playerResponse?.streamingData?.adaptiveFormats.orEmpty(),
             )
+        }
+
+    private suspend fun <T> orNull(request: suspend () -> T): T? =
+        try {
+            request()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
         }
 }

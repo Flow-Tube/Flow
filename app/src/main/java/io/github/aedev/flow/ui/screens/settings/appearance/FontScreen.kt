@@ -1,6 +1,5 @@
 package io.github.aedev.flow.ui.screens.settings.appearance
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +33,7 @@ import io.github.aedev.flow.ui.components.settings.option
 import io.github.aedev.flow.ui.screens.settings.index.FontIndex
 import io.github.aedev.flow.ui.theme.AppFont
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 private const val BYTES_PER_MB = 1024 * 1024
 private const val ANY_FILE = "*/*"
@@ -51,7 +51,7 @@ internal fun FontScreen(
     val importResult by viewModel.importResult.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     // Font files have no reliable MIME type across file managers, so every file is offered and the name is checked.
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::import) }
+    val picker = rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::import) }
     val maxMb = (CustomFontStore.MAX_SIZE_BYTES / BYTES_PER_MB).toInt()
     val customKind = stringResource(R.string.font_custom)
     val customLabel = selection.customName?.takeIf { it.isNotBlank() } ?: customKind

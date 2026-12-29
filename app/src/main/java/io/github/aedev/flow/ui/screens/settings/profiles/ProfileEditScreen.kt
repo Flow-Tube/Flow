@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.profiles
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -33,6 +32,7 @@ import io.github.aedev.flow.ui.components.shared.FlowConnectedToggleGroup
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 private val PreviewSize = 88.dp
 private const val NEW_PROFILE_COLOR = "blue"
@@ -83,7 +83,7 @@ internal fun ProfileEditScreen(
     ProfilesMessageEffect(message.takeUnless { it == ProfilesMessage.Deleted }, snackbarHostState, viewModel::consumeMessage)
 
     val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 photo = uri.toString()
                 kind = ProfileAvatar.PHOTO

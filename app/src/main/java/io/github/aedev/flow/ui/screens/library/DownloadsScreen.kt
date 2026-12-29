@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.library
 
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -75,6 +76,8 @@ import io.github.aedev.flow.ui.components.shared.FlowSortChip
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.dismissKeyboardOnPress
 import io.github.aedev.flow.ui.components.shared.flowGridColumns
+import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -98,7 +101,8 @@ fun DownloadsScreen(
     val lostFolder by viewModel.lostFolder.collectAsStateWithLifecycle()
     var lostFolderDismissed by rememberSaveable { mutableStateOf(false) }
     val folderPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { picked -> picked?.let(viewModel::relinkFolder) }
+        rememberPickerLauncher(ActivityResultContracts.OpenDocumentTree()) { picked -> picked?.let(viewModel::relinkFolder) }
+    val canPickFolder = rememberDocumentPickerAvailable(Intent.ACTION_OPEN_DOCUMENT_TREE)
     LifecycleResumeEffect(Unit) {
         access = StorageAccess.read(context)
         viewModel.scanIfMoreIsReadable()
@@ -243,7 +247,7 @@ fun DownloadsScreen(
                         uiState.incompleteVideoDownloads.isEmpty() &&
                         uiState.incompleteMusicDownloads.isEmpty()
                 val lost = lostFolder
-                if (lost != null && !lostFolderDismissed) {
+                if (lost != null && !lostFolderDismissed && canPickFolder) {
                     DownloadsRecoveryCard(
                         onAllow = { folderPicker.launch(lost.toUri()) },
                         onDismiss = { lostFolderDismissed = true },
