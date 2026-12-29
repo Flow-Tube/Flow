@@ -33,8 +33,12 @@ internal fun musicMediaItem(
                     .setAlbumTitle(track.album.takeIf(String::isNotBlank))
                     .setArtworkUri(AutoArtworkProvider.sessionArtworkUri(track.highResThumbnailUrl))
                     .setDurationMs(track.duration.takeIf { it > 0 }?.let { it * MILLIS_PER_SECOND })
-                    .apply { if (fromVideoList) setExtras(Bundle().apply { putBoolean(EXTRA_VIDEO_LIST_ITEM, true) }) }
-                    .build(),
+                    .setExtras(
+                        Bundle().apply {
+                            if (fromVideoList) putBoolean(EXTRA_VIDEO_LIST_ITEM, true)
+                            if (track.isPodcastEpisode) putString(EXTRA_EPISODE_SHOW, track.podcastId.orEmpty())
+                        },
+                    ).build(),
             )
     if (useCacheKey) builder.setCustomCacheKey(track.videoId)
     return builder.build()
@@ -42,6 +46,11 @@ internal fun musicMediaItem(
 
 private const val MILLIS_PER_SECOND = 1000L
 private const val EXTRA_VIDEO_LIST_ITEM = "io.github.aedev.flow.VIDEO_LIST_ITEM"
+private const val EXTRA_EPISODE_SHOW = "io.github.aedev.flow.EPISODE_SHOW"
+
+/** The show a podcast episode belongs to, blank when it is not known, or null for anything but an episode. */
+internal val MediaItem.episodeShowId: String?
+    get() = mediaMetadata.extras?.getString(EXTRA_EPISODE_SHOW)
 
 /**
  * A video picked from a video playlist or Watch later in the car (#1657). It plays as audio, but it is

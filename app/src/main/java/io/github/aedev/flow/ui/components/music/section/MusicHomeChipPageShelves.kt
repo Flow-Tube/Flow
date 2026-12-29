@@ -26,6 +26,7 @@ private const val STATE_HEIGHT_FRACTION = 0.6f
 @Suppress("LongParameterList")
 internal fun LazyListScope.musicHomeChipPage(
     page: MusicHomeChipPage,
+    library: MusicHomeLibrary,
     downloaded: Set<String>,
     onSongClick: (MusicTrack, List<MusicTrack>, String?) -> Unit,
     onAlbumClick: (String) -> Unit,
@@ -34,6 +35,8 @@ internal fun LazyListScope.musicHomeChipPage(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
 ) {
+    if (page.showsPodcasts) podcastShelves(library, onSongClick, onTrackMenu)
+
     when {
         page.status == MusicHomeChipStatus.LOADING -> {
             item(key = "chip_loading", contentType = MusicShelfContentType.ChipStatus) { FlowFeedProgress() }

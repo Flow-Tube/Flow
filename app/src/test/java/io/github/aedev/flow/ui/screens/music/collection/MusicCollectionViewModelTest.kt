@@ -17,6 +17,8 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.data.music.podcast.ContinueEpisode
+import io.github.aedev.flow.data.music.podcast.MusicPodcastLibrary
 import io.github.aedev.flow.data.recommendation.MusicSection
 import io.github.aedev.flow.data.recommendation.music.DailyMixStore
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
@@ -57,6 +59,12 @@ class MusicCollectionViewModelTest {
         mockk<DownloadedCollections>(relaxed = true).also {
             every { it.observe(any()) } returns flowOf(null)
             coEvery { it.offline(any()) } returns null
+        }
+    private val continuing = MutableStateFlow<List<ContinueEpisode>>(emptyList())
+    private val podcasts =
+        mockk<MusicPodcastLibrary>(relaxed = true).also {
+            every { it.continueListening } returns continuing
+            coEvery { it.isShow(any()) } returns false
         }
     private val downloads =
         mockk<BackgroundDownloadQueuer>(
@@ -100,6 +108,7 @@ class MusicCollectionViewModelTest {
         downloads,
         collections,
         syncState,
+        podcasts,
     ).also { viewModels.put("collection_${viewModels.keys().size}", it) }
 
     private fun entity(
@@ -163,6 +172,33 @@ class MusicCollectionViewModelTest {
         assertThat(state.isOwn).isTrue()
         assertThat(state.details?.tracks?.map { it.duration }).containsExactly(226, 226)
         assertThat(state.addedAt).containsEntry("a", 7L)
+    }
+
+    @Test
+    fun `a saved page of episodes is remembered as a podcast and offers its last unfinished one`() {
+        val id = "PLshow"
+        val episodes = listOf("a", "b").map { track(it).copy(isPodcastEpisode = true) }
+        coEvery { playlists.getPlaylistEntity(id) } returns entity(id, own = false)
+        every { playlists.getPlaylistVideosWithAddedAtFlow(id) } returns flowOf(listOf(video("a")))
+        coEvery { YouTubeMusicService.fetchPlaylistDetails(id) } returns remote(id, episodes)
+        continuing.value =
+            listOf(ContinueEpisode(track("x").copy(podcastId = "PLother"), 5), ContinueEpisode(track("b").copy(podcastId = id), 9))
+
+        val viewModel = viewModel(id)
+
+        coVerify(timeout = SETTLE_TIMEOUT_MS) { podcasts.keepShow(id) }
+        runBlocking {
+            withTimeout(SETTLE_TIMEOUT_MS) { viewModel.state.first { it.isPodcast } }
+            assertThat(withTimeout(SETTLE_TIMEOUT_MS) { viewModel.continueEpisodeId.first { it != null } }).isEqualTo("b")
+        }
+    }
+
+    @Test
+    fun `a playlist with one stray episode is not a podcast`() {
+        val songs = listOf(track("a"), track("b"), track("c").copy(isPodcastEpisode = true))
+
+        assertThat(remote("PLmix", songs).isPodcast()).isFalse()
+        assertThat(remote("PLempty", emptyList()).isPodcast()).isFalse()
     }
 
     @Test

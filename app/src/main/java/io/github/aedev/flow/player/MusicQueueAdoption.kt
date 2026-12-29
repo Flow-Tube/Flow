@@ -19,6 +19,8 @@ internal fun adoptedQueue(items: List<MediaItem>): List<MusicTrack> =
                 album = metadata.albumTitle?.toString().orEmpty(),
                 thumbnailUrl = metadata.webArtworkUrl.orEmpty(),
                 duration = ((metadata.durationMs ?: 0L) / MILLIS_PER_SECOND).toInt(),
+                isPodcastEpisode = item.episodeShowId != null,
+                podcastId = item.episodeShowId?.takeIf(String::isNotBlank),
             )
         }
 

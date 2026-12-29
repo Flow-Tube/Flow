@@ -49,9 +49,13 @@ internal fun rememberCollectionTracks(
     songList: SongList,
     searching: Boolean,
     hasMore: Boolean,
+    showId: String?,
     onNeedSongList: () -> Unit,
 ): List<MusicTrack> {
     LaunchedEffect(searching, hasMore) { if (searching && hasMore) onNeedSongList() }
     val all = (songList as? SongList.Ready)?.tracks
-    return remember(loaded, all, searching) { if (searching && all != null) wholePlaylist(loaded, all) else loaded }
+    return remember(loaded, all, searching, showId) {
+        val songs = if (searching && all != null) wholePlaylist(loaded, all) else loaded
+        if (showId != null) songs.asEpisodesOf(showId) else songs
+    }
 }

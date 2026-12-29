@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
 import io.github.aedev.flow.applock.AppLockSettings
 import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
 import io.github.aedev.flow.data.model.SponsorBlockCategories
@@ -17,6 +18,7 @@ import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
+import io.github.aedev.flow.data.music.podcast.MusicPodcasts
 import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
@@ -421,6 +423,7 @@ class PlayerPreferences(
         val ANIMATED_ARTWORK_VIDEO_LENGTH = stringPreferencesKey("animated_artwork_video_length")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
+        val MUSIC_PODCASTS = stringPreferencesKey("music_podcasts")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
         val MUSIC_CROSSFADE_ENABLED = booleanPreferencesKey("music_crossfade_enabled")
         val MUSIC_CROSSFADE_MS = intPreferencesKey("music_crossfade_ms")
@@ -4138,7 +4141,25 @@ class PlayerPreferences(
         }
     }
 
-    /** Podcasts and other long tracks pick up where they stopped when played again. */
+    val musicPodcasts: Flow<MusicPodcasts> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences.musicPodcasts() }
+            .distinctUntilChanged()
+
+    suspend fun updateMusicPodcasts(change: (MusicPodcasts) -> MusicPodcasts) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences.musicPodcasts()
+            val next = change(current)
+            if (next != current) preferences[Keys.MUSIC_PODCASTS] = ReminderJson.encodeToString(MusicPodcasts.serializer(), next)
+        }
+    }
+
+    private fun Preferences.musicPodcasts(): MusicPodcasts =
+        this[Keys.MUSIC_PODCASTS]
+            ?.let { runCatching { ReminderJson.decodeFromString(MusicPodcasts.serializer(), it) }.getOrNull() }
+            ?: MusicPodcasts()
+
+    /** Long tracks other than podcast episodes, which always do, pick up where they stopped when played again. */
     val musicResumeLongTracks: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.MUSIC_RESUME_LONG_TRACKS] ?: false }

@@ -84,7 +84,17 @@ fun LazyListScope.musicHomeFeed(
     }
 
     uiState.homeChipPage?.let { page ->
-        musicHomeChipPage(page, downloaded, onSongClick, onAlbumClick, onTrackMenu, ::trackCollectionMenu, onChipRetry, onChipLoadMore)
+        musicHomeChipPage(
+            page,
+            library,
+            downloaded,
+            onSongClick,
+            onAlbumClick,
+            onTrackMenu,
+            ::trackCollectionMenu,
+            onChipRetry,
+            onChipLoadMore,
+        )
         return
     }
 

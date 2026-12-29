@@ -2892,8 +2892,8 @@
     <string name="settings_resume_rewind_min_pause_summary">Rewind only after a pause this long</string>
     <string name="settings_resume_rewind_any_pause">Any pause</string>
     <string name="duration_minutes_seconds">%1$d min %2$d s</string>
-    <string name="settings_music_resume_title">Resume podcasts and long tracks</string>
-    <string name="settings_music_resume_summary">Start tracks over 10 minutes where you left off</string>
+    <string name="settings_music_resume_title">Resume long tracks</string>
+    <string name="settings_music_resume_summary">Tracks over 10 minutes start where you left off. Podcasts always do</string>
     <string name="home_new_videos">New videos</string>
     <string name="settings_resume_from_headphones_title">Resume from headphones</string>
     <string name="settings_resume_from_headphones_summary">Play on headphones or the media card restarts your last songs</string>
@@ -3162,6 +3162,10 @@
     <string name="filter_featured_playlists">Featured playlists</string>
     <string name="filter_podcasts">Podcasts</string>
     <string name="go_to_podcast">Go to podcast</string>
+    <string name="podcast_continue">Continue</string>
+    <string name="podcast_continue_listening">Continue listening</string>
+    <string name="podcast_played">Played</string>
+    <string name="podcast_your_podcasts">Your podcasts</string>
     <string name="filter_episodes">Episodes</string>
     <string name="filter_profiles">Profiles</string>
     <string name="section_top_result">Top result</string>

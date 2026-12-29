@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.music.model.ArtistDetails
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.podcast.ContinueEpisode
 import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 
 /** The viewer's own playlists and music subscriptions, and the sections they chose to hide. */
@@ -24,6 +25,8 @@ class MusicHomeLibrary(
     val onAllSubscriptionsClick: () -> Unit = {},
     val discovery: List<MusicTrack> = emptyList(),
     val onDiscoveryShown: () -> Unit = {},
+    val podcasts: List<MusicPlaylist> = emptyList(),
+    val continueEpisodes: List<ContinueEpisode> = emptyList(),
 )
 
 internal fun LazyListScope.yourLibrary(

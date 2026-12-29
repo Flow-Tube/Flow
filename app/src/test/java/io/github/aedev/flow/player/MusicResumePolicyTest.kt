@@ -17,6 +17,12 @@ class MusicResumePolicyTest {
     }
 
     @Test
+    fun `a short episode resumes too`() {
+        assertThat(MusicResumePolicy.startPosition(savedPosition = 90_000L, durationMs = 4 * 60_000L, isEpisode = true)).isEqualTo(90_000L)
+        assertThat(MusicResumePolicy.startPosition(savedPosition = 90_000L, durationMs = 0L, isEpisode = true)).isEqualTo(0L)
+    }
+
+    @Test
     fun `ten minutes is long enough`() {
         assertThat(MusicResumePolicy.isLongTrack(10 * 60_000L)).isTrue()
         assertThat(MusicResumePolicy.isLongTrack(10 * 60_000L - 1)).isFalse()

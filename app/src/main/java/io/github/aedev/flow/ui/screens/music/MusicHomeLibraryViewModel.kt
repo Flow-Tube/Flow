@@ -7,9 +7,12 @@ import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.model.ArtistDetails
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.podcast.ContinueEpisode
+import io.github.aedev.flow.data.music.podcast.MusicPodcastLibrary
 import io.github.aedev.flow.data.music.similarity.SimilarDiscovery
 import io.github.aedev.flow.data.playlist.sortedFor
 import io.github.aedev.flow.ui.components.music.section.MusicHomeShelf
@@ -42,20 +45,28 @@ class MusicHomeLibraryViewModel
         subscriptionRepository: SubscriptionRepository,
         preferences: PlayerPreferences,
         private val similarDiscovery: SimilarDiscovery,
+        podcastLibrary: MusicPodcastLibrary,
     ) : ViewModel() {
         private val sharing = SharingStarted.WhileSubscribed(5_000)
 
-        val playlists: StateFlow<List<MusicPlaylist>> =
-            combine(playlistRepository.getMusicPlaylistsFlow(), preferences.playlistListOrder) { playlists, order ->
-                playlists.sortedFor(order).take(SHELF_LIMIT).map { playlist ->
-                    MusicPlaylist(
-                        id = playlist.id,
-                        title = playlist.name,
-                        thumbnailUrl = playlist.thumbnailUrl,
-                        trackCount = playlist.videoCount,
-                    )
+        /** Saved podcasts, then every other music playlist: a show has its shelf behind the Podcasts chip. */
+        private val saved: StateFlow<Pair<List<MusicPlaylist>, List<MusicPlaylist>>> =
+            combine(
+                playlistRepository.getMusicPlaylistsFlow(),
+                preferences.playlistListOrder,
+                podcastLibrary.shows,
+            ) { playlists, order, shows ->
+                playlists.sortedFor(order).partition { it.id in shows }.let { (podcasts, others) ->
+                    podcasts.map { it.toShelfPlaylist() } to others.take(SHELF_LIMIT).map { it.toShelfPlaylist() }
                 }
-            }.stateIn(viewModelScope, sharing, emptyList())
+            }.stateIn(viewModelScope, sharing, emptyList<MusicPlaylist>() to emptyList())
+
+        val podcasts: StateFlow<List<MusicPlaylist>> = saved.map { it.first }.stateIn(viewModelScope, sharing, emptyList())
+
+        val playlists: StateFlow<List<MusicPlaylist>> = saved.map { it.second }.stateIn(viewModelScope, sharing, emptyList())
+
+        val continueEpisodes: StateFlow<List<ContinueEpisode>> =
+            podcastLibrary.continueListening.stateIn(viewModelScope, sharing, emptyList())
 
         val likedMusic: StateFlow<MusicPlaylist?> =
             likedVideosRepository
@@ -97,3 +108,5 @@ class MusicHomeLibraryViewModel
                 .map(MusicHomeShelf::fromStored)
                 .stateIn(viewModelScope, sharing, emptySet())
     }
+
+private fun PlaylistInfo.toShelfPlaylist() = MusicPlaylist(id = id, title = name, thumbnailUrl = thumbnailUrl, trackCount = videoCount)

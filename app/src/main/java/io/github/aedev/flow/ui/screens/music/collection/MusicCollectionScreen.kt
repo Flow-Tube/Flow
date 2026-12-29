@@ -34,12 +34,10 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
-import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.music.common.rememberMusicCollectionColorScheme
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.musicCollectionShareUrl
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
-import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
@@ -93,28 +91,8 @@ fun MusicCollectionScreen(
             CollectionContent(state, details, viewModel, callbacks)
         }
 
-        state.isLoading -> {
-            Scaffold(
-                topBar = { FlowTopBar(title = "", onBack = callbacks.onBackClick) },
-                contentWindowInsets = WindowInsets(0.dp),
-                containerColor = MaterialTheme.colorScheme.background,
-            ) { padding ->
-                MusicCollectionLoadingHero(viewModel.collectionId, Modifier.padding(padding))
-            }
-        }
-
         else -> {
-            Scaffold(
-                topBar = { FlowTopBar(title = "", onBack = callbacks.onBackClick) },
-                contentWindowInsets = WindowInsets(0.dp),
-                containerColor = MaterialTheme.colorScheme.background,
-            ) { padding ->
-                FlowErrorState(
-                    error = stringResource(R.string.error_failed_to_load_playlist),
-                    onRetry = viewModel::retry,
-                    modifier = Modifier.padding(padding),
-                )
-            }
+            MusicCollectionPlaceholder(state.isLoading, viewModel.collectionId, viewModel::retry, callbacks.onBackClick)
         }
     }
 }
@@ -149,7 +127,9 @@ private fun CollectionContent(
     val twoPane = panes.showsSidePane
 
     val hasMore = details.continuation != null
-    val songs = rememberCollectionTracks(details.tracks, state.songList, isSearching, hasMore, viewModel::loadSongList)
+    val showId = viewModel.collectionId.takeIf { state.isPodcast }
+    val continueEpisodeId by viewModel.continueEpisodeId.collectAsStateWithLifecycle()
+    val songs = rememberCollectionTracks(details.tracks, state.songList, isSearching, hasMore, showId, viewModel::loadSongList)
     val sorted =
         remember(songs, sortOrder, state.addedAt) { songs.sortedForCollection(sortOrder, state.addedAt).withStableKeys() }
     var ordered by remember { mutableStateOf(sorted) }
@@ -216,6 +196,7 @@ private fun CollectionContent(
             callbacks.onTrackClick(it, queue, details.title)
         }
     }
+    val continueIndex = remember(tracks, continueEpisodeId) { tracks.indexOfFirst { it.videoId == continueEpisodeId } }
     val headerState =
         rememberCollectionHeaderState(
             state,
@@ -223,10 +204,11 @@ private fun CollectionContent(
             downloadProgress,
             isDownloaded = downloadedCollection?.isComplete == true,
             artworkKey = viewModel.collectionId,
+            continues = continueIndex >= 0,
         )
     val headerActions =
         CollectionHeaderActions(
-            onPlay = { play(0, tracks) },
+            onPlay = { play(continueIndex.coerceAtLeast(0), tracks) },
             onShuffle = { play(0, tracks.shuffled()) },
             onSaveToggle = viewModel::toggleSaved,
             onDownload = { viewModel.download() },

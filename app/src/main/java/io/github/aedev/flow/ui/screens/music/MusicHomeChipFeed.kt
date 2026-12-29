@@ -25,7 +25,9 @@ data class MusicHomeChipPage(
     val sections: List<MusicSection> = emptyList(),
     val continuation: String? = null,
     val isMoreLoading: Boolean = false,
-)
+) {
+    val showsPodcasts: Boolean get() = chip.isPodcasts || sections.any { it.isEpisodeShelf }
+}
 
 /** A shelf of songs reads as rows, even with a video among them; playlists, albums and all-video shelves stay as cards. */
 internal val MusicSection.isSongShelf: Boolean
