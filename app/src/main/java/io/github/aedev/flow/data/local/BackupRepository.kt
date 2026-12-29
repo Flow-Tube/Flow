@@ -812,16 +812,9 @@ class BackupRepository(
         }
     }
 
-    /** First column of a Takeout playlist CSV row, when it looks like a video id. */
-    private fun parseTakeoutVideoId(line: String): String? =
-        line
-            .split(",")
-            .firstOrNull()
-            ?.trim()
-            ?.takeIf { id -> id.isNotEmpty() && id.all { it.isLetterOrDigit() || it == '_' || it == '-' } }
-
     /**
-     * Import a YouTube playlist from a YouTube Takeout CSV file (e.g. "Watch later-videos.csv").
+     * Import a YouTube playlist from a YouTube Takeout CSV file (e.g. "Watch later-videos.csv"), or from
+     * a text file with a YouTube link on each line.
      *
      * Actual Takeout CSV schema (2-column, no metadata header):
      *   Video ID,Playlist Video Creation Timestamp
@@ -854,6 +847,7 @@ class BackupRepository(
                 val playlistName =
                     displayName
                         .removeSuffix(".csv")
+                        .removeSuffix(".txt")
                         .withoutEnglishVideosSuffix()
                         .trim()
                         .ifEmpty { "Imported Playlist" }
@@ -862,14 +856,7 @@ class BackupRepository(
 
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                        var headerSkipped = false
-                        reader.forEachLine { raw ->
-                            val line = raw.trim()
-                            if (line.isEmpty()) return@forEachLine
-                            val wasHeader = !headerSkipped && line.startsWith("Video ID", ignoreCase = true)
-                            headerSkipped = true
-                            if (!wasHeader) parseTakeoutVideoId(line)?.let { videoIds.add(it) }
-                        }
+                        reader.forEachLine { videoIds += playlistVideoIds(it) }
                     }
                 } ?: return@withContext Result.failure(Exception("Could not read file"))
 
@@ -895,10 +882,10 @@ class BackupRepository(
                                 id = playlistId,
                                 name = finalName,
                                 description =
-                                    if (isWatchLater) {
-                                        "Your watch later list"
-                                    } else {
-                                        "Imported from YouTube Takeout"
+                                    when {
+                                        isWatchLater -> "Your watch later list"
+                                        displayName.endsWith(".txt", ignoreCase = true) -> ""
+                                        else -> "Imported from YouTube Takeout"
                                     },
                                 thumbnailUrl = firstThumb,
                                 isPrivate = isWatchLater,

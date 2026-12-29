@@ -94,6 +94,7 @@ private val MusicItemDensity.horizontalPadding: Dp
  * on it, [trailingContent] for an extra affordance before the overflow menu. [leadingContent] wins
  * when both it and [index] are supplied.
  * [supportingText] replaces the artist line. A podcast episode shows how far it was heard.
+ * [titleUnavailable] says a song without a title won't get one, and shows its id.
  * [showPlayCount] keeps the song's count beside its length; without a length it always shows.
  *
  * The playing row keeps its shape and takes its container and text colours from its own artwork,
@@ -113,6 +114,7 @@ fun MusicTrackItem(
     shape: Shape = RectangleShape,
     containerColor: Color = Color.Transparent,
     thumbnailWidth: Dp = density.thumbnailSize,
+    titleUnavailable: Boolean = false,
     isPlaying: Boolean = isTrackPlaying(track.videoId),
     isDownloaded: Boolean = false,
     showMenu: Boolean = true,
@@ -204,11 +206,11 @@ fun MusicTrackItem(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center,
         ) {
-            if (track.title.isEmpty()) {
+            if (track.title.isEmpty() && !titleUnavailable) {
                 MediaTitlePlaceholder(style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
-                    text = track.title,
+                    text = track.title.ifEmpty { stringResource(R.string.video_title_unavailable) },
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Medium,
                     color = titleColor,
@@ -235,7 +237,9 @@ fun MusicTrackItem(
                 }
 
                 Text(
-                    text = supportingText ?: track.metadataLine(playCount, showPlayCount),
+                    text =
+                        supportingText
+                            ?: track.metadataLine(playCount, showPlayCount).ifBlank { if (titleUnavailable) track.videoId else "" },
                     style = MaterialTheme.typography.bodySmall,
                     color = subtitleColor,
                     maxLines = 1,

@@ -33,6 +33,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.music.model.MusicPlaylist
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
+import io.github.aedev.flow.ui.components.library.unnamedVideoIds
 import io.github.aedev.flow.ui.components.music.item.MusicItemDensity
 import io.github.aedev.flow.ui.components.music.item.MusicTrackItem
 import io.github.aedev.flow.ui.components.music.section.MusicCollectionShelf
@@ -93,6 +94,7 @@ internal fun MusicCollectionList(
     playCounts: Map<String, String> = emptyMap(),
     onReachedEnd: () -> Unit = {},
 ) {
+    val unnamed = unnamedVideoIds()
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
@@ -122,6 +124,7 @@ internal fun MusicCollectionList(
                 val dragHandle = reorderHandleDrag(enabled = mode.canReorder)
                 MusicTrackItem(
                     track = track,
+                    titleUnavailable = track.videoId in unnamed,
                     onClick = { onTrackClick(key) },
                     onLongClick = { if (mode.inSelection) onTrackClick(key) else onTrackMenu(track) },
                     modifier =
