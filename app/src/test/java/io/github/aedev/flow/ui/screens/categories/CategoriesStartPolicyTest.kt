@@ -30,7 +30,7 @@ class CategoriesStartPolicyTest {
 
     @Test
     fun `an unknown stored choice reads as last category`() {
-        assertThat(ExploreStartCategory.fromString("PODCASTS")).isEqualTo(ExploreStartCategory.LAST)
+        assertThat(ExploreStartCategory.fromString("MOVIES")).isEqualTo(ExploreStartCategory.LAST)
         assertThat(ExploreStartCategory.fromString(null)).isEqualTo(ExploreStartCategory.LAST)
     }
 

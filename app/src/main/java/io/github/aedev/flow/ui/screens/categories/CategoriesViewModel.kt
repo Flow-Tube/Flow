@@ -61,6 +61,8 @@ data class CategoriesUiState(
     val openShelfTitle: String? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
+    /** False for a page YouTube does not offer in the chosen country, where trying again changes nothing. */
+    val canRetry: Boolean = true,
     val isListView: Boolean = false,
 )
 
@@ -133,7 +135,7 @@ class CategoriesViewModel
          */
         private val cache =
             object : LinkedHashMap<CacheKey, CachedSection>(0, CACHE_LOAD_FACTOR, true) {
-                override fun removeEldestEntry(eldest: Map.Entry<CacheKey, CachedSection>): Boolean = size > CACHE_ENTRIES
+                override fun removeEldestEntry(eldest: Map.Entry<CacheKey, CachedSection>): Boolean = size > CATEGORY_TABS.size
             }
 
         private val gridKey = MutableStateFlow<GridKey?>(null)
@@ -280,6 +282,7 @@ class CategoriesViewModel
                     sectionKind = destination.kind,
                     isLoading = cached == null,
                     error = null,
+                    canRetry = true,
                     openShelfTitle = null,
                     shelves = cached?.shelves.orEmpty(),
                     chartEntries = cached?.chartEntries.orEmpty(),
@@ -347,18 +350,28 @@ class CategoriesViewModel
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    error = if (page.shelves.isEmpty()) context.getString(R.string.error_no_videos_for_category) else null,
+                    error = if (page.shelves.isEmpty()) emptyMessage(destination) else null,
+                    canRetry = page.shelves.isNotEmpty() || !destination.isRegional,
                 )
             }
         }
 
+        private fun emptyMessage(destination: ExploreDestination): String =
+            if (destination.isRegional) {
+                val label = CATEGORY_TABS.first { it.destination == destination }.labelRes
+                context.getString(R.string.explore_unavailable_here, context.getString(label))
+            } else {
+                context.getString(R.string.error_no_videos_for_category)
+            }
+
         /** Every emission carries one shelf more than the last, so the page fills as it is mapped. */
         private fun applyPage(page: ExploreDestinationPage) {
+            val tabs = if (_uiState.value.selected.hasSubTabs) page.tabs else emptyList()
             _uiState.update {
                 it.copy(
                     shelves = page.shelves,
-                    subTabs = page.tabs.map { tab -> CategorySubTab(tab.title, tab.params) },
-                    selectedSubTab = it.selectedSubTab ?: page.tabs.firstOrNull { tab -> tab.selected }?.title,
+                    subTabs = tabs.map { tab -> CategorySubTab(tab.title, tab.params) },
+                    selectedSubTab = it.selectedSubTab ?: tabs.firstOrNull { tab -> tab.selected }?.title,
                     isLoading = it.isLoading && page.shelves.isEmpty(),
                 )
             }
@@ -433,5 +446,4 @@ private const val PAGE_SIZE = 20
 private const val PREFETCH_DISTANCE = 6
 private const val SUBSCRIPTION_GRACE_MS = 5_000L
 private const val CACHE_TTL_MS = 5 * 60 * 1000L
-private const val CACHE_ENTRIES = 7
 private const val CACHE_LOAD_FACTOR = 0.75f

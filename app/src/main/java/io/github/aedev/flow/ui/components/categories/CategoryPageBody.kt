@@ -36,7 +36,7 @@ internal fun CategoryPageBody(
         }
 
         error != null -> {
-            FlowErrorState(error = error, onRetry = onRetry)
+            FlowErrorState(error = error, onRetry = onRetry.takeIf { state.canRetry })
         }
 
         state.sectionKind == ExploreSectionKind.CHART -> {

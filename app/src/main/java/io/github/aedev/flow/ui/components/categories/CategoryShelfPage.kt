@@ -36,8 +36,8 @@ internal fun CategoryShelfPage(
                 onVideoClick = onVideoClick,
                 onShortClick = onShortClick,
                 onPlaylistClick = onPlaylistClick,
-                onSectionMore = onShelfOpen,
-                canOpenSection = { it.moreParams != null },
+                onSectionMore = { shelf -> shelf.morePlaylistId?.let(onPlaylistClick) ?: onShelfOpen(shelf) },
+                canOpenSection = { it.morePlaylistId != null || it.moreParams != null },
             )
         }
 

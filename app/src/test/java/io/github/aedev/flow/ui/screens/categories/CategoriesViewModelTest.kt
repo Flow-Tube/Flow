@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.categories
 
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.local.ExploreStartCategory
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -10,6 +11,7 @@ import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.explore.ExploreDestination
 import io.github.aedev.flow.innertube.pages.explore.ExploreDestinationPage
 import io.github.aedev.flow.innertube.pages.explore.ExploreSectionKind
+import io.github.aedev.flow.innertube.pages.explore.ExploreTab
 import io.github.aedev.flow.innertube.pages.explore.MusicVideoChart
 import io.github.aedev.flow.innertube.pages.renderer.FeedShelf
 import io.mockk.coEvery
@@ -33,6 +35,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CategoriesViewModelTest {
@@ -188,6 +191,69 @@ class CategoriesViewModelTest {
             val state = viewModel.uiState.value
             assertThat(state.openShelfTitle).isNull()
             assertThat(state.sectionKind).isEqualTo(ExploreSectionKind.SHELVES)
+        }
+
+    @Test
+    fun `a regional page with no shelves says so and offers no retry`() =
+        runTest(testDispatcher) {
+            every { context.getString(R.string.filter_podcasts) } returns "Podcasts"
+            every { context.getString(R.string.explore_unavailable_here, "Podcasts") } returns "not here"
+            val viewModel = viewModel()
+
+            viewModel.select(ExploreDestination.PODCASTS)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertThat(state.error).isEqualTo("not here")
+            assertThat(state.canRetry).isFalse()
+        }
+
+    @Test
+    fun `an empty page offered everywhere keeps its retry`() =
+        runTest(testDispatcher) {
+            every { context.getString(R.string.error_no_videos_for_category) } returns "empty"
+            val viewModel = viewModel()
+
+            viewModel.select(ExploreDestination.ORIGINALS)
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.error).isEqualTo("empty")
+            assertThat(viewModel.uiState.value.canRetry).isTrue()
+        }
+
+    @Test
+    fun `a failed regional load keeps its retry`() =
+        runTest(testDispatcher) {
+            every { YouTube.exploreDestination(any(), any()) } returns flow { throw IOException("offline") }
+            val viewModel = viewModel()
+
+            viewModel.select(ExploreDestination.COURSES)
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.error).isNotNull()
+            assertThat(viewModel.uiState.value.canRetry).isTrue()
+        }
+
+    @Test
+    fun `Originals leaves out its channel tabs`() =
+        runTest(testDispatcher) {
+            every { YouTube.exploreDestination(any(), any()) } returns
+                flowOf(
+                    pageOf("Shows").copy(
+                        tabs =
+                            listOf("Home", "Posts").map {
+                                ExploreTab(title = it, browseId = "UC", params = it, selected = it == "Home")
+                            },
+                    ),
+                )
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.value.subTabs).hasSize(2)
+
+            viewModel.select(ExploreDestination.ORIGINALS)
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.subTabs).isEmpty()
         }
 
     @Test
