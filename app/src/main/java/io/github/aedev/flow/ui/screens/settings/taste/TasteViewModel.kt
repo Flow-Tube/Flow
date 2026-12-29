@@ -20,6 +20,7 @@ import io.github.aedev.flow.data.recommendation.TimeBucket
 import io.github.aedev.flow.data.recommendation.UserBrain
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.recommendation.snapshot.HomeSnapshotStore
+import io.github.aedev.flow.data.shorts.log.ShortsReelLog
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
@@ -59,6 +60,10 @@ data class TasteGroup(
     val share: Float,
     val evidence: Int,
     val members: List<TasteTopic>,
+    /** The viewer's pick this group belongs under, when title reading named the group ([TasteNaming]). */
+    val pick: String? = null,
+    /** Every key the engine holds for this group, the ones [members] does not list included; removing the group removes them all. */
+    val keys: List<String> = emptyList(),
 )
 
 @Immutable
@@ -70,6 +75,10 @@ data class TasteTopic(
     val preferred: Boolean,
     /** Watches, likes and searches behind it ([evidenceOf]). */
     val evidence: Int = 0,
+    /** A pick the viewer also blocked: listed, and not boosted while the block stands. */
+    val blocked: Boolean = false,
+    /** Keys listed under this one only, such as a word of the phrase it shows; they are removed with it. */
+    val standsFor: List<String> = emptyList(),
 )
 
 @Immutable
@@ -116,12 +125,16 @@ data class TasteState(
     val topics: List<TasteTopic> = emptyList(),
     /** [topics] as the groups the engine reads them in, so an interest shows with the words it goes with (#907). */
     val groups: List<TasteGroup> = emptyList(),
+    /** Every group, for the page that lists them all; [groups] is its start. */
+    val allGroups: List<TasteGroup> = emptyList(),
     val channels: List<TasteChannel> = emptyList(),
     val music: MusicTaste? = null,
     val hidden: HiddenContent = HiddenContent(),
     /** Channels watched without subscribing whose uploads Home brings in, best first. */
     val remembered: List<NamedItem> = emptyList(),
     val engine: EngineDetails? = null,
+    /** True while the interests are learned again from the watch history, or the earlier ones are put back. */
+    val rebuilding: Boolean = false,
 )
 
 /**
@@ -140,6 +153,7 @@ class TasteViewModel
         private val backup: BackupCoordinator,
         private val channelMemory: ChannelMemoryRepository,
         private val homeSnapshots: HomeSnapshotStore,
+        private val shortsLog: ShortsReelLog,
         private val neighbours: NeighbourChannelsRepository,
         private val preferences: PlayerPreferences,
         private val blockedNames: BlockedChannelNames,
@@ -168,13 +182,26 @@ class TasteViewModel
 
         fun hideAiChannelAgain(channelId: String) = write { aiList.disallow(channelId) }
 
+        /** The viewer's choice to keep Home close to their interests; off until they switch it on. */
+        val narrowTaste: StateFlow<Boolean> = preferences.homeNarrowTaste.asState(false)
+
+        fun setNarrowTaste(enabled: Boolean) = write { preferences.setHomeNarrowTaste(enabled) }
+
         init {
             reload()
+            viewModelScope.launch {
+                FlowNeuroEngine.rebuildingInterests.collect { rebuilding ->
+                    val finished = _state.value.rebuilding && !rebuilding
+                    _state.update { it.copy(rebuilding = rebuilding) }
+                    if (finished) reload()
+                }
+            }
         }
 
         fun reload() {
             viewModelScope.launch {
-                _state.value = withContext(Dispatchers.Default) { load() }
+                val loaded = withContext(Dispatchers.Default) { load() }
+                _state.update { loaded.copy(rebuilding = it.rebuilding) }
             }
         }
 
@@ -188,6 +215,9 @@ class TasteViewModel
         fun blockTopic(topic: String) = act { FlowNeuroEngine.addBlockedTopic(context, topic) }
 
         fun unblockTopic(topic: String) = act { FlowNeuroEngine.removeBlockedTopic(context, topic) }
+
+        /** Removes what was learned under [keys]; unlike a block, watching the topic again teaches it again. */
+        fun forgetTopics(keys: List<String>) = act { FlowNeuroEngine.forgetTopics(context, keys) }
 
         fun blockChannel(channelId: String) =
             act {
@@ -247,6 +277,7 @@ class TasteViewModel
                 FlowNeuroEngine.resetBrain(context)
                 preferences.setOnboardingDone(false)
                 homeSnapshots.clear()
+                shortsLog.clear()
                 neighbours.clear()
             }
 
@@ -274,22 +305,28 @@ class TasteViewModel
             val brain = FlowNeuroEngine.getSavedBrainSnapshot()
             val names = channelNames()
             val profile = runCatching { musicBrain.tasteProfile() }.getOrNull()
+            val groups =
+                tasteGroups(
+                    brain,
+                    runCatching { FlowNeuroEngine.interestClusters(brain) }.getOrDefault(emptyList()),
+                    FlowNeuroEngine.pickKeys(brain),
+                    FlowNeuroEngine::specificity,
+                    Int.MAX_VALUE,
+                    FlowNeuroEngine.groupNaming(brain),
+                )
             return TasteState(
                 loading = false,
                 persona = FlowNeuroEngine.getPersona(brain),
                 maturity = (brain.totalInteractions / MATURE_INTERACTIONS).coerceIn(0f, 1f),
                 profile = brain.globalVector.traits(),
                 now = (brain.timeVectors[TimeBucket.current()] ?: ContentVector()).traits(),
-                picks = tastePicks(brain, FlowNeuroEngine.pickKeysByLabel(brain)),
+                picks =
+                    tastePicks(brain, FlowNeuroEngine.pickKeysByLabel(brain), FlowNeuroEngine.watchedVideos()) { key ->
+                        FlowNeuroEngine.isBlockedKey(brain, key)
+                    },
                 topics = tasteTopics(brain, TOPIC_COUNT, FlowNeuroEngine.pickKeys(brain), FlowNeuroEngine::specificity),
-                groups =
-                    tasteGroups(
-                        brain,
-                        runCatching { FlowNeuroEngine.interestClusters(brain) }.getOrDefault(emptyList()),
-                        FlowNeuroEngine.pickKeys(brain),
-                        FlowNeuroEngine::specificity,
-                        GROUP_COUNT,
-                    ),
+                groups = groups.take(GROUP_COUNT),
+                allGroups = groups,
                 channels = tasteChannels(brain, names),
                 music =
                     profile?.let { taste ->

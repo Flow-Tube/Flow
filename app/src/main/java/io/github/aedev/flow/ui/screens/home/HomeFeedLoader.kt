@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.LiveTitlePlay
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
+import io.github.aedev.flow.data.recommendation.NeuroLengthBand
 import io.github.aedev.flow.data.recommendation.NeuroScoring
 import io.github.aedev.flow.data.recommendation.RankTrace
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -22,6 +23,7 @@ import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import io.github.aedev.flow.utils.traced
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -55,6 +57,7 @@ internal class HomeFeedLoader(
     private val neighbourChannels: NeighbourChannelsRepository,
     private val laneYield: HomeLaneYieldRecorder,
     private val recentPlays: suspend () -> List<LiveTitlePlay>,
+    private val recentLengths: suspend () -> List<NeuroLengthBand.Play>,
     private val chipFeeds: HomeChipFeeds,
     private val snapshotRecorder: HomeSnapshotRecorder,
     private val enricher: HomeChannelEnricher,
@@ -73,6 +76,7 @@ internal class HomeFeedLoader(
     private val uiState = session.uiState
     private var feedJob: Job? = null
     private var visibleMetadataJob: Job? = null
+    private var laterRelated: Deferred<RelatedGraphFetchResult?>? = null
     private var snapshotFeedJob: Job? = null
 
     val isLoadRunning: Boolean get() = feedJob?.isActive == true
@@ -140,6 +144,7 @@ internal class HomeFeedLoader(
 
         wave2.cancel()
         feedJob?.cancel()
+        laterRelated?.cancel()
         lateMerges.cancelStoreRefreshes()
         visibleMetadataJob?.cancel()
         session.feedGeneration++
@@ -154,6 +159,22 @@ internal class HomeFeedLoader(
                     // load-more regenerations then dig deeper per cluster.
                     FlowNeuroEngine.allowLive(laneYield.liveStrength())
                     FlowNeuroEngine.backfillLivePlays(recentPlays)
+                    FlowNeuroEngine.syncLengthBand(recentLengths)
+                    val laneMix = laneYield.mix()
+                    val (firstSearches, firstSeeds) = laneMix.fetches(firstRound.queryCount, firstRound.seedsAsked)
+                    // Making the queries holds the brain for as long as it takes: the seeds are picked beside it.
+                    val seedBrain = feedSources.seedPickBrain()
+                    val seedPick =
+                        async {
+                            try {
+                                feedSources.pickSeeds(firstSeeds, seedBrain)
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (e: Exception) {
+                                Log.d(HOME_LOG_TAG, "Related seeds failed: ${e.message}")
+                                null
+                            }
+                        }
                     session.discoveryQueries.addAll(FlowNeuroEngine.generateDiscoveryQueries(resetDepth = true))
                     session.currentQueryIndex = 0
 
@@ -162,8 +183,6 @@ internal class HomeFeedLoader(
                     val fetchStart = System.currentTimeMillis()
 
                     // ── Wave 1: first queries + related lanes (see HomeFirstRound); subscriptions come from the store ──
-                    val laneMix = laneYield.mix()
-                    val (firstSearches, firstSeeds) = laneMix.fetches(firstRound.queryCount, firstRound.relatedSeeds)
                     val wave1QueryCount = session.discoveryQueries.size.coerceAtMost(firstSearches)
                     val wave1Queries = session.discoveryQueries.take(wave1QueryCount)
                     session.currentQueryIndex = wave1QueryCount
@@ -188,22 +207,35 @@ internal class HomeFeedLoader(
 
                                 // ── Related-graph lane: harvest /next neighbours of recent positives ──
                                 if (!firstRound.lanesTogether) deferredDiscovery.join()
-                                val deferredRelated =
-                                    async {
-                                        val seedInputs = feedSources.historySeedInputs()
-                                        val longTermInputs = feedSources.longTermSeedInputs()
-                                        val seedIds =
-                                            FlowNeuroEngine.selectRelatedSeeds(
-                                                seedInputs,
-                                                firstSeeds,
-                                                longTermInputs,
-                                            )
-                                        feedSources.fetchRelatedGraph(seedInputs + longTermInputs, seedIds, session::cacheFilters)
+                                // The page waits for the first lists to answer; the others join it below the cards on screen.
+                                val firstLists = FirstRelatedLists(firstRound.relatedSeeds)
+                                laterRelated =
+                                    scope.async(PerformanceDispatcher.networkIO) {
+                                        try {
+                                            seedPick.await()?.let { picked ->
+                                                feedSources.fetchRelatedGraph(
+                                                    picked.inputs,
+                                                    picked.ids,
+                                                    session::cacheFilters,
+                                                    userSubs,
+                                                    session.watchedVideoIds.value,
+                                                    within = RELATED_FIRST_PAGE_MS,
+                                                    first = firstLists,
+                                                )
+                                            }
+                                        } catch (cancellation: CancellationException) {
+                                            throw cancellation
+                                        } catch (e: Exception) {
+                                            Log.d(HOME_LOG_TAG, "Related lists failed: ${e.message}")
+                                            null
+                                        } finally {
+                                            firstLists.close()
+                                        }
                                     }
 
                                 Wave1FeedResults(
                                     discovery = deferredDiscovery.await(),
-                                    related = deferredRelated.await(),
+                                    related = firstLists.ready.await(),
                                 )
                             }
                         }
@@ -302,6 +334,7 @@ internal class HomeFeedLoader(
                             rawNeighbours = rawNeighbours,
                             searchOf = queriesById(discoveryPairs)::get,
                             laneMix = laneMix,
+                            rareLength = FlowNeuroEngine::isRareLength,
                             live = FlowNeuroEngine::splitLive,
                         )
 
@@ -368,14 +401,17 @@ internal class HomeFeedLoader(
                         )
                     val subjectOrigins = pageOrigins(laidOut, sourceById::get, seedTitles, searches, userSubs)
                     val topics = FlowNeuroEngine.primaryTopics(laidOut)
+                    val onBlockedTopics = FlowNeuroEngine.shownDespiteBlockedTopics(laidOut, userSubs)
                     val spacedMix =
                         repository.enrichLikelyCollabAvatarStacks(
-                            spaceBySubject(
-                                laidOut,
-                                { subjectKeys(subjectOrigins[it.id], topics[it.id]) },
-                                gap = CHANNEL_GAP,
-                                exemptTop = mix.freshAdded,
-                            ),
+                            notInFirstPlaces(
+                                spaceBySubject(
+                                    laidOut,
+                                    { subjectKeys(subjectOrigins[it.id], topics[it.id]) },
+                                    gap = CHANNEL_GAP,
+                                    exemptTop = mix.freshAdded,
+                                ),
+                            ) { it.id in onBlockedTopics },
                             limit = 8,
                         )
                     val renderedIds = spacedMix.mapTo(HashSet()) { it.id }
@@ -439,6 +475,7 @@ internal class HomeFeedLoader(
                         }
 
                     // Enrich (post-paint) with related neighbours of saved/watched videos.
+                    laterRelated?.let { lateMerges.addLaterRelated(it, userSubs, taste) }
                     lateMerges.enrichFeedWithSavedInterest(userSubs, taste)
 
                     wave2.startWave2Discovery(finalMix, userSubs, taste)

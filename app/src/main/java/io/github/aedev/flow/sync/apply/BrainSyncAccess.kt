@@ -56,7 +56,7 @@ class BrainSyncAccess
             val attributed = attributeLocalEdits(loadState(), myNode, local, hlc)
             val own = BrainMapper.toCanonical(local, myNode, hlc, attributed)
             val devices = withOwnVectors(attributed.deviceVectors, own)
-            brainCrdtStore.save(attributed.copy(deviceVectors = devices))
+            brainCrdtStore.save(BrainCrdtState.afterExport(attributed, own).copy(deviceVectors = devices))
             val peers =
                 devices
                     .filterKeys { it != myNode }

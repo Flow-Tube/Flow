@@ -59,10 +59,13 @@ internal class HomeFeedSession(
             showOnHome = playerPreferences.homeSubscriptionsEnabled.first(),
         )
 
-    suspend fun feedExclusions(): FeedExclusions =
-        runCatching { FlowNeuroEngine.feedExclusions() }
+    suspend fun feedExclusions(): FeedExclusions {
+        val scope = subscriptionScope()
+        return runCatching { FlowNeuroEngine.feedExclusions() }
             .getOrDefault(FeedExclusions.NONE)
-            .hidingChannels(subscriptionScope().hidden)
+            .hidingChannels(scope.hidden)
+            .sparing(scope.boosted)
+    }
 
     suspend fun cacheFilters(): HomeFeedCacheFilters =
         HomeFeedCacheFilters(watchedVideoIds = watchedVideoIds.value, exclusions = feedExclusions())

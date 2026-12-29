@@ -141,6 +141,7 @@ profile_file	flow_blocked_channel_names_v1.json	main:data/recommendation/Blocked
 profile_file	flow_music_brain_v1.json	main:data/recommendation/music/MusicBrainStorage.kt	PROFILE	private	The music brain.
 profile_file	neuro_brain_before_v<N>.json	main:data/recommendation/NeuroStorage.kt	PROFILE	private	Brain copy before a migration; the delete is prefix-wide, so it needs the profile's own folder.
 profile_file	neuro/home_snapshots/	main:data/recommendation/snapshot/HomeSnapshotStore.kt	PROFILE	private	Records that profile's Home.
+profile_file	neuro/shorts_log.jsonl	main:data/shorts/log/ShortsReelLog.kt	PROFILE	private	Records that profile's Shorts, only while recording is on.
 profile_file	discord_tokens.enc	github:discord/DiscordTokenStore.kt	PROFILE	private	Personal OAuth tokens; the Keystore alias stays shared.
 profile_file	music_queue	main:data/local/QueuePersistence.kt	PROFILE	private	Checks for a saved queue before the store can be read.
 profile_file	user_neuro_brain.json	main:data/recommendation/NeuroStorage.kt	DEFAULT_ONLY	-	Pre-DataStore brain, migrated for Default only.

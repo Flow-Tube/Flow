@@ -96,6 +96,7 @@ object BrainMapper {
         val feedHistory: Map<String, SFeedEntry> = emptyMap(),
         val recentQueryTokens: List<List<String>> = emptyList(),
         val topicEvidence: Map<String, STopicEvidence> = emptyMap(),
+        val forgottenTopics: Map<String, Long> = emptyMap(),
     )
 
     fun parse(jsonBytes: ByteArray): SBrain = json.decodeFromString(SBrain.serializer(), String(jsonBytes, Charsets.UTF_8))
@@ -239,6 +240,7 @@ object BrainMapper {
                             hlc,
                         ),
                     channelStrikes = state.channelStrikes,
+                    forgottenTopics = forgotten(brain.forgottenTopics, synced.forgottenTopics, hlc),
                 ),
             flags = BrainFlags(hasCompletedOnboarding = brain.hasCompletedOnboarding),
         )
@@ -253,6 +255,21 @@ object BrainMapper {
             val previous = synced[key]
             if (previous != null && previous.value == value) previous else Lww(value, hlc)
         }
+
+    /**
+     * The removals as registers. A topic the last merge held as removed and this brain no longer
+     * does was learned again here: it goes out as [LEARNED_AGAIN] under this snapshot's [hlc], or
+     * the peer's copy of the removal would take the topic away again.
+     */
+    private fun forgotten(
+        current: Map<String, Long>,
+        synced: Map<String, Lww<Long>>,
+        hlc: String,
+    ): Map<String, Lww<Long>> =
+        stamp(current, synced, hlc) +
+            (synced - current.keys).mapValues { (_, last) -> if (last.value > LEARNED_AGAIN) Lww(LEARNED_AGAIN, hlc) else last }
+
+    private const val LEARNED_AGAIN = 0L
 
     /**
      * Write a merged canonical brain back into a serializable brain, preserving [local]'s
@@ -313,5 +330,9 @@ object BrainMapper {
                         lastSeenAt = it.value.value.lastSeenAt,
                     )
                 },
+            forgottenTopics =
+                merged.lwwMaps.forgottenTopics
+                    .filterValues { it.value > LEARNED_AGAIN }
+                    .mapValues { it.value.value },
         )
 }

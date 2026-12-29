@@ -32,6 +32,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
@@ -73,11 +74,21 @@ class FlowNeuroEngine internal constructor(
     private val rankRandom: java.util.Random? = null,
     titleSearching: (suspend () -> Boolean)? = null,
     liveInterests: (suspend () -> Boolean)? = null,
+    narrowTaste: (suspend () -> Boolean)? = null,
 ) {
     constructor(appContext: Context) : this(appContext, NeuroStorage(appContext), NeuroContentStore(appContext))
 
     companion object {
         private const val TAG = "FlowNeuroEngine"
+
+        /** The watched video's own title is one seen title; a second one bears a phrase out. */
+        private const val SEEN_TWICE = 2
+
+        /** What a pick weighs when it is planted, however it was chosen: at first run, later, from a backup, or learned again. */
+        internal const val PICK_WEIGHT = 0.40
+
+        /** A pick nothing the viewer watched, liked or searched held still lifts what matches it, behind the picks that were watched. */
+        internal const val UNWATCHED_PICK_WEIGHT = 0.20
 
         // ── Orchestrator-only constants ──
         // Trace sections the startup and Home benchmarks read (#1301).
@@ -160,13 +171,32 @@ class FlowNeuroEngine internal constructor(
             trace: RankTrace? = null,
         ): List<Video> = requireInstance().rank(candidates, userSubs, minRelevance, trace)
 
+        suspend fun shownDespiteBlockedTopics(
+            videos: List<Video>,
+            userSubs: Set<String>,
+        ): Set<String> = requireInstance().shownDespiteBlockedTopics(videos, userSubs)
+
         internal suspend fun splitLive(videos: List<Video>): LiveSplit<Video> = requireInstance().splitLive(videos)
 
         internal fun allowLive(strength: LiveStrength) = requireInstance().allowLive(strength)
 
+        internal suspend fun syncLengthBand(recent: suspend () -> List<NeuroLengthBand.Play>) = requireInstance().syncLengthBand(recent)
+
+        /** True for a video of a length the viewer all but never watches ([NeuroLengthBand.isRare]). */
+        internal fun isRareLength(video: Video): Boolean = instance?.lengthBand()?.isRare(video) == true
+
         internal suspend fun liveTiers(videos: List<Video>): Map<String, LiveTier> = requireInstance().liveTiers(videos)
 
         internal suspend fun backfillLivePlays(recent: suspend () -> List<LiveTitlePlay>) = requireInstance().backfillLivePlays(recent)
+
+        /** True while the interests are being learned again from the watch history, or put back ([NeuroTitleRebuild]). */
+        val rebuildingInterests: StateFlow<Boolean> get() = NeuroTitleInterests.rebuilding
+
+        internal suspend fun syncTitleInterests(
+            context: Context,
+            stillInHistory: suspend (Set<String>) -> Int,
+            history: suspend () -> List<WatchedRow>,
+        ) = getInstance(context).syncTitleInterests(stillInHistory, history)
 
         suspend fun recordFeedImpressions(ids: List<String>) = requireInstance().recordFeedImpressions(ids)
 
@@ -178,6 +208,8 @@ class FlowNeuroEngine internal constructor(
             maxSeeds: Int = 4,
             longTermCandidates: List<GraphSeedInput> = emptyList(),
         ): List<String> = requireInstance().selectRelatedSeeds(candidates, maxSeeds, longTermCandidates)
+
+        fun seedsSpentAtAnyAge(): Set<String> = requireInstance().seedsSpentAtAnyAge()
 
         suspend fun needsOnboarding(): Boolean = requireInstance().needsOnboarding()
 
@@ -197,6 +229,15 @@ class FlowNeuroEngine internal constructor(
 
         internal suspend fun interestClusters(brain: UserBrain): List<NeuroClusters.TopicCluster> =
             requireInstance().interestClusters(brain)
+
+        /** How many watched videos held each interest in their title, none while the interests were not rebuilt. */
+        internal fun watchedVideos(): Map<String, Int> = instance?.watchedVideos().orEmpty()
+
+        /** Single words the viewer only ever watched inside phrases, with their phrase; none while the interests were not rebuilt. */
+        internal fun boundWords(): Map<String, String> = instance?.boundWords().orEmpty()
+
+        /** What names the viewer's groups on Your taste and on Home's chips; none while title reading taught no subject. */
+        internal suspend fun groupNaming(brain: UserBrain): InterestGroupNaming? = instance?.groupNaming(brain)
 
         /** How specific [key] is in general language ([NeuroSpecificity]); 1 before the engine starts. */
         fun specificity(key: String): Double = instance?.specificity(key) ?: 1.0
@@ -274,6 +315,23 @@ class FlowNeuroEngine internal constructor(
             percentWatched: Float = 0f,
         ) = getInstance(context).onVideoInteraction(video, interactionType, percentWatched)
 
+        suspend fun hasLearnedWatch(
+            context: Context,
+            videoId: String,
+        ) = getInstance(context).hasLearnedWatch(videoId)
+
+        suspend fun noteMarkedWatched(
+            context: Context,
+            videoId: String,
+            played: Float,
+            stillPlaying: Boolean,
+        ) = getInstance(context).noteMarkedWatched(videoId, played, stillPlaying)
+
+        suspend fun forgetMarkedWatched(
+            context: Context,
+            videoId: String,
+        ) = getInstance(context).forgetMarkedWatched(videoId)
+
         /**
          * Fire-and-forget variant on the engine's own scope. Safe to call from
          * lifecycle teardown (e.g. ViewModel.onCleared) where viewModelScope is dead.
@@ -283,7 +341,8 @@ class FlowNeuroEngine internal constructor(
             video: Video,
             interactionType: InteractionType,
             percentWatched: Float = 0f,
-        ) = getInstance(context).onVideoInteractionAsync(video, interactionType, percentWatched)
+            viewerChose: Boolean = true,
+        ) = getInstance(context).onVideoInteractionAsync(video, interactionType, percentWatched, viewerChose)
 
         suspend fun onChannelSubscriptionChanged(
             context: Context,
@@ -366,6 +425,8 @@ class FlowNeuroEngine internal constructor(
 
         suspend fun getBlockedTopics(): Set<String> = requireInstance().getBlockedTopics()
 
+        suspend fun isTopicBlocked(topic: String): Boolean = requireInstance().isTopicBlocked(topic)
+
         suspend fun addPreferredTopic(topic: String) = requireInstance().addPreferredTopic(topic)
 
         suspend fun addPreferredTopic(
@@ -379,12 +440,23 @@ class FlowNeuroEngine internal constructor(
 
         fun pickKeysByLabel(brain: UserBrain): Map<String, List<String>> = requireInstance().pickKeysByLabel(brain)
 
+        /** Whether [key] is one the viewer blocked, as learning reads their blocks ([NeuroBlockedKeys]). */
+        internal fun isBlockedKey(
+            brain: UserBrain,
+            key: String,
+        ): Boolean = instance?.blockedKeys(brain)?.holds(key) == true
+
         suspend fun removePreferredTopic(
             context: Context,
             topic: String,
         ) = getInstance(context).removePreferredTopic(topic)
 
         suspend fun addBlockedTopic(topic: String) = requireInstance().addBlockedTopic(topic)
+
+        suspend fun forgetTopics(
+            context: Context,
+            keys: Collection<String>,
+        ) = getInstance(context).forgetTopics(keys)
 
         suspend fun addBlockedTopic(
             context: Context,
@@ -432,7 +504,8 @@ class FlowNeuroEngine internal constructor(
     private val playerPreferences by lazy { PlayerPreferences(appContext) }
     private val isLearningPaused: suspend () -> Boolean = learningPaused ?: { playerPreferences.isDeepFlowCurrentlyActive() }
 
-    /** Searching by watched titles, off unless switched on in Diagnostics (#907). */
+    /** Searching by watched titles, on unless switched off in Diagnostics (#907). */
+    private val titleSearchingGiven = titleSearching
     private val isTitleSearching: suspend () -> Boolean = titleSearching ?: ::readTitleSearching
 
     /** A switch that cannot be read counts as off, so a failed read never stops a watch from being learned. */
@@ -445,12 +518,448 @@ class FlowNeuroEngine internal constructor(
             false
         }
 
+    /**
+     * Staying close to the viewer's interests, off unless they switch it on in Your taste: Home's
+     * lanes then keep a channel they do not know only for a video about a stronger interest, and
+     * Home neither searches nor makes room for something new. Everyone else's feed is untouched.
+     */
+    private val isNarrow: suspend () -> Boolean = narrowTaste ?: ::readNarrowTaste
+
+    private suspend fun readNarrowTaste(): Boolean =
+        try {
+            playerPreferences.homeNarrowTaste.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+
     private val titleSearches by lazy { NeuroTitleSearches(tokenizer, contentStore) }
 
     /** Following live interests rides on the title-reading switch: it needs the same reading of a title. */
     private val isFollowingLive: suspend () -> Boolean = liveInterests ?: isTitleSearching
 
     private val liveTitles by lazy { NeuroLiveTitles(tokenizer, contentStore) }
+
+    /** The subjects title reading found in the watch history; titles are keyed by them from here on ([NeuroSubjects]). */
+    @Volatile
+    private var subjects = SubjectLexicon.EMPTY
+    private var subjectsAt = -1
+    private val subjectReader by lazy { NeuroSubjects(tokenizer) }
+    private val titleInterests by lazy { NeuroTitleInterests(storage, contentStore) }
+
+    internal fun useSubjects(lexicon: SubjectLexicon) {
+        subjects = lexicon
+        tokenizer.subjectPhrases = lexicon.phrases
+        // The empty lexicon is title reading turned off; a history without subjects still has its own.
+        tokenizer.titleKeys = titleKeys.takeIf { lexicon !== SubjectLexicon.EMPTY }
+        tokenizer.standsAlone = ::standsAlone
+        tokenizer.namedElsewhere = lexicon.held::contains
+        synchronized(featureCache) { featureCache.clear() }
+    }
+
+    /** Keeps [subjects] in step with the watched videos the content store holds; nothing while the interests were not rebuilt. */
+    private fun followSubjects() {
+        if (contentStore.revision == subjectsAt) return
+        subjectsAt = contentStore.revision
+        val rebuilt = contentStore.watchedReadAt != 0L
+        if (!rebuilt && subjects.isEmpty) return
+        val lexicon = if (rebuilt) NeuroSubjects.lexicon(contentStore.watched(), System.currentTimeMillis()) else SubjectLexicon.EMPTY
+        val same = lexicon.phrases == subjects.phrases && lexicon.words == subjects.words && lexicon.alone == subjects.alone
+        if (same && (tokenizer.titleKeys != null) == rebuilt) subjects = lexicon else useSubjects(lexicon)
+    }
+
+    private val contextLock = Any()
+    private var contextsAt = -1
+    private var contexts = NeuroTopicContexts.Contexts.NONE
+    private var contextGroupsFor: Set<String> = emptySet()
+    private var contextGroups: List<List<String>> = emptyList()
+    private var channelInterests = NeuroChannelInterests.Channels.NONE
+    private var watchedTagKeys: Set<String> = emptySet()
+
+    /** What each interest was watched in, read again only when the content store changed; none while the interests were not rebuilt. */
+    private fun topicContexts(): NeuroTopicContexts.Contexts =
+        synchronized(contextLock) {
+            if (contentStore.revision != contextsAt) {
+                contextsAt = contentStore.revision
+                val rebuilt = contentStore.watchedReadAt != 0L
+                contexts =
+                    if (rebuilt) {
+                        NeuroTopicContexts.of(
+                            contentStore.watchedById(),
+                            contentStore.playsById(),
+                        )
+                    } else {
+                        NeuroTopicContexts.Contexts.NONE
+                    }
+                channelInterests =
+                    if (rebuilt) {
+                        NeuroChannelInterests.of(
+                            contentStore.watchedById().values,
+                            ::tagKeys,
+                        )
+                    } else {
+                        NeuroChannelInterests.Channels.NONE
+                    }
+                watchedTagKeys = if (rebuilt) contentStore.watched().flatMapTo(HashSet()) { it.tags.flatMap(::tagKeys) } else emptySet()
+                contextGroupsFor = emptySet()
+                contextGroups = emptyList()
+            }
+            contexts
+        }
+
+    /**
+     * [brain]'s learned interests in the groups their watched titles put them in ([NeuroTopicContexts]).
+     * The picks stay out: the catalog groups them, and the feed shares its places by that group.
+     */
+    private fun contextGroupsOf(brain: UserBrain): List<List<String>> =
+        synchronized(contextLock) {
+            val known = topicContexts()
+            if (known.vectors.isEmpty()) return emptyList()
+            val picks = pickKeys(brain)
+            val topics =
+                brain.interests.topics.keys.mapNotNullTo(
+                    HashSet(),
+                ) { key -> NeuroScoring.stripDomainTag(key).takeIf { it !in picks } }
+            if (topics != contextGroupsFor) {
+                contextGroupsFor = topics
+                contextGroups = NeuroTopicContexts.besidePhrases(known, NeuroTopicContexts.groups(known, topics))
+            }
+            contextGroups
+        }
+
+    /** The channels whose names the viewer's titles taught as keys, with what each makes; none while the interests were not rebuilt. */
+    internal fun channelInterests(): NeuroChannelInterests.Channels =
+        synchronized(contextLock) {
+            topicContexts()
+            channelInterests
+        }
+
+    /** The key a channel's name is in titles that carry it, as [NeuroContentStore.StoredWatch.by] keeps it. */
+    private fun channelKey(name: String): String = tokenizer.tokenize(name).joinToString(" ")
+
+    private fun tagKeys(tag: String): List<String> {
+        val words = tokenizer.tokenize(tag)
+        return if (words.size in 2..NeuroKeySpec.MAX_RUN_WORDS) words + words.joinToString(" ") else words
+    }
+
+    /**
+     * How each interest that says too little alone is searched ([NeuroSearchContexts]). A word the
+     * frequency table holds is an everyday one. A word that is no subject is searched when titles
+     * used it as a name of its own: alone in three watched titles, or alone in one and held by
+     * [NeuroSearchContexts.WATCHED_OFTEN]; set on one viewer's history. Its parent is the pick its
+     * own titles were closest to.
+     */
+    internal fun searchContexts(brain: UserBrain): NeuroSearchContexts.Searches {
+        val known = topicContexts()
+        if (known.vectors.isEmpty()) return NeuroSearchContexts.Searches.NONE
+        val channels = channelInterests().without(pickKeys(brain)).names.keys
+        return NeuroSearchContexts.of(
+            groups = contextGroupsOf(brain).map { group -> group.filter { it !in channels } },
+            weights = brain.interests.topics,
+            picks = pickKeys(brain),
+            subjects = subjectKeys(),
+            videos = known.videos,
+            common = { word -> tokenizer.specificity(word) < 1.0 },
+            named = { word ->
+                val alone = known.alone[word] ?: 0
+                alone >= NeuroSubjects.MIN_VIDEOS_ALONE || (alone > 0 && (known.videos[word] ?: 0) >= NeuroSearchContexts.WATCHED_OFTEN)
+            },
+        ) { key -> pickOver(listOf(key), brain, NeuroTopicContexts.UNDER) }
+    }
+
+    /**
+     * [brain] as the searches read it: no channel's name is an interest, and what the channel makes
+     * holds the weight its name had.
+     */
+    internal fun withChannelsAsMade(
+        brain: UserBrain,
+        channels: NeuroChannelInterests.Channels,
+    ): UserBrain {
+        if (channels.names.isEmpty()) return brain
+
+        fun made(vector: ContentVector): ContentVector {
+            val topics = HashMap(vector.topics)
+            channels.names.keys.forEach { name ->
+                val weight = topics.remove(name) ?: return@forEach
+                channels.inPlaceOf(name).forEach { key -> topics[key] = maxOf(topics[key] ?: 0.0, weight) }
+            }
+            return vector.copy(topics = topics)
+        }
+        return brain.copy(
+            globalVector = made(brain.globalVector),
+            recentVector = made(brain.recentVector),
+            timeVectors = brain.timeVectors.mapValues { (_, vector) -> made(vector) },
+        )
+    }
+
+    internal fun subjectKeys(): Set<String> = subjects.let { it.phrases + it.words }
+
+    internal fun watchedVideos(): Map<String, Int> = topicContexts().videos
+
+    /**
+     * The pick [topics] were watched closest to, when title reading can tell ([NeuroTopicContexts.nearest]).
+     * A pick that is a word of theirs is no heading for them: "Code" was watched in the titles of "Claude Code".
+     */
+    internal fun pickOver(
+        topics: Collection<String>,
+        brain: UserBrain,
+        near: Double = NeuroTopicContexts.NEAR,
+    ): String? {
+        val own = topics.flatMapTo(HashSet()) { it.split(' ') }
+        return NeuroTopicContexts.nearest(topicContexts(), topics, pickKeys(brain).filter { it !in own }, near)
+    }
+
+    private val titleKeys by lazy { NeuroTitleKeys(tokenizer) }
+
+    /** The keys [title] teaches, as [NeuroContentStore.StoredWatch.words] keeps them. */
+    private fun titleWords(title: String): List<String> = titleKeys.stored(title)
+
+    @Volatile
+    private var livePicks: Pair<Set<String>, Set<String>> = emptySet<String>() to emptySet()
+
+    /** An everyday word alone in a title stays a topic when the viewer picked it or keeps watching it so ([TitleKeys.plain]). */
+    private fun standsAlone(word: String): Boolean {
+        val known = subjects
+        if (word in known.words || word in known.alone) return true
+        val picks = currentUserBrain.preferredTopics
+        val memo = livePicks
+        val keys = if (memo.first === picks) memo.second else picks.flatMapTo(HashSet(), tokenizer::keysOf).also { livePicks = picks to it }
+        return word in keys
+    }
+
+    /**
+     * [vector] of [video] with each single word weighed by how close the title is to the titles the
+     * viewer watched that word in ([NeuroTopicContexts.inContext]). Picks and phrases count as they are.
+     */
+    internal fun inContext(
+        video: Video,
+        vector: ContentVector,
+        picks: Set<String>,
+    ): ContentVector {
+        val known = topicContexts()
+        if (known.vectors.isEmpty()) return vector
+        var title: FloatArray? = null
+        var weighed: HashMap<String, Double>? = null
+        for ((key, weight) in vector.topics) {
+            val word = NeuroScoring.stripDomainTag(key)
+            if (' ' in word || word in picks) continue
+            val context = known.vectors[word] ?: continue
+            val read = title ?: liveTitles.vectorOf(video.title)?.also { title = it } ?: return vector
+            val share = NeuroTopicContexts.inContext(NeuroTitleVectors.cosine(read, context))
+            if (share < 1.0) (weighed ?: HashMap(vector.topics).also { weighed = it })[key] = weight * share
+        }
+        return weighed?.let { vector.copy(topics = it) } ?: vector
+    }
+
+    /**
+     * Phrases one watched title wrote that nothing else bears out: no second watched video, no
+     * other seen title, no creator's tag. One title's wording is no interest yet ("models
+     * incoming"), so they are learned, and neither listed nor searched until a second witness comes.
+     */
+    internal fun unwitnessedPhrases(idf: IdfSnapshot): Set<String> {
+        val known = topicContexts()
+        if (known.videos.isEmpty()) return emptySet()
+        val tagged = synchronized(contextLock) { watchedTagKeys }
+        return known.videos.keys.filterTo(HashSet()) { key ->
+            ' ' in key &&
+                known.videos[key] == 1 &&
+                key !in subjects.phrases &&
+                key !in tagged &&
+                (idf.wordFrequency[key] ?: 0) < SEEN_TWICE &&
+                !tokenizer.isKnownPhrase(key, idf)
+        }
+    }
+
+    internal suspend fun unwitnessedPhrases(): Set<String> = unwitnessedPhrases(takeIdfSnapshotSafe())
+
+    /** The interests of [brain] among the [unwitnessedPhrases]. */
+    internal fun oneVideoPhrases(
+        brain: UserBrain,
+        idf: IdfSnapshot,
+    ): Set<String> =
+        unwitnessedPhrases(idf).let { alone ->
+            brain.globalVector.topics.keys
+                .filterTo(HashSet()) { it in alone }
+        }
+
+    /**
+     * Phrases only one channel bears out ([NeuroTopicContexts.oneChannel]): no creator's tag, no
+     * title seen beyond the watched ones. They stay interests and are not searched until a second
+     * channel or a fourth video comes: "copper kettle" is one creator's series, not a subject.
+     */
+    internal fun oneChannelPhrases(idf: IdfSnapshot): Set<String> {
+        if (contentStore.watchedReadAt == 0L) return emptySet()
+        val tagged = synchronized(contextLock) { watchedTagKeys }
+        return NeuroTopicContexts
+            .oneChannel(contentStore.watched())
+            .filterTo(HashMap()) { (key, videos) -> key !in tagged && (idf.wordFrequency[key] ?: 0) <= videos }
+            .keys
+    }
+
+    /**
+     * [brain] as search generation reads it once [keys] are not to be searched. They leave what
+     * channels teach and what was watched together too: a topic the vector no longer knows and a
+     * liked channel still teaches is exactly what exploration guesses at.
+     */
+    private fun withoutTopics(
+        brain: UserBrain,
+        keys: Set<String>,
+    ): UserBrain =
+        brain.copy(
+            globalVector = brain.globalVector.copy(topics = brain.globalVector.topics - keys),
+            recentVector = brain.recentVector.copy(topics = brain.recentVector.topics - keys),
+            timeVectors = brain.timeVectors.mapValues { (_, vector) -> vector.copy(topics = vector.topics - keys) },
+            channelTopicProfiles =
+                brain.channelTopicProfiles.mapValues { (_, profile) ->
+                    if (profile.keys.none(keys::contains)) {
+                        profile
+                    } else {
+                        profile -
+                            keys
+                    }
+                },
+            topicAffinities = brain.topicAffinities.filterKeys { pair -> pair.split('|').none(keys::contains) },
+        )
+
+    /** Single words the viewer only ever watched inside phrases, each with the phrase to list in its place ([NeuroTopicContexts.bound]). */
+    internal fun boundWords(): Map<String, String> = NeuroTopicContexts.bound(topicContexts(), subjects.words)
+
+    /** When a watch being learned happened: now, or the time of the history row [NeuroTitleRebuild] replays. */
+    @Volatile
+    internal var learningAt: Long? = null
+
+    private fun learningNow(): Long = learningAt ?: System.currentTimeMillis()
+
+    /**
+     * Brings the interests in line with the title-reading switch: on, they are learned again from
+     * [history]; off, the ones from before come back. Does nothing when they already match it, or
+     * when too few of the videos they were learned from are [stillInHistory].
+     */
+    internal suspend fun syncTitleInterests(
+        stillInHistory: suspend (Set<String>) -> Int = { it.size },
+        history: suspend () -> List<WatchedRow>,
+    ) {
+        if (isLearningPaused()) return
+        val wanted = titleSwitch() ?: return
+        withBrainLock { followSubjects() }
+        var read: List<WatchedRow>? = null
+        titleInterests.sync(
+            wanted = wanted,
+            history = { history().also { read = it } },
+            subjects = subjectReader,
+            words = ::titleWords,
+            channel = ::channelKey,
+            stillInHistory = stillInHistory,
+            live = { getBrainSnapshot() },
+            learnAside = ::learnAside,
+            adopt = { lexicon, next ->
+                withBrainLock {
+                    val current = deepFlowBookkeeping.persistable(currentUserBrain)
+                    next(current)?.let { adopted ->
+                        subjectsAt = contentStore.revision
+                        useSubjects(lexicon)
+                        // The interests from before title reading come back as they were kept: without what was removed since.
+                        val brain = unwatchedPicksBehind(NeuroForgotten.scrub(adopted))
+                        currentUserBrain = brain
+                        idfWordFrequency = brain.idfWordFrequency.toMutableMap()
+                        idfTotalDocuments = brain.idfTotalDocuments
+                        countedDocuments.clear()
+                        storage.save(deepFlowBookkeeping.persistable(brain))
+                    }
+                }
+                contentStore.persistIfDirty()
+            },
+        )
+        if (wanted) lowerUnwatchedPicks()
+        val rows = read
+        if (wanted && rows != null && isFollowingLive()) {
+            // Live interests look back a few weeks; telling a turned-down title from a watched one takes all of these.
+            withContext(
+                Dispatchers.Default,
+            ) {
+                liveTitles.backfill(
+                    NeuroWatchGrades.applied(rows, contentStore.grades).map {
+                        LiveTitlePlay(it.video.id, it.video.title, it.video.timestamp)
+                    },
+                )
+            }
+            contentStore.persistIfDirty()
+        }
+    }
+
+    private val unwatchedPicksLowered =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
+
+    /**
+     * Once per process, lowers the never-watched picks the brain still holds above [UNWATCHED_PICK_WEIGHT]:
+     * they were planted before a pick's weight asked whether it was watched. Watched, they grow again.
+     */
+    private suspend fun lowerUnwatchedPicks() {
+        if (!unwatchedPicksLowered.compareAndSet(false, true)) return
+        withContext(Dispatchers.Default) {
+            withBrainLock {
+                val lowered = unwatchedPicksBehind(currentUserBrain)
+                if (lowered !== currentUserBrain) {
+                    currentUserBrain = lowered
+                    storage.save(deepFlowBookkeeping.persistable(lowered))
+                }
+            }
+        }
+    }
+
+    /** The switch as it is saved, or null when it cannot be read: a failed read must not put the old interests back. */
+    private suspend fun titleSwitch(): Boolean? =
+        titleSearchingGiven?.invoke() ?: try {
+            playerPreferences.homeTitlePhrases.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+
+    /** What an engine that starts from [start] learns from [rows], keyed by [lexicon]; nothing of it is saved. */
+    private suspend fun learnAside(
+        start: UserBrain,
+        picks: Set<String>,
+        rows: List<WatchedRow>,
+        lexicon: SubjectLexicon,
+    ): UserBrain {
+        val aside =
+            FlowNeuroEngine(
+                appContext,
+                NeuroStorage(appContext, held = start.copy(forgottenTopics = currentUserBrain.forgottenTopics)),
+                NeuroContentStore(appContext, persisted = false),
+                categoryStore,
+                coWatchStore,
+                learningPaused = { false },
+                titleSearching = { false },
+                liveInterests = { false },
+            )
+        try {
+            aside.startAside(start.copy(forgottenTopics = currentUserBrain.forgottenTopics))
+            aside.useSubjects(lexicon)
+            if (picks.isNotEmpty()) aside.completeOnboarding(picks)
+            NeuroTitleRebuild.replay(aside, rows)
+            aside.awaitWrites()
+            return aside.getBrainSnapshot()
+        } finally {
+            aside.shutdown()
+        }
+    }
+
+    /** Starts from [brain] without reading or writing a file. */
+    private suspend fun startAside(brain: UserBrain) {
+        brainMutex.withLock {
+            currentUserBrain = withLanguageProfile(brain)
+            idfWordFrequency = currentUserBrain.idfWordFrequency.toMutableMap()
+            idfTotalDocuments = currentUserBrain.idfTotalDocuments
+            resetSessionInternal()
+            isInitialized = true
+        }
+    }
+
     private val cardSubjects by lazy { NeuroCardSubjects(tokenizer) }
     private val liveBackfilled =
         java.util.concurrent.atomic
@@ -459,15 +968,21 @@ class FlowNeuroEngine internal constructor(
     /**
      * With following live interests on and too few plays kept to judge by, takes them from [recent]:
      * without this the switch would do nothing until [NeuroLiveInterests.MIN_PLAYS] more videos were played.
-     * [recent] is read at most once per process.
+     * Kept titles an earlier table read are read again from it too. [recent] is read at most once per process.
      */
     internal suspend fun backfillLivePlays(recent: suspend () -> List<LiveTitlePlay>) {
         if (!isFollowingLive() || isLearningPaused()) return
-        if (contentStore.plays().size >= NeuroLiveInterests.MIN_PLAYS) return
+        // Before the engine has read what it kept, no plays would read as none kept.
+        initialize()
+        val outdated = contentStore.titlesOutdated
+        if (!outdated && contentStore.plays().size >= NeuroLiveInterests.MIN_PLAYS) return
         if (!liveBackfilled.compareAndSet(false, true)) return
         try {
             val history = recent()
-            withContext(Dispatchers.Default) { liveTitles.backfill(history) }
+            withContext(Dispatchers.Default) {
+                if (outdated) liveTitles.reread(history)
+                if (contentStore.plays().size < NeuroLiveInterests.MIN_PLAYS) liveTitles.backfill(history)
+            }
             scheduleDebouncedSave(bookkeeping = true)
         } catch (e: CancellationException) {
             liveBackfilled.set(false)
@@ -476,6 +991,15 @@ class FlowNeuroEngine internal constructor(
             Log.w(TAG, "Live plays could not be read from the watch history", e)
         }
     }
+
+    private val lengths = NeuroLengthBandSource()
+
+    /** Learns the lengths the viewer watches from [recent], their latest plays ([NeuroLengthBand]). */
+    internal suspend fun syncLengthBand(recent: suspend () -> List<NeuroLengthBand.Play>) {
+        if (!isLearningPaused()) lengths.sync(recent)
+    }
+
+    internal fun lengthBand(): NeuroLengthBand = lengths.band
 
     private val discovery by lazy {
         NeuroDiscovery(NeuroTopicCatalog.TOPIC_CATEGORIES, tokenizer)
@@ -486,6 +1010,7 @@ class FlowNeuroEngine internal constructor(
     // ── Concurrency ──
     private val brainMutex = Mutex()
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val aheadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var pendingSaveJob: Job? = null
 
     // Feature vector cache (LRU)
@@ -591,6 +1116,7 @@ class FlowNeuroEngine internal constructor(
                     storage.deleteOldBrainFiles()
 
                     currentUserBrain = withLanguageProfile(currentUserBrain)
+                    readAhead(tokenizer::readTablesAhead)
                     val maintained = runMaintenanceIfNeeded(currentUserBrain)
                     if (maintained !== currentUserBrain) {
                         if (currentUserBrain.schemaVersion < NeuroMaintenance.KEY_SPEC_2_SCHEMA_VERSION) {
@@ -621,6 +1147,7 @@ class FlowNeuroEngine internal constructor(
                         watchHistory[id] = WatchEntry(pct, System.currentTimeMillis())
                     }
                     stores.awaitAll()
+                    followSubjects()
                 }
             }
             appContext.registerComponentCallbacks(trimCallbacks)
@@ -633,7 +1160,22 @@ class FlowNeuroEngine internal constructor(
     fun shutdown() {
         pendingSaveJob?.cancel()
         saveScope.cancel()
+        aheadScope.cancel()
         appContext.unregisterComponentCallbacks(trimCallbacks)
+    }
+
+    /**
+     * Reads a table its first user would wait for, beside what the engine is doing. A read that fails
+     * here is left to that first user, which reads it again.
+     */
+    private fun readAhead(read: () -> Unit) {
+        aheadScope.launch {
+            try {
+                read()
+            } catch (e: Exception) {
+                Log.d(TAG, "Table not read ahead: ${e.message}")
+            }
+        }
     }
 
     /** [brain] with a language profile and key language, the app language the first time; the tokenizer follows them. */
@@ -663,7 +1205,15 @@ class FlowNeuroEngine internal constructor(
 
     /** One-time brain maintenance, see NeuroMaintenance for the rationale. */
     private fun runMaintenanceIfNeeded(brain: UserBrain): UserBrain {
-        val updated = NeuroMaintenance.runIfNeeded(brain, tokenizer)
+        val kept =
+            NeuroForgotten.scrub(
+                NeuroBlockedKeys.scrub(
+                    NeuroPlaceholders.withoutPlaceholderChannels(NeuroMaintenance.runIfNeeded(brain, tokenizer)),
+                    tokenizer,
+                ),
+            )
+        val forms = NeuroDisplayForms.repaired(kept.displayForms, tokenizer)
+        val updated = if (forms === kept.displayForms) kept else kept.copy(displayForms = forms)
         if (updated !== brain) {
             Log.i(
                 TAG,
@@ -704,6 +1254,7 @@ class FlowNeuroEngine internal constructor(
             normalizeLemma = tokenizer::keyOf,
             tagAffinities = brain.tagAffinities,
             channelEdges = coWatchEdges(brain),
+            contextGroups = contextGroupsOf(brain),
         )
 
     /** Home's interest chips, kept stable across loads by [InterestChips.stable]. */
@@ -724,7 +1275,7 @@ class FlowNeuroEngine internal constructor(
             val categoryOf = { cluster: NeuroClusters.TopicCluster ->
                 NeuroCategories.clusterCategory(cluster.topics, brain.channelTopicProfiles, categoryStore::categoryOf)
             }
-            val groups = InterestChips.groups(clusters, hasEvidence, categoryOf)
+            val groups = InterestChips.groups(clusters, hasEvidence, NeuroCategories.wholeTaste(brain.categoryAffinity), categoryOf)
             val set = InterestChips.stable(brain.interestChips, groups, now)
             if (set != brain.interestChips) {
                 val deepFlow = isLearningPaused()
@@ -734,10 +1285,54 @@ class FlowNeuroEngine internal constructor(
                     scheduleDebouncedSave(bookkeeping = true)
                 }
             }
-            InterestChips.chips(set, groups, brain.displayForms, tokenizer::specificity) { key ->
-                brain.topicEvidence[key]?.let { it.watchSignals + it.explicitSignals } ?: 0
-            }
+            val names = groupNaming(brain)?.let { naming -> groupNames(brain, clusters, naming, picks) }.orEmpty()
+            InterestChips.chips(
+                set,
+                groups,
+                brain.displayForms,
+                tokenizer::specificity,
+                labelOf = { cluster -> names[cluster.representative] },
+                evidenceOf = { key -> brain.topicEvidence[key]?.let { it.watchSignals + it.explicitSignals } ?: 0 },
+            )
         }
+
+    /** What title reading knows to name the viewer's groups with; none while it taught no subject. */
+    internal suspend fun groupNaming(brain: UserBrain): InterestGroupNaming? {
+        val known = subjectKeys().takeIf { it.isNotEmpty() } ?: return null
+        return InterestGroupNaming(
+            known,
+            watchedVideos(),
+            pickKeysByLabel(brain).flatMap { (label, keys) -> keys.map { it to label } }.toMap(),
+            pickOver = { topics -> pickOver(topics, brain) },
+            bound = boundWords(),
+            channels = channelInterests().names.keys,
+            unwitnessed = unwitnessedPhrases(),
+        )
+    }
+
+    /** Each cluster's first name as Your taste lists it, by representative: learned, watched interests only. */
+    private fun groupNames(
+        brain: UserBrain,
+        clusters: List<NeuroClusters.TopicCluster>,
+        naming: InterestGroupNaming,
+        picks: Set<String>,
+    ): Map<String, String> {
+        val weights = brain.interests.topics
+        val listed =
+            clusters.sortedByDescending { it.mass }.mapNotNull { cluster ->
+                val members =
+                    cluster.topics
+                        .filter { key ->
+                            (weights[key] ?: 0.0) > 0.0 && key !in brain.blockedTopics &&
+                                NeuroScoring.stripDomainTag(key) !in picks &&
+                                tokenizer.specificity(key) >= InterestGroupNaming.MEMBER_MIN_SPECIFICITY
+                        }.sortedByDescending { weights.getValue(it) }
+                if (members.none { (naming.watched[it] ?: 0) > 0 }) null else cluster.representative to members
+            }
+        return naming
+            .firstNames(listed) { tokenizer.specificity(it) >= InterestChips.LABEL_MIN_SPECIFICITY }
+            .mapValues { (_, key) -> naming.label(brain.displayForms, key) }
+    }
 
     private val pendingRelated =
         object : LinkedHashMap<String, List<Video>>(PENDING_RELATED_MAX, 0.75f, true) {
@@ -848,9 +1443,18 @@ class FlowNeuroEngine internal constructor(
     /** How close each video is to the viewer's long-term taste, 0..1, without the feed's penalties. */
     suspend fun tasteAffinity(videos: List<Video>): Map<String, Double> =
         withContext(Dispatchers.Default) {
-            val global = NeuroVectorMath.PreparedVector(getBrainSnapshot().globalVector)
+            val brain = getBrainSnapshot()
+            val global = NeuroVectorMath.PreparedVector(brain.globalVector)
             val idf = takeIdfSnapshotSafe()
-            videos.associate { it.id to NeuroVectorMath.calculateCosineSimilarity(global, getOrExtractFeatures(it, idf)) }
+            val picks = pickKeys(brain)
+            videos.associate {
+                it.id to
+                    NeuroVectorMath.calculateCosineSimilarity(
+                        global,
+                        inContext(it, getOrExtractFeatures(it, idf), picks),
+                        lengths.band.fitOf(it),
+                    )
+            }
         }
 
     /** The interest cluster each video belongs to, by its strongest topic; unknown topics are their own key. */
@@ -944,6 +1548,7 @@ class FlowNeuroEngine internal constructor(
             storage.deleteOldBrainFiles()
             storage.deleteCopiesBeforeMigration()
             contentStore.clear()
+            followSubjects()
             categoryStore.clear()
             coWatchStore.clear()
             pendingRelated.clear()
@@ -1038,6 +1643,49 @@ class FlowNeuroEngine internal constructor(
 
     suspend fun getBlockedTopics(): Set<String> = withBrainLock { currentUserBrain.blockedTopics }
 
+    /** Whether a block hides [topic], whole or in part: picked all the same, that part of it is neither learned nor shown. */
+    suspend fun isTopicBlocked(topic: String): Boolean =
+        withBrainLock { tokenizer.keysOf(topic.trim()).any(blockedKeys(currentUserBrain)::holds) }
+
+    /**
+     * Removes the interests under [keys]: what was learned for them is dropped and stays out until a
+     * later watch teaches it again ([NeuroForgotten]). The viewer's picks and blocked topics are not touched.
+     */
+    suspend fun forgetTopics(keys: Collection<String>) {
+        val removed = keys.mapTo(HashSet()) { NeuroScoring.stripDomainTag(it) }.apply { remove("") }
+        if (removed.isEmpty()) return
+        withBrainLock {
+            currentUserBrain = NeuroForgotten.forget(currentUserBrain, removed, System.currentTimeMillis())
+            storage.save(deepFlowBookkeeping.persistable(currentUserBrain))
+        }
+    }
+
+    /**
+     * [vector] as this interaction may teach it: a topic the viewer removed is learned again only
+     * by a watch, like or save that came after they removed it.
+     */
+    private suspend fun withoutForgotten(
+        vector: ContentVector,
+        interactionType: InteractionType,
+        percentWatched: Float,
+    ): ContentVector {
+        val forgotten = currentUserBrain.forgottenTopics
+        if (forgotten.isEmpty()) return vector
+        val counts =
+            interactionType == InteractionType.LIKED || interactionType == InteractionType.SAVED ||
+                (interactionType == InteractionType.WATCHED && percentWatched >= NeuroSubjects.WATCHED_SHARE)
+        val learned = NeuroForgotten.learning(vector.topics, forgotten, learningNow(), counts)
+        if (learned.relearned.isNotEmpty()) {
+            withBrainLock {
+                currentUserBrain =
+                    currentUserBrain.copy(
+                        forgottenTopics = currentUserBrain.forgottenTopics - learned.relearned,
+                    )
+            }
+        }
+        return if (learned.topics.size == vector.topics.size) vector else vector.copy(topics = learned.topics)
+    }
+
     suspend fun addBlockedTopic(topic: String) {
         val normalized = tokenizer.fold(topic).trim()
         if (normalized.isBlank()) return
@@ -1071,6 +1719,15 @@ class FlowNeuroEngine internal constructor(
                 )
             storage.save(deepFlowBookkeeping.persistable(currentUserBrain))
         }
+    }
+
+    @Volatile
+    private var blockedKeysRead: Pair<Set<String>, NeuroBlockedKeys>? = null
+
+    /** [brain]'s blocked keys, read again only when its blocked topics changed. */
+    internal fun blockedKeys(brain: UserBrain): NeuroBlockedKeys {
+        blockedKeysRead?.let { (blocked, keys) -> if (blocked === brain.blockedTopics) return keys }
+        return NeuroBlockedKeys.of(brain, tokenizer).also { blockedKeysRead = brain.blockedTopics to it }
     }
 
     private fun scrubTopicFromVector(
@@ -1147,7 +1804,7 @@ class FlowNeuroEngine internal constructor(
         withBrainLock {
             val newTopics = currentUserBrain.globalVector.topics.toMutableMap()
             topics.forEach { topic ->
-                newTopics[tokenizer.keyOf(topic)] = 0.5
+                newTopics[tokenizer.keyOf(topic)] = PICK_WEIGHT
             }
             currentUserBrain =
                 currentUserBrain.copy(
@@ -1179,8 +1836,9 @@ class FlowNeuroEngine internal constructor(
                     .filter { it.isNotBlank() }
                     .toSet()
             val newTopics = currentUserBrain.globalVector.topics.toMutableMap()
+            val unwatched = unwatchedPickKeys(currentUserBrain.copy(preferredTopics = normalizedPreferred))
             normalizedPreferred.forEach { topic ->
-                tokenizer.keysOf(topic).forEach { key -> newTopics[key] = maxOf(newTopics[key] ?: 0.0, 0.5) }
+                tokenizer.keysOf(topic).forEach { key -> newTopics[key] = maxOf(newTopics[key] ?: 0.0, plantedWeight(key, unwatched)) }
             }
             normalizedBlocked.forEach { topic -> newTopics.remove(topic) }
 
@@ -1207,11 +1865,17 @@ class FlowNeuroEngine internal constructor(
         if (normalized.isBlank()) return
         withBrainLock {
             val newTopics = currentUserBrain.globalVector.topics.toMutableMap()
-            tokenizer.keysOf(normalized).forEach { key -> newTopics[key] = maxOf(newTopics[key] ?: 0.0, 0.5) }
+            // A pick the viewer also blocked stays their pick and is not learned: the block is what they asked to see none of.
+            val blocked = blockedKeys(currentUserBrain)
+            val unwatched = unwatchedPickKeys(currentUserBrain.copy(preferredTopics = setOf(normalized)))
+            tokenizer.keysOf(normalized).filterNot(blocked::holds).forEach { key ->
+                newTopics[key] = maxOf(newTopics[key] ?: 0.0, plantedWeight(key, unwatched))
+            }
             currentUserBrain =
                 currentUserBrain.copy(
                     displayForms = withPickSpellings(currentUserBrain.displayForms, listOf(normalized)),
                     preferredTopics = currentUserBrain.preferredTopics + normalized,
+                    forgottenTopics = currentUserBrain.forgottenTopics - tokenizer.keysOf(normalized).toSet(),
                     globalVector =
                         currentUserBrain.globalVector.copy(
                             topics = newTopics,
@@ -1240,6 +1904,40 @@ class FlowNeuroEngine internal constructor(
     /** Each pick as the viewer chose it, with the keys titles give it. */
     fun pickKeysByLabel(brain: UserBrain): Map<String, List<String>> = brain.preferredTopics.associateWith(tokenizer::keysOf)
 
+    /**
+     * The keys of the picks nothing the viewer watched, liked or searched held, counted as Your
+     * taste counts them; none until the watch history was read, when no pick can be told from another.
+     */
+    internal fun unwatchedPickKeys(brain: UserBrain): Set<String> {
+        if (contentStore.watchedReadAt == 0L) return emptySet()
+        val watched = watchedVideos()
+        return pickKeysByLabel(brain)
+            .values
+            .filter { keys ->
+                keys.none { key ->
+                    (watched[key] ?: 0) > 0 || brain.topicEvidence[key]?.let { it.watchSignals + it.explicitSignals > 0 } == true
+                }
+            }.flatMapTo(HashSet()) { it }
+    }
+
+    private fun plantedWeight(
+        key: String,
+        unwatched: Set<String>,
+    ): Double = if (key in unwatched) UNWATCHED_PICK_WEIGHT else PICK_WEIGHT
+
+    /** [brain] with no never-watched pick above [UNWATCHED_PICK_WEIGHT]. */
+    private fun unwatchedPicksBehind(brain: UserBrain): UserBrain {
+        val unwatched = unwatchedPickKeys(brain).filter { (brain.globalVector.topics[it] ?: 0.0) > UNWATCHED_PICK_WEIGHT }
+        if (unwatched.isEmpty()) return brain
+        return brain.copy(
+            globalVector =
+                brain.globalVector.copy(
+                    topics =
+                        brain.globalVector.topics + unwatched.associateWith { UNWATCHED_PICK_WEIGHT },
+                ),
+        )
+    }
+
     /** [topic] is a pick as the viewer typed it, or the key Your taste lists for it. */
     suspend fun removePreferredTopic(topic: String) {
         withBrainLock {
@@ -1252,6 +1950,7 @@ class FlowNeuroEngine internal constructor(
         }
     }
 
+    /** Plants [selectedTopics] as the viewer's picks, all alike: the order they were tapped in says nothing about them. */
     suspend fun completeOnboarding(selectedTopics: Set<String>) {
         withBrainLock {
             if (selectedTopics.isEmpty()) {
@@ -1264,18 +1963,8 @@ class FlowNeuroEngine internal constructor(
                 return
             }
 
-            val topicList = selectedTopics.toList()
-            val newTopics = mutableMapOf<String, Double>()
-
-            topicList.forEachIndexed { index, topic ->
-                val weight =
-                    when {
-                        index < 3 -> 0.55
-                        index < 6 -> 0.40
-                        else -> 0.30
-                    }
-                tokenizer.keysOf(topic).forEach { key -> newTopics.merge(key, weight, ::maxOf) }
-            }
+            val blocked = blockedKeys(currentUserBrain)
+            val newTopics = selectedTopics.flatMap(tokenizer::keysOf).filterNot(blocked::holds).associateWith { PICK_WEIGHT }
 
             // Picks are not linked to each other: unrelated picks must stay separate interests (#907).
             currentUserBrain =
@@ -1340,7 +2029,7 @@ class FlowNeuroEngine internal constructor(
     ): Map<String, TopicEvidence> {
         if (signalScore <= 0.0) return current
 
-        val now = System.currentTimeMillis()
+        val now = learningNow()
         val topics =
             videoVector.topics.entries
                 .sortedByDescending { it.value }
@@ -1355,7 +2044,12 @@ class FlowNeuroEngine internal constructor(
         topics.forEach { topic ->
             val existing = updated[topic]
             val nextVideoIds = cappedSet(existing?.videoIds.orEmpty(), video.id)
-            val nextChannelIds = cappedSet(existing?.channelIds.orEmpty(), video.channelId)
+            val nextChannelIds =
+                if (NeuroPlaceholders.namesChannel(video.channelId)) {
+                    cappedSet(existing?.channelIds.orEmpty(), video.channelId)
+                } else {
+                    existing?.channelIds.orEmpty()
+                }
             updated[topic] =
                 TopicEvidence(
                     positiveSignals = (existing?.positiveSignals ?: 0) + 1,
@@ -1513,6 +2207,7 @@ class FlowNeuroEngine internal constructor(
 
             val idfSnapshot = takeIdfSnapshot()
             var updatedBrain = currentUserBrain
+            val blockedKeys = blockedKeys(currentUserBrain)
 
             val maxToProcess = 500
 
@@ -1520,7 +2215,7 @@ class FlowNeuroEngine internal constructor(
             val toProcess =
                 videos
                     .asSequence()
-                    .filter { it.id.isNotBlank() && it.title.isNotBlank() }
+                    .filter { it.id.isNotBlank() && it.title.isNotBlank() && !NeuroPlaceholders.isDeviceFile(it.id) }
                     .distinctBy { it.id }
                     .sortedByDescending { it.timestamp }
                     .filter { video ->
@@ -1537,7 +2232,8 @@ class FlowNeuroEngine internal constructor(
                     .toList()
 
             toProcess.forEachIndexed { index, video ->
-                val videoVector = tokenizer.extractFeatures(video, idfSnapshot)
+                val titleVector = tokenizer.extractFeatures(video, idfSnapshot)
+                val videoVector = blockedKeys.strip(titleVector)
                 val indexDecay = 1.0 - (index.toDouble() / maxToProcess * 0.4)
                 val effectiveRate = historyLearningRate * indexDecay.coerceIn(0.6, 1.0)
 
@@ -1554,8 +2250,11 @@ class FlowNeuroEngine internal constructor(
                 val currentChScore = updatedBrain.channelScores[video.channelId] ?: 0.5
                 val newChScore = (currentChScore * 0.95) + (1.0 * 0.05)
                 val newChannelScores =
-                    updatedBrain.channelScores +
-                        (video.channelId to newChScore)
+                    if (NeuroPlaceholders.namesChannel(video.channelId)) {
+                        updatedBrain.channelScores + (video.channelId to newChScore)
+                    } else {
+                        updatedBrain.channelScores
+                    }
 
                 var newAffinities = updatedBrain.topicAffinities
                 val topTopics =
@@ -1587,7 +2286,7 @@ class FlowNeuroEngine internal constructor(
                         isExplicitSignal = false,
                     )
 
-                countDocument(video.id) { tokenizer.documentTerms(video, videoVector) }
+                countDocument(video.id) { tokenizer.documentTerms(video, titleVector) }
 
                 updatedBrain =
                     updatedBrain.copy(
@@ -1612,6 +2311,8 @@ class FlowNeuroEngine internal constructor(
                     watchHistoryMap = watchHistory.mapValues { it.value.percentWatched },
                     hasCompletedOnboarding = true,
                 )
+            // An imported history is watching from before: it does not bring back what the viewer removed.
+            currentUserBrain = NeuroForgotten.scrub(currentUserBrain)
 
             compactIdfIfNeeded()
 
@@ -1655,6 +2356,11 @@ class FlowNeuroEngine internal constructor(
 
     suspend fun markNotInterested(video: Video): BrainRevision {
         val videoVector = getOrExtractFeatures(video, takeIdfSnapshotSafe())
+        val heldAgainst = !video.isShort && isFollowingLive()
+        if (heldAgainst) {
+            liveTitles.turnedDown(video, System.currentTimeMillis())
+            contentStore.persistIfDirty()
+        }
 
         return withBrainLock {
             val before = currentUserBrain
@@ -1667,7 +2373,7 @@ class FlowNeuroEngine internal constructor(
             // never become a permanent block; only explicit blockChannel() does that,
             // so two mis-taps can no longer kill a channel forever.
             val newSuppressedChannels = currentUserBrain.suppressedChannels.toMutableMap()
-            if (video.channelId.isNotBlank()) {
+            if (NeuroPlaceholders.namesChannel(video.channelId)) {
                 newSuppressedChannels[video.channelId] = now
                 if (newSuppressedChannels.size > MAX_SUPPRESSED_CHANNELS) {
                     val cutoff = now - (CHANNEL_SUPPRESSION_DAYS * 86_400_000L)
@@ -1690,7 +2396,7 @@ class FlowNeuroEngine internal constructor(
 
             // 5. Channel score — scales with rejection aggression
             val newChannelScores = currentUserBrain.channelScores.toMutableMap()
-            if (video.channelId.isNotBlank()) {
+            if (NeuroPlaceholders.namesChannel(video.channelId)) {
                 val currentScore = newChannelScores[video.channelId] ?: 0.5
                 newChannelScores[video.channelId] =
                     (currentScore * aggressionFactor).coerceAtLeast(0.01)
@@ -1721,7 +2427,7 @@ class FlowNeuroEngine internal constructor(
                     topicEvidence = bumpNegativeEvidence(currentUserBrain.topicEvidence, videoVector),
                 )
             storage.save(deepFlowBookkeeping.persistable(currentUserBrain))
-            BrainRevision(before, currentUserBrain)
+            BrainRevision(before, currentUserBrain, video.id.takeIf { heldAgainst })
         }
     }
 
@@ -1758,6 +2464,10 @@ class FlowNeuroEngine internal constructor(
             currentUserBrain = undo(revision, currentUserBrain)
             storage.save(deepFlowBookkeeping.persistable(currentUserBrain))
         }
+        revision.turnedDown?.let { videoId ->
+            contentStore.removeTurnedDown(videoId)
+            contentStore.persistIfDirty()
+        }
     }
 
     private fun adjustVectorByRejection(
@@ -1785,6 +2495,8 @@ class FlowNeuroEngine internal constructor(
     suspend fun generateDiscoveryQueries(resetDepth: Boolean = false): List<String> =
         withContext(Dispatchers.Default) {
             val deepFlow = isLearningPaused()
+            val followsLive = isFollowingLive()
+            if (followsLive) readAhead { liveTitles.readTableAhead() }
             withBrainLock {
                 syncBookkeeping(deepFlow)
                 val brain = currentUserBrain
@@ -1796,23 +2508,61 @@ class FlowNeuroEngine internal constructor(
                 val depth = discoveryRound
                 discoveryRound++
 
+                val titleSearching = isTitleSearching()
+                followSubjects()
+                val lexicon = subjects.takeIf { titleSearching && !it.isEmpty }
+                val ownSeries = if (titleSearching) oneChannelPhrases(takeIdfSnapshot()) else emptySet()
+                // A word only ever watched inside such a phrase would go out as the phrase.
+                val ownWords = if (ownSeries.isEmpty()) emptySet() else boundWords().filterValues { it in ownSeries }.keys
+                val unsearched = if (titleSearching) oneVideoPhrases(brain, takeIdfSnapshot()) + ownSeries + ownWords else emptySet()
+                val channels = if (titleSearching) channelInterests().without(pickKeys(brain)) else NeuroChannelInterests.Channels.NONE
+                val searches =
+                    if (titleSearching) {
+                        searchContexts(
+                            brain,
+                        ).without(ownSeries + brain.forgottenTopics.keys)
+                    } else {
+                        NeuroSearchContexts.Searches.NONE
+                    }
+                // A pick never watched lifts the videos that match it; among the searches it is one anchor a refresh and no group of its own.
+                val unwatchedPicks = if (titleSearching && NeuroQueryEvidence.isMature(brain)) unwatchedPickKeys(brain) else emptySet()
+                // What the viewer removed is searched again only once it was watched again; the watched rows still hold it as a subject.
+                val removed = if (titleSearching) brain.forgottenTopics.keys else emptySet()
+                val unsaid = unsearched + unwatchedPicks + removed
                 val discoveryQueries =
                     discovery.generateQueries(
-                        brain,
+                        withChannelsAsMade(if (unsaid.isEmpty()) brain else withoutTopics(brain, unsaid), channels),
                         depth = depth,
                         channelEdges = coWatchEdges(brain),
-                        phrases = if (isTitleSearching()) titleSearches.cursor(depth == 0, brain.recentQueryTokens) else null,
+                        contextGroups = contextGroupsOf(brain),
+                        searches = searches,
+                        channels = channels.names.keys,
+                        unwatchedPicks = unwatchedPicks,
+                        explore = !isNarrow(),
+                        phrases =
+                            if (titleSearching) {
+                                titleSearches.cursor(
+                                    depth == 0,
+                                    brain.recentQueryTokens,
+                                    NeuroSubjectSearches.texts(
+                                        lexicon,
+                                        brain.displayForms,
+                                        searches,
+                                        channels.names.keys,
+                                        ownSeries + removed,
+                                    ),
+                                )
+                            } else {
+                                null
+                            },
+                        subjects = lexicon,
                     ) { b -> getPersona(b) }
 
                 var candidates =
                     if (discoveryQueries.isNotEmpty()) {
                         discoveryQueries
                             .map { it.query }
-                            .filter { query ->
-                                !blocked.any { blockedTerm ->
-                                    query.lowercase().contains(blockedTerm)
-                                }
-                            }
+                            .filterNot(NeuroBlockedSearches(blocked, tokenizer)::hides)
                     } else {
                         val preferred = brain.preferredTopics.toList()
                         if (preferred.isNotEmpty()) {
@@ -1891,7 +2641,7 @@ class FlowNeuroEngine internal constructor(
                     )
                 scheduleDebouncedSave(bookkeeping = true)
 
-                if (isFollowingLive()) candidates = liveTitles.liveFirst(candidates)
+                if (followsLive) candidates = liveTitles.liveFirst(candidates)
 
                 Log.d(TAG, "Discovery queries (${candidates.size}): ${candidates.take(6)}")
 
@@ -1910,83 +2660,285 @@ class FlowNeuroEngine internal constructor(
     ): List<String> =
         withContext(Dispatchers.Default) {
             if (candidates.isEmpty()) return@withContext emptyList()
-            val now = System.currentTimeMillis()
-            val seedCooldownCutoff = now - (NeuroScoring.RELATED_SEED_COOLDOWN_HOURS * 60 * 60 * 1000L)
-            val excludedChannelIds: Set<String>
-            val recentSeedIds: Set<String>
-            val topicScores: Map<String, Double>
-            val brainSnapshot: UserBrain
-            withBrainLock {
-                brainSnapshot = currentUserBrain
-                val channelSuppressionCutoff = now - (CHANNEL_SUPPRESSION_DAYS * 24 * 60 * 60 * 1000L)
-                excludedChannelIds = currentUserBrain.blockedChannels +
-                    currentUserBrain.suppressedChannels
-                        .filter { (_, ts) -> ts > channelSuppressionCutoff }
-                        .keys
-                recentSeedIds =
-                    currentUserBrain.recentRelatedSeeds
-                        .filter { (_, ts) -> ts > seedCooldownCutoff }
-                        .keys
-                topicScores = currentUserBrain.interests.topics
-            }
-            val hidden = brainSnapshot.suppressedVideoIds.keys
-            val cooled = cooledSubjects(brainSnapshot, now)
-            val restingSeedIds =
-                if (cooled.isEmpty) {
-                    emptySet()
-                } else {
-                    (candidates + longTermCandidates)
-                        .filter {
-                            cooled.isResting(
-                                it.title,
-                            )
-                        }.mapTo(HashSet()) { it.id }
-                }
-
-            // Map seed topic keys to interest communities so the spread-first pick
-            // allocates one related seed per MAJOR interest (mma, android, anime…)
-            // before any interest gets a second one.
-            val clusters = clustersOf(brainSnapshot)
-            val topicToCommunity = clusters.flatMap { cluster -> cluster.topics.map { it to cluster.representative } }.toMap()
-            val communityOf = { key: String -> topicToCommunity[NeuroScoring.stripDomainTag(key)] ?: key }
-
-            // Seed rotation: newest-first selection kept picking the same seeds every
-            // refresh, making the RELATED lane byte-identical. Recently used seeds are
-            // cooled down unless that would starve the selection.
-            val selected =
-                GraphSeedSelector.selectWithLongTerm(
-                    candidates = candidates.filterNot { it.id in hidden },
-                    maxSeeds = maxSeeds,
-                    longTermCandidates = longTermCandidates.filterNot { it.id in hidden },
-                    communityMass = clusters.associate { it.representative to it.mass },
-                    communityOf = communityOf,
-                    now = now,
-                    cooledIds = recentSeedIds + restingSeedIds,
-                    excludedChannelIds = excludedChannelIds,
-                    topicScores = topicScores,
-                )
-            if (selected.isNotEmpty()) {
-                val deepFlow = isLearningPaused()
-                withBrainLock {
-                    syncBookkeeping(deepFlow)
-                    val updated = currentUserBrain.recentRelatedSeeds.toMutableMap()
-                    updated.entries.removeAll { it.value < seedCooldownCutoff }
-                    selected.forEach { updated[it] = now }
-                    val capped =
-                        if (updated.size > NeuroScoring.RECENT_RELATED_SEEDS_MAX) {
-                            updated.entries
-                                .sortedByDescending { it.value }
-                                .take(NeuroScoring.RECENT_RELATED_SEEDS_MAX)
-                                .associate { it.key to it.value }
-                        } else {
-                            updated
-                        }
-                    currentUserBrain = currentUserBrain.copy(recentRelatedSeeds = capped)
-                    scheduleDebouncedSave(bookkeeping = true)
-                }
-            }
-            selected
+            pickRelatedSeeds(withBrainLock { currentUserBrain }, candidates, maxSeeds, longTermCandidates)
         }
+
+    /**
+     * The brain a related-seed pick starts from. Read before [generateDiscoveryQueries], which holds the
+     * brain for as long as it runs, it lets [selectRelatedSeedsFrom] pick beside it, not after it.
+     */
+    suspend fun seedPickBrain(): UserBrain {
+        val deepFlow = isLearningPaused()
+        return withBrainLock {
+            syncBookkeeping(deepFlow)
+            followSubjects()
+            currentUserBrain
+        }
+    }
+
+    /** [selectRelatedSeeds] from a [brain] read with [seedPickBrain]. */
+    suspend fun selectRelatedSeedsFrom(
+        brain: UserBrain,
+        candidates: List<GraphSeedInput>,
+        maxSeeds: Int,
+        longTermCandidates: List<GraphSeedInput>,
+    ): List<String> =
+        withContext(Dispatchers.Default) {
+            if (candidates.isEmpty()) return@withContext emptyList()
+            pickRelatedSeeds(brain, candidates, maxSeeds, longTermCandidates)
+        }
+
+    private suspend fun pickRelatedSeeds(
+        brainSnapshot: UserBrain,
+        candidates: List<GraphSeedInput>,
+        maxSeeds: Int,
+        longTermCandidates: List<GraphSeedInput>,
+    ): List<String> {
+        val now = System.currentTimeMillis()
+        val seedCooldownCutoff = now - (NeuroScoring.RELATED_SEED_COOLDOWN_HOURS * 60 * 60 * 1000L)
+        val channelSuppressionCutoff = now - (CHANNEL_SUPPRESSION_DAYS * 24 * 60 * 60 * 1000L)
+        val excludedChannelIds =
+            brainSnapshot.blockedChannels +
+                brainSnapshot.suppressedChannels
+                    .filter { (_, ts) -> ts > channelSuppressionCutoff }
+                    .keys
+        val recentSeedIds =
+            brainSnapshot.recentRelatedSeeds
+                .filter { (_, ts) -> ts > seedCooldownCutoff }
+                .keys
+        val topicScores = brainSnapshot.interests.topics
+        val yields = contentStore.seedYields(now)
+        val spent = NeuroSeedYield.spent(yields, now)
+        val cooled = cooledSubjects(brainSnapshot, now)
+        val restingSeedIds =
+            if (cooled.isEmpty) {
+                emptySet()
+            } else {
+                (candidates + longTermCandidates)
+                    .filter {
+                        cooled.isResting(
+                            it.title,
+                        )
+                    }.mapTo(HashSet()) { it.id }
+            }
+
+        // Map seed topic keys to interest communities so the spread-first pick
+        // allocates one related seed per MAJOR interest (mma, android, anime…)
+        // before any interest gets a second one.
+        val clusters = clustersOf(brainSnapshot)
+        val topicToCommunity = clusters.flatMap { cluster -> cluster.topics.map { it to cluster.representative } }.toMap()
+        val communityOf = { key: String -> topicToCommunity[NeuroScoring.stripDomainTag(key)] ?: key }
+        val groupOf = if (contentStore.watchedReadAt != 0L) seedGroups(topicToCommunity, topicScores) else null
+        val filed =
+            if (yields.isEmpty()) {
+                emptyMap()
+            } else {
+                (candidates + longTermCandidates)
+                    .filter { it.id in yields }
+                    .associate { it.id to GraphSeedSelector.filedUnder(it, topicScores, communityOf, groupOf) }
+            }
+        val restingGroups = NeuroSeedYield.restingGroups(filed, yields, now)
+        val backed = if (groupOf == null) emptySet() else NeuroSeedYield.backed(spent, filed, yields)
+        val hidden = brainSnapshot.suppressedVideoIds.keys + (spent - backed)
+
+        // Seed rotation: newest-first selection kept picking the same seeds every
+        // refresh, making the RELATED lane byte-identical. Recently used seeds are
+        // cooled down unless that would starve the selection.
+        val selected =
+            GraphSeedSelector.selectWithLongTerm(
+                candidates = candidates.filterNot { it.id in hidden },
+                maxSeeds = maxSeeds,
+                longTermCandidates = longTermCandidates.filterNot { it.id in hidden },
+                communityMass = clusters.associate { it.representative to it.mass },
+                communityOf = communityOf,
+                now = now,
+                cooledIds = recentSeedIds + restingSeedIds,
+                excludedChannelIds = excludedChannelIds,
+                topicScores = topicScores,
+                groupOf = groupOf,
+                restingCommunities = restingGroups,
+                lastInGroup = backed,
+            )
+        if (selected.isNotEmpty()) {
+            val deepFlow = isLearningPaused()
+            withBrainLock {
+                syncBookkeeping(deepFlow)
+                val updated = currentUserBrain.recentRelatedSeeds.toMutableMap()
+                updated.entries.removeAll { it.value < seedCooldownCutoff }
+                selected.forEach { updated[it] = now }
+                val capped =
+                    if (updated.size > NeuroScoring.RECENT_RELATED_SEEDS_MAX) {
+                        updated.entries
+                            .sortedByDescending { it.value }
+                            .take(NeuroScoring.RECENT_RELATED_SEEDS_MAX)
+                            .associate { it.key to it.value }
+                    } else {
+                        updated
+                    }
+                currentUserBrain = currentUserBrain.copy(recentRelatedSeeds = capped)
+                scheduleDebouncedSave(bookkeeping = true)
+            }
+        }
+        return selected
+    }
+
+    /** Files a seed by what was kept of its watched title, or by its title read the same way ([NeuroSeedGroups]). */
+    internal fun seedGroups(
+        groupOfKey: Map<String, String>,
+        topicScores: Map<String, Double>,
+    ): (GraphSeedInput) -> String {
+        val weights = HashMap<String, Double>(topicScores.size)
+        topicScores.forEach { (key, weight) -> weights.merge(NeuroScoring.stripDomainTag(key), weight, ::maxOf) }
+        val stored = contentStore.watchedById()
+        val filed = HashMap<String, String>()
+        return { seed ->
+            filed.getOrPut(seed.id) {
+                val watch = stored[seed.id]
+                NeuroSeedGroups.groupOf(
+                    watch?.keys ?: subjectReader.keysOf(seed.title),
+                    watch?.words ?: titleWords(seed.title),
+                    groupOfKey::get,
+                ) { weights[it] ?: 0.0 }
+            }
+        }
+    }
+
+    /** The seeds whose related lists brought Home nothing lately and that rest for it ([NeuroSeedYield]). */
+    fun spentSeeds(now: Long = System.currentTimeMillis()): Set<String> = NeuroSeedYield.spent(contentStore.seedYields(now), now)
+
+    /** The spent seeds whose lists held nothing for an interest chip either, which shows uploads of any age. */
+    fun seedsSpentAtAnyAge(now: Long = System.currentTimeMillis()): Set<String> =
+        NeuroSeedYield.spentAtAnyAge(contentStore.seedYields(now), now)
+
+    /** Takes [seedIds] off the rest their pick put them on: their lists were asked for and never came, so nothing was used. */
+    suspend fun releaseRelatedSeeds(seedIds: Collection<String>) {
+        if (seedIds.isEmpty()) return
+        val deepFlow = isLearningPaused()
+        withBrainLock {
+            syncBookkeeping(deepFlow)
+            val resting = currentUserBrain.recentRelatedSeeds
+            val kept = resting - seedIds.toSet()
+            if (kept.size == resting.size) return@withBrainLock
+            currentUserBrain = currentUserBrain.copy(recentRelatedSeeds = kept)
+            scheduleDebouncedSave(bookkeeping = true)
+        }
+    }
+
+    /**
+     * Notes what the related lists Home just opened brought, by seed: of each list, the videos Home could
+     * show that are not hidden and meet the related lane's relevance floor. Nothing is noted while the
+     * floor is not applied yet. What was shown before is not held against a seed, or one that fills the
+     * lane would look empty. A list that came back too short to judge is only counted.
+     */
+    internal suspend fun noteSeedResults(
+        lists: Map<String, SeedList>,
+        userSubs: Set<String>,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        if (lists.isEmpty()) return
+        val fetched = lists.filterValues { it.fetched > 0 }
+        withContext(Dispatchers.Default) {
+            if (getBrainSnapshot().totalInteractions < NeuroScoring.COLD_START_THRESHOLD) return@withContext
+            val found = fetched.mapValues { (_, list) -> pastRelatedFloor(list.ofAnyAge, userSubs, now) ?: return@withContext }
+            withBrainLock {
+                contentStore.countShortSeedLists(lists.count { it.value.fetched < NeuroSeedYield.MIN_JUDGED }, now)
+                found.forEach { (seedId, passed) ->
+                    val list = fetched.getValue(seedId)
+                    val forHome = list.showable.mapTo(HashSet()) { it.id }
+                    contentStore.putSeedYield(seedId, list.fetched, passed.count { it.id in forHome }, now, passed.size)
+                }
+            }
+            scheduleDebouncedSave(bookkeeping = true)
+        }
+    }
+
+    /** Vector-level topic blocking: [videoVectors] without the videos whose top topics match a topic the viewer blocked. */
+    private fun withoutBlockedTopics(
+        videoVectors: List<Pair<Video, ContentVector>>,
+        brain: UserBrain,
+        userSubs: Set<String>,
+    ): List<Pair<Video, ContentVector>> {
+        val blockedTopicLemmas = brain.blockedTopics.map { tokenizer.keyOf(it) }.toSet()
+        if (blockedTopicLemmas.isEmpty()) return videoVectors
+        return videoVectors.filter { (video, vector) ->
+            NeuroScoring.isKnownChannel(video.channelId, userSubs, brain.channelScores) || !isOnBlockedTopic(vector, blockedTopicLemmas)
+        }
+    }
+
+    private fun isOnBlockedTopic(
+        vector: ContentVector,
+        blockedTopicLemmas: Set<String>,
+    ): Boolean {
+        val topVideoTopics =
+            vector.topics.entries
+                .sortedByDescending { it.value }
+                .take(3)
+                .map { it.key }
+        // Token-precise: "art" must block "art", not "startup".
+        return topVideoTopics.any { topic ->
+            val base = NeuroScoring.stripDomainTag(topic)
+            val parts = base.split(' ')
+            blockedTopicLemmas.any { blocked ->
+                base == blocked || parts.contains(blocked)
+            }
+        }
+    }
+
+    /**
+     * Of [videos], the ones on a topic the viewer blocked that are shown all the same, their channel being
+     * one the viewer follows or watches a lot. Home shows them, but not in a page's first places.
+     */
+    suspend fun shownDespiteBlockedTopics(
+        videos: List<Video>,
+        userSubs: Set<String>,
+        now: Long = System.currentTimeMillis(),
+    ): Set<String> {
+        val brain = getBrainSnapshot()
+        if (videos.isEmpty() || brain.blockedTopics.isEmpty()) return emptySet()
+        val exclusions = feedExclusions(now).sparing(userSubs)
+        val blockedTopicLemmas = brain.blockedTopics.map { tokenizer.keyOf(it) }.toSet()
+        val idf = takeIdfSnapshotSafe()
+        val picks = pickKeys(brain)
+        return videos
+            .filter { video ->
+                exclusions.showsDespiteTopic(video) ||
+                    (
+                        NeuroScoring.isKnownChannel(video.channelId, userSubs, brain.channelScores) &&
+                            isOnBlockedTopic(
+                                inContext(video, getOrExtractFeatures(video, idf, brain.channelTopicProfiles[video.channelId]), picks),
+                                blockedTopicLemmas,
+                            )
+                    )
+            }.mapTo(HashSet()) { it.id }
+    }
+
+    /** The [videos] that are not hidden and meet the related lane's relevance floor; null while the floor is not applied yet. */
+    internal suspend fun pastRelatedFloor(
+        videos: List<Video>,
+        userSubs: Set<String>,
+        now: Long = System.currentTimeMillis(),
+    ): List<Video>? {
+        val brain = getBrainSnapshot()
+        if (brain.totalInteractions < NeuroScoring.COLD_START_THRESHOLD) return null
+        val exclusions = feedExclusions(now).sparing(userSubs)
+        val idf = takeIdfSnapshotSafe()
+        val picks = pickKeys(brain)
+        val showable = videos.filterNot(exclusions::hidesFromRecommendations)
+        return NeuroScoring
+            .keepRelevant(
+                withoutBlockedTopics(
+                    showable.map { it to inContext(it, getOrExtractFeatures(it, idf, brain.channelTopicProfiles[it.channelId]), picks) },
+                    brain,
+                    userSubs,
+                ),
+                NeuroVectorMath.PreparedVector(brain.interests),
+                NeuroScoring.LANE_RELEVANCE_FLOOR,
+                userSubs,
+                brain.channelScores,
+                tokenizer::specificity,
+                narrow = isNarrow(),
+            ).map { it.first }
+    }
 
     /**
      * The reels a related reel chain is opened from, with the same six-hour rotation the video
@@ -2070,6 +3022,7 @@ class FlowNeuroEngine internal constructor(
             },
             ai = aiListMatcher(),
             hideMembersOnly = hidesMembersOnly(),
+            takenTo = { channelId -> NeuroScoring.hasTakenTo(channelId, brain.channelScores) },
         )
     }
 
@@ -2333,12 +3286,13 @@ class FlowNeuroEngine internal constructor(
                     if (video.channelId in activeSuppressedChannels) return@filter false
                     if (video.featuresAnyChannel(brain.blockedChannels)) return@filter false
                     if (aiList.blocks(video)) return@filter false
-                    !NeuroScoring.isBlockedByText(
-                        video.title,
-                        video.channelName,
-                        blockedMatchers,
-                        tokenizer::keyOf,
-                    )
+                    NeuroScoring.isKnownChannel(video.channelId, userSubs, brain.channelScores) ||
+                        !NeuroScoring.isBlockedByText(
+                            video.title,
+                            video.channelName,
+                            blockedMatchers,
+                            tokenizer::keyOf,
+                        )
                 }
 
             if (filtered.isEmpty()) return@withContext emptyList()
@@ -2348,35 +3302,17 @@ class FlowNeuroEngine internal constructor(
             val gated = NeuroScoring.applySeenGate(filtered, brain.feedHistory, now) { it.id }
 
             // Extract all features with consistent IDF snapshot
+            val picks = pickKeys(brain)
             val videoVectors =
                 gated.map { video ->
                     val channelProfile = brain.channelTopicProfiles[video.channelId]
-                    video to getOrExtractFeatures(video, idfSnapshot, channelProfile)
+                    video to inContext(video, getOrExtractFeatures(video, idfSnapshot, channelProfile), picks)
                 }
 
-            // Vector-level topic blocking: remove videos whose top topics match blocked topics
-            val blockedTopicLemmas = brain.blockedTopics.map { tokenizer.keyOf(it) }.toSet()
-            val unblocked =
-                if (blockedTopicLemmas.isEmpty()) {
-                    videoVectors
-                } else {
-                    videoVectors.filter { (_, vector) ->
-                        val topVideoTopics =
-                            vector.topics.entries
-                                .sortedByDescending { it.value }
-                                .take(3)
-                                .map { it.key }
-                        // Token-precise: "art" must block "art", not "startup".
-                        !topVideoTopics.any { topic ->
-                            val base = NeuroScoring.stripDomainTag(topic)
-                            val parts = base.split(' ')
-                            blockedTopicLemmas.any { blocked ->
-                                base == blocked || parts.contains(blocked)
-                            }
-                        }
-                    }
-                }
+            val unblocked = withoutBlockedTopics(videoVectors, brain, userSubs)
 
+            // The viewer's choice narrows Home's lanes only; Shorts, chips and channel memory rank as before.
+            val narrow = minRelevance > 0.0 && isNarrow()
             val vectorFiltered =
                 if (minRelevance <= 0.0 || brain.totalInteractions < NeuroScoring.COLD_START_THRESHOLD) {
                     unblocked
@@ -2388,6 +3324,7 @@ class FlowNeuroEngine internal constructor(
                         userSubs,
                         brain.channelScores,
                         tokenizer::specificity,
+                        narrow,
                     )
                 }
 
@@ -2427,13 +3364,14 @@ class FlowNeuroEngine internal constructor(
             val lemmatizedPreferred = brain.preferredTopics.flatMapTo(HashSet(), tokenizer::keysOf)
 
             // Persona sets exploration appetite: explorers roam, specialists stay focused.
-            val exploreWeight =
+            val personaExploreWeight =
                 when (getPersona(brain)) {
                     FlowPersona.EXPLORER -> 1.0
                     FlowPersona.SPECIALIST -> 0.3
                     FlowPersona.INITIATE -> 0.0
                     else -> 0.6
                 }
+            val exploreWeight = if (narrow) 0.0 else personaExploreWeight
 
             val scoringParams =
                 ScoringParams(
@@ -2457,6 +3395,7 @@ class FlowNeuroEngine internal constructor(
                     exploreWeight = exploreWeight,
                     categoryOf = categoryStore::categoryOf,
                     coWatchPrior = NeuroCoWatchStore.neighbours(coWatchEdges(brain, now)) { isWatchedChannel(brain, it) },
+                    lengthBand = lengths.band,
                 )
 
             // Jitter magnitude is invariant across candidates in a single rank() call
@@ -2488,7 +3427,7 @@ class FlowNeuroEngine internal constructor(
                     }.toMutableList()
 
             // Apply diversity reranking
-            val extraExploration = if (brain.consecutiveSkips >= NeuroScoring.BOREDOM_SKIPS) 1 else 0
+            val extraExploration = if (!narrow && brain.consecutiveSkips >= NeuroScoring.BOREDOM_SKIPS) 1 else 0
             val viewer = NeuroVectorMath.PreparedVector(brain.interests)
             // Every diversity phase asks, so each candidate is judged once.
             val unrelated = HashMap<String, Boolean>()
@@ -2571,16 +3510,42 @@ class FlowNeuroEngine internal constructor(
     // LEARNING FUNCTION
     // =================================================
 
+    /** Whether a watch of [videoId] was already learned from. */
+    suspend fun hasLearnedWatch(videoId: String): Boolean = withBrainLock { videoId in currentUserBrain.watchHistoryMap }
+
+    /** Notes that [videoId] was marked as watched after [played] of it really played; false when it was noted before. */
+    suspend fun noteMarkedWatched(
+        videoId: String,
+        played: Float,
+        stillPlaying: Boolean,
+    ): Boolean = updateGrades { NeuroWatchGrades.afterMark(it, videoId, played, stillPlaying, System.currentTimeMillis()) }
+
+    /** Takes back what [noteMarkedWatched] noted. */
+    suspend fun forgetMarkedWatched(videoId: String) {
+        updateGrades { it - videoId }
+    }
+
+    private suspend fun updateGrades(change: (Map<String, StoredGrade>) -> Map<String, StoredGrade>): Boolean {
+        val changed = withBrainLock { contentStore.updateGrades(change) }
+        if (changed) contentStore.persistIfDirty()
+        return changed
+    }
+
+    /** @param viewerChose false for a video the player started by itself, which teaches less when left early. */
     suspend fun onVideoInteraction(
         video: Video,
         interactionType: InteractionType,
         percentWatched: Float = 0f,
+        viewerChose: Boolean = true,
     ): BrainRevision? {
         // Deep Flow mode: freeze vector learning while active and not yet expired
         if (isLearningPaused()) return null
+        if (NeuroPlaceholders.isDeviceFile(video.id)) return null
 
-        val idfSnapshot = withBrainLock { takeIdfSnapshot() }
-        val videoVector = getOrExtractFeatures(video, idfSnapshot)
+        val (idfSnapshot, blockedKeys) = withBrainLock { takeIdfSnapshot() to blockedKeys(currentUserBrain) }
+        val titleVector = getOrExtractFeatures(video, idfSnapshot)
+        val videoVector = withoutForgotten(blockedKeys.strip(titleVector), interactionType, percentWatched)
+        val hasChannel = NeuroPlaceholders.namesChannel(video.channelId)
 
         val absoluteMinutesWatched =
             if (
@@ -2591,6 +3556,8 @@ class FlowNeuroEngine internal constructor(
                 0.0
             }
 
+        val skipShare = NeuroEvidence.skipShare(percentWatched, viewerChose)
+        val unchosenSkip = interactionType == InteractionType.SKIPPED && !viewerChose
         var learningRate =
             when (interactionType) {
                 InteractionType.CLICK -> {
@@ -2615,7 +3582,7 @@ class FlowNeuroEngine internal constructor(
                 }
 
                 InteractionType.SKIPPED -> {
-                    -0.15
+                    -0.15 * skipShare
                 }
 
                 InteractionType.DISLIKED -> {
@@ -2704,13 +3671,16 @@ class FlowNeuroEngine internal constructor(
             newGlobal = NeuroVectorMath.capTopics(newGlobal, NeuroVectorMath.MAX_GLOBAL_TOPICS, pickKeys)
 
             // A watch session ends in one WATCHED or SKIPPED; either way the channel posted in that category.
-            val categoryId = NeuroCategories.idOf(video.category)
+            // A history row holds no category; the one its channel posts in stands in while it is replayed.
+            val replayed = learningAt != null
+            val categoryId =
+                NeuroCategories.idOf(video.category) ?: if (replayed) categoryStore.categoryOf(video.channelId)?.id else null
             val sessionEnded = interactionType == InteractionType.WATCHED || interactionType == InteractionType.SKIPPED
-            if (categoryId != null && sessionEnded) categoryStore.record(video.channelId, categoryId)
+            if (categoryId != null && sessionEnded && !replayed && hasChannel) categoryStore.record(video.channelId, categoryId)
             if (isStrongSignal &&
                 !video.isShort
             ) {
-                pendingRelated.remove(video.id)?.let { coWatchStore.record(video.id, video.channelId, it) }
+                pendingRelated.remove(video.id)?.let { if (hasChannel) coWatchStore.record(video.id, video.channelId, it) }
             }
 
             // 1b. Shorts-specific vector (not dampened by SHORTS_LEARNING_PENALTY)
@@ -2722,7 +3692,7 @@ class FlowNeuroEngine internal constructor(
                             InteractionType.LIKED -> 0.20
                             InteractionType.SAVED -> 0.15
                             InteractionType.WATCHED -> 0.10 * percentWatched
-                            InteractionType.SKIPPED -> -0.12
+                            InteractionType.SKIPPED -> -0.12 * skipShare
                             InteractionType.DISLIKED -> -0.30
                         }
                     NeuroVectorMath.adjustVector(
@@ -2735,7 +3705,7 @@ class FlowNeuroEngine internal constructor(
                 }
 
             // 2. Update time bucket
-            val bucket = TimeBucket.current()
+            val bucket = TimeBucket.at(learningNow())
             val currentBucketVec =
                 currentUserBrain.timeVectors[bucket]
                     ?: ContentVector()
@@ -2754,13 +3724,14 @@ class FlowNeuroEngine internal constructor(
             val newChScore =
                 if (interactionType == InteractionType.DISLIKED) {
                     (currentChScore * NeuroScoring.DISLIKE_CHANNEL_FACTOR).coerceAtLeast(0.01)
+                } else if (unchosenSkip) {
+                    currentChScore * (1.0 - NeuroScoring.CHANNEL_EMA_ALPHA * skipShare)
                 } else {
                     (currentChScore * NeuroScoring.CHANNEL_EMA_DECAY) +
                         (outcome * NeuroScoring.CHANNEL_EMA_ALPHA)
                 }
             var newChannelScores =
-                currentUserBrain.channelScores +
-                    (video.channelId to newChScore)
+                if (hasChannel) currentUserBrain.channelScores + (video.channelId to newChScore) else currentUserBrain.channelScores
 
             // Channel pruning
             if (newChannelScores.size > NeuroScoring.MAX_CHANNEL_SCORES) {
@@ -2783,9 +3754,10 @@ class FlowNeuroEngine internal constructor(
                         0
                     }
 
-                    // A swiped-away Short is how Shorts are browsed, not a sign of boredom with the feed (#907).
+                    // A swiped-away Short is how Shorts are browsed, not a sign of boredom with the feed (#907),
+                    // and leaving a video nobody picked is none either.
                     InteractionType.SKIPPED -> {
-                        if (video.isShort) {
+                        if (video.isShort || unchosenSkip) {
                             currentUserBrain.consecutiveSkips
                         } else {
                             (currentUserBrain.consecutiveSkips + 1).coerceAtMost(NeuroScoring.MAX_CONSECUTIVE_SKIPS)
@@ -2842,8 +3814,36 @@ class FlowNeuroEngine internal constructor(
                 }
             }
 
-            if (interactionType != InteractionType.DISLIKED && !video.isShort && isFollowingLive()) {
+            if (interactionType != InteractionType.DISLIKED && !unchosenSkip && !video.isShort && isFollowingLive()) {
                 liveTitles.played(video, System.currentTimeMillis())
+            }
+            if (interactionType == InteractionType.WATCHED && !video.isShort) lengths.played()
+            val watchEnded = interactionType == InteractionType.WATCHED || interactionType == InteractionType.SKIPPED
+            if (watchEnded && !video.isShort && !replayed) {
+                contentStore.updateGrades {
+                    NeuroWatchGrades.afterView(
+                        it,
+                        video.id,
+                        percentWatched,
+                        viewerChose,
+                        learnedBefore = video.id in before.watchHistoryMap,
+                        now = System.currentTimeMillis(),
+                    )
+                }
+            }
+            if (watchEnded && !video.isShort && contentStore.watchedReadAt != 0L) {
+                contentStore.putWatch(
+                    video.id,
+                    NeuroContentStore.StoredWatch(
+                        subjectReader.keysOf(video.title),
+                        percentWatched,
+                        System.currentTimeMillis(),
+                        titleWords(video.title),
+                        NeuroTitleRebuild.keptTags(video.tags),
+                        channelKey(video.channelName),
+                    ),
+                )
+                followSubjects()
             }
 
             // 5b. Tag-grounded knowledge: persist the tag-rich vector so this video
@@ -2905,9 +3905,10 @@ class FlowNeuroEngine internal constructor(
                         interactionType == InteractionType.LIKED ||
                             interactionType == InteractionType.SAVED,
                 )
+            // Turn-downs are counted whole and can end a subject's searches, so part of a skip counts none.
             val newTopicEvidence =
                 if (
-                    interactionType == InteractionType.SKIPPED ||
+                    (interactionType == InteractionType.SKIPPED && !unchosenSkip) ||
                     interactionType == InteractionType.DISLIKED
                 ) {
                     bumpNegativeEvidence(positiveEvidence, videoVector)
@@ -2916,7 +3917,7 @@ class FlowNeuroEngine internal constructor(
                 }
 
             // 6. Update IDF counters on interaction
-            if (learningRate > 0 && countDocument(video.id) { tokenizer.documentTerms(video, videoVector) }) {
+            if (learningRate > 0 && countDocument(video.id) { tokenizer.documentTerms(video, titleVector) }) {
                 compactIdfIfNeeded()
 
                 if (idfTotalDocuments % 100 == 0) {
@@ -2950,7 +3951,7 @@ class FlowNeuroEngine internal constructor(
 
             // 9. Channel topic profile update
             var newChannelProfiles = currentUserBrain.channelTopicProfiles
-            if (learningRate > 0) {
+            if (learningRate > 0 && hasChannel) {
                 val channelId = video.channelId
                 val existingProfile =
                     newChannelProfiles[channelId]?.toMutableMap()
@@ -3131,10 +4132,11 @@ class FlowNeuroEngine internal constructor(
         video: Video,
         interactionType: InteractionType,
         percentWatched: Float = 0f,
+        viewerChose: Boolean = true,
     ) {
         saveScope.launch {
             try {
-                onVideoInteraction(video, interactionType, percentWatched)
+                onVideoInteraction(video, interactionType, percentWatched, viewerChose)
             } catch (e: Exception) {
                 Log.w(TAG, "Async interaction dispatch failed for ${video.id}", e)
             }
@@ -3201,6 +4203,8 @@ class FlowNeuroEngine internal constructor(
                 learned.copy(
                     topicEvidence = capEvidence(learned.topicEvidence.toMutableMap()),
                     displayForms = NeuroDisplayForms.fillGaps(learned.displayForms, spellings) { it in learned.globalVector.topics },
+                    // Searching for a topic the viewer removed is asking for it again.
+                    forgottenTopics = learned.forgottenTopics - learned.globalVector.topics.keys,
                 )
             scheduleDebouncedSave()
         }

@@ -103,6 +103,7 @@ internal suspend fun buildHomeFeedLanes(
     rawNeighbours: List<Video> = emptyList(),
     searchOf: (videoId: String) -> String? = { null },
     laneMix: HomeLaneMix = HomeLaneMix.NEUTRAL,
+    rareLength: (Video) -> Boolean = { false },
     live: suspend (List<Video>) -> LiveSplit<Video> = { LiveSplit.allLive(it) },
 ): HomeFeedLanes {
     // The fresh-subs lane and the subs backlog bypass rank(), so hidden videos, channels and
@@ -158,6 +159,9 @@ internal suspend fun buildHomeFeedLanes(
             .filterWatched(watched)
             // Passed this often without a tap, a fresh upload has had its chance on Home (#1565).
             .filterNot { timesShown(it.id) >= FRESH_UPLOAD_MAX_SIGHTINGS }
+            // A fresh slot puts an upload above everything ranked; one of a length the viewer all
+            // but never watches is ranked with the other subscription uploads instead (#907).
+            .filterNot(rareLength)
             .distinctBy { it.id }
             .sortedByDescending { it.timestamp }
             // One fresh slot per channel — a channel that uploaded three times today must not
@@ -232,11 +236,14 @@ internal suspend fun buildHomeFeedLanes(
                 .take(BEST_NEIGHBOUR_LIMIT),
         relevantNeighbourChannels = relevantNeighbours.mapTo(HashSet()) { it.channelId },
         bestRelated =
-            share(
-                demoteByFit(
-                    applyGraphBoost(rankRelevant(relatedPool), relatedMetadata),
-                    taste,
+            seedsInTurn(
+                share(
+                    demoteByFit(
+                        applyGraphBoost(rankRelevant(relatedPool), relatedMetadata),
+                        taste,
+                    ),
                 ),
+                relatedMetadata,
             ).take(laneMix.limit(FeedSource.RELATED, BEST_RELATED_LIMIT)),
         relatedCandidates = relatedCandidates,
         relatedMetadata = relatedMetadata,

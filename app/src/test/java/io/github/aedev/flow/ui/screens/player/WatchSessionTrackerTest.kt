@@ -244,7 +244,9 @@ class WatchSessionTrackerTest {
             coVerify(exactly = 0) {
                 viewHistory.savePlaybackPosition("v1", 40_000L, any(), any(), any(), any(), any(), any(), any(), any())
             }
-            verify(exactly = 0) { FlowNeuroEngine.onVideoInteractionAsync(any(), any(), any(), any()) }
+            verify(exactly = 1) {
+                FlowNeuroEngine.onVideoInteractionAsync(any(), match { it.id == "v1" }, InteractionType.WATCHED, 40_000f / 120_000f)
+            }
         }
 
     @Test
@@ -279,7 +281,9 @@ class WatchSessionTrackerTest {
             coVerify(exactly = 1) {
                 viewHistory.savePlaybackPosition("v1", 5_000L, any(), any(), any(), any(), any(), any(), any(), any())
             }
-            verify(exactly = 0) { FlowNeuroEngine.onVideoInteractionAsync(any(), match { it.id == "v1" }, any(), any()) }
+            verify(exactly = 1) {
+                FlowNeuroEngine.onVideoInteractionAsync(any(), match { it.id == "v1" }, InteractionType.WATCHED, 30_000f / 120_000f)
+            }
         }
 
     @Test

@@ -20,6 +20,8 @@ class TopicPreferencesRepository
 
         suspend fun blockedTopics(): Set<String> = FlowNeuroEngine.getBlockedTopics()
 
+        suspend fun isBlocked(topic: String): Boolean = FlowNeuroEngine.isTopicBlocked(topic)
+
         suspend fun addPreferred(topic: String) = FlowNeuroEngine.addPreferredTopic(context, topic)
 
         suspend fun removePreferred(topic: String) = FlowNeuroEngine.removePreferredTopic(context, topic)

@@ -125,6 +125,7 @@ internal object NeuroKeyMigration {
                 tagAffinities = rekey.edges(brain.tagAffinities),
                 channelTopicProfiles = brain.channelTopicProfiles.mapValues { rekey.merged(it.value, ::maxOf) },
                 topicEvidence = rekey.merged(brain.topicEvidence, mergeEvidence),
+                forgottenTopics = rekey.merged(brain.forgottenTopics, ::maxOf),
                 rejectionPatterns =
                     rekey.merged(brain.rejectionPatterns) { a, b ->
                         RejectionSignal(maxOf(a.count, b.count), maxOf(a.lastRejectedAt, b.lastRejectedAt))

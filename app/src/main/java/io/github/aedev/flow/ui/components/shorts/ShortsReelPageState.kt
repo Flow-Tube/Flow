@@ -62,6 +62,9 @@ internal class ShortsReelSessionState {
     var lastProgressSavedAt by mutableLongStateOf(0L)
     var showOnDemandControls by mutableStateOf(false)
     var hasReportedDwell by mutableStateOf(false)
+
+    /** Whole plays since the reel last came on screen; only the Shorts log reads it, so nothing recomposes on it. */
+    var loops = 0
 }
 
 @Stable

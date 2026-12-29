@@ -31,6 +31,9 @@ import io.github.aedev.flow.data.shorts.ShortsFeedRepository
 import io.github.aedev.flow.data.shorts.ShortsMetadataRepository
 import io.github.aedev.flow.data.shorts.ShortsStreamResolver
 import io.github.aedev.flow.data.shorts.ShortsWatchHistory
+import io.github.aedev.flow.data.shorts.log.ShortsReelEvent
+import io.github.aedev.flow.data.shorts.log.ShortsReelLog
+import io.github.aedev.flow.data.shorts.log.ShortsReelView
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueChange
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueController
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueLoaderFactory
@@ -72,6 +75,7 @@ class ShortsViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoStats: VideoStatsRecorder,
         private val feedback: VideoFeedbackUseCase,
+        private val reelLog: ShortsReelLog,
         accountActions: Optional<AccountActions> = Optional.empty(),
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ShortsUiState())
@@ -118,7 +122,7 @@ class ShortsViewModel
 
         private val watchSignals = ShortsWatchSignals(viewModelScope, watchHistory, videoStats, accountActions.orElse(null))
 
-        private val engagementState = ShortsEngagementState(viewModelScope, engagement, savedShorts)
+        private val engagementState = ShortsEngagementState(viewModelScope, engagement, savedShorts, reelLog::acted)
 
         private val _restoredPage = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 
@@ -340,6 +344,15 @@ class ShortsViewModel
             durationMs: Long,
         ) = watchSignals.recordWatched(short, positionMs, durationMs)
 
+        internal fun onReelLeft(
+            short: ShortVideo,
+            view: ShortsReelView,
+        ) {
+            reelLog.viewed(short, view)
+            val refused = feed.noteLeft(short.id, view.skipped)
+            if (refused.isNotEmpty() && queue?.dropAhead(refused) == ShortsQueueChange.ListOnly) publishQueue()
+        }
+
         fun loadComments(videoId: String) = comments.load(videoId)
 
         fun selectCommentSort(
@@ -371,6 +384,7 @@ class ShortsViewModel
 
         /** Opens a related chain from [short] and interleaves its first page right after the current reel. */
         fun wantMoreLikeThis(short: ShortVideo) {
+            reelLog.acted(short, ShortsReelEvent.WANT_MORE)
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 try {
                     FlowNeuroEngine.onVideoInteraction(short.toVideo(), InteractionType.LIKED)
@@ -396,6 +410,7 @@ class ShortsViewModel
 
         /** "Don't show this channel": the same permanent block the Home feed's sheet applies. */
         fun blockChannel(short: ShortVideo) {
+            reelLog.acted(short, ShortsReelEvent.CHANNEL_BLOCKED)
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 try {
                     val index = queue?.items?.value?.indexOfFirst { it.id == short.id } ?: -1
@@ -442,6 +457,7 @@ class ShortsViewModel
         }
 
         fun notInterested(short: ShortVideo) {
+            reelLog.acted(short, ShortsReelEvent.NOT_INTERESTED)
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 try {
                     val index = queue?.items?.value?.indexOfFirst { it.id == short.id } ?: -1

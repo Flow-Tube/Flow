@@ -6,6 +6,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchLaterCleanup
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
@@ -142,29 +143,52 @@ class VideoFeedbackUseCase
 
         /**
          * Records [video] as watched to the end, so every card shows it full. The engine learns only
-         * the part that was played: the action also dismisses videos nobody watched.
+         * the part that was played, and only once: the action also dismisses videos nobody watched, and
+         * a view it already learned from, or will when the view ends ([gradedAtEnd]), is not taught again.
          */
-        suspend fun markWatched(video: Video): FeedbackUndo {
+        suspend fun markWatched(
+            video: Video,
+            gradedAtEnd: Boolean = false,
+        ): FeedbackUndo {
             val history = HistoryBefore(viewHistory.getEntries(listOf(video.id)).firstOrNull())
             val brain =
-                playedFraction(history.entry?.position, history.entry?.duration)?.let { played ->
-                    FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.WATCHED, percentWatched = played)
-                }
+                playedFraction(history.entry?.position, history.entry?.duration)
+                    ?.takeUnless { gradedAtEnd || FlowNeuroEngine.hasLearnedWatch(context, video.id) }
+                    ?.let { played -> FlowNeuroEngine.onVideoInteraction(context, video, InteractionType.WATCHED, percentWatched = played) }
             val durationMs = if (video.duration > 0) video.duration * 1000L else 1000L
-            viewHistory.savePlaybackPosition(
-                videoId = video.id,
-                position = durationMs,
-                duration = durationMs,
-                title = video.title,
-                thumbnailUrl = video.thumbnailUrl.ifEmpty { ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(video.id) },
-                channelName = video.channelName,
-                channelId = video.channelId,
-                isMusic = false,
-                isShort = video.isShort,
-            )
+            tellPlayer(video.id, marked = true)
+            try {
+                viewHistory.savePlaybackPosition(
+                    videoId = video.id,
+                    position = durationMs,
+                    duration = durationMs,
+                    title = video.title,
+                    thumbnailUrl = video.thumbnailUrl.ifEmpty { ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(video.id) },
+                    channelName = video.channelName,
+                    channelId = video.channelId,
+                    isMusic = false,
+                    isShort = video.isShort,
+                )
+            } catch (e: Exception) {
+                tellPlayer(video.id, marked = false)
+                throw e
+            }
+            // The row now reads as played to the end, which the engine must not take for a watch when it reads the history again.
+            val noted =
+                !video.isShort &&
+                    runCatching { FlowNeuroEngine.noteMarkedWatched(context, video.id, shareOf(history.entry), stillPlaying = gradedAtEnd) }
+                        .getOrDefault(false)
             FeedInvalidationBus.emit(FeedInvalidationBus.Event.MarkedWatched(video.id))
             val watchLater = watchLaterCleanup.onFinished(video.id)
-            return FeedbackUndo(video, brain = brain, history = history, watchLater = watchLater, returnsToFeeds = true)
+            return FeedbackUndo(
+                video,
+                brain = brain,
+                history = history,
+                watchLater = watchLater,
+                returnsToFeeds = true,
+                markedWatched = true,
+                markNoted = noted,
+            )
         }
 
         /**
@@ -173,13 +197,15 @@ class VideoFeedbackUseCase
          */
         suspend fun markUnwatched(video: Video): FeedbackUndo {
             val history = HistoryBefore(viewHistory.getEntries(listOf(video.id)).firstOrNull())
+            tellPlayer(video.id, marked = false)
             viewHistory.clearProgress(video.id)
-            return FeedbackUndo(video, history = history)
+            return FeedbackUndo(video, history = history, markedWatched = false)
         }
 
         /** Puts back everything [undo] recorded, newest change first. */
         suspend fun undo(undo: FeedbackUndo) {
             if (undo.watchLater.isNotEmpty()) restorePlaylistVideos(undo.watchLater)
+            undo.markedWatched?.let { marked -> tellPlayer(undo.video.id, marked = !marked) }
             undo.history?.let { before ->
                 val entry = before.entry
                 if (entry == null) viewHistory.clearVideoHistory(undo.video.id) else viewHistory.restoreEntry(entry)
@@ -187,6 +213,21 @@ class VideoFeedbackUseCase
             undo.ledger?.let(videoStats::onActionUndone)
             if (undo.ledger == LedgerAction.NOT_INTERESTED) account?.onNotInterested(undo.video.id, undone = true)
             undo.brain?.let { FlowNeuroEngine.revert(context, it) }
+            if (undo.markNoted) FlowNeuroEngine.forgetMarkedWatched(context, undo.video.id)
             if (undo.returnsToFeeds) FeedInvalidationBus.emit(FeedInvalidationBus.Event.Restored(undo.video))
         }
+
+        private fun shareOf(row: VideoHistoryEntry?): Float =
+            if (row == null ||
+                row.duration <= 0L
+            ) {
+                0f
+            } else {
+                row.position.toFloat() / row.duration
+            }
+
+        private fun tellPlayer(
+            videoId: String,
+            marked: Boolean,
+        ) = FeedInvalidationBus.emit(FeedInvalidationBus.Event.WatchedMark(videoId, marked))
     }

@@ -48,6 +48,13 @@ internal object DiagnosticsIndex {
             R.string.settings_section_home_snapshots,
             R.string.settings_diagnostics_export_snapshot_summary,
         )
+    val exportShortsLog =
+        entry(
+            "export_shorts_log",
+            R.string.diagnostics_export_shorts_log,
+            R.string.settings_section_home_snapshots,
+            R.string.settings_diagnostics_export_shorts_log_summary,
+        )
 
     val titlePhrases =
         entry(
@@ -67,6 +74,7 @@ internal object DiagnosticsIndex {
             resetSession,
             recordSnapshots,
             exportSnapshot,
+            exportShortsLog,
             titlePhrases,
         )
 }

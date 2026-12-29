@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.profile.ProfileRepository
 import io.github.aedev.flow.data.profile.ProfileSwitcher
 import io.github.aedev.flow.data.profile.SlicePart
 import io.github.aedev.flow.data.recommendation.snapshot.HomeSnapshotStore
+import io.github.aedev.flow.data.shorts.log.ShortsReelLog
 import io.github.aedev.flow.player.error.PlaybackErrorLog
 import io.github.aedev.flow.player.stream.ResetYouTubeSession
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.OutputStream
 import javax.inject.Inject
 
 @HiltViewModel
@@ -32,6 +34,7 @@ class DiagnosticsViewModel
         @ApplicationContext private val context: Context,
         private val preferences: PlayerPreferences,
         private val snapshots: HomeSnapshotStore,
+        private val shortsLog: ShortsReelLog,
         private val resetYouTubeSession: ResetYouTubeSession,
         private val profiles: ProfileRepository,
         private val switcher: ProfileSwitcher,
@@ -47,13 +50,17 @@ class DiagnosticsViewModel
         private var sessionText = ""
 
         val recordingSnapshots: StateFlow<Boolean> = preferences.homeSnapshotRecording.asState(false)
-        val titlePhrases: StateFlow<Boolean> = preferences.homeTitlePhrases.asState(false)
+        val titlePhrases: StateFlow<Boolean> = preferences.homeTitlePhrases.asState(true)
 
         private val _snapshotCount = MutableStateFlow(0)
         val snapshotCount: StateFlow<Int> = _snapshotCount.asStateFlow()
 
+        private val _hasShortsLog = MutableStateFlow(false)
+        val hasShortsLog: StateFlow<Boolean> = _hasShortsLog.asStateFlow()
+
         init {
             viewModelScope.launch { _snapshotCount.value = snapshots.count() }
+            viewModelScope.launch { _hasShortsLog.value = !shortsLog.isEmpty() }
             viewModelScope.launch(Dispatchers.IO) {
                 sessionText = FlowDiagnostics.readSessionLogs()
                 _session.value = parseLog(sessionText, ::logcatLevel)
@@ -61,21 +68,30 @@ class DiagnosticsViewModel
             }
         }
 
-        /** Switching recording off deletes the snapshots already kept. */
+        /** Switching recording off deletes the snapshots and the Shorts log already kept. */
         fun setRecordingSnapshots(enabled: Boolean) =
             write {
                 preferences.setHomeSnapshotRecording(enabled)
                 if (!enabled) {
                     snapshots.clear()
+                    shortsLog.clear()
                     _snapshotCount.value = 0
+                    _hasShortsLog.value = false
                 }
             }
 
         fun setTitlePhrases(enabled: Boolean) = write { preferences.setHomeTitlePhrases(enabled) }
 
-        suspend fun exportSnapshot(uri: Uri): Boolean =
+        suspend fun exportSnapshot(uri: Uri): Boolean = export(uri) { snapshots.exportLatest(it) }
+
+        suspend fun exportShortsLog(uri: Uri): Boolean = export(uri) { shortsLog.export(it) }
+
+        private suspend fun export(
+            uri: Uri,
+            write: suspend (OutputStream) -> Boolean,
+        ): Boolean =
             withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openOutputStream(uri)?.use { snapshots.exportLatest(it) } ?: false }
+                runCatching { context.contentResolver.openOutputStream(uri)?.use { write(it) } ?: false }
                     .getOrDefault(false)
             }
 

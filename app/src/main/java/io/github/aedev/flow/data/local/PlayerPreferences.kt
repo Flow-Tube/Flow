@@ -222,6 +222,7 @@ class PlayerPreferences(
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
         val HOME_SNAPSHOT_RECORDING = booleanPreferencesKey("home_snapshot_recording")
         val HOME_TITLE_PHRASES = booleanPreferencesKey("home_title_phrases")
+        val HOME_NARROW_TASTE = booleanPreferencesKey("home_narrow_taste")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SUBSCRIPTION_COLLABORATIONS_ENABLED = booleanPreferencesKey("subscription_collaborations_enabled")
         val NOTES_SORT = stringPreferencesKey("notes_sort")
@@ -790,6 +791,9 @@ class PlayerPreferences(
     companion object {
         /** Names of the keys that moved to the device store, for the one-time copy. */
         internal val DEVICE_KEY_NAMES: Set<String> get() = DeviceKeys.NAMES
+
+        /** On unless the viewer switched it off in Diagnostics. */
+        internal fun readsWatchedTitles(preferences: Preferences): Boolean = preferences[Keys.HOME_TITLE_PHRASES] ?: true
 
         internal fun watchActionDefaultsMigration() = WatchActionDefaultsMigration(Keys.ONBOARDING_DONE, Keys.WATCH_ACTION_ORDER)
     }
@@ -1886,11 +1890,25 @@ class PlayerPreferences(
      */
     val homeTitlePhrases: Flow<Boolean> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.HOME_TITLE_PHRASES] ?: false }
+            .map(::readsWatchedTitles)
 
     suspend fun setHomeTitlePhrases(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.HOME_TITLE_PHRASES] = enabled
+        }
+    }
+
+    /**
+     * The viewer's choice to keep Home close to their interests: fewer videos from channels they do
+     * not know that only share a topic, and nothing searched for or placed to try something new.
+     */
+    val homeNarrowTaste: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HOME_NARROW_TASTE] ?: false }
+
+    suspend fun setHomeNarrowTaste(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.HOME_NARROW_TASTE] = enabled
         }
     }
 

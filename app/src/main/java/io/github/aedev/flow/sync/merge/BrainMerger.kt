@@ -64,6 +64,7 @@ object BrainMerger {
                     topicEvidence = mergeLww(local.lwwMaps.topicEvidence, remote.lwwMaps.topicEvidence),
                     feedHistory = mergeLww(local.lwwMaps.feedHistory, remote.lwwMaps.feedHistory),
                     channelStrikes = mergeLww(local.lwwMaps.channelStrikes, remote.lwwMaps.channelStrikes),
+                    forgottenTopics = mergeLww(local.lwwMaps.forgottenTopics, remote.lwwMaps.forgottenTopics),
                 ),
             flags =
                 BrainFlags(

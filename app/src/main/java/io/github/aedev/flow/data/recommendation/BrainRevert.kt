@@ -4,6 +4,8 @@ package io.github.aedev.flow.data.recommendation
 class BrainRevision internal constructor(
     internal val before: UserBrain,
     internal val after: UserBrain,
+    /** The video whose title this feedback holds against cards like it ([NeuroTurnedDown]), when it does. */
+    internal val turnedDown: String? = null,
 )
 
 /**
@@ -73,6 +75,7 @@ internal fun undo(
         recentRelatedSeeds = map { recentRelatedSeeds },
         staleQueries = map { staleQueries },
         cooledSubjects = map { cooledSubjects },
+        forgottenTopics = map { forgottenTopics },
         clusterRotation = map { clusterRotation },
         tagAffinities = map { tagAffinities },
         recentShortsSeeds = map { recentShortsSeeds },
@@ -89,7 +92,7 @@ internal fun undo(
 }
 
 /** The [UserBrain] fields [undo] carries over; a new field must be added there and counted here. */
-internal const val UNDONE_BRAIN_FIELDS = 41
+internal const val UNDONE_BRAIN_FIELDS = 42
 
 private fun undoVector(
     was: ContentVector,

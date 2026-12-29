@@ -270,6 +270,9 @@ tasks.withType<Test>().configureEach {
         },
     )
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+    // MockK keeps every mock and the arguments it recorded until the process ends, so hundreds of test
+    // classes outgrow Gradle's default of 512 MB.
+    maxHeapSize = "1g"
     // `-Dflow.fuzz.cases=N` and `-Dflow.fuzz.seed=S` reach the property tests.
     for (name in listOf("flow.fuzz.cases", "flow.fuzz.seed")) providers.systemProperty(name).orNull?.let { systemProperty(name, it) }
     // A failure's cause, e.g. what an earlier test leaked into runTest, otherwise only reaches the HTML report.

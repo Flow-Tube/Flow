@@ -44,6 +44,8 @@ import java.io.OutputStream
  */
 internal class NeuroStorage(
     private val appContext: Context,
+    /** Set for a brain worked on in memory only ([NeuroTitleRebuild]): it is what [load] gives, and nothing is written. */
+    private val held: UserBrain? = null,
 ) {
     companion object {
         private const val TAG = "FlowNeuroEngine"
@@ -52,6 +54,7 @@ internal class NeuroStorage(
         private val PREVIOUS_DATASTORE_FILES = listOf("v9", "v8", "v7").map { "flow_neuro_brain_$it.json" }
         private const val SCHEMA_VERSION = NeuroMaintenance.TARGET_SCHEMA_VERSION
         private const val PRE_MIGRATION_PREFIX = "neuro_brain_before_v"
+        private const val BEFORE_TITLES_FILE = "neuro_interests_before_titles.json"
 
         /** The schema of a brain that predates the field, so every maintenance step runs on it. */
         const val LEGACY_SCHEMA_VERSION = 0
@@ -137,6 +140,7 @@ internal class NeuroStorage(
         val recentShortsSeeds: Map<String, Long> = emptyMap(),
         val staleQueries: Map<String, Long> = emptyMap(),
         val cooledSubjects: Map<String, Long> = emptyMap(),
+        val forgottenTopics: Map<String, Long> = emptyMap(),
         val clusterRotation: Map<String, Long> = emptyMap(),
         val tagAffinities: Map<String, Double> = emptyMap(),
         val timeBucketCounts: Map<String, Int> = emptyMap(),
@@ -289,6 +293,7 @@ internal class NeuroStorage(
             recentShortsSeeds = recentShortsSeeds,
             staleQueries = staleQueries,
             cooledSubjects = cooledSubjects,
+            forgottenTopics = forgottenTopics,
             clusterRotation = clusterRotation,
             tagAffinities = tagAffinities,
             timeBucketCounts = timeBucketCounts.mapKeys { it.key.name },
@@ -328,6 +333,7 @@ internal class NeuroStorage(
 
     suspend fun save(brain: UserBrain) =
         withContext(Dispatchers.IO) {
+            if (held != null) return@withContext
             try {
                 brainDataStore.updateData {
                     brain.toSerializable()
@@ -339,6 +345,7 @@ internal class NeuroStorage(
 
     suspend fun load(): UserBrain? =
         withContext(Dispatchers.IO) {
+            if (held != null) return@withContext held
             try {
                 val data = brainDataStore.data.first()
                 if (data.hasAnyUserState()) {
@@ -468,6 +475,7 @@ internal class NeuroStorage(
         brain: UserBrain,
         toSchema: Int,
     ) = withContext(Dispatchers.IO) {
+        if (held != null) return@withContext
         val file = File(ProfileFiles.noBackupRoot(appContext), "$PRE_MIGRATION_PREFIX$toSchema.json")
         if (file.exists()) return@withContext
         runCatching {
@@ -476,22 +484,54 @@ internal class NeuroStorage(
         }.onFailure { Log.e(TAG, "Could not keep the brain before migration $toSchema", it) }
     }
 
-    /** Removes the copies [keepCopyBeforeMigration] kept: a reset forgets what was learned. */
+    /** Removes the copies [keepCopyBeforeMigration] and [keepCopyBeforeTitles] kept: a reset forgets what was learned. */
     suspend fun deleteCopiesBeforeMigration() =
         withContext(Dispatchers.IO) {
+            if (held != null) return@withContext
             ProfileFiles
                 .noBackupRoot(appContext)
-                .listFiles { file -> file.name.startsWith(PRE_MIGRATION_PREFIX) }
+                .listFiles { file -> file.name.startsWith(PRE_MIGRATION_PREFIX) || file.name == BEFORE_TITLES_FILE }
                 ?.forEach { it.delete() }
         }
 
+    private fun beforeTitlesFile() = File(ProfileFiles.noBackupRoot(appContext), BEFORE_TITLES_FILE)
+
+    /**
+     * Keeps [brain] as it was before title reading rebuilt the interests, so switching it off brings
+     * them back. False when it could not be written: the interests must then stay as they are.
+     */
+    suspend fun keepCopyBeforeTitles(brain: UserBrain): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = beforeTitlesFile()
+                file.parentFile?.mkdirs()
+                file.writeText(Json { encodeDefaults = true }.encodeToString(brain.toSerializable()))
+            }.onFailure { Log.e(TAG, "Could not keep the interests from before title reading", it) }.isSuccess
+        }
+
+    suspend fun hasCopyBeforeTitles(): Boolean = withContext(Dispatchers.IO) { beforeTitlesFile().exists() }
+
+    /** The brain [keepCopyBeforeTitles] kept, or null when there is none to read. */
+    suspend fun copyBeforeTitles(): UserBrain? =
+        withContext(Dispatchers.IO) {
+            val file = beforeTitlesFile()
+            if (!file.exists()) return@withContext null
+            runCatching { Json { ignoreUnknownKeys = true }.decodeFromString<SerializableBrain>(file.readText()).toUserBrain() }
+                .onFailure { Log.e(TAG, "Could not read the interests from before title reading", it) }
+                .getOrNull()
+        }
+
+    suspend fun deleteCopyBeforeTitles() {
+        withContext(Dispatchers.IO) { beforeTitlesFile().delete() }
+    }
+
     /** True once any brain, even an empty one after a reset, has been saved in the current format. */
-    suspend fun hasSavedBrain(): Boolean = withContext(Dispatchers.IO) { brainFile().exists() }
+    suspend fun hasSavedBrain(): Boolean = withContext(Dispatchers.IO) { held != null || brainFile().exists() }
 
     /** Removes the brain files of earlier formats once a current one is saved, so nothing can bring an old brain back. */
     suspend fun deleteOldBrainFiles() =
         withContext(Dispatchers.IO) {
-            if (!brainFile().exists()) return@withContext
+            if (held != null || !brainFile().exists()) return@withContext
             (
                 listOf(ProfileFiles.file(appContext, StoreScope.DEFAULT_ONLY, BRAIN_FILENAME)) +
                     PREVIOUS_DATASTORE_FILES.map(::previousBrainFile)
@@ -778,6 +818,7 @@ internal fun NeuroStorage.SerializableBrain.toUserBrain(): UserBrain {
         recentShortsSeeds = recentShortsSeeds,
         staleQueries = staleQueries,
         cooledSubjects = cooledSubjects,
+        forgottenTopics = forgottenTopics,
         clusterRotation = clusterRotation,
         tagAffinities = tagAffinities,
         timeBucketCounts =

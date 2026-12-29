@@ -18,6 +18,12 @@ internal class SelfStartedVideo {
         this.videoId = videoId
     }
 
+    /** The player moves on to [videoId]; the countdown's "Play now" [viewerAsked] for it. */
+    fun onAdvance(
+        videoId: String?,
+        viewerAsked: Boolean,
+    ) = mark(videoId.takeUnless { viewerAsked })
+
     /**
      * Whether the player started [videoId] by itself. It stays so while that video is the one
      * loading, however many times it reloads; a load of another video means the marked one is gone.

@@ -25,6 +25,7 @@ internal class NeuroTitleSearches(
     private var builtAt = -1
     private var built: List<String> = emptyList()
     private var cursor: TitlePhraseCursor? = null
+    private var builtFrom: List<String>? = null
 
     /** [title] as the content store keeps it, or null when the rules find no subject in it. */
     fun stored(title: String): NeuroContentStore.StoredTitle? {
@@ -43,12 +44,15 @@ internal class NeuroTitleSearches(
     fun cursor(
         refresh: Boolean,
         recentQueryTokens: List<Set<String>>,
+        subjects: List<String>? = null,
     ): TitlePhraseCursor {
         val revision = contentStore.revision
-        val rebuilt = revision != builtAt
+        val rebuilt = revision != builtAt || subjects != builtFrom
         if (rebuilt) {
-            built = phrases.queries(contentStore.titles(), MAX_PHRASES)
+            // Once the interests were learned again from the history, its subjects are the phrases.
+            built = subjects?.take(MAX_PHRASES) ?: phrases.queries(contentStore.titles(), MAX_PHRASES)
             builtAt = revision
+            builtFrom = subjects
         }
         cursor?.takeIf { !refresh && !rebuilt }?.let { return it }
         val fresh = NeuroScoring.rotateQueries(built, recentQueryTokens) { tokenizer.tokenize(it).toSet() }

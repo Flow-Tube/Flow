@@ -20,6 +20,8 @@ import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.LiveTitlePlay
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
+import io.github.aedev.flow.data.recommendation.NeuroLengthBand
+import io.github.aedev.flow.data.recommendation.NeuroTitleRebuild
 import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsFeedRepository
@@ -156,6 +158,11 @@ class HomeViewModel
                         .filter { it.duration > 0 }
                         .map { LiveTitlePlay(it.videoId, it.title, it.timestamp) }
                 },
+                recentLengths = {
+                    viewHistory.getRecentTimedVideoHistory(NeuroLengthBand.HISTORY_ROWS).map {
+                        NeuroLengthBand.Play((it.duration / 1000).toInt(), (it.position / 1000).toInt())
+                    }
+                },
                 chipFeeds = chipFeeds,
                 snapshotRecorder = snapshotRecorder,
                 enricher = enricher,
@@ -220,7 +227,14 @@ class HomeViewModel
                 context = ChipFeedContext(session::cacheFilters, session::feedExclusions) { session.watchedVideoIds.value },
             )
             viewModelScope.launch {
-                playerPreferences.homeTitlePhrases.distinctUntilChanged().collect { on -> _uiState.update { it.copy(readsTitles = on) } }
+                playerPreferences.homeTitlePhrases.distinctUntilChanged().collect { on ->
+                    _uiState.update { it.copy(readsTitles = on) }
+                    launch {
+                        FlowNeuroEngine.syncTitleInterests(appContext, stillInHistory = { viewHistory.readProgressRows(it).size }) {
+                            NeuroTitleRebuild.rows(viewHistory.getRecentTimedVideoHistory(NeuroTitleRebuild.HISTORY_ROWS))
+                        }
+                    }
+                }
             }
             viewModelScope.launch {
                 // Turning chips off drops the selection too, so a chip's feed stops loading behind the main one.
@@ -346,6 +360,10 @@ class HomeViewModel
                                 persistentHomeFeedCache.deleteVideo(event.videoId)
                             }
                             hideFromFeed(event.videoId)
+                        }
+
+                        is FeedInvalidationBus.Event.WatchedMark -> {
+                            Unit
                         }
 
                         is FeedInvalidationBus.Event.Restored -> {

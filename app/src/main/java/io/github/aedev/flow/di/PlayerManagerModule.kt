@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.data.account.AccountWatch
 import io.github.aedev.flow.data.account.resumePosition
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.localmedia.LocalSubtitles
@@ -14,7 +15,6 @@ import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.video.OfflineSubtitleStore
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.player.EnhancedPlayerManager
-import io.github.aedev.flow.player.FeedExclusionsSource
 import io.github.aedev.flow.player.LocalCaptionSource
 import io.github.aedev.flow.player.LocalCaptions
 import io.github.aedev.flow.player.LocalCopySource
@@ -23,6 +23,7 @@ import io.github.aedev.flow.player.ResumePositionSource
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.player.WatchedSuggestionsSource
 import io.github.aedev.flow.player.dlna.StreamProxyServer
+import io.github.aedev.flow.player.followedChannelsExclusions
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,6 +50,7 @@ object PlayerManagerModule {
     fun provideEnhancedPlayerManager(
         videoDownloadManager: VideoDownloadManager,
         neuroEngine: Lazy<FlowNeuroEngine>,
+        subscriptionRepository: Lazy<SubscriptionRepository>,
         localSubtitles: Lazy<LocalSubtitles>,
         offlineSubtitleStore: Lazy<OfflineSubtitleStore>,
         watchedSuggestions: Lazy<WatchedSuggestions>,
@@ -67,7 +69,11 @@ object PlayerManagerModule {
                         if (LocalMediaIds.isLocal(videoId)) subtitles.beside(path) else offlineSubtitleStore.get().load(videoId)
                     LocalCaptions(own + subtitles.picked(videoId), subtitles.offsetMs(videoId))
                 }
-            it.feedExclusionsSource = FeedExclusionsSource { neuroEngine.get().feedExclusions() }
+            it.feedExclusionsSource =
+                followedChannelsExclusions(
+                    exclusions = { neuroEngine.get().feedExclusions() },
+                    subscribed = { subscriptionRepository.get().getAllSubscriptionIds() },
+                )
             it.watchedSuggestionsSource = WatchedSuggestionsSource { videos -> watchedSuggestions.get().watchedAmong(videos) }
             it.resumePositionSource =
                 ResumePositionSource { videoId ->

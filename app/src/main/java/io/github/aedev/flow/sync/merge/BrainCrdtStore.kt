@@ -130,6 +130,15 @@ data class BrainCrdtState(
             return out
         }
 
+        /**
+         * After [own] went out. A removal, or its end, keeps the stamp it first went out with: stamped
+         * again at every send, it would outrun a peer's newer word on the same topic.
+         */
+        fun afterExport(
+            state: BrainCrdtState,
+            own: CanonicalBrain,
+        ): BrainCrdtState = state.copy(syncedLww = state.syncedLww.copy(forgottenTopics = own.lwwMaps.forgottenTopics))
+
         /** After merging with a peer, adopt the merged CRDT state + reset the scalar baselines. */
         fun afterMerge(
             state: BrainCrdtState,

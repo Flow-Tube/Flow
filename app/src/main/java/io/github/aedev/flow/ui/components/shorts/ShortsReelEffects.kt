@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.shorts.SHORT_COMPLETE_FRACTION
+import io.github.aedev.flow.data.shorts.log.ShortsReelView
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.ui.screens.shorts.ShortsViewModel
@@ -53,6 +54,7 @@ internal fun ShortsReelPlaybackEffects(
     val context = LocalContext.current
     val ownershipGeneration by playerPool.ownershipGeneration.collectAsState()
     val latestSheetOpen by rememberUpdatedState(sheetOpen)
+    val latestShort by rememberUpdatedState(short)
 
     LaunchedEffect(isActive, settings.playbackSpeed) {
         if (isActive) playerPool.setBasePlaybackSpeed(settings.playbackSpeed)
@@ -123,6 +125,23 @@ internal fun ShortsReelPlaybackEffects(
     DisposableEffect(short.id, isActive) {
         onDispose {
             val position = pageState.currentPosition
+            if (isActive && (pageState.hasStartedPlaying || position >= ABANDON_POSITION_MS)) {
+                viewModel.onReelLeft(
+                    // The title can arrive while the reel is already on screen.
+                    short = latestShort.takeIf { it.id == short.id } ?: short,
+                    view =
+                        ShortsReelView(
+                            place = pageIndex,
+                            lengthMs = pageState.duration,
+                            positionMs = position,
+                            loops = sessionState.loops,
+                            finished = sessionState.hasRecordedWatched,
+                            auto = autoAdvanceState.hasAutoAdvanced,
+                            speed = playerPool.getBasePlaybackSpeed(),
+                        ),
+                )
+                sessionState.loops = 0
+            }
             if (isActive && !sessionState.hasRecordedWatched && (pageState.hasStartedPlaying || position >= ABANDON_POSITION_MS)) {
                 viewModel.recordShortProgress(short, position, pageState.duration)
                 viewModel.recordShortAbandoned(short, position, pageState.duration)
@@ -172,6 +191,7 @@ internal fun ShortsReelPlaybackEffects(
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
                         val loopedDuration = player.duration.coerceAtLeast(0L)
                         if (loopedDuration > 0L) recordWatched(loopedDuration, loopedDuration)
+                        sessionState.loops++
                     }
                 }
             }

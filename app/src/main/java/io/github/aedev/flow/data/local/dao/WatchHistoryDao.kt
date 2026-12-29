@@ -180,6 +180,12 @@ interface WatchHistoryDao {
     ): List<WatchHistoryEntity>
 
     @Query(
+        "SELECT * FROM watch_history WHERE isMusic = 0 AND isLocal = 0 AND isShort = 0 AND duration > 0 " +
+            "ORDER BY timestamp DESC LIMIT :limit",
+    )
+    suspend fun getRecentTimedVideoHistory(limit: Int): List<WatchHistoryEntity>
+
+    @Query(
         "SELECT * FROM watch_history WHERE isMusic = 0 AND isLocal = 0 AND isShort = 1 " +
             "ORDER BY timestamp DESC, videoId ASC LIMIT :limit",
     )

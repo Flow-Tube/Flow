@@ -1111,9 +1111,12 @@ internal object NeuroScoring {
     }
 
     /**
-     * Candidates that share a topic with [user] or come from a channel the viewer subscribes to or
-     * has taken to, so a lane cannot fill its slots with videos that have nothing to do with the
-     * viewer (#907). A thin lane stays thin: Home looks for more on the viewer's subjects instead.
+     * Candidates that share a topic with [user], are about one of their stronger interests
+     * ([NeuroStrongInterest]) or come from a channel the viewer subscribes to or has taken to, so a
+     * lane cannot fill its slots with videos that have nothing to do with the viewer (#907). A thin lane stays thin: Home looks for more on the viewer's subjects instead.
+     *
+     * [narrow] is the viewer's own choice to stay closer to their interests: a channel they do not
+     * know is then kept only for a video about one of the stronger ones, not for a shared topic.
      */
     fun keepRelevant(
         candidates: List<Pair<Video, ContentVector>>,
@@ -1122,12 +1125,25 @@ internal object NeuroScoring {
         userSubs: Set<String>,
         channelScores: Map<String, Double>,
         specificity: ((String) -> Double)? = null,
-    ): List<Pair<Video, ContentVector>> {
-        fun knownChannel(channelId: String) = channelId in userSubs || (channelScores[channelId] ?: 0.0) >= KNOWN_CHANNEL_SCORE
-        return candidates.filter { (video, vector) ->
-            knownChannel(video.channelId) || NeuroVectorMath.topicSimilarity(user, vector, specificity) >= minRelevance
+        narrow: Boolean = false,
+    ): List<Pair<Video, ContentVector>> =
+        candidates.filter { (video, vector) ->
+            isKnownChannel(video.channelId, userSubs, channelScores) ||
+                (!narrow && NeuroVectorMath.topicSimilarity(user, vector, specificity) >= minRelevance) ||
+                NeuroStrongInterest.carries(user, vector, specificity)
         }
-    }
+
+    /** A channel the viewer subscribes to or has taken to ([KNOWN_CHANNEL_SCORE]). */
+    fun isKnownChannel(
+        channelId: String,
+        userSubs: Set<String>,
+        channelScores: Map<String, Double>,
+    ): Boolean = channelId in userSubs || hasTakenTo(channelId, channelScores)
+
+    fun hasTakenTo(
+        channelId: String,
+        channelScores: Map<String, Double>,
+    ): Boolean = (channelScores[channelId] ?: 0.0) >= KNOWN_CHANNEL_SCORE
 
     /**
      * Cluster-diversified seed pick with PROGRESSIVE fill: pass 1 takes at most
@@ -1275,6 +1291,7 @@ internal object NeuroScoring {
         p: ScoringParams,
     ): Double {
         val brain = p.brain
+        val lengthFit = p.lengthBand.fitOf(video)
 
         val personalityScore =
             if (video.isShort && brain.shortsVector.topics.isNotEmpty()) {
@@ -1282,9 +1299,9 @@ internal object NeuroScoring {
                 val shortsSim = NeuroVectorMath.calculateCosineSimilarity(p.preparedShorts, videoVector)
                 globalSim * 0.4 + shortsSim * 0.6
             } else {
-                NeuroVectorMath.calculateCosineSimilarity(p.preparedTaste, videoVector)
+                NeuroVectorMath.calculateCosineSimilarity(p.preparedTaste, videoVector, lengthFit)
             }
-        val contextScore = NeuroVectorMath.calculateCosineSimilarity(p.preparedContext, videoVector)
+        val contextScore = NeuroVectorMath.calculateCosineSimilarity(p.preparedContext, videoVector, lengthFit)
         // Smooth ramp instead of a cliff at the gate: two near-identical candidates
         // straddling the threshold no longer get wildly different novelty credit.
         val noveltyScore =

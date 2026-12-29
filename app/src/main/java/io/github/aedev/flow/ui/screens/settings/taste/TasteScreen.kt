@@ -48,6 +48,7 @@ internal fun TasteScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deepFlow by viewModel.deepFlow.collectAsStateWithLifecycle()
+    val narrow by viewModel.narrowTaste.collectAsStateWithLifecycle()
     val operation by viewModel.operation.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -103,6 +104,9 @@ internal fun TasteScreen(
                 onBlockChannel = viewModel::blockChannel,
                 onForgetChannel = viewModel::forgetChannel,
                 onClearChannelMemory = viewModel::clearChannelMemory,
+                onNarrowTaste = viewModel::setNarrowTaste,
+                onOpenInterests = { onNavigate(SettingsTarget(SettingsDestination.INTERESTS)) },
+                onOpenGroup = { id -> onNavigate(SettingsTarget(SettingsDestination.INTERESTS, tab = InterestGroupRef.encode(id))) },
                 onOpenHidden = { onNavigate(SettingsTarget(SettingsDestination.HIDDEN_CONTENT)) },
                 onOpenFavouriteArtists = { onNavigate(SettingsTarget(SettingsDestination.FAVOURITE_ARTISTS)) },
                 onOpenDiscoverChannels = { onNavigate(SettingsTarget(SettingsDestination.DISCOVER_CHANNELS)) },
@@ -126,7 +130,7 @@ internal fun TasteScreen(
             item("taste.loading") { FlowLoadingIndicator(Modifier.fillMaxWidth().height(LoadingHeight)) }
         } else {
             pausedStatus?.let { learningPaused(pausedLabel, it) }
-            tasteContent(state, hiddenLabel, noQueriesLabel, startersLabel, actions)
+            tasteContent(state, hiddenLabel, noQueriesLabel, startersLabel, narrow, actions)
         }
     }
 

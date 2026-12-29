@@ -2228,6 +2228,9 @@
     </plurals>
     <string name="desc_remove_topic">Remove %1$s</string>
     <string name="desc_unblock_topic">Unblock %1$s</string>
+    <string name="topic_blocked_pick_title">%1$s is blocked</string>
+    <string name="topic_blocked_pick_text">Videos about it stay hidden while it is blocked.</string>
+    <string name="topic_blocked_pick_confirm">Pick anyway</string>
     <plurals name="selected_count_template">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
@@ -5355,12 +5358,17 @@
     <string name="settings_diagnostics_reset_summary">Try this if videos stop or won\'t play</string>
     <string name="settings_section_home_snapshots">Home snapshots</string>
     <string name="diagnostics_record_home_snapshots">Record Home snapshots</string>
-    <string name="settings_diagnostics_record_snapshots_summary">Keeps your last 3 Home loads on this device for a recommendation report</string>
+    <string name="settings_diagnostics_record_snapshots_summary">Keeps your last 3 Home loads and the Shorts you see on this device, with Shorts sources mixed evenly</string>
     <string name="diagnostics_export_home_snapshot">Export latest snapshot</string>
     <string name="settings_diagnostics_export_snapshot_summary">Contains titles from your watch history</string>
     <string name="diagnostics_title_phrases">Read watched titles</string>
-    <string name="settings_diagnostics_title_phrases_summary">Home searches by your watched titles and leaves out subjects you moved on from, for testing</string>
+    <string name="settings_diagnostics_title_phrases_summary">Home searches by your watched titles and leaves out subjects you moved on from</string>
     <string name="diagnostics_no_home_snapshot">Open Home with recording on first</string>
+    <string name="diagnostics_export_shorts_log">Export Shorts log</string>
+    <string name="settings_diagnostics_export_shorts_log_summary">Contains the Shorts you saw and how long you watched them</string>
+    <string name="diagnostics_no_shorts_log">Watch Shorts with recording on first</string>
+    <string name="diagnostics_shorts_log_exported">Shorts log exported</string>
+    <string name="diagnostics_shorts_log_export_failed">Couldn\'t export the Shorts log</string>
     <string name="diagnostics_snapshot_exported">Snapshot exported</string>
     <string name="diagnostics_snapshot_export_failed">Couldn\'t export the snapshot</string>
     <string name="settings_keywords_diagnostics">logs, crash, bug report, debug, support, logcat</string>
@@ -5470,7 +5478,36 @@
     <string name="taste_interests_header">Interests</string>
     <string name="taste_interests_footer">Boost a topic to see more of it, or block it to see none of it.</string>
     <string name="taste_interests_empty">Watch a few videos and your interests show up here</string>
+    <string name="taste_group_under_pick">%1$s: %2$s</string>
+    <plurals name="taste_branch_groups">
+        <item quantity="one">%d group</item>
+        <item quantity="other">%d groups</item>
+    </plurals>
+    <string name="taste_feed_header">Home feed</string>
+    <string name="taste_narrow_title">Stay close to my interests</string>
+    <string name="taste_narrow_summary">Fewer loosely related videos and fewer new finds</string>
+    <string name="taste_narrow_keywords">narrow, tighten, focus, strict, broad, loosely related, exploration, discovery</string>
+    <string name="taste_all_interests_title">All interests</string>
+    <string name="taste_all_interests_summary">Every group Flow learned, to open and clean up</string>
+    <string name="taste_all_interests_empty_title">No interests yet</string>
+    <string name="taste_all_interests_footer">Open a group to boost, remove or block what is in it.</string>
+    <plurals name="taste_group_topics">
+        <item quantity="one">%d topic</item>
+        <item quantity="other">%d topics</item>
+    </plurals>
+    <string name="taste_group_open">See all topics</string>
+    <string name="taste_group_topics_header">Topics</string>
+    <string name="taste_group_footer">Remove forgets a topic until you watch it again. Block hides videos about it.</string>
+    <string name="taste_topic_remove">Remove</string>
+    <string name="taste_group_remove">Remove this group</string>
+    <string name="taste_group_remove_title">Remove this group?</string>
+    <plurals name="taste_group_remove_body">
+        <item quantity="one">Flow forgets %d topic. Videos about it can still show, and watching one brings it back.</item>
+        <item quantity="other">Flow forgets %d topics. Videos about them can still show, and watching one brings them back.</item>
+    </plurals>
+    <string name="taste_interests_rebuilding">Reading your watch history to learn your interests again</string>
     <string name="taste_topic_boosted">Boosted</string>
+    <string name="taste_topic_blocked">Blocked</string>
     <string name="taste_picks_header">Your picks</string>
     <string name="taste_evidence_often">Watched often</string>
     <string name="taste_evidence_some">Watched a few times</string>

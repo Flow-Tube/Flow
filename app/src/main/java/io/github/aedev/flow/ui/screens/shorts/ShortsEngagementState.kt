@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.model.toVideo
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
+import io.github.aedev.flow.data.shorts.log.ShortsReelEvent
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ internal class ShortsEngagementState(
     private val scope: CoroutineScope,
     private val engagement: VideoEngagementUseCase,
     private val savedShorts: SavedShorts,
+    private val onAction: (ShortVideo, ShortsReelEvent) -> Unit = { _, _ -> },
 ) {
     private val savedShortIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -73,8 +75,10 @@ internal class ShortsEngagementState(
         val video = short.toVideo()
         if (engagement.likeState(video.id).first() == "LIKED") {
             engagement.removeLike(video.id)
+            onAction(short, ShortsReelEvent.UNLIKED)
         } else {
             engagement.like(video)
+            onAction(short, ShortsReelEvent.LIKED)
         }
     }
 
@@ -87,7 +91,9 @@ internal class ShortsEngagementState(
     fun toggleSave(short: ShortVideo) {
         scope.launch(PerformanceDispatcher.diskIO) {
             val video = short.toVideo()
-            if (savedShorts.toggle(video)) {
+            val saved = savedShorts.toggle(video)
+            onAction(short, if (saved) ShortsReelEvent.SAVED else ShortsReelEvent.UNSAVED)
+            if (saved) {
                 runCatching {
                     FlowNeuroEngine.onVideoInteraction(video.copy(isShort = true), InteractionType.SAVED)
                 }

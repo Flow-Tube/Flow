@@ -48,7 +48,7 @@ private val RadarMaxWidth = 280.dp
 private val RadarStroke = 2.dp
 private val RadarGridStroke = 1.dp
 private val LegendDot = 10.dp
-private val MeterSpacing = 6.dp
+internal val MeterSpacing = 6.dp
 private const val RADAR_RINGS = 4
 private const val PROFILE_FILL_ALPHA = 0.28f
 private const val START_ANGLE = -PI / 2
@@ -238,6 +238,7 @@ internal fun TasteMeterRow(
     shape: Shape,
     detail: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
     onDpadClick: (() -> Unit)? = null,
 ) {
     SegmentedListItem(
@@ -251,6 +252,7 @@ internal fun TasteMeterRow(
                 detail?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         },
+        leadingContent = leading,
         trailingContent = trailing,
     ) {
         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
