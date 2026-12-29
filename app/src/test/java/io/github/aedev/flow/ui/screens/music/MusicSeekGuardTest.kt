@@ -36,4 +36,12 @@ class MusicSeekGuardTest {
 
         assertThat(guard.accept(5_000L)).isEqualTo(5_000L)
     }
+
+    @Test
+    fun `a cleared guard shows the next report at once`() {
+        guard.seekRequested(60_000L)
+        guard.clear()
+
+        assertThat(guard.accept(0L)).isEqualTo(0L)
+    }
 }

@@ -19,6 +19,11 @@ internal class MusicSeekGuard(
         startedAtMs = now()
     }
 
+    /** Another move replaces the requested one, so the player's next report is shown as it is. */
+    fun clear() {
+        pendingPosition = null
+    }
+
     /** The position to show for a player report, or null while a seek is still in flight. */
     fun accept(position: Long): Long? {
         val pending = pendingPosition ?: return position
