@@ -367,6 +367,7 @@ class PlayerPreferences(
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val NOTIF_NEW_VIDEOS_ENABLED = booleanPreferencesKey("notif_new_videos_enabled")
         val NOTIF_SHORTS_ENABLED = booleanPreferencesKey("notif_shorts_enabled")
+        val NOTIF_SCHEDULED_ENABLED = booleanPreferencesKey("notif_scheduled_enabled")
         val NOTIF_REMINDERS_ENABLED = booleanPreferencesKey("notif_reminders_enabled")
         val NOTIF_GENERAL_ENABLED = booleanPreferencesKey("notif_general_enabled")
 
@@ -3348,6 +3349,17 @@ class PlayerPreferences(
     suspend fun setNotifShortsEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.NOTIF_SHORTS_ENABLED] = enabled
+        }
+    }
+
+    /** Alerts for streams and premieres when they are announced; off, they alert once, at their start (#3073). */
+    val notifScheduledEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.NOTIF_SCHEDULED_ENABLED] ?: true }
+
+    suspend fun setNotifScheduledEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.NOTIF_SCHEDULED_ENABLED] = enabled
         }
     }
 

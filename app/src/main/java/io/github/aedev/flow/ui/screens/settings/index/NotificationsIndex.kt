@@ -32,6 +32,7 @@ internal object NotificationsIndex {
     val newVideos = entry("new_videos", R.string.notif_type_new_videos, types, R.string.notif_type_new_videos_subtitle)
     val inbox = entry("inbox", R.string.notif_inbox_title, types)
     val shorts = entry("shorts", R.string.notif_type_shorts, types, R.string.notif_type_shorts_subtitle)
+    val scheduled = entry("scheduled", R.string.notif_type_scheduled, types, R.string.notif_type_scheduled_subtitle)
     val downloads = entry("downloads", R.string.notif_type_downloads, types, R.string.notif_type_downloads_subtitle)
     val reminders = entry("reminders", R.string.notif_type_reminders, types, R.string.notif_type_reminders_subtitle)
     val updates =
@@ -54,5 +55,19 @@ internal object NotificationsIndex {
     val system =
         entry("system", R.string.notif_system_settings, R.string.settings_section_more, R.string.notif_system_settings_subtitle)
 
-    val all = listOf(enabled, interval, newVideos, inbox, shorts, downloads, reminders, updates, updatePageOnLaunch, general, system)
+    val all =
+        listOf(
+            enabled,
+            interval,
+            newVideos,
+            inbox,
+            shorts,
+            scheduled,
+            downloads,
+            reminders,
+            updates,
+            updatePageOnLaunch,
+            general,
+            system,
+        )
 }

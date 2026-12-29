@@ -32,6 +32,15 @@ sealed interface NewVideoKind {
         val startMs: Long,
     ) : NewVideoKind
 
+    /** When it starts, for one that is still to start and says when. */
+    val startsAtMs: Long?
+        get() =
+            when (this) {
+                is ScheduledStream -> startMs
+                is Premiere -> startMs
+                Upload, Live, UpcomingStream -> null
+            }
+
     companion object {
         /** From a player lookup's row; no row, or an upcoming premiere with no start time, stays an upload. */
         fun of(lookedUp: Video?): NewVideoKind {

@@ -15,6 +15,7 @@ internal data class SubscriptionCheckPlan(
     val alertsWanted: Boolean,
     val announceReelsInFeed: Boolean,
     val notifyShorts: Boolean,
+    val notifyScheduled: Boolean = true,
     val autoDownloadEnabled: Boolean = false,
     val autoChannels: Set<String> = emptySet(),
     val includeShorts: Boolean = false,
@@ -31,6 +32,21 @@ internal data class SubscriptionCheckPlan(
                 announceReelsInFeed = announceReelsInFeed,
                 notifyShorts = notifyShorts,
             )
+
+    /** Whether a video [alert] let through is announced now that its [kind] is known. */
+    fun announces(kind: NewVideoKind): Boolean = notifyScheduled || (kind != NewVideoKind.UpcomingStream && kind.startsAtMs == null)
+
+    /**
+     * The alert to send when [video] starts, for one [announces] held back. The channel's pointer moves
+     * past it, so no later check would find it again.
+     */
+    fun startAlert(
+        channelId: String,
+        video: SubscriptionNotifications.NewVideoEntry,
+    ): UpcomingReminder? =
+        video.kind.startsAtMs?.takeUnless { announces(video.kind) }?.let { startMs ->
+            UpcomingReminder(video.videoId, startMs, video.videoTitle, video.channelName, video.thumbnailUrl, bellChannelId = channelId)
+        }
 
     /** Before classification; [downloadsKind] still has to pass once the video's kind is known. */
     fun download(entry: CheckedEntry): Boolean = autoDownloads(entry.channelId) && (!entry.isShort || includeShorts)

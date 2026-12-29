@@ -7,9 +7,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import dagger.hilt.android.EntryPointAccessors
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.profile.ProfileWork
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 class UpcomingVideoReminderWorker(
@@ -22,20 +24,35 @@ class UpcomingVideoReminderWorker(
         val title = inputData.getString(KEY_TITLE).orEmpty()
         val channelName = inputData.getString(KEY_CHANNEL_NAME).orEmpty()
         val thumbnailUrl = inputData.getString(KEY_THUMBNAIL_URL)
+        val bellChannelId = inputData.getString(KEY_BELL_CHANNEL_ID)
 
         if (videoId.isBlank() || title.isBlank() || channelName.isBlank()) {
             return Result.failure()
         }
 
-        NotificationHelper.showUpcomingVideoLiveNotification(
-            context = applicationContext,
-            videoId = videoId,
-            title = title,
-            channelName = channelName,
-            thumbnailUrl = thumbnailUrl,
-        )
-        PlayerPreferences(applicationContext).setUpcomingVideoReminder(videoId, enabled = false)
+        val preferences = PlayerPreferences(applicationContext)
+        if (bellChannelId == null || bellStillWants(bellChannelId, preferences)) {
+            NotificationHelper.showUpcomingVideoLiveNotification(
+                context = applicationContext,
+                videoId = videoId,
+                title = title,
+                channelName = channelName,
+                thumbnailUrl = thumbnailUrl,
+            )
+        }
+        preferences.setUpcomingVideoReminder(videoId, enabled = false)
         return Result.success()
+    }
+
+    private suspend fun bellStillWants(
+        channelId: String,
+        preferences: PlayerPreferences,
+    ): Boolean {
+        val subscriptions =
+            EntryPointAccessors
+                .fromApplication(applicationContext, SubscriptionCheckWorker.Dependencies::class.java)
+                .subscriptionRepository()
+        return preferences.notifNewVideosEnabled.first() && channelId in subscriptions.notifyingChannelIds().first()
     }
 
     companion object {
@@ -43,6 +60,7 @@ class UpcomingVideoReminderWorker(
         private const val KEY_TITLE = "title"
         private const val KEY_CHANNEL_NAME = "channel_name"
         private const val KEY_THUMBNAIL_URL = "thumbnail_url"
+        private const val KEY_BELL_CHANNEL_ID = "bell_channel_id"
 
         fun scheduleReminder(
             context: Context,
@@ -51,7 +69,12 @@ class UpcomingVideoReminderWorker(
             title: String,
             channelName: String,
             thumbnailUrl: String?,
-        ) = enqueue(context, UpcomingReminder(videoId, releaseTimeMs, title, channelName, thumbnailUrl), ExistingWorkPolicy.REPLACE)
+        ) = schedule(context, UpcomingReminder(videoId, releaseTimeMs, title, channelName, thumbnailUrl))
+
+        fun schedule(
+            context: Context,
+            reminder: UpcomingReminder,
+        ) = enqueue(context, reminder, ExistingWorkPolicy.REPLACE)
 
         /** Queues [reminder] again unless it is already queued, as at the start of its profile. */
         fun restore(
@@ -79,6 +102,7 @@ class UpcomingVideoReminderWorker(
                     .putString(KEY_TITLE, reminder.title)
                     .putString(KEY_CHANNEL_NAME, reminder.channelName)
                     .putString(KEY_THUMBNAIL_URL, reminder.thumbnailUrl)
+                    .putString(KEY_BELL_CHANNEL_ID, reminder.bellChannelId)
                     .build()
 
             val request =
