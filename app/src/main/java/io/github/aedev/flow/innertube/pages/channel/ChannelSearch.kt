@@ -12,6 +12,7 @@ import io.github.aedev.flow.innertube.pages.renderer.forEachObject
 import io.github.aedev.flow.innertube.pages.renderer.toFeedItem
 import io.github.aedev.flow.innertube.pages.stringOrNull
 import io.github.aedev.flow.utils.avatarImageIdentityKey
+import io.github.aedev.flow.utils.relativedate.RelativeUploadDateParser
 import kotlinx.serialization.json.JsonElement
 import io.github.aedev.flow.innertube.models.response.ChannelSearchResponse.Contents.TwoColumnBrowseResultsRenderer.Tab as SearchTab
 
@@ -216,6 +217,7 @@ private fun parseVideoRenderer(
     val duration = parseLengthText(r.lengthText?.simpleText)
     val viewCount = parseYouTubeViewCount(r.viewCountText?.simpleText)
     val avatarUrls = r.channelAvatarUrls(channelThumbnailUrl)
+    val uploadText = r.publishedTimeText?.simpleText.orEmpty()
     return io.github.aedev.flow.data.model.Video(
         id = videoId,
         title = title,
@@ -224,7 +226,8 @@ private fun parseVideoRenderer(
         thumbnailUrl = thumbnail,
         duration = duration,
         viewCount = viewCount,
-        uploadDate = r.publishedTimeText?.simpleText ?: "",
+        uploadDate = uploadText,
+        timestamp = RelativeUploadDateParser.parse(uploadText, YouTube.locale.hl) ?: 0L,
         channelThumbnailUrl = avatarUrls.firstOrNull().orEmpty(),
         channelThumbnailUrls = avatarUrls,
         membersOnlyText = membersOnlyLabels[videoId],

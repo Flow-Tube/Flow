@@ -38,6 +38,13 @@ class DateDisplayTest {
     }
 
     @Test
+    fun `an unknown date shows nothing in every mode`() {
+        for (mode in DateDisplayMode.entries) {
+            assertEquals("", formatUploadDateConfigured("", mode, DateFormatStyle.ISO, TestDateLabels, timestampFallbackMs = 0L))
+        }
+    }
+
+    @Test
     fun `stored timestamp ages instead of resetting relative text`() {
         val now = 2_000_000_000_000L
         val publicationTimestamp = now - 25L * 60L * 60L * 1000L
