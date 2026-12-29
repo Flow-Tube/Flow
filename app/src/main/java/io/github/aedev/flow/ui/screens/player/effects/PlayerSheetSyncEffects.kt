@@ -29,6 +29,7 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.expandsOnLoad
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
 /** How far a collapse has to move the video before the full controls hand over. */
@@ -112,8 +113,16 @@ internal fun AutoplayCommentsHoldEffect(
         ) { state, browsing -> browsing && state.isAtLeast(Lifecycle.State.RESUMED) }
             .collect(viewModel::setAutoplayHold)
     }
+    LaunchedEffect(viewModel, lifecycle) {
+        combine(lifecycle.currentStateFlow, snapshotFlow { screenState.writingComment }) { state, writing ->
+            writing && state.isAtLeast(Lifecycle.State.RESUMED)
+        }.distinctUntilChanged().collect(viewModel::setWritingHold)
+    }
     DisposableEffect(viewModel) {
-        onDispose { viewModel.setAutoplayHold(false) }
+        onDispose {
+            viewModel.setAutoplayHold(false)
+            viewModel.setWritingHold(false)
+        }
     }
 }
 

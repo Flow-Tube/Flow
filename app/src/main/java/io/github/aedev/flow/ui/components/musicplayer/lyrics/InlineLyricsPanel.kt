@@ -163,6 +163,7 @@ internal fun InlineLyricsPanel(
         state = state,
         positionProvider = positionProvider,
         smoothLines = smoothLines,
+        lightsEarly = display.animationStyle.lightsEarly(),
     )
 
     LaunchedEffect(state.scrollTargetIndex, state.isAutoScrollEnabled) {

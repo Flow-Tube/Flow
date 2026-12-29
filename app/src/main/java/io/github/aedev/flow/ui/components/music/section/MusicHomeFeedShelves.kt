@@ -345,20 +345,42 @@ internal fun LazyListScope.dynamicHome(
     onAlbumClick: (String) -> Unit,
     onTrackMenu: (MusicTrack) -> Unit,
     onCollectionMenu: (MusicTrack) -> Unit,
+    onArtistClick: (String) -> Unit = {},
 ) {
     val sections = uiState.dynamicSections.filterNot { it.title.isDuplicateOfADedicatedShelf() }
+    dynamicShelves(sections, sections.indices, downloaded, onSongClick, onAlbumClick, onTrackMenu, onCollectionMenu, onArtistClick)
+}
+
+/** The [range] of [sections] as YouTube Music sent them, keyed by their place among all of [sections]. */
+@Suppress("LongParameterList")
+internal fun LazyListScope.dynamicShelves(
+    sections: List<MusicSection>,
+    range: IntRange,
+    downloaded: Set<String>,
+    onSongClick: (MusicTrack, List<MusicTrack>, String?) -> Unit,
+    onAlbumClick: (String) -> Unit,
+    onTrackMenu: (MusicTrack) -> Unit,
+    onCollectionMenu: (MusicTrack) -> Unit,
+    onArtistClick: (String) -> Unit,
+    onShelfEnd: ((MusicSection) -> Unit)? = null,
+) {
     val keys = uniqueItemKeys(sections.map { "dynamic:${it.title}" })
-    sections.forEachIndexed { index, section ->
+    for (index in range) {
+        val section = sections[index]
         item(key = keys[index], contentType = MusicShelfContentType.TrackCards) {
             MusicTrackCardShelf(
                 title = section.title,
                 tracks = section.tracks,
                 keyNamespace = "dynamic_${index}_${section.title}",
+                subtitle = section.label,
+                leading = section.thumbnailUrl?.let { url -> { MusicSeedThumbnail(url = url, isArtist = false) } },
                 downloadedTrackIds = downloaded,
                 onTrackClick = { onSongClick(it, section.tracks, section.title) },
                 onTrackMenu = onTrackMenu,
-                onCollectionClick = { onAlbumClick(it.videoId) },
-                onCollectionMenu = onCollectionMenu,
+                onCollectionClick = { if (it.itemType == MusicItemType.ARTIST) onArtistClick(it.videoId) else onAlbumClick(it.videoId) },
+                onCollectionMenu = { if (it.itemType != MusicItemType.ARTIST) onCollectionMenu(it) },
+                trackSubtitle = { if (it.itemType == MusicItemType.ARTIST) stringResource(R.string.artist) else it.artist },
+                onNearEnd = onShelfEnd?.takeIf { section.moreBrowseId != null }?.let { grow -> { grow(section) } },
             )
         }
     }

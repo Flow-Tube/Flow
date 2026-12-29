@@ -115,9 +115,10 @@ fun PlaylistDetailScreen(
         val more = if (sortOrder == PlaylistSortOrder.MANUAL) viewModel.queueSource(displayVideos.size) else null
         onPlayPlaylist(displayVideos, startIndex, shuffle, uiState.playlistName, more)
     }
-    val canReorder = isUserCreated && sortOrder == PlaylistSortOrder.MANUAL && !isSearching
+    val isEditable = isUserCreated || uiState.isAccountOwn
+    val canReorder = isEditable && sortOrder == PlaylistSortOrder.MANUAL && !isSearching
     // A saved YouTube playlist mirrors the original; its next sync would bring removed videos back.
-    val canModify = uiState.isLocalPlaylist && !uiState.isSaved
+    val canModify = isEditable
     val exitSelection = {
         selectionMode = false
         selectedIds = emptySet()

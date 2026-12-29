@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <application>
+        <activity
+            android:name="io.github.aedev.flow.auth.login.GoogleLoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Flow" />
+
+        <activity
+            android:name="io.github.aedev.flow.auth.ui.YouTubeAccountActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Flow" />
+
+        <activity
+            android:name="io.github.aedev.flow.discord.DiscordLoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Flow" />
+
+        <receiver
+            android:name="io.github.aedev.flow.updater.UpdateInstallReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+    </application>
+</manifest>

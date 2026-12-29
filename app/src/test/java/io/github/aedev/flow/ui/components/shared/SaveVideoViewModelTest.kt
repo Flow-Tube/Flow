@@ -1,6 +1,9 @@
 package io.github.aedev.flow.ui.components.shared
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.account.AccountPlaylistChoice
+import io.github.aedev.flow.data.account.FakeAccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.Video
@@ -20,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.util.Optional
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SaveVideoViewModelTest {
@@ -91,6 +95,53 @@ class SaveVideoViewModelTest {
                 repository.addVideosToPlaylist(any(), queue)
             }
             assertThat(viewModel.filledIds.value).hasSize(1)
+        }
+
+    private val account =
+        FakeAccountPlaylists(
+            listOf("WL", "PLroad").map { AccountPlaylistChoice(it, it, PlaylistPrivacy.PRIVATE, containsVideo = false) },
+        )
+
+    private fun signedIn() =
+        SaveVideoViewModel(repository, preferences, Optional.of(account)).also {
+            it.startSavingSeveral(queue)
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+
+    @Test
+    fun `an account's playlist gets the videos on YouTube and not in Flow`() =
+        runTest(testDispatcher) {
+            signedIn().addAll(queue, "PLroad")
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertThat(account.added).containsExactly("PLroad" to listOf("a", "b"))
+            coVerify(exactly = 0) { repository.addVideosToPlaylist(any(), any()) }
+        }
+
+    @Test
+    fun `Watch Later is filled in Flow and on the account`() =
+        runTest(testDispatcher) {
+            signedIn().addAll(queue, PlaylistRepository.WATCH_LATER_ID)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertThat(account.added).containsExactly("WL" to listOf("a", "b"))
+            coVerify(exactly = 1) { repository.addVideosToWatchLater(queue, any()) }
+        }
+
+    @Test
+    fun `a new playlist is made on the account, or in Flow when YouTube refuses`() =
+        runTest(testDispatcher) {
+            val viewModel = signedIn()
+
+            viewModel.createAndAddAll(queue, "Trip", "")
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertThat(account.added).containsExactly("Trip" to listOf("a", "b"))
+            coVerify(exactly = 0) { repository.createPlaylist(any(), any(), any(), any()) }
+
+            account.accepts = false
+            viewModel.createAndAddAll(queue, "Trip", "")
+            testDispatcher.scheduler.advanceUntilIdle()
+            coVerify(exactly = 1) { repository.addVideosToPlaylist(any(), queue) }
         }
 
     private fun video(id: String) =

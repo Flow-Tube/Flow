@@ -5,8 +5,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
 import io.github.aedev.flow.applock.AppLockSettings
 import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
+import io.github.aedev.flow.data.account.HomeSource
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
@@ -305,6 +307,8 @@ class PlayerPreferences(
         val REFRESH_HOME_ON_RESELECT = booleanPreferencesKey("refresh_home_on_reselect")
         val SEARCH_AUTO_KEYBOARD = booleanPreferencesKey("search_auto_keyboard")
         val FEED_AUTOPLAY = stringPreferencesKey("feed_autoplay")
+        val HOME_SOURCE = stringPreferencesKey("home_source")
+        val MUSIC_HOME_SOURCE = stringPreferencesKey("music_home_source")
         val HOME_CHIPS_ENABLED = booleanPreferencesKey("home_chips_enabled")
         val HOME_NEW_VIDEOS_BUTTON_ENABLED = booleanPreferencesKey("home_new_videos_button_enabled")
         val RELATED_CARD_STYLE = stringPreferencesKey("related_card_style")
@@ -2468,6 +2472,23 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.FEED_AUTOPLAY] = mode.name
         }
+    }
+
+    val homeSource: Flow<HomeSource> = homeSourceOf(Keys.HOME_SOURCE)
+
+    val musicHomeSource: Flow<HomeSource> = homeSourceOf(Keys.MUSIC_HOME_SOURCE)
+
+    private fun homeSourceOf(key: Preferences.Key<String>): Flow<HomeSource> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> HomeSource.entries.firstOrNull { it.name == preferences[key] } ?: HomeSource.FLOW }
+            .distinctUntilChanged()
+
+    suspend fun setHomeSource(source: HomeSource) {
+        context.playerPreferencesDataStore.edit { it[Keys.HOME_SOURCE] = source.name }
+    }
+
+    suspend fun setMusicHomeSource(source: HomeSource) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_HOME_SOURCE] = source.name }
     }
 
     val homeChipsEnabled: Flow<Boolean> =
@@ -7178,13 +7199,20 @@ enum class MiniCoverMotion {
 
 /**
  * How a synced line moves as it is sung: letters that rise with the fill, held notes that swell and
- * syllable runs that climb (Cadence); words that lift as they fill (Classic); the fill alone (Calm); words that
+ * syllable runs that climb (Cadence); held vowels written out for as long as they last (Fermata); a wavy line
+ * under the sung word (Vibrato); a solid mark that jumps onto each word (Marcato); letters that grow as the
+ * voice passes (Legato); words plucked like strings (Pizzicato); words that lift as they fill (Classic); the fill alone (Calm); words that
  * rise and stay up, short held words swelling letter by letter (Apple Music); or letters riding a low wave
  * behind a trailing fill (Braccato).
  * Stored by name.
  */
 enum class LyricsAnimationStyle {
     CADENCE,
+    FERMATA,
+    VIBRATO,
+    MARCATO,
+    LEGATO,
+    PIZZICATO,
     CLASSIC,
     CALM,
     APPLE_MUSIC,

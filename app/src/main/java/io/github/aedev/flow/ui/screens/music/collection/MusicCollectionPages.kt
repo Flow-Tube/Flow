@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.music.collection
 
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.data.recommendation.MusicSection
 
 private const val MAX_PAGES = 60
 
@@ -17,3 +18,18 @@ internal suspend fun PlaylistDetails.withEveryPage(): PlaylistDetails {
     }
     return details
 }
+
+/** A Daily Mix as the collection its page shows. */
+internal fun MusicSection.toPlaylistDetails(
+    id: String,
+    description: String,
+): PlaylistDetails =
+    PlaylistDetails(
+        id = id,
+        title = title,
+        thumbnailUrl = thumbnailUrl ?: tracks.first().thumbnailUrl,
+        author = "",
+        trackCount = tracks.size,
+        description = description,
+        tracks = tracks,
+    )

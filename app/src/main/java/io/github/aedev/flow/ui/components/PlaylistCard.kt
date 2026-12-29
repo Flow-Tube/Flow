@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -85,6 +86,7 @@ fun PlaylistCard(
     layout: PlaylistCardLayout = PlaylistCardLayout.LIST,
     modifier: Modifier = Modifier,
     useInternalPadding: Boolean = true,
+    onMoveToAccount: (() -> Unit)? = null,
 ) {
     PlaylistCardContent(
         title = playlist.name,
@@ -93,6 +95,7 @@ fun PlaylistCard(
         videoCount = playlist.videoCount,
         onClick = onClick,
         onDeleteClick = onDeleteClick,
+        onMoveToAccount = onMoveToAccount,
         onSelect = onSelect,
         selected = selected,
         layout = layout,
@@ -135,6 +138,7 @@ private fun PlaylistCardContent(
     modifier: Modifier,
     useInternalPadding: Boolean,
     isCourse: Boolean = false,
+    onMoveToAccount: (() -> Unit)? = null,
     onSelect: (() -> Unit)? = null,
     selected: Boolean? = null,
 ) {
@@ -174,7 +178,12 @@ private fun PlaylistCardContent(
                 if (selected != null) {
                     Checkbox(checked = selected, onCheckedChange = { onClick() })
                 } else if (onDeleteClick != null) {
-                    PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onSelect = onSelect)
+                    PlaylistCardMenu(
+                        onOpen = onClick,
+                        onDelete = onDeleteClick,
+                        onMoveToAccount = onMoveToAccount,
+                        onSelect = onSelect,
+                    )
                 }
             }
         }
@@ -215,7 +224,7 @@ private fun PlaylistCardContent(
         if (selected != null) {
             Checkbox(checked = selected, onCheckedChange = { onClick() })
         } else if (onDeleteClick != null) {
-            PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onSelect = onSelect)
+            PlaylistCardMenu(onOpen = onClick, onDelete = onDeleteClick, onMoveToAccount = onMoveToAccount, onSelect = onSelect)
         }
     }
 }
@@ -224,6 +233,7 @@ private fun PlaylistCardContent(
 private fun PlaylistCardMenu(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
+    onMoveToAccount: (() -> Unit)?,
     onSelect: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -247,6 +257,16 @@ private fun PlaylistCardMenu(
                 },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
             )
+            if (onMoveToAccount != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.auth_playlist_move_video)) },
+                    onClick = {
+                        showMenu = false
+                        onMoveToAccount()
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.CloudUpload, null) },
+                )
+            }
             if (onSelect != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.select_videos)) },

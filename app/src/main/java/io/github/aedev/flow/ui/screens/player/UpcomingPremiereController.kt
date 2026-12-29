@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.player
 
 import android.content.Context
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.notification.UpcomingReminder
@@ -41,6 +42,7 @@ internal class UpcomingPremiereController(
     private val scope: CoroutineScope,
     private val isLoadCurrent: (Long) -> Boolean,
     private val armMetadata: (videoId: String) -> Unit,
+    private val account: AccountActions? = null,
 ) {
     /** Mirrors the stored reminder ids onto the video the screen currently holds. */
     fun collectReminderState() {
@@ -147,6 +149,7 @@ internal class UpcomingPremiereController(
                 UpcomingVideoReminderWorker.cancelReminder(context, video.id)
             }
             uiState.update { it.copy(isUpcomingReminderSet = enableReminder) }
+            account?.onReminderChanged(video.id, enableReminder)
         }
     }
 }

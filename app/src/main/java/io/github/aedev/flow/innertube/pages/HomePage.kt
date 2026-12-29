@@ -53,11 +53,13 @@ data class HomePage(
             /**
              * A [chipPage] keeps a shelf's list rows, which is how a chip's Quick picks arrives, and its
              * podcast episodes and shows. The normal home composes its own Quick picks, so it asks only
-             * for the two-row cards.
+             * for the two-row cards. A [complete] shelf, the signed-in account's own home, also keeps the
+             * playlists and artists that come without a shuffle or radio, so it shows all YouTube Music sent.
              */
             fun fromMusicCarouselShelfRenderer(
                 renderer: MusicCarouselShelfRenderer,
                 chipPage: Boolean = false,
+                complete: Boolean = false,
             ): Section? {
                 return Section(
                     title =
@@ -84,10 +86,8 @@ data class HomePage(
                     items =
                         renderer.contents
                             .mapNotNull { content ->
-                                if (chipPage) {
-                                    fromChipPageContent(
-                                        content,
-                                    )
+                                if (chipPage || complete) {
+                                    fromChipPageContent(content, complete)
                                 } else {
                                     content.musicTwoRowItemRenderer?.let(::fromMusicTwoRowItemRenderer)
                                 }
@@ -97,9 +97,16 @@ data class HomePage(
                 )
             }
 
-            private fun fromChipPageContent(content: MusicCarouselShelfRenderer.Content): YTItem? =
+            internal fun fromChipPageContent(
+                content: MusicCarouselShelfRenderer.Content,
+                complete: Boolean = false,
+            ): YTItem? =
                 content.musicTwoRowItemRenderer?.let { renderer ->
-                    if (renderer.isPodcast) fromPodcastTwoRow(renderer) else fromMusicTwoRowItemRenderer(renderer)
+                    when {
+                        renderer.isPodcast -> fromPodcastTwoRow(renderer)
+                        complete -> fromMusicTwoRowItemRenderer(renderer) ?: fromBareTwoRow(renderer)
+                        else -> fromMusicTwoRowItemRenderer(renderer)
+                    }
                 }
                     ?: content.musicResponsiveListItemRenderer?.let(RelatedPage::fromMusicResponsiveListItemRenderer)
                     ?: content.musicMultiRowListItemRenderer?.let(::fromMusicMultiRowListItemRenderer)
@@ -123,6 +130,49 @@ data class HomePage(
                     musicVideoType = renderer.onTap.musicVideoType,
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                 )
+            }
+
+            /** A playlist or an artist card without the shuffle and radio entries [fromMusicTwoRowItemRenderer] asks for. */
+            private fun fromBareTwoRow(renderer: MusicTwoRowItemRenderer): YTItem? {
+                val title =
+                    renderer.title.runs
+                        ?.firstOrNull()
+                        ?.text ?: return null
+                val thumbnail = renderer.thumbnailRenderer.musicThumbnailRenderer?.getThumbnailUrl() ?: return null
+                val browseId = renderer.navigationEndpoint.browseEndpoint?.browseId ?: return null
+                val playEndpoint =
+                    renderer.thumbnailOverlay
+                        ?.musicItemThumbnailOverlayRenderer
+                        ?.content
+                        ?.musicPlayButtonRenderer
+                        ?.playNavigationEndpoint
+                        ?.watchPlaylistEndpoint
+                return when {
+                    renderer.isPlaylist -> {
+                        PlaylistItem(
+                            id = browseId.removePrefix("VL"),
+                            title = title,
+                            author =
+                                renderer.subtitle
+                                    ?.runs
+                                    ?.lastOrNull()
+                                    ?.let { Artist(name = it.text, id = null) },
+                            songCountText = null,
+                            thumbnail = thumbnail,
+                            playEndpoint = playEndpoint,
+                            shuffleEndpoint = null,
+                            radioEndpoint = null,
+                        )
+                    }
+
+                    renderer.isArtist -> {
+                        ArtistItem(id = browseId, title = title, thumbnail = thumbnail, shuffleEndpoint = null, radioEndpoint = null)
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
             }
 
             /** A podcast is a playlist of its episodes: `MPSP` + the playlist id. */

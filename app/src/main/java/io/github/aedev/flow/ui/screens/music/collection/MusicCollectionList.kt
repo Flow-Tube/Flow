@@ -24,9 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -52,7 +49,6 @@ import sh.calvin.reorderable.ReorderableLazyListState
 
 // Room for the selection toolbar to float over the last row.
 private val ListEndPadding = 96.dp
-private const val PAGE_AHEAD_ITEMS = 4
 
 /** How the list lets the viewer act on its songs. */
 internal class CollectionListMode(
@@ -62,6 +58,8 @@ internal class CollectionListMode(
     /** Set while a search narrows the list; each song keeps its number in the whole collection. */
     val searchQuery: String = "",
     val positions: Map<String, Int> = emptyMap(),
+    /** Songs can be taken out of the signed-in account's YouTube Music library from here. */
+    val removesFromAccountLibrary: Boolean = false,
 ) {
     val inSelection: Boolean get() = selectedKeys != null
 }
@@ -150,7 +148,17 @@ internal fun MusicCollectionList(
                             }
                         },
                     showMenu = false,
-                    trailingContent = if (mode.inSelection) null else removeButton(mode.kind, track, onRemove),
+                    trailingContent =
+                        if (mode.inSelection) {
+                            null
+                        } else {
+                            removeButton(
+                                mode.kind,
+                                track,
+                                onRemove,
+                                mode.removesFromAccountLibrary,
+                            )
+                        },
                 )
             }
         }
@@ -193,9 +201,18 @@ private fun removeButton(
     kind: MusicCollectionKind?,
     track: MusicTrack,
     onRemove: (MusicTrack) -> Unit,
+    fromAccountLibrary: Boolean,
 ): (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? =
-    when (kind) {
-        MusicCollectionKind.OWN -> {
+    when {
+        fromAccountLibrary -> {
+            {
+                IconButton(onClick = { onRemove(track) }) {
+                    Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = stringResource(R.string.ui_remove_from_library))
+                }
+            }
+        }
+
+        kind == MusicCollectionKind.OWN -> {
             {
                 IconButton(onClick = { onRemove(track) }) {
                     Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = stringResource(R.string.ui_delete_from_playlist))
@@ -203,7 +220,7 @@ private fun removeButton(
             }
         }
 
-        MusicCollectionKind.LIKED -> {
+        kind == MusicCollectionKind.LIKED -> {
             {
                 IconButton(onClick = { onRemove(track) }) {
                     Icon(
@@ -249,25 +266,3 @@ internal fun songsSummary(
 ): String =
     listOfNotNull(pluralStringResource(R.plurals.songs_count_template, count, count), durationText?.takeIf(String::isNotBlank))
         .joinToString(" ${stringResource(R.string.metadata_separator)} ")
-
-/** Asks for the next page once the list is within a few rows of its end and [canLoad]. */
-@Composable
-internal fun LoadMoreNearEnd(
-    listState: LazyListState,
-    loadedCount: Int,
-    canLoad: Boolean,
-    onLoadMore: () -> Unit,
-) {
-    val nearEnd by remember {
-        derivedStateOf {
-            (
-                listState.layoutInfo.visibleItemsInfo
-                    .lastOrNull()
-                    ?.index ?: 0
-            ) >= listState.layoutInfo.totalItemsCount - PAGE_AHEAD_ITEMS
-        }
-    }
-    LaunchedEffect(nearEnd, loadedCount, canLoad) {
-        if (nearEnd && canLoad) onLoadMore()
-    }
-}

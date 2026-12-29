@@ -1,5 +1,6 @@
 package io.github.aedev.flow.innertube.pages.reel
 
+import io.github.aedev.flow.innertube.pages.arrayOrNull
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.renderer.largestImageUrl
@@ -81,12 +82,26 @@ internal fun JsonObject.parseReelLockup(): ReelLockup? {
             ?: return null
     val params = reelWatch?.get("params").stringOrNull()
     val overlay = lockup["overlayMetadata"].objectOrNull()
+    // The signed-in home moved the count into a metadata row: "165K views".
     val viewsText =
         overlay
             ?.get("secondaryText")
             .objectOrNull()
             ?.get("content")
             .stringOrNull()
+            ?: overlay
+                ?.get("secondRow")
+                .objectOrNull()
+                ?.get("metadataParts")
+                .arrayOrNull()
+                ?.firstNotNullOfOrNull {
+                    it
+                        .objectOrNull()
+                        ?.get("text")
+                        .objectOrNull()
+                        ?.get("content")
+                        .stringOrNull()
+                }
     return ReelLockup(
         id = id,
         title =

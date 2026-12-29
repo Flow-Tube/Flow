@@ -42,6 +42,9 @@ private val ClassicLadder = floatArrayOf(0.4f, 0.35f)
 /** Whether [this] style moves whole lines the slow way: a long fade, a scale per distance and a top-down cascade. */
 internal fun LyricsAnimationStyle.smoothLines(): Boolean = this == LyricsAnimationStyle.APPLE_MUSIC || this == LyricsAnimationStyle.BRACCATO
 
+/** Whether [this] style lights a line a little before it starts. */
+internal fun LyricsAnimationStyle.lightsEarly(): Boolean = smoothLines() || posesLetters()
+
 /**
  * How bright a main line is drawn. Lines get dimmer away from the sung one and stay at the dimmest
  * past three lines; the smooth styles dim every other line the same.

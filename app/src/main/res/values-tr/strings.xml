@@ -3851,7 +3851,7 @@
     <string name="settings_diagnostics_reset_summary">Videolar duraklıyorsa veya oynatılmıyorsa bunu dene</string>
     <string name="settings_section_home_snapshots">Ana Sayfa anlık görüntüleri</string>
     <string name="diagnostics_record_home_snapshots">Ana Sayfa anlık görüntülerini kaydet</string>
-    <string name="settings_diagnostics_record_snapshots_summary">Öneri raporu için bu cihazdaki son 3 Ana Sayfa yüklemesini saklar</string>
+    <string name="settings_diagnostics_record_snapshots_summary">Bu cihazda son 3 Ana Sayfa yüklemenizi ve gördüğünüz Shorts\'ları, Shorts kaynakları eşit şekilde karıştırılmış olarak saklar</string>
     <string name="diagnostics_export_home_snapshot">Son anlık görüntüyü dışa aktar</string>
     <string name="settings_diagnostics_export_snapshot_summary">İzleme geçmişinden başlıklar içerir</string>
     <string name="diagnostics_no_home_snapshot">Önce kayıt açıkken Ana Sayfa\'yı aç</string>
@@ -5705,7 +5705,7 @@
     <string name="local_view_albums">Albümler</string>
     <string name="local_view_artists">Sanatçılar</string>
     <string name="diagnostics_title_phrases">İzlenen başlıkları oku</string>
-    <string name="settings_diagnostics_title_phrases_summary">Ana Sayfa, izlediğiniz başlıklara göre arama yapar ve test amacıyla artık ilgilenmediğiniz konuları hariç tutar</string>
+    <string name="settings_diagnostics_title_phrases_summary">Ana Sayfa, izlediğiniz başlıklara göre arama yapar ve artık ilgilenmediğiniz konuları hariç tutar</string>
     <plurals name="playlist_exported_left_out">
         <item quantity="one">Çalma listesi, yalnızca bu telefonda bulunan %1$d cihaz dosyası olmadan kaydedildi</item>
         <item quantity="many">Lista guardada sin %1$d archivos del dispositivo, que solo tiene este teléfono</item>
@@ -5987,4 +5987,59 @@
     <string name="settings_section_audio">Ses</string>
     <string name="settings_quality_video_audio">Video ses kalitesi</string>
     <string name="settings_quality_video_audio_body">Daha düşük kalite daha az veri kullanır. Shorts\'lar, canlı yayınlar ve indirmeler etkilenmez.</string>
+    <string name="music_keep_screen_on_summary">Müzik oynatıcı açıkken ve bir şarkı çalarken</string>
+    <string name="song_credits">Şarkı künyesi</string>
+    <string name="song_credits_empty">Bu şarkı için künye bilgisi listelenmemiş</string>
+    <string name="song_credits_failed">Künye bilgileri yüklenemedi</string>
+    <string name="mini_player_queue_title">Kuyruk Butonunu Göster</string>
+    <string name="mini_player_queue_summary">Videolar kuyruktayken kuyruğu mini oynatıcıdan aç</string>
+    <string name="topic_blocked_pick_title">%1$s engellendi</string>
+    <string name="topic_blocked_pick_text">Engelliyken bununla ilgili videolar gizli kalır.</string>
+    <string name="topic_blocked_pick_confirm">Yine de seç</string>
+    <string name="plays_count_short_template">%1$s çalıyor</string>
+    <string name="queue_view">Görüntüle</string>
+    <string name="diagnostics_export_shorts_log">Shorts günlüğünü dışa aktar</string>
+    <string name="settings_diagnostics_export_shorts_log_summary">Gördüğünüz Shorts\'ları ve bunları ne kadar süre izlediğinizi içerir</string>
+    <string name="diagnostics_no_shorts_log">Önce kayıt açıkken Shorts izle</string>
+    <string name="diagnostics_shorts_log_exported">Shorts günlüğü dışa aktarıldı</string>
+    <string name="diagnostics_shorts_log_export_failed">Shorts günlüğü dışa aktarılamadı</string>
+    <string name="taste_group_under_pick">%1$s: %2$s</string>
+    <plurals name="taste_branch_groups">
+        <item quantity="one">%d grup</item>
+        <item quantity="other">%d grup</item>
+    </plurals>
+    <string name="taste_feed_header">Ana Sayfa akışı</string>
+    <string name="taste_narrow_title">İlgi alanlarıma yakın kal</string>
+    <string name="taste_narrow_summary">Daha az dolaylı ilişkili video ve daha az yeni keşif</string>
+    <string name="taste_narrow_keywords">daraltmak, sıkılaştırmak, odaklamak, katı, geniş, gevşek bağlantılı, keşif, araştırma</string>
+    <string name="taste_all_interests_title">Tüm ilgi alanları</string>
+    <string name="taste_all_interests_summary">Flow\'un öğrendiği her grup, açıp temizlemek için</string>
+    <string name="taste_all_interests_empty_title">Henüz ilgi alanı yok</string>
+    <string name="taste_all_interests_footer">Öne çıkarmak, kaldırmak veya engellemek için bir grubu açın.</string>
+    <plurals name="taste_group_topics">
+        <item quantity="one">%d konu</item>
+        <item quantity="other">%d konu</item>
+    </plurals>
+    <string name="taste_group_open">Tüm konuları gör</string>
+    <string name="taste_group_topics_header">Konular</string>
+    <string name="taste_group_footer">Kaldır, tekrar izleyene kadar bir konuyu unutturur. Engelle, onunla ilgili videoları gizler.</string>
+    <string name="taste_topic_remove">Kaldır</string>
+    <string name="taste_group_remove">Bu grubu kaldır</string>
+    <string name="taste_group_remove_title">Bu grup kaldırılsın mı?</string>
+    <plurals name="taste_group_remove_body">
+        <item quantity="one">Flow %d konuyu unutur. Bununla ilgili videolar yine de görünebilir ve birini izlemek konuyu geri getirir.</item>
+        <item quantity="other">Flow %d konuyu unutur. Bunlarla ilgili videolar yine de görünebilir ve birini izlemek onları geri getirir.</item>
+    </plurals>
+    <string name="taste_interests_rebuilding">İlgi alanlarınızı yeniden öğrenmek için izleme geçmişiniz okunuyor</string>
+    <string name="taste_topic_blocked">Engellendi</string>
+    <string name="lyrics_animation_fermata">Fermata</string>
+    <string name="lyrics_animation_fermata_detail">Uzatılan ünlüler açıkça yazılır: Staaay</string>
+    <string name="lyrics_animation_vibrato">Vibrato</string>
+    <string name="lyrics_animation_vibrato_detail">Söylenen kelimenin altında dalgalı bir çizgi uzanır</string>
+    <string name="lyrics_animation_marcato">Marcato</string>
+    <string name="lyrics_animation_marcato_detail">Dolu bir işaret her kelimenin üzerine zıplar</string>
+    <string name="lyrics_animation_legato">Legato</string>
+    <string name="lyrics_animation_legato_detail">Ses ilerledikçe harfler büyür</string>
+    <string name="lyrics_animation_pizzicato">Pizzicato</string>
+    <string name="lyrics_animation_pizzicato_detail">Kelimeler teller gibi çekilir</string>
 </resources>

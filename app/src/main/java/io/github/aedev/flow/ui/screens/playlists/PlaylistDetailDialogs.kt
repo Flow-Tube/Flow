@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.ui.components.shared.AccountPlaylistOptions
 import io.github.aedev.flow.ui.components.shared.CollectionCoverLabels
 import io.github.aedev.flow.ui.components.shared.CollectionCoverSheet
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
@@ -63,15 +64,25 @@ internal fun PlaylistDetailDialogs(
         }
 
         PlaylistDialog.Edit -> {
+            var privacy by remember { mutableStateOf(uiState.accountPrivacy) }
             CollectionEditDialog(
                 title = stringResource(R.string.edit_playlist_action),
                 confirmLabel = stringResource(R.string.action_save),
                 initialName = uiState.playlistName,
                 initialDescription = uiState.description,
                 icon = Icons.Default.Edit,
+                extra =
+                    privacy?.let { shown ->
+                        {
+                            AccountPlaylistOptions(viewModel.playlistId, uiState.accountPrivacy, shown, onSelect = {
+                                privacy =
+                                    it
+                            })
+                        }
+                    },
                 onDismiss = onDismiss,
                 onConfirm = { name, description ->
-                    viewModel.updatePlaylist(name, description)
+                    viewModel.updatePlaylist(name, description, privacy)
                     onDismiss()
                 },
             )

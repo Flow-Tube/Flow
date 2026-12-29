@@ -19,6 +19,13 @@ class LyricsMotionTest {
     }
 
     @Test
+    fun `Apple Music and Braccato letters still start ahead of the front`() {
+        listOf(AppleMusicMotion, BraccatoMotion).forEach { motion ->
+            assertEquals(150f, rippleTouchMs(0, 1_000, 0.2f, 0.05f, motion), 1e-3f)
+        }
+    }
+
+    @Test
     fun `Cadence keeps the crest and the settled height it had before the styles were added`() {
         assertEquals(0.4f, rippleLift(10_000, 0, 1_000, 0f, 1f, 0f), 0f)
         assertEquals(1f, heldNoteSwell(0, 0, 800), 0f)
