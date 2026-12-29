@@ -523,13 +523,8 @@ object InnertubeMusicService {
             }
         }
 
-    suspend fun getMediaInfo(videoId: String): io.github.aedev.flow.innertube.models.MediaInfo? =
-        withContext(Dispatchers.IO) {
-            try {
-                YouTube.getMediaInfo(videoId).getOrNull()
-            } catch (e: Exception) {
-                e.printStackTrace()
-                null
-            }
-        }
+    suspend fun getMediaInfo(
+        videoId: String,
+        withStreams: Boolean = true,
+    ): io.github.aedev.flow.innertube.models.MediaInfo = withContext(Dispatchers.IO) { YouTube.getMediaInfo(videoId, withStreams) }
 }

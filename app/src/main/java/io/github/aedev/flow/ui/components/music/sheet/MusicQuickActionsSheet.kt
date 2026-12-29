@@ -123,6 +123,7 @@ fun MusicQuickActionsSheet(
                             channelId = track.channelId,
                             viewCount = track.views,
                             durationSeconds = track.duration,
+                            isSong = true,
                         ),
                 )
             }
