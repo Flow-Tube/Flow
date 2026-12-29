@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.playlists
 
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.accountDigest
+import io.github.aedev.flow.auth.library.KeptPlaylists
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.moveFromFlow
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -38,15 +39,18 @@ class PlaylistMoveOffer
         private val settings: AccountSettings,
         private val repository: PlaylistRepository,
         private val playlists: AccountPlaylists,
+        private val kept: KeptPlaylists,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
-        /** Flow's playlists to offer [account], or empty when it was already asked or there are none. */
+        /** Flow's playlists to offer [account], bar the ones kept from it; empty when it was already asked or there are none. */
         suspend fun offerFor(account: String): List<MovablePlaylist> {
             if (accountDigest(account) in settings.moveOffered.first()) return emptyList()
             val video = repository.getUserCreatedVideoPlaylistsFlow().first().map { MovablePlaylist(it, music = false) }
             val music = repository.getUserCreatedMusicPlaylistsFlow().first().map { MovablePlaylist(it, music = true) }
+            val fromAccount = kept.idsOf(account)
             return (music + video).filter { candidate ->
-                candidate.playlist.id !in FixedIds && repository.holdsOnlineSongs(candidate.playlist.id)
+                candidate.playlist.id !in FixedIds && candidate.playlist.id !in fromAccount &&
+                    repository.holdsOnlineSongs(candidate.playlist.id)
             }
         }
 

@@ -85,6 +85,7 @@ class YouTubeLibrary
         private val likeSync: LikeSyncState,
         internal val history: AccountHistory,
         private val savedShorts: SavedShortRemoval,
+        private val kept: KeptPlaylists,
     ) : AccountLibrary {
         override val librarySongsTitle: Int = R.string.auth_library_songs
 
@@ -146,13 +147,6 @@ class YouTubeLibrary
             changes.update { it + 1 }
         }
 
-        /** Both of the account's playlist lists, as read: YouTube's and YouTube Music's library. */
-        private class PlaylistLists(
-            val account: String,
-            val youtube: List<AccountLibraryPlaylist>,
-            val youtubeMusic: List<AccountLibraryPlaylist>,
-        )
-
         /**
          * Music lists what YouTube Music's library holds, its podcasts and then its saved albums last, and Videos the rest of YouTube's
          * playlists, each under one only, as [splitAccountPlaylists] decides; both playlist lists are read together, and
@@ -192,16 +186,25 @@ class YouTubeLibrary
 
         internal fun playlistSplit(): Flow<AccountPlaylistSplit> =
             cached(PLAYLISTS, noPlaylists) { account -> playlistLists(account) }
-                .mapLatest { lists ->
-                    if (lists === noPlaylists) {
-                        AccountPlaylistSplit()
-                    } else {
-                        val before = kinds.shownAs(lists.account)
-                        val shown = playlistSidesShown(lists.youtube, lists.youtubeMusic)
-                        if (shown.any { (id, music) -> before[id] != music }) kinds.rememberShown(lists.account, shown)
-                        splitAccountPlaylists(lists.youtube, lists.youtubeMusic, kinds.madeAs(lists.account), before + shown)
-                    }
-                }.distinctUntilChanged()
+                .mapLatest { lists -> if (lists === noPlaylists) AccountPlaylistSplit() else split(lists) }
+                .distinctUntilChanged()
+
+        private suspend fun split(lists: PlaylistLists): AccountPlaylistSplit {
+            val before = kinds.shownAs(lists.account)
+            val shown = playlistSidesShown(lists.youtube, lists.youtubeMusic)
+            if (shown.any { (id, music) -> before[id] != music }) kinds.rememberShown(lists.account, shown)
+            return splitAccountPlaylists(lists.youtube, lists.youtubeMusic, kinds.madeAs(lists.account), before + shown)
+        }
+
+        /** Every playlist, album and podcast of [account], read now; null when any list could not be read. */
+        internal suspend fun everyPlaylist(account: String): AccountPlaylistSplit? {
+            val split = split(playlistLists(account) ?: return null)
+            val shows = readPodcasts(account) ?: return null
+            val albums = readAlbums() ?: return null
+            val now = System.currentTimeMillis()
+            val music = (split.music + shows + albums.map(LibraryAlbum::asLibraryPlaylist)).distinctBy { it.playlist.id }
+            return AccountPlaylistSplit(music.withoutRemoved(removed.value, now), split.videos.withoutRemoved(removed.value, now))
+        }
 
         private val noPlaylists = PlaylistLists("", emptyList(), emptyList())
 
@@ -210,7 +213,8 @@ class YouTubeLibrary
                 val youtubeMusic = async { musicPlaylists(account) }
                 val youtube = videoPlaylists(account)
                 val music = youtubeMusic.await()
-                if (youtube == null || music == null) null else PlaylistLists(account, youtube, music)
+                if (youtube == null || music == null) return@coroutineScope null
+                PlaylistLists(account, youtube, music).also { kept.release(account, it.ownIds()) }
             }
 
         /**
@@ -462,15 +466,17 @@ class YouTubeLibrary
             return playlists.distinctBy { it.playlist.id }
         }
 
-        private fun albums(): Flow<List<LibraryAlbum>> =
-            cached(MUSIC_ALBUMS, emptyList()) { musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums) }
+        private fun albums(): Flow<List<LibraryAlbum>> = cached(MUSIC_ALBUMS, emptyList()) { readAlbums() }
 
-        private fun podcasts(): Flow<List<AccountLibraryPlaylist>> =
-            cached(MUSIC_PODCASTS, emptyList()) { account ->
-                musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
-                    ?.flatMap(::parseMusicLibraryPodcasts)
-                    ?.also { podcasts -> signer.rememberPlaylists(account, podcasts.map { it.playlist.id }) }
-            }
+        private suspend fun readAlbums(): List<LibraryAlbum>? =
+            musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums)
+
+        private fun podcasts(): Flow<List<AccountLibraryPlaylist>> = cached(MUSIC_PODCASTS, emptyList(), ::readPodcasts)
+
+        private suspend fun readPodcasts(account: String): List<AccountLibraryPlaylist>? =
+            musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
+                ?.flatMap(::parseMusicLibraryPodcasts)
+                ?.also { podcasts -> signer.rememberPlaylists(account, podcasts.map { it.playlist.id }) }
 
         /** The albums in the account's YouTube Music library, by browse id and playlist id; empty without an account. */
         suspend fun albumIds(): Set<String> = albums().first().flatMapTo(HashSet()) { listOfNotNull(it.browseId, it.playlistId) }

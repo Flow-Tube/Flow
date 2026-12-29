@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAddCheck
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.Sync
@@ -46,10 +47,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountPlan
 import io.github.aedev.flow.auth.account.ChannelChoice
+import io.github.aedev.flow.auth.account.SignOutState
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.ui.components.settings.SettingsPage
+import io.github.aedev.flow.ui.components.shared.FlowConfirmDialog
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
@@ -84,6 +87,17 @@ internal fun YouTubeAccountScreen(
         viewModel.channelMessages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
     }
     val active = state is SessionState.Active
+    val signOutState by viewModel.signOutState.collectAsStateWithLifecycle()
+    val saving = signOutState as? SignOutState.Saving
+    if (signOutState == SignOutState.Unsaved) {
+        FlowConfirmDialog(
+            title = stringResource(R.string.auth_keep_failed_title),
+            text = stringResource(R.string.auth_keep_failed_body),
+            confirmLabel = stringResource(R.string.auth_sign_out),
+            onConfirm = viewModel::signOutAnyway,
+            onDismiss = viewModel::staySignedIn,
+        )
+    }
     SettingsPage(
         title = stringResource(R.string.auth_account_title),
         onBack = onBack,
@@ -98,6 +112,7 @@ internal fun YouTubeAccountScreen(
                 session = session,
                 plan = plan,
                 expired = !active,
+                switchable = saving == null,
                 channels = channels,
                 loadingChannels = loading,
                 onOpenChannels = viewModel::loadChannels,
@@ -164,9 +179,25 @@ internal fun YouTubeAccountScreen(
                     )
                 }
             }
+            row("auth.account.keep") { shape ->
+                val keep by viewModel.keepPlaylists.collectAsStateWithLifecycle()
+                FlowSwitchRow(
+                    title = stringResource(R.string.auth_keep_title),
+                    supportingText = stringResource(R.string.auth_keep_summary),
+                    checked = keep,
+                    onCheckedChange = viewModel::setKeepPlaylists,
+                    leadingIcon = Icons.AutoMirrored.Outlined.PlaylistAddCheck,
+                    enabled = saving == null,
+                    shape = shape,
+                )
+            }
             row("auth.account.sign_out") { shape ->
                 FlowNavRow(
                     title = stringResource(R.string.auth_sign_out),
+                    supportingText =
+                        saving?.takeIf { it.total > 0 }?.let { stringResource(R.string.auth_keep_progress, it.done, it.total) },
+                    enabled = saving == null,
+                    trailingContent = if (saving != null) ({ FlowSpinner(modifier = Modifier.size(ProgressSize)) }) else null,
                     leadingIcon = Icons.AutoMirrored.Outlined.Logout,
                     showChevron = false,
                     destructive = true,
@@ -184,6 +215,7 @@ private fun AccountCard(
     session: AccountSession,
     plan: AccountPlan?,
     expired: Boolean,
+    switchable: Boolean,
     channels: List<ChannelChoice>?,
     loadingChannels: Boolean,
     onOpenChannels: () -> Unit,
@@ -193,7 +225,7 @@ private fun AccountCard(
     Box {
         Card(
             onClick = onOpenChannels,
-            enabled = !expired && !loadingChannels,
+            enabled = !expired && switchable && !loadingChannels,
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             colors =

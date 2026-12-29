@@ -6174,6 +6174,11 @@
     <string name="auth_account_signed_out_by_youtube">Signed out by YouTube</string>
     <string name="auth_account_sign_in_again">Sign in again</string>
     <string name="auth_sign_out">Sign out</string>
+    <string name="auth_keep_title">Keep playlists after signing out</string>
+    <string name="auth_keep_summary">Saves your YouTube playlists, Watch Later and saved Shorts in Flow</string>
+    <string name="auth_keep_progress">Saving playlists: %1$d of %2$d</string>
+    <string name="auth_keep_failed_title">Sign out anyway?</string>
+    <string name="auth_keep_failed_body">Some YouTube playlists couldn\'t be saved in Flow. They\'ll disappear from Flow but stay on YouTube.</string>
     <string name="auth_risk_title">Use a secondary account</string>
     <string name="auth_risk_body">YouTube may limit or suspend accounts used in apps it does not make. Flow cannot undo that.</string>
     <string name="auth_risk_storage">Your sign-in stays on this device, encrypted, and is never backed up or synced.</string>

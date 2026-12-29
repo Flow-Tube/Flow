@@ -28,6 +28,13 @@ class AccountSettings
         /** What the viewer watches in Flow is added to the account's YouTube history. */
         val reportHistory: Flow<Boolean> = context.youtubeAccountStore.data.map { it[REPORT_HISTORY] ?: true }
 
+        /** Signing out first saves the account's playlists in Flow. */
+        val keepPlaylists: Flow<Boolean> = context.youtubeAccountStore.data.map { it[KEEP_PLAYLISTS] ?: true }
+
+        suspend fun setKeepPlaylists(enabled: Boolean) {
+            context.youtubeAccountStore.edit { it[KEEP_PLAYLISTS] = enabled }
+        }
+
         suspend fun setReportHistory(enabled: Boolean) {
             context.youtubeAccountStore.edit { it[REPORT_HISTORY] = enabled }
         }
@@ -79,6 +86,7 @@ class AccountSettings
             val PLAN = stringPreferencesKey("plan")
             val STREAM_CHECK = stringPreferencesKey("stream_check")
             val SONGS_REFRESHED = booleanPreferencesKey("songs_refreshed")
+            val KEEP_PLAYLISTS = booleanPreferencesKey("keep_playlists")
             val MOVE_OFFERED = stringSetPreferencesKey("playlist_move_offered")
         }
     }
