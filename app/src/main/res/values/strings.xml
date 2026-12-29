@@ -174,6 +174,16 @@
     <string name="lyrics_animation_summary">How synced lines move as they are sung</string>
     <string name="lyrics_animation_cadence">Cadence</string>
     <string name="lyrics_animation_cadence_detail">Letters rise as they are sung</string>
+    <string name="lyrics_animation_fermata">Fermata</string>
+    <string name="lyrics_animation_fermata_detail">Held vowels are written out: Staaay</string>
+    <string name="lyrics_animation_vibrato">Vibrato</string>
+    <string name="lyrics_animation_vibrato_detail">A wavy line runs under the sung word</string>
+    <string name="lyrics_animation_marcato">Marcato</string>
+    <string name="lyrics_animation_marcato_detail">A solid mark jumps onto each word</string>
+    <string name="lyrics_animation_legato">Legato</string>
+    <string name="lyrics_animation_legato_detail">Letters grow as the voice passes</string>
+    <string name="lyrics_animation_pizzicato">Pizzicato</string>
+    <string name="lyrics_animation_pizzicato_detail">Words are plucked like strings</string>
     <string name="lyrics_animation_classic">Classic</string>
     <string name="lyrics_animation_classic_detail">Words lift as they fill</string>
     <string name="lyrics_animation_calm">Calm</string>

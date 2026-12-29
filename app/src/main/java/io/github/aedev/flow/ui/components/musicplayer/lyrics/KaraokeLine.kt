@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +47,7 @@ import kotlin.math.roundToInt
 
 private val WordLift = 3.dp
 private const val FEATHER_EM = 0.9f
+private const val LINE_START_MS = 100L
 private const val SOFT_GLOW_ALPHA = 0.3f
 private const val NORMAL_GLOW_ALPHA = 0.5f
 private const val BRIGHT_GLOW_ALPHA = 0.8f
@@ -129,8 +131,8 @@ internal inline fun DrawScope.withAlphaLayer(
  * unlit parts always match: a word fills behind a soft gradient front, lifts a few dp on a spring
  * as it starts and settles, and long held notes glow while they last. [animationStyle] Cadence,
  * Apple Music and Braccato move letters instead, each with its own [LyricsMotion] (see
- * [drawCadenceLine]); Calm keeps only the fill. Nothing is allocated per
- * frame; only the active line runs a frame loop, and only while music plays.
+ * [drawCadenceLine]); Calm keeps only the fill, and the styles that pose every letter draw through
+ * [drawPosedLine]. Nothing is allocated per frame; only the active line runs a frame loop, and only while music plays.
  */
 @Composable
 internal fun KaraokeLine(
@@ -155,6 +157,7 @@ internal fun KaraokeLine(
     val moving = motionEnabled && animationStyle != LyricsAnimationStyle.CALM
     val letterMotion = if (motionEnabled) lyricsMotion(animationStyle) else null
     val cadence = letterMotion != null
+    val poses = motionEnabled && animationStyle.posesLetters()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val latestOffset by rememberUpdatedState(syncOffsetMs)
@@ -184,23 +187,25 @@ internal fun KaraokeLine(
             }
         }
     }
-    LaunchedEffect(isCurrent, cadence, panelActive) {
+    LaunchedEffect(isCurrent, cadence, poses, panelActive) {
         // A panel being hidden is not a line ending: nothing should animate where it can't be seen.
-        val letGo = cadence && !isCurrent && wasCurrent[0] && panelActive
+        val letGo = (cadence || poses) && !isCurrent && wasCurrent[0] && panelActive
         wasCurrent[0] = isCurrent
         if (!letGo) {
             exit.snapTo(-1f)
             return@LaunchedEffect
         }
         val motion = letterMotion ?: CadenceMotion
-        val total = motion.exitMs + effectsTailMs(words, lastSungPosition[0], motion)
+        val total = if (poses) POSED_EXIT_MS else motion.exitMs + effectsTailMs(words, lastSungPosition[0], motion)
         exit.snapTo(0f)
         exit.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
         exit.snapTo(-1f)
     }
     LaunchedEffect(isCurrent, moving, panelActive) {
         val target = if (isCurrent && moving) 1f else 0f
-        if (!panelActive) {
+        // A held first word would lose its height to the line's own spring.
+        val startsNow = letterMotion?.followsVoice == true && positionProvider() < (words.firstOrNull()?.startTime ?: 0L) + LINE_START_MS
+        if (!panelActive || (isCurrent && startsNow)) {
             lineLift.snapTo(target)
             return@LaunchedEffect
         }
@@ -221,7 +226,7 @@ internal fun KaraokeLine(
                 )
             }
         val ranges = remember(text, words, isBackground) { wordCharRanges(text, words, isBackground) }
-        val letterSplit = letterMotion?.letters?.takeUnless { isBackground }
+        val letterSplit = (if (poses) LetterSplit.ALL else letterMotion?.letters)?.takeUnless { isBackground }
         val geometry =
             remember(layout, words, ranges, letterSplit, timingsGuessed) {
                 buildKaraokeGeometry(measurer, layout, style, words, ranges, letterSplit, timingsGuessed)
@@ -263,9 +268,23 @@ internal fun KaraokeLine(
                 }
             }
         val frame = remember { CadenceFrame() }
-        val anchor =
-            remember(layout, style) {
-                reflowAnchor(style.textAlign, layout.getParagraphDirection(0) == ResolvedTextDirection.Rtl)
+        val rtl = layout.getParagraphDirection(0) == ResolvedTextDirection.Rtl
+        val anchor = remember(rtl, style) { reflowAnchor(style.textAlign, rtl) }
+        val spring = MaterialTheme.motionScheme
+        val posed =
+            remember(geometry, animationStyle, poses, spring, feather) {
+                if (!poses || geometry.words.isEmpty()) return@remember null
+                val feels = EdgeFeels()
+                val themed =
+                    EdgeFeels(
+                        fast = spring.fastSpatialSpec<Float>().springFeel(feels.fast),
+                        normal = spring.defaultSpatialSpec<Float>().springFeel(feels.normal),
+                    )
+                posedStyle(animationStyle, posedLine(geometry, anchor, fontPx, feather, widthPx.toFloat()), themed, measurer, style)
+            }
+        val posedInk =
+            remember(posed, sungColor, unsungColor, forward, backward) {
+                posed?.let { PosedInk(sungColor, unsungColor, forward, backward) }
             }
 
         Canvas(
@@ -311,7 +330,13 @@ internal fun KaraokeLine(
                 drawCadenceLine(geometry, cadenceInk, frame)
                 return@Canvas
             }
-            if (!isCurrent && lift == 0f) {
+            if (posed != null && posedInk != null && (isCurrent || exiting) && lastSungPosition[0] != Long.MIN_VALUE) {
+                val sungMs = (lastSungPosition[0] - geometry.words.first().startMs).toFloat()
+                posed.line.moveTo(nowMs = if (exiting) sungMs + exitMs else sungMs, exitMs = if (exiting) exitMs else -1f)
+                drawPosedLine(posed, posedInk)
+                return@Canvas
+            }
+            if (!isCurrent && (lift == 0f || posed != null)) {
                 val resting = restingInk?.invoke() ?: unsungColor
                 if (needsUnsungLayer(resting)) {
                     withAlphaLayer(resting.alpha, overscan) { drawText(layout, color = resting.copy(alpha = 1f)) }
@@ -353,7 +378,7 @@ internal fun KaraokeLine(
                 val glowLevel = heldNoteGlowLevel(progress)
                 if (moving && glow != LyricsGlow.OFF && glowLayout != null && glowLevel >= 0) {
                     translate(
-                        left = cell.inkLeft - glowLayout.getBoundingBox(0).left,
+                        left = cell.inkLeft - glowLayout.inkLeft(),
                         top = row.dy + row.layout.firstBaseline - glowLayout.firstBaseline - wordLift,
                     ) {
                         // The word alone can shape differently from its row, so only its blur is drawn.
