@@ -7629,7 +7629,7 @@ enum class ThumbnailSize {
     SMALL,
 }
 
-/** When the bottom bar names its tabs under their icons. */
+/** When the bottom bar and the side rail name their tabs under the icons. */
 enum class NavBarLabels {
     ALWAYS,
     SELECTED,

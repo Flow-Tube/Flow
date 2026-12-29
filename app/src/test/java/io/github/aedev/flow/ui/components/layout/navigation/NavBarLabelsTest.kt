@@ -22,4 +22,12 @@ class NavBarLabelsTest {
         assertThat(NavBarLabels.NEVER.shows(selected = true)).isFalse()
         assertThat(NavBarLabels.NEVER.shows(selected = false)).isFalse()
     }
+
+    @Test
+    fun `the side rail follows the setting until it is expanded`() {
+        assertThat(NavBarLabels.NEVER.showsOnRail(selected = true, railExpanded = false)).isFalse()
+        assertThat(NavBarLabels.SELECTED.showsOnRail(selected = true, railExpanded = false)).isTrue()
+        assertThat(NavBarLabels.SELECTED.showsOnRail(selected = false, railExpanded = false)).isFalse()
+        assertThat(NavBarLabels.NEVER.showsOnRail(selected = false, railExpanded = true)).isTrue()
+    }
 }
