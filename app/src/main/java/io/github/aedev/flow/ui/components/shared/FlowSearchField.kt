@@ -307,7 +307,11 @@ private fun PlatformTextInputMethodRequest.withoutPersonalizedLearning() =
 private fun ReleaseFocusWhenKeyboardCloses() {
     val imeVisible = WindowInsets.isImeVisible
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(imeVisible) { if (!imeVisible) focusManager.clearFocus() }
+    var wasVisible by remember { mutableStateOf(imeVisible) }
+    LaunchedEffect(imeVisible) {
+        if (wasVisible && !imeVisible) focusManager.clearFocus()
+        wasVisible = imeVisible
+    }
 }
 
 private val PillHeight = 40.dp

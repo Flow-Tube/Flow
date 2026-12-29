@@ -1,5 +1,7 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.Checklist
@@ -50,12 +52,14 @@ internal fun MusicCollectionTopBar(
             onClose = actions.onCloseSearch,
             placeholder = stringResource(R.string.search_in_playlist),
             releaseFocusWithKeyboard = true,
+            windowInsets = WindowInsets.statusBars,
         )
         return
     }
     FlowTopBar(
         title = if (selected != null) pluralStringResource(R.plurals.selected_count_template, selected, selected) else state.title,
         onBack = if (selected != null) actions.onClearSelection else actions.onBack,
+        windowInsets = WindowInsets.statusBars,
         actions = {
             if (selected != null) {
                 IconButton(onClick = actions.onSelectAll) {
