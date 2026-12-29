@@ -129,6 +129,7 @@ class SearchReducedLayoutTest {
 
         assertEquals("sJ097VJSZK4", item.id)
         assertEquals(listOf("WTF"), item.artists.map { it.name })
+        assertEquals("WTF", item.podcastId)
         assertEquals("MUSIC_VIDEO_TYPE_PODCAST_EPISODE", item.musicVideoType)
     }
 

@@ -24,6 +24,7 @@ import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.music.YouTubeMusicService
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
+import io.github.aedev.flow.data.music.podcast.MusicPodcastLibrary
 import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
@@ -35,6 +36,7 @@ import io.github.aedev.flow.data.video.downloader.collection.DownloadedCollectio
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
 import io.github.aedev.flow.ui.screens.music.MusicViewModel
+import io.github.aedev.flow.ui.screens.music.keepShow
 import io.github.aedev.flow.ui.screens.music.saveMusicCollection
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -86,6 +88,7 @@ class MusicCollectionViewModel
         private val queuer: BackgroundDownloadQueuer,
         private val collections: DownloadedCollections,
         private val syncState: SavedPlaylistSyncStore,
+        private val podcasts: MusicPodcastLibrary,
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
@@ -113,6 +116,12 @@ class MusicCollectionViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_TIMEOUT_MS), emptyList())
 
         val songSearch = MusicSongSearch(viewModelScope)
+
+        /** The unfinished episode of this show played last. */
+        val continueEpisodeId: StateFlow<String?> =
+            podcasts.continueListening
+                .map { episodes -> episodes.firstOrNull { it.track.podcastId == collectionId }?.track?.videoId }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_TIMEOUT_MS), null)
 
         /** The order the songs are shown in, remembered for this collection. */
         val sortOrder: StateFlow<MusicSortOrder> =
@@ -221,11 +230,12 @@ class MusicCollectionViewModel
                 runCatching {
                     if (state.isKept) {
                         playlists.unsaveExternalPlaylist(collectionId)
+                        podcasts.dropShow(collectionId)
                         _state.update { it.copy(isSaved = false, kind = remoteKind(collectionId)) }
                         R.string.toast_removed_playlist_from_library
                     } else {
                         val complete = loadAll() ?: return@launch
-                        playlists.saveMusicCollection(complete)
+                        playlists.saveMusicCollection(complete, podcasts)
                         _state.update { it.copy(isSaved = true, kind = MusicCollectionKind.SAVED) }
                         R.string.toast_saved_playlist_to_music_library
                     }
@@ -504,6 +514,7 @@ class MusicCollectionViewModel
             val entity = playlists.getPlaylistEntity(collectionId) ?: return loadRemote()
             val videos = playlists.getPlaylistVideosWithAddedAtFlow(collectionId).first()
             val saved = storedCollection(entity, videos, author = "")
+            val isShow = podcasts.isShow(collectionId)
             _state.update {
                 it.copy(
                     kind = MusicCollectionKind.SAVED,
@@ -511,10 +522,13 @@ class MusicCollectionViewModel
                     addedAt = saved.addedAt,
                     isLoading = false,
                     isSaved = true,
+                    isPodcast = isShow,
                 )
             }
             val remote = fetchRemote() ?: return
-            _state.update { it.copy(details = remote) }
+            val isPodcast = remote.isPodcast()
+            _state.update { it.copy(details = remote, isPodcast = it.isPodcast || isPodcast) }
+            if (isPodcast) playlists.keepShow(remote, podcasts)
             recordInGraph(remote)
             val savedIds = videos.map { it.id }
             val complete =
@@ -549,7 +563,13 @@ class MusicCollectionViewModel
                 return
             }
             _state.update {
-                it.copy(kind = remoteKind(collectionId), details = remote, isLoading = false, failed = false)
+                it.copy(
+                    kind = remoteKind(collectionId),
+                    details = remote,
+                    isLoading = false,
+                    failed = false,
+                    isPodcast = remote.isPodcast(),
+                )
             }
             onAccount.check()
             recordInGraph(remote)

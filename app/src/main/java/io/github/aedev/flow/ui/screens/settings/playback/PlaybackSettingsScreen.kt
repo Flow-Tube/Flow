@@ -66,6 +66,7 @@ internal fun PlaybackSettingsScreen(
     val longPressSpeed by viewModel.longPressSpeed.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val commentGifs by viewModel.commentGifs.collectAsStateWithLifecycle()
+    val liveChat by viewModel.liveChat.collectAsStateWithLifecycle()
     val shortsContent by viewModel.shortsContent.collectAsStateWithLifecycle()
     val disableShortsPlayer by viewModel.disableShortsPlayer.collectAsStateWithLifecycle()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsStateWithLifecycle()
@@ -101,6 +102,7 @@ internal fun PlaybackSettingsScreen(
                     musicSpeedSwipe,
                     comments,
                     commentGifs,
+                    liveChat,
                     shortsContent,
                     disableShortsPlayer,
                     backgroundRestricted = !backgroundAllowed,
@@ -137,6 +139,7 @@ internal data class PlaybackStructure(
     val musicSpeedSwipe: Boolean,
     val comments: Boolean,
     val commentGifs: Boolean,
+    val liveChat: Boolean,
     val shortsContent: Boolean,
     val disableShortsPlayer: Boolean,
     val backgroundRestricted: Boolean,

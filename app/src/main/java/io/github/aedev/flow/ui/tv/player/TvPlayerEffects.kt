@@ -13,6 +13,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.ui.screens.player.LiveChatSurface
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
@@ -73,8 +74,8 @@ internal fun TvOverlayFocusEffect(
 }
 
 /**
- * Comments load once per video, the first time their panel opens; live chat polls only while its panel
- * shows and the player is resumed, as on the phone.
+ * Comments load once per video, the first time their panel opens; live chat is told when its panel shows
+ * and when the player is resumed, as on the phone.
  */
 @Composable
 internal fun TvPlayerSheetEffects(
@@ -94,8 +95,9 @@ internal fun TvPlayerSheetEffects(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         combine(lifecycle.currentStateFlow, snapshotFlow { screenState.activeSheet is PlayerSheet.LiveChat }) { state, shown ->
-            shown && state.isAtLeast(Lifecycle.State.RESUMED)
-        }.collect(viewModel::setLiveChatPanelVisible)
+            val inFront = state.isAtLeast(Lifecycle.State.RESUMED)
+            LiveChatSurface(panelVisible = shown && inFront, inFront = inFront)
+        }.collect(viewModel::setLiveChatSurface)
     }
 }
 

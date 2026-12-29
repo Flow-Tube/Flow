@@ -187,7 +187,7 @@ class ViewHistory private constructor(
     ) = savePlaybackPosition(
         videoId = videoId,
         position = dao.getPosition(videoId) ?: 0L,
-        duration = duration,
+        duration = duration.takeIf { it > 0L } ?: dao.getDuration(videoId) ?: 0L,
         title = title,
         thumbnailUrl = thumbnailUrl,
         channelName = channelName,
@@ -275,6 +275,7 @@ class ViewHistory private constructor(
 
     suspend fun clearVideoHistory(videoId: String) {
         dao.deleteEntry(videoId)
+        PlayerPreferences(context).updateMusicPodcasts { it.withoutEpisode(videoId) }
         announce(videoId)
     }
 
@@ -286,6 +287,7 @@ class ViewHistory private constructor(
 
     suspend fun clearAllHistory() {
         dao.clearAll()
+        PlayerPreferences(context).updateMusicPodcasts { it.copy(episodes = emptyMap()) }
         announceAll()
     }
 

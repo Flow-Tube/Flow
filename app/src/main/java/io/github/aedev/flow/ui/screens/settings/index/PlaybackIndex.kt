@@ -369,6 +369,14 @@ internal object PlaybackIndex {
             section = R.string.settings_section_watch_page,
             destination = page,
         )
+    val liveChatInBackground =
+        SettingEntry(
+            key = "playback.live_chat_in_background",
+            title = R.string.content_settings_live_chat_background_title,
+            summary = R.string.content_settings_live_chat_background_subtitle,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+        )
     val endlessRadio =
         SettingEntry(
             key = "playback.endless_radio",
@@ -522,6 +530,7 @@ internal object PlaybackIndex {
                 commentGifs,
                 commentGifsWifiOnly,
                 liveChat,
+                liveChatInBackground,
             ) +
             PlaybackShortsIndex.all +
             listOf(

@@ -29,6 +29,8 @@ data class MusicCollectionUiState(
     val songList: SongList = SongList.NotAsked,
     val isSaved: Boolean = false,
     val isDeleted: Boolean = false,
+    /** A podcast show, whose episodes keep their place. */
+    val isPodcast: Boolean = false,
     /** Your own playlist's first-song cover, and the one you chose over it. */
     val automaticCover: String = "",
     val customCover: String? = null,

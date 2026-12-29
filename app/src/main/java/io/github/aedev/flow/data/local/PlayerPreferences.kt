@@ -19,6 +19,7 @@ import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
+import io.github.aedev.flow.data.music.podcast.MusicPodcasts
 import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
@@ -425,6 +426,7 @@ class PlayerPreferences(
         val ANIMATED_ARTWORK_VIDEO_LENGTH = stringPreferencesKey("animated_artwork_video_length")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
+        val MUSIC_PODCASTS = stringPreferencesKey("music_podcasts")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
         val MUSIC_CROSSFADE_ENABLED = booleanPreferencesKey("music_crossfade_enabled")
         val MUSIC_CROSSFADE_MS = intPreferencesKey("music_crossfade_ms")
@@ -510,6 +512,7 @@ class PlayerPreferences(
         // Player comments preview
         val COMMENTS_ENABLED = booleanPreferencesKey("comments_enabled")
         val LIVE_CHAT_ENABLED = booleanPreferencesKey("live_chat_enabled")
+        val LIVE_CHAT_IN_BACKGROUND = booleanPreferencesKey("live_chat_in_background")
         val COMMENTS_PREVIEW_ENABLED = booleanPreferencesKey("comments_preview_enabled")
         val COMMENT_GIFS_ENABLED = booleanPreferencesKey("comment_gifs_enabled")
         val TIMED_COMMENTS_FOLLOW = booleanPreferencesKey("timed_comments_follow")
@@ -674,6 +677,7 @@ class PlayerPreferences(
         val OVERLAY_PIP_ENABLED = device(booleanPreferencesKey("overlay_pip_enabled"))
         val OVERLAY_AUTOPLAY_ENABLED = device(booleanPreferencesKey("overlay_autoplay_enabled"))
         val OVERLAY_SLEEPTIMER_ENABLED = device(booleanPreferencesKey("overlay_sleeptimer_enabled"))
+        val OVERLAY_SAVE_FRAME_ENABLED = device(booleanPreferencesKey("overlay_save_frame_enabled"))
         val OVERLAY_LOCK_MODE_ENABLED = device(booleanPreferencesKey("overlay_lock_mode_enabled"))
         val OVERLAY_SPEED_INDICATOR_ENABLED = device(booleanPreferencesKey("overlay_speed_indicator_enabled"))
         val OVERLAY_COMMENTS_ENABLED = device(booleanPreferencesKey("overlay_comments_enabled"))
@@ -1126,6 +1130,7 @@ class PlayerPreferences(
             pipEnabled = device[DeviceKeys.OVERLAY_PIP_ENABLED] ?: overlayDefaults.pipEnabled,
             autoplayEnabled = device[DeviceKeys.OVERLAY_AUTOPLAY_ENABLED] ?: overlayDefaults.autoplayEnabled,
             sleepTimerEnabled = device[DeviceKeys.OVERLAY_SLEEPTIMER_ENABLED] ?: overlayDefaults.sleepTimerEnabled,
+            saveFrameEnabled = device[DeviceKeys.OVERLAY_SAVE_FRAME_ENABLED] ?: overlayDefaults.saveFrameEnabled,
             speedIndicatorEnabled =
                 device[DeviceKeys.OVERLAY_SPEED_INDICATOR_ENABLED] ?: overlayDefaults.speedIndicatorEnabled,
             commentsEnabled = device[DeviceKeys.OVERLAY_COMMENTS_ENABLED] ?: overlayDefaults.commentsEnabled,
@@ -3518,6 +3523,15 @@ class PlayerPreferences(
         }
     }
 
+    val overlaySaveFrameEnabled: Flow<Boolean> =
+        overlayPreferences.map { it.saveFrameEnabled }.distinctUntilChanged()
+
+    suspend fun setOverlaySaveFrameEnabled(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.OVERLAY_SAVE_FRAME_ENABLED] = enabled
+        }
+    }
+
     val overlayLockModeEnabled: Flow<Boolean> =
         context.devicePreferencesDataStore.data
             .map { preferences -> preferences[DeviceKeys.OVERLAY_LOCK_MODE_ENABLED] ?: false }
@@ -4159,7 +4173,25 @@ class PlayerPreferences(
         }
     }
 
-    /** Podcasts and other long tracks pick up where they stopped when played again. */
+    val musicPodcasts: Flow<MusicPodcasts> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences.musicPodcasts() }
+            .distinctUntilChanged()
+
+    suspend fun updateMusicPodcasts(change: (MusicPodcasts) -> MusicPodcasts) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences.musicPodcasts()
+            val next = change(current)
+            if (next != current) preferences[Keys.MUSIC_PODCASTS] = ReminderJson.encodeToString(MusicPodcasts.serializer(), next)
+        }
+    }
+
+    private fun Preferences.musicPodcasts(): MusicPodcasts =
+        this[Keys.MUSIC_PODCASTS]
+            ?.let { runCatching { ReminderJson.decodeFromString(MusicPodcasts.serializer(), it) }.getOrNull() }
+            ?: MusicPodcasts()
+
+    /** Long tracks other than podcast episodes, which always do, pick up where they stopped when played again. */
     val musicResumeLongTracks: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.MUSIC_RESUME_LONG_TRACKS] ?: false }
@@ -4866,6 +4898,17 @@ class PlayerPreferences(
     suspend fun setLiveChatEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.LIVE_CHAT_ENABLED] = enabled
+        }
+    }
+
+    val liveChatInBackground: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.LIVE_CHAT_IN_BACKGROUND] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setLiveChatInBackground(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.LIVE_CHAT_IN_BACKGROUND] = enabled
         }
     }
 

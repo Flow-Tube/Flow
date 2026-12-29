@@ -13,6 +13,16 @@ data class Run(
     val navigationEndpoint: NavigationEndpoint?,
 )
 
+/** The playlist of the podcast this run links, whose page is `MPSP` + that id. */
+fun Run.podcastId(): String? =
+    navigationEndpoint
+        ?.browseEndpoint
+        ?.browseId
+        ?.takeIf { it.startsWith(PODCAST_PAGE_PREFIX) }
+        ?.removePrefix(PODCAST_PAGE_PREFIX)
+
+private const val PODCAST_PAGE_PREFIX = "MPSP"
+
 fun List<Run>.splitBySeparator(): List<List<Run>> {
     val res = mutableListOf<List<Run>>()
     var tmp = mutableListOf<Run>()

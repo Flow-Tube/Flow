@@ -194,5 +194,7 @@ internal fun convertSongToMusicTrack(item: SongItem): MusicTrack =
         channelId = item.artists.firstOrNull()?.id ?: "",
         isExplicit = item.explicit,
         isVideoSong = item.isVideoTrack,
+        isPodcastEpisode = item.isPodcastEpisode,
+        podcastId = item.podcastId,
         artists = item.artists.map { MusicArtist(it.name, it.id) },
     )

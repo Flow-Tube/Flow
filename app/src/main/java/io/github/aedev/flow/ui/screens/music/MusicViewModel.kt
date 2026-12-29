@@ -775,7 +775,7 @@ class MusicViewModel
                     } else {
                         homeChips.sortedByDescending { genreAffinity[it.title.trim().lowercase()] ?: 0.0 }
                     }
-                _uiState.update { it.copy(homeChips = orderedChips) }
+                _uiState.update { it.copy(homeChips = orderedChips.withPodcastsChip(context.getString(R.string.filter_podcasts))) }
 
                 // The account's saved home must not land over its fresh first page.
                 if (accountPage != null) {

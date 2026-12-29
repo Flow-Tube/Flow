@@ -7,6 +7,7 @@ import io.github.aedev.flow.innertube.models.ArtistItem
 import io.github.aedev.flow.innertube.models.BrowseEndpoint
 import io.github.aedev.flow.innertube.models.MusicCarouselShelfRenderer
 import io.github.aedev.flow.innertube.models.MusicMultiRowListItemRenderer
+import io.github.aedev.flow.innertube.models.MusicResponsiveListItemRenderer.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 import io.github.aedev.flow.innertube.models.MusicTwoRowItemRenderer
 import io.github.aedev.flow.innertube.models.PlaylistItem
 import io.github.aedev.flow.innertube.models.SectionListRenderer
@@ -15,6 +16,7 @@ import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.models.filterExplicit
 import io.github.aedev.flow.innertube.models.filterVideoSongs
 import io.github.aedev.flow.innertube.models.oddElements
+import io.github.aedev.flow.innertube.models.podcastId
 import io.github.aedev.flow.innertube.models.splitBySeparator
 
 data class HomePage(
@@ -114,20 +116,16 @@ data class HomePage(
             /** An episode plays like a song; its show stands in for the artist. */
             internal fun fromMusicMultiRowListItemRenderer(renderer: MusicMultiRowListItemRenderer): SongItem? {
                 val watchEndpoint = renderer.onTap?.watchEndpoint ?: return null
+                val show = renderer.secondTitle?.runs?.firstOrNull()
                 return SongItem(
                     id = watchEndpoint.videoId ?: return null,
                     title =
                         renderer.title.runs
                             ?.firstOrNull()
                             ?.text ?: return null,
-                    artists =
-                        listOfNotNull(
-                            renderer.secondTitle
-                                ?.runs
-                                ?.firstOrNull()
-                                ?.let { Artist(name = it.text, id = null) },
-                        ),
-                    musicVideoType = renderer.onTap.musicVideoType,
+                    artists = listOfNotNull(show?.let { Artist(name = it.text, id = null) }),
+                    musicVideoType = renderer.onTap.musicVideoType ?: MUSIC_VIDEO_TYPE_PODCAST_EPISODE,
+                    podcastId = show?.podcastId(),
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                 )
             }

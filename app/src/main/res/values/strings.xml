@@ -1728,6 +1728,8 @@
     <string name="comment_gif_show">Show GIF</string>
     <string name="content_settings_live_chat_enabled_title">Live chat</string>
     <string name="content_settings_live_chat_enabled_subtitle">Show chat on live streams and their replays</string>
+    <string name="content_settings_live_chat_background_title">Keep live chat loading</string>
+    <string name="content_settings_live_chat_background_subtitle">Load new messages while the chat is closed. Uses more data</string>
     <string name="content_settings_subs_startup_refresh_title">Refresh subscriptions at startup</string>
     <string name="content_settings_subs_startup_refresh_subtitle">Check your subscription feed when the app opens</string>
     <string name="content_settings_subs_refresh_when_opened_title">Refresh when opened</string>
@@ -2906,8 +2908,8 @@
     <string name="settings_resume_rewind_min_pause_summary">Rewind only after a pause this long</string>
     <string name="settings_resume_rewind_any_pause">Any pause</string>
     <string name="duration_minutes_seconds">%1$d min %2$d s</string>
-    <string name="settings_music_resume_title">Resume podcasts and long tracks</string>
-    <string name="settings_music_resume_summary">Start tracks over 10 minutes where you left off</string>
+    <string name="settings_music_resume_title">Resume long tracks</string>
+    <string name="settings_music_resume_summary">Tracks over 10 minutes start where you left off. Podcasts always do</string>
     <string name="home_new_videos">New videos</string>
     <string name="settings_resume_from_headphones_title">Resume from headphones</string>
     <string name="settings_resume_from_headphones_summary">Play on headphones or the media card restarts your last songs</string>
@@ -3175,6 +3177,11 @@
     <string name="filter_artists">Artists</string>
     <string name="filter_featured_playlists">Featured playlists</string>
     <string name="filter_podcasts">Podcasts</string>
+    <string name="go_to_podcast">Go to podcast</string>
+    <string name="podcast_continue">Continue</string>
+    <string name="podcast_continue_listening">Continue listening</string>
+    <string name="podcast_played">Played</string>
+    <string name="podcast_your_podcasts">Your podcasts</string>
     <string name="filter_episodes">Episodes</string>
     <string name="filter_profiles">Profiles</string>
     <string name="section_top_result">Top result</string>
@@ -3958,6 +3965,9 @@
     <string name="player_settings_overlay_autoplay_subtitle">Show autoplay toggle on the video player overlay</string>
     <string name="player_settings_overlay_sleep_timer">Sleep Timer Button</string>
     <string name="player_settings_overlay_sleep_timer_subtitle">Show sleep timer button on the video player overlay</string>
+    <string name="player_settings_overlay_save_frame">Save frame button</string>
+    <string name="player_settings_overlay_save_frame_subtitle">Save the current picture to Pictures/Flow with one tap</string>
+    <string name="settings_keywords_save_frame">screenshot, capture, picture, image</string>
     <string name="player_settings_overlay_lock_mode">Lock Mode Button</string>
     <string name="player_settings_overlay_lock_mode_subtitle">Show a player lock button to block accidental touches</string>
     <string name="player_settings_overlay_speed_indicator">Playback Speed Indicator</string>

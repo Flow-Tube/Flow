@@ -107,6 +107,7 @@ class HomePageSectionTest {
         )
         assertEquals("MUSIC_VIDEO_TYPE_PODCAST_EPISODE", songs.first().musicVideoType)
         assertTrue(songs.all { it.isPodcastEpisode && it.isVideoTrack && !it.isVideoSong })
+        assertEquals(listOf("PLDaily Talk", "PLWeekly Talk"), songs.map { it.podcastId })
         assertEquals("https://t/e1", songs.first().thumbnail)
     }
 

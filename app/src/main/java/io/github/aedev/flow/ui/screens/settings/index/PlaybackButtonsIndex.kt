@@ -60,6 +60,16 @@ internal object PlaybackButtonsIndex {
             section = R.string.settings_section_player_buttons,
             destination = page,
         )
+    val saveFrameButton =
+        SettingEntry(
+            key = "playback.save_frame_button",
+            title = R.string.player_settings_overlay_save_frame,
+            summary = R.string.player_settings_overlay_save_frame_subtitle,
+            keywords = R.string.settings_keywords_save_frame,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val lockButton =
         SettingEntry(
             key = "playback.lock_button",
@@ -139,6 +149,7 @@ internal object PlaybackButtonsIndex {
             pipButton,
             autoplayButton,
             sleepTimerButton,
+            saveFrameButton,
             lockButton,
             speedIndicator,
             commentsButton,

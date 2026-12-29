@@ -25,11 +25,17 @@ data class MusicHomeChipPage(
     val sections: List<MusicSection> = emptyList(),
     val continuation: String? = null,
     val isMoreLoading: Boolean = false,
-)
+) {
+    val showsPodcasts: Boolean get() = chip.isPodcasts || sections.any { it.isEpisodeShelf }
+}
 
 /** A shelf of songs reads as rows, even with a video among them; playlists, albums and all-video shelves stay as cards. */
 internal val MusicSection.isSongShelf: Boolean
     get() = tracks.all { it.itemType == MusicItemType.SONG } && tracks.any { !it.isVideoSong }
+
+/** Podcast episodes read as rows too, in YouTube's order: the taste pass is for songs. */
+internal val MusicSection.isEpisodeShelf: Boolean
+    get() = tracks.isNotEmpty() && tracks.all { it.isPodcastEpisode }
 
 /** Song shelves get the normal feed's taste pass, which also drops blocked artists. */
 internal suspend fun List<MusicSection>.rankSongShelves(rank: suspend (List<MusicTrack>) -> List<MusicTrack>): List<MusicSection> =

@@ -1,18 +1,29 @@
 package io.github.aedev.flow.ui.screens.music
 
+import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PrivacyGate
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.podcast.MusicPodcasts
+import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class MusicPlayStartTest {
     private val viewHistory: ViewHistory = mockk(relaxed = true)
     private val playlists: PlaylistRepository = mockk(relaxed = true)
+    private val preferences: PlayerPreferences =
+        mockk(relaxed = true) {
+            every { musicResumeLongTracks } returns flowOf(false)
+            every { musicPodcasts } returns flowOf(MusicPodcasts(episodes = mapOf("known" to "PLshow")))
+        }
     private val track = MusicTrack(videoId = "song", title = "Salt Line", artist = "Harbour Lights", thumbnailUrl = "", duration = 200)
 
     private fun playStart(
@@ -21,7 +32,7 @@ class MusicPlayStartTest {
     ) = MusicPlayStart(
         downloadManager = mockk(relaxed = true),
         viewHistory = viewHistory,
-        playerPreferences = mockk(relaxed = true),
+        playerPreferences = preferences,
         playlistRepository = playlists,
         privacyGate =
             PrivacyGate(
@@ -55,6 +66,17 @@ class MusicPlayStartTest {
             playStart(historyPaused = true).recordPlay(track)
 
             coVerify(exactly = 0) { playlists.addToHistory(any()) }
+        }
+
+    @Test
+    fun `an episode resumes with the long track switch off, and a song does not`() =
+        runTest {
+            coEvery { viewHistory.getSavedPosition(any()) } returns 90_000L
+            coEvery { viewHistory.getSavedDuration(any()) } returns 300_000L
+
+            assertThat(playStart().resumePosition(track.copy(videoId = "e1", duration = 0, isPodcastEpisode = true))).isEqualTo(90_000L)
+            assertThat(playStart().resumePosition(track.copy(videoId = "known"))).isEqualTo(90_000L)
+            assertThat(playStart().resumePosition(track)).isEqualTo(0L)
         }
 
     @Test

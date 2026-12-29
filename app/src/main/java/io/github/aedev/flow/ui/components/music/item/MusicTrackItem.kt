@@ -93,6 +93,7 @@ private val MusicItemDensity.horizontalPadding: Dp
  * [leadingContent] for anything before the artwork, [thumbnailOverlay] for progress or state drawn
  * on it, [trailingContent] for an extra affordance before the overflow menu. [leadingContent] wins
  * when both it and [index] are supplied.
+ * [supportingText] replaces the artist line. A podcast episode shows how far it was heard.
  * [showPlayCount] keeps the song's count beside its length; without a length it always shows.
  *
  * The playing row keeps its shape and takes its container and text colours from its own artwork,
@@ -108,6 +109,7 @@ fun MusicTrackItem(
     index: Int? = null,
     playCount: String? = null,
     showPlayCount: Boolean = false,
+    supportingText: String? = null,
     shape: Shape = RectangleShape,
     containerColor: Color = Color.Transparent,
     thumbnailWidth: Dp = density.thumbnailSize,
@@ -191,6 +193,7 @@ fun MusicTrackItem(
                 if (highlight != null) {
                     MusicNowPlayingOverlay(color = highlight.accent)
                 }
+                if (track.isPodcastEpisode) EpisodeProgress(track.videoId)
                 thumbnailOverlay?.invoke(this)
             }
         }
@@ -232,7 +235,7 @@ fun MusicTrackItem(
                 }
 
                 Text(
-                    text = track.metadataLine(playCount, showPlayCount),
+                    text = supportingText ?: track.metadataLine(playCount, showPlayCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = subtitleColor,
                     maxLines = 1,

@@ -54,6 +54,7 @@ class VideoPlayerTopBarSpacingTest {
                             pipEnabled = true,
                             autoplayEnabled = true,
                             sleepTimerEnabled = true,
+                            saveFrameEnabled = true,
                         ),
                     isFullscreen = true,
                     isPortraitFullscreen = false,
@@ -82,7 +83,7 @@ class VideoPlayerTopBarSpacingTest {
                     actionButtonSize = actionButtonSize,
                     actionIconSize = 24.dp,
                     actionSpacing = actionSpacing,
-                    actions = PlayerControlActions(),
+                    actions = PlayerControlActions(onSaveFrame = {}),
                 )
             }
         }
@@ -102,6 +103,7 @@ class VideoPlayerTopBarSpacingTest {
             context.getString(R.string.captions),
             context.getString(R.string.autoplay),
             context.getString(R.string.sleep_timer),
+            context.getString(R.string.player_frame_save),
             context.getString(R.string.player_lock_controls),
             context.getString(R.string.settings),
         )

@@ -88,6 +88,8 @@ internal data class CollectionHeaderState(
     val downloadProgress: Float?,
     /** Saved as a downloaded collection; downloading again picks up only what is new. */
     val isDownloaded: Boolean = false,
+    /** Play goes on with a podcast's last unfinished episode. */
+    val continues: Boolean = false,
 )
 
 /** One entry of the header's ⋮ menu. */
@@ -125,7 +127,7 @@ internal fun MusicCollectionHero(
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             CollectionTitleBlock(state, actions, centered = true)
         }
-        CollectionPrimaryActions(actions)
+        CollectionPrimaryActions(actions, state.continues)
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             CollectionSecondaryActions(state, actions)
             Spacer(Modifier.weight(1f))
@@ -153,7 +155,7 @@ internal fun MusicCollectionHeaderPane(
                 CollectionTitleBlock(state, actions, centered = false)
             }
             CollectionSecondaryActions(state, actions)
-            CollectionPrimaryActions(actions)
+            CollectionPrimaryActions(actions, state.continues)
         }
     }
 }
@@ -267,7 +269,10 @@ private fun ColumnScope.CollectionTitleBlock(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CollectionPrimaryActions(actions: CollectionHeaderActions) {
+private fun CollectionPrimaryActions(
+    actions: CollectionHeaderActions,
+    continues: Boolean,
+) {
     val height = ButtonDefaults.MediumContainerHeight
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -281,7 +286,7 @@ private fun CollectionPrimaryActions(actions: CollectionHeaderActions) {
             contentPadding = ButtonDefaults.contentPaddingFor(height),
             modifier = Modifier.weight(1f).heightIn(min = height),
         ) {
-            ActionLabel(Icons.Rounded.PlayArrow, stringResource(R.string.play), height)
+            ActionLabel(Icons.Rounded.PlayArrow, stringResource(if (continues) R.string.podcast_continue else R.string.play), height)
         }
         FilledTonalButton(
             onClick = actions.onShuffle,
