@@ -103,6 +103,9 @@ internal fun PlayerBottomSheetsContainer(
             threadState = screenState.commentThreads,
             isDisabled = commentsUiState.isDisabled,
             saves = commentSaves,
+            videoId = video.id,
+            positionMs = { screenState.currentPosition },
+            onWriting = { screenState.writingComment = it },
         )
     }
 
@@ -115,6 +118,7 @@ internal fun PlayerBottomSheetsContainer(
             onSheetProgressChange = onMediaSheetProgressChange,
             onDismiss = { screenState.closeSheet() },
             isReplay = !uiState.isLive,
+            videoId = video.id,
         )
     }
 

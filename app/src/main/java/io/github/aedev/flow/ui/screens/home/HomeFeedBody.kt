@@ -39,10 +39,12 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.ui.TabScrollEventBus
 import io.github.aedev.flow.ui.components.FeedGridLayout
+import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.shared.BackOnlineEffect
 import io.github.aedev.flow.ui.components.shared.FeedGridSkeleton
 import io.github.aedev.flow.ui.components.shared.FlowNewItemsButton
 import io.github.aedev.flow.ui.components.shared.LocalNetworkOnline
+import io.github.aedev.flow.ui.components.shared.MediaPostCommentsSheet
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipContent
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipsState
 import kotlinx.coroutines.delay
@@ -183,6 +185,7 @@ internal fun HomeFeedBody(
     val belowHeader = Modifier.padding(top = topPadding)
     val statusBars = WindowInsets.statusBars
     val scope = rememberCoroutineScope()
+    val navigator = LocalMediaNavigator.current
     val newVideosButtonEnabled by viewModel.newVideosButtonEnabled.collectAsStateWithLifecycle()
     val online by LocalNetworkOnline.current
     when {
@@ -260,6 +263,11 @@ internal fun HomeFeedBody(
                     footerMinVideos = 0,
                     showShorts = showShorts,
                     topPadding = topPadding,
+                    onPostComments = viewModel.postComments::open,
+                )
+                MediaPostCommentsSheet(
+                    loader = viewModel.postComments,
+                    onAuthorClick = { channelId -> navigator.openChannel(channelId) },
                 )
                 FlowNewItemsButton(
                     visible = uiState.pendingFeed != null && newVideosButtonEnabled,

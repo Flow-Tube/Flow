@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.local
 
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.flow.first
@@ -9,7 +10,7 @@ import javax.inject.Singleton
 /**
  * Takes watched videos out of Watch later when the viewer turned that on (#1060). A video leaves
  * as its progress crosses the watched threshold, and opening Watch later sweeps out any that were
- * watched elsewhere, with an Undo.
+ * watched elsewhere, with an Undo. A signed-in account's Watch later loses them too.
  */
 @Singleton
 class WatchLaterCleanup
@@ -18,6 +19,7 @@ class WatchLaterCleanup
         private val playlists: PlaylistRepository,
         private val preferences: PlayerPreferences,
         private val viewHistory: ViewHistory,
+        private val account: AccountWatchLater,
     ) {
         suspend fun onProgress(
             videoId: String,
@@ -26,13 +28,15 @@ class WatchLaterCleanup
         ) {
             if (!preferences.removeWatchedFromWatchLater.first()) return
             if (!preferences.watchedThreshold.first().isWatched(positionMs, durationMs)) return
-            if (playlists.isInWatchLater(videoId)) playlists.removeFromWatchLater(videoId)
+            if (!playlists.isInWatchLater(videoId)) return
+            playlists.removeFromWatchLater(videoId)
+            account.set(listOf(videoId), saved = false)
         }
 
         /** The viewer marked [videoId] as watched, or it played to its end; returns what Undo needs to put it back. */
         suspend fun onFinished(videoId: String): List<PlaylistVideoCrossRef> {
             if (!preferences.removeWatchedFromWatchLater.first()) return emptyList()
-            return playlists.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, listOf(videoId))
+            return takeOut(listOf(videoId))
         }
 
         /** Removes the watched ones among [videos] and returns what Undo needs to put them back. */
@@ -46,8 +50,13 @@ class WatchLaterCleanup
                     preferences.countImportedAsWatched.first(),
                 )
             if (watched.isEmpty()) return emptyList()
-            return playlists.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, watched)
+            return takeOut(watched)
         }
+
+        private suspend fun takeOut(videoIds: List<String>): List<PlaylistVideoCrossRef> =
+            playlists.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, videoIds).also { taken ->
+                account.set(taken.map { it.videoId }, saved = false)
+            }
     }
 
 internal fun watchedIds(

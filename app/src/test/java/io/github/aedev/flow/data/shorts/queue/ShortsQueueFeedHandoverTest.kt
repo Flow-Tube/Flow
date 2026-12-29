@@ -20,7 +20,7 @@ class ShortsQueueFeedHandoverTest {
             }
         return ShortsQueueLoaderFactory(
             shortsRepository = mockk(relaxed = true),
-            playlistRepository = mockk(relaxed = true),
+            savedShorts = mockk(relaxed = true),
             subscriptionFeedRepository = mockk(relaxed = true),
             subscriptionRepository = mockk(relaxed = true),
             subscriptionWatchedVideos = mockk(relaxed = true),

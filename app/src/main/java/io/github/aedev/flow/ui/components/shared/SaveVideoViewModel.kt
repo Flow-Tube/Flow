@@ -3,6 +3,13 @@ package io.github.aedev.flow.ui.components.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountSaveChoices
+import io.github.aedev.flow.data.account.mergedCount
+import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -12,13 +19,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val SHARING_TIMEOUT_MS = 5_000L
+
+data class WatchLaterSummary(
+    val count: Int,
+    val thumbnailUrl: String,
+)
 
 @HiltViewModel
 class SaveVideoViewModel
@@ -26,7 +42,12 @@ class SaveVideoViewModel
     constructor(
         private val repository: PlaylistRepository,
         playerPreferences: PlayerPreferences,
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
+        /** The account's YouTube playlists for the video, listed with Flow's own; empty without an account. */
+        val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope)
+
         private val _savedIds = MutableStateFlow<Set<String>>(emptySet())
         val savedIds: StateFlow<Set<String>> = _savedIds.asStateFlow()
 
@@ -51,14 +72,19 @@ class SaveVideoViewModel
                     emptyList(),
                 )
 
-        val watchLaterVideos: StateFlow<List<Video>> =
-            repository
-                .getWatchLaterVideosFlow()
-                .distinctUntilChanged()
+        /** Watch later as its row shows it: Flow's videos and then the account's, counted in all. */
+        val watchLater: StateFlow<WatchLaterSummary> =
+            combine(
+                repository.getWatchLaterVideosFlow(),
+                accountLibrary.orElse(null)?.read(AccountList.WATCH_LATER) ?: flowOf(AccountListRead()),
+            ) { own, onAccount ->
+                val videos = own.withAccountItems(onAccount.videos, Video::id)
+                WatchLaterSummary(mergedCount(videos.size, onAccount), videos.firstOrNull()?.thumbnailUrl.orEmpty())
+            }.distinctUntilChanged()
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS),
-                    emptyList(),
+                    WatchLaterSummary(0, ""),
                 )
 
         fun loadMembership(videoId: String) {
@@ -69,14 +95,43 @@ class SaveVideoViewModel
                 _savedIds.value = repository.getPlaylistIdsForVideo(videoId).toSet()
                 _membershipLoaded.value = true
             }
+            account.load(videoId)
         }
+
+        /** Whether the video is in Watch later, in Flow's or on the account's. */
+        fun isInWatchLater(savedIds: Set<String>): Boolean =
+            PlaylistRepository.WATCH_LATER_ID in savedIds || account.isSaved(AccountSaveChoices.WATCH_LATER_ID)
 
         fun toggle(
             video: Video,
             collectionId: String,
         ) {
+            if (collectionId != PlaylistRepository.WATCH_LATER_ID && account.has(collectionId)) {
+                account.set(video.id, collectionId, saved = !account.isSaved(collectionId))
+                return
+            }
             if (!_membershipLoaded.value) return
-            val wasSaved = collectionId in _savedIds.value
+            val wasSaved =
+                if (collectionId ==
+                    PlaylistRepository.WATCH_LATER_ID
+                ) {
+                    isInWatchLater(_savedIds.value)
+                } else {
+                    collectionId in _savedIds.value
+                }
+            if (collectionId == PlaylistRepository.WATCH_LATER_ID && account.has(AccountSaveChoices.WATCH_LATER_ID)) {
+                if (account.isSaved(AccountSaveChoices.WATCH_LATER_ID) == wasSaved) {
+                    account.set(video.id, AccountSaveChoices.WATCH_LATER_ID, saved = !wasSaved)
+                }
+            }
+            if ((collectionId in _savedIds.value) == wasSaved) setLocal(video, collectionId, wasSaved)
+        }
+
+        private fun setLocal(
+            video: Video,
+            collectionId: String,
+            wasSaved: Boolean,
+        ) {
             _savedIds.update { if (wasSaved) it - collectionId else it + collectionId }
             viewModelScope.launch {
                 runCatching {
@@ -103,9 +158,10 @@ class SaveVideoViewModel
             }
         }
 
-        fun startSavingSeveral() {
+        fun startSavingSeveral(videos: List<Video>) {
             _filledIds.value = emptySet()
             loadedVideoId = null
+            account.loadForSeveral(videos.map { it.id })
         }
 
         /** Adds [videos] to a list in their order; ones already in it stay where they are. */
@@ -113,7 +169,14 @@ class SaveVideoViewModel
             videos: List<Video>,
             collectionId: String,
         ) {
+            if (collectionId != PlaylistRepository.WATCH_LATER_ID && account.has(collectionId)) {
+                account.addAll(videos.map { it.id }, collectionId)
+                return
+            }
             if (collectionId in _filledIds.value) return
+            if (collectionId == PlaylistRepository.WATCH_LATER_ID && account.has(AccountSaveChoices.WATCH_LATER_ID)) {
+                account.addAll(videos.map { it.id }, AccountSaveChoices.WATCH_LATER_ID)
+            }
             _filledIds.update { it + collectionId }
             viewModelScope.launch {
                 runCatching {
@@ -132,6 +195,7 @@ class SaveVideoViewModel
             description: String,
         ) {
             viewModelScope.launch {
+                if (account.create(name, description, videos.map { it.id })) return@launch
                 val playlistId = System.currentTimeMillis().toString()
                 repository.createPlaylist(playlistId, name, description, true)
                 repository.addVideosToPlaylist(playlistId, videos)
@@ -145,6 +209,7 @@ class SaveVideoViewModel
             description: String,
         ) {
             viewModelScope.launch {
+                if (account.create(name, description, listOf(video.id))) return@launch
                 val playlistId = System.currentTimeMillis().toString()
                 repository.createPlaylist(playlistId, name, description, true)
                 repository.addVideoToPlaylist(playlistId, video)

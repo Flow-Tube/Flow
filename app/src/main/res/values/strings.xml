@@ -174,6 +174,16 @@
     <string name="lyrics_animation_summary">How synced lines move as they are sung</string>
     <string name="lyrics_animation_cadence">Cadence</string>
     <string name="lyrics_animation_cadence_detail">Letters rise as they are sung</string>
+    <string name="lyrics_animation_fermata">Fermata</string>
+    <string name="lyrics_animation_fermata_detail">Held vowels are written out: Staaay</string>
+    <string name="lyrics_animation_vibrato">Vibrato</string>
+    <string name="lyrics_animation_vibrato_detail">A wavy line runs under the sung word</string>
+    <string name="lyrics_animation_marcato">Marcato</string>
+    <string name="lyrics_animation_marcato_detail">A solid mark jumps onto each word</string>
+    <string name="lyrics_animation_legato">Legato</string>
+    <string name="lyrics_animation_legato_detail">Letters grow as the voice passes</string>
+    <string name="lyrics_animation_pizzicato">Pizzicato</string>
+    <string name="lyrics_animation_pizzicato_detail">Words are plucked like strings</string>
     <string name="lyrics_animation_classic">Classic</string>
     <string name="lyrics_animation_classic_detail">Words lift as they fill</string>
     <string name="lyrics_animation_calm">Calm</string>
@@ -6140,4 +6150,107 @@
     <string name="search_instead_for">Search instead for %1$s</string>
     <string name="search_did_you_mean">Did you mean %1$s</string>
     <string name="search_age_check_music_results">YouTube asks to sign in for this search. Showing results from YouTube Music.</string>
+    <string name="home_account_feed_unavailable">Couldn\'t load that feed. Showing Flow\'s instead.</string>
+    <string name="content_settings_home_source_title">Home feed</string>
+    <string name="content_settings_music_home_source_title">Music home</string>
+    <string name="content_settings_source_flow">Flow</string>
+    <!-- Signed-in YouTube, used only by the auth build -->
+    <string name="auth_sign_in_title">Sign in with YouTube</string>
+    <string name="auth_sign_in_summary">For your YouTube home, likes and history</string>
+    <string name="auth_account_title">YouTube account</string>
+    <string name="auth_account_handle">YouTube · %1$s</string>
+    <string name="auth_account_signed_out_by_youtube">Signed out by YouTube</string>
+    <string name="auth_account_sign_in_again">Sign in again</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_risk_title">Use a secondary account</string>
+    <string name="auth_risk_body">YouTube may limit or suspend accounts used in apps it does not make. Flow cannot undo that.</string>
+    <string name="auth_risk_storage">Your sign-in stays on this device, encrypted, and is never backed up or synced.</string>
+    <string name="auth_risk_continue">Continue</string>
+    <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
+    <string name="auth_login_not_supported">This account can\'t be used here.</string>
+    <string name="auth_sync_header">Sync with YouTube</string>
+    <string name="auth_mirror_title">Send likes and subscriptions</string>
+    <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
+    <string name="auth_history_title">Add to YouTube history</string>
+    <string name="auth_history_summary">Videos, Shorts and songs you play in Flow show up in your YouTube history</string>
+    <string name="auth_history_paused_summary">Your YouTube history is paused, so nothing is added</string>
+    <string name="auth_history_pause">Pause YouTube history</string>
+    <string name="auth_history_pause_title">Pause YouTube history?</string>
+    <string name="auth_history_pause_body">YouTube stops saving what you watch, in Flow and in its own apps. What is already saved stays.</string>
+    <string name="auth_history_resume">Resume YouTube history</string>
+    <string name="auth_history_clear">Clear YouTube history</string>
+    <string name="auth_history_clear_title">Clear YouTube history?</string>
+    <string name="auth_history_clear_body">This deletes your whole YouTube history from every YouTube app and device, and resets your recommendations there. It can\'t be undone. Flow\'s own history stays.</string>
+    <string name="auth_history_now_paused">YouTube history paused</string>
+    <string name="auth_history_now_resumed">YouTube history is on again</string>
+    <string name="auth_history_now_cleared">YouTube history cleared</string>
+    <string name="auth_plan_premium">YouTube Premium</string>
+    <string name="auth_plan_free">No Premium</string>
+    <string name="auth_playlist_visibility">Who can see it on YouTube</string>
+    <string name="auth_playlist_public">Public</string>
+    <string name="auth_playlist_unlisted">Unlisted</string>
+    <string name="auth_playlist_private">Private</string>
+    <string name="auth_playlist_collaborate">Collaborate</string>
+    <string name="auth_playlist_collaborate_body">People with the invite link can add videos</string>
+    <string name="auth_playlist_collaborate_private">Make it unlisted or public first, then save</string>
+    <string name="auth_playlist_invite">Share invite link</string>
+    <string name="auth_playlist_move_music">Move to YouTube Music</string>
+    <string name="auth_playlist_move_video">Move to YouTube</string>
+    <string name="auth_playlist_moved">%1$s is now on your account</string>
+    <string name="auth_playlist_change_refused">YouTube didn\'t accept that change</string>
+    <plurals name="auth_move_offer_title">
+        <item quantity="one">Move %1$d Flow playlist to your account?</item>
+        <item quantity="other">Move %1$d Flow playlists to your account?</item>
+    </plurals>
+    <string name="auth_move_offer_text">Music playlists go to YouTube Music and video playlists to YouTube, so the official apps show them too. Songs from this device stay in Flow.</string>
+    <string name="auth_move_offer_confirm">Move</string>
+    <string name="auth_library_songs">Songs</string>
+    <string name="auth_move_offer_decline">Keep in Flow</string>
+    <plurals name="auth_move_offer_done">
+        <item quantity="one">Moved %1$d playlist to your account</item>
+        <item quantity="other">Moved %1$d playlists to your account</item>
+    </plurals>
+    <plurals name="auth_move_offer_refused">
+        <item quantity="one">%1$d playlist stayed in Flow: YouTube didn\'t accept it</item>
+        <item quantity="other">%1$d playlists stayed in Flow: YouTube didn\'t accept them</item>
+    </plurals>
+    <string name="auth_comment_hint">Add a comment</string>
+    <string name="auth_comment_replying_to">Replying to %1$s</string>
+    <string name="auth_chat_hint">Chat publicly</string>
+    <string name="auth_chat_failed">YouTube didn\'t accept that message</string>
+    <string name="auth_comment_editing">Editing your comment</string>
+    <string name="auth_comment_send">Send</string>
+    <string name="auth_comment_posted">Posted. It can take a moment to show up.</string>
+    <string name="auth_comment_failed">Couldn\'t post. Try again.</string>
+    <string name="auth_channel_title">Switch channel</string>
+    <string name="auth_studio_manage_videos">Manage videos</string>
+    <string name="auth_studio_edit_video">Edit video</string>
+    <string name="auth_comment_action_failed">YouTube didn\'t accept that</string>
+    <string name="auth_comment_add_time">Add the current time</string>
+    <string-array name="auth_comment_quick_emoji" translatable="false">
+        <item>❤️</item>
+        <item>😂</item>
+        <item>🎉</item>
+        <item>😢</item>
+        <item>😮</item>
+        <item>😅</item>
+        <item>😊</item>
+    </string-array>
+    <string name="auth_channel_failed">Couldn\'t load your channels</string>
+    <string name="auth_channel_only_one">This Google account has one channel</string>
+    <string name="auth_import_title">Import YouTube subscriptions</string>
+    <string name="auth_import_summary">Adds the channels you follow on YouTube to Flow</string>
+    <string name="auth_import_failed">Couldn\'t read your YouTube subscriptions</string>
+    <plurals name="auth_import_added">
+        <item quantity="one">Added %1$d channel</item>
+        <item quantity="other">Added %1$d channels</item>
+    </plurals>
+    <string name="auth_source_youtube">YouTube</string>
+    <string name="auth_inbox_youtube">YouTube</string>
+    <string name="auth_inbox_failed">Couldn\'t load your YouTube notifications</string>
+    <string name="auth_inbox_clear_note">Notifications from YouTube stay.</string>
+    <string name="auth_source_youtube_music">YouTube Music</string>
+    <string name="auth_feed_signed_out">Sign in with YouTube from your profile to see your YouTube home. Showing Flow\'s instead.</string>
+    <string name="auth_feed_expired">YouTube signed you out. Sign in again from your profile. Showing Flow\'s feed instead.</string>
+    <string name="auth_feed_failed">Couldn\'t load your YouTube home. Showing Flow\'s instead.</string>
 </resources>

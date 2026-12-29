@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.data.music.model.PlaylistDetails
 import io.github.aedev.flow.innertube.pages.PlaylistSongEntry
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
@@ -20,7 +21,16 @@ sealed interface SongList {
     data class Ready(
         val tracks: List<MusicTrack>,
     ) : SongList
+
+    /** Without songs just taken out of the playlist, which a search would otherwise still find. */
+    fun without(videoIds: Set<String>): SongList = if (this is Ready) Ready(tracks.filterNot { it.videoId in videoIds }) else this
 }
+
+/** Liked music's list once the likes changed: without the [unliked] songs, and dropped once no account has more to read. */
+internal fun SongList.afterLikes(
+    unliked: Set<String>,
+    details: PlaylistDetails,
+): SongList = if (details.continuation == null) SongList.NotAsked else without(unliked)
 
 internal fun PlaylistSongEntry.toMusicTrack(): MusicTrack =
     MusicTrack(

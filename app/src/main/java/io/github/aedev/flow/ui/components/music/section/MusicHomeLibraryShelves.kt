@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.mergedCount
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.music.model.ArtistDetails
@@ -18,6 +20,8 @@ import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 class MusicHomeLibrary(
     val playlists: List<MusicPlaylist> = emptyList(),
     val likedMusic: MusicPlaylist? = null,
+    /** The signed-in account's YouTube Music library songs, beside Liked music. */
+    val librarySongs: MusicPlaylist? = null,
     val subscriptions: List<ArtistDetails> = emptyList(),
     val hidden: Set<MusicHomeShelf> = emptySet(),
     val onPlaylistClick: (String) -> Unit = {},
@@ -33,12 +37,13 @@ internal fun LazyListScope.yourLibrary(
     library: MusicHomeLibrary,
     onArtistClick: (String) -> Unit,
 ) {
-    if (yourPlaylists(library.likedMusic, library.playlists, library.hidden).isNotEmpty()) {
+    if (yourPlaylists(library.likedMusic, library.playlists, library.hidden, library.librarySongs).isNotEmpty()) {
         item(key = "your_playlists", contentType = MusicShelfContentType.Collections) {
             val likedTitle = stringResource(R.string.liked_music_playlist)
             MusicCollectionShelf(
                 title = stringResource(R.string.music_home_your_playlists),
-                collections = yourPlaylists(library.likedMusic?.copy(title = likedTitle), library.playlists, library.hidden),
+                collections =
+                    yourPlaylists(library.likedMusic?.copy(title = likedTitle), library.playlists, library.hidden, library.librarySongs),
                 keyNamespace = "your_playlists",
                 onCollectionClick = { library.onPlaylistClick(it.id) },
                 onCollectionMenu = { library.onPlaylistClick(it.id) },
@@ -70,22 +75,32 @@ internal fun yourPlaylists(
     likedMusic: MusicPlaylist?,
     playlists: List<MusicPlaylist>,
     hidden: Set<MusicHomeShelf>,
+    librarySongs: MusicPlaylist? = null,
 ): List<MusicPlaylist> {
     if (MusicHomeShelf.YOUR_PLAYLISTS in hidden) return emptyList()
     val card = likedMusic?.takeIf { MusicHomeShelf.LIKED_MUSIC !in hidden }
-    return listOfNotNull(card) + playlists
+    return listOfNotNull(card, librarySongs) + playlists
 }
 
-/** The Liked music card for [liked], newest first: its cover and song count, or null with no likes. The screen names it. */
-internal fun likedMusicCard(liked: List<LikedVideoInfo>): MusicPlaylist? =
-    liked.firstOrNull()?.let { newest ->
-        MusicPlaylist(
-            id = PlaylistRepository.LIKED_MUSIC_ID,
-            title = "",
-            thumbnailUrl = newest.thumbnail,
-            trackCount = liked.size,
-        )
-    }
+/**
+ * The Liked music card for [liked], newest first, with the signed-in account's liked songs Flow does not hold: its
+ * cover and song count, or null with no likes. The screen names it.
+ */
+internal fun likedMusicCard(
+    liked: List<LikedVideoInfo>,
+    account: AccountListRead = AccountListRead(),
+): MusicPlaylist? {
+    val own = liked.mapTo(HashSet()) { it.videoId }
+    val accountOnly = account.videos.filterNot { it.id in own }
+    val count = mergedCount(liked.size + accountOnly.size, account)
+    if (count == 0) return null
+    return MusicPlaylist(
+        id = PlaylistRepository.LIKED_MUSIC_ID,
+        title = "",
+        thumbnailUrl = liked.firstOrNull()?.thumbnail ?: accountOnly.firstOrNull()?.thumbnailUrl.orEmpty(),
+        trackCount = count,
+    )
+}
 
 /** Asks for its songs only once it is scrolled to, and draws nothing until they arrive. */
 internal fun LazyListScope.similarDiscovery(

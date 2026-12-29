@@ -217,6 +217,7 @@ object InnertubeMusicService {
                     continuation = null,
                     durationText = page.durationText,
                     otherVersions = page.otherVersions.map { convertAlbumToPlaylist(it) },
+                    audioPlaylistId = page.album.playlistId.takeIf(String::isNotBlank),
                     about = page.description,
                     playCounts = page.playCounts,
                 )
@@ -322,6 +323,7 @@ object InnertubeMusicService {
             ArtistDetails(
                 name = artistItem.title,
                 channelId = artistItem.id,
+                subscribeChannelId = artistItem.channelId,
                 thumbnailUrl = artistItem.thumbnail ?: "",
                 subscriberCount = parseYouTubeViewCount(page.subscriberCountText),
                 monthlyListenersText = page.monthlyListenersText,
@@ -426,7 +428,7 @@ object InnertubeMusicService {
     ): Pair<List<MusicTrack>, String?>? =
         withContext(Dispatchers.IO) {
             try {
-                val result = YouTube.playlistContinuation(continuation)
+                val result = YouTube.playlistContinuation(continuation, playlistId)
                 val page = result.getOrNull() ?: return@withContext null
 
                 val tracks = page.songs.mapNotNull { convertToMusicTrack(it) }

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.isFromAccount
 import io.github.aedev.flow.data.local.entity.NotificationEntity
 import io.github.aedev.flow.ui.components.shared.MediaThumbnail
 import io.github.aedev.flow.ui.components.shared.card.rememberCardTitle
@@ -92,11 +93,11 @@ internal fun NotificationRow(
         modifier =
             modifier.clip(shape).semantics {
                 customActions =
-                    listOf(
+                    listOfNotNull(
                         CustomAccessibilityAction(saveLabel) {
                             onSave()
                             true
-                        },
+                        }.takeIf { notification.videoId.isNotBlank() },
                         CustomAccessibilityAction(deleteLabel) {
                             onDismiss()
                             true
@@ -104,6 +105,7 @@ internal fun NotificationRow(
                     )
             },
         onDismiss = settle,
+        enableDismissFromStartToEnd = notification.videoId.isNotBlank(),
         backgroundContent = {
             if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
                 NotificationSwipeBackground(
@@ -200,7 +202,12 @@ private fun NotificationContent(
             ) {
                 if (isNew) Badge(containerColor = colors.primary)
                 Text(
-                    text = stringResource(R.string.notifications_meta, notification.channelName, time),
+                    text =
+                        if (notification.channelName.isBlank()) {
+                            time
+                        } else {
+                            stringResource(R.string.notifications_meta, notification.channelName, time)
+                        },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -208,7 +215,8 @@ private fun NotificationContent(
         },
     ) {
         Text(
-            text = rememberCardTitle(notification.videoId, notification.title),
+            // The account's rows are whole sentences, which a DeArrow title would replace.
+            text = if (notification.isFromAccount) notification.title else rememberCardTitle(notification.videoId, notification.title),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = if (isNew) FontWeight.SemiBold else null,

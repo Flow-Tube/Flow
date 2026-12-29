@@ -54,6 +54,8 @@ class PlayerScreenState(
     // Closed until tapped, because an open column is a running poll (#1042).
     var showLiveChatPanel by mutableStateOf(false)
 
+    var writingComment by mutableStateOf(false)
+
     var commentSortFilter: CommentSortFilter
         get() = commentsPlace.sort
         set(value) {

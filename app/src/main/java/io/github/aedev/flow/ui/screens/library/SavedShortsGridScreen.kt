@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,8 +31,11 @@ import io.github.aedev.flow.ui.components.rememberFeedGridLayout
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val GridPadding = 16.dp
+private const val LOAD_MORE_AHEAD = 12
 
 @Composable
 fun SavedShortsGridScreen(
@@ -60,7 +66,17 @@ fun SavedShortsGridScreen(
         } else {
             BoxWithConstraints(modifier = Modifier.padding(padding)) {
                 val sidePadding = ShortCardDefaults.gridPadding(rememberFeedGridLayout(maxWidth), compactPadding = GridPadding)
+                val gridState = rememberLazyGridState()
+                LaunchedEffect(gridState, viewModel) {
+                    snapshotFlow {
+                        val layout = gridState.layoutInfo
+                        (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - LOAD_MORE_AHEAD
+                    }.combine(viewModel.savedShorts) { nearEnd, shorts -> nearEnd to shorts.size }
+                        .distinctUntilChanged()
+                        .collect { (nearEnd, _) -> if (nearEnd) viewModel.loadMore() }
+                }
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Adaptive(ShortCardDefaults.gridMinWidth()),
                     contentPadding =
                         PaddingValues(

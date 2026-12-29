@@ -41,6 +41,7 @@ import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.ui.FlowApp
 import io.github.aedev.flow.ui.IncomingLinks
 import io.github.aedev.flow.ui.components.applock.AppLockScreen
+import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.profiles.ProfileSwitchingOverlay
 import io.github.aedev.flow.ui.components.shared.AppHaptics
 import io.github.aedev.flow.ui.components.shared.ProvideChannelGroupLabels
@@ -59,7 +60,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Everything MainActivity shows: the theme gate, the phone or TV app, a crash report from the last session, and the
- * providers every screen reads. [onUiRoot] reports which of phone or TV is showing.
+ * providers every screen reads. [onUiRoot] reports which of phone or TV is showing. [accountPrompts] shows a build's
+ * account dialogs over the phone app; builds without sign-in pass none.
  */
 @Composable
 internal fun FlowRoot(
@@ -73,6 +75,7 @@ internal fun FlowRoot(
     appIconController: AppIconController,
     appLock: AppLock,
     onUiRoot: (AppUiRoot) -> Unit,
+    accountPrompts: AccountPrompts? = null,
 ) {
     // Nothing is composed until the theme is known: the splash covers the wait, and the app
     // composes once in the right theme instead of twice. The same for the app lock, so nothing
@@ -195,6 +198,7 @@ internal fun FlowRoot(
                                         }
                                     }
                                 }
+                                if (appUiRoot == AppUiRoot.MOBILE) accountPrompts?.Content()
                                 ProfileSwitchingOverlay(
                                     currentTone = splashTone.name,
                                     onSplashTone = { name ->

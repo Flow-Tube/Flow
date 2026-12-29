@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.ACCOUNT_LIBRARY_SONGS_ID
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
@@ -41,6 +42,7 @@ import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
 import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
+import io.github.aedev.flow.ui.components.shared.LoadMoreNearEnd
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberShareLinksWithoutText
@@ -133,7 +135,7 @@ private fun CollectionContent(
     val sorted =
         remember(songs, sortOrder, state.addedAt) { songs.sortedForCollection(sortOrder, state.addedAt).withStableKeys() }
     var ordered by remember { mutableStateOf(sorted) }
-    val canReorder = state.isOwn && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
+    val canReorder = state.canEdit && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
     val haptics = LocalHapticFeedback.current
     var dragMoved by remember { mutableStateOf(false) }
     var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
@@ -289,7 +291,15 @@ private fun CollectionContent(
                 val list: @Composable (header: (@Composable () -> Unit)?) -> Unit = { header ->
                     MusicCollectionList(
                         tracks = shown,
-                        mode = CollectionListMode(state.kind, canReorder, selected, searchQuery.orEmpty(), positions),
+                        mode =
+                            CollectionListMode(
+                                state.kind,
+                                canReorder,
+                                selected,
+                                searchQuery.orEmpty(),
+                                positions,
+                                removesFromAccountLibrary = state.details?.id == ACCOUNT_LIBRARY_SONGS_ID,
+                            ),
                         footer =
                             CollectionFooter(
                                 songsSummary(tracks.size, details.durationText),
@@ -321,7 +331,7 @@ private fun CollectionContent(
                                 onRefresh = viewModel::refreshSuggestions,
                                 onPlay = { callbacks.onTrackClick(it, suggestionState.tracks, details.title) },
                                 onMenu = musicMenus::openSong,
-                                onAdd = if (state.isOwn) viewModel::addTrack else null,
+                                onAdd = if (state.canEdit) viewModel::addTrack else null,
                             ).takeIf { state.showsSuggestions && !isSearching && selected == null },
                         onReachedEnd = { if (state.showsSuggestions && !isSearching) viewModel.requestSuggestions() },
                     )

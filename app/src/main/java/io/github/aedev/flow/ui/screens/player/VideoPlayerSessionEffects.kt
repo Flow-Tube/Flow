@@ -188,19 +188,21 @@ internal fun VideoPlayerSessionEffects(
     val uiStateAtDispose by rememberUpdatedState(playerUiState)
     DisposableEffect(video.id) {
         onDispose {
+            val position =
+                watchProgressPosition(
+                    screenStarted = lifecycleOwner.isStarted(),
+                    isLive = uiStateAtDispose.isCurrentLiveStream(),
+                    screenPosition = screenState.currentPosition,
+                    playerPosition = playerPositionOrNull(video.id),
+                )
             saveWatchProgress(
                 viewModel = playerViewModel,
                 video = video,
                 uiState = uiStateAtDispose,
-                position =
-                    watchProgressPosition(
-                        screenStarted = lifecycleOwner.isStarted(),
-                        isLive = uiStateAtDispose.isCurrentLiveStream(),
-                        screenPosition = screenState.currentPosition,
-                        playerPosition = playerPositionOrNull(video.id),
-                    ),
+                position = position,
                 duration = screenState.duration,
             )
+            playerViewModel.accountReports.onClosed(video.id, position)
         }
     }
 }

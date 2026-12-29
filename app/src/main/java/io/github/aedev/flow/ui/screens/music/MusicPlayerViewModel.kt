@@ -8,6 +8,7 @@ import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
@@ -50,6 +51,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Optional
 import javax.inject.Inject
 
 @HiltViewModel
@@ -69,6 +71,7 @@ class MusicPlayerViewModel
         private val artistLookup: MusicArtistLookup,
         localLyrics: LocalLyricsReader,
         videoLyricsTiming: MusicVideoLyricsTiming,
+        accountActions: Optional<AccountActions>,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(MusicPlayerUiState())
         val uiState: StateFlow<MusicPlayerUiState> = _uiState.asStateFlow()
@@ -120,6 +123,7 @@ class MusicPlayerViewModel
                 musicBrain,
                 playerPreferences,
                 scrobbler,
+                accountActions.orElse(null),
             )
 
         init {

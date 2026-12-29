@@ -145,6 +145,25 @@ class VideoPlaylistPageTest {
         assertThat(page.title).isNull()
     }
 
+    @Test
+    fun `an editable playlist's next token sits in a command list beside the reload popup`() {
+        val page =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"onResponseReceivedActions": [{"appendContinuationItemsAction": {"continuationItems": [
+                      ${lockup("vid4", "Watch later item", "Foundry Friday", "UCfoundry")},
+                      {"continuationItemRenderer": {"continuationEndpoint": {"commandExecutorCommand": {"commands": [
+                        {"playlistVotingRefreshPopupCommand": {"command": {"openPopupAction": {}}}},
+                        {"continuationCommand": {"token": "WL_NEXT", "request": "CONTINUATION_REQUEST_TYPE_BROWSE"}}
+                      ]}}}}
+                    ]}}]}
+                    """,
+                ).toVideoPlaylistPage()
+
+        assertThat(page.continuation).isEqualTo("WL_NEXT")
+    }
+
     private fun shortsLockup(
         id: String,
         title: String,
@@ -205,6 +224,44 @@ class VideoPlaylistPageTest {
 
         assertThat(page.isShortsGrid).isFalse()
         assertThat(page.videoCount).isNull()
+    }
+
+    private fun editableRow(
+        id: String,
+        playable: Boolean = true,
+    ) = """
+        {"playlistVideoRenderer": {
+          "videoId": "$id", "isPlayable": $playable, "lengthSeconds": "297", "lengthText": {"simpleText": "4:57"},
+          "thumbnail": {"thumbnails": [{"url": "https://i.ytimg.com/vi/$id/hqdefault.jpg", "width": 336, "height": 188}]},
+          "title": {"runs": [{"text": "Title $id"}]},
+          "shortBylineText": {"runs": [{"text": "Channel", "navigationEndpoint": {"browseEndpoint": {"browseId": "UCchannel"}}}]},
+          "videoInfo": {"runs": [{"text": "3.6M views"}, {"text": " • "}, {"text": "2 years ago"}]}
+        }}
+        """
+
+    @Test
+    fun `reads a playlist the account owns, which a signed browse sends as the older list`() {
+        val page =
+            Json
+                .parseToJsonElement(
+                    """
+                    {"header": {"playlistHeaderRenderer": {"title": {"simpleText": "Watch later"}}},
+                     "contents": {"twoColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {
+                       "contents": [{"itemSectionRenderer": {"contents": [{"playlistVideoListRenderer": {"contents": [
+                         ${editableRow("aaaaaaaaaaa")}, ${editableRow("bbbbbbbbbbb", playable = false)}, $continuationItem
+                       ]}}]}}]
+                     }}}}]}}}
+                    """.trimIndent(),
+                ).toVideoPlaylistPage(dropUnplayable = true)
+
+        assertThat(page.title).isEqualTo("Watch later")
+        assertThat(page.videos.map { it.id }).containsExactly("aaaaaaaaaaa")
+        val video = page.videos.single()
+        assertThat(video.channelId).isEqualTo("UCchannel")
+        assertThat(video.duration).isEqualTo(297)
+        assertThat(video.viewCount).isEqualTo(3_600_000L)
+        assertThat(video.uploadDate).isEqualTo("2 years ago")
+        assertThat(page.continuation).isEqualTo("NEXT")
     }
 
     private fun playlistVideo(

@@ -193,7 +193,7 @@ internal fun DrawScope.drawShrinkingGlow(
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {
         translate(
-            left = cell.inkLeft - glowLayout.getBoundingBox(0).left,
+            left = cell.inkLeft - glowLayout.inkLeft(),
             top = row.layout.firstBaseline - glowLayout.firstBaseline - liftPx,
         ) {
             glowAt(glows, lower - 1, strength * (1f - blend))?.let { drawText(glowLayout, color = Color.Transparent, shadow = it) }

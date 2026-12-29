@@ -265,4 +265,25 @@ class PlayabilityVerdictTest {
         assertThat(PlayabilityVerdict.refusalOf(listOf(privateVideo))?.kind).isEqualTo(RefusalKind.PRIVATE)
         assertThat(PlayabilityVerdict.refusalOf(listOf(signIn))).isNull()
     }
+
+    @Test
+    fun `only an age or sign-in refusal from every client is worth asking as the account`() {
+        val age = "ANDROID_VR: status=LOGIN_REQUIRED, reason=Sign in to confirm your age"
+        val ageCheck = "WEB: status=AGE_CHECK_REQUIRED, reason=This video may be inappropriate for some users."
+        val signIn = "MWEB: status=LOGIN_REQUIRED, reason=Please sign in"
+        val wall = "VISIONOS: BOT_WALL, reason=Sign in to confirm you're not a bot"
+        val region =
+            "ANDROID_VR: status=UNPLAYABLE, reason=Video unavailable, " +
+                "subreason=The uploader has not made this video available in your country"
+        val unverified = "TV_TIZEN signed: status=AGE_VERIFICATION_REQUIRED, reason=Confirm your age"
+
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf(age))).isTrue()
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf(ageCheck, "IOS: timeout or null response"))).isTrue()
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf(signIn))).isTrue()
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf(wall, "VISIONOS: BOT_WALL, reason=confirm you're not a bot"))).isFalse()
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf(region, signIn))).isFalse()
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf(age, unverified))).isFalse()
+        assertThat(PlayabilityVerdict.signInMayUnlock(listOf("IOS: status=ERROR, reason=x", "WEB: timeout or null response"))).isFalse()
+        assertThat(PlayabilityVerdict.signInMayUnlock(emptyList())).isFalse()
+    }
 }

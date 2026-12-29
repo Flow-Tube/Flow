@@ -638,7 +638,7 @@
     <string name="deep_flow_expire_duration_title">Deep Flow 停用計時器</string>
     <string name="deep_flow_expire_duration_subtitle">%s 後自動恢復學習</string>
     <string name="deep_flow_dialog_title">暫停時長</string>
-    <string name="deep_flow_dialog_body">Deep Flow 期間要暫停學習多久？</string>
+    <string name="deep_flow_dialog_body">你要暫停學習多久？</string>
     <string name="deep_flow_enabled_message">已啟用 Deep Flow 模式</string>
     <string name="deep_flow_disabled_message">已停用 Deep Flow 模式</string>
     <string name="deep_flow_expired_message">Deep Flow 模式計時器已結束</string>
@@ -730,7 +730,7 @@
     <string name="content_settings_home_layout_title">首頁顯示模式</string>
     <string name="content_settings_home_layout_subtitle">其他動態會沿用這個模式，直到你另外切換為止</string>
     <string name="content_settings_home_columns_title">每列卡片數</string>
-    <string name="content_settings_home_columns_subtitle">「自動」會配合螢幕調整，選擇數字則固定欄數</string>
+    <string name="content_settings_home_columns_subtitle">自動依照螢幕調整。選擇數字即可固定欄數。</string>
     <string name="content_settings_home_columns_auto">自動</string>
     <string name="content_settings_layout_grid">網格</string>
     <string name="content_settings_layout_list">清單</string>
@@ -908,7 +908,7 @@
     <string name="content_settings_comments_enabled_title">留言</string>
     <string name="content_settings_comments_enabled_subtitle">在影片下方顯示留言區</string>
     <string name="content_settings_comments_preview_title">留言預覽</string>
-    <string name="content_settings_comments_preview_subtitle">在留言區顯示最新一則留言</string>
+    <string name="content_settings_comments_preview_subtitle">在留言卡片中顯示最新留言</string>
     <string name="content_settings_subs_startup_refresh_title">啟動時重新整理訂閱內容</string>
     <string name="content_settings_subs_startup_refresh_subtitle">開啟應用程式時檢查你的訂閱內容</string>
     <string name="content_settings_subs_show_checked_count_title">已檢查影片數量</string>
@@ -1015,8 +1015,8 @@
         <item quantity="other">%1$d 小時</item>
     </plurals>
     <string name="notif_master_toggle_subtitle">允許 Flow 在背景檢查新影片</string>
-    <string name="notif_background_restricted_title">背景重新整理受到限制</string>
-    <string name="notif_background_restricted_subtitle">Flow 關閉後，Android 會阻止它在背景執行。點選即可開啟 Android 設定，允許背景活動。</string>
+    <string name="notif_background_restricted_title">背景檢查受到限制</string>
+    <string name="notif_background_restricted_subtitle">Android 會在 Flow 關閉時阻止檢查。點選以允許背景活動。</string>
     <string name="notif_check_interval">新影片檢查間隔</string>
     <string name="notif_check_interval_subtitle_template">每隔 %s 檢查</string>
     <string name="notif_check_interval_disabled">背景通知檢查已停用</string>
@@ -1572,7 +1572,7 @@
     <string name="theme_desc_sage">沉穩柔和的低飽和森林綠。</string>
     <string name="theme_desc_caffeine">咖啡色調搭配奶油色與濃縮咖啡色，呈現和諧平衡。</string>
     <string name="theme_desc_claude">紙感底色搭配溫暖的陶土色點綴。</string>
-    <string name="content_settings_video_card_progress_title">在縮圖上顯示觀看進度</string>
+    <string name="content_settings_video_card_progress_title">顯示觀看進度</string>
     <string name="content_settings_video_card_progress_subtitle">在縮圖上顯示觀看進度列，標示已觀看的部分</string>
     <string name="export_music_brain_desc">將你的音樂偏好設定檔儲存為 JSON 檔案</string>
     <string name="import_music_brain_desc">從 JSON 檔案還原音樂偏好設定檔</string>
@@ -4056,7 +4056,7 @@
     <string name="shared_link_play_now_desc">取代目前正在播放的內容</string>
     <string name="settings_section_home_snapshots">首頁快照</string>
     <string name="diagnostics_record_home_snapshots">記錄首頁快照</string>
-    <string name="settings_diagnostics_record_snapshots_summary">在此裝置上保留最近 3 次首頁載入的內容，用於產生推薦報告</string>
+    <string name="settings_diagnostics_record_snapshots_summary">在此裝置上保留最近 3 次首頁載入內容和你看過的 Shorts，並平均混合各個 Shorts 來源</string>
     <string name="diagnostics_export_home_snapshot">匯出最新快照</string>
     <string name="settings_diagnostics_export_snapshot_summary">內含你觀看記錄中的影片標題</string>
     <string name="diagnostics_no_home_snapshot">請先開啟記錄功能，再開啟首頁</string>
@@ -4099,9 +4099,9 @@
     <plurals name="subscriptions_refresh_checks_template">
         <item quantity="other">正在檢查第 %1$d 個頻道，共 %2$d 個頻道的 Shorts 和直播</item>
     </plurals>
-    <string name="lyrics_keep_screen_on">看歌詞時保持螢幕開啟</string>
+    <string name="lyrics_keep_screen_on">螢幕保持開啟</string>
     <string name="lyrics_keep_screen_on_summary">顯示歌詞且播放音樂時，螢幕會保持開啟</string>
-    <string name="player_appearance_follow_light_theme_title">封面背景跟隨淺色主題</string>
+    <string name="player_appearance_follow_light_theme_title">淺色主題時使用淺色</string>
     <string name="player_appearance_follow_light_theme_subtitle">開啟淺色主題時，封面背景會變成淺色</string>
     <string name="player_appearance_sleep_timer_button_title">睡眠計時器按鈕</string>
     <string name="player_appearance_sleep_timer_button_subtitle">顯示在佇列按鈕旁邊</string>
@@ -4205,7 +4205,7 @@
     <string name="buffer_long_memory_note">記憶體不足時，較長的緩衝會提前停止。</string>
     <string name="home_new_videos">新影片</string>
     <string name="settings_resume_from_headphones_title">從耳機繼續播放</string>
-    <string name="settings_resume_from_headphones_summary">按下耳機上的播放鍵，會重新播放你最近聽的歌曲</string>
+    <string name="settings_resume_from_headphones_summary">在耳機或媒體控制卡片上按播放鍵，會重新播放你最近聽的歌曲</string>
     <string name="playback_background_restricted_title">背景活動受到限制</string>
     <string name="playback_background_restricted_subtitle">將 Flow 滑掉後，手機可能會將它停止。點一下即可允許。</string>
     <string name="download_ask_every_time_title">每次詢問</string>
@@ -4678,11 +4678,11 @@
     <string name="linked_restore_choose_body">還原會讓你沒有勾選的所有裝置登出。只有在裝置就在你身邊時才勾選，不要只因為名稱看起來對就勾選。如果你還有可用的裝置，請返回上一步，改從該裝置連結這部裝置。</string>
     <string name="linked_restore_unknown_device">未知的裝置（%1$s）</string>
     <string name="linked_error_restore_unfinished">還原尚未完成，Flow 會在下次同步時完成。</string>
-    <string name="lyrics_on_demand">需要時才載入歌詞</string>
-    <string name="lyrics_on_demand_summary">只有開啟播放器或歌詞畫面時，才會抓取歌詞。</string>
+    <string name="lyrics_on_demand">僅在開啟時載入歌詞</string>
+    <string name="lyrics_on_demand_summary">開啟播放器或歌詞時才查詢</string>
     <string name="settings_keywords_lyrics_on_demand">隱私、網路、背景、資料</string>
     <string name="player_appearance_video_artwork_colors_title">採用影片縮圖配色</string>
-    <string name="player_appearance_video_artwork_colors_subtitle">用縮圖的顏色為影片說明和留言上色</string>
+    <string name="player_appearance_video_artwork_colors_subtitle">為說明和留言套用色調</string>
     <string name="subscription_posts_empty">過去 30 天沒有貼文</string>
     <string name="player_appearance_more_videos_gesture_title">向上滑動查看更多影片</string>
     <string name="player_appearance_more_videos_gesture_subtitle">在全螢幕模式下向上滑動，即可查看相關影片</string>
@@ -4781,7 +4781,7 @@
     <string name="settings_classic_loader_summary">使用旋轉圓圈，而非變形指示器</string>
     <string name="settings_classic_loader_keywords">載入器、旋轉、進度、圓圈、載入動畫</string>
     <string name="content_settings_comment_gifs_title">留言中的 GIF</string>
-    <string name="content_settings_comment_gifs_subtitle">顯示留言區中留言附帶的 GIF</string>
+    <string name="content_settings_comment_gifs_subtitle">顯示大家在留言中附加的 GIF</string>
     <string name="content_settings_comment_gifs_wifi_title">僅在 Wi-Fi 下顯示 GIF</string>
     <string name="content_settings_comment_gifs_wifi_subtitle">使用行動數據時，點選即可載入</string>
     <string name="comment_gif_description">留言中的 GIF</string>
@@ -4841,8 +4841,8 @@
     <string name="lyrics_glow_soft">柔和</string>
     <string name="lyrics_glow_normal">一般</string>
     <string name="lyrics_glow_bright">明亮</string>
-    <string name="player_appearance_split_transport_title">分開顯示播放按鈕</string>
-    <string name="player_appearance_split_transport_subtitle">上一首、播放／暫停和下一首各自獨立，彼此留有間距</string>
+    <string name="player_appearance_split_transport_title">分段式按鈕</string>
+    <string name="player_appearance_split_transport_subtitle">上一首和下一首以平邊緊靠播放／暫停按鈕</string>
     <string name="settings_section_music_mini_player">音樂迷你播放器</string>
     <string name="player_appearance_mini_cover_title">迷你播放器封面</string>
     <string name="player_appearance_mini_cover_subtitle">迷你播放器中封面的形狀</string>
@@ -4887,12 +4887,12 @@
     <string name="cover_shape_pixel_triangle">像素三角形</string>
     <string name="cover_shape_bun">小圓麵包形</string>
     <string name="cover_shape_heart">愛心形</string>
-    <string name="player_appearance_cover_shapes_title">每首歌的封面形狀</string>
+    <string name="player_appearance_cover_shapes_title">封面形狀</string>
     <string name="player_appearance_cover_shapes_subtitle">播放時，每首歌的封面會套用其中一種形狀</string>
     <plurals name="player_appearance_cover_shapes_count">
         <item quantity="other">%d 種形狀</item>
     </plurals>
-    <string name="player_appearance_bar_progress_title">播放器進度列樣式</string>
+    <string name="player_appearance_bar_progress_title">進度列顯示</string>
     <string name="player_appearance_bar_progress_subtitle">設定播放器的進度列如何顯示歌曲目前的播放位置</string>
     <string name="player_appearance_bar_progress_none">無</string>
     <string name="player_appearance_bar_progress_fill">填滿</string>
@@ -4932,7 +4932,7 @@
     <string name="player_appearance_mini_long_press_options">選項</string>
     <string name="player_appearance_mini_long_press_like">喜歡</string>
     <string name="player_appearance_mini_long_press_queue">佇列</string>
-    <string name="player_appearance_cover_paused_title">暫停時的封面形狀</string>
+    <string name="player_appearance_cover_paused_title">暫停時</string>
     <string name="player_appearance_cover_paused_subtitle">歌曲暫停時的封面形狀</string>
     <string name="player_appearance_cover_paused_keep">保留歌曲的形狀</string>
     <string name="lyrics_share_frame_square">方形</string>
@@ -5527,7 +5527,7 @@
     <string name="music_cover_immersive_close">顯示封面</string>
     <string name="player_appearance_full_artwork_title">封面不加遮罩</string>
     <string name="player_appearance_full_artwork_subtitle">控制項後方不套用模糊或陰影</string>
-    <string name="player_appearance_button_style_title">播放器按鈕樣式</string>
+    <string name="player_appearance_button_style_title">按鈕樣式</string>
     <string name="player_appearance_button_style_subtitle">只改變播放器按鈕的外觀</string>
     <string name="player_appearance_button_style_modern">現代</string>
     <string name="player_appearance_button_style_classic">經典</string>
@@ -5536,7 +5536,7 @@
     <string name="player_appearance_lyrics_backdrop_hide">隱藏封面</string>
     <string name="player_appearance_lyrics_backdrop_dim">調暗封面</string>
     <string name="player_appearance_hide_title_title">隱藏「正在播放」標題</string>
-    <string name="player_appearance_hide_title_subtitle">隱藏播放器頂端的標題，只保留封面。</string>
+    <string name="player_appearance_hide_title_subtitle">播放器頂端僅顯示封面</string>
     <string name="discord_customize_title">自訂狀態</string>
     <string name="discord_customize_summary">活動類型、文字和按鈕</string>
     <string name="discord_activity_type">活動類型</string>
@@ -5652,7 +5652,7 @@
     <string name="mark_as_repetitive_toast">知道了，一週內會減少這類內容。</string>
     <string name="mark_as_repetitive_subject_toast">一週內會減少顯示「%1$s」</string>
     <string name="diagnostics_title_phrases">讀取已觀看影片的標題</string>
-    <string name="settings_diagnostics_title_phrases_summary">首頁會依你已觀看影片的標題搜尋，並排除你已看膩的主題，僅供測試</string>
+    <string name="settings_diagnostics_title_phrases_summary">首頁會依你已觀看影片的標題搜尋，並排除你已看膩的主題</string>
     <string name="home_origin_entry_first_page">在第一頁</string>
     <string name="home_origin_entry_later">在第一頁之後加入</string>
     <string name="home_origin_entry_kept">保留自上次瀏覽</string>
@@ -5783,9 +5783,9 @@
     <string name="player_appearance_behind_art_blur">模糊化封面</string>
     <string name="player_appearance_behind_art_colours">封面色彩</string>
     <string name="player_appearance_behind_art_plain">素面</string>
-    <string name="player_appearance_moving_reflection_title">封面倒影</string>
-    <string name="player_appearance_moving_reflection_subtitle">倒影會隨動態封面移動，開啟後較耗電</string>
-    <string name="player_appearance_accent_title_title">歌曲標題使用強調色</string>
+    <string name="player_appearance_moving_reflection_title">動態倒影</string>
+    <string name="player_appearance_moving_reflection_subtitle">倒影會跟著動態封面變化，較耗電</string>
+    <string name="player_appearance_accent_title_title">彩色歌曲標題</string>
     <string name="player_appearance_accent_title_subtitle">歌曲標題使用控制項的顏色</string>
     <string name="player_settings_sheet_speed_title">播放器展開與收合速度</string>
     <string name="player_settings_sheet_speed_standard">標準</string>
@@ -5904,4 +5904,71 @@
     <string name="animated_artwork_search_failed">部分來源沒有回應，請再試一次。</string>
     <string name="animated_artwork_search_no_loop">這裡沒有動態封面</string>
     <string name="animated_artwork_search_check_failed">無法檢查這個項目，請再試一次。</string>
+    <string name="player_fullscreen_picture_size_title">全螢幕畫面大小</string>
+    <string name="player_picture_size_fit_detail">顯示完整影片</string>
+    <string name="player_picture_size_fill_detail">延展至螢幕邊緣</string>
+    <string name="player_picture_size_last_used">上次使用</string>
+    <string name="player_picture_size_last_used_detail">沿用你上次選擇的大小</string>
+    <string name="profiles_open_in_another">在其他個人檔案中開啟</string>
+    <string name="profiles_switch_and_play">切換並播放</string>
+    <string name="profiles_saved_for_later">會出現在「稍後觀看」中</string>
+    <string name="profiles_watch_later_in">%1$s 的「稍後觀看」</string>
+    <string name="save_queue">將播放佇列儲存到播放清單</string>
+    <plurals name="save_videos_to_title">
+        <item quantity="one">Save %1$d video to...</item>
+        <item quantity="other">將 %1$d 部影片儲存至…</item>
+    </plurals>
+    <string name="mini_player_queue_title">顯示播放佇列按鈕</string>
+    <string name="mini_player_queue_summary">有影片排入佇列時，可從迷你播放器開啟播放佇列</string>
+    <string name="queue_view">查看</string>
+    <string name="settings_video_notification_buttons_title">影片通知按鈕</string>
+    <string name="settings_music_notification_buttons_title">音樂通知按鈕</string>
+    <string name="settings_notification_buttons_dialog_body">顯示在上一個、播放和下一個按鈕旁。</string>
+    <string name="settings_notification_buttons_pair">%1$s、%2$s</string>
+    <string name="settings_keywords_notification_buttons">通知、媒體控制卡片、關閉、重複播放、隨機播放、喜歡</string>
+    <string name="settings_section_audio">音訊</string>
+    <string name="settings_quality_video_audio">影片音訊品質</string>
+    <string name="settings_quality_video_audio_body">較低品質可節省流量。Shorts、直播和下載內容不受影響。</string>
+    <string name="music_keep_screen_on_summary">音樂播放器開啟且正在播放歌曲時</string>
+    <string name="song_credits">歌曲製作人員</string>
+    <string name="song_credits_empty">這首歌沒有列出製作人員</string>
+    <string name="song_credits_failed">無法載入製作人員名單</string>
+    <string name="plays_count_short_template">%1$s 次播放</string>
+    <string name="topic_blocked_pick_title">「%1$s」已封鎖</string>
+    <string name="topic_blocked_pick_text">封鎖期間，相關影片會持續隱藏。</string>
+    <string name="topic_blocked_pick_confirm">仍要選擇</string>
+    <string name="taste_group_under_pick">%1$s：%2$s</string>
+    <plurals name="taste_branch_groups">
+        <item quantity="one">%d grup</item>
+        <item quantity="other">%d 個群組</item>
+    </plurals>
+    <string name="taste_feed_header">首頁推薦</string>
+    <string name="taste_narrow_title">貼近我的興趣</string>
+    <string name="taste_narrow_summary">減少關聯性較低的影片和新發現</string>
+    <string name="taste_narrow_keywords">縮小範圍、收緊、聚焦、嚴格、廣泛、關聯性低、探索、發現</string>
+    <string name="taste_all_interests_title">所有興趣</string>
+    <string name="taste_all_interests_summary">Flow 學到的所有群組，可開啟整理</string>
+    <string name="taste_all_interests_empty_title">目前沒有任何興趣</string>
+    <string name="taste_all_interests_footer">開啟群組即可加強推薦、移除或封鎖其中的主題。</string>
+    <plurals name="taste_group_topics">
+        <item quantity="one">%d konu</item>
+        <item quantity="other">%d 個主題</item>
+    </plurals>
+    <string name="taste_group_open">查看所有主題</string>
+    <string name="taste_group_topics_header">主題</string>
+    <string name="taste_group_footer">移除後 Flow 會忘記該主題，直到你再次觀看。封鎖則會隱藏相關影片。</string>
+    <string name="taste_topic_remove">移除</string>
+    <string name="taste_group_remove">移除這個群組</string>
+    <string name="taste_group_remove_title">要移除這個群組嗎？</string>
+    <plurals name="taste_group_remove_body">
+        <item quantity="one">Flow %d konuyu unutur. Bununla ilgili videolar yine de görünebilir ve birini izlemek konuyu geri getirir.</item>
+        <item quantity="other">Flow 會忘記 %d 個主題。相關影片仍可能出現，觀看後就會重新記住。</item>
+    </plurals>
+    <string name="taste_interests_rebuilding">正在讀取你的觀看記錄，重新瞭解你的興趣</string>
+    <string name="taste_topic_blocked">已封鎖</string>
+    <string name="diagnostics_export_shorts_log">匯出 Shorts 記錄檔</string>
+    <string name="settings_diagnostics_export_shorts_log_summary">包含你看過的 Shorts 和觀看時長</string>
+    <string name="diagnostics_no_shorts_log">請先開啟記錄功能並觀看 Shorts</string>
+    <string name="diagnostics_shorts_log_exported">已匯出 Shorts 記錄檔</string>
+    <string name="diagnostics_shorts_log_export_failed">無法匯出 Shorts 記錄檔</string>
 </resources>

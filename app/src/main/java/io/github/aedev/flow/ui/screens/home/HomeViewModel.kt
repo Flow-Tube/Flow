@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.data.account.AccountFeeds
+import io.github.aedev.flow.data.community.PostCommentsLoader
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -68,6 +71,7 @@ class HomeViewModel
         private val neighbourChannels: NeighbourChannelsRepository,
         private val laneYield: HomeLaneYieldRecorder,
         private val memoryGauges: MemoryGauges,
+        accountFeeds: Optional<AccountFeeds>,
         deviceTier: DeviceTier,
         savedStateHandle: SavedStateHandle,
         @ApplicationContext private val appContext: Context,
@@ -93,6 +97,9 @@ class HomeViewModel
             )
 
         private val _uiState = session.uiState
+
+        /** The comments sheet of a post on the account feed's Home. */
+        val postComments = PostCommentsLoader(viewModelScope)
         val uiState: StateFlow<HomeUiState> =
             _uiState
                 .map(HomeUiState::withUniqueLazyContent)
@@ -165,6 +172,11 @@ class HomeViewModel
                 onRefreshFailed = { refreshFailureEvents.trySend(Unit) },
             )
 
+        private val accountFeed = HomeAccountFeed(viewModelScope, session, accountFeeds.orElse(null), playerPreferences.homeSource)
+
+        /** A message each time the account's feed handed Home back to Flow's own. */
+        internal val accountFeedFallbacks: Flow<Int> = accountFeed.fallbacks
+
         private val loadMore: HomeLoadMore =
             FeedPrefetchQueue(
                 prefetchAheadItemCount = HOME_PREFETCH_AHEAD_VIDEO_COUNT,
@@ -230,6 +242,15 @@ class HomeViewModel
                     if (!enabled && !chipFeeds.state.value.isAll) chipFeeds.select(HomeChip.All.key)
                 }
             }
+            if (accountFeeds.isPresent) {
+                viewModelScope.launch { if (accountFeed.isChosen()) accountFeed.load(::startFlowFeed) else startFlowFeed() }
+                accountFeed.watchChoice(::reloadFeed)
+            } else {
+                startFlowFeed()
+            }
+        }
+
+        private fun startFlowFeed() {
             if (HomeFeedCache.isFresh()) {
                 _uiState.update {
                     it.copy(
@@ -390,6 +411,7 @@ class HomeViewModel
 
         fun onHomeViewportChanged(lastVisibleVideoIndex: Int) {
             session.lastVisibleVideoIndex = lastVisibleVideoIndex
+            if (accountFeed.isActive) return accountFeed.onViewportChanged(lastVisibleVideoIndex)
             val state = _uiState.value
             if (state.pendingFeed != null) {
                 // The held feed is the next page: it was already fetched, so nothing more is.
@@ -400,7 +422,7 @@ class HomeViewModel
         }
 
         /** The viewer's retry after a load-more that failed; the next scroll retries too. */
-        fun retryLoadMore() = loadMore.retryLoadMore()
+        fun retryLoadMore() = if (accountFeed.isActive) accountFeed.retryLoadMore() else loadMore.retryLoadMore()
 
         fun removeContinueWatchingEntry(videoId: String) {
             viewModelScope.launch {
@@ -455,7 +477,7 @@ class HomeViewModel
             }
             // A pull while the cached cards wait on wave 1 asks for them to be replaced after all.
             session.cachedOnScreenIds = null
-            if (feedLoader.isLoadRunning) {
+            if (feedLoader.isLoadRunning || accountFeed.isLoading) {
                 _uiState.update { it.copy(isRefreshing = true) }
                 return
             }
@@ -498,7 +520,21 @@ class HomeViewModel
             wave2Discovery.cancel()
             HomeFeedCache.clear()
             _uiState.update { it.copy(isRefreshing = true) }
-            loadFlowFeed(forceRefresh = true)
+            loadChosenFeed()
+        }
+
+        /** Flow's own feed, or the account's when the viewer chose it; github and foss only ever have Flow's. */
+        private fun loadChosenFeed() {
+            if (!accountFeed.isOffered) return loadFlowFeed(forceRefresh = true)
+            viewModelScope.launch {
+                if (accountFeed.isChosen()) {
+                    feedLoader.cancel()
+                    accountFeed.load { loadFlowFeed(forceRefresh = true) }
+                } else {
+                    accountFeed.cancel()
+                    loadFlowFeed(forceRefresh = true)
+                }
+            }
         }
 
         fun retry() {
@@ -506,10 +542,11 @@ class HomeViewModel
             _uiState.update { it.copy(pendingFeed = null) }
             loadMore.resetHomePrefetch()
             wave2Discovery.cancel()
-            loadFlowFeed(forceRefresh = true)
+            loadChosenFeed()
         }
 
         fun recordShelfImpressions(visibleIds: List<String>) {
+            if (accountFeed.isActive) return
             val knownIds = _uiState.value.shorts.mapTo(HashSet()) { it.id }
             val ids = feedImpressionIds(visibleIds, knownIds)
             if (ids.isEmpty()) return
@@ -518,7 +555,7 @@ class HomeViewModel
 
         // Viewport impressions: count only items actually scrolled into view.
         fun recordImpressions(visibleKeys: List<String>) {
-            if (visibleKeys.isEmpty()) return
+            if (visibleKeys.isEmpty() || accountFeed.isActive) return
             val knownIds = _uiState.value.videos.mapTo(HashSet()) { it.id }
             val ids = feedImpressionIds(visibleKeys, knownIds)
             if (ids.isEmpty()) return

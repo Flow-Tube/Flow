@@ -25,13 +25,18 @@ fun SaveVideoSheet(
     viewModel: SaveVideoViewModel = hiltViewModel(),
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    val watchLaterVideos by viewModel.watchLaterVideos.collectAsStateWithLifecycle()
+    val watchLater by viewModel.watchLater.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(video.id) { viewModel.loadMembership(video.id) }
 
-    val entries = videoCollectionEntries(playlists, watchLaterVideos, savedIds)
+    val inWatchLater = remember(savedIds, accountChoices) { viewModel.isInWatchLater(savedIds) }
+    val accountEntries = accountSaveEntries(viewModel.account, accountChoices)
+    val accountIds = remember(accountEntries) { accountEntries.mapTo(HashSet(), CollectionSheetEntry::id) }
+    val own = playlists.filterNot { it.id in accountIds }
+    val entries = videoCollectionEntries(own, watchLater, savedIds, inWatchLater) + accountEntries
 
     SaveToCollectionSheet(
         title = stringResource(R.string.save_to),
@@ -70,15 +75,20 @@ fun SaveVideosSheet(
     viewModel: SaveVideoViewModel = hiltViewModel(),
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    val watchLaterVideos by viewModel.watchLaterVideos.collectAsStateWithLifecycle()
+    val watchLater by viewModel.watchLater.collectAsStateWithLifecycle()
     val filledIds by viewModel.filledIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(videos) { viewModel.startSavingSeveral() }
+    LaunchedEffect(videos) { viewModel.startSavingSeveral(videos) }
+
+    val accountEntries = accountSaveEntries(viewModel.account, accountChoices)
+    val accountIds = remember(accountEntries) { accountEntries.mapTo(HashSet(), CollectionSheetEntry::id) }
+    val own = playlists.filterNot { it.id in accountIds }
 
     SaveToCollectionSheet(
         title = pluralStringResource(R.plurals.save_videos_to_title, videos.size, videos.size),
-        entries = videoCollectionEntries(playlists, watchLaterVideos, filledIds),
+        entries = videoCollectionEntries(own, watchLater, filledIds, PlaylistRepository.WATCH_LATER_ID in filledIds) + accountEntries,
         placeholderIcon = Icons.AutoMirrored.Outlined.PlaylistPlay,
         createLabel = stringResource(R.string.create_new_playlist),
         emptyLabel = stringResource(R.string.no_playlists_found),
@@ -105,18 +115,19 @@ fun SaveVideosSheet(
 @Composable
 private fun videoCollectionEntries(
     playlists: List<PlaylistInfo>,
-    watchLaterVideos: List<Video>,
+    watchLater: WatchLaterSummary,
     savedIds: Set<String>,
+    inWatchLater: Boolean,
 ): List<CollectionSheetEntry> {
-    val watchLater =
+    val watchLaterEntry =
         CollectionSheetEntry(
             id = PlaylistRepository.WATCH_LATER_ID,
             name = stringResource(R.string.watch_later),
-            supporting = pluralStringResource(R.plurals.videos_count_template, watchLaterVideos.size, watchLaterVideos.size),
-            thumbnailUrl = watchLaterVideos.firstOrNull()?.thumbnailUrl.orEmpty(),
-            isSaved = PlaylistRepository.WATCH_LATER_ID in savedIds,
+            supporting = pluralStringResource(R.plurals.videos_count_template, watchLater.count, watchLater.count),
+            thumbnailUrl = watchLater.thumbnailUrl,
+            isSaved = inWatchLater,
         )
-    return listOf(watchLater) +
+    return listOf(watchLaterEntry) +
         playlists.map { playlist ->
             CollectionSheetEntry(
                 id = playlist.id,

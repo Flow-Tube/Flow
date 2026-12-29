@@ -9,6 +9,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.ACCOUNT_LIBRARY_SONGS_ID
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountListRead
+import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -43,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -50,11 +57,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Optional
 import javax.inject.Inject
 import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 
 private const val REMOTE_TIMEOUT_MS = 12_000L
 private const val TAG = "MusicCollectionVM"
+
 private const val SHARING_TIMEOUT_MS = 5_000L
 
 /**
@@ -80,7 +89,11 @@ class MusicCollectionViewModel
         private val collections: DownloadedCollections,
         private val syncState: SavedPlaylistSyncStore,
         private val podcasts: MusicPodcastLibrary,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
+        private val account = accountLibrary.orElse(null)
+
         val collectionId: String = checkNotNull(savedStateHandle[MUSIC_COLLECTION_ARG])
 
         private val detailsRequest = PlaylistDetailsRequest(context)
@@ -88,6 +101,8 @@ class MusicCollectionViewModel
         val state: StateFlow<MusicCollectionUiState> = _state.asStateFlow()
 
         private val _messages = Channel<CollectionMessage>(Channel.BUFFERED)
+        private val onAccount =
+            MusicCollectionAccount(accountPlaylists.orElse(null), collectionId, viewModelScope, _state) { _messages.send(it) }
 
         /** Confirmations for the snackbar. */
         val messages: Flow<CollectionMessage> = _messages.receiveAsFlow()
@@ -161,6 +176,10 @@ class MusicCollectionViewModel
         fun loadMore() {
             val details = _state.value.details ?: return
             val token = details.continuation ?: return
+            if (details.isReadByAccount) {
+                account?.loadMore(if (token == ACCOUNT_SONGS_CONTINUATION) AccountList.LIBRARY_SONGS else AccountList.LIKED_MUSIC)
+                return
+            }
             if (moreJob?.isActive == true) return
             moreJob =
                 viewModelScope.launch(PerformanceDispatcher.networkIO) {
@@ -183,18 +202,21 @@ class MusicCollectionViewModel
         fun loadSongList() {
             val details = _state.value.details ?: return
             if (details.continuation == null || _state.value.songList != SongList.NotAsked) return
+            val playlistId = details.songListId ?: return _state.update { it.copy(songList = SongList.Unavailable) }
             _state.update { it.copy(songList = SongList.Loading) }
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                val songs = withTimeoutOrNull(REMOTE_TIMEOUT_MS) { YouTube.playlistSongList(details.id).getOrNull() }.orEmpty()
+                val songs =
+                    withTimeoutOrNull(REMOTE_TIMEOUT_MS) { YouTube.playlistSongList(playlistId).getOrNull() }.orEmpty()
                 val list = if (songs.isEmpty()) SongList.Unavailable else SongList.Ready(songs.map { it.toMusicTrack() })
-                _state.update { it.copy(songList = list) }
+                _state.update { if (it.songList == SongList.Loading) it.copy(songList = list) else it }
             }
         }
 
         /** Every page of a YouTube playlist, for saving, downloading or queueing the whole of it. */
         suspend fun loadAll(): PlaylistDetails? {
             moreJob?.join()
-            val details = _state.value.details?.withEveryPage() ?: return null
+            val loaded = _state.value.details ?: return null
+            val details = if (loaded.isReadByAccount) loaded else loaded.withEveryPage()
             _state.update { it.copy(details = details) }
             return details
         }
@@ -202,10 +224,11 @@ class MusicCollectionViewModel
         /** Saves the whole collection to the library, or takes a saved one out. Your own are never saved. */
         fun toggleSaved() {
             val state = _state.value
-            if (state.isOwn || state.kind == MusicCollectionKind.DAILY_MIX || state.kind == MusicCollectionKind.LIKED) return
+            if (state.canEdit || state.kind == MusicCollectionKind.DAILY_MIX || state.kind == MusicCollectionKind.LIKED) return
+            onAccount.setInLibrary(!state.isKept)
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 runCatching {
-                    if (state.isSaved) {
+                    if (state.isKept) {
                         playlists.unsaveExternalPlaylist(collectionId)
                         podcasts.dropShow(collectionId)
                         _state.update { it.copy(isSaved = false, kind = remoteKind(collectionId)) }
@@ -232,7 +255,11 @@ class MusicCollectionViewModel
 
         /** Takes songs out of your playlist, or unlikes them from Liked music, with an Undo. */
         fun removeTracks(videoIds: Set<String>) {
-            if (videoIds.isEmpty()) return
+            if (videoIds.isEmpty() || onAccount.remove(videoIds)) return
+            if (collectionId == ACCOUNT_LIBRARY_SONGS_ID) {
+                viewModelScope.launch { account?.remove(AccountList.LIBRARY_SONGS, videoIds) }
+                return
+            }
             val kind = _state.value.kind
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val message =
@@ -270,8 +297,12 @@ class MusicCollectionViewModel
         fun updateDetails(
             name: String,
             description: String,
+            privacy: PlaylistPrivacy? = null,
         ) {
-            if (!_state.value.isOwn) return
+            if (!_state.value.isOwn) {
+                onAccount.edit(name, description, privacy)
+                return
+            }
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val isPrivate = playlists.getPlaylistEntity(collectionId)?.isPrivate ?: true
                 playlists.updatePlaylistMetadata(collectionId, name, description, isPrivate)
@@ -304,7 +335,7 @@ class MusicCollectionViewModel
 
         /** Deletes your playlist; the page closes itself once it is gone. */
         fun delete() {
-            if (!_state.value.isOwn) return
+            if (onAccount.delete() || !_state.value.isOwn) return
             _state.update { it.copy(isDeleted = true) }
             loadJob?.cancel()
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
@@ -366,13 +397,13 @@ class MusicCollectionViewModel
             details.tracks.map { track -> track.toStoredVideo().copy(addedAtInPlaylist = _state.value.addedAt[track.videoId]) }
 
         fun reorder(orderedVideoIds: List<String>) {
-            if (!_state.value.isOwn) return
+            if (onAccount.reorder(orderedVideoIds) || !_state.value.isOwn) return
             viewModelScope.launch(PerformanceDispatcher.diskIO) { playlists.reorderVideosInPlaylist(collectionId, orderedVideoIds) }
         }
 
         /** Adds a song found in the catalogue to your playlist; the list shows it as the database does. */
         fun addTrack(track: MusicTrack) {
-            if (!_state.value.isOwn) return
+            if (onAccount.add(track) || !_state.value.isOwn) return
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 val added = runCatching { playlists.addVideoToPlaylist(collectionId, track.toStoredVideo()) }.isSuccess
                 if (added) suggestions.drop(track.videoId)
@@ -400,12 +431,13 @@ class MusicCollectionViewModel
             songs: List<MusicTrack>? = null,
         ) {
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                val tracks = songs ?: loadAll()?.tracks.orEmpty()
+                onAccount.copyToNew(name, description, tracks)?.let { return@launch _messages.send(it) }
                 val target = createMusicPlaylist(playlists, name, description)
                 if (target == null) {
                     _messages.send(CollectionMessage(stringRes = R.string.toast_failed_to_merge_playlist))
                     return@launch
                 }
-                val tracks = songs ?: loadAll()?.tracks.orEmpty()
                 copyTracksToPlaylist(playlists, target, tracks)?.let { _messages.send(it) }
             }
         }
@@ -416,6 +448,7 @@ class MusicCollectionViewModel
                 viewModelScope.launch(PerformanceDispatcher.diskIO) {
                     when {
                         collectionId == PlaylistRepository.LIKED_MUSIC_ID -> observeLiked()
+                        collectionId == ACCOUNT_LIBRARY_SONGS_ID && account != null -> account.observeLibrarySongs(context, _state)
                         collectionId.startsWith(MusicViewModel.DAILY_MIX_ID_PREFIX) -> loadDailyMix()
                         else -> loadStoredOrRemote()
                     }
@@ -425,18 +458,15 @@ class MusicCollectionViewModel
         /** Liked music, live: newest like first, with the details the favorites store kept. */
         private suspend fun observeLiked() {
             val title = context.getString(R.string.liked_music_playlist)
-            combine(likes.getLikedMusicFlow(), musicLibrary.favorites) { liked, favorites ->
-                val tracks = likedMusicTracks(liked, favorites)
-                PlaylistDetails(
-                    id = collectionId,
-                    title = title,
-                    thumbnailUrl = tracks.firstOrNull()?.thumbnailUrl.orEmpty(),
-                    author = "",
-                    trackCount = tracks.size,
-                    tracks = tracks,
-                ) to liked.associate { it.videoId to it.likedAt }
+            val onAccount = account?.read(AccountList.LIKED_MUSIC) ?: flowOf(AccountListRead())
+            combine(likes.getLikedMusicFlow(), musicLibrary.favorites, onAccount) { liked, favorites, accountLikes ->
+                likedCollection(collectionId, title, likedMusicTracks(liked, favorites), accountLikes) to
+                    liked.associate { it.videoId to it.likedAt }
             }.collect { (details, likedAt) ->
-                _state.update { it.copy(kind = MusicCollectionKind.LIKED, details = details, addedAt = likedAt, isLoading = false) }
+                _state.update {
+                    val songList = it.songList.afterLikes(it.addedAt.keys - likedAt.keys, details)
+                    it.copy(kind = MusicCollectionKind.LIKED, details = details, addedAt = likedAt, isLoading = false, songList = songList)
+                }
             }
         }
 
@@ -527,7 +557,7 @@ class MusicCollectionViewModel
                 .getOrNull()
 
         private suspend fun loadRemote() {
-            val remote = fetchRemote() ?: collections.offline(collectionId)?.toPlaylistDetails()
+            val remote = (fetchRemote() ?: collections.offline(collectionId)?.toPlaylistDetails())?.withWholeCount()
             if (remote == null) {
                 _state.update { it.copy(isLoading = false, failed = true) }
                 return
@@ -541,8 +571,16 @@ class MusicCollectionViewModel
                     isPodcast = remote.isPodcast(),
                 )
             }
+            onAccount.check()
             recordInGraph(remote)
         }
+
+        /**
+         * With an account, the header counts the whole playlist from its first page, as a signed-in library's long lists
+         * (Liked Music) otherwise read 100 until scrolled.
+         */
+        private fun PlaylistDetails.withWholeCount(): PlaylistDetails =
+            if (account == null) this else copy(trackCount = maxOf(trackCount, totalTrackCount ?: 0))
 
         private fun loadDailyMix() {
             val index = collectionId.removePrefix(MusicViewModel.DAILY_MIX_ID_PREFIX).toIntOrNull()
@@ -551,16 +589,7 @@ class MusicCollectionViewModel
                 _state.update { it.copy(isLoading = false, failed = true) }
                 return
             }
-            val details =
-                PlaylistDetails(
-                    id = collectionId,
-                    title = section.title,
-                    thumbnailUrl = section.thumbnailUrl ?: section.tracks.first().thumbnailUrl,
-                    author = "",
-                    trackCount = section.tracks.size,
-                    description = context.getString(R.string.daily_mix_page_description),
-                    tracks = section.tracks,
-                )
+            val details = section.toPlaylistDetails(collectionId, context.getString(R.string.daily_mix_page_description))
             _state.update { it.copy(kind = MusicCollectionKind.DAILY_MIX, details = details, isLoading = false) }
         }
 

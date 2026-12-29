@@ -17,6 +17,12 @@ class LyricsLineTransitionsTest {
     }
 
     @Test
+    fun `styles that wind up before a word light its line early`() {
+        assertThat(LyricsAnimationStyle.entries.filterNot { it.lightsEarly() })
+            .containsExactly(LyricsAnimationStyle.CADENCE, LyricsAnimationStyle.CLASSIC, LyricsAnimationStyle.CALM)
+    }
+
+    @Test
     fun `far lines never get brighter than the lines nearer the sung one`() {
         val ladder = (0..8).map(::classicAlpha)
         assertThat(ladder).isInOrder(Comparator.reverseOrder<Float>())

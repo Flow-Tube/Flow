@@ -1,6 +1,7 @@
 package io.github.aedev.flow.innertube.pages
 
 import io.github.aedev.flow.data.model.Comment
+import io.github.aedev.flow.innertube.pages.channel.findFirstRenderer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -226,6 +227,15 @@ internal fun JsonElement.toCommentRepliesPage(ownVideoId: String?): VideoComment
         comments = comments.distinctBy(Comment::id),
         continuation = continuation,
     )
+}
+
+/** The comment or reply YouTube answers a post or an edit with; null when the answer does not carry it. */
+internal fun JsonElement.toPostedComment(ownVideoId: String?): Comment? {
+    val mutations = commentMutations()
+    findFirstRenderer("commentThreadRenderer").objectOrNull()?.toVideoComment(mutations, ownVideoId)?.let { return it }
+    val view = findFirstRenderer("commentViewModel").objectOrNull()
+    val model = view?.get("commentViewModel").objectOrNull() ?: view
+    return model?.toModernComment(mutations, null, ownVideoId)
 }
 
 private fun JsonObject.toVideoComment(

@@ -97,6 +97,8 @@ internal data class PlaylistHeaderState(
     val canSave: Boolean = false,
     val canAddAll: Boolean = false,
     val canEdit: Boolean = false,
+    /** Editable playlists offer a cover of their own, except one kept on YouTube. */
+    val canChangeCover: Boolean = true,
     val canExport: Boolean = false,
     /** Holds YouTube videos a `watch_videos` link can carry. */
     val canCopyYouTubeLink: Boolean = false,
@@ -384,14 +386,16 @@ private fun PlaylistOverflowMenu(
                     actions.onEdit()
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.playlist_cover)) },
-                leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
-                onClick = {
-                    open = false
-                    actions.onCover()
-                },
-            )
+            if (state.canChangeCover) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.playlist_cover)) },
+                    leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        actions.onCover()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.delete_playlist_action), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },

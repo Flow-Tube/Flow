@@ -5,6 +5,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.github.aedev.flow.data.account.AccountWatch
+import io.github.aedev.flow.data.account.resumePosition
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -25,6 +27,7 @@ import io.github.aedev.flow.player.followedChannelsExclusions
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
+import java.util.Optional
 import javax.inject.Qualifier
 
 @Qualifier
@@ -52,6 +55,7 @@ object PlayerManagerModule {
         offlineSubtitleStore: Lazy<OfflineSubtitleStore>,
         watchedSuggestions: Lazy<WatchedSuggestions>,
         viewHistory: Lazy<ViewHistory>,
+        accountWatch: Optional<Lazy<AccountWatch>>,
     ): EnhancedPlayerManager =
         EnhancedPlayerManager.getInstance().also {
             it.localCopySource =
@@ -75,7 +79,9 @@ object PlayerManagerModule {
                 ResumePositionSource { videoId ->
                     val history = viewHistory.get()
                     PlaybackResumePolicy.resolveStartPosition(
-                        savedPosition = history.getSavedPosition(videoId),
+                        savedPosition =
+                            accountWatch.orElse(null)?.let { history.resumePosition(videoId, it.get()) }
+                                ?: history.getSavedPosition(videoId),
                         durationMs = history.getSavedDuration(videoId),
                         resumeAllowed = true,
                     )

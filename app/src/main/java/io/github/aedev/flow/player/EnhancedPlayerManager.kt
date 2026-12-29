@@ -2277,6 +2277,12 @@ class EnhancedPlayerManager private constructor() {
     }
 
     private fun maybeStartAutoplayCountdownOrAdvance() {
+        if (writingHold) {
+            autoNextLog("auto-advance held while a comment is written")
+            heldAdvance = true
+            releaseAdvanceWakeLock()
+            return
+        }
         val delaySeconds = autoplayCountdownSeconds
         val nextVideo = nextSessionVideo()
         if (delaySeconds > 0 && nextVideo != null) {
@@ -2331,6 +2337,25 @@ class EnhancedPlayerManager private constructor() {
     /** Comments hold the countdown until they close; the overlay stays up with its remaining time. */
     fun setAutoplayHold(hold: Boolean) {
         autoplayCountdownController.setHold(hold)
+    }
+
+    @Volatile private var writingHold = false
+    private var heldAdvance = false
+
+    /**
+     * Keeps this video while a comment on it is being written, with or without a countdown. The next video is taken off
+     * the timeline, since the player would otherwise run on into it. Moves on when released, unless played again since.
+     */
+    fun setWritingHold(hold: Boolean) {
+        if (writingHold == hold) return
+        writingHold = hold
+        val advance = heldAdvance && _playerState.value.hasEnded
+        heldAdvance = false
+        when {
+            hold -> preload.clear()
+            advance -> maybeStartAutoplayCountdownOrAdvance()
+            else -> preload.schedule()
+        }
     }
 
     fun restartFromAutoplayCountdown() {
@@ -2717,7 +2742,7 @@ class EnhancedPlayerManager private constructor() {
         }
 
     private fun nextPreloadTarget(): PreloadTarget? {
-        if (autoplayCountdownSeconds > 0) return null
+        if (autoplayCountdownSeconds > 0 || writingHold) return null
         val fromQueue = hasNext()
         val nextVideo =
             when {

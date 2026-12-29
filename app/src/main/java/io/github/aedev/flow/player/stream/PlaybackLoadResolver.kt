@@ -3,6 +3,7 @@ package io.github.aedev.flow.player.stream
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.data.account.AccountWatch
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.local.ViewHistory
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Optional
 import javax.inject.Inject
 
 /** The three preference reads every stream resolution needs. */
@@ -59,7 +61,10 @@ class PlaybackLoadResolver
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         @ApplicationContext private val context: Context,
+        accountWatch: Optional<AccountWatch> = Optional.empty(),
     ) {
+        private val accountWatch: AccountWatch? = accountWatch.orElse(null)
+
         /**
          * @param scope the caller's load job, which owns the extraction so it ends with that job.
          * @param isCurrent whether the load that started this resolution is still the current one.
@@ -97,7 +102,10 @@ class PlaybackLoadResolver
 
                 // The watch page reads /next for every streamed video. Asked beside /player instead of
                 // after it, it is still the one request: the page's own reads join it or find it cached.
-                scope.launch(networkDispatcher) { repository.watchNextResponse(videoId) }
+                scope.launch(networkDispatcher) {
+                    val page = repository.watchNextResponse(videoId) ?: return@launch
+                    accountWatch?.onWatchPage(videoId, page)
+                }
 
                 val innerTubeDeferred =
                     scope.async(networkDispatcher) {

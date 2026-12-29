@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.coverUrl
 import io.github.aedev.flow.data.model.Video
@@ -33,11 +34,23 @@ data class MusicCollectionUiState(
     /** Your own playlist's first-song cover, and the one you chose over it. */
     val automaticCover: String = "",
     val customCover: String? = null,
+    /** A YouTube playlist the signed-in account made, which Flow changes on YouTube. */
+    val isAccountOwn: Boolean = false,
+    /** Who can see that playlist on YouTube; null until YouTube says. */
+    val accountPrivacy: PlaylistPrivacy? = null,
+    /** Whether the signed-in account keeps this album or playlist in its library; null without an account. */
+    val inAccountLibrary: Boolean? = null,
 ) {
     /** A search that has every song's name needs no more pages, and one still asking for them waits. */
     fun loadsPages(searching: Boolean): Boolean = !isLoadingMore && !moreFailed && (!searching || songList == SongList.Unavailable)
 
     val isOwn: Boolean get() = kind == MusicCollectionKind.OWN
+
+    /** Your playlist, in Flow or on the account, whose songs, name and order can change. */
+    val canEdit: Boolean get() = isOwn || isAccountOwn
+
+    /** Saved in Flow, or kept in the signed-in account's library. */
+    val isKept: Boolean get() = isSaved || inAccountLibrary == true
 
     /** Your own playlist or Liked music, where songs can be taken out. */
     val canRemove: Boolean get() = kind == MusicCollectionKind.OWN || kind == MusicCollectionKind.LIKED
