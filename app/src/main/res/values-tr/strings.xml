@@ -6152,4 +6152,9 @@
     <string name="auth_feed_signed_out">YouTube ana sayfanızı görmek için profilinizden YouTube ile oturum açın. Bunun yerine Flow\'unki gösteriliyor.</string>
     <string name="auth_feed_expired">YouTube oturumunuzu kapattı. Profilinizden tekrar oturum açın. Bunun yerine Flow\'un akışı gösteriliyor.</string>
     <string name="auth_feed_failed">YouTube ana sayfanız yüklenemedi. Bunun yerine Flow\'unki gösteriliyor.</string>
+    <string name="auth_keep_title">Oturumu kapattıktan sonra çalma listelerini koru</string>
+    <string name="auth_keep_summary">YouTube çalma listelerinizi, Daha sonra izle ve kaydedilmiş Shorts\'larınızı Flow\'da saklar</string>
+    <string name="auth_keep_progress">Çalma listeleri kaydediliyor: %1$d / %2$d</string>
+    <string name="auth_keep_failed_title">Yine de oturum kapatılsın mı?</string>
+    <string name="auth_keep_failed_body">Bazı YouTube çalma listeleri Flow\'da kaydedilemedi. Flow\'dan kaybolacaklar ama YouTube\'da kalacaklar.</string>
 </resources>
