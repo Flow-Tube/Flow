@@ -96,6 +96,7 @@ class MusicCollectionLikedSearchTest {
             downloads,
             collections,
             mockk(relaxed = true),
+            mockk(relaxed = true),
             Optional.of(account),
         ).also { viewModels.put("liked", it) }
     }
