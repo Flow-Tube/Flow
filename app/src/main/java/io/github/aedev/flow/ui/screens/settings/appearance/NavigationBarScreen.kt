@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.SportsBasketball
 import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.WebAsset
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ internal fun NavigationBarScreen(
     val searchShowsBar by viewModel.searchShowsNavBar.collectAsStateWithLifecycle()
     val hideTopSearch by viewModel.hideTopSearchWithTab.collectAsStateWithLifecycle()
     val innerPagesShowBar by viewModel.innerPagesShowNavBar.collectAsStateWithLifecycle()
+    val tabTapGoesBack by viewModel.tabTapGoesBack.collectAsStateWithLifecycle()
     val order by viewModel.navTabOrder.collectAsStateWithLifecycle()
     val defaultIndex by viewModel.defaultNavTabIndex.collectAsStateWithLifecycle()
 
@@ -146,6 +148,7 @@ internal fun NavigationBarScreen(
                 viewModel::setInnerPagesShowNavBar,
                 icon = Icons.Outlined.WebAsset,
             )
+            switch(NavigationBarIndex.tapGoesBack, tabTapGoesBack, viewModel::setTabTapGoesBack, icon = Icons.Outlined.TouchApp)
         }
         group(
             key = NavigationBarIndex.order.key,

@@ -250,12 +250,16 @@ class NavigationDestinationsTest {
     }
 
     @Test
-    fun onlyATabsOwnFirstScreenIsLit() {
-        val tabs = listOf(FlowTab.Home, FlowTab.Explore)
+    fun tappingTheOpenTabOnAPageStaysThereWhenGoingBackIsOff() {
+        fun tap(
+            tapped: FlowTab,
+            currentTab: FlowTab?,
+        ) = tabTapAction(tapped, currentTab, FlowTab.Home, searchIsTab = false, startTab = FlowTab.Home, popsToRoot = false)
 
-        assertEquals(FlowTab.Home, highlightedTab(FlowTab.Home, tabs))
-        assertNull(highlightedTab(currentTab = null, tabs))
-        assertNull(highlightedTab(FlowTab.Search, tabs))
+        assertEquals(TabTap.STAY, tap(FlowTab.Home, currentTab = null))
+        assertEquals(TabTap.SWITCH, tap(FlowTab.Music, currentTab = null))
+        assertEquals(TabTap.SCROLL_TO_TOP, tap(FlowTab.Home, currentTab = FlowTab.Home))
+        assertEquals(TabTap.LEAVE_SEARCH, tap(FlowTab.Home, currentTab = FlowTab.Search))
     }
 
     @Test

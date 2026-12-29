@@ -250,6 +250,7 @@ class PlayerPreferences(
         val CHANNEL_OPENS_ON_VIDEOS = booleanPreferencesKey("channel_opens_on_videos")
         val CHANNEL_WATCH_FILTER = stringPreferencesKey("channel_watch_filter")
         val INNER_PAGES_SHOW_NAV_BAR = booleanPreferencesKey("inner_pages_show_nav_bar")
+        val TAB_TAP_GOES_BACK = booleanPreferencesKey("tab_tap_goes_back")
         val MUSIC_NAVIGATION_ENABLED = booleanPreferencesKey("music_navigation_enabled")
         val SEARCH_NAV_TAB_ENABLED = booleanPreferencesKey("search_nav_tab_enabled")
         val CATEGORIES_NAV_TAB_ENABLED = booleanPreferencesKey("categories_nav_tab_enabled")
@@ -2182,6 +2183,18 @@ class PlayerPreferences(
     suspend fun setInnerPagesShowNavBar(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.INNER_PAGES_SHOW_NAV_BAR] = enabled
+        }
+    }
+
+    /** Whether tapping the open tab on a page inside it goes back to the tab's first screen (#2678). */
+    val tabTapGoesBack: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.TAB_TAP_GOES_BACK] ?: true }
+            .distinctUntilChanged()
+
+    suspend fun setTabTapGoesBack(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.TAB_TAP_GOES_BACK] = enabled
         }
     }
 
