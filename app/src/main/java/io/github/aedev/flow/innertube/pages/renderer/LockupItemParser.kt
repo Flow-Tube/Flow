@@ -31,6 +31,7 @@ internal fun JsonObject.toLockupItem(owner: FeedItemOwner): FeedItem? {
     val byline = metadata.lockupByline() ?: collaborators.bylineOwner(metadata.metadataParts())
     val itemOwner = byline?.let { owner.copy(id = it.id, name = it.name, avatarUrl = it.avatarUrl, handle = it.handle) } ?: owner
     val parts = metadata.metadataParts().filterNot { it == byline?.name }
+    val statParts = statParts(metadata.metadataRowParts().map { row -> row.filterNot { it == byline?.name } }, owner.name)
     val badges = lockupBadges()
     val signals = ContentSignals.of(this)
 
@@ -69,13 +70,13 @@ internal fun JsonObject.toLockupItem(owner: FeedItemOwner): FeedItem? {
 
         "LOCKUP_CONTENT_TYPE_SHORTS" -> {
             FeedItem.ShortItem(
-                lockupVideo(contentId, title, parts, badges, signals, itemOwner, collaborators).copy(isShort = true, duration = 0),
+                lockupVideo(contentId, title, statParts, badges, signals, itemOwner, collaborators).copy(isShort = true, duration = 0),
             )
         }
 
         else -> {
             FeedItem.VideoItem(
-                lockupVideo(contentId, title, parts, badges, signals, itemOwner, collaborators).copy(
+                lockupVideo(contentId, title, statParts, badges, signals, itemOwner, collaborators).copy(
                     membersOnlyText = signals.membersOnlyLabel,
                     isShort = signals.isShort,
                 ),
@@ -195,7 +196,28 @@ private fun JsonObject?.lockupByline(): FeedItemOwner? =
             FeedItemOwner(id = channelId, name = name, handle = command?.browseHandle())
         }.firstOrNull()
 
-private fun JsonObject?.metadataParts(): List<String> = metadataPartTexts().mapNotNull { it.youtubeText()?.takeIf(String::isNotBlank) }
+private fun JsonObject?.metadataParts(): List<String> = metadataRowParts().flatten()
+
+private fun JsonObject?.metadataRowParts(): List<List<String>> =
+    metadataRowTexts().map { row -> row.mapNotNull { it.youtubeText()?.takeIf(String::isNotBlank) } }
+
+/**
+ * The parts of [rows] that can hold the view count and date. On a channel's own tabs a collaboration names
+ * its channels in a row of their own, unlinked and with a number in it ("League of Legends y 2 más"), which
+ * would otherwise read as the view count.
+ */
+internal fun statParts(
+    rows: List<List<String>>,
+    ownerName: String,
+): List<String> {
+    val filled = rows.filter { it.isNotEmpty() }
+    val names = filled.firstOrNull()?.singleOrNull()
+    val firstRowIsNames =
+        names != null &&
+            filled.size > 1 &&
+            (filled.last().size > 1 || (ownerName.isNotBlank() && ownerName in names))
+    return (if (firstRowIsNames) filled.drop(1) else filled).flatten()
+}
 
 private fun JsonObject?.contentMetadata(): JsonObject? =
     this
@@ -204,12 +226,14 @@ private fun JsonObject?.contentMetadata(): JsonObject? =
         ?.get("contentMetadataViewModel")
         .objectOrNull()
 
-private fun JsonObject?.metadataPartTexts(): List<JsonObject> =
+private fun JsonObject?.metadataPartTexts(): List<JsonObject> = metadataRowTexts().flatten()
+
+private fun JsonObject?.metadataRowTexts(): List<List<JsonObject>> =
     contentMetadata()
         ?.get("metadataRows")
         .arrayOrNull()
         .orEmpty()
-        .flatMap { row ->
+        .map { row ->
             row
                 .objectOrNull()
                 ?.get("metadataParts")
