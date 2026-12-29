@@ -1,7 +1,7 @@
 package io.github.aedev.flow.ui.screens.shorts
 
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
-import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SavedShorts
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.model.toVideo
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -21,14 +21,14 @@ import kotlinx.coroutines.launch
 internal class ShortsEngagementState(
     private val scope: CoroutineScope,
     private val engagement: VideoEngagementUseCase,
-    private val playlistRepository: PlaylistRepository,
+    private val savedShorts: SavedShorts,
     private val onAction: (ShortVideo, ShortsReelEvent) -> Unit = { _, _ -> },
 ) {
     private val savedShortIds = MutableStateFlow<Set<String>>(emptySet())
 
     fun collectSavedShorts() {
         scope.launch(PerformanceDispatcher.diskIO) {
-            playlistRepository.getSavedShortsFlow().collect { savedVideos ->
+            savedShorts.videos.collect { savedVideos ->
                 savedShortIds.value = savedVideos.map { it.id }.toSet()
             }
         }
@@ -91,12 +91,9 @@ internal class ShortsEngagementState(
     fun toggleSave(short: ShortVideo) {
         scope.launch(PerformanceDispatcher.diskIO) {
             val video = short.toVideo()
-            if (playlistRepository.isInSavedShorts(video.id)) {
-                playlistRepository.removeFromSavedShorts(video.id)
-                onAction(short, ShortsReelEvent.UNSAVED)
-            } else {
-                playlistRepository.addToSavedShorts(video)
-                onAction(short, ShortsReelEvent.SAVED)
+            val saved = savedShorts.toggle(video)
+            onAction(short, if (saved) ShortsReelEvent.SAVED else ShortsReelEvent.UNSAVED)
+            if (saved) {
                 runCatching {
                     FlowNeuroEngine.onVideoInteraction(video.copy(isShort = true), InteractionType.SAVED)
                 }

@@ -151,6 +151,8 @@ data class PlaylistDetails(
     val otherVersions: List<MusicPlaylist> = emptyList(),
     /** The song count YouTube states for the whole playlist, when it states one. */
     val totalTrackCount: Int? = null,
+    /** An album's playlist id, which an account's library keeps it by. */
+    val audioPlaylistId: String? = null,
     /** An album's text; [description] holds its year. */
     val about: String? = null,
     /** How often an album's songs were played, in YouTube's own words, by song id. */
@@ -177,6 +179,8 @@ data class ArtistDetails(
     val latestRelease: ArtistRelease? = null,
     val totalViewsText: String? = null,
     val isSubscribed: Boolean = false,
+    /** The channel the artist page's own Subscribe button names, which can differ from the page's browse id. */
+    val subscribeChannelId: String? = null,
     val albumsBrowseId: String? = null,
     val albumsParams: String? = null,
     val singlesBrowseId: String? = null,

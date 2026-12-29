@@ -78,6 +78,8 @@ data class Playlist(
     val videos: List<Video> = emptyList(),
     val isLocal: Boolean = true,
     val isCourse: Boolean = false,
+    /** The channel that made it, when the listing names one. */
+    val ownerId: String? = null,
 )
 
 data class Comment(
@@ -108,8 +110,52 @@ data class Comment(
     /** Set when the creator answered somewhere in this comment's replies. */
     val creatorReplyThumbnail: String? = null,
     val creatorReplyName: String? = null,
+    /** The opaque tokens a signed-in viewer sends to like or unlike this comment; null when read signed out. */
+    val likeAction: String? = null,
+    val unlikeAction: String? = null,
+    val isLiked: Boolean = false,
+    /** What a signed-in reply to this comment is sent with; null when read signed out. */
+    val replyParams: String? = null,
+    /** The tokens the video's creator hearts or unhearts this comment with; null for everyone else. */
+    val heartAction: String? = null,
+    val unheartAction: String? = null,
+    /** What YouTube's menu on this comment lets the signed-in viewer do, such as pin or delete. */
+    val menuActions: List<CommentMenuAction> = emptyList(),
+    /** Written by the signed-in viewer. */
+    val isOwn: Boolean = false,
     /** A page of [replies] is on its way. In memory only. */
     val isLoadingReplies: Boolean = false,
+)
+
+/** What a [CommentMenuAction] does to the comment, so the list can show it at once. */
+enum class CommentMenuKind {
+    PIN,
+    UNPIN,
+    DELETE,
+    HIDE_AUTHOR,
+    EDIT,
+    OTHER,
+}
+
+/** One entry of YouTube's menu on a comment, in YouTube's words, with the question it asks first if any. */
+data class CommentMenuAction(
+    val label: String,
+    val kind: CommentMenuKind,
+    val action: String,
+    val confirm: CommentMenuConfirm? = null,
+    /** On [CommentMenuKind.EDIT] only: the text as written, and whether it is a reply. [action] is what the edit is sent with. */
+    val edit: CommentEditText? = null,
+)
+
+data class CommentEditText(
+    val text: String,
+    val isReply: Boolean,
+)
+
+data class CommentMenuConfirm(
+    val title: String?,
+    val message: String?,
+    val confirmLabel: String?,
 )
 
 /** A GIF or picture attached to a comment, with the size YouTube gives for it. */

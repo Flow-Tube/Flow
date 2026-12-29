@@ -14,6 +14,10 @@ import androidx.compose.ui.text.drawText
 /** How high the letters of a Cadence line rise at their crest, as a share of the font size. */
 internal const val CADENCE_PEAK_EM = 0.11f
 
+/** Where the fill's front is when it has not reached a stretch of text yet, and when it has left it behind. */
+internal const val FRONT_AHEAD = Float.NEGATIVE_INFINITY
+internal const val FRONT_PAST = Float.POSITIVE_INFINITY
+
 /** The colours and fronts a Cadence line paints with, made once per colour change. */
 internal class CadenceInk(
     val sung: Color,
@@ -81,22 +85,23 @@ internal fun DrawScope.drawCadenceLine(
         withAlphaLayer(litAlpha, frame.overscan) {
             for (index in geometry.cells.indices) {
                 val cell = geometry.cells[index]
-                val cellProgress = cellFillProgress(cell, fillProgress(geometry, index, frame))
+                val front = frontInCell(geometry, index, frame)
                 if (frame.glow && ink.shrinkingGlows != null) {
+                    val cellProgress = cellFillProgress(cell, fillProgress(geometry, index, frame))
                     drawShrinkingGlow(geometry, index, frame, ink.shrinkingGlows, cellProgress, cellLiftPx(geometry, index, frame))
                 }
                 when {
-                    cellProgress >= 1f -> {
+                    front == FRONT_PAST -> {
                         drawCell(geometry, index, frame, ink.sung, null)
                     }
 
-                    cellProgress > 0f -> {
+                    front != FRONT_AHEAD -> {
                         drawCell(
                             geometry,
                             index,
                             frame,
                             ink.sung,
-                            front(cell, cellProgress, ink.fadeForward, ink.fadeBackward),
+                            frontBrushAt(cell, front, ink.fadeForward, ink.fadeBackward),
                         )
                     }
                 }
@@ -107,7 +112,7 @@ internal fun DrawScope.drawCadenceLine(
     if (ink.layered) {
         withAlphaLayer(ink.unsung.alpha, frame.overscan) {
             for (index in geometry.cells.indices) {
-                if (cellFillProgress(geometry.cells[index], fillProgress(geometry, index, frame)) < 1f) {
+                if (frontInCell(geometry, index, frame) != FRONT_PAST) {
                     drawCell(geometry, index, frame, ink.solidUnsung, null)
                 }
             }
@@ -116,16 +121,17 @@ internal fun DrawScope.drawCadenceLine(
     for (index in geometry.cells.indices) {
         val cell = geometry.cells[index]
         val progress = fillProgress(geometry, index, frame)
-        val cellProgress = cellFillProgress(cell, progress)
+        val front = frontInCell(geometry, index, frame)
         if (frame.glow && ink.shrinkingGlows != null) {
+            val cellProgress = cellFillProgress(cell, progress)
             drawShrinkingGlow(geometry, index, frame, ink.shrinkingGlows, cellProgress, cellLiftPx(geometry, index, frame))
         } else if (frame.glow) {
             drawGlow(geometry, index, frame, ink.glows, progress)
         }
         when {
-            cellProgress >= 1f -> drawCell(geometry, index, frame, ink.sung, null)
-            cellProgress <= 0f -> if (!ink.layered) drawCell(geometry, index, frame, ink.unsung, null)
-            else -> drawCell(geometry, index, frame, ink.sung, front(cell, cellProgress, ink.forward, ink.backward))
+            front == FRONT_PAST -> drawCell(geometry, index, frame, ink.sung, null)
+            front == FRONT_AHEAD -> if (!ink.layered) drawCell(geometry, index, frame, ink.unsung, null)
+            else -> drawCell(geometry, index, frame, ink.sung, frontBrushAt(cell, front, ink.forward, ink.backward))
         }
     }
 }
@@ -143,20 +149,45 @@ private fun fillProgress(
     return if (frame.exit >= 0f) maxOf(progress, exitFill(frame.exit, frame.motion)) else progress
 }
 
-private fun front(
+/** How far the front is into a cell from where its word starts, in px, or [FRONT_AHEAD] or [FRONT_PAST] when it isn't in it. */
+private fun frontInCell(
+    geometry: KaraokeGeometry,
+    index: Int,
+    frame: CadenceFrame,
+): Float {
+    val cell = geometry.cells[index]
+    val width = cell.inkRight - cell.inkLeft
+    val progress = fillProgress(geometry, index, frame)
+    val word = geometry.words.getOrNull(cell.word)
+    if (!frame.motion.followsVoice || word == null || progress <= 0f || progress >= 1f) {
+        val share = cellFillProgress(cell, progress)
+        return if (share <= 0f) {
+            FRONT_AHEAD
+        } else if (share >= 1f) {
+            FRONT_PAST
+        } else {
+            width * share
+        }
+    }
+    val half = frame.featherPx / 2f
+    val front = voiceFrontPx(progress, word.inkWidth, half) - cell.startFraction * word.inkWidth
+    return if (front + half <= 0f) {
+        FRONT_AHEAD
+    } else if (front - half >= width) {
+        FRONT_PAST
+    } else {
+        front
+    }
+}
+
+private fun frontBrushAt(
     cell: KaraokeCell,
-    cellProgress: Float,
+    front: Float,
     forward: FrontBrush,
     backward: FrontBrush,
 ): FrontBrush {
     val brush = if (cell.rtl) backward else forward
-    brush.moveTo(
-        if (cell.rtl) {
-            cell.inkRight - (cell.inkRight - cell.inkLeft) * cellProgress
-        } else {
-            cell.inkLeft + (cell.inkRight - cell.inkLeft) * cellProgress
-        },
-    )
+    brush.moveTo(if (cell.rtl) cell.inkRight - front else cell.inkLeft + front)
     return brush
 }
 
@@ -216,7 +247,13 @@ private fun liftPx(
     if (word == null || frame.liftClock == Long.MIN_VALUE || frame.lineLift == 0f) return 0f
     val feather = frame.featherPx / 2f / word.inkWidth
     val clock = frame.wordClock(frame.liftClock, word)
-    return rippleLift(clock, word.startMs, word.endMs, from, to, feather, frame.motion) * frame.peakPx * frame.lineLift
+    val lift =
+        if (frame.motion.followsVoice) {
+            voiceLift(clock, word, from, to, feather, frame.motion)
+        } else {
+            rippleLift(clock, word.startMs, word.endMs, from, to, feather, frame.motion)
+        }
+    return lift * frame.peakPx * frame.lineLift
 }
 
 private fun DrawScope.drawCell(
@@ -242,7 +279,7 @@ private fun DrawScope.drawCell(
                 val feather = frame.featherPx / 2f / word.inkWidth
                 val settled =
                     emphasis?.endMs(word.startMs, letters.size) ?: rippleSettledMs(word.startMs, word.endMs, end, feather, frame.motion)
-                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather) && clock < settled
+                clock >= rippleTouchMs(word.startMs, word.endMs, start, feather, frame.motion) && clock < settled
             }
     withTransform({
         wobble(word, cell.groupCx + geometry.cellDx[index], frame)
@@ -258,7 +295,7 @@ private fun DrawScope.drawCell(
                     emphasis.pose(frame.pose, clock, word.startMs, i, letters.size, frame.peakPx, frame.fontPx, frame.lineLift)
                 } else {
                     val phase = ripplePhase(clock, word.startMs, word.endMs, letter.from, letter.to, feather, frame.motion)
-                    frame.pose.liftPx = if (frame.lineLift == 0f) 0f else rippleLiftAt(phase, frame.motion) * frame.peakPx * frame.lineLift
+                    frame.pose.liftPx = liftPx(word, letter.from, letter.to, frame)
                     frame.pose.dxPx = 0f
                     frame.pose.scale = 1f + (letterPopScale(phase, word.endMs - word.startMs, frame.motion) - 1f) * frame.lineLift
                 }
@@ -319,7 +356,7 @@ private fun DrawScope.drawGlow(
         if (grow != 1f) scale(grow, grow, Offset((cell.inkLeft + cell.inkRight) / 2f, row.layout.firstBaseline))
     }) {
         translate(
-            left = cell.inkLeft - glowLayout.getBoundingBox(0).left,
+            left = cell.inkLeft - glowLayout.inkLeft(),
             top = row.layout.firstBaseline - glowLayout.firstBaseline - lift,
         ) {
             // The word alone can shape differently from its row, so only its blur is drawn.

@@ -39,12 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.isFromAccount
 import io.github.aedev.flow.data.local.entity.NotificationEntity
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
@@ -63,6 +65,7 @@ import java.time.ZoneId
 
 private val GroupPadding = 12.dp
 private val ListBottomPadding = 32.dp
+private const val EMPTY_SHARE = 0.8f
 
 @Composable
 fun NotificationScreen(
@@ -71,8 +74,15 @@ fun NotificationScreen(
     onOpenSettings: () -> Unit,
     viewModel: NotificationViewModel = hiltViewModel(),
 ) {
-    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
-    val newIds by viewModel.newIds.collectAsStateWithLifecycle()
+    val own by viewModel.notifications.collectAsStateWithLifecycle()
+    val ownNewIds by viewModel.newIds.collectAsStateWithLifecycle()
+    val account by viewModel.accountInbox.collectAsStateWithLifecycle()
+    var chosenOrigin by rememberSaveable { mutableStateOf(InboxOrigin.ALL) }
+    val origin = if (account == null) InboxOrigin.FLOW else chosenOrigin
+    val notifications = remember(own, account, origin) { mergeInbox(own, account?.items.orEmpty(), origin) }
+    val newIds = remember(ownNewIds, account) { ownNewIds + account?.newIds.orEmpty() }
+    val hasMore = origin != InboxOrigin.FLOW && account?.hasMore == true
+    val uriHandler = LocalUriHandler.current
     val zone = remember { ZoneId.systemDefault() }
     val today = rememberToday(zone)
     val sections = remember(notifications, newIds, today) { groupNotifications(notifications, newIds, today, zone) }
@@ -103,7 +113,15 @@ fun NotificationScreen(
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(message, undoLabel, duration = SnackbarDuration.Short)
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete()
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete() else viewModel.settleRemoval()
+        }
+    }
+
+    fun open(item: NotificationEntity) {
+        val page = if (item.isFromAccount) viewModel.openedFromAccount(item) else null
+        when {
+            item.videoId.isNotBlank() -> onNotificationClick(item.videoId)
+            page != null -> uriHandler.openUri(page)
         }
     }
 
@@ -135,7 +153,7 @@ fun NotificationScreen(
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.notifications_open_settings))
                     }
-                    if (notifications.isNotEmpty()) {
+                    if (own.isNotEmpty() && origin != InboxOrigin.YOUTUBE) {
                         IconButton(onClick = { confirmClear = true }) {
                             Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.clear_all_notifications))
                         }
@@ -144,7 +162,7 @@ fun NotificationScreen(
             )
         },
     ) { padding ->
-        if (sections.isEmpty()) {
+        if (sections.isEmpty() && account == null) {
             EmptyInbox(onOpenSettings, Modifier.padding(padding))
             return@Scaffold
         }
@@ -158,6 +176,12 @@ fun NotificationScreen(
                         bottom = flowBottomContentPadding(ListBottomPadding),
                     ),
             ) {
+                if (account != null) {
+                    item(key = "origins", contentType = "origins") { InboxOriginChips(origin, { chosenOrigin = it }) }
+                    if (sections.isEmpty() && !hasMore) {
+                        item(key = "empty", contentType = "empty") { EmptyInbox(onOpenSettings, Modifier.fillParentMaxHeight(EMPTY_SHARE)) }
+                    }
+                }
                 sectionRows.forEach { (section, rows) ->
                     item(key = section.bucket, contentType = "header") {
                         FlowSectionHeader(stringResource(section.bucket.titleRes))
@@ -177,10 +201,17 @@ fun NotificationScreen(
                                 NotificationRow(
                                     notification = item,
                                     isNew = isNew,
-                                    time = notificationTime(item.timestamp, today, zone).label(),
+                                    time = item.time(today, zone).label(),
                                     shape = shape,
-                                    onClick = { onNotificationClick(item.videoId) },
-                                    onLongClick = { scope.launch { menu = NotificationMenu(item, viewModel.videoFor(item)) } },
+                                    onClick = { open(item) },
+                                    onLongClick = {
+                                        if (item.videoId.isNotBlank()) {
+                                            scope.launch {
+                                                menu =
+                                                    NotificationMenu(item, viewModel.videoFor(item))
+                                            }
+                                        }
+                                    },
                                     onDismiss = { remove(listOf(item)) },
                                     onSave = { save(item) },
                                     modifier = rowModifier,
@@ -203,6 +234,15 @@ fun NotificationScreen(
                         }
                     }
                 }
+                if (hasMore) {
+                    item(key = "more", contentType = "more") {
+                        // The first page comes from opening the inbox; each later one when this row is reached.
+                        val read = account?.items.orEmpty().size
+                        val failed = account?.failed == true
+                        LaunchedEffect(read) { if (read > 0 && !failed) viewModel.loadMoreFromAccount() }
+                        AccountInboxFooter(failed, onRetry = { scope.launch { viewModel.loadMoreFromAccount() } })
+                    }
+                }
             }
         }
     }
@@ -219,7 +259,8 @@ fun NotificationScreen(
 
     if (confirmClear) {
         ClearAllDialog(
-            count = notifications.size,
+            count = own.size,
+            note = if (account == null) null else stringResource(R.string.auth_inbox_clear_note),
             onConfirm = {
                 confirmClear = false
                 viewModel.clearAll()
@@ -252,6 +293,7 @@ private fun EmptyInbox(
 @Composable
 private fun ClearAllDialog(
     count: Int,
+    note: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -259,7 +301,10 @@ private fun ClearAllDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
         title = { Text(stringResource(R.string.notifications_clear_title)) },
-        text = { Text(pluralStringResource(R.plurals.notifications_clear_body, count, count)) },
+        text = {
+            val body = pluralStringResource(R.plurals.notifications_clear_body, count, count)
+            Text(if (note == null) body else "$body $note")
+        },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.notifications_clear_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

@@ -47,6 +47,7 @@ internal fun ShortsCommentsSheet(
         }
 
     FlowCommentsBottomSheet(
+        videoId = short.id,
         comments = visibleComments,
         isLoading = isLoading,
         selectedFilter = filter,

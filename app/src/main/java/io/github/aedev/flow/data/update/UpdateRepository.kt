@@ -139,9 +139,9 @@ class UpdateRepository
             val parsed = parseGitHubRelease(body)
             val release =
                 if (isNightly) {
-                    parsed.toNightlyReleaseIfNewer(BuildConfig.NIGHTLY_RUN)
+                    parsed.toNightlyReleaseIfNewer(BuildConfig.NIGHTLY_RUN, BuildConfig.UPDATE_APK_PREFIX)
                 } else {
-                    parsed.toAppReleaseIfNewer(BuildConfig.VERSION_NAME, Build.SUPPORTED_ABIS.toList())
+                    parsed.toAppReleaseIfNewer(BuildConfig.VERSION_NAME, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
                 }
             dataManager.setLastUpdateCheck(System.currentTimeMillis())
             _latest.value = release

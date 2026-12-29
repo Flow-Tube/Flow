@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.playlists
 
+import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.RemotePlaylistPage
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,12 @@ internal class RemotePlaylistSession(
                 errorMessage = null,
             )
         }
+    }
+
+    /** Shows the list as the viewer changed it on YouTube, and keeps it that way as more pages load. */
+    fun edited(transform: (List<Video>) -> List<Video>) {
+        pager?.edited(transform)
+        uiState.update { it.copy(videos = transform(it.videos)) }
     }
 
     /** The page token after the first [count] videos, for a queue that holds them. */

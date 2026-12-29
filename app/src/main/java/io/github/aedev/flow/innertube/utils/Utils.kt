@@ -1,9 +1,7 @@
 package io.github.aedev.flow.innertube.utils
 
 import io.github.aedev.flow.innertube.YouTube
-import io.github.aedev.flow.innertube.pages.LibraryPage
 import io.github.aedev.flow.innertube.pages.PlaylistPage
-import java.security.MessageDigest
 
 @JvmName("completedLibrary")
 suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> =
@@ -23,7 +21,7 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> =
             seenContinuations.add(continuation)
             requestCount++
 
-            val continuationPage = YouTube.playlistContinuation(continuation).getOrThrow()
+            val continuationPage = YouTube.playlistContinuation(continuation, page.playlist.id).getOrThrow()
             songs += continuationPage.songs
             continuation = continuationPage.continuation
         }
@@ -34,51 +32,6 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> =
             continuation = page.continuation,
         )
     }
-
-@JvmName("completedPlaylist")
-suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> =
-    runCatching {
-        val page = getOrThrow()
-        val items = page.items.toMutableList()
-        var continuation = page.continuation
-        val seenContinuations = mutableSetOf<String>()
-        var requestCount = 0
-        val maxRequests = 50 // Prevent excessive API calls
-
-        while (continuation != null && requestCount < maxRequests) {
-            // Prevent infinite loops by tracking seen continuations
-            if (continuation in seenContinuations) {
-                break
-            }
-            seenContinuations.add(continuation)
-            requestCount++
-
-            val continuationPage = YouTube.libraryContinuation(continuation).getOrThrow()
-            items += continuationPage.items
-            continuation = continuationPage.continuation
-        }
-        LibraryPage(
-            items = items,
-            continuation = page.continuation,
-        )
-    }
-
-fun ByteArray.toHex(): String = joinToString(separator = "") { eachByte -> "%02x".format(eachByte) }
-
-fun sha1(str: String): String = MessageDigest.getInstance("SHA-1").digest(str.toByteArray()).toHex()
-
-fun parseCookieString(cookie: String): Map<String, String> =
-    cookie
-        .split("; ")
-        .filter { it.isNotEmpty() }
-        .mapNotNull { part ->
-            val splitIndex = part.indexOf('=')
-            if (splitIndex == -1) {
-                null
-            } else {
-                part.substring(0, splitIndex) to part.substring(splitIndex + 1)
-            }
-        }.toMap()
 
 fun String.parseTime(): Int? {
     try {
