@@ -152,17 +152,11 @@ internal fun SyncedLyricLine(
             return@AnimatedContent
         }
         val nextTime = lines.getOrNull(shownIndex + 1)?.time
-        val words =
-            remember(line, nextTime) {
-                line.words
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { splitTrailingHyphenWord(sanitizeWordTimestamps(it)).first }
-                    ?: synthesizeWordTimings(line.text, line.time, nextTime)
-            }
+        val timing = remember(line, nextTime) { lineWordTimings(line, line.text, romanized = false, nextLineMs = nextTime) }
         val karaoke: @Composable (String) -> Unit = { text ->
             KaraokeLine(
                 text = text,
-                words = words,
+                words = timing.words,
                 style = style,
                 sungColor = sungColor,
                 unsungColor = unsungColor,
@@ -174,6 +168,7 @@ internal fun SyncedLyricLine(
                 motionEnabled = motionEnabled,
                 animationStyle = animation.style,
                 glow = animation.glow,
+                timingsGuessed = timing.guessed,
             )
         }
         val repeat = remember(lines, shownIndex) { lyricRepeatCount(lines, shownIndex) }

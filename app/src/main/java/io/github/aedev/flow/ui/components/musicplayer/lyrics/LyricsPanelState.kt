@@ -96,14 +96,15 @@ internal class LyricsPanelState(
     }
 
     /**
-     * [smoothLines] styles light a line a little before it starts and scroll further ahead of the song
-     * (see [activeLinesAhead] and [lyricsScrollLeadMs]).
+     * With [lightsEarly] a line lights a little before it starts (see [activeLinesAhead]); [smoothLines]
+     * styles also scroll further ahead of the song (see [lyricsScrollLeadMs]).
      */
     fun advance(
         lines: List<LyricsEntry>,
         position: Long,
         hasWordTimings: Boolean,
         smoothLines: Boolean = false,
+        lightsEarly: Boolean = smoothLines,
     ) {
         if (previousPosition - position > 2000L && isAutoScrollEnabled) {
             val seekTarget = mainLineAt(lines, position) ?: 0
@@ -117,7 +118,7 @@ internal class LyricsPanelState(
         currentPosition = position
 
         val initialActiveIndices =
-            if (smoothLines) activeLinesAhead(lines, position, hasWordTimings) else findActiveLineIndices(lines, position)
+            if (lightsEarly) activeLinesAhead(lines, position, hasWordTimings) else findActiveLineIndices(lines, position)
         val scrollLead =
             when {
                 smoothLines -> lyricsScrollLeadMs(lines, position)

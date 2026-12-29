@@ -20,7 +20,8 @@ internal enum class LetterSplit {
  * and settle on [fallEasing]; letters of words held past [letterPopMinMs] grow by [letterPop] at their crest;
  * [wobble] nudges each word as it starts, [shrinkingGlow] gives long words a glow that shrinks away, and
  * a line letting go keeps these running for up to [effectsTailMs]. With [heldWordEmphasis], the words split
- * letter by letter move as a [HeldWordEmphasis] instead of on the wave.
+ * letter by letter move as a [HeldWordEmphasis] instead of on the wave. With [followsVoice] nothing moves
+ * before its word is sung, words start unlit and end lit, and held notes rise higher and stay up.
  */
 internal class LyricsMotion(
     val letters: LetterSplit,
@@ -45,9 +46,10 @@ internal class LyricsMotion(
     val shrinkingGlow: Boolean = false,
     val effectsTailMs: Int = 0,
     val heldWordEmphasis: Boolean = false,
+    val followsVoice: Boolean = false,
 )
 
-/** Flow's own: letters rise as the front reaches them, held notes grow, sung-apart runs climb. */
+/** Flow's own: letters rise as the front reaches them, held notes grow and stay up, sung-apart runs climb. */
 internal val CadenceMotion =
     LyricsMotion(
         letters = LetterSplit.ALL,
@@ -63,6 +65,7 @@ internal val CadenceMotion =
         fillLag = 0f,
         exitMs = CADENCE_EXIT_MS,
         exitFillMs = 180f,
+        followsVoice = true,
     )
 
 /**
@@ -118,13 +121,13 @@ internal val BraccatoMotion =
         effectsTailMs = 1_000,
     )
 
-/** The letter-by-letter motion [style] draws with, or null for the styles drawn word by word. */
+/** The letter-by-letter motion [style] draws with, or null for the styles drawn another way. */
 internal fun lyricsMotion(style: LyricsAnimationStyle): LyricsMotion? =
     when (style) {
         LyricsAnimationStyle.CADENCE -> CadenceMotion
         LyricsAnimationStyle.APPLE_MUSIC -> AppleMusicMotion
         LyricsAnimationStyle.BRACCATO -> BraccatoMotion
-        LyricsAnimationStyle.CLASSIC, LyricsAnimationStyle.CALM -> null
+        else -> null
     }
 
 /** Apple Music's emphasis: a word of at most seven letters held for a second or more. */
