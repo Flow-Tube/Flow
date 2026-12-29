@@ -8,6 +8,8 @@ data class PlayerOverlayPreferences(
     val pipEnabled: Boolean = false,
     val autoplayEnabled: Boolean = false,
     val sleepTimerEnabled: Boolean = true,
+    /** Off by default: saving a frame is also in the player settings (#3033). */
+    val saveFrameEnabled: Boolean = false,
     val speedIndicatorEnabled: Boolean = false,
     val commentsEnabled: Boolean = true,
     val fullscreenActionsEnabled: Boolean = false,

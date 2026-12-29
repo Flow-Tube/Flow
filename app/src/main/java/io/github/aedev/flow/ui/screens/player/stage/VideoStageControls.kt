@@ -29,6 +29,7 @@ import io.github.aedev.flow.ui.screens.player.content.PlayerSaveShareSheets
 import io.github.aedev.flow.ui.screens.player.content.rememberPlayerSaveShareState
 import io.github.aedev.flow.ui.screens.player.content.rememberPlayerShare
 import io.github.aedev.flow.ui.screens.player.content.rememberResolvedVideoTitle
+import io.github.aedev.flow.ui.screens.player.saveVideoFrame
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.SubtitleSelection
 import io.github.aedev.flow.ui.screens.player.state.hasVisibleQueue
@@ -266,6 +267,9 @@ internal fun VideoStageControls(
             onSaveClick = { saveShare.saveVideo = video },
             onShareClick = { share(video, shownTitle, isLive) { screenState.currentPosition / 1000L } },
             onSleepTimerClick = { screenState.open(PlayerSheet.SleepTimer) },
+            onSaveFrame =
+                { session.scope.saveVideoFrame(context, screenState.videoFrames, video.title) }
+                    .takeIf { !playerState.showsSpherical && !playerUiState.isBackgroundPlaybackMode },
             onToggleRemainingTime = onToggleRemainingTime,
             onTouchLockToggle = {
                 if (prefs.lockModeEnabled || screenState.isTouchLocked) {

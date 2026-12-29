@@ -677,6 +677,7 @@ class PlayerPreferences(
         val OVERLAY_PIP_ENABLED = device(booleanPreferencesKey("overlay_pip_enabled"))
         val OVERLAY_AUTOPLAY_ENABLED = device(booleanPreferencesKey("overlay_autoplay_enabled"))
         val OVERLAY_SLEEPTIMER_ENABLED = device(booleanPreferencesKey("overlay_sleeptimer_enabled"))
+        val OVERLAY_SAVE_FRAME_ENABLED = device(booleanPreferencesKey("overlay_save_frame_enabled"))
         val OVERLAY_LOCK_MODE_ENABLED = device(booleanPreferencesKey("overlay_lock_mode_enabled"))
         val OVERLAY_SPEED_INDICATOR_ENABLED = device(booleanPreferencesKey("overlay_speed_indicator_enabled"))
         val OVERLAY_COMMENTS_ENABLED = device(booleanPreferencesKey("overlay_comments_enabled"))
@@ -1129,6 +1130,7 @@ class PlayerPreferences(
             pipEnabled = device[DeviceKeys.OVERLAY_PIP_ENABLED] ?: overlayDefaults.pipEnabled,
             autoplayEnabled = device[DeviceKeys.OVERLAY_AUTOPLAY_ENABLED] ?: overlayDefaults.autoplayEnabled,
             sleepTimerEnabled = device[DeviceKeys.OVERLAY_SLEEPTIMER_ENABLED] ?: overlayDefaults.sleepTimerEnabled,
+            saveFrameEnabled = device[DeviceKeys.OVERLAY_SAVE_FRAME_ENABLED] ?: overlayDefaults.saveFrameEnabled,
             speedIndicatorEnabled =
                 device[DeviceKeys.OVERLAY_SPEED_INDICATOR_ENABLED] ?: overlayDefaults.speedIndicatorEnabled,
             commentsEnabled = device[DeviceKeys.OVERLAY_COMMENTS_ENABLED] ?: overlayDefaults.commentsEnabled,
@@ -3518,6 +3520,15 @@ class PlayerPreferences(
     suspend fun setOverlaySleepTimerEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.OVERLAY_SLEEPTIMER_ENABLED] = enabled
+        }
+    }
+
+    val overlaySaveFrameEnabled: Flow<Boolean> =
+        overlayPreferences.map { it.saveFrameEnabled }.distinctUntilChanged()
+
+    suspend fun setOverlaySaveFrameEnabled(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.OVERLAY_SAVE_FRAME_ENABLED] = enabled
         }
     }
 
