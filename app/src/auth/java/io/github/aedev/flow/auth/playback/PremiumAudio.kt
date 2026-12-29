@@ -64,7 +64,7 @@ class PremiumAudio
         ): AccountAnswer {
             val startedAt = SystemClock.elapsedRealtime()
             val timestamp = CipherDeobfuscator.ensureSignatureTimestamp() ?: return AccountAnswer.Failed(refused = false)
-            val client = YouTube.liveWebClient(YouTubeClient.WEB_REMIX)
+            val client = YouTube.currentWebClient(YouTubeClient.WEB_REMIX)
             val body =
                 when (
                     val answer =
