@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.diagnostics
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
@@ -21,6 +20,7 @@ import io.github.aedev.flow.data.profile.displayName
 import io.github.aedev.flow.ui.components.profiles.ProfileAvatar
 import io.github.aedev.flow.ui.components.settings.SettingsListScope
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 /** Debug builds only, until the Profiles screens arrive: add, switch to and delete profiles. Kept out of settings search. */
 internal fun SettingsListScope.debugProfiles(
@@ -72,7 +72,7 @@ internal fun SettingsListScope.debugProfiles(
                 )
             }
             row("diagnostics.profiles.photo") { shape ->
-                val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onPhoto) }
+                val picker = rememberPickerLauncher(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onPhoto) }
                 FlowNavRow(
                     title = stringResource(R.string.diagnostics_profile_photo),
                     onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },

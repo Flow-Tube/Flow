@@ -80,11 +80,19 @@
         <intent>
             <action android:name="android.intent.action.TRANSLATE" />
         </intent>
-        <!-- The document picker, so file rows hide on TVs that ship only a stub for it. -->
+        <!-- The document pickers, so file and folder rows hide where only a stub (or nothing) answers them. -->
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT" />
             <category android:name="android.intent.category.OPENABLE" />
             <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.CREATE_DOCUMENT" />
+            <category android:name="android.intent.category.OPENABLE" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
         </intent>
         <!-- Speech input apps, so search hides the mic when none is installed (#2252). -->
         <intent>

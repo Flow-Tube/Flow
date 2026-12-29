@@ -2,7 +2,6 @@ package io.github.aedev.flow.ui.screens.subscriptions
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
@@ -61,6 +60,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowSearchTopBar
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.layout.topbar.rememberFlowScrollAwayState
 import io.github.aedev.flow.ui.utils.reachUnderStatusBar
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,7 +112,7 @@ fun SubscriptionsScreen(
     BackHandler(enabled = isManagingSubs, onBack = closeManage)
 
     val importLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        rememberPickerLauncher(ActivityResultContracts.GetContent()) { uri: Uri? ->
             uri?.let {
                 viewModel.importNewPipeBackup(it)
                 scope.launch {

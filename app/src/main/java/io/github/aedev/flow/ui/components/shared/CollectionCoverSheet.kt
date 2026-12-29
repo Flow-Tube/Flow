@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.components.shared
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 private val CandidateSize: Dp = 96.dp
 private val CandidateGridMaxHeight: Dp = 420.dp
@@ -80,7 +80,7 @@ fun CollectionCoverSheet(
 ) {
     var pickingEntry by rememberSaveable { mutableStateOf(false) }
     val imagePicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { image ->
+        rememberPickerLauncher(ActivityResultContracts.PickVisualMedia()) { image ->
             if (image != null) {
                 onImage(image)
                 onDismiss()

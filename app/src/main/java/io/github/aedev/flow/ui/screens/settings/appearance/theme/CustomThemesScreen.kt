@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.appearance.theme
 
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +53,7 @@ import io.github.aedev.flow.ui.theme.ThemeMode
 import io.github.aedev.flow.ui.theme.ThemeVariant
 import io.github.aedev.flow.ui.theme.toColorScheme
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 
 private const val JSON_MIME = "application/json"
 private val ImportMimeTypes = arrayOf(JSON_MIME, "text/plain", "application/octet-stream")
@@ -95,9 +95,9 @@ internal fun CustomThemesScreen(
     var exporting by remember { mutableStateOf<List<CustomTheme>>(emptyList()) }
     val list = themes.orEmpty()
 
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::import) }
+    val importer = rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::import) }
     val exporter =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON_MIME)) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument(JSON_MIME)) { uri ->
             if (uri != null && exporting.isNotEmpty()) viewModel.export(uri, exporting)
         }
     val palettes = ThemeCatalog.palettes.filter { it.mode != ThemeMode.MATERIAL_YOU }

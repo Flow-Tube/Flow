@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.diagnostics
 
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +54,7 @@ import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.screens.settings.index.DiagnosticsIndex
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import io.github.aedev.flow.utils.copyPlainText
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -100,7 +100,7 @@ internal fun DiagnosticsScreen(
     val noShortsLogText = stringResource(R.string.diagnostics_no_shorts_log)
     val canPickFile = rememberDocumentPickerAvailable()
     val exportSnapshot =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument("application/gzip")) { uri ->
             if (uri != null) {
                 scope.launch {
                     snackbarHostState.showSnackbar(if (viewModel.exportSnapshot(uri)) exportedMessage else exportFailedMessage)
@@ -108,7 +108,7 @@ internal fun DiagnosticsScreen(
             }
         }
     val exportShortsLog =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri ->
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument("application/gzip")) { uri ->
             if (uri != null) {
                 scope.launch {
                     snackbarHostState.showSnackbar(if (viewModel.exportShortsLog(uri)) shortsLogExportedMessage else shortsLogFailedMessage)

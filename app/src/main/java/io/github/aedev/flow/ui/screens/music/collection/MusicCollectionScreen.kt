@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,7 @@ import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActions
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberShareLinksWithoutText
 import io.github.aedev.flow.ui.utils.reachUnderStatusBar
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
 import io.github.aedev.flow.utils.filterBySearch
 import io.github.aedev.flow.utils.holdsPendingOrder
@@ -116,7 +116,7 @@ private fun CollectionContent(
     val shareFailed = stringResource(R.string.playlist_share_failed)
     val shareLinkOnly by rememberShareLinksWithoutText()
     val exportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PLAYLIST_FILE_MIME_TYPE)) { target ->
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument(PLAYLIST_FILE_MIME_TYPE)) { target ->
             target?.let(viewModel::exportTo)
         }
     val musicMenus = LocalMusicMenus.current
