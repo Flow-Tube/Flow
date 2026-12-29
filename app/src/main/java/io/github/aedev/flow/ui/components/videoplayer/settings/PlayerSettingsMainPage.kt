@@ -49,6 +49,7 @@ internal fun PlayerSettingsMainPage(
     playerState: EnhancedPlayerState,
     autoplayEnabled: Boolean,
     subtitlesEnabled: Boolean,
+    videoDelayMs: Int?,
     ambientModeEnabled: Boolean,
     onNavigateToPage: (PlayerSettingsPage) -> Unit,
     onShowSubtitleStyle: () -> Unit,
@@ -169,6 +170,7 @@ internal fun PlayerSettingsMainPage(
                 playerState.currentAudioTrack,
             ),
         onAudio = { onNavigateToPage(PlayerSettingsPage.Audio) },
+        delayMs = videoDelayMs,
         onVideoDelay = { onNavigateToPage(PlayerSettingsPage.VideoDelay) },
     )
 

@@ -19,10 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.SPHERICAL_DRAG_SPEEDS
-import io.github.aedev.flow.data.local.VideoDelayPreferences
 import io.github.aedev.flow.player.AudioTrackOption
 import io.github.aedev.flow.player.QualityOption
 import io.github.aedev.flow.player.SubtitleOption
@@ -167,11 +165,10 @@ internal fun PlayerSettingsSphericalDragSpeedPage(
 internal fun PlayerSettingsAudioGroup(
     title: String,
     onAudio: () -> Unit,
+    delayMs: Int?,
     onVideoDelay: () -> Unit,
     selectedTrack: String? = null,
 ) {
-    val context = LocalContext.current
-    val delayMs by remember(context) { VideoDelayPreferences(context).menuDelayMs }.collectAsStateWithLifecycle(null)
     FlowSectionHeader(stringResource(R.string.audio_settings_title))
     FlowRowGroup {
         FlowNavRow(

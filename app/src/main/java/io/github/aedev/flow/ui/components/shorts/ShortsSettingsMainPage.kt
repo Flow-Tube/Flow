@@ -40,6 +40,7 @@ internal fun ShortsSettingsMainPage(
     onSpeed: () -> Unit,
     onPlaybackMode: () -> Unit,
     onAudio: () -> Unit,
+    videoDelayMs: Int?,
     onVideoDelay: () -> Unit,
     captionLabel: String,
     onCaptions: () -> Unit,
@@ -118,6 +119,7 @@ internal fun ShortsSettingsMainPage(
     PlayerSettingsAudioGroup(
         title = stringResource(R.string.shorts_audio_track),
         onAudio = onAudio,
+        delayMs = videoDelayMs,
         onVideoDelay = onVideoDelay,
     )
 

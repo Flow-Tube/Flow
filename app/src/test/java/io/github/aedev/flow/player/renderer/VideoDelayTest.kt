@@ -118,14 +118,14 @@ class VideoDelayTest {
         runBlocking {
             val settings = VideoDelayPreferences(context)
             assertThat(settings.timing.first()).isEqualTo(VideoDelaySettings(0, bluetoothOnly = true))
-            assertThat(settings.menuDelayMs.first()).isNull()
+            assertThat(settings.showInMenu.first()).isFalse()
             assertThat(settings.showButton.first()).isFalse()
             settings.setDelayMs(-137)
             settings.setBluetoothOnly(false)
             settings.setShowInMenu(true)
             val reopened = VideoDelayPreferences(context)
             assertThat(reopened.timing.first()).isEqualTo(VideoDelaySettings(-137, bluetoothOnly = false))
-            assertThat(reopened.menuDelayMs.first()).isEqualTo(-137)
+            assertThat(reopened.showInMenu.first()).isTrue()
             reopened.setDelayMs(7_000)
             assertThat(reopened.timing.first().milliseconds).isEqualTo(5_000)
         }

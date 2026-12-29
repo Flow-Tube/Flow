@@ -16,8 +16,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DownloadDialogStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.VideoDelaySettings
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsPage
+import io.github.aedev.flow.ui.screens.player.VideoDelayUiState
 import io.github.aedev.flow.ui.screens.player.fakePlayerState
 import io.github.aedev.flow.ui.screens.player.fakeUiState
 import io.github.aedev.flow.ui.screens.player.fakeVideo
@@ -50,6 +52,7 @@ class PlayerDialogsContainerTest {
     private fun setContainer(
         screenState: PlayerScreenState,
         playerState: EnhancedPlayerState = fakePlayerState(),
+        videoDelay: VideoDelayUiState = VideoDelayUiState(),
     ) {
         val video = fakeVideo()
         rule.setContent {
@@ -60,7 +63,7 @@ class PlayerDialogsContainerTest {
                     uiState = fakeUiState(video = video),
                     video = video,
                     viewModel = relaxedVideoPlayerViewModel(),
-                    prefs = rememberVideoPlayerPreferences(LocalContext.current),
+                    prefs = rememberVideoPlayerPreferences(LocalContext.current, videoDelay),
                 )
             }
         }
@@ -89,6 +92,18 @@ class PlayerDialogsContainerTest {
         setContainer(PlayerScreenState().apply { open(PlayerSheet.Settings()) })
 
         rule.onNodeWithText(string(R.string.player_settings)).assertExists()
+        rule.onNodeWithText(string(R.string.video_delay)).assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsSheetShowsTheSavedDelayWhenItsMenuShortcutIsOn() {
+        setContainer(
+            screenState = PlayerScreenState().apply { open(PlayerSheet.Settings()) },
+            videoDelay = VideoDelayUiState(timing = VideoDelaySettings(-137), showInMenu = true),
+        )
+
+        rule.onNodeWithText(string(R.string.video_delay)).assertExists()
+        rule.onNodeWithText(context.getString(R.string.settings_milliseconds_value, "-137")).assertExists()
     }
 
     @Test

@@ -115,6 +115,7 @@ internal fun BoxScope.TvPlayerSheets(
                                 uiState = uiState,
                                 viewModel = viewModel,
                                 playerPreferences = prefs.preferences,
+                                videoDelayMs = prefs.videoDelay.menuDelayMs,
                                 scope = scope,
                                 rememberPlaybackSpeed = prefs.rememberPlaybackSpeed,
                                 ambientModeEnabled = prefs.ambientModeEnabled,

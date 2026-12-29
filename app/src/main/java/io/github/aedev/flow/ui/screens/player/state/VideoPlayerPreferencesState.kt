@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
@@ -23,6 +24,8 @@ import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
+import io.github.aedev.flow.ui.screens.player.VideoDelayUiState
+import io.github.aedev.flow.ui.screens.player.sharedVideoDelayViewModel
 
 /**
  * One snapshot of every [PlayerPreferences] flow the video player overlay reads, plus the store
@@ -32,6 +35,7 @@ import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
 @Stable
 internal class VideoPlayerPreferencesState(
     val preferences: PlayerPreferences,
+    val videoDelay: VideoDelayUiState,
     val brightnessSwipeGesturesEnabled: Boolean,
     val rememberBrightnessEnabled: Boolean,
     val rememberedBrightnessLevel: Float,
@@ -88,7 +92,10 @@ internal class VideoPlayerPreferencesState(
 )
 
 @Composable
-internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPreferencesState {
+internal fun rememberVideoPlayerPreferences(
+    context: Context,
+    videoDelay: VideoDelayUiState = sharedVideoDelayViewModel().uiState.collectAsStateWithLifecycle().value,
+): VideoPlayerPreferencesState {
     val playerPreferences = remember { PlayerPreferences(context) }
     val brightnessSwipeGesturesEnabled by playerPreferences.brightnessSwipeGesturesEnabled.collectAsState(initial = true)
     val rememberBrightnessEnabled by playerPreferences.rememberBrightnessEnabled.collectAsState(initial = false)
@@ -150,6 +157,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
 
     return VideoPlayerPreferencesState(
         preferences = playerPreferences,
+        videoDelay = videoDelay,
         brightnessSwipeGesturesEnabled = brightnessSwipeGesturesEnabled,
         rememberBrightnessEnabled = rememberBrightnessEnabled,
         rememberedBrightnessLevel = rememberedBrightnessLevel,
