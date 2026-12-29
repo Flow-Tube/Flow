@@ -33,6 +33,7 @@ internal class KaraokeCell(
     val widthFraction: Float,
     val glow: TextLayoutResult?,
     val letters: Array<KaraokeLetter>? = null,
+    val text: String = "",
 ) {
     var clipLeft = 0f
     var clipRight = 0f
@@ -68,6 +69,9 @@ internal class KaraokeWord(
     var groupSize = 0
     var groupEndMs = 0L
     var inkWidth = 1f
+
+    /** How much of a held note the word is: 0 for a short word or guessed timings, 1 from a second and a half. */
+    var held = 0f
 
     /** Whether the word rises letter by letter. */
     var split = false
@@ -145,6 +149,7 @@ internal fun buildKaraokeGeometry(
         val inks = parts.map { (row, first, last) -> inkOf(rows[row].layout, first, last) }
         val total = inks.sumOf { (it[1] - it[0]).toDouble() }.toFloat().coerceAtLeast(1f)
         placedWords[wordIndex].inkWidth = total
+        if (!timingsGuessed) placedWords[wordIndex].held = heldShare(duration.toFloat())
         var cursor = 0f
         var letterCount = 0
         var anyRtl = false
@@ -187,6 +192,7 @@ internal fun buildKaraokeGeometry(
                     widthFraction = fraction,
                     glow = glow,
                     letters = letters,
+                    text = rowText.substring(first, last + 1),
                 )
             cursor += fraction
         }
@@ -384,3 +390,6 @@ private fun inkOf(
     val b = layout.getBoundingBox(last)
     return floatArrayOf(minOf(a.left, b.left), maxOf(a.right, b.right))
 }
+
+/** Where a word laid out alone starts on the left: its last letter when it is read from the right. */
+internal fun TextLayoutResult.inkLeft(): Float = minOf(getBoundingBox(0).left, getBoundingBox(layoutInput.text.length - 1).left)

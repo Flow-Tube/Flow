@@ -7187,13 +7187,20 @@ enum class MiniCoverMotion {
 
 /**
  * How a synced line moves as it is sung: letters that rise with the fill, held notes that swell and
- * syllable runs that climb (Cadence); words that lift as they fill (Classic); the fill alone (Calm); words that
+ * syllable runs that climb (Cadence); held vowels written out for as long as they last (Fermata); a wavy line
+ * under the sung word (Vibrato); a solid mark that jumps onto each word (Marcato); letters that grow as the
+ * voice passes (Legato); words plucked like strings (Pizzicato); words that lift as they fill (Classic); the fill alone (Calm); words that
  * rise and stay up, short held words swelling letter by letter (Apple Music); or letters riding a low wave
  * behind a trailing fill (Braccato).
  * Stored by name.
  */
 enum class LyricsAnimationStyle {
     CADENCE,
+    FERMATA,
+    VIBRATO,
+    MARCATO,
+    LEGATO,
+    PIZZICATO,
     CLASSIC,
     CALM,
     APPLE_MUSIC,

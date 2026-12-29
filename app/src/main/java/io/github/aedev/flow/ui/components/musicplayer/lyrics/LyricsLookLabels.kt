@@ -14,6 +14,11 @@ import io.github.aedev.flow.data.local.LyricsGlow
 internal fun lyricsAnimationLabel(style: LyricsAnimationStyle): Int =
     when (style) {
         LyricsAnimationStyle.CADENCE -> R.string.lyrics_animation_cadence
+        LyricsAnimationStyle.FERMATA -> R.string.lyrics_animation_fermata
+        LyricsAnimationStyle.VIBRATO -> R.string.lyrics_animation_vibrato
+        LyricsAnimationStyle.MARCATO -> R.string.lyrics_animation_marcato
+        LyricsAnimationStyle.LEGATO -> R.string.lyrics_animation_legato
+        LyricsAnimationStyle.PIZZICATO -> R.string.lyrics_animation_pizzicato
         LyricsAnimationStyle.CLASSIC -> R.string.lyrics_animation_classic
         LyricsAnimationStyle.CALM -> R.string.lyrics_animation_calm
         LyricsAnimationStyle.APPLE_MUSIC -> R.string.lyrics_animation_apple_music
@@ -24,6 +29,11 @@ internal fun lyricsAnimationLabel(style: LyricsAnimationStyle): Int =
 internal fun lyricsAnimationDetail(style: LyricsAnimationStyle): Int =
     when (style) {
         LyricsAnimationStyle.CADENCE -> R.string.lyrics_animation_cadence_detail
+        LyricsAnimationStyle.FERMATA -> R.string.lyrics_animation_fermata_detail
+        LyricsAnimationStyle.VIBRATO -> R.string.lyrics_animation_vibrato_detail
+        LyricsAnimationStyle.MARCATO -> R.string.lyrics_animation_marcato_detail
+        LyricsAnimationStyle.LEGATO -> R.string.lyrics_animation_legato_detail
+        LyricsAnimationStyle.PIZZICATO -> R.string.lyrics_animation_pizzicato_detail
         LyricsAnimationStyle.CLASSIC -> R.string.lyrics_animation_classic_detail
         LyricsAnimationStyle.CALM -> R.string.lyrics_animation_calm_detail
         LyricsAnimationStyle.APPLE_MUSIC -> R.string.lyrics_animation_apple_music_detail
