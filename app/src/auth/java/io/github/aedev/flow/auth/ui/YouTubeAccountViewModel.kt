@@ -7,9 +7,9 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountPlan
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.ChannelChoice
+import io.github.aedev.flow.auth.account.PremiumPlan
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
-import io.github.aedev.flow.auth.account.plan
 import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
@@ -35,6 +35,7 @@ class YouTubeAccountViewModel
     constructor(
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
+        private val premiumPlan: PremiumPlan,
         private val subscriptionImport: SubscriptionImport,
         library: YouTubeLibrary,
     ) : ViewModel() {
@@ -57,7 +58,7 @@ class YouTubeAccountViewModel
                 .distinctUntilChanged()
                 .transformLatest { account ->
                     emit(null)
-                    if (account != null) emit(accounts.plan())
+                    if (account != null) emit(premiumPlan.read())
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         fun setReportHistory(enabled: Boolean) {

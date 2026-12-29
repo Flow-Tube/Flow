@@ -5,7 +5,6 @@ import android.util.Log
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.YouTubeLocale
-import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
@@ -72,7 +71,7 @@ internal object TizenStreamResolver {
                 return@withContext refuse(PlayabilityVerdict.refusal(response.playabilityStatus, response.videoDetails != null))
             }
             val formats = response.streamingData?.adaptiveFormats.orEmpty()
-            val playable = playableFormats(videoId, formats, decodePlan(timestamp.source))
+            val playable = StreamUrlSolver.playable(videoId, formats, decodePlan(timestamp.source), LABEL)
             val video = playable.filter { !it.isAudio && it.height != null && it.width != null }
             val audio = playable.filter { it.isAudio }
             if (video.isEmpty() || audio.isEmpty()) {
@@ -110,62 +109,6 @@ internal object TizenStreamResolver {
             remotePlayerId = PipePipeNsigDecoder.currentPlayerId(),
             localPlayerHash = withTimeoutOrNull(LOCAL_PLAYER_WAIT_MS) { CipherDeobfuscator.playerHash() },
         )
-
-    private suspend fun playableFormats(
-        videoId: String,
-        formats: List<PlayerResponse.StreamingData.Format>,
-        plan: TizenDecodePlan,
-    ): List<PlayerResponse.StreamingData.Format> {
-        val ciphers = formats.associateWith { SignatureCipher.parse(it.signatureCipher ?: it.cipher) }
-        val signatures = ciphers.values.mapNotNull { it?.signature }.distinct()
-        val solved =
-            TizenSolvePolicy.solveInOrder(
-                challenges = signatures,
-                order = plan.order,
-                local = { CipherDeobfuscator.deobfuscateSignature(it) },
-                remote = { PipePipeNsigDecoder.decodeSignatures(it, plan.remotePlayerId) },
-            )
-        if (solved.size < signatures.size) {
-            PlayerDiagnostics.logWarning(
-                TAG,
-                "TV_TIZEN signatures unsolved for $videoId: ${signatures.size - solved.size}/${signatures.size}",
-            )
-        }
-        val signed =
-            formats.mapNotNull { format ->
-                val cipher = ciphers[format] ?: return@mapNotNull format.takeIf { !it.url.isNullOrEmpty() }
-                solved[cipher.signature]?.let { format.copy(url = cipher.signedUrl(it)) }
-            }
-        val solvedN = solveN(videoId, signed.mapNotNull { it.url }, plan)
-        return signed.mapNotNull { format ->
-            val url = format.url ?: return@mapNotNull null
-            val n = PipePipeNsigDecoder.rawN(url) ?: return@mapNotNull format
-            solvedN[n]?.let { format.copy(url = PipePipeNsigDecoder.replaceNParam(url, it)) }
-        }
-    }
-
-    /** Each distinct `n` in [urls], solved in [TizenDecodePlan.nOrder]; unsolved ones are absent. */
-    private suspend fun solveN(
-        videoId: String,
-        urls: List<String>,
-        plan: TizenDecodePlan,
-    ): Map<String, String> {
-        val samples = urls.mapNotNull { url -> PipePipeNsigDecoder.rawN(url)?.let { it to url } }.toMap()
-        val solved =
-            TizenSolvePolicy.solveInOrder(
-                challenges = samples.keys,
-                order = plan.order,
-                local = { n -> NParameter.localTransformOrNull(samples.getValue(n), n)?.let(PipePipeNsigDecoder::rawN) },
-                remote = { PipePipeNsigDecoder.decodeNParams(it, plan.remotePlayerId) },
-            )
-        if (solved.size < samples.size) {
-            PlayerDiagnostics.logWarning(
-                TAG,
-                "TV_TIZEN n unsolved for $videoId: ${samples.size - solved.size}/${samples.size} (tried ${plan.order.joinToString()})",
-            )
-        }
-        return solved
-    }
 
     private fun fail(
         videoId: String,

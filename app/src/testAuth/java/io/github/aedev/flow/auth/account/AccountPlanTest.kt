@@ -41,4 +41,10 @@ class AccountPlanTest {
         assertThat(plan(page("SPunlimited", "UNLIMITED"), page("SPmemberships", "MONETIZATION_ON"))).isNull()
         assertThat(plan(page("FEmusic_history", "HISTORY"))).isNull()
     }
+
+    @Test
+    fun `YouTube Music's menu of a Premium account, as it came on 29 December`() {
+        assertThat(plan(page("FEmemberships_and_purchases", "MONETIZATION_ON"), page("FEmusic_history", "WATCH_HISTORY")))
+            .isEqualTo(AccountPlan.PREMIUM)
+    }
 }

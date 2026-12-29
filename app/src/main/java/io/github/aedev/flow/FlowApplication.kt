@@ -10,6 +10,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.aedev.flow.applock.AppLock
+import io.github.aedev.flow.data.account.AccountAudio
 import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
@@ -45,6 +46,7 @@ import io.github.aedev.flow.platform.memory.HeapSampler
 import io.github.aedev.flow.player.CloseApp
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
@@ -93,6 +95,9 @@ class FlowApplication :
 
     @Inject
     lateinit var accountSync: Optional<AccountSync>
+
+    @Inject
+    lateinit var accountAudio: Optional<AccountAudio>
 
     @Inject
     lateinit var okHttpClient: OkHttpClient
@@ -205,6 +210,7 @@ class FlowApplication :
         heapSampler.install()
         YouTube.limitResponsesInFlight(InnerTubeBodyGate.permitsFor(deviceTier.isSmallHeap))
         YouTube.requestSigner = requestSigner.orElse(null)
+        AccountStreams.source = accountAudio.orElse(null)
         if (deviceTier.isSmallHeap) YouTube.limitChannelBrowseChars(ChannelBrowseCache.SMALL_HEAP_MAX_CHARS)
 
         try {

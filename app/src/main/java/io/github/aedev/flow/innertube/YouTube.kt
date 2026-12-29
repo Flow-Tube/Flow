@@ -373,6 +373,9 @@ object YouTube {
     /** [client] with the version its own site sends today when it is a web client, else unchanged. */
     suspend fun liveWebClient(client: YouTubeClient): YouTubeClient = webClients.live(client)
 
+    /** Like [liveWebClient] for a request somebody waits for: until the live version is read it goes out as pinned. */
+    fun currentWebClient(client: YouTubeClient): YouTubeClient = webClients.current(client)
+
     /** The WEB version requests are going out with, for diagnostics; never fetches. */
     fun webClientVersionInUse(): String = webClients.known(WEB)
 

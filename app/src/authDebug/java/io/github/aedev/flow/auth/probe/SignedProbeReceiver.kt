@@ -58,7 +58,7 @@ import javax.inject.Inject
  * `files/probe/<name>.json` for `adb shell run-as … cat`. Reachable only from adb, which holds DUMP.
  *
  * `am broadcast -n <pkg>/io.github.aedev.flow.auth.probe.SignedProbeReceiver --es name home --es endpoint browse
- *   --es body64 <base64 json fields> [--es client WEB|MWEB|WEB_REMIX|ANDROID|IOS] [--es host www.youtube.com]
+ *   --es body64 <base64 json fields> [--es client WEB|MWEB|WEB_REMIX|TVHTML5|ANDROID|IOS] [--es host www.youtube.com]
  *   [--ez signed true] [--ez asChannel true]`
  */
 @AndroidEntryPoint
@@ -380,7 +380,9 @@ class SignedProbeReceiver : BroadcastReceiver() {
             "IOS" -> YouTubeClient.IOS
             "ANDROID_MUSIC" -> YouTubeClient.ANDROID_MUSIC
             "ANDROID_MUSIC_9" -> currentMusicApp
-            else -> YouTubeClient.WEB
+            "TVHTML5" -> YouTubeClient.TV_TIZEN
+            "WEB" -> YouTubeClient.WEB
+            else -> error("unknown probe client $name")
         }
 
     private val currentMusicApp =

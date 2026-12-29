@@ -110,6 +110,11 @@ object CipherDeobfuscator {
     /** The hash of the player script whose signature timestamp the web `/player` requests carry. */
     suspend fun playerHash(): String? = PlayerJsFetcher.getPlayerJs()?.second
 
+    /** Reads the player script now, which takes seconds once per process, so the first stream that needs it does not wait. */
+    suspend fun warmUp() {
+        playerProgram()
+    }
+
     fun invalidateSignatureTimestamp() {
         Log.d(TAG, "Invalidating signature timestamp")
         cachedSignatureTimestamp = null

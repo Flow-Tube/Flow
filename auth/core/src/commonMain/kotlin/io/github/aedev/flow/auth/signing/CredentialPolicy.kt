@@ -9,6 +9,9 @@ enum class CallPurpose {
 
     /** A read of the account's own data that the endpoint does not reveal, such as one of its private playlists. */
     PERSONAL,
+
+    /** A song's streams for an account that pays for better audio, asked of YouTube Music's web player only. */
+    PREMIUM_AUDIO,
 }
 
 /** An InnerTube call as the signer sees it: the client, the host and the endpoint path after `youtubei/v1/`. */
@@ -23,7 +26,8 @@ data class InnerTubeCall(
 /**
  * Which requests carry the account. Only the web clients are ever signed, and only for the account's own data, its
  * own actions, and the watch page state that depends on them. Streams, search, Shorts, live chat and every
- * Android-app, iOS or TV client stay anonymous, except a TV player request for an age-restricted video ([CallPurpose.AGE_GATE]).
+ * Android-app, iOS or TV client stay anonymous, except a TV player request for an age-restricted video
+ * ([CallPurpose.AGE_GATE]) and YouTube Music's for a paying account ([CallPurpose.PREMIUM_AUDIO]).
  */
 object CredentialPolicy {
     private val SignableClients = setOf("WEB", "MWEB", "WEB_REMIX")
@@ -61,6 +65,9 @@ object CredentialPolicy {
         if (call.purpose == CallPurpose.AGE_GATE) {
             val client = call.clientName in SignableClients || (call.clientName in AgeGateClients && call.host == "www.youtube.com")
             return call.endpoint == "player" && call.host in SignableHosts && client
+        }
+        if (call.purpose == CallPurpose.PREMIUM_AUDIO) {
+            return call.endpoint == "player" && call.clientName == "WEB_REMIX" && call.host == "music.youtube.com"
         }
         if (call.clientName !in SignableClients || call.host !in SignableHosts) return false
         return when {

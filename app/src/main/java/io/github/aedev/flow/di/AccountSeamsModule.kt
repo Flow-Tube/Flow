@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.data.account.AccountActions
+import io.github.aedev.flow.data.account.AccountAudio
 import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.account.AccountInbox
@@ -36,6 +37,9 @@ abstract class AccountSeamsModule {
 
     @BindsOptionalOf
     abstract fun accountLibrary(): AccountLibrary
+
+    @BindsOptionalOf
+    abstract fun accountAudio(): AccountAudio
 
     @BindsOptionalOf
     abstract fun accountInbox(): AccountInbox

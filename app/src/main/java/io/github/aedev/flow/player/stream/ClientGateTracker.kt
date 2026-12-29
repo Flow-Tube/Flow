@@ -46,7 +46,7 @@ open class ClientGateRegistry(
     }
 
     /** Records what a refused googlevideo [url] says about the client that minted it. */
-    fun reportDenied(url: String?): StreamDenialKind {
+    open fun reportDenied(url: String?): StreamDenialKind {
         val kind = StreamDenialClassifier.classify(url, nowSeconds = clockMs() / 1000)
         val client = StreamDenialClassifier.clientOf(url)
         when (kind) {
@@ -92,7 +92,11 @@ open class ClientGateRegistry(
 object ClientGateTracker : ClientGateRegistry(
     ttlMs = TimeUnit.MINUTES.toMillis(30),
     onGated = { client -> if (client in VISITOR_WALLED_CLIENTS) WebPoTokenSession.rerollAfterWall(client) },
-)
+) {
+    // A url the account got says nothing about the client signed out, so its refusal stays with the account's streams.
+    override fun reportDenied(url: String?): StreamDenialKind =
+        if (AccountStreams.onRefused(url)) StreamDenialClassifier.classify(url) else super.reportDenied(url)
+}
 
 /**
  * The app clients GVS walls per visitor rather than per client (#921): a fresh visitor is served

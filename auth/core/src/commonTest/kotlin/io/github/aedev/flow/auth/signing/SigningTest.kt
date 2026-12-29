@@ -132,4 +132,21 @@ class SigningTest {
 
         anonymous.forEach { assertFalse(CredentialPolicy.shouldSign(it), it.toString()) }
     }
+
+    @Test
+    fun premiumAudioSignsOneRequestOnly() {
+        val clients = listOf("WEB", "MWEB", "WEB_REMIX", "TVHTML5", "ANDROID_VR", "VISIONOS", "IOS", "ANDROID_MUSIC")
+        val hosts = listOf("www.youtube.com", "m.youtube.com", "music.youtube.com", "youtubei.googleapis.com", "evil.example")
+        val endpoints = listOf("player", "next", "browse", "search", "like/like")
+        val signed =
+            clients
+                .flatMap { client ->
+                    hosts.flatMap { host ->
+                        endpoints.map { InnerTubeCall(client, host, it, purpose = CallPurpose.PREMIUM_AUDIO) }
+                    }
+                }.filter(CredentialPolicy::shouldSign)
+
+        assertEquals(listOf(InnerTubeCall("WEB_REMIX", "music.youtube.com", "player", purpose = CallPurpose.PREMIUM_AUDIO)), signed)
+        assertFalse(CredentialPolicy.shouldSign(InnerTubeCall("WEB_REMIX", "music.youtube.com", "player")))
+    }
 }
