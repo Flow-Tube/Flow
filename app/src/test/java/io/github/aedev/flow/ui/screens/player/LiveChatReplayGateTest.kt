@@ -83,7 +83,7 @@ class LiveChatReplayGateTest {
     fun `an open chat on a paused video waits for play`() =
         replayTest { controller ->
             controller.startReplay("v1")
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             advanceTimeBy(WINDOW_MS)
             runCurrent()
             coVerify(exactly = 0) { repository.replayPage(any(), any()) }
@@ -101,7 +101,7 @@ class LiveChatReplayGateTest {
         replayTest { controller ->
             playing.value = true
             controller.startReplay("v1")
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             runCurrent()
             coVerify(exactly = 1) { repository.replayPage(any(), any()) }
 
@@ -112,7 +112,7 @@ class LiveChatReplayGateTest {
             coVerify(exactly = 1) { repository.replayPage(any(), any()) }
 
             playing.value = true
-            controller.setPanelVisible(false)
+            controller.setSurface(LiveChatSurface(panelVisible = false, inFront = true))
             advanceTimeBy(WINDOW_MS)
             runCurrent()
             coVerify(exactly = 1) { repository.replayPage(any(), any()) }
@@ -124,7 +124,7 @@ class LiveChatReplayGateTest {
             seed = null
             playing.value = true
             controller.startReplay("v1")
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             advanceTimeBy(WINDOW_MS)
             runCurrent()
 
@@ -138,7 +138,7 @@ class LiveChatReplayGateTest {
             controller.setEnabled(false)
             playing.value = true
             controller.startReplay("v1")
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             advanceTimeBy(WINDOW_MS)
             runCurrent()
 

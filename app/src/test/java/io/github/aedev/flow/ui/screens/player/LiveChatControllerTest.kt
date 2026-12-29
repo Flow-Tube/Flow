@@ -33,6 +33,7 @@ class LiveChatControllerTest {
     private val repository: LiveChatRepository = mockk(relaxed = true)
     private val controllerScope = CoroutineScope(testDispatcher)
     private var pollCount = 0
+    private var nowMs = 0L
 
     @Before
     fun setUp() {
@@ -59,6 +60,7 @@ class LiveChatControllerTest {
                     repository = repository,
                     scope = controllerScope,
                     dispatcher = testDispatcher,
+                    clock = { nowMs },
                 )
             try {
                 body(controller)
@@ -87,7 +89,7 @@ class LiveChatControllerTest {
         liveChatTest { controller ->
             coEvery { repository.initialContinuation("v1") } returns null
 
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
@@ -104,7 +106,7 @@ class LiveChatControllerTest {
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
 
@@ -115,14 +117,14 @@ class LiveChatControllerTest {
     fun `hiding the panel stops the polling and keeps the transcript`() =
         liveChatTest { controller ->
 
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
             val bufferedMessages = controller.messages.value
             assertThat(bufferedMessages).isNotEmpty()
 
-            controller.setPanelVisible(false)
+            controller.setSurface(LiveChatSurface(panelVisible = false, inFront = true))
             val pollsBeforeHiding = pollCount
             advanceTimeBy(POLL_WINDOW_MS * 4)
             runCurrent()
@@ -135,18 +137,18 @@ class LiveChatControllerTest {
     fun `reopening the panel resumes polling on the messages already buffered`() =
         liveChatTest { controller ->
 
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
-            controller.setPanelVisible(false)
+            controller.setSurface(LiveChatSurface(panelVisible = false, inFront = true))
             runCurrent()
 
             val buffered = controller.messages.value
             val pollsWhileHidden = pollCount
 
             coEvery { repository.poll(any()) } answers { page(listOf(message("m3"))) }
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
 
@@ -159,7 +161,7 @@ class LiveChatControllerTest {
     fun `a new video clears the transcript`() =
         liveChatTest { controller ->
 
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
@@ -176,7 +178,7 @@ class LiveChatControllerTest {
     fun `with live chat off nothing is requested, not even availability (#1042)`() =
         liveChatTest { controller ->
             controller.setEnabled(false)
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
@@ -190,7 +192,7 @@ class LiveChatControllerTest {
     @Test
     fun `turning live chat off mid-stream stops the polling and clears the chat`() =
         liveChatTest { controller ->
-            controller.setPanelVisible(true)
+            controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
             controller.start("v1")
             advanceTimeBy(POLL_WINDOW_MS)
             runCurrent()
@@ -221,11 +223,184 @@ class LiveChatControllerTest {
             assertThat(controller.isAvailable.value).isTrue()
         }
 
-    private fun page(messages: List<LiveChatMessage>): LiveChatRepository.LiveChatPage {
+    private fun TestScope.open(controller: LiveChatController) {
+        controller.setSurface(LiveChatSurface(panelVisible = true, inFront = true))
+        runCurrent()
+    }
+
+    private fun TestScope.close(controller: LiveChatController) {
+        controller.setSurface(LiveChatSurface(panelVisible = false, inFront = true))
+        runCurrent()
+    }
+
+    private fun LiveChatController.shownIds() = messages.value.map { it.id }
+
+    @Test
+    fun `the first page is shown whole, and later ones drip in`() =
+        liveChatTest { controller ->
+            val first = List(40) { message("a$it") }
+            coEvery { repository.poll(SEED) } answers { page(first, next = "t1") }
+            coEvery { repository.poll("t1") } answers { page(List(4) { message("b$it") }, next = "t2") }
+            controller.start("v1")
+            open(controller)
+
+            assertThat(controller.messages.value).isEqualTo(first)
+
+            advanceTimeBy(PAGE_TIMEOUT_MS)
+            runCurrent()
+            assertThat(controller.shownIds().takeLast(2)).containsExactly("a39", "b0").inOrder()
+        }
+
+    @Test
+    fun `reopening soon continues from the last token and shows what was missed at once`() =
+        liveChatTest { controller ->
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("a")), next = "t1") }
+            controller.start("v1")
+            open(controller)
+            close(controller)
+
+            nowMs = 170_000L
+            coEvery { repository.poll("t1") } answers { page(List(30) { message("b$it") }, next = "t2") }
+            open(controller)
+
+            assertThat(controller.shownIds()).isEqualTo(listOf("a") + List(30) { "b$it" })
+            coVerify(exactly = 1) { repository.poll(SEED) }
+        }
+
+    @Test
+    fun `reopening after the token went stale starts over and leaves no hidden gap`() =
+        liveChatTest { controller ->
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("a")), next = "t1") }
+            controller.start("v1")
+            open(controller)
+            close(controller)
+
+            nowMs = 300_000L
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("x"), message("y")), next = "t9") }
+            open(controller)
+
+            assertThat(controller.shownIds()).containsExactly("x", "y").inOrder()
+            coVerify(exactly = 0) { repository.poll("t1") }
+        }
+
+    @Test
+    fun `starting over keeps the transcript when it still joins up`() =
+        liveChatTest { controller ->
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("a"), message("b")), next = "t1") }
+            controller.start("v1")
+            open(controller)
+            close(controller)
+
+            nowMs = 300_000L
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("b"), message("c")), next = "t9") }
+            open(controller)
+
+            assertThat(controller.shownIds()).containsExactly("a", "b", "c").inOrder()
+        }
+
+    @Test
+    fun `a refused token falls back to a fresh start`() =
+        liveChatTest { controller ->
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("a")), next = "t1") }
+            coEvery { repository.poll("t1") } returns null
+            controller.start("v1")
+            open(controller)
+            close(controller)
+
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("a"), message("b")), next = "t9") }
+            open(controller)
+
+            assertThat(controller.shownIds()).containsExactly("a", "b").inOrder()
+        }
+
+    @Test
+    fun `closing in the middle of a batch loses none of it`() =
+        liveChatTest { controller ->
+            coEvery { repository.poll(SEED) } answers { page(listOf(message("a")), next = "t1") }
+            coEvery { repository.poll("t1") } answers { page(List(4) { message("b$it") }, next = "t2") }
+            coEvery { repository.poll("t2") } answers { page(emptyList(), next = "t3") }
+            controller.start("v1")
+            open(controller)
+            advanceTimeBy(PAGE_TIMEOUT_MS)
+            runCurrent()
+            assertThat(controller.shownIds()).containsExactly("a", "b0").inOrder()
+
+            close(controller)
+            open(controller)
+
+            assertThat(controller.shownIds()).containsExactly("a", "b0", "b1", "b2", "b3").inOrder()
+        }
+
+    @Test
+    fun `background loading waits until the chat was opened once`() =
+        liveChatTest { controller ->
+            controller.setBackgroundLoading(true)
+            close(controller)
+            controller.start("v1")
+            advanceTimeBy(POLL_WINDOW_MS)
+            runCurrent()
+            assertThat(pollCount).isEqualTo(0)
+
+            open(controller)
+            close(controller)
+            val pollsAtClose = pollCount
+            coEvery { repository.poll(any()) } answers { page(listOf(message("m3"), message("m4"))) }
+            advanceTimeBy(POLL_WINDOW_MS)
+            runCurrent()
+
+            assertThat(pollCount).isGreaterThan(pollsAtClose)
+            assertThat(controller.shownIds()).containsAtLeast("m3", "m4").inOrder()
+        }
+
+    @Test
+    fun `background loading stops when the app leaves the screen or the video pauses`() =
+        liveChatTest { controller ->
+            controller.setBackgroundLoading(true)
+            controller.start("v1")
+            open(controller)
+
+            controller.setSurface(LiveChatSurface(panelVisible = false, inFront = false))
+            runCurrent()
+            val pollsAway = pollCount
+            advanceTimeBy(POLL_WINDOW_MS * 4)
+            runCurrent()
+            assertThat(pollCount).isEqualTo(pollsAway)
+
+            close(controller)
+            assertThat(pollCount).isGreaterThan(pollsAway)
+            controller.setBackgroundLoading(false)
+            runCurrent()
+            val pollsPaused = pollCount
+            advanceTimeBy(POLL_WINDOW_MS * 4)
+            runCurrent()
+            assertThat(pollCount).isEqualTo(pollsPaused)
+        }
+
+    @Test
+    fun `a chat opened on one stream does not load behind the next`() =
+        liveChatTest { controller ->
+            controller.setBackgroundLoading(true)
+            controller.start("v1")
+            open(controller)
+            close(controller)
+
+            controller.start("v2")
+            runCurrent()
+            val pollsAtSwitch = pollCount
+            advanceTimeBy(POLL_WINDOW_MS * 4)
+            runCurrent()
+
+            assertThat(pollCount).isEqualTo(pollsAtSwitch)
+        }
+
+    private fun page(
+        messages: List<LiveChatMessage>,
+        next: String = SEED,
+    ): LiveChatRepository.LiveChatPage {
         pollCount++
         return LiveChatRepository.LiveChatPage(
             messages = messages,
-            nextContinuation = SEED,
+            nextContinuation = next,
             timeoutMs = PAGE_TIMEOUT_MS,
         )
     }

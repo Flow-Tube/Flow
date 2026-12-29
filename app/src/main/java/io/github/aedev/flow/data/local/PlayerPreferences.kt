@@ -512,6 +512,7 @@ class PlayerPreferences(
         // Player comments preview
         val COMMENTS_ENABLED = booleanPreferencesKey("comments_enabled")
         val LIVE_CHAT_ENABLED = booleanPreferencesKey("live_chat_enabled")
+        val LIVE_CHAT_IN_BACKGROUND = booleanPreferencesKey("live_chat_in_background")
         val COMMENTS_PREVIEW_ENABLED = booleanPreferencesKey("comments_preview_enabled")
         val COMMENT_GIFS_ENABLED = booleanPreferencesKey("comment_gifs_enabled")
         val TIMED_COMMENTS_FOLLOW = booleanPreferencesKey("timed_comments_follow")
@@ -4886,6 +4887,17 @@ class PlayerPreferences(
     suspend fun setLiveChatEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.LIVE_CHAT_ENABLED] = enabled
+        }
+    }
+
+    val liveChatInBackground: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.LIVE_CHAT_IN_BACKGROUND] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setLiveChatInBackground(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.LIVE_CHAT_IN_BACKGROUND] = enabled
         }
     }
 

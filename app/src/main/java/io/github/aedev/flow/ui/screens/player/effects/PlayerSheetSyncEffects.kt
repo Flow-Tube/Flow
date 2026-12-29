@@ -21,6 +21,7 @@ import io.github.aedev.flow.ui.components.videoplayer.PlayerDraggableState
 import io.github.aedev.flow.ui.components.videoplayer.PlayerSheetValue
 import io.github.aedev.flow.ui.components.videoplayer.motion.EXPANDED_SURFACES_MOUNT_FRACTION
 import io.github.aedev.flow.ui.components.videoplayer.motion.EXPANDED_SURFACES_UNMOUNT_FRACTION
+import io.github.aedev.flow.ui.screens.player.LiveChatSurface
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.PlayerLayoutMode
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
@@ -150,8 +151,10 @@ internal fun LiveChatVisibilityEffect(
                             playerSheetState.currentValue == PlayerSheetValue.Expanded
                     )
             },
-        ) { state, chatShown -> chatShown && state.isAtLeast(Lifecycle.State.RESUMED) }
-            .collect(viewModel::setLiveChatPanelVisible)
+        ) { state, chatShown ->
+            val inFront = state.isAtLeast(Lifecycle.State.RESUMED)
+            LiveChatSurface(panelVisible = chatShown && inFront, inFront = inFront)
+        }.collect(viewModel::setLiveChatSurface)
     }
 }
 
