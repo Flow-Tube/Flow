@@ -309,6 +309,10 @@ private fun exploreStartLabel(category: ExploreStartCategory): String =
             ExploreStartCategory.SPORTS -> R.string.category_sports
             ExploreStartCategory.LEARNING -> R.string.category_learning
             ExploreStartCategory.FASHION -> R.string.category_fashion
+            ExploreStartCategory.PODCASTS -> R.string.filter_podcasts
+            ExploreStartCategory.SHOPPING -> R.string.category_shopping
+            ExploreStartCategory.ORIGINALS -> R.string.category_originals
+            ExploreStartCategory.COURSES -> R.string.category_courses
         },
     )
 

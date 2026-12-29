@@ -12,8 +12,8 @@ data class CategoryTab(
 /**
  * The tabs Explore shows, in the order they ship.
  *
- * Trending, Podcasts, Movies and Shopping are all absent on purpose: each answers 400, 429 or an
- * empty page for an anonymous client. See [ExploreDestination].
+ * Trending and Movies are absent on purpose: each answers 400 or 429 for an anonymous client. See
+ * [ExploreDestination].
  */
 val CATEGORY_TABS: List<CategoryTab> =
     listOf(
@@ -24,4 +24,8 @@ val CATEGORY_TABS: List<CategoryTab> =
         CategoryTab(ExploreDestination.SPORTS, R.string.category_sports),
         CategoryTab(ExploreDestination.LEARNING, R.string.category_learning),
         CategoryTab(ExploreDestination.FASHION, R.string.category_fashion),
+        CategoryTab(ExploreDestination.PODCASTS, R.string.filter_podcasts),
+        CategoryTab(ExploreDestination.SHOPPING, R.string.category_shopping),
+        CategoryTab(ExploreDestination.ORIGINALS, R.string.category_originals),
+        CategoryTab(ExploreDestination.COURSES, R.string.category_courses),
     )

@@ -14,6 +14,10 @@ enum class ExploreStartCategory(
     SPORTS(ExploreDestination.SPORTS),
     LEARNING(ExploreDestination.LEARNING),
     FASHION(ExploreDestination.FASHION),
+    PODCASTS(ExploreDestination.PODCASTS),
+    SHOPPING(ExploreDestination.SHOPPING),
+    ORIGINALS(ExploreDestination.ORIGINALS),
+    COURSES(ExploreDestination.COURSES),
     ;
 
     companion object {

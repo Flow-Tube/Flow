@@ -1791,6 +1791,10 @@
     <string name="category_sports">Sports</string>
     <string name="category_learning">Learning</string>
     <string name="category_fashion">Fashion</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_originals">Originals</string>
+    <string name="category_courses">Courses</string>
+    <string name="explore_unavailable_here">%1$s isn’t available in your country</string>
     <string name="categories_chart_source">YouTube Music charts</string>
     <string name="categories_rate_limited">YouTube is limiting requests right now. Try again in a few minutes.</string>
     <string name="categories_shelf_see_all">See all</string>
