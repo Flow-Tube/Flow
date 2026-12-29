@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
@@ -38,6 +39,7 @@ fun FlowReplyItem(
     creatorAvatar: String? = null,
     modifier: Modifier = Modifier,
     saves: CommentSaves? = null,
+    profileTap: CommentProfileTap = CommentProfileTap.TAP,
 ) {
     val uriHandler = LocalUriHandler.current
     val accent = tint?.accent ?: MaterialTheme.colorScheme.primary
@@ -86,6 +88,7 @@ fun FlowReplyItem(
             CommentAuthorRow(
                 comment = reply,
                 onAuthorClick = onAuthorClick,
+                profileTap = profileTap,
             )
 
             Spacer(modifier = Modifier.height(2.dp))

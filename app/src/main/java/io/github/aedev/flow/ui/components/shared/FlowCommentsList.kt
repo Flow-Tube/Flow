@@ -60,6 +60,7 @@ fun FlowCommentsList(
     saves: CommentSaves? = null,
 ) {
     val threads = threadState ?: rememberCommentThreadState(selectedFilter)
+    val profileTap = rememberCommentProfileTap()
     val latestOnLoadMore by rememberUpdatedState(onLoadMore)
     val currentFilter by rememberUpdatedState(selectedFilter)
     LaunchedEffect(listState) {
@@ -147,6 +148,7 @@ fun FlowCommentsList(
                         comment = comment,
                         tint = tint,
                         saves = saves,
+                        profileTap = profileTap,
                         onSeekMs = seekAndResume,
                         onLoadReplies = loadRepliesAndPause,
                         onLoadMoreReplies = onLoadMoreReplies,

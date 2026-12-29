@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.NotificationButtonPair
@@ -63,6 +64,17 @@ internal fun PlaybackDialogs(
                 options = MusicVideoQuality.entries.map { FlowChoice(it, musicVideoQualityLabel(it)) },
                 selected = quality,
                 onSelect = viewModel::setMusicVideoQuality,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.COMMENT_PROFILE_TAP -> {
+            val tap by viewModel.commentProfileTap.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_comment_profile_tap_title),
+                options = CommentProfileTap.entries.map { FlowChoice(it, commentProfileTapLabel(it)) },
+                selected = tap,
+                onSelect = viewModel::setCommentProfileTap,
                 onDismiss = onDismiss,
             )
         }

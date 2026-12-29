@@ -388,6 +388,14 @@ private fun SettingsListScope.watchPageSection(
     }
     switch(PlaybackIndex.comments, viewModel.comments, viewModel::setComments)
     switch(PlaybackIndex.commentsPreview, viewModel.commentsPreview, viewModel::setCommentsPreview, enabled = state.comments)
+    choice(
+        PlaybackIndex.commentProfileTap,
+        onClick = { openDialog(PlaybackDialog.COMMENT_PROFILE_TAP) },
+        enabled = state.comments,
+    ) {
+        val tap by viewModel.commentProfileTap.collectAsStateWithLifecycle()
+        commentProfileTapLabel(tap)
+    }
     switch(PlaybackIndex.commentGifs, viewModel.commentGifs, viewModel::setCommentGifs, enabled = state.comments)
     switch(
         PlaybackIndex.commentGifsWifiOnly,
