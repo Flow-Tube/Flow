@@ -21,6 +21,9 @@ interface NotificationDao {
     @Delete
     suspend fun deleteNotifications(notifications: List<NotificationEntity>)
 
+    @Query("DELETE FROM notifications WHERE videoId IN (:videoIds)")
+    suspend fun deleteByVideoIds(videoIds: List<String>)
+
     @Query("UPDATE notifications SET isRead = 1")
     suspend fun markAllAsRead()
 

@@ -9,6 +9,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
@@ -16,6 +18,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,6 +58,15 @@ internal fun bellAlertBlock(
         else -> null
     }
 
+/** What a channel's bell covers beside normal uploads; [shortsAvailable] is false while Shorts alerts are off everywhere. */
+data class BellCoverage(
+    val shorts: Boolean,
+    val live: Boolean,
+    val shortsAvailable: Boolean,
+    val onShortsChange: (Boolean) -> Unit,
+    val onLiveChange: (Boolean) -> Unit,
+)
+
 /** The bell on every subscribe button that has no screen of its own behind it. */
 @HiltViewModel
 class SubscriptionBellViewModel
@@ -78,6 +90,29 @@ class SubscriptionBellViewModel
             }
         }
 
+        val mutedShortsChannels: StateFlow<Set<String>> = playerPreferences.mutedShortsChannels.whileShown(emptySet())
+
+        val mutedLiveChannels: StateFlow<Set<String>> = playerPreferences.mutedLiveChannels.whileShown(emptySet())
+
+        val shortsAlertsOn: StateFlow<Boolean> = playerPreferences.notifShortsEnabled.whileShown(true)
+
+        fun setShortsMuted(
+            channelId: String,
+            muted: Boolean,
+        ) {
+            viewModelScope.launch { playerPreferences.setChannelShortsMuted(channelId, muted) }
+        }
+
+        fun setLiveMuted(
+            channelId: String,
+            muted: Boolean,
+        ) {
+            viewModelScope.launch { playerPreferences.setChannelLiveMuted(channelId, muted) }
+        }
+
+        private fun <T> Flow<T>.whileShown(initial: T): StateFlow<T> =
+            stateIn(viewModelScope, SharingStarted.WhileSubscribed(BELL_SUBSCRIPTION_TIMEOUT_MS), initial)
+
         internal val blockedBells: Flow<BellAlertBlock> =
             subscriptionRepository.notificationsTurnedOn.mapNotNull {
                 bellAlertBlock(
@@ -100,6 +135,28 @@ class SubscriptionBellViewModel
 fun sharedSubscriptionBellViewModel(): SubscriptionBellViewModel {
     val activity = LocalContext.current as? ComponentActivity
     return if (activity != null) hiltViewModel(activity) else hiltViewModel()
+}
+
+/** What [channelId]'s bell covers, for a subscribe button whose menu offers the choice. */
+@Composable
+internal fun rememberBellCoverage(
+    channelId: String,
+    viewModel: SubscriptionBellViewModel = sharedSubscriptionBellViewModel(),
+): BellCoverage {
+    val mutedShorts by viewModel.mutedShortsChannels.collectAsStateWithLifecycle()
+    val mutedLive by viewModel.mutedLiveChannels.collectAsStateWithLifecycle()
+    val shortsAlertsOn by viewModel.shortsAlertsOn.collectAsStateWithLifecycle()
+    val shorts = channelId !in mutedShorts
+    val live = channelId !in mutedLive
+    return remember(channelId, shorts, live, shortsAlertsOn, viewModel) {
+        BellCoverage(
+            shorts = shorts,
+            live = live,
+            shortsAvailable = shortsAlertsOn,
+            onShortsChange = { viewModel.setShortsMuted(channelId, muted = !it) },
+            onLiveChange = { viewModel.setLiveMuted(channelId, muted = !it) },
+        )
+    }
 }
 
 /**

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DownloadForOffline
+import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Folder
@@ -40,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -84,7 +87,8 @@ enum class FlowSubscribeButtonSize {
  * [onSubscribedClick] instead: it then reads "Subscribed" with no bell or menu, since neither can
  * say which channel they act on. A surface short on room, or a list in which every row is already
  * subscribed, passes [showSubscribedLabel] false to keep only the bell and the menu. A non-null
- * [downloadsNewUploads] adds the "Download new uploads" switch for the channel to the menu.
+ * [downloadsNewUploads] adds the "Download new uploads" switch for the channel to the menu, and a
+ * [bellCoverage] the choice of Shorts and live streams while the bell is on.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -95,6 +99,7 @@ fun FlowSubscribeButton(
     isNotificationsEnabled: Boolean = false,
     onUnsubscribeClick: () -> Unit = {},
     onNotificationChange: ((Boolean) -> Unit)? = null,
+    bellCoverage: BellCoverage? = null,
     areShortsExcluded: Boolean? = null,
     onShortsExcludeChange: (Boolean) -> Unit = {},
     downloadsNewUploads: Boolean? = null,
@@ -262,6 +267,28 @@ fun FlowSubscribeButton(
                     },
                 )
                 HorizontalDivider()
+                if (bellCoverage != null && isNotificationsEnabled) {
+                    CheckMenuItem(
+                        label = stringResource(R.string.shorts),
+                        icon = Icons.Outlined.Slideshow,
+                        checked = bellCoverage.shorts && bellCoverage.shortsAvailable,
+                        enabled = bellCoverage.shortsAvailable,
+                        onCheckedChange = {
+                            bellCoverage.onShortsChange(it)
+                            menuExpanded = false
+                        },
+                    )
+                    CheckMenuItem(
+                        label = stringResource(R.string.subscribe_menu_live_streams),
+                        icon = Icons.Outlined.Sensors,
+                        checked = bellCoverage.live,
+                        onCheckedChange = {
+                            bellCoverage.onLiveChange(it)
+                            menuExpanded = false
+                        },
+                    )
+                    HorizontalDivider()
+                }
             }
 
             if (areShortsExcluded != null) {
@@ -289,13 +316,12 @@ fun FlowSubscribeButton(
             }
 
             if (downloadsNewUploads != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.subscribe_menu_download_new_uploads)) },
-                    leadingIcon = { Icon(Icons.Outlined.DownloadForOffline, contentDescription = null) },
-                    trailingIcon = { if (downloadsNewUploads) Icon(Icons.Rounded.Check, contentDescription = null) },
-                    modifier = Modifier.semantics { toggleableState = ToggleableState(downloadsNewUploads) },
-                    onClick = {
-                        onDownloadNewUploadsChange(!downloadsNewUploads)
+                CheckMenuItem(
+                    label = stringResource(R.string.subscribe_menu_download_new_uploads),
+                    icon = Icons.Outlined.DownloadForOffline,
+                    checked = downloadsNewUploads,
+                    onCheckedChange = {
+                        onDownloadNewUploadsChange(it)
                         menuExpanded = false
                     },
                 )
@@ -335,4 +361,22 @@ fun FlowSubscribeButton(
             )
         }
     }
+}
+
+@Composable
+private fun CheckMenuItem(
+    label: String,
+    icon: ImageVector,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        trailingIcon = { if (checked) Icon(Icons.Rounded.Check, contentDescription = null) },
+        enabled = enabled,
+        modifier = Modifier.semantics { toggleableState = ToggleableState(checked) },
+        onClick = { onCheckedChange(!checked) },
+    )
 }

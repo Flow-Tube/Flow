@@ -38,6 +38,10 @@ class NotificationRepository
             notificationDao.deleteNotifications(notifications)
         }
 
+        suspend fun removeVideos(videoIds: Set<String>) {
+            videoIds.chunked(SQLITE_VARIABLE_LIMIT).forEach { notificationDao.deleteByVideoIds(it) }
+        }
+
         suspend fun restoreNotifications(notifications: List<NotificationEntity>) {
             notificationDao.insertNotifications(notifications)
         }

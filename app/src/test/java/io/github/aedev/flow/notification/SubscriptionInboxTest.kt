@@ -107,4 +107,32 @@ class SubscriptionInboxTest {
         assertThat(followedAt).containsExactly("UCa", 7L)
         assertThat(select(listOf(video("a", 1), video("b", 1, channelId = "UCb")), followedAt = followedAt)).containsExactly("a")
     }
+
+    @Test
+    fun `Shorts and streams a channel's bell leaves out stay out of the inbox`() {
+        val written =
+            listOf(
+                video("upload", 1),
+                video("short", 1, isShort = true),
+                video("live", 1).copy(isLive = true),
+                video("ended", 1).copy(uploadDate = "Streamed 1 hour ago"),
+                video("otherShort", 1, channelId = "UCb", isShort = true),
+                video("otherLive", 1, channelId = "UCb").copy(isLive = true),
+            )
+
+        val picked =
+            selectInboxUploads(
+                written = written,
+                cachedBefore = listOf(video("old", 100)),
+                followedAt = followed,
+                sinceMs = 0L,
+                showShorts = true,
+                notifyShorts = true,
+                now = now,
+                mutedShorts = setOf("UCa"),
+                mutedLive = setOf("UCa"),
+            )
+
+        assertThat(picked.map { it.id }).containsExactly("upload", "otherShort", "otherLive")
+    }
 }
