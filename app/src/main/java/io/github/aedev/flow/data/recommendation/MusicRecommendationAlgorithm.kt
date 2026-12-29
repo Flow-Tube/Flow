@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.profile.ProfileFiles
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.AlbumItem
+import io.github.aedev.flow.innertube.models.ArtistItem
 import io.github.aedev.flow.innertube.models.PlaylistItem
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.WatchEndpoint
@@ -35,6 +36,9 @@ data class MusicSection(
     val seedId: String? = null,
     val isArtistSeed: Boolean = false,
     val tracks: List<MusicTrack>,
+    /** The page behind the shelf's "More" on the signed-in account's home, which holds more of the same. */
+    val moreBrowseId: String? = null,
+    val moreParams: String? = null,
 )
 
 /**
@@ -356,16 +360,24 @@ class MusicRecommendationAlgorithm
                 return@coroutineScope finalRecommendations
             }
 
-        fun parseHomeSections(homePage: HomePage): List<MusicSection> =
+        /** [withArtists] keeps artist cards, which the signed-in account's own home shows among its shelves. */
+        fun parseHomeSections(
+            homePage: HomePage,
+            withArtists: Boolean = false,
+        ): List<MusicSection> =
             homePage.sections.mapNotNull { section ->
                 // Broaden filter to include Songs, Albums, Playlists
-                val tracks = section.items.mapNotNull { mapYTItem(it) }
+                val tracks = section.items.mapNotNull { mapYTItem(it) ?: (it as? ArtistItem)?.takeIf { withArtists }?.toArtistCard() }
 
                 if (tracks.isNotEmpty()) {
                     MusicSection(
                         title = section.title,
-                        subtitle = section.label,
+                        subtitle = section.label.takeUnless { withArtists },
+                        label = section.label.takeIf { withArtists },
+                        thumbnailUrl = section.thumbnail.takeIf { withArtists },
                         tracks = tracks,
+                        moreBrowseId = section.endpoint?.browseId?.takeIf { withArtists },
+                        moreParams = section.endpoint?.params?.takeIf { withArtists },
                     )
                 } else {
                     null
@@ -414,6 +426,18 @@ class MusicRecommendationAlgorithm
                     null
                 }
             }
+
+        private fun ArtistItem.toArtistCard(): MusicTrack =
+            MusicTrack(
+                videoId = id,
+                title = title,
+                artist = title,
+                thumbnailUrl = thumbnail.orEmpty(),
+                duration = 0,
+                channelId = id,
+                views = 0L,
+                itemType = MusicItemType.ARTIST,
+            )
 
         private fun addCandidate(
             song: SongItem,

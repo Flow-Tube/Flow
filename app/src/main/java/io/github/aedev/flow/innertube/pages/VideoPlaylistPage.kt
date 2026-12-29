@@ -32,9 +32,10 @@ data class VideoPlaylistPage(
  * Reads the first page (header plus items) or a continuation (items only). Items arrive as video
  * lockups or, for some playlists, as the older `playlistVideoRenderer` (#3010), each carrying its
  * own channel; unavailable entries are simply absent from the response.
+ * A signed-in session also gets the entries it can no longer play, marked; [dropUnplayable] leaves those out.
  * Throws [YouTubeAlertException] for a playlist YouTube says does not exist.
  */
-internal fun JsonElement.toVideoPlaylistPage(): VideoPlaylistPage {
+internal fun JsonElement.toVideoPlaylistPage(dropUnplayable: Boolean = false): VideoPlaylistPage {
     throwIfRefused()
     val (items, isShortsGrid) = playlistItems()
     val header =
@@ -60,6 +61,7 @@ internal fun JsonElement.toVideoPlaylistPage(): VideoPlaylistPage {
             ?.toIntOrNull()
     val videos =
         items
+            .filterNot { dropUnplayable && it.isMarkedUnplayable() }
             .mapNotNull { item ->
                 when (val feedItem = item.toFeedItem(FeedItemOwner())) {
                     is FeedItem.VideoItem -> feedItem.video
@@ -107,6 +109,13 @@ internal fun JsonElement.toVideoPlaylistPage(): VideoPlaylistPage {
         isUnreadable = videos.isEmpty() && (videoCount ?: 0) > 0 && findRenderers("messageRenderer").isEmpty(),
     )
 }
+
+private fun JsonElement.isMarkedUnplayable(): Boolean =
+    objectOrNull()
+        ?.get("playlistVideoRenderer")
+        .objectOrNull()
+        ?.get("isPlayable")
+        .booleanOrNull() == false
 
 /**
  * Items of the first page's list, or of a continuation's append action, and whether they came as
@@ -165,7 +174,7 @@ private fun JsonElement.playlistItems(): Pair<List<JsonElement>, Boolean> {
 
 /**
  * The next-page token, from the older `continuationItemRenderer` or the `continuationItemViewModel` that replaced it.
- * A `playlistVideoListRenderer` keeps it among several commands to run.
+ * A playlist the account can edit wraps it in a command list beside a "Reload for updates" popup.
  */
 private fun JsonElement?.continuationToken(): String? {
     val item = objectOrNull() ?: return null

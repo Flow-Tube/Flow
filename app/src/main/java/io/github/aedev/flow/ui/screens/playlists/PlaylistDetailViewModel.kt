@@ -8,6 +8,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.AccountWatchLater
+import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -20,6 +25,7 @@ import io.github.aedev.flow.data.migration.WatchLaterMetadataMigrator
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.YouTubeMusicService
+import io.github.aedev.flow.data.music.model.toVideo
 import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
@@ -55,6 +61,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val SHARING_TIMEOUT_MS = 5_000L
@@ -71,6 +78,7 @@ class PlaylistDetailViewModel
         private val downloadQueuer: BackgroundDownloadQueuer,
         private val watchLaterMetadataMigrator: WatchLaterMetadataMigrator,
         private val watchLaterCleanup: WatchLaterCleanup,
+        accountWatchLater: AccountWatchLater,
         private val transfer: PlaylistTransfer,
         private val likedVideos: LikedVideosRepository,
         private val likedMedia: LikedMediaUseCase,
@@ -78,7 +86,11 @@ class PlaylistDetailViewModel
         savedPlaylistChecks: SavedPlaylistSyncStore,
         private val queueSources: PlaylistQueueSources,
         savedStateHandle: SavedStateHandle,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
+        private val accountItems = PlaylistAccountItems(accountLibrary.orElse(null), viewModelScope, accountWatchLater)
+
         val playlistId: String = checkNotNull(savedStateHandle["playlistId"])
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = SHARING_TIMEOUT_MS)
 
@@ -99,11 +111,7 @@ class PlaylistDetailViewModel
             }.stateIn(viewModelScope, sharing, PlaylistSortOrder.MANUAL)
 
         val playlistSwipes: StateFlow<PlaylistSwipes> =
-            playerPreferences.playlistSwipeActions.stateIn(
-                viewModelScope,
-                sharing,
-                PlaylistSwipes(),
-            )
+            playerPreferences.playlistSwipeActions.stateIn(viewModelScope, sharing, PlaylistSwipes())
 
         val sortedVideos: StateFlow<List<Video>> =
             combine(_uiState.map { it.videos }, sortOrder) { videos, order ->
@@ -118,6 +126,8 @@ class PlaylistDetailViewModel
                 .stateIn(viewModelScope, sharing, emptyList())
 
         private val remote = RemotePlaylistSession(viewModelScope, playlistId, playlistRepository, _uiState)
+        private val accountEdits =
+            PlaylistAccountEdits(accountPlaylists.orElse(null), playlistId, viewModelScope, _uiState, remote::edited) { _messages.send(it) }
 
         private val downloads =
             PlaylistDownloads(
@@ -130,7 +140,8 @@ class PlaylistDetailViewModel
                 _messages::send,
             )
 
-        private val library = PlaylistLibraryActions(playlistId, repository, _uiState, ::loadedState, _messages::send)
+        private val library =
+            PlaylistLibraryActions(playlistId, repository, _uiState, ::loadedState, _messages::send, accountEdits::copyToNew)
 
         private val savedRefresh = SavedPlaylistRefresh(playlistId, repository, playlistRepository, savedPlaylistChecks)
 
@@ -179,8 +190,10 @@ class PlaylistDetailViewModel
             loadPlaylist()
         }
 
-        /** Loads the next page of a YouTube playlist as its list nears the end. */
-        fun loadMore() = remote.loadMore()
+        /** Loads the next page of a YouTube playlist, or of the account's list merged in, as the list nears the end. */
+        fun loadMore() {
+            if (!accountItems.loadMore()) remote.loadMore()
+        }
 
         /** Loads every page of a YouTube playlist, for a feature that needs the whole list. */
         fun loadAll() {
@@ -211,7 +224,8 @@ class PlaylistDetailViewModel
         fun removeVideo(videoId: String) = removeVideos(setOf(videoId))
 
         fun removeVideos(videoIds: Set<String>) {
-            if (videoIds.isEmpty()) return
+            if (videoIds.isEmpty() || accountEdits.remove(videoIds)) return
+            accountItems.removeFromAccount(videoIds)
             if (_uiState.value.isLikes) {
                 unlikeVideos(videoIds)
                 return
@@ -246,6 +260,7 @@ class PlaylistDetailViewModel
         }
 
         fun reorderVideos(orderedVideoIds: List<String>) {
+            if (accountEdits.reorder(orderedVideoIds)) return
             viewModelScope.launch {
                 repository.reorderVideosInPlaylist(playlistId, orderedVideoIds)
             }
@@ -254,7 +269,9 @@ class PlaylistDetailViewModel
         fun updatePlaylist(
             name: String,
             description: String,
+            privacy: PlaylistPrivacy? = null,
         ) {
+            if (accountEdits.edit(name, description, privacy)) return
             viewModelScope.launch {
                 repository.updatePlaylistMetadata(playlistId, name, description, _uiState.value.isPrivate)
                 _uiState.update { it.copy(playlistName = name, description = description) }
@@ -262,6 +279,7 @@ class PlaylistDetailViewModel
         }
 
         fun deletePlaylist() {
+            if (accountEdits.delete()) return
             viewModelScope.launch {
                 repository.deletePlaylist(playlistId)
             }
@@ -377,13 +395,8 @@ class PlaylistDetailViewModel
                 )
             }
             var migrationStarted = false
-            repository.getVideoOnlyWatchLaterFlow().collect { videos ->
-                _uiState.update {
-                    it.copy(
-                        videos = videos,
-                        thumbnailUrl = videos.firstOrNull()?.thumbnailUrl.orEmpty(),
-                    )
-                }
+            accountItems.merged(AccountList.WATCH_LATER, repository.getVideoOnlyWatchLaterFlow()) { it }.collect { (videos, merged) ->
+                _uiState.update { it.showing(merged) }
                 if (!migrationStarted && videos.isNotEmpty()) {
                     migrationStarted = true
                     viewModelScope.launch { watchLaterMetadataMigrator.migrate(videos) }
@@ -406,9 +419,14 @@ class PlaylistDetailViewModel
                     errorMessage = null,
                 )
             }
-            likedVideos.getLikedVideosFlow().collect { likes ->
-                val videos = likes.map { it.toPlaylistVideo() }
-                _uiState.update { it.copy(videos = videos, thumbnailUrl = videos.firstOrNull()?.thumbnailUrl.orEmpty()) }
+            val likes =
+                accountItems.merged(AccountList.LIKED_VIDEOS, likedVideos.getLikedVideosFlow()) {
+                    it.map { like ->
+                        like.toPlaylistVideo()
+                    }
+                }
+            likes.collect { (likes, merged) ->
+                _uiState.update { it.showing(merged) }
                 stubEnrichment.completeLikeDetails(likes)
             }
         }
@@ -476,6 +494,7 @@ class PlaylistDetailViewModel
             val page = first.getOrNull()
             if (page != null) {
                 remote.start(page)
+                accountEdits.check()
                 val sorted =
                     PlaylistSortOrder.fromStorageValue(playerPreferences.playlistSortOrder(playlistId).first()) != PlaylistSortOrder.MANUAL
                 if (sorted || collections.collection(playlistId) != null) remote.loadAll()
@@ -490,7 +509,7 @@ class PlaylistDetailViewModel
                         ownerName = musicDetails.author.takeIf(String::isNotBlank),
                         description = musicDetails.description.orEmpty(),
                         isPrivate = false,
-                        videos = musicDetails.tracks.map { track -> track.toPlaylistVideo() },
+                        videos = musicDetails.tracks.map { track -> track.toVideo().copy(isMusic = true) },
                         thumbnailUrl = musicDetails.thumbnailUrl,
                         isLocalPlaylist = false,
                         isSaved = false,
@@ -546,17 +565,3 @@ class PlaylistDetailViewModel
             }
         }
     }
-
-private fun io.github.aedev.flow.data.music.model.MusicTrack.toPlaylistVideo(): Video =
-    Video(
-        id = videoId,
-        title = title,
-        channelName = artist,
-        channelId = channelId,
-        thumbnailUrl = thumbnailUrl,
-        duration = duration,
-        viewCount = views,
-        uploadDate = "",
-        timestamp = 0L,
-        isMusic = true,
-    )

@@ -9,6 +9,11 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountHistoryRows
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountList
+import io.github.aedev.flow.data.account.accountHistoryRows
+import io.github.aedev.flow.data.account.withAccount
 import io.github.aedev.flow.data.engagement.HiddenContent
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.HistoryCursor
@@ -41,12 +46,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -89,10 +103,20 @@ class HistoryViewModel
         hiddenContent: HiddenContentStore,
         playerPreferences: PlayerPreferences,
         savedStateHandle: SavedStateHandle,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
+        private val account = accountLibrary.orElse(null)
         private val isEnriching = AtomicBoolean(false)
         private val attemptedEnrichment: MutableSet<String> = ConcurrentHashMap.newKeySet()
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
+
+        /** What the account watched elsewhere, placed among Flow's own watches; empty without an account. */
+        private val accountRows: StateFlow<AccountHistoryRows> =
+            (account?.read(AccountList.HISTORY) ?: emptyFlow())
+                .mapLatest { read ->
+                    accountHistoryRows(viewHistory.getEntries(read.videos.map { it.id }), read, System.currentTimeMillis())
+                }.flowOn(PerformanceDispatcher.diskIO)
+                .stateIn(viewModelScope, sharing, AccountHistoryRows())
 
         private val _uiState = MutableStateFlow(HistoryUiState())
         val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
@@ -111,7 +135,10 @@ class HistoryViewModel
         val yearFilter: StateFlow<Int?> = _yearFilter.asStateFlow()
 
         val availableYears: StateFlow<List<Int>> =
-            watchHistoryDao.observeHistoryYears().stateIn(viewModelScope, sharing, emptyList())
+            watchHistoryDao
+                .observeHistoryYears()
+                .combine(accountRows) { years, onAccount -> (years + onAccount.years()).distinct().sortedDescending() }
+                .stateIn(viewModelScope, sharing, emptyList())
 
         /** Whether any history row exists at all, to tell an empty history from a search with no match. */
         val hasHistory: StateFlow<Boolean> =
@@ -160,16 +187,19 @@ class HistoryViewModel
         }
 
         private fun historySource(query: HistoryListQuery): HistoryPagingSource<HistoryRow> {
+            val onAccount = accountRows.value
+            val reader = watchHistoryDao.historyPageReader(query)
             val source =
                 HistoryPagingSource(
                     oldestFirst = query.oldestFirst,
-                    reader = watchHistoryDao.historyPageReader(query),
+                    reader = if (account == null) reader else reader.withAccount(onAccount, query, ::inFlow, ::loadMoreOfAccount),
                     cursorOf = { HistoryCursor(it.entry.timestamp, it.entry.videoId) },
                     present = ::presentPage,
                 )
             val watcher =
                 viewModelScope.launch {
-                    viewHistory.invalidations().drop(1).first()
+                    val changed = viewHistory.invalidations().drop(1)
+                    (if (account == null) changed else merge(changed, accountRows.filter { it != onAccount }.map { })).first()
                     source.invalidate()
                 }
             source.registerInvalidatedCallback { watcher.cancel() }
@@ -182,6 +212,7 @@ class HistoryViewModel
             val stubs =
                 enriched.filter { entry ->
                     !entry.isLocal &&
+                        entry.videoId !in accountRows.value.ids &&
                         entry.videoId !in attemptedEnrichment &&
                         (
                             entry.title.isEmpty() ||
@@ -191,6 +222,12 @@ class HistoryViewModel
                 }
             if (stubs.isNotEmpty()) enrichFromApi(stubs.take(ENRICHMENT_BATCH_LIMIT))
             return enriched.map { HistoryRow(entry = it, shortVideo = shortVideos[it.videoId]) }
+        }
+
+        private suspend fun inFlow(videoIds: List<String>): Set<String> = viewHistory.getEntries(videoIds).mapTo(HashSet()) { it.videoId }
+
+        private fun loadMoreOfAccount() {
+            account?.loadMore(AccountList.HISTORY)
         }
 
         fun setSearchQuery(query: String) {
@@ -336,17 +373,42 @@ class HistoryViewModel
             }
         }
 
+        /** Whether the account's YouTube history is paused; null without an account. */
+        val accountHistoryPaused: StateFlow<Boolean?> =
+            (account?.historyPaused ?: flowOf(null)).stateIn(viewModelScope, sharing, null)
+
+        fun changeAccountHistory(
+            action: AccountHistoryAction,
+            onDone: (Boolean) -> Unit,
+        ) {
+            val account = account ?: return
+            viewModelScope.launch {
+                onDone(
+                    when (action) {
+                        AccountHistoryAction.PAUSE -> account.setHistoryPaused(true)
+                        AccountHistoryAction.RESUME -> account.setHistoryPaused(false)
+                        AccountHistoryAction.CLEAR -> account.clearHistory()
+                    },
+                )
+            }
+        }
+
         fun clearShortsHistory() {
             viewModelScope.launch {
                 viewHistory.clearShortsHistory()
             }
         }
 
-        fun removeFromHistory(videoId: String) {
+        /** Takes [videoId] out of Flow's history and, signed in, out of the account's; Undo brings back only Flow's. */
+        fun removeFromHistory(
+            videoId: String,
+            isMusic: Boolean = false,
+        ) {
             viewModelScope.launch {
                 viewHistory.clearVideoHistory(videoId)
                 musicPlaylists.removeFromHistory(videoId)
             }
+            account?.let { viewModelScope.launch { it.removeFromHistory(videoId, isMusic) } }
         }
 
         fun restoreHistoryEntry(entry: VideoHistoryEntry) {
@@ -359,6 +421,9 @@ class HistoryViewModel
 data class HistoryUiState(
     val shortsEnabled: Boolean = true,
 )
+
+private fun AccountHistoryRows.years(): Set<Int> =
+    rows.mapTo(HashSet()) { Instant.ofEpochMilli(it.timestamp).atZone(ZoneId.systemDefault()).year }
 
 /** One row of the History list, with the cached Short behind [entry] when there is one. */
 data class HistoryRow(

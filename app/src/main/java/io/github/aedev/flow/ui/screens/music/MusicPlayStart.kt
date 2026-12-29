@@ -59,7 +59,7 @@ internal class MusicPlayStart(
         recordStart(track)
     }
 
-    suspend fun recordStart(track: MusicTrack) =
+    suspend fun recordStart(track: MusicTrack) {
         viewHistory.touchMusicEntry(
             videoId = track.videoId,
             duration = track.duration.toLong() * 1000,
@@ -68,4 +68,5 @@ internal class MusicPlayStart(
             channelName = track.artist,
             channelId = track.channelId,
         )
+    }
 }

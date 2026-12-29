@@ -35,10 +35,10 @@ class CadenceMotionTest {
 
     @Test
     fun `a letter is at its crest the moment it is fully lit`() {
-        // Word 0-1000 ms, letter from 20% to 40% of it, a soft edge 5% wide: it starts rising at
-        // 150 ms and is lit at 450 ms.
-        assertThat(rippleLift(149, 0, 1_000, 0.2f, 0.4f, 0.05f)).isEqualTo(0f)
-        assertThat(rippleLift(450, 0, 1_000, 0.2f, 0.4f, 0.05f)).isWithin(0.001f).of(1f)
+        // Word 0-1100 ms, letter from 20% to 40% of it, a soft edge 5% of the word to each side: the edge runs
+        // over 110% of the word, so it touches the letter at 200 ms and has passed it at 500 ms.
+        assertThat(rippleLift(200, 0, 1_100, 0.2f, 0.4f, 0.05f)).isEqualTo(0f)
+        assertThat(rippleLift(500, 0, 1_100, 0.2f, 0.4f, 0.05f)).isWithin(0.001f).of(1f)
         assertThat(rippleLift(300, 0, 1_000, 0.2f, 0.4f, 0.05f)).isIn(
             com.google.common.collect.Range
                 .open(0f, 1f),
@@ -48,7 +48,45 @@ class CadenceMotionTest {
     @Test
     fun `a sung letter settles a little raised`() {
         assertThat(rippleLift(5_000, 0, 1_000, 0.2f, 0.4f, 0.05f)).isEqualTo(0.4f)
-        assertThat(rippleSettledMs(0, 1_000, 0.4f, 0.05f)).isEqualTo(1_350f)
+        assertThat(rippleSettledMs(0, 1_000, 0.4f, 0.05f)).isEqualTo(2_100f)
+    }
+
+    @Test
+    fun `no letter moves before its word is sung`() {
+        val word = KaraokeWord(1_000, 3_300).apply { held = 1f }
+        assertThat(rippleTouchMs(1_000, 3_300, 0f, 0.3f)).isEqualTo(1_000f)
+        assertThat(voiceLift(1_000, word, 0f, 0.2f, 0.3f)).isEqualTo(0f)
+        assertThat(voiceLift(1_200, word, 0f, 0.2f, 0.3f)).isGreaterThan(0f)
+    }
+
+    @Test
+    fun `a word starts unlit and ends lit`() {
+        assertThat(voiceFrontPx(0f, 100f, 15f)).isEqualTo(-15f)
+        assertThat(voiceFrontPx(1f, 100f, 15f)).isEqualTo(115f)
+    }
+
+    @Test
+    fun `a held note rises higher, stays up until it ends and settles like any other`() {
+        val short = KaraokeWord(0, 400)
+        val held = KaraokeWord(0, 2_500).apply { held = heldShare(2_500f) }
+        assertThat(held.held).isEqualTo(1f)
+        assertThat((0L..2_500L step 10).maxOf { voiceLift(it, held, 0f, 0.25f, 0.2f) }).isGreaterThan(1.3f)
+        assertThat((0L..2_500L step 10).maxOf { voiceLift(it, short, 0f, 0.25f, 0.2f) }).isAtMost(1f)
+        assertThat(voiceLift(2_400, held, 0f, 0.25f, 0.2f)).isGreaterThan(0.85f)
+        val settled = rippleSettledMs(0, 2_500, 0.25f, 0.2f).toLong()
+        assertThat(voiceLift(settled, held, 0f, 0.25f, 0.2f)).isWithin(0.01f).of(CadenceMotion.settle)
+    }
+
+    @Test
+    fun `lift and size never jump between two frames`() {
+        val words = listOf(KaraokeWord(0, 400), KaraokeWord(400, 800), KaraokeWord(800, 2_800).apply { held = 1f })
+        markHyphenRuns(listOf("la-", "la-", "la"), listOf(0..2, 3..5, 6..7), words)
+        words.forEach { word ->
+            for (t in 0L..5_000L step 8) {
+                assertThat(voiceLift(t + 8, word, 0.5f, 1f, 0.3f)).isWithin(0.13f).of(voiceLift(t, word, 0.5f, 1f, 0.3f))
+                assertThat(crescendoScale(t + 8, word)).isWithin(0.015f).of(crescendoScale(t, word))
+            }
+        }
     }
 
     @Test
@@ -70,8 +108,9 @@ class CadenceMotionTest {
         assertThat(words.map { it.group }).containsExactly(0, 1, 2, -1).inOrder()
         assertThat(words[0].groupEndMs).isEqualTo(1_000)
         assertThat(crescendoScale(200, words[0])).isEqualTo(1f)
-        assertThat(crescendoScale(400, words[1])).isWithin(0.0001f).of(1.012f)
-        assertThat(crescendoScale(1_000, words[2])).isWithin(0.0001f).of(1f + 0.024f + 0.06f)
+        assertThat(crescendoScale(300, words[1])).isEqualTo(1f)
+        assertThat(crescendoScale(600, words[1])).isWithin(0.0001f).of(1.012f)
+        assertThat(crescendoScale(1_000, words[2])).isWithin(0.0002f).of(1f + 0.024f + 0.06f)
         assertThat(crescendoScale(1_600, words[2])).isWithin(0.0001f).of(1f)
         assertThat(crescendoScale(1_200, words[3])).isEqualTo(1f)
     }

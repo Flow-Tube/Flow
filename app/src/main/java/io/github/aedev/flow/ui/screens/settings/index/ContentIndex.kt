@@ -363,6 +363,22 @@ internal object ContentIndex {
             availability = SettingAvailability.NotOnTv,
         )
 
+    // The two source rows exist only in a build that offers the account's feeds, so they stay out of search.
+    val homeSource =
+        SettingEntry(
+            key = "content.home.source",
+            title = R.string.content_settings_home_source_title,
+            section = R.string.settings_section_home,
+            destination = page,
+        )
+    val musicHomeSource =
+        SettingEntry(
+            key = "content.music.source",
+            title = R.string.content_settings_music_home_source_title,
+            section = R.string.screen_title_music,
+            destination = page,
+        )
+
     val all =
         listOf(
             hideMembersOnly,

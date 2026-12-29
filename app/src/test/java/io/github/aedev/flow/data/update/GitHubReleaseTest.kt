@@ -39,6 +39,34 @@ class GitHubReleaseTest {
     }
 
     @Test
+    fun `an auth build is never picked for github`() {
+        val assets = listOf(asset("flow-auth.apk"), asset("flow-auth-arm64-v8a.apk"), asset("flow.apk"))
+
+        assertThat(selectApk(assets, listOf("arm64-v8a"))?.name).isEqualTo("flow.apk")
+        assertThat(selectApk(listOf(asset("flow-auth.apk")), listOf("arm64-v8a"))).isNull()
+    }
+
+    @Test
+    fun `the auth build picks only auth apks`() {
+        val assets = splits + listOf(asset("flow.apk"), asset("flow-auth-armeabi-v7a.apk"), asset("flow-auth-arm64-v8a.apk"))
+
+        assertThat(selectApk(assets, listOf("arm64-v8a"), "flow-auth")?.name).isEqualTo("flow-auth-arm64-v8a.apk")
+        assertThat(selectApk(assets, listOf("x86_64"), "flow-auth")).isNull()
+        assertThat(selectApk(splits + asset("flow.apk"), listOf("arm64-v8a"), "flow-auth")).isNull()
+    }
+
+    @Test
+    fun `the auth nightly picks only the auth nightly apk`() {
+        val nightly =
+            GitHubRelease(tagName = "nightly", assets = listOf(asset("flow-nightly-1430.apk"), asset("flow-auth-nightly-1431.apk")))
+
+        assertThat(
+            nightly.toNightlyReleaseIfNewer(currentRun = 1428, apkPrefix = "flow-auth")?.apk?.name,
+        ).isEqualTo("flow-auth-nightly-1431.apk")
+        assertThat(nightly.toNightlyReleaseIfNewer(currentRun = 1428)?.apk?.name).isEqualTo("flow-nightly-1430.apk")
+    }
+
+    @Test
     fun `versions compare numerically and ignore the prefix and suffix`() {
         assertThat(AppVersions.isNewer("v2.10.0", "2.9.9")).isTrue()
         assertThat(AppVersions.isNewer("v2.2.5", "2.2.5-debug")).isFalse()

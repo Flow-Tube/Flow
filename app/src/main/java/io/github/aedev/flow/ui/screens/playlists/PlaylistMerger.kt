@@ -84,13 +84,14 @@ class PlaylistMerger
                 emptyList()
             }
 
-        /** The stored videos, or YouTube's for a saved playlist stored without any; null when those can't be loaded. */
+        /** The stored videos, or YouTube's for the account's playlists and a saved one stored without any; null when those can't be loaded. */
         private suspend fun videosOf(
             id: String,
             isMusic: Boolean,
         ): List<Video>? {
             val stored = library.getPlaylistVideosFlow(id).first()
-            if (stored.isNotEmpty() || !library.isExternalPlaylistSaved(id)) return stored
+            if (stored.isNotEmpty()) return stored
+            if (library.getPlaylistInfo(id) != null && !library.isExternalPlaylistSaved(id)) return stored
             if (!isMusic) return remote.complete(id)?.videos
             val details = YouTubeMusicService.fetchPlaylistDetails(id)?.withEveryPage() ?: return null
             return details.tracks.takeIf { details.continuation == null && it.isNotEmpty() }?.map { it.toStoredVideo() }

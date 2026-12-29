@@ -82,6 +82,25 @@ class ReelLockupParserTest {
     }
 
     @Test
+    fun `reads the view count from the metadata row the signed-in home uses`() {
+        val reel =
+            parse(
+                """
+                { "contents": { "items": [ { "shortsLockupViewModel": {
+                  "onTap": { "innertubeCommand": { "reelWatchEndpoint": { "videoId": "abcdefghijk" } } },
+                  "overlayMetadata": {
+                    "primaryText": { "content": "A short title" },
+                    "secondRow": { "metadataParts": [ { "text": { "content": "165K views" } } ] }
+                  }
+                } } ] } }
+                """.trimIndent(),
+            ).single()
+
+        assertEquals(165_000L, reel.viewCount)
+        assertEquals("165K views", reel.viewsText)
+    }
+
+    @Test
     fun `falls back to the shorts url when the endpoint has no id`() {
         val reels =
             parse(

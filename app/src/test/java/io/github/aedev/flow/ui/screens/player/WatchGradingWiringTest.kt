@@ -103,6 +103,7 @@ class WatchGradingWiringTest {
             aiReporter = mockk(relaxed = true),
             viewHistory = mockk(relaxed = true),
             musicPlaylists = mockk(relaxed = true),
+            savedShorts = mockk(relaxed = true),
         )
 
     private fun marks(

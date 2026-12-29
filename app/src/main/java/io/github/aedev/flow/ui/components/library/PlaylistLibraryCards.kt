@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,11 +41,13 @@ internal fun MusicPlaylistLibraryCard(
     onClick: () -> Unit,
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
+    onMoveToAccount: (() -> Unit)? = null,
     onSelect: (() -> Unit)? = null,
     selected: Boolean? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val hasActions = onDownload != null || onRename != null || onDelete != null || onMoveToAccount != null || onSelect != null
 
     Box(modifier = Modifier.fillMaxWidth()) {
         MusicCollectionCard(
@@ -51,7 +55,7 @@ internal fun MusicPlaylistLibraryCard(
             subtitle = stringResource(R.string.tracks_count_template, playlist.videoCount),
             thumbnailUrl = playlist.thumbnailUrl,
             onClick = onClick,
-            onLongClick = if (selected == null) ({ showMenu = true }) else null,
+            onLongClick = if (selected == null && hasActions) ({ showMenu = true }) else null,
             trailingContent =
                 selected?.let { checked ->
                     {
@@ -74,21 +78,24 @@ internal fun MusicPlaylistLibraryCard(
             onDownload = onDownload,
             onRename = onRename,
             onDelete = onDelete,
+            onMoveToAccount = onMoveToAccount,
             onSelect = onSelect,
             modifier = Modifier.align(Alignment.TopEnd),
         )
     }
 }
 
-/** Select, download, rename and delete for a playlist in the library, offering only what is passed. */
+/** Select, download, rename, moving to the signed-in account and delete for a playlist in the library, offering only what is passed. */
 @Composable
 internal fun PlaylistActionsMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onDownload: (() -> Unit)?,
     onRename: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onMoveToAccount: (() -> Unit)? = null,
+    @StringRes moveLabel: Int = R.string.auth_playlist_move_music,
     onSelect: (() -> Unit)? = null,
 ) {
     DropdownMenu(
@@ -126,13 +133,25 @@ internal fun PlaylistActionsMenu(
                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
             )
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_delete)) },
-            onClick = {
-                onDismiss()
-                onDelete()
-            },
-            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-        )
+        if (onMoveToAccount != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(moveLabel)) },
+                onClick = {
+                    onDismiss()
+                    onMoveToAccount()
+                },
+                leadingIcon = { Icon(Icons.Outlined.CloudUpload, contentDescription = null) },
+            )
+        }
+        if (onDelete != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete)) },
+                onClick = {
+                    onDismiss()
+                    onDelete()
+                },
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+            )
+        }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
@@ -33,6 +34,7 @@ import io.github.aedev.flow.ui.components.music.card.MusicHeroCaptionHeight
 import io.github.aedev.flow.ui.components.music.header.MusicSectionAction
 import io.github.aedev.flow.ui.components.music.header.MusicSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSegmentedGap
+import io.github.aedev.flow.ui.components.shared.LoadMoreNearEnd
 import io.github.aedev.flow.ui.components.shared.flowLaneItemWidth
 import io.github.aedev.flow.ui.components.shared.flowSegmentShape
 import io.github.aedev.flow.ui.theme.Dimensions
@@ -57,6 +59,7 @@ fun <T> MusicShelf(
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
     action: MusicSectionAction? = null,
+    onNearEnd: (() -> Unit)? = null,
     itemContent: @Composable (T) -> Unit,
 ) {
     val uniqueItems = remember(items) { items.distinctBy(key) }
@@ -71,12 +74,15 @@ fun <T> MusicShelf(
                 action = action,
             )
         }
+        val rowState = rememberLazyListState()
         LazyRow(
+            state = rowState,
             contentPadding = PaddingValues(horizontal = Dimensions.ContentPaddingHorizontal),
             horizontalArrangement = Arrangement.spacedBy(Dimensions.ItemSpacing),
         ) {
             items(items = uniqueItems, key = key) { item -> itemContent(item) }
         }
+        if (onNearEnd != null) LoadMoreNearEnd(rowState, uniqueItems.size, canLoad = true, onLoadMore = onNearEnd)
     }
 }
 

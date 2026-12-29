@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.contentfilter.aislist.AiChannelReporter
 import io.github.aedev.flow.data.contentfilter.aislist.AiReportCheck
 import io.github.aedev.flow.data.contentfilter.aislist.AiReportResult
@@ -11,8 +12,10 @@ import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SavedShorts
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
+import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -46,6 +49,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Provider
 import io.github.aedev.flow.data.music.PlaylistRepository as MusicPlaylistRepository
@@ -75,6 +79,8 @@ class QuickActionsViewModel
         private val aiReporter: AiChannelReporter,
         private val viewHistory: ViewHistory,
         private val musicPlaylists: MusicPlaylistRepository,
+        private val savedShorts: SavedShorts,
+        private val accountLibrary: Optional<AccountLibrary> = Optional.empty(),
     ) : ViewModel() {
         val watchLaterIds: StateFlow<Set<String>> =
             playlistRepository
@@ -185,8 +191,7 @@ class QuickActionsViewModel
         fun removeFromSavedShorts(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    val removed = playlistRepository.takeVideosFromPlaylist(PlaylistRepository.SAVED_SHORTS_ID, setOf(video.id))
-                    if (removed.isNotEmpty()) emit(R.string.shorts_unsaved, undo = QuickActionUndo.PlaylistRemoval(removed))
+                    savedShorts.remove(video.id)?.let { emit(R.string.shorts_unsaved, undo = undoOf(it)) }
                 }
             }
         }
@@ -194,11 +199,14 @@ class QuickActionsViewModel
         fun removeFromWatchLater(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    val removed = playlistRepository.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, setOf(video.id))
-                    if (removed.isNotEmpty()) emit(R.string.toast_removed_from_watch_later, undo = QuickActionUndo.PlaylistRemoval(removed))
+                    feedback.takeFromWatchLater(video.id)?.let { emit(R.string.toast_removed_from_watch_later, undo = undoOf(it)) }
                 }
             }
         }
+
+        /** What only the account had leaves no Undo: Flow holds nothing to put back. */
+        private fun undoOf(removed: List<PlaylistVideoCrossRef>): QuickActionUndo? =
+            removed.takeIf { it.isNotEmpty() }?.let(QuickActionUndo::PlaylistRemoval)
 
         fun unlike(video: Video) {
             viewModelScope.launch {
@@ -215,6 +223,7 @@ class QuickActionsViewModel
                     val entry = viewHistory.getVideoHistory(video.id).first() ?: return@runAction
                     viewHistory.clearVideoHistory(video.id)
                     musicPlaylists.removeFromHistory(video.id)
+                    accountLibrary.ifPresent { viewModelScope.launch { it.removeFromHistory(video.id, entry.isMusic) } }
                     emit(R.string.removed_from_history, undo = QuickActionUndo.HistoryRemoval(entry))
                 }
             }
@@ -377,7 +386,7 @@ class QuickActionsViewModel
                         }
 
                         is QuickActionUndo.PlaylistRemoval -> {
-                            playlistRepository.restorePlaylistVideos(undo.entries)
+                            feedback.restorePlaylistVideos(undo.entries)
                         }
 
                         is QuickActionUndo.PlaylistDeletion -> {

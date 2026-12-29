@@ -84,6 +84,7 @@ internal class PlaybackSessionApplier(
         details: UpcomingDetails?,
     ) -> Boolean,
     private val tryEnterUpcoming: suspend (videoId: String, relatedVideos: List<Video>, loadToken: Long) -> Boolean,
+    private val resumeFrom: suspend (videoId: String) -> Long = { viewHistory.getPlaybackPosition(it).first() },
 ) {
     suspend fun apply(
         step: ResolvedPlayback,
@@ -160,7 +161,7 @@ internal class PlaybackSessionApplier(
             videoId = load.videoId,
             localFilePath = localFilePath,
             offlineSegments = offlineSegments,
-            savedPosition = savedPosition ?: viewHistory.getPlaybackPosition(load.videoId).first(),
+            savedPosition = savedPosition ?: resumeFrom(load.videoId),
             durationMs =
                 uiState.value.cachedVideo
                     ?.takeIf { it.id == load.videoId }
@@ -190,7 +191,7 @@ internal class PlaybackSessionApplier(
                     load = load,
                     localFilePath = prepare.localFilePath,
                     offlineSegments = prepare.offlineSegments,
-                    savedPosition = prepare.savedPosition ?: viewHistory.getPlaybackPosition(videoId).first(),
+                    savedPosition = prepare.savedPosition ?: resumeFrom(videoId),
                 )
             }
         }
@@ -397,7 +398,7 @@ internal class PlaybackSessionApplier(
         val savedPositionMs =
             step.resumePositionOverrideMs
                 ?.takeIf { it > 0L }
-                ?: viewHistory.getPlaybackPosition(videoId).first()
+                ?: resumeFrom(videoId)
 
         Log.w(
             TAG,

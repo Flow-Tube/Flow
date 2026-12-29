@@ -34,11 +34,13 @@ internal fun LyricsPositionClock(
     playerPosition: () -> Long = EnhancedMusicPlayerManager::getCurrentPosition,
     playerIsPlaying: () -> Boolean = EnhancedMusicPlayerManager::isPlaying,
     smoothLines: Boolean = false,
+    lightsEarly: Boolean = smoothLines,
 ) {
     // A provider, not a value: the loop only needs the hosted position as a seed, so a new one must not restart it.
     val latestPositionProvider by rememberUpdatedState(positionProvider)
     val latestSyncOffsetMs by rememberUpdatedState(syncOffsetMs)
     val latestSmoothLines by rememberUpdatedState(smoothLines)
+    val latestLightsEarly by rememberUpdatedState(lightsEarly)
     val lifecycleState = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val started by remember(lifecycleState) { derivedStateOf { lifecycleState.value.isAtLeast(Lifecycle.State.STARTED) } }
     val running = active && started
@@ -47,7 +49,7 @@ internal fun LyricsPositionClock(
         if (!isPlaying) {
             snapshotFlow { latestPositionProvider() to latestSyncOffsetMs }.collect { (_, offset) ->
                 val position = playerPosition() + offset
-                state.advance(lines, position, hasWordTimings, latestSmoothLines)
+                state.advance(lines, position, hasWordTimings, latestSmoothLines, latestLightsEarly)
             }
             return@LaunchedEffect
         }
@@ -70,7 +72,7 @@ internal fun LyricsPositionClock(
             val position =
                 lastPlayerPos + (if (playerIsPlaying()) elapsed else 0L) + latestSyncOffsetMs
 
-            state.advance(lines, position, hasWordTimings, latestSmoothLines)
+            state.advance(lines, position, hasWordTimings, latestSmoothLines, latestLightsEarly)
         }
     }
 }

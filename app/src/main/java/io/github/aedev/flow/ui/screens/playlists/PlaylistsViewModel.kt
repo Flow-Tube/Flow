@@ -4,6 +4,11 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountLibrary
+import io.github.aedev.flow.data.account.AccountLibraryPlaylist
+import io.github.aedev.flow.data.account.AccountPlaylists
+import io.github.aedev.flow.data.account.PlaylistPrivacy
+import io.github.aedev.flow.data.account.moveFromFlow
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -17,10 +22,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 @HiltViewModel
@@ -31,7 +38,12 @@ class PlaylistsViewModel
         private val transfer: PlaylistTransfer,
         private val preferences: PlayerPreferences,
         private val merger: PlaylistMerger,
+        accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
     ) : ViewModel() {
+        private val account = accountLibrary.orElse(null)
+        private val accountEdits = accountPlaylists.orElse(null)
+
         private val _uiState = MutableStateFlow(PlaylistsUiState(isLoading = true))
         val uiState: StateFlow<PlaylistsUiState> = _uiState.asStateFlow()
 
@@ -49,6 +61,14 @@ class PlaylistsViewModel
         val compactCards: StateFlow<Boolean> = preferences.playlistsCompactCards.stateIn(viewModelScope, sharing, false)
         val cardColour: StateFlow<PlaylistCardColour> =
             preferences.playlistCardColour.stateIn(viewModelScope, sharing, PlaylistCardColour.ARTWORK)
+
+        /** The account's YouTube playlists, listed with Flow's own; empty without an account. */
+        val accountVideoPlaylists: StateFlow<List<AccountLibraryPlaylist>> = accountPlaylists(music = false)
+
+        val accountMusicPlaylists: StateFlow<List<AccountLibraryPlaylist>> = accountPlaylists(music = true)
+
+        private fun accountPlaylists(music: Boolean): StateFlow<List<AccountLibraryPlaylist>> =
+            (account?.playlists(music) ?: flowOf(emptyList())).stateIn(viewModelScope, sharing, emptyList())
 
         /** Null until read, so the page never flashes Videos before switching to a remembered Music. */
         val showMusic: StateFlow<Boolean?> = preferences.playlistsShowMusic.stateIn(viewModelScope, sharing, null)
@@ -119,6 +139,49 @@ class PlaylistsViewModel
 
         fun reorderPlaylists(orderedIds: List<String>) {
             viewModelScope.launch { repository.reorderPlaylists(orderedIds) }
+        }
+
+        /** Whether a new playlist goes to a signed-in account, where the viewer can choose who sees it. */
+        val createsOnAccount: StateFlow<Boolean> =
+            (accountEdits?.isSignedIn ?: flowOf(false)).stateIn(viewModelScope, sharing, false)
+
+        /** Makes the playlist on the account when there is one; [inFlow] makes it in Flow without one, or if YouTube refused. */
+        fun createOnAccount(
+            name: String,
+            description: String,
+            music: Boolean,
+            privacy: PlaylistPrivacy = PlaylistPrivacy.PRIVATE,
+            inFlow: () -> Unit,
+        ) {
+            val account = accountEdits ?: return inFlow()
+            viewModelScope.launch { if (account.create(name, description, music, emptyList(), privacy) == null) inFlow() }
+        }
+
+        /** Moves Flow's [playlist] to the account, as [moveFromFlow] does. */
+        fun moveToAccount(
+            playlist: PlaylistInfo,
+            music: Boolean,
+            onDone: (moved: Boolean) -> Unit,
+        ) {
+            val account = accountEdits ?: return
+            viewModelScope.launch { onDone(account.moveFromFlow(repository, playlist, music)) }
+        }
+
+        /** Deletes the account's own playlist on YouTube, or takes one it saved out of its library. */
+        fun removeFromAccount(
+            playlistId: String,
+            own: Boolean,
+        ) {
+            val account = accountEdits ?: return
+            viewModelScope.launch { if (own) account.delete(playlistId) else account.setInLibrary(playlistId, saved = false) }
+        }
+
+        fun renameOnAccount(
+            playlistId: String,
+            name: String,
+        ) {
+            val account = accountEdits ?: return
+            viewModelScope.launch { account.edit(playlistId, name, description = null) }
         }
 
         fun deletePlaylist(playlistId: String) {

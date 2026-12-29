@@ -15,7 +15,7 @@ import java.time.ZoneId
 class YouTubeClientTest {
     private val locale = YouTubeLocale(gl = "LB", hl = "en-US")
 
-    private fun contextOf(client: YouTubeClient) = client.toContext(locale = locale, visitorData = null, dataSyncId = null)
+    private fun contextOf(client: YouTubeClient) = client.toContext(locale = locale, visitorData = null, onBehalfOfUser = null)
 
     // Mirrors the configuration InnerTube.createClient installs; explicitNulls = false is the
     // property that keeps an unset userAgent out of the request body entirely.
@@ -80,8 +80,6 @@ class YouTubeClientTest {
         assertEquals("2", mweb.clientId)
         assertEquals("MOBILE", contextOf(mweb).platform())
         assertTrue(mweb.useWebPoTokens)
-        // The PoToken is bound to visitorData, so the request must stay unauthenticated.
-        assertFalse(mweb.loginSupported)
     }
 
     @Test

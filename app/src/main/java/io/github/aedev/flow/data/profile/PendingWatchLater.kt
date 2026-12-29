@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.core.util.AtomicFile
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.CancellationException
@@ -34,6 +35,7 @@ class PendingWatchLater internal constructor(
     constructor(
         @ApplicationContext context: Context,
         playlists: dagger.Lazy<PlaylistRepository>,
+        accountWatchLater: dagger.Lazy<AccountWatchLater>,
     ) : this(
         runningFile = { File(ProfileFiles.noBackupRoot(context), FILE_NAME) },
         fileOf = { id ->
@@ -45,7 +47,10 @@ class PendingWatchLater internal constructor(
                     .defaultId
             File(ProfileFiles.noBackupRoot(context.noBackupFilesDir, RunningProfile(id, isDefault = id == defaultId)), FILE_NAME)
         },
-        save = { video, savedAt -> playlists.get().addToWatchLater(video, savedAt) },
+        save = { video, savedAt ->
+            playlists.get().addToWatchLater(video, savedAt)
+            accountWatchLater.get().set(listOf(video.id), saved = true)
+        },
         clock = System::currentTimeMillis,
     )
 

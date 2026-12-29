@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.community.PostCommentsLoader
 import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 @HiltViewModel
@@ -70,7 +72,10 @@ class ChannelViewModel
         hiddenContent: HiddenContentStore,
         watchProgress: WatchProgressStore,
         private val membersOnly: MembersOnlyFilter,
+        accountActions: Optional<AccountActions> = Optional.empty(),
     ) : ViewModel() {
+        private val accountActions: AccountActions? = accountActions.orElse(null)
+
         /** Which channels the user follows, so a featured-channel row can show its real state. */
         val subscribedChannelIds: StateFlow<Set<String>> =
             subscriptionRepository
@@ -109,6 +114,7 @@ class ChannelViewModel
                 } else {
                     subscriptionRepository.unsubscribe(channel.id)
                 }
+                accountActions?.onSubscriptionChanged(channel.id, subscribed)
             }
         }
 
@@ -375,6 +381,7 @@ class ChannelViewModel
                         )
                     subscriptionRepository.subscribe(subscription)
                 }
+                accountActions?.onSubscriptionChanged(channelId, !state.isSubscribed)
             }
         }
 
@@ -383,6 +390,7 @@ class ChannelViewModel
                 val state = _uiState.value
                 val channelId = state.channelId ?: return@launch
                 subscriptionRepository.unsubscribe(channelId)
+                accountActions?.onSubscriptionChanged(channelId, subscribed = false)
             }
         }
 
