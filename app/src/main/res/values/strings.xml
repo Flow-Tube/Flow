@@ -3943,6 +3943,9 @@
     <string name="player_settings_overlay_autoplay_subtitle">Show autoplay toggle on the video player overlay</string>
     <string name="player_settings_overlay_sleep_timer">Sleep Timer Button</string>
     <string name="player_settings_overlay_sleep_timer_subtitle">Show sleep timer button on the video player overlay</string>
+    <string name="player_settings_overlay_save_frame">Save frame button</string>
+    <string name="player_settings_overlay_save_frame_subtitle">Save the current picture to Pictures/Flow with one tap</string>
+    <string name="settings_keywords_save_frame">screenshot, capture, picture, image</string>
     <string name="player_settings_overlay_lock_mode">Lock Mode Button</string>
     <string name="player_settings_overlay_lock_mode_subtitle">Show a player lock button to block accidental touches</string>
     <string name="player_settings_overlay_speed_indicator">Playback Speed Indicator</string>

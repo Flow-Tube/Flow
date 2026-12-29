@@ -204,6 +204,7 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackButtonsIndex.pipButton, viewModel.pipButton, viewModel::setPipButton)
         switch(PlaybackButtonsIndex.autoplayButton, viewModel.autoplayButton, viewModel::setAutoplayButton)
         switch(PlaybackButtonsIndex.sleepTimerButton, viewModel.sleepTimerButton, viewModel::setSleepTimerButton)
+        switch(PlaybackButtonsIndex.saveFrameButton, viewModel.saveFrameButton, viewModel::setSaveFrameButton)
         switch(PlaybackButtonsIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
         switch(PlaybackButtonsIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
         switch(PlaybackButtonsIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)

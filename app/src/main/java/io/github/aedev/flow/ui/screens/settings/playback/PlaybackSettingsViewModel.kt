@@ -106,6 +106,7 @@ class PlaybackSettingsViewModel
         val pipButton = preferences.overlayPipEnabled.asState(overlay.pipEnabled)
         val autoplayButton = preferences.overlayAutoplayEnabled.asState(overlay.autoplayEnabled)
         val sleepTimerButton = preferences.overlaySleepTimerEnabled.asState(overlay.sleepTimerEnabled)
+        val saveFrameButton = preferences.overlaySaveFrameEnabled.asState(overlay.saveFrameEnabled)
         val lockButton = preferences.overlayLockModeEnabled.asState(false)
         val speedIndicator = preferences.overlaySpeedIndicatorEnabled.asState(overlay.speedIndicatorEnabled)
         val commentsButton = preferences.overlayCommentsEnabled.asState(overlay.commentsEnabled)
@@ -327,6 +328,8 @@ class PlaybackSettingsViewModel
         fun setAutoplayButton(value: Boolean) = write { preferences.setOverlayAutoplayEnabled(value) }
 
         fun setSleepTimerButton(value: Boolean) = write { preferences.setOverlaySleepTimerEnabled(value) }
+
+        fun setSaveFrameButton(value: Boolean) = write { preferences.setOverlaySaveFrameEnabled(value) }
 
         fun setLockButton(value: Boolean) = write { preferences.setOverlayLockModeEnabled(value) }
 
