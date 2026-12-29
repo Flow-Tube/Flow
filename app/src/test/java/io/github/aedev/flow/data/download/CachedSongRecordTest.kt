@@ -35,4 +35,12 @@ class CachedSongRecordTest {
     fun `nothing saved is no record`() {
         assertThat(CachedSongRecord.from(DefaultContentMetadata.EMPTY)).isNull()
     }
+
+    @Test
+    fun `an account song keeps its size, and another file does not keep the last one's`() {
+        val account = CachedSongRecord("141:1", -6f, lengthBytes = 7_490_919L)
+
+        assertThat(CachedSongRecord.from(saved(account))).isEqualTo(account)
+        assertThat(CachedSongRecord.from(saved(CachedSongRecord("251:1", null), over = saved(account)))?.lengthBytes).isNull()
+    }
 }

@@ -23,8 +23,10 @@ import io.github.aedev.flow.player.datasource.GoogleVideoRequestPolicy
 import io.github.aedev.flow.player.datasource.RefusedStreamRetryDataSource
 import io.github.aedev.flow.player.datasource.StreamHostFallback
 import io.github.aedev.flow.player.datasource.UnreachableHostRetryDataSource
+import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.StreamDenialClassifier
 import io.github.aedev.flow.player.error.StreamDenialKind
+import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.ClientGateTracker
 import io.github.aedev.flow.utils.MusicPlayerUtils
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
@@ -139,6 +141,8 @@ class DownloadUtil
                         }
                     }
 
+                    if (dataSpec.position == 0L) dropUnfinishable(mediaId)
+
                     try {
                         val span = musicCache.cachedSpan(mediaId, dataSpec)
                         if (span > 0) {
@@ -186,15 +190,20 @@ class DownloadUtil
                 songUrlCache.remove(mediaId)
             }
 
-            val playbackData =
+            var playbackData =
                 runBlocking(Dispatchers.IO) {
                     MusicPlayerUtils.playerResponseForPlayback(mediaId)
                 }.getOrThrow()
 
             val cachedFileId = cachedSong(mediaId)?.fileId
-            val format =
-                streamToContinue(cachedFileId, playbackData.format, playbackData.audioFormats)
-                    ?: throw SongFileGoneException(mediaId)
+            var continued = streamToContinue(cachedFileId, playbackData.format, playbackData.audioFormats)
+            if (continued == null && isAccountFile(cachedFileId)) {
+                runBlocking(Dispatchers.IO) { MusicPlayerUtils.accountPlayback(mediaId) }?.let { account ->
+                    playbackData = account
+                    continued = streamToContinue(cachedFileId, account.format, account.audioFormats)
+                }
+            }
+            val format = continued ?: throw SongFileGoneException(mediaId, fromAccount = isAccountFile(cachedFileId))
             if (format !== playbackData.format) Log.d(TAG, "[Player] $mediaId keeps its cached file $cachedFileId")
 
             val streamUrl = format.url ?: throw IOException("Audio format ${format.itag} of $mediaId has no url")
@@ -205,13 +214,30 @@ class DownloadUtil
                 CachedSongRecord(
                     fileId = format.fileId(),
                     loudnessGainDb = LoudnessGain.gainDb(playbackData.audioConfig, format.loudnessDb, format.trackAbsoluteLoudnessLkfs),
+                    lengthBytes = format.contentLength?.takeIf { isAccountFile(format.fileId()) },
                 )
 
             songUrlCache[mediaId] = ResolvedSong(streamUrl, userAgent, expiration, record)
             recordSong(mediaId, record)
             Log.d(TAG, "[Player] Resolved $mediaId via ${playbackData.usedClient.clientName}")
+            if (AccountStreams.owns(streamUrl)) {
+                val message = "music playing $mediaId itag=${format.itag} via ${playbackData.usedClient.clientName} account"
+                Log.i(TAG, message)
+                PlayerDiagnostics.logInfo(TAG, message)
+            }
 
             return buildPlaybackDataSpec(dataSpec, streamHosts.route(streamUrl) ?: streamUrl, userAgent)
+        }
+
+        /** Drops a half-cached song only the account could finish when it can't be asked, rather than have it break off. */
+        private fun dropUnfinishable(mediaId: String) {
+            val song = cachedSong(mediaId)?.takeIf { isAccountFile(it.fileId) } ?: return
+            val length = song.lengthBytes ?: return
+            if (musicCache.isCached(mediaId, 0, length)) return
+            if (runBlocking(Dispatchers.IO) { MusicPlayerUtils.mayAskAccount() }) return
+            Log.d(TAG, "[Player] $mediaId is half cached from the account, which can't be asked now: starting over")
+            songUrlCache.remove(mediaId)
+            musicCache.removeResource(mediaId)
         }
 
         private fun cachedSong(mediaId: String): CachedSongRecord? =
@@ -256,7 +282,9 @@ class DownloadUtil
 
         // A url resolved before its client was demoted would stall the same way ~30 s in.
         private fun isReusable(song: ResolvedSong): Boolean =
-            song.expiresAtMs > System.currentTimeMillis() && !ClientGateTracker.isGated(StreamDenialClassifier.clientOf(song.url))
+            song.expiresAtMs > System.currentTimeMillis() &&
+                !ClientGateTracker.isGated(StreamDenialClassifier.clientOf(song.url)) &&
+                AccountStreams.isUsable(song.url)
 
         private fun buildPlaybackDataSpec(
             dataSpec: DataSpec,

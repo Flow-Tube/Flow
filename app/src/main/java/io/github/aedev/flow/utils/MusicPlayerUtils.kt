@@ -10,6 +10,7 @@ import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.StreamDenialClassifier
+import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.AudioStreamSelector
 import io.github.aedev.flow.player.stream.ClientGateTracker
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
@@ -19,6 +20,7 @@ import io.github.aedev.flow.player.stream.PlaybackBlockedException
 import io.github.aedev.flow.player.stream.VideoUnavailableException
 import io.github.aedev.flow.player.stream.selectAudioVariants
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -32,7 +34,13 @@ object MusicPlayerUtils {
     private const val TAG = "MusicPlayerUtils"
 
     // Request deduplication - prevents duplicate fetches for same video
-    private val activeRequests = ConcurrentHashMap<String, CompletableDeferred<Result<PlaybackData>>>()
+    private val activeRequests = ConcurrentHashMap<String, ActiveRequest>()
+
+    /** @property hurry completes when somebody waits for the song, rather than warming it ahead of time. */
+    private class ActiveRequest {
+        val result = CompletableDeferred<Result<PlaybackData>>()
+        val hurry = CompletableDeferred<Unit>()
+    }
 
     // A url prefetched before its client was demoted would stall the same way ~30 s in.
     private fun PlaybackData.isFromGatedClient(): Boolean = ClientGateTracker.isGated(StreamDenialClassifier.clientOf(streamUrl))
@@ -92,9 +100,14 @@ object MusicPlayerUtils {
     }
 
     /** The resolved playback of [videoId] while it is still fresh, without waiting on a request. */
-    fun cachedPlayback(videoId: String): PlaybackData? = resultCache.fresh(videoId)?.takeUnless { it.isFromGatedClient() }
+    fun cachedPlayback(videoId: String): PlaybackData? =
+        resultCache.fresh(videoId)?.takeUnless { it.isFromGatedClient() || !AccountStreams.isUsable(it.streamUrl) }
 
-    suspend fun playerResponseForPlayback(videoId: String): Result<PlaybackData> =
+    /** @param ahead warms a song nobody waits for yet, so the account's better streams may take their time. */
+    suspend fun playerResponseForPlayback(
+        videoId: String,
+        ahead: Boolean = false,
+    ): Result<PlaybackData> =
         withContext(Dispatchers.IO) {
             cachedPlayback(videoId)?.let {
                 Log.d(TAG, "Returning cached result for $videoId")
@@ -103,28 +116,28 @@ object MusicPlayerUtils {
             resultCache.remove(videoId)
 
             val existingRequest = activeRequests[videoId]
-            if (existingRequest != null && existingRequest.isActive) {
+            if (existingRequest != null && existingRequest.result.isActive) {
                 Log.d(TAG, "Reusing existing request for $videoId")
-                return@withContext existingRequest.await()
+                if (!ahead) existingRequest.hurry.complete(Unit)
+                return@withContext existingRequest.result.await()
             }
 
-            val deferred = CompletableDeferred<Result<PlaybackData>>()
-            val previousRequest = activeRequests.putIfAbsent(videoId, deferred)
+            val request = ActiveRequest()
+            if (!ahead) request.hurry.complete(Unit)
+            val deferred = request.result
+            val previousRequest = activeRequests.putIfAbsent(videoId, request)
 
-            if (previousRequest != null && previousRequest.isActive) {
+            if (previousRequest != null && previousRequest.result.isActive) {
                 Log.d(TAG, "Another thread started request for $videoId, waiting...")
-                return@withContext previousRequest.await()
+                if (!ahead) previousRequest.hurry.complete(Unit)
+                return@withContext previousRequest.result.await()
             }
 
             try {
-                val result = fetchPlaybackData(videoId)
+                val result = fetchPlaybackData(videoId) { extractFollowingMove(videoId, request.hurry) }
                 deferred.complete(result)
 
-                result.getOrNull()?.let { data ->
-                    val ttlMs = minOf(data.streamExpiresInSeconds * 1000L - 60_000L, MAX_RESULT_CACHE_TTL_MS).coerceAtLeast(30_000L)
-                    resultCache.put(videoId, data, ttlMs)
-                    Log.d(TAG, "Cached result for $videoId, TTL=${ttlMs / 1000}s")
-                }
+                result.getOrNull()?.let { cache(videoId, it) }
 
                 result
             } catch (e: Exception) {
@@ -132,9 +145,33 @@ object MusicPlayerUtils {
                 deferred.complete(failure)
                 failure
             } finally {
-                activeRequests.remove(videoId, deferred)
+                activeRequests.remove(videoId, request)
             }
         }
+
+    private fun cache(
+        videoId: String,
+        data: PlaybackData,
+    ) {
+        val ttlMs = minOf(data.streamExpiresInSeconds * 1000L - 60_000L, MAX_RESULT_CACHE_TTL_MS).coerceAtLeast(30_000L)
+        resultCache.put(videoId, data, ttlMs)
+        Log.d(TAG, "Cached result for $videoId, TTL=${ttlMs / 1000}s")
+    }
+
+    /**
+     * [videoId] from the account alone, to go on with a song whose first part came from there, whatever the quality is
+     * now; null when the account cannot give it.
+     */
+    suspend fun accountPlayback(videoId: String): PlaybackData? =
+        withContext(Dispatchers.IO) {
+            val streams = AccountStreams.ask(MovedSongs.knownTarget(videoId) ?: videoId) ?: return@withContext null
+            fetchPlaybackData(videoId) { streams }.getOrNull()?.also { cache(videoId, it) }
+        }
+
+    /** Whether songs are asked for from the account now: it is ready, and the quality in use is High. */
+    suspend fun mayAskAccount(): Boolean =
+        AccountStreams.isReady() &&
+            loadAudioSelectionPreferences().musicAudioQuality in setOf(MusicAudioQuality.HIGH, MusicAudioQuality.AUTO)
 
     /**
      * Resolves through the video player's client ladder rather than one of its own, so a client GVS
@@ -157,14 +194,17 @@ object MusicPlayerUtils {
      * [videoId], so likes, history and stats stay on the entry the listener has. A refusal that fits
      * a move but has no same-song target skips at once, like any other unavailable song.
      */
-    private suspend fun extractFollowingMove(videoId: String): VideoExtractionResult {
+    private suspend fun extractFollowingMove(
+        videoId: String,
+        hurry: Deferred<Unit>,
+    ): VideoExtractionResult {
         MovedSongs.knownTarget(videoId)?.let { target ->
-            extractAudio(target)?.let { return it }
+            extractAudio(target, hurry)?.let { return it }
             MovedSongs.forget(videoId)
         }
-        extractAudio(videoId)?.let { return it }
+        extractAudio(videoId, hurry)?.let { return it }
         val candidate = MovedCandidates.of(videoId) ?: throw resolveFailure(videoId)
-        MovedSongs.find(videoId, candidate)?.let { target -> extractAudio(target)?.let { return it } }
+        MovedSongs.find(videoId, candidate)?.let { target -> extractAudio(target, hurry)?.let { return it } }
         throw if (candidate.labelSafe) {
             VideoUnavailableException(videoId, InnerTubeVideoStreamExtractor.refusalOf(videoId))
         } else {
@@ -176,18 +216,30 @@ object MusicPlayerUtils {
         val result: VideoExtractionResult?,
     )
 
-    private suspend fun extractAudio(videoId: String): VideoExtractionResult? {
+    private suspend fun extractAudio(
+        videoId: String,
+        hurry: Deferred<Unit>,
+    ): VideoExtractionResult? {
         val attempt =
             withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
-                Attempt(InnerTubeVideoStreamExtractor.extract(videoId, audioOnly = true))
+                Attempt(
+                    if (mayAskAccount()) {
+                        AccountStreams.resolve(videoId, hurry) { InnerTubeVideoStreamExtractor.extract(videoId, audioOnly = true) }
+                    } else {
+                        InnerTubeVideoStreamExtractor.extract(videoId, audioOnly = true)
+                    },
+                )
             } ?: throw MusicResolveTimeoutException(videoId, RESOLVE_TIMEOUT_MS)
         return attempt.result
     }
 
-    private suspend fun fetchPlaybackData(videoId: String): Result<PlaybackData> {
+    private suspend fun fetchPlaybackData(
+        videoId: String,
+        extract: suspend () -> VideoExtractionResult,
+    ): Result<PlaybackData> {
         val startTime = System.currentTimeMillis()
         return runCatching {
-            val extraction = extractFollowingMove(videoId)
+            val extraction = extract()
             val format =
                 findBestAudioFormat(extraction.audioFormats, loadAudioSelectionPreferences())
                     ?: throw IOException("No playable audio format for $videoId via ${extraction.usedClient.clientName}")
@@ -196,7 +248,7 @@ object MusicPlayerUtils {
 
             val message =
                 "music resolve OK $videoId in ${System.currentTimeMillis() - startTime}ms " +
-                    "via ${extraction.usedClient.clientName} itag=${format.itag}"
+                    "via ${extraction.usedClient.clientName} itag=${format.itag}" + if (AccountStreams.owns(streamUrl)) " account" else ""
             Log.i(TAG, message)
             PlayerDiagnostics.logInfo(TAG, message)
             PlaybackData(

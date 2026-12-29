@@ -74,4 +74,13 @@ class SongFileIdentityTest {
         signatureCipher = null,
         xtags = xtags,
     )
+
+    @Test
+    fun `only the paid formats are the account's files`() {
+        assertThat(isAccountFile("141.123.")).isTrue()
+        assertThat(isAccountFile("774.123.en")).isTrue()
+        assertThat(isAccountFile("140.141.")).isFalse()
+        assertThat(isAccountFile("251.774.")).isFalse()
+        assertThat(isAccountFile(null)).isFalse()
+    }
 }

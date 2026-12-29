@@ -74,6 +74,17 @@ class DownloadStreamResolverTest {
     }
 
     @Test
+    fun `only a song in High asks the account, and not again once its file was refused`() {
+        val song = request(kind = DownloadKind.MUSIC)
+
+        assertThat(DownloadStreamResolver.asksAccount(song, emptySet(), MusicAudioQuality.HIGH)).isTrue()
+        assertThat(DownloadStreamResolver.asksAccount(song, emptySet(), MusicAudioQuality.MEDIUM)).isFalse()
+        assertThat(DownloadStreamResolver.asksAccount(song, emptySet(), MusicAudioQuality.LOW)).isFalse()
+        assertThat(DownloadStreamResolver.asksAccount(song, setOf(141), MusicAudioQuality.HIGH)).isFalse()
+        assertThat(DownloadStreamResolver.asksAccount(request(audioOnly = true), emptySet(), MusicAudioQuality.HIGH)).isFalse()
+    }
+
+    @Test
     fun `the default quality and aac are taken when nothing was picked`() {
         val picked = streams(select(request()))
 

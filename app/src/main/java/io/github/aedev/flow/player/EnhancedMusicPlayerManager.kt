@@ -259,7 +259,7 @@ object EnhancedMusicPlayerManager {
                 scope.launch(Dispatchers.IO) {
                     try {
                         if (isDownloaded(nextTrack.videoId)) return@launch
-                        resolveStreamUrl(nextTrack.videoId)
+                        MusicPlayerUtils.playerResponseForPlayback(nextTrack.videoId, ahead = true)
                         Log.d("EnhancedMusicPlayer", "Pre-fetched URL for next track: ${nextTrack.title}")
                     } catch (e: Exception) {
                         Log.e("EnhancedMusicPlayer", "Failed to pre-fetch next track", e)

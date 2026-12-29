@@ -15,6 +15,8 @@ import io.github.aedev.flow.data.video.playsSmoothlyHere
 import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
 import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
+import io.github.aedev.flow.player.stream.AccountStreamLane
+import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.CaptionFormat
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
@@ -71,7 +73,8 @@ class DownloadStreamResolver
             acceptOtherTrack: Boolean = false,
         ): ResolveOutcome {
             val result =
-                recent.take(request.videoId)
+                songFromAccount(request, avoidItags)
+                    ?: recent.take(request.videoId)
                     ?: InnerTubeVideoStreamExtractor.extract(request.videoId, audioOnly = request.wantsAudioOnly, sabrPlayable = false)
                     ?: return ResolveOutcome.Unavailable
             if (result.isLive) return ResolveOutcome.Unavailable
@@ -79,6 +82,17 @@ class DownloadStreamResolver
             val outcome = select(request, result, avoidItags, defaults(), acceptOtherTrack) { it.playsSmoothlyHere() }
             if (outcome !is ResolveOutcome.Resolved || request.wantsAudioOnly) return outcome
             return ResolveOutcome.Resolved(outcome.streams.copy(captions = captionsOf(request, result)))
+        }
+
+        /** The account's streams of a song wanted in High, when they hold a better AAC than anyone is offered. */
+        private suspend fun songFromAccount(
+            request: DownloadRequest,
+            avoidItags: Set<Int>,
+        ): VideoExtractionResult? {
+            if (!AccountStreams.isReady() || !asksAccount(request, avoidItags, preferences.musicDownloadQuality.first())) return null
+            return AccountStreams.ask(request.videoId)?.takeIf { result ->
+                result.audioFormats.any { it.itag in AccountStreamLane.ACCOUNT_ITAGS && DownloadStreamPolicy.isAacFormat(it) }
+            }
         }
 
         private suspend fun captionsOf(
@@ -111,6 +125,16 @@ class DownloadStreamResolver
         )
 
         internal companion object {
+            fun asksAccount(
+                request: DownloadRequest,
+                avoidItags: Set<Int>,
+                quality: MusicAudioQuality,
+            ): Boolean =
+                request.isMusic &&
+                    request.audioItag == null &&
+                    quality !in setOf(MusicAudioQuality.LOW, MusicAudioQuality.MEDIUM) &&
+                    avoidItags.none { it in AccountStreamLane.ACCOUNT_ITAGS }
+
             /** The pure choice, separate from extraction so every rule is unit tested. */
             fun select(
                 request: DownloadRequest,
