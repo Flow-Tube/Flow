@@ -6032,4 +6032,14 @@
     </plurals>
     <string name="taste_interests_rebuilding">İlgi alanlarınızı yeniden öğrenmek için izleme geçmişiniz okunuyor</string>
     <string name="taste_topic_blocked">Engellendi</string>
+    <string name="lyrics_animation_fermata">Fermata</string>
+    <string name="lyrics_animation_fermata_detail">Uzatılan ünlüler açıkça yazılır: Staaay</string>
+    <string name="lyrics_animation_vibrato">Vibrato</string>
+    <string name="lyrics_animation_vibrato_detail">Söylenen kelimenin altında dalgalı bir çizgi uzanır</string>
+    <string name="lyrics_animation_marcato">Marcato</string>
+    <string name="lyrics_animation_marcato_detail">Dolu bir işaret her kelimenin üzerine zıplar</string>
+    <string name="lyrics_animation_legato">Legato</string>
+    <string name="lyrics_animation_legato_detail">Ses ilerledikçe harfler büyür</string>
+    <string name="lyrics_animation_pizzicato">Pizzicato</string>
+    <string name="lyrics_animation_pizzicato_detail">Kelimeler teller gibi çekilir</string>
 </resources>
