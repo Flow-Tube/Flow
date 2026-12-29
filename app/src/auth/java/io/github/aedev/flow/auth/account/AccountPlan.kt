@@ -13,8 +13,13 @@ enum class AccountPlan {
     PREMIUM,
 }
 
-/** The account's plan, or null when YouTube did not answer or its menu does not say. */
-internal suspend fun YouTubeAccounts.plan(): AccountPlan? {
+/** What the menu said: [plan] is null when it names neither plan. */
+internal class PlanReading(
+    val plan: AccountPlan?,
+)
+
+/** The account's plan as its menu shows it now, or null when YouTube did not answer. */
+internal suspend fun YouTubeAccounts.readPlan(): PlanReading? {
     val answer =
         call(
             "account/account_menu",
@@ -23,7 +28,7 @@ internal suspend fun YouTubeAccounts.plan(): AccountPlan? {
             YouTubeClient.WEB_REMIX,
             YouTubeAccounts.MUSIC_HOST,
         )
-    return (answer as? SignedResult.Ok)?.body?.let(::parseAccountPlan)
+    return (answer as? SignedResult.Ok)?.body?.let { PlanReading(parseAccountPlan(it)) }
 }
 
 /**
