@@ -1093,6 +1093,8 @@
     <string name="notif_inbox_dialog_body">Phone notifications still follow each channel\'s bell.</string>
     <string name="notif_type_shorts">Shorts</string>
     <string name="notif_type_shorts_subtitle">Include Shorts in new-video alerts from subscriptions</string>
+    <string name="notif_type_scheduled">Scheduled streams and premieres</string>
+    <string name="notif_type_scheduled_subtitle">When off, you only get an alert when they start</string>
     <string name="notif_type_downloads">Download Notifications</string>
     <string name="notif_type_downloads_subtitle">Progress, completion, and failure alerts</string>
     <string name="notif_type_reminders">Screen Time Reminders</string>
@@ -5340,7 +5342,7 @@
     <string name="settings_keywords_downloads">save offline, folder, storage, sd card</string>
     <string name="settings_keywords_cache">cache size, cache limit, media cache, storage, disk space</string>
     <string name="settings_section_notification_types">Notify me about</string>
-    <string name="settings_keywords_notifications">alerts, push, new uploads, background checks, shorts</string>
+    <string name="settings_keywords_notifications">alerts, push, new uploads, background checks, shorts, live, upcoming</string>
     <string name="settings_section_proxy_server">Server</string>
     <string name="settings_section_proxy_sign_in">Sign-in</string>
     <string name="settings_keywords_network">proxy, socks, http, vpn, connection</string>

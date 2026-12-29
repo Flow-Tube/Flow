@@ -697,7 +697,6 @@ object NotificationHelper {
         thumbnailUrl: String?,
     ) {
         if (!hasNotificationPermission(context)) return
-        if (!runBlocking { PlayerPreferences(context).notifRemindersEnabled.first() }) return
 
         val intent =
             profileIntent(context).apply {

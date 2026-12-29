@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
@@ -118,6 +119,13 @@ internal fun NotificationSettingsScreen(
                 viewModel::setShorts,
                 enabled = enabled && newVideosOn,
                 icon = Icons.Outlined.Slideshow,
+            )
+            switch(
+                NotificationsIndex.scheduled,
+                viewModel.scheduled,
+                viewModel::setScheduled,
+                enabled = enabled && newVideosOn,
+                icon = Icons.Outlined.Event,
             )
             switch(
                 NotificationsIndex.downloads,

@@ -197,6 +197,7 @@ class SubscriptionCheckWorker(
                         alertsWanted = alertsWanted,
                         announceReelsInFeed = preferences.effectiveSubscriptionShowShorts.first(),
                         notifyShorts = preferences.notifShortsEnabled.first(),
+                        notifyScheduled = preferences.notifScheduledEnabled.first(),
                         autoDownloadEnabled = autoEnabled,
                         autoChannels = autoChannels,
                         includeShorts = preferences.channelAutoDownloadShorts.first(),
@@ -231,17 +232,19 @@ class SubscriptionCheckWorker(
                 }
 
                 // A collaboration two followed channels both list must still notify once.
-                val alerts = newVideos.filter(plan::alert).map { it.video }.distinctBy { it.videoId }
+                val alerts = newVideos.filter(plan::alert).distinctBy { it.video.videoId }
                 val downloads = newVideos.filter(plan::download).distinctBy { it.video.videoId }
                 val lookedUp = ConcurrentHashMap<String, Video>()
                 val classified =
                     classifyNewVideos(
-                        (alerts + downloads.map { it.video }).distinctBy { it.videoId },
+                        (alerts + downloads).map { it.video }.distinctBy { it.videoId },
                         PerformanceDispatcher.networkIO,
                     ) { entry -> lookUp(entry)?.also { lookedUp[entry.videoId] = it } }
                 foldLookupsIntoFeed(lookedUp.values)
-                val alertIds = alerts.mapTo(HashSet()) { it.videoId }
-                val uniqueVideos = classified.filter { it.videoId in alertIds }
+                val alertChannels = alerts.associate { it.video.videoId to it.channelId }
+                val (uniqueVideos, heldVideos) =
+                    classified.filter { it.videoId in alertChannels }.partition { plan.announces(it.kind) }
+                queueStartAlerts(heldVideos.mapNotNull { plan.startAlert(alertChannels.getValue(it.videoId), it) })
                 if (uniqueVideos.isNotEmpty()) {
                     SubscriptionNotifications.showSubscriptionUpdates(
                         applicationContext,
@@ -263,6 +266,17 @@ class SubscriptionCheckWorker(
                 Result.retry()
             }
         }
+
+    /** Queues [reminders] for their start, leaving the ones the user set themselves alone. */
+    private suspend fun queueStartAlerts(reminders: List<UpcomingReminder>) {
+        if (reminders.isEmpty()) return
+        val preferences = dependencies.playerPreferences()
+        val setByUser = preferences.upcomingVideoReminderIds.first()
+        reminders.filterNot { it.videoId in setByUser }.forEach { reminder ->
+            preferences.saveUpcomingReminder(reminder)
+            UpcomingVideoReminderWorker.schedule(applicationContext, reminder)
+        }
+    }
 
     /** The row to download for [entry], or null when it is not a finished upload or its lookup failed. */
     private fun downloadable(

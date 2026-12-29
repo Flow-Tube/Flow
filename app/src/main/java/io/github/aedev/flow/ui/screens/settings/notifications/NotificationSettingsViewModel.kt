@@ -23,6 +23,7 @@ class NotificationSettingsViewModel
         val enabled = preferences.notificationsEnabled.asState(true)
         val newVideos = preferences.notifNewVideosEnabled.asState(true)
         val shorts = preferences.notifShortsEnabled.asState(true)
+        val scheduled = preferences.notifScheduledEnabled.asState(true)
         val downloads = preferences.notifDownloadsEnabled.asState(true)
         val reminders = preferences.notifRemindersEnabled.asState(true)
         val updates = preferences.notifUpdatesEnabled.asState(true)
@@ -50,6 +51,8 @@ class NotificationSettingsViewModel
         fun setInboxSource(source: InboxSource) = write { preferences.setInboxSource(source) }
 
         fun setShorts(value: Boolean) = write { preferences.setNotifShortsEnabled(value) }
+
+        fun setScheduled(value: Boolean) = write { preferences.setNotifScheduledEnabled(value) }
 
         fun setDownloads(value: Boolean) = write { preferences.setNotifDownloadsEnabled(value) }
 
