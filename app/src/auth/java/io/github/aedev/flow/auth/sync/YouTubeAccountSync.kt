@@ -4,11 +4,14 @@ import android.os.SystemClock
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.aedev.flow.auth.account.PremiumPlan
 import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.di.ApplicationScope
+import io.github.aedev.flow.utils.MusicPlayerUtils
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -32,6 +35,7 @@ class YouTubeAccountSync
         private val savedShorts: SavedShortsSync,
         private val pendingWrites: PendingWrites,
         private val progress: WatchProgressSync,
+        private val premiumPlan: PremiumPlan,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountSync {
         private var lastRunMs = 0L
@@ -55,6 +59,7 @@ class YouTubeAccountSync
                     started = true
                     scope.launch(PerformanceDispatcher.networkIO) {
                         delay(wait)
+                        if (coldStart && MusicPlayerUtils.mayAskAccount()) launch { CipherDeobfuscator.warmUp() }
                         if (wait > 0L) pendingWrites.drain()
                         if (coldStart) progress.run()
                         likes.run()
@@ -62,11 +67,13 @@ class YouTubeAccountSync
                         savedShorts.run()
                         subscriptions.run()
                         likes.runFullWhenDue()
+                        premiumPlan.refreshWhenDue()
                     }
                 }
             }
 
         override fun install() {
+            premiumPlan.start()
             ProcessLifecycleOwner.get().lifecycle.addObserver(foreground)
             scope.launch(PerformanceDispatcher.networkIO) {
                 follows.bellsTapped.collect { tap ->
