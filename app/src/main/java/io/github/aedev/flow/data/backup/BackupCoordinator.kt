@@ -280,6 +280,11 @@ class BackupCoordinator
                 repository.importNewPipeWatchHistory(uri)
             }
 
+        fun importLibreTubeWatchHistory(uri: Uri) =
+            importCounted(R.string.import_label_libretube_watch_history) {
+                repository.importLibreTubeWatchHistory(uri)
+            }
+
         fun importMetrolist(uri: Uri) =
             importCounted(R.string.import_label_metrolist_playlists) { progress -> repository.importMetrolist(uri, progress) }
 

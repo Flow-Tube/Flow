@@ -2393,6 +2393,8 @@
     <string name="import_playlists_section_subtitle">Import video playlists from other apps</string>
     <string name="import_newpipe_playlists">Import NewPipe Playlists</string>
     <string name="import_newpipe_playlists_desc">Import your NewPipe local playlists from a backup ZIP file.</string>
+    <string name="import_libretube_history">Import LibreTube watch history</string>
+    <string name="import_libretube_history_desc">Videos and how far you got, from a LibreTube backup file (JSON).</string>
     <string name="import_libretube_playlists">Import LibreTube Playlists</string>
     <string name="import_libretube_playlists_desc">Import your LibreTube local playlists from a backup JSON file.</string>
     <string name="import_yt_takeout_all">Import from Google Takeout</string>
@@ -2434,6 +2436,7 @@
     <string name="import_label_libretube_subscriptions">LibreTube subscriptions</string>
     <string name="import_label_metrolist_playlists">Metrolist music playlists</string>
     <string name="import_label_newpipe_playlists">NewPipe playlists</string>
+    <string name="import_label_libretube_watch_history">LibreTube watch history</string>
     <string name="import_label_libretube_playlists">LibreTube playlists</string>
     <string name="import_label_youtube_takeout">YouTube Takeout</string>
     <string name="import_subscriptions_section_title">Subs</string>
