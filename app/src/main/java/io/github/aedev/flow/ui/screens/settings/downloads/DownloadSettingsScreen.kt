@@ -286,7 +286,7 @@ internal fun DownloadSettingsScreen(
         }
     cacheLimit?.let { type -> DownloadCacheLimitDialog(type, cacheViewModel, onDismiss = { cacheLimit = null }) }
     if (dialogTarget != null && dialogLocation != null) {
-        val canPickFolder = rememberDocumentPickerAvailable()
+        val canPickFolder = rememberDocumentPickerAvailable(Intent.ACTION_OPEN_DOCUMENT_TREE)
         DownloadLocationDialog(
             target = dialogTarget,
             current = dialogLocation.chosen,

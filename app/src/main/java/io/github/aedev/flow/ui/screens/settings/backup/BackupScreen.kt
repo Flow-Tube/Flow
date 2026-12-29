@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.settings.backup
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -133,7 +134,8 @@ internal fun BackupScreen(
             uri?.let(viewModel::setFolder)
         }
 
-    val canPickFile = rememberDocumentPickerAvailable()
+    val canPickFile =
+        rememberDocumentPickerAvailable(Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_CREATE_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT_TREE)
     val autoState =
         AutoBackupState(
             frequency = frequency,
