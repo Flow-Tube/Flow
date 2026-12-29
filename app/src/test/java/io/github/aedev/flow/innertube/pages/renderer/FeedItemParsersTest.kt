@@ -376,6 +376,7 @@ class FeedItemParsersTest {
         assertEquals(1_200_000L, short.viewCount)
         assertTrue(short.isShort)
         assertEquals("UCowner", short.channelId)
+        assertEquals("an unknown date is not now", 0L, short.timestamp)
     }
 
     @Test

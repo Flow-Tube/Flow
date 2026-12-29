@@ -76,6 +76,7 @@ class ChannelSearchTest {
         assertThat(video.duration).isEqualTo(26 * 60 + 23)
         assertThat(video.viewCount).isEqualTo(23_975_887L)
         assertThat(video.uploadDate).isEqualTo("7 years ago")
+        assertThat(video.timestamp).isLessThan(System.currentTimeMillis() - 6L * 365 * 24 * 60 * 60 * 1000)
         assertThat(video.channelId).isEqualTo("UC-lHJZR3Gqxm24_Vd_AJ5Yw")
     }
 
