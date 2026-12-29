@@ -7,10 +7,9 @@ import java.time.Instant
 
 private val ReleaseJson = Json { ignoreUnknownKeys = true }
 private const val SHA256_PREFIX = "sha256:"
-private const val FOSS_PREFIX = "flow-foss"
-private const val UNIVERSAL_APK = "flow.apk"
 private const val APK_SUFFIX = ".apk"
-private val NightlyApk = Regex("""flow-nightly-(\d+)\.apk""", RegexOption.IGNORE_CASE)
+internal const val GITHUB_APK_PREFIX = "flow"
+private val OtherFlavorApkPrefixes = listOf("flow-foss", "flow-auth")
 
 @Serializable
 internal data class GitHubRelease(
@@ -36,6 +35,7 @@ internal fun parseGitHubRelease(json: String): GitHubRelease = ReleaseJson.decod
 internal fun GitHubRelease.toAppReleaseIfNewer(
     currentVersion: String,
     supportedAbis: List<String>,
+    apkPrefix: String = GITHUB_APK_PREFIX,
 ): AppRelease? {
     if (tagName.isBlank() || !AppVersions.isNewer(tagName, currentVersion)) return null
     return AppRelease(
@@ -44,7 +44,7 @@ internal fun GitHubRelease.toAppReleaseIfNewer(
         notes = body.orEmpty(),
         publishedAt = publishedAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
         pageUrl = htmlUrl,
-        apk = selectApk(assets, supportedAbis)?.toReleaseApk(),
+        apk = selectApk(assets, supportedAbis, apkPrefix)?.toReleaseApk(),
     )
 }
 
@@ -53,11 +53,15 @@ internal fun GitHubRelease.toAppReleaseIfNewer(
  * builds are told apart by their CI run number, which the APK's name carries, so a local build
  * (run 0) never offers one.
  */
-internal fun GitHubRelease.toNightlyReleaseIfNewer(currentRun: Int): AppRelease? {
+internal fun GitHubRelease.toNightlyReleaseIfNewer(
+    currentRun: Int,
+    apkPrefix: String = GITHUB_APK_PREFIX,
+): AppRelease? {
     if (currentRun <= 0) return null
+    val nightlyApk = Regex("""${Regex.escape(apkPrefix)}-nightly-(\d+)\.apk""", RegexOption.IGNORE_CASE)
     val (apk, run) =
         assets
-            .firstNotNullOfOrNull { asset -> NightlyApk.matchEntire(asset.name)?.let { asset to it.groupValues[1].toInt() } }
+            .firstNotNullOfOrNull { asset -> nightlyApk.matchEntire(asset.name)?.let { asset to it.groupValues[1].toInt() } }
             ?: return null
     if (run <= currentRun) return null
     return AppRelease(
@@ -72,24 +76,33 @@ internal fun GitHubRelease.toNightlyReleaseIfNewer(currentRun: Int): AppRelease?
 }
 
 /**
- * The github-flavour APK for this device: the split build for its preferred ABI, else the universal
- * `flow.apk`, else any github APK. Foss builds are never picked; they are signed for other stores.
+ * This flavour's APK for this device: the split build for its preferred ABI, else the universal
+ * `<prefix>.apk`, else any APK of the flavour. Another flavour's APK is never picked: foss is signed
+ * for other stores, and auth installs as a separate app.
  */
 internal fun selectApk(
     assets: List<GitHubAsset>,
     supportedAbis: List<String>,
+    prefix: String = GITHUB_APK_PREFIX,
 ): GitHubAsset? {
-    val github =
-        assets.filter {
-            it.name.endsWith(APK_SUFFIX, ignoreCase = true) && !it.name.startsWith(FOSS_PREFIX, ignoreCase = true)
-        }
-    val splits = github.filter { asset -> supportedAbis.any { asset.name.equals("flow-$it.apk", ignoreCase = true) } }
+    val own = assets.filter { it.apkFlavorPrefix().equals(prefix, ignoreCase = true) }
+    val universal = "$prefix$APK_SUFFIX"
+    val splits = own.filter { asset -> supportedAbis.any { asset.name.equals("$prefix-$it$APK_SUFFIX", ignoreCase = true) } }
     if (splits.isNotEmpty()) {
-        return supportedAbis.firstNotNullOfOrNull { abi -> splits.firstOrNull { it.name.equals("flow-$abi.apk", ignoreCase = true) } }
+        return supportedAbis.firstNotNullOfOrNull { abi ->
+            splits.firstOrNull { it.name.equals("$prefix-$abi$APK_SUFFIX", ignoreCase = true) }
+        }
     }
-    val publishesSplits = github.any { it.name.startsWith("flow-", ignoreCase = true) }
-    if (publishesSplits && github.none { it.name.equals(UNIVERSAL_APK, ignoreCase = true) }) return null
-    return github.firstOrNull { it.name.equals(UNIVERSAL_APK, ignoreCase = true) } ?: github.firstOrNull()
+    val publishesSplits = own.any { it.name.startsWith("$prefix-", ignoreCase = true) }
+    if (publishesSplits && own.none { it.name.equals(universal, ignoreCase = true) }) return null
+    return own.firstOrNull { it.name.equals(universal, ignoreCase = true) } ?: own.firstOrNull()
+}
+
+private fun GitHubAsset.apkFlavorPrefix(): String? {
+    if (!name.endsWith(APK_SUFFIX, ignoreCase = true)) return null
+    val stem = name.dropLast(APK_SUFFIX.length)
+    return OtherFlavorApkPrefixes.firstOrNull { stem.equals(it, ignoreCase = true) || stem.startsWith("$it-", ignoreCase = true) }
+        ?: GITHUB_APK_PREFIX
 }
 
 private fun GitHubAsset.toReleaseApk(): ReleaseApk =

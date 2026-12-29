@@ -34,6 +34,11 @@ internal class RemotePlaylistPager(
     var videos: List<Video> = firstVideos.distinctBy { it.id }
         private set
 
+    /** The list as the viewer changed it on YouTube; pages still to come are added after it. */
+    fun edited(transform: (List<Video>) -> List<Video>) {
+        videos = transform(videos)
+    }
+
     private var nextToken: String? = firstToken
 
     init {

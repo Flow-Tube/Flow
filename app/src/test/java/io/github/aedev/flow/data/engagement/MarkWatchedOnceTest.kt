@@ -42,6 +42,7 @@ class MarkWatchedOnceTest {
             videoStats = mockk(relaxed = true),
             watchLaterCleanup = mockk(relaxed = true),
             blockedNames = mockk(relaxed = true),
+            accountWatchLater = mockk(relaxed = true),
         )
     private val video =
         Video(

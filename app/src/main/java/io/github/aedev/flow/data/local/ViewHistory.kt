@@ -57,6 +57,14 @@ class ViewHistory private constructor(
      */
     val changes: Flow<HistoryChange> = historyChanges.asSharedFlow()
 
+    private val opened = OpenedStamps()
+
+    /** When Flow last played [videoId], where [recordAtMs] is the time on its history row. */
+    fun playedAtMs(
+        videoId: String,
+        recordAtMs: Long?,
+    ): Long? = opened.playedAtMs(videoId, recordAtMs)
+
     private fun announce(videoId: String) {
         historyChanges.tryEmit(HistoryChange.Rows(setOf(videoId)))
     }
@@ -123,6 +131,7 @@ class ViewHistory private constructor(
         if (PlayerPreferences(context).isWatchHistorySavingBlocked()) return
 
         val thumbnail = if (isLocal) thumbnailUrl else ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl)
+        opened.played(videoId)
         dao.upsert(
             WatchHistoryEntity(
                 videoId = videoId,
@@ -151,6 +160,7 @@ class ViewHistory private constructor(
     ) {
         if (durationMs <= 0L) return
         if (PlayerPreferences(context).isWatchHistorySavingBlocked()) return
+        opened.played(videoId)
         dao.markCompleted(videoId, durationMs)
         announce(videoId)
     }
@@ -220,6 +230,7 @@ class ViewHistory private constructor(
         if (PlayerPreferences(context).isWatchHistorySavingBlocked()) return
 
         val thumbnail = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl)
+        opened.opening(videoId) { dao.getEntry(videoId).first()?.timestamp }
         val existingPosition = dao.getPosition(videoId) ?: 0L // preserve saved progress
         // Opening a video before its stream resolves passes no duration, and taking that 0 would
         // erase the length a real playback save had recorded — leaving a row with a position but
@@ -261,20 +272,6 @@ class ViewHistory private constructor(
         dao.upsertAll(listOf(entry.toEntity()))
         announce(entry.videoId)
     }
-
-    private fun VideoHistoryEntry.toEntity() =
-        WatchHistoryEntity(
-            videoId = videoId,
-            position = position,
-            duration = duration,
-            timestamp = timestamp,
-            title = title,
-            thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl),
-            channelName = channelName,
-            channelId = channelId,
-            isMusic = isMusic,
-            isShort = isShort,
-        )
 
     suspend fun clearVideoHistory(videoId: String) {
         dao.deleteEntry(videoId)
@@ -458,3 +455,17 @@ data class VideoHistoryEntry(
     val progressPercentage: Float
         get() = if (duration > 0) (position.toFloat() / duration.toFloat()) * 100f else 0f
 }
+
+internal fun VideoHistoryEntry.toEntity() =
+    WatchHistoryEntity(
+        videoId = videoId,
+        position = position,
+        duration = duration,
+        timestamp = timestamp,
+        title = title,
+        thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl),
+        channelName = channelName,
+        channelId = channelId,
+        isMusic = isMusic,
+        isShort = isShort,
+    )

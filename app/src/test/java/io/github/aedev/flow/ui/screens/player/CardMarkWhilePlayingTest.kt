@@ -89,6 +89,7 @@ class CardMarkWhilePlayingTest {
                     videoStats = mockk(relaxed = true),
                     watchLaterCleanup = mockk(relaxed = true),
                     blockedNames = mockk(relaxed = true),
+                    accountWatchLater = mockk(relaxed = true),
                 ),
             downloadOptions = mockk(),
             likedMedia = mockk(relaxed = true),
@@ -98,6 +99,7 @@ class CardMarkWhilePlayingTest {
             aiReporter = mockk(relaxed = true),
             viewHistory = harness.viewHistory,
             musicPlaylists = mockk(relaxed = true),
+            savedShorts = mockk(relaxed = true),
         )
     }
 

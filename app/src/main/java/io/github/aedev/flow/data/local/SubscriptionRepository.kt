@@ -290,6 +290,7 @@ class SubscriptionRepository private constructor(
         enabled: Boolean,
     ) {
         var turnedOn = false
+        var changed = false
         context.subscriptionsDataStore.edit { preferences ->
             val channelData = preferences[channelKey(channelId)]
             if (channelData != null) {
@@ -297,16 +298,34 @@ class SubscriptionRepository private constructor(
                 if (subscription != null) {
                     val updated = subscription.copy(isNotificationEnabled = enabled)
                     preferences[channelKey(channelId)] = serializeChannel(updated)
-                    turnedOn = enabled && !subscription.isNotificationEnabled
+                    changed = enabled != subscription.isNotificationEnabled
+                    turnedOn = enabled && changed
                 }
             }
         }
         if (turnedOn) bellsTurnedOn.tryEmit(channelId)
+        if (changed) bellTaps.tryEmit(BellTap(channelId, enabled))
+    }
+
+    /** Sets bells changed on the signed-in account, which are no taps of the viewer's and so are not announced. */
+    suspend fun setBellsFromAccount(bells: Map<String, Boolean>) {
+        if (bells.isEmpty()) return
+        context.subscriptionsDataStore.edit { preferences ->
+            bells.forEach { (channelId, enabled) ->
+                val subscription = preferences[channelKey(channelId)]?.let { deserializeChannel(it) } ?: return@forEach
+                preferences[channelKey(channelId)] = serializeChannel(subscription.copy(isNotificationEnabled = enabled))
+            }
+        }
     }
 
     // Every bell in the app writes through updateNotificationState, so this is the one place that
     // knows a viewer just asked for alerts. Nothing replays: with no shell listening, it is dropped.
     private val bellsTurnedOn = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    private val bellTaps = MutableSharedFlow<BellTap>(extraBufferCapacity = 16)
+
+    /** Each bell the viewer turns on or off, as it happens. */
+    val bellsTapped: SharedFlow<BellTap> = bellTaps.asSharedFlow()
 
     /** A channel whose bell the viewer just turned on. */
     val notificationsTurnedOn: SharedFlow<String> = bellsTurnedOn.asSharedFlow()
@@ -370,6 +389,12 @@ data class ChannelSubscription(
     val isMusic: Boolean = false,
     /** When the subscription feed last fetched this channel; 0 means never. */
     val lastFeedFetchAt: Long = 0L,
+)
+
+/** The viewer turned the bell of [channelId] on or off. */
+data class BellTap(
+    val channelId: String,
+    val enabled: Boolean,
 )
 
 internal fun notifyingIds(subscriptions: List<ChannelSubscription>): Set<String> =

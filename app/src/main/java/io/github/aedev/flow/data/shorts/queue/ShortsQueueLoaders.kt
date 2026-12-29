@@ -1,7 +1,7 @@
 package io.github.aedev.flow.data.shorts.queue
 
 import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SavedShorts
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.data.model.toShortVideo
 import io.github.aedev.flow.data.recommendation.FeedExclusions
@@ -46,10 +46,10 @@ class AlgorithmicFeedLoader(
  * so bookmarking or un-bookmarking anything rebuilt the list and reset the pager position mid-watch.
  */
 class SavedShortsLoader(
-    private val playlistRepository: PlaylistRepository,
+    private val savedShorts: SavedShorts,
 ) : ShortsQueueLoader {
     override suspend fun initial(): ShortsQueuePage {
-        val saved = playlistRepository.getSavedShortsFlow().first()
+        val saved = savedShorts.videos.first()
         return ShortsQueuePage(
             items = saved.map { it.toShortVideo() },
             cursor = null,

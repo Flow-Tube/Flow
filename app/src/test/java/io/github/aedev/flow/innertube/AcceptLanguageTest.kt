@@ -2,6 +2,7 @@ package io.github.aedev.flow.innertube
 
 import com.google.common.truth.Truth.assertThat
 import com.sun.net.httpserver.HttpServer
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.YouTubeLocale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,9 +50,9 @@ class AcceptLanguageTest {
         val url = "http://127.0.0.1:${server.address.port}/"
 
         innerTube.locale = YouTubeLocale(gl = "FR", hl = "fr")
-        runBlocking { innerTube.registerPlayback(url, cpn = "cpn", playlistId = null) }
+        runBlocking { innerTube.player(YouTubeClient.WEB, "id", null, null, apiUrl = url) }
         innerTube.locale = YouTubeLocale(gl = "BR", hl = "pt-BR")
-        runBlocking { innerTube.registerPlayback(url, cpn = "cpn", playlistId = null) }
+        runBlocking { innerTube.player(YouTubeClient.WEB, "id", null, null, apiUrl = url) }
 
         assertThat(received).containsExactly("fr,en;q=0.9", "pt-BR,pt;q=0.9,en;q=0.8").inOrder()
     }

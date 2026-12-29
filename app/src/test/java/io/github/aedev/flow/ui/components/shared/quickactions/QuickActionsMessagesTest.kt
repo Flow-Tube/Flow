@@ -8,6 +8,7 @@ import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.local.SavedShorts
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
@@ -76,6 +77,7 @@ class QuickActionsMessagesTest {
     private val song = MusicTrack("song", "Anti-Hero", "Taylor Swift", "", 201, channelId = "ts")
 
     private val playlistRepository: PlaylistRepository = mockk(relaxed = true)
+    private val savedShorts: SavedShorts = mockk(relaxed = true)
     private val likedMedia: LikedMediaUseCase = mockk(relaxed = true)
     private val viewHistory: ViewHistory = mockk(relaxed = true)
     private val musicPlaylists: MusicPlaylistRepository = mockk(relaxed = true)
@@ -104,6 +106,7 @@ class QuickActionsMessagesTest {
             aiReporter = mockk(relaxed = true),
             viewHistory = viewHistory,
             musicPlaylists = musicPlaylists,
+            savedShorts = savedShorts,
         )
 
     private fun kotlinx.coroutines.test.TestScope.messagesOf(viewModel: QuickActionsViewModel): List<QuickActionMessage> {
@@ -176,7 +179,7 @@ class QuickActionsMessagesTest {
     fun `removing a saved Short offers an undo that puts it back in place`() =
         runTest(testDispatcher) {
             val entry = PlaylistVideoCrossRef(PlaylistRepository.SAVED_SHORTS_ID, video.id, position = -5L, addedAt = 1L)
-            coEvery { playlistRepository.takeVideosFromPlaylist(PlaylistRepository.SAVED_SHORTS_ID, setOf(video.id)) } returns listOf(entry)
+            coEvery { savedShorts.remove(video.id) } returns listOf(entry)
             val viewModel = viewModel()
             val messages = messagesOf(viewModel)
             testDispatcher.scheduler.advanceUntilIdle()
@@ -187,14 +190,14 @@ class QuickActionsMessagesTest {
             assertThat(messages.map { it.text }).containsExactly(R.string.shorts_unsaved)
             viewModel.undo(messages.single().undo!!)
             testDispatcher.scheduler.advanceUntilIdle()
-            coVerify { playlistRepository.restorePlaylistVideos(listOf(entry)) }
+            coVerify { feedback.restorePlaylistVideos(listOf(entry)) }
         }
 
     @Test
     fun `removing from Watch later offers an undo that puts it back in place`() =
         runTest(testDispatcher) {
             val entry = PlaylistVideoCrossRef(PlaylistRepository.WATCH_LATER_ID, video.id, position = 3L, addedAt = 1L)
-            coEvery { playlistRepository.takeVideosFromPlaylist(PlaylistRepository.WATCH_LATER_ID, setOf(video.id)) } returns listOf(entry)
+            coEvery { feedback.takeFromWatchLater(video.id) } returns listOf(entry)
             val viewModel = viewModel()
             val messages = messagesOf(viewModel)
             testDispatcher.scheduler.advanceUntilIdle()
@@ -205,7 +208,7 @@ class QuickActionsMessagesTest {
             assertThat(messages.map { it.text }).containsExactly(R.string.toast_removed_from_watch_later)
             viewModel.undo(messages.single().undo!!)
             testDispatcher.scheduler.advanceUntilIdle()
-            coVerify { playlistRepository.restorePlaylistVideos(listOf(entry)) }
+            coVerify { feedback.restorePlaylistVideos(listOf(entry)) }
         }
 
     @Test

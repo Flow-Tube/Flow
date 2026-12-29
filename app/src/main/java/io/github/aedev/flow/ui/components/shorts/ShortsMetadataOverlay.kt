@@ -43,6 +43,9 @@ import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
 import io.github.aedev.flow.ui.components.shared.ChannelOrganizeTarget
 import io.github.aedev.flow.ui.components.shared.FlowSubscribeButton
 import io.github.aedev.flow.ui.components.shared.FlowSubscribeButtonSize
+import io.github.aedev.flow.ui.components.shared.MediaStudioButton
+import io.github.aedev.flow.ui.components.shared.StudioLinks
+import io.github.aedev.flow.ui.components.shared.isOwnChannel
 import io.github.aedev.flow.ui.components.shared.rememberChannelOrganizeActions
 import io.github.aedev.flow.ui.components.shared.videoMetadataLine
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
@@ -109,6 +112,14 @@ internal fun ShortsMetadataOverlay(
                         isSubscribed = isSubscribed,
                         channelName = short.channelName,
                         onToggle = onSubscribeToggle,
+                    )
+                }
+
+                ShortsSubscribeControl.Button if isOwnChannel(short.channelId) -> {
+                    MediaStudioButton(
+                        label = stringResource(R.string.auth_studio_edit_video),
+                        url = StudioLinks.editVideo(short.id),
+                        compact = true,
                     )
                 }
 

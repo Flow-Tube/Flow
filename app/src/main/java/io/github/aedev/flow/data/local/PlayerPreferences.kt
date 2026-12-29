@@ -5,8 +5,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
 import io.github.aedev.flow.applock.AppLockSettings
 import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
+import io.github.aedev.flow.data.account.HomeSource
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
@@ -305,6 +307,8 @@ class PlayerPreferences(
         val REFRESH_HOME_ON_RESELECT = booleanPreferencesKey("refresh_home_on_reselect")
         val SEARCH_AUTO_KEYBOARD = booleanPreferencesKey("search_auto_keyboard")
         val FEED_AUTOPLAY = stringPreferencesKey("feed_autoplay")
+        val HOME_SOURCE = stringPreferencesKey("home_source")
+        val MUSIC_HOME_SOURCE = stringPreferencesKey("music_home_source")
         val HOME_CHIPS_ENABLED = booleanPreferencesKey("home_chips_enabled")
         val HOME_NEW_VIDEOS_BUTTON_ENABLED = booleanPreferencesKey("home_new_videos_button_enabled")
         val RELATED_CARD_STYLE = stringPreferencesKey("related_card_style")
@@ -2467,6 +2471,23 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.FEED_AUTOPLAY] = mode.name
         }
+    }
+
+    val homeSource: Flow<HomeSource> = homeSourceOf(Keys.HOME_SOURCE)
+
+    val musicHomeSource: Flow<HomeSource> = homeSourceOf(Keys.MUSIC_HOME_SOURCE)
+
+    private fun homeSourceOf(key: Preferences.Key<String>): Flow<HomeSource> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> HomeSource.entries.firstOrNull { it.name == preferences[key] } ?: HomeSource.FLOW }
+            .distinctUntilChanged()
+
+    suspend fun setHomeSource(source: HomeSource) {
+        context.playerPreferencesDataStore.edit { it[Keys.HOME_SOURCE] = source.name }
+    }
+
+    suspend fun setMusicHomeSource(source: HomeSource) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_HOME_SOURCE] = source.name }
     }
 
     val homeChipsEnabled: Flow<Boolean> =

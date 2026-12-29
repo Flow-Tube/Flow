@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
 import io.github.aedev.flow.ui.components.shared.CollectionSheetEntry
 import io.github.aedev.flow.ui.components.shared.SaveToCollectionSheet
+import io.github.aedev.flow.ui.components.shared.accountSaveEntries
 import io.github.aedev.flow.ui.screens.music.SaveSongViewModel
 
 /** Saves [track] to your music playlists, showing the ones that already hold it. */
@@ -29,12 +30,15 @@ fun SaveSongSheet(
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(track.videoId) { viewModel.loadMembership(track.videoId) }
 
+    val accountEntries = accountSaveEntries(viewModel.account, accountChoices)
+    val accountIds = remember(accountEntries) { accountEntries.mapTo(HashSet(), CollectionSheetEntry::id) }
     val entries =
-        playlists.map { playlist ->
+        playlists.filterNot { it.id in accountIds }.map { playlist ->
             CollectionSheetEntry(
                 id = playlist.id,
                 name = playlist.name,
@@ -42,7 +46,7 @@ fun SaveSongSheet(
                 thumbnailUrl = playlist.thumbnailUrl,
                 isSaved = playlist.id in savedIds,
             )
-        }
+        } + accountEntries
 
     SaveToCollectionSheet(
         title = stringResource(R.string.title_add_to_playlist),
@@ -81,10 +85,15 @@ fun SaveSongsSheet(
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val accountChoices by viewModel.account.choices.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
 
+    LaunchedEffect(tracks) { viewModel.startSavingSeveral(tracks) }
+
+    val accountEntries = accountSaveEntries(viewModel.account, accountChoices)
+    val accountIds = remember(accountEntries) { accountEntries.mapTo(HashSet(), CollectionSheetEntry::id) }
     val entries =
-        playlists.map { playlist ->
+        playlists.filterNot { it.id in accountIds }.map { playlist ->
             CollectionSheetEntry(
                 id = playlist.id,
                 name = playlist.name,
@@ -92,7 +101,7 @@ fun SaveSongsSheet(
                 thumbnailUrl = playlist.thumbnailUrl,
                 isSaved = playlist.id in savedIds,
             )
-        }
+        } + accountEntries
 
     SaveToCollectionSheet(
         title = pluralStringResource(R.plurals.add_songs_to_playlist_title, tracks.size, tracks.size),
