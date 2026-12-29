@@ -6,8 +6,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountPlan
 import io.github.aedev.flow.auth.account.AccountSettings
+import io.github.aedev.flow.auth.account.AccountSignOut
 import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.account.PremiumPlan
+import io.github.aedev.flow.auth.account.SignOutState
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
@@ -37,6 +39,7 @@ class YouTubeAccountViewModel
         private val settings: AccountSettings,
         private val premiumPlan: PremiumPlan,
         private val subscriptionImport: SubscriptionImport,
+        private val signOut: AccountSignOut,
         library: YouTubeLibrary,
     ) : ViewModel() {
         val state: StateFlow<SessionState> = accounts.state
@@ -120,7 +123,18 @@ class YouTubeAccountViewModel
             viewModelScope.launch { accounts.switchChannel(channel) }
         }
 
-        fun signOut() {
-            viewModelScope.launch { accounts.signOut() }
+        val keepPlaylists: StateFlow<Boolean> =
+            settings.keepPlaylists.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+        fun setKeepPlaylists(enabled: Boolean) {
+            viewModelScope.launch { settings.setKeepPlaylists(enabled) }
         }
+
+        val signOutState: StateFlow<SignOutState> = signOut.state
+
+        fun signOut() = signOut.start()
+
+        fun signOutAnyway() = signOut.signOutAnyway()
+
+        fun staySignedIn() = signOut.staySignedIn()
     }

@@ -2,6 +2,16 @@ package io.github.aedev.flow.auth.library
 
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 
+/** Both of [account]'s playlist lists, as read: YouTube's and YouTube Music's library. */
+internal class PlaylistLists(
+    val account: String,
+    val youtube: List<AccountLibraryPlaylist>,
+    val youtubeMusic: List<AccountLibraryPlaylist>,
+) {
+    /** The ids of the playlists the account made. */
+    fun ownIds(): Set<String> = (youtube + youtubeMusic).filter { it.isOwn }.mapTo(HashSet()) { it.playlist.id }
+}
+
 /** The account's playlists as Flow's Library shows them: each under Music or under Videos, never both. */
 internal data class AccountPlaylistSplit(
     val music: List<AccountLibraryPlaylist> = emptyList(),
