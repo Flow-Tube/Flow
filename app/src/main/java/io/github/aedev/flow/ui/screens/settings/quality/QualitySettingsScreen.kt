@@ -63,7 +63,8 @@ internal fun QualitySettingsScreen(
     val videoAudio by viewModel.videoAudio.collectAsStateWithLifecycle()
     val codec by viewModel.codec.collectAsStateWithLifecycle()
     val fallbackCodec by viewModel.fallbackCodec.collectAsStateWithLifecycle()
-    val hardwareAv1 by viewModel.hardwareAv1.collectAsStateWithLifecycle()
+    val playsAv1 by viewModel.playsAv1.collectAsStateWithLifecycle()
+    val av1NeedsSoftware by viewModel.av1NeedsSoftware.collectAsStateWithLifecycle()
     val thumbnailsWifi by viewModel.thumbnailsWifi.collectAsStateWithLifecycle()
     val thumbnailsMobile by viewModel.thumbnailsMobile.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(tab ?: SettingsTabs.QUALITY_VIDEO) }
@@ -80,8 +81,8 @@ internal fun QualitySettingsScreen(
     val shortsWifiLabel = stringResource(videoQualityLabel(shortsWifi))
     val shortsMobileLabel = stringResource(videoQualityLabel(shortsMobile))
     val videoAudioLabel = stringResource(musicQualityLabel(videoAudio))
-    val codecLabel = codecValue(codec, hardwareAv1)
-    val fallbackLabel = codecValue(fallbackCodec, hardwareAv1)
+    val codecLabel = codecValue(codec, playsAv1)
+    val fallbackLabel = codecValue(fallbackCodec, playsAv1)
     val thumbnailsWifiLabel = stringResource(thumbnailQualityLabel(thumbnailsWifi))
     val thumbnailsMobileLabel = stringResource(thumbnailQualityLabel(thumbnailsMobile))
     val musicLabels = MusicQualities.associateWith { stringResource(musicQualityLabel(it)) }
@@ -158,6 +159,7 @@ internal fun QualitySettingsScreen(
                                 QualityPicker.FALLBACK_CODEC
                         })
                     }
+                    if (av1NeedsSoftware) switch(QualityIndex.softwareAv1, viewModel.softwareAv1, viewModel::setSoftwareAv1)
                 }
                 notice("quality.video.notice", text = { stringResource(R.string.video_quality_warning) }, icon = Icons.Outlined.DataUsage)
                 group(key = "quality.thumbnails", header = R.string.settings_section_thumbnails) {
@@ -191,7 +193,7 @@ internal fun QualitySettingsScreen(
                     fallbackCodec,
                     thumbnailsWifi,
                     thumbnailsMobile,
-                    hardwareAv1,
+                    playsAv1,
                 ),
             viewModel = viewModel,
             onDismiss = { picker = null },
@@ -199,13 +201,13 @@ internal fun QualitySettingsScreen(
     }
 }
 
-/** A saved AV1 choice is kept on a device with no hardware AV1 decoder, but another codec plays. */
+/** A saved AV1 choice is kept on a device that does not play AV1, but another codec plays. */
 @Composable
 private fun codecValue(
     codec: VideoCodec,
-    hardwareAv1: Boolean,
+    playsAv1: Boolean,
 ): String =
-    if (codec == VideoCodec.AV1 && !hardwareAv1) {
+    if (codec == VideoCodec.AV1 && !playsAv1) {
         stringResource(R.string.quality_codec_av1_no_hardware, codecLabel(codec))
     } else {
         codecLabel(codec)
@@ -221,7 +223,7 @@ private data class QualityPickerState(
     val fallbackCodec: VideoCodec,
     val thumbnailsWifi: ThumbnailQuality,
     val thumbnailsMobile: ThumbnailQuality,
-    val hardwareAv1: Boolean,
+    val playsAv1: Boolean,
 )
 
 @Composable
@@ -310,7 +312,7 @@ private fun QualityPickerDialog(
                 title = stringResource(R.string.player_settings_video_codec_dialog_title),
                 description = stringResource(R.string.player_settings_video_codec_dialog_body),
                 options =
-                    codecChoices(state.hardwareAv1, state.codec).map {
+                    codecChoices(state.playsAv1, state.codec).map {
                         FlowChoice(it, codecLabel(it), autoDescription.takeIf { _ -> it == VideoCodec.AUTO })
                     },
                 selected = state.codec,
@@ -325,7 +327,7 @@ private fun QualityPickerDialog(
                 title = stringResource(R.string.player_settings_video_codec_fallback),
                 description = stringResource(R.string.player_settings_video_codec_fallback_dialog_body),
                 options =
-                    fallbackCodecs(state.codec, codecChoices(state.hardwareAv1, state.fallbackCodec)).map {
+                    fallbackCodecs(state.codec, codecChoices(state.playsAv1, state.fallbackCodec)).map {
                         FlowChoice(
                             it,
                             codecLabel(it),

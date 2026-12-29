@@ -79,6 +79,7 @@ class DownloadStreamResolver
                     ?: return ResolveOutcome.Unavailable
             if (result.isLive) return ResolveOutcome.Unavailable
             VideoDecoderSupport.attach(context)
+            VideoDecoderSupport.softwareAv1 = preferences.softwareAv1.first()
             val outcome = select(request, result, avoidItags, defaults(), acceptOtherTrack) { it.playsSmoothlyHere() }
             if (outcome !is ResolveOutcome.Resolved || request.wantsAudioOnly) return outcome
             return ResolveOutcome.Resolved(outcome.streams.copy(captions = captionsOf(request, result)))
