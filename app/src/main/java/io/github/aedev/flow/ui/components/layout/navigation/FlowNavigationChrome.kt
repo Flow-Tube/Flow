@@ -141,6 +141,7 @@ fun FlowNavigationChrome(
                 tabs = tabs,
                 selectedTab = selectedTab,
                 onTabSelected = onTabSelected,
+                labels = barLook.labels,
                 modifier =
                     Modifier
                         .testTag(FLOW_NAV_RAIL_TAG)

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.isLargeWidth
 import kotlinx.coroutines.launch
@@ -66,6 +67,7 @@ internal fun FlowNavigationRail(
     selectedTab: FlowTab?,
     onTabSelected: (FlowTab) -> Unit,
     modifier: Modifier = Modifier,
+    labels: NavBarLabels = NavBarLabels.ALWAYS,
 ) {
     val expandable = LocalWindowSizeClass.current.isLargeWidth
     val state = rememberWideNavigationRailState()
@@ -97,7 +99,9 @@ internal fun FlowNavigationRail(
                 tabs.size
             }
         val (railTabs, overflowTabs) = splitTabsForOverflow(tabs, capacity)
+        // Named items are taller than bare ones, so when only the open tab has a name, it sets the height.
         val measureItem = Modifier.onSizeChanged { itemHeightPx = it.height }
+        val measured = { selected: Boolean -> if (labels == NavBarLabels.SELECTED && !selected) Modifier else measureItem }
 
         WideNavigationRail(
             modifier = Modifier.fillMaxHeight(),
@@ -114,13 +118,15 @@ internal fun FlowNavigationRail(
         ) {
             railTabs.forEach { tab ->
                 val selected = tab == selectedTab
+                val name = stringResource(tab.labelRes)
+                val showsLabel = labels.showsOnRail(selected, railExpanded)
                 WideNavigationRailItem(
                     selected = selected,
                     onClick = { onTabSelected(tab) },
-                    icon = { Icon(imageVector = tab.icon(selected), contentDescription = null) },
-                    label = { Text(text = stringResource(tab.labelRes)) },
+                    icon = { Icon(imageVector = tab.icon(selected), contentDescription = if (showsLabel) null else name) },
+                    label = if (showsLabel) ({ Text(text = name) }) else null,
                     railExpanded = railExpanded,
-                    modifier = measureItem,
+                    modifier = measured(selected),
                 )
             }
             if (overflowTabs.isNotEmpty()) {
@@ -129,12 +135,19 @@ internal fun FlowNavigationRail(
                     selectedTab = selectedTab,
                     onTabSelected = onTabSelected,
                     railExpanded = railExpanded,
-                    modifier = measureItem,
+                    showsLabel = labels.showsOnRail(selectedTab in overflowTabs, railExpanded),
+                    modifier = measured(selectedTab in overflowTabs),
                 )
             }
         }
     }
 }
+
+/** An expanded rail always names its tabs: showing the names is what it expands for. */
+internal fun NavBarLabels.showsOnRail(
+    selected: Boolean,
+    railExpanded: Boolean,
+): Boolean = railExpanded || shows(selected)
 
 /** How many items of [itemHeightPx] fit one above the other in [availableHeightPx]. */
 internal fun railItemCapacity(
@@ -148,8 +161,10 @@ private fun RailOverflowItem(
     selectedTab: FlowTab?,
     onTabSelected: (FlowTab) -> Unit,
     railExpanded: Boolean,
+    showsLabel: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val name = stringResource(R.string.nav_more)
     var expanded by remember { mutableStateOf(false) }
     // One Box per rail slot: the rail measures every direct child as an item, and the menu's
     // popup anchor would otherwise count as one.
@@ -157,8 +172,8 @@ private fun RailOverflowItem(
         WideNavigationRailItem(
             selected = selectedTab in tabs,
             onClick = { expanded = true },
-            icon = { Icon(imageVector = Icons.Filled.MoreHoriz, contentDescription = null) },
-            label = { Text(text = stringResource(R.string.nav_more)) },
+            icon = { Icon(imageVector = Icons.Filled.MoreHoriz, contentDescription = if (showsLabel) null else name) },
+            label = if (showsLabel) ({ Text(text = name) }) else null,
             railExpanded = railExpanded,
         )
         FlowTabOverflowMenu(

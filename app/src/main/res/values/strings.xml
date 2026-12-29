@@ -5082,7 +5082,7 @@
     <string name="settings_keywords_nav_bar">bottom bar, tabs, navigation rail</string>
     <string name="settings_keywords_nav_labels">labels, names, icons only, text</string>
     <string name="settings_nav_labels_title">Tab labels</string>
-    <string name="settings_nav_labels_summary">Names under the icons in the bottom bar</string>
+    <string name="settings_nav_labels_summary">Names under the icons in the navigation bar</string>
     <string name="settings_nav_labels_always">Always</string>
     <string name="settings_nav_labels_selected">Selected</string>
     <string name="settings_nav_labels_never">Never</string>
