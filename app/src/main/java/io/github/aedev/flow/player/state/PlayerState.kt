@@ -78,6 +78,8 @@ data class AudioTrackOption(
     val label: String,
     val language: String,
     val bitrate: Long,
+    /** False for a track of a local file this device has no decoder for. */
+    val isSupported: Boolean = true,
 )
 
 /** Where a subtitle track lives, which the picker names under the track. */

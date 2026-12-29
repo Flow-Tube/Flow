@@ -15,6 +15,7 @@ class LocalAudioTracksTest {
         language: String?,
         selected: Boolean,
         label: String? = null,
+        support: Int = C.FORMAT_HANDLED,
     ): Tracks.Group {
         val format =
             Format
@@ -24,7 +25,7 @@ class LocalAudioTracksTest {
                 .setLanguage(language)
                 .setLabel(label)
                 .build()
-        return Tracks.Group(TrackGroup(id, format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(selected))
+        return Tracks.Group(TrackGroup(id, format), false, intArrayOf(support), booleanArrayOf(selected))
     }
 
     private val video =
@@ -47,10 +48,20 @@ class LocalAudioTracksTest {
     }
 
     @Test
-    fun `a file with one audio track offers no choice`() {
+    fun `a file with one audio track lists that track`() {
         val groups = LocalAudioTracks.groups(Tracks(listOf(video, audio("a", "en", true))))
 
-        assertThat(LocalAudioTracks.options(groups)).isEmpty()
+        assertThat(LocalAudioTracks.options(groups).map { it.isSupported }).containsExactly(true)
+    }
+
+    @Test
+    fun `a track the device cannot decode is listed but cannot be chosen`() {
+        val unsupported = audio("a", "ja", false, support = C.FORMAT_UNSUPPORTED_SUBTYPE)
+        val groups = LocalAudioTracks.groups(Tracks(listOf(video, unsupported, audio("b", "en", false))))
+
+        assertThat(LocalAudioTracks.options(groups).map { it.isSupported }).containsExactly(false, true).inOrder()
+        assertThat(LocalAudioTracks.selectedIndex(groups)).isEqualTo(1)
+        assertThat(LocalAudioTracks.select(TrackSelectionParameters.DEFAULT_WITHOUT_CONTEXT, groups, 0)).isNull()
     }
 
     @Test
