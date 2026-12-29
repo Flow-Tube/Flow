@@ -45,6 +45,42 @@ class ReelLockupParserTest {
         assertEquals("SEQ", reel.sequenceParams)
     }
 
+    private fun lockupWithOverlay(overlay: String) =
+        parse(
+            """
+            { "shortsLockupViewModel": {
+              "onTap": { "innertubeCommand": { "reelWatchEndpoint": { "videoId": "abcdefghijk" } } },
+              "overlayMetadata": { "primaryText": { "content": "A short title" }$overlay }
+            } }
+            """.trimIndent(),
+        ).single()
+
+    @Test
+    fun `reads the views from the second row`() {
+        val reel = lockupWithOverlay(""", "secondRow": { "metadataParts": [ { "text": { "content": "102M views" } } ] }""")
+
+        assertEquals("102M views", reel.viewsText)
+        assertEquals(102_000_000L, reel.viewCount)
+    }
+
+    @Test
+    fun `leaves out the age search joins to the views`() {
+        val reel = lockupWithOverlay(""", "secondRow": { "metadataParts": [ { "text": { "content": "15K views · 17h ago" } } ] }""")
+
+        assertEquals("15K views", reel.viewsText)
+        assertEquals(15_000L, reel.viewCount)
+    }
+
+    @Test
+    fun `a lockup without a views line has no count`() {
+        listOf("", """, "secondRow": { "metadataParts": [] }""").forEach { overlay ->
+            val reel = lockupWithOverlay(overlay)
+
+            assertNull(reel.viewsText)
+            assertEquals(0L, reel.viewCount)
+        }
+    }
+
     @Test
     fun `reads the view count from the metadata row the signed-in home uses`() {
         val reel =

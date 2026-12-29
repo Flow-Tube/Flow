@@ -82,26 +82,7 @@ internal fun JsonObject.parseReelLockup(): ReelLockup? {
             ?: return null
     val params = reelWatch?.get("params").stringOrNull()
     val overlay = lockup["overlayMetadata"].objectOrNull()
-    // The signed-in home moved the count into a metadata row: "165K views".
-    val viewsText =
-        overlay
-            ?.get("secondaryText")
-            .objectOrNull()
-            ?.get("content")
-            .stringOrNull()
-            ?: overlay
-                ?.get("secondRow")
-                .objectOrNull()
-                ?.get("metadataParts")
-                .arrayOrNull()
-                ?.firstNotNullOfOrNull {
-                    it
-                        .objectOrNull()
-                        ?.get("text")
-                        .objectOrNull()
-                        ?.get("content")
-                        .stringOrNull()
-                }
+    val viewsText = overlay?.viewsText()
     return ReelLockup(
         id = id,
         title =
@@ -128,3 +109,21 @@ internal fun JsonObject.parseReelLockup(): ReelLockup? {
         channelId = ReelParams.ownerChannelId(params),
     )
 }
+
+/**
+ * The count under the title: the only part of `secondaryText`, or the first part of the `secondRow` that
+ * replaced it, which search joins with the age ("15K views · 17h ago").
+ */
+private fun JsonObject.viewsText(): String? =
+    this["secondaryText"].youtubeText()
+        ?: this["secondRow"]
+            .objectOrNull()
+            ?.get("metadataParts")
+            .arrayOrNull()
+            ?.firstOrNull()
+            .objectOrNull()
+            ?.get("text")
+            .youtubeText()
+            ?.substringBefore(" · ")
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
