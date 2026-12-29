@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.components.shorts
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.HighQuality
@@ -22,6 +21,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.flowRowGroupShape
 import io.github.aedev.flow.ui.components.shared.playbackSpeedLabel
+import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsAudioGroup
 
 private const val THIS_SHORT_ROWS = 5
 private const val VIDEO_ROWS = 2
@@ -40,6 +40,7 @@ internal fun ShortsSettingsMainPage(
     onSpeed: () -> Unit,
     onPlaybackMode: () -> Unit,
     onAudio: () -> Unit,
+    onVideoDelay: () -> Unit,
     captionLabel: String,
     onCaptions: () -> Unit,
     onAmbientModeToggle: (Boolean) -> Unit,
@@ -114,15 +115,11 @@ internal fun ShortsSettingsMainPage(
         )
     }
 
-    FlowSectionHeader(stringResource(R.string.audio_settings_title))
-    FlowRowGroup {
-        FlowNavRow(
-            leadingIcon = Icons.Filled.AudioFile,
-            title = stringResource(R.string.shorts_audio_track),
-            shape = flowRowGroupShape(0, 1),
-            onClick = onAudio,
-        )
-    }
+    PlayerSettingsAudioGroup(
+        title = stringResource(R.string.shorts_audio_track),
+        onAudio = onAudio,
+        onVideoDelay = onVideoDelay,
+    )
 
     FlowSectionHeader(stringResource(R.string.player_settings_display))
     FlowRowGroup {

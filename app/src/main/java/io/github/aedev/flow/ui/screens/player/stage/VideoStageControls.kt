@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.VideoDelayPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.PictureInPictureHelper
 import io.github.aedev.flow.player.SleepTimerManager
@@ -70,6 +71,7 @@ internal fun VideoStageControls(
     val playerSheetState = session.sheetState
     val prefs = session.prefs
     val pipPreferences = session.pipPreferences
+    val showVideoDelay by remember(context) { VideoDelayPreferences(context).showButton }.collectAsStateWithLifecycle(false)
 
     // Mirrors the orientation FullscreenEffect is about to request, rather than the orientation the
     // window currently has: entering fullscreen on a landscape video rotates the activity, and
@@ -205,6 +207,9 @@ internal fun VideoStageControls(
             onSettingsClick = { screenState.open(PlayerSheet.Settings()) },
             onQualityClick = { screenState.open(PlayerSheet.Settings(PlayerSettingsPage.Quality)) },
             onSpeedClick = { screenState.open(PlayerSheet.Settings(PlayerSettingsPage.Speed)) },
+            onVideoDelayClick =
+                { screenState.open(PlayerSheet.Settings(PlayerSettingsPage.VideoDelay)) }
+                    .takeIf { showVideoDelay && !controlsState.isCasting && !controlsState.isSoundOnly },
             onFullscreenClick = { screenState.toggleFullscreen() },
             onResizeClick = {
                 screenState.onInteraction()

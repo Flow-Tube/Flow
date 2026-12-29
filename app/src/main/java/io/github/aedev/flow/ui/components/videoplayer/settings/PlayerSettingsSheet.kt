@@ -95,6 +95,7 @@ fun SettingsMenuDialog(
             PlayerSettingsPage.Quality -> stringResource(R.string.video_quality_title)
             PlayerSettingsPage.Speed -> stringResource(R.string.playback_speed)
             PlayerSettingsPage.Audio -> stringResource(R.string.audio_track)
+            PlayerSettingsPage.VideoDelay -> stringResource(R.string.video_delay)
             PlayerSettingsPage.Subtitles -> stringResource(R.string.filter_subtitles)
             PlayerSettingsPage.SubtitleStyle -> stringResource(R.string.subtitle_style)
             PlayerSettingsPage.Equalizer -> stringResource(R.string.equalizer)
@@ -245,6 +246,10 @@ fun SettingsMenuDialog(
                     )
                 }
 
+                PlayerSettingsPage.VideoDelay -> {
+                    VideoDelayPage()
+                }
+
                 PlayerSettingsPage.Equalizer -> {
                     val navigator = LocalMediaNavigator.current
                     EqQuickPanel(
@@ -293,6 +298,7 @@ enum class PlayerSettingsPage {
     Quality,
     Speed,
     Audio,
+    VideoDelay,
     Subtitles,
     SubtitleStyle,
     Equalizer,

@@ -45,6 +45,7 @@ import io.github.aedev.flow.ui.components.shared.flowRowGroupShape
 import io.github.aedev.flow.ui.components.shared.rememberFlowBottomSheetState
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsQualityPage
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsSubtitlesPage
+import io.github.aedev.flow.ui.components.videoplayer.settings.VideoDelayPage
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleCustomizer
 import io.github.aedev.flow.ui.screens.shorts.ShortsViewModel
 import kotlinx.coroutines.launch
@@ -88,6 +89,7 @@ internal fun ShortsSettingsSheet(
             ShortsSettingsPage.Speed -> stringResource(R.string.shorts_playback_speed)
             ShortsSettingsPage.PlaybackMode -> stringResource(R.string.shorts_playback_mode)
             ShortsSettingsPage.Audio -> stringResource(R.string.shorts_audio_track)
+            ShortsSettingsPage.VideoDelay -> stringResource(R.string.video_delay)
             ShortsSettingsPage.Captions -> stringResource(R.string.captions)
             ShortsSettingsPage.CaptionStyle -> stringResource(R.string.subtitle_style)
         }
@@ -194,6 +196,7 @@ internal fun ShortsSettingsSheet(
                         onSpeed = { state.page = ShortsSettingsPage.Speed },
                         onPlaybackMode = { state.page = ShortsSettingsPage.PlaybackMode },
                         onAudio = ::openAudio,
+                        onVideoDelay = { state.page = ShortsSettingsPage.VideoDelay },
                         captionLabel = captions.selected?.label ?: stringResource(R.string.off),
                         onCaptions = { state.page = ShortsSettingsPage.Captions },
                         onAmbientModeToggle = { enabled -> scope.launch { playerPreferences.setVideoAmbientModeEnabled(enabled) } },
@@ -247,6 +250,10 @@ internal fun ShortsSettingsSheet(
                             sheetState.dismiss()
                         },
                     )
+                }
+
+                ShortsSettingsPage.VideoDelay -> {
+                    VideoDelayPage()
                 }
 
                 ShortsSettingsPage.Captions -> {

@@ -12,6 +12,7 @@ internal data class PlayerControlActions(
     val onSettingsClick: () -> Unit = {},
     val onQualityClick: () -> Unit = {},
     val onSpeedClick: () -> Unit = {},
+    val onVideoDelayClick: (() -> Unit)? = null,
     val onFullscreenClick: () -> Unit = {},
     val onResizeClick: () -> Unit = {},
     val onPipClick: () -> Unit = {},

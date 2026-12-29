@@ -2,8 +2,10 @@ package io.github.aedev.flow.ui.components.videoplayer.settings
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -12,13 +14,17 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -161,6 +167,44 @@ class PlayerSettingsSheetTest {
         rule.waitForIdle()
 
         assertThat(callbacks.audioTrack).isEqualTo(1)
+    }
+
+    @Test
+    fun videoDelayDialogCancelsWithoutSavingEditsOrReset() {
+        var saved = 275
+        var dismissed = false
+        rule.setContent {
+            MaterialTheme { VideoDelayDialog(saved, onConfirm = { saved = it }, onDismiss = { dismissed = true }) }
+        }
+        rule.onNode(hasSetTextAction()).performTextReplacement("-137")
+        rule.onNodeWithText(string(R.string.reset)).performClick()
+        rule.onNodeWithText(string(R.string.cancel)).performClick()
+        assertThat(dismissed).isTrue()
+        assertThat(saved).isEqualTo(275)
+    }
+
+    @Test
+    fun liveDelayPreservesExactInputClampsStepsAndResets() {
+        val commits = mutableListOf<Int>()
+        val previews = mutableListOf<Int>()
+        rule.setContent {
+            MaterialTheme {
+                VideoDelayEditor(rememberTextFieldState("0"), onPreview = { previews += it }, onCommit = { commits += it })
+            }
+        }
+        val field = rule.onNode(hasSetTextAction())
+        field.performTextReplacement("-137")
+        field.performImeAction()
+        rule.onNodeWithContentDescription(context.getString(R.string.video_delay_increase, 25)).performClick()
+        field.performTextReplacement("+8123")
+        field.performImeAction()
+        rule.onNodeWithContentDescription(context.getString(R.string.video_delay_increase, 25)).assertIsNotEnabled()
+        rule.onNodeWithContentDescription(string(R.string.video_delay)).performSemanticsAction(SemanticsActions.SetProgress) {
+            it(-142f)
+        }
+        rule.onNodeWithText(string(R.string.reset)).performClick()
+        assertThat(previews).containsExactly(-150)
+        assertThat(commits).containsExactly(-137, -112, 5_000, -150, 0).inOrder()
     }
 
     @Test

@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled._360
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Equalizer
@@ -41,7 +40,6 @@ import io.github.aedev.flow.utils.formatDurationMillis
 
 private const val VIDEO_ROWS = 1
 private const val PLAYBACK_ROWS = 3
-private const val AUDIO_ROWS = 1
 private const val CAPTION_ROWS = 2
 private const val EFFECT_ROWS = 4
 private const val DISPLAY_ROWS = 2
@@ -163,20 +161,16 @@ internal fun PlayerSettingsMainPage(
         }
     }
 
-    FlowSectionHeader(stringResource(R.string.audio_settings_title))
-    FlowRowGroup {
-        FlowNavRow(
-            leadingIcon = Icons.Filled.AudioFile,
-            title = stringResource(R.string.audio_track),
-            trailingText =
-                audioTrackDisplayLabel(
-                    playerState.availableAudioTracks.getOrNull(playerState.currentAudioTrack),
-                    playerState.currentAudioTrack,
-                ),
-            shape = flowRowGroupShape(0, AUDIO_ROWS),
-            onClick = { onNavigateToPage(PlayerSettingsPage.Audio) },
-        )
-    }
+    PlayerSettingsAudioGroup(
+        title = stringResource(R.string.audio_track),
+        selectedTrack =
+            audioTrackDisplayLabel(
+                playerState.availableAudioTracks.getOrNull(playerState.currentAudioTrack),
+                playerState.currentAudioTrack,
+            ),
+        onAudio = { onNavigateToPage(PlayerSettingsPage.Audio) },
+        onVideoDelay = { onNavigateToPage(PlayerSettingsPage.VideoDelay) },
+    )
 
     FlowSectionHeader(stringResource(R.string.captions))
     FlowRowGroup {

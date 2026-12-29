@@ -25,6 +25,7 @@ import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
+import io.github.aedev.flow.data.local.VideoDelayPreferences
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
 import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -56,6 +57,7 @@ class PlaybackSettingsViewModel
     constructor(
         @ApplicationContext private val context: Context,
         private val preferences: PlayerPreferences,
+        private val videoDelay: VideoDelayPreferences,
     ) : SettingsViewModel() {
         private val overlay = PlayerOverlayPreferences()
 
@@ -224,6 +226,10 @@ class PlaybackSettingsViewModel
         val lyricsOnDemand = preferences.lyricsOnDemand.asState(false)
         val normalizeVolume = preferences.videoVolumeNormalizationEnabled.asState(DEFAULT_VIDEO_VOLUME_NORMALIZATION)
         val stableVolume = preferences.videoStableVolume.asState(DEFAULT_VIDEO_STABLE_VOLUME)
+        val videoDelayMs = videoDelay.timing.map { it.milliseconds }.asState(0)
+        val videoDelayBluetoothOnly = videoDelay.timing.map { it.bluetoothOnly }.asState(true)
+        val videoDelayMenu = videoDelay.showInMenu.asState(false)
+        val videoDelayButton = videoDelay.showButton.asState(false)
         val lyricsProviders =
             combine(preferences.lyricsProviderOrder, preferences.allLyricsProviderEnabledStates()) { order, enabled ->
                 LyricsProviderOrder.resolve(order).map { LyricsProviderState(it, enabled[it] ?: true) }
@@ -439,6 +445,14 @@ class PlaybackSettingsViewModel
         fun setNormalizeVolume(value: Boolean) = write { preferences.setVideoVolumeNormalizationEnabled(value) }
 
         fun setStableVolume(value: Boolean) = write { preferences.setVideoStableVolume(value) }
+
+        fun setVideoDelayMs(value: Int) = write { videoDelay.setDelayMs(value) }
+
+        fun setVideoDelayBluetoothOnly(value: Boolean) = write { videoDelay.setBluetoothOnly(value) }
+
+        fun setVideoDelayMenu(value: Boolean) = write { videoDelay.setShowInMenu(value) }
+
+        fun setVideoDelayButton(value: Boolean) = write { videoDelay.setShowButton(value) }
 
         fun setMusicNormalizeVolume(value: Boolean) = write { preferences.setMusicLoudnessNormalizationEnabled(value) }
 

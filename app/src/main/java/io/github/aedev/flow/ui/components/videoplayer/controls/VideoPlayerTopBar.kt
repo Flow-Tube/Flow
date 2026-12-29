@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.ClosedCaption
@@ -291,6 +292,16 @@ internal fun VideoPlayerTopBar(
                         iconSize = actionIconSize,
                         icon = Icons.Rounded.SlowMotionVideo,
                         contentDescription = stringResource(R.string.autoplay),
+                    )
+                }
+
+                actions.onVideoDelayClick?.let { openDelay ->
+                    TopBarIconButton(
+                        onClick = openDelay,
+                        buttonSize = actionButtonSize,
+                        iconSize = actionIconSize,
+                        icon = Icons.Rounded.AvTimer,
+                        contentDescription = stringResource(R.string.video_delay),
                     )
                 }
 

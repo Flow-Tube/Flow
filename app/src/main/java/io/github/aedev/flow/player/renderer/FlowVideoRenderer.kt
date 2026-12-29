@@ -4,13 +4,40 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import kotlinx.coroutines.Job
+import java.util.concurrent.atomic.AtomicInteger
 
-/** Media3's video renderer, except that a held speed boost leaves the decoder's operating rate alone; see [SpeedHold]. */
 @OptIn(UnstableApi::class)
 internal class FlowVideoRenderer(
     builder: Builder,
     private val speedHold: SpeedHold,
+    private val videoDelay: VideoDelay,
 ) : MediaCodecVideoRenderer(builder) {
+    private var delayMs: AtomicInteger? = null
+    private var delayObserver: Job? = null
+
+    override fun onStarted() {
+        super.onStarted()
+        // A cancelled observer may still finish an emission. Never share its value with the next start.
+        val current = AtomicInteger()
+        delayMs = current
+        delayObserver = videoDelay.observe(current::set)
+    }
+
+    override fun onStopped() {
+        delayObserver?.cancel()
+        delayObserver = null
+        delayMs = null
+        super.onStopped()
+    }
+
+    override fun render(
+        positionUs: Long,
+        elapsedRealtimeUs: Long,
+    ) {
+        super.render(videoRenderPositionUs(positionUs, delayMs?.get() ?: 0, playbackSpeed), elapsedRealtimeUs)
+    }
+
     override fun getCodecOperatingRateV23(
         targetPlaybackSpeed: Float,
         format: Format,
