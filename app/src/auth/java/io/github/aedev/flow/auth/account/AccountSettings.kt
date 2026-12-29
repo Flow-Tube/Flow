@@ -50,6 +50,13 @@ class AccountSettings
             context.youtubeAccountStore.edit { it[PLAN] = plan }
         }
 
+        /** When a stream of the account last read past its first minute, see [StreamCheck]. */
+        val streamCheck: Flow<String?> = context.youtubeAccountStore.data.map { it[STREAM_CHECK] }
+
+        suspend fun setStreamCheck(check: String) {
+            context.youtubeAccountStore.edit { it[STREAM_CHECK] = check }
+        }
+
         /** Whether the song cache was emptied once for Premium's better streams. */
         val songsRefreshed: Flow<Boolean> = context.youtubeAccountStore.data.map { it[SONGS_REFRESHED] ?: false }
 
@@ -70,6 +77,7 @@ class AccountSettings
             val MIRROR_ACTIONS = booleanPreferencesKey("mirror_actions")
             val REPORT_HISTORY = booleanPreferencesKey("report_history")
             val PLAN = stringPreferencesKey("plan")
+            val STREAM_CHECK = stringPreferencesKey("stream_check")
             val SONGS_REFRESHED = booleanPreferencesKey("songs_refreshed")
             val MOVE_OFFERED = stringSetPreferencesKey("playlist_move_offered")
         }

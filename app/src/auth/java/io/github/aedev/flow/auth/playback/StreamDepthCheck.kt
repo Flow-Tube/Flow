@@ -19,6 +19,28 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 
+/** That a stream of the account with the digest [account] read past its first minute at [atMs]. */
+internal data class StreamCheck(
+    val account: String,
+    val atMs: Long,
+) {
+    fun encode(): String = "$account|$atMs"
+
+    fun standsFor(
+        account: String,
+        nowMs: Long,
+    ): Boolean = this.account == account && nowMs - atMs in 0 until STANDS_MS
+
+    companion object {
+        const val STANDS_MS = 24 * 60 * 60_000L
+
+        fun decode(text: String?): StreamCheck? {
+            val parts = text?.split('|')?.takeIf { it.size == 2 } ?: return null
+            return StreamCheck(parts[0], parts[1].toLongOrNull() ?: return null)
+        }
+    }
+}
+
 /**
  * Reads a little of a stream from past its first minute. The host cuts a url it wants a token for off there and serves it
  * until then, so this shows up front what would otherwise break the song off.
