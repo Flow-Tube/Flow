@@ -76,11 +76,7 @@ class DownloadSubtitleFile
                 readStored(stored.url)?.let { return stored to it }
             }
             val translateTo = wanted.languageTag.takeUnless { it == DownloadSubtitle.ANY_LANGUAGE }
-            val online = known.ifEmpty { store.resolveOnline(videoId, translateTo) }
-            val caption =
-                pickDownloadCaption(online, wanted)
-                    ?: pickDownloadCaption(online, wanted.copy(translated = true)).takeIf { allowTranslation }
-                    ?: return null
+            val caption = findDownloadCaption(wanted, known, allowTranslation) { store.resolveOnline(videoId, translateTo) } ?: return null
             return store.fetchVtt(caption.url)?.let { caption to it }
         }
 
@@ -91,6 +87,22 @@ class DownloadSubtitleFile
             const val TAG = "DownloadSubtitleFile"
         }
     }
+
+/**
+ * The track [wanted] names in [known], else in what [askAgain] returns: the client a download got its
+ * streams from may offer no translation, as YouTube's TV clients do not.
+ */
+internal suspend fun findDownloadCaption(
+    wanted: DownloadSubtitle,
+    known: List<ResolvedCaption>,
+    allowTranslation: Boolean,
+    askAgain: suspend () -> List<ResolvedCaption>,
+): ResolvedCaption? {
+    fun pick(captions: List<ResolvedCaption>) =
+        pickDownloadCaption(captions, wanted)
+            ?: pickDownloadCaption(captions, wanted.copy(translated = true)).takeIf { allowTranslation }
+    return pick(known) ?: pick(askAgain())
+}
 
 /**
  * The track [wanted] names among [captions]: the same language and kind, else the closest

@@ -214,10 +214,18 @@ object ThumbnailUrlResolver {
                 return raw.replaceFirst(match.value, "=w$targetWidth")
             }
         }
-        val paramStart = googleCdnParamStartPattern.find(raw)?.range?.first
-        val baseUrl = if (paramStart != null) raw.substring(0, paramStart) else raw
-        return "$baseUrl=w$targetWidth"
+        return "${withoutCdnOptions(raw)}=w$targetWidth"
     }
+
+    /** The post image as its author uploaded it, at full size and in its own format. */
+    fun originalPostImage(rawUrl: String): String {
+        val sized = resolveCommunityPostImage(rawUrl, uncropped = true)
+        val base = withoutCdnOptions(sized)
+        return if (base == sized) sized else "$base=s0"
+    }
+
+    private fun withoutCdnOptions(url: String): String =
+        googleCdnParamStartPattern.find(url)?.let { url.substring(0, it.range.first) } ?: url
 
     fun fallbackVideoThumbnail(
         videoId: String,

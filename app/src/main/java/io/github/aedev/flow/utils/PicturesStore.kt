@@ -13,6 +13,9 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
+
+private const val PNG_MIME_TYPE = "image/png"
 
 /**
  * Saves [bitmap] as a PNG named [name] in Pictures/[folder], where galleries show it, and reports
@@ -25,33 +28,43 @@ suspend fun savePngToPictures(
     bitmap: Bitmap,
     folder: String,
     name: String,
+): Boolean = saveToPictures(context, folder, name, PNG_MIME_TYPE) { bitmap.writePngTo(it) }
+
+/** [savePngToPictures] for a file of any image type, whose bytes [write] puts out, reporting whether it could. */
+suspend fun saveToPictures(
+    context: Context,
+    folder: String,
+    name: String,
+    mimeType: String,
+    write: (OutputStream) -> Boolean,
 ): Boolean =
     withContext(Dispatchers.IO) {
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                saveThroughMediaStore(context, bitmap, folder, name)
+                saveThroughMediaStore(context, folder, name, mimeType, write)
             } else {
-                saveToLegacyFolder(context, bitmap, folder, name)
+                saveToLegacyFolder(context, folder, name, mimeType, write)
             }
         }.getOrDefault(false)
     }
 
 private fun saveThroughMediaStore(
     context: Context,
-    bitmap: Bitmap,
     folder: String,
     name: String,
+    mimeType: String,
+    write: (OutputStream) -> Boolean,
 ): Boolean {
     val resolver = context.contentResolver
     val values =
         ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
             put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$folder")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
     val uri = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return false
-    val written = runCatching { resolver.openOutputStream(uri)?.use { bitmap.writePngTo(it) } == true }.getOrDefault(false)
+    val written = runCatching { resolver.openOutputStream(uri)?.use(write) == true }.getOrDefault(false)
     if (!written) {
         resolver.delete(uri, null, null)
         return false
@@ -63,9 +76,10 @@ private fun saveThroughMediaStore(
 @Suppress("DEPRECATION")
 private fun saveToLegacyFolder(
     context: Context,
-    bitmap: Bitmap,
     folder: String,
     name: String,
+    mimeType: String,
+    write: (OutputStream) -> Boolean,
 ): Boolean {
     val granted =
         ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
@@ -82,7 +96,11 @@ private fun saveToLegacyFolder(
         generateSequence(1) { it + 1 }
             .map { index -> File(dir, if (index == 1) name else "$base ($index).$extension") }
             .first { !it.exists() }
-    val written = file.outputStream().use { bitmap.writePngTo(it) }
-    if (written) MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)
+    val written = runCatching { file.outputStream().use(write) }.getOrDefault(false)
+    if (written) {
+        MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf(mimeType), null)
+    } else {
+        file.delete()
+    }
     return written
 }

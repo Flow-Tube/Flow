@@ -20,18 +20,14 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +57,7 @@ import io.github.aedev.flow.ui.components.layout.LocalFlowSnackbarHostState
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.library.ActiveDownloadActions
 import io.github.aedev.flow.ui.components.library.DownloadCollectionsShelf
+import io.github.aedev.flow.ui.components.library.DownloadedImagesGrid
 import io.github.aedev.flow.ui.components.library.DownloadsRecoveryCard
 import io.github.aedev.flow.ui.components.library.DownloadsStorageCard
 import io.github.aedev.flow.ui.components.library.LibraryKindHeader
@@ -69,16 +66,16 @@ import io.github.aedev.flow.ui.components.library.MusicDownloadsList
 import io.github.aedev.flow.ui.components.library.RemoveDownloadCollectionDialog
 import io.github.aedev.flow.ui.components.library.VideosDownloadsList
 import io.github.aedev.flow.ui.components.library.libraryHeaderIsOneRow
-import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowSelectionAction
 import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
-import io.github.aedev.flow.ui.components.shared.MediaKind
+import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.components.shared.dismissKeyboardOnPress
 import io.github.aedev.flow.ui.components.shared.flowGridColumns
+import io.github.aedev.flow.ui.components.shared.shareMediaFiles
 import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
 import io.github.aedev.flow.ui.utils.rememberPickerLauncher
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.merge
 
 @Composable
 fun DownloadsScreen(
@@ -89,6 +86,7 @@ fun DownloadsScreen(
     onHomeClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DownloadsViewModel = hiltViewModel(),
+    imagesViewModel: DownloadedImagesViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val showStorageCard by viewModel.showStorageCard.collectAsStateWithLifecycle()
@@ -106,6 +104,7 @@ fun DownloadsScreen(
     LifecycleResumeEffect(Unit) {
         access = StorageAccess.read(context)
         viewModel.scanIfMoreIsReadable()
+        imagesViewModel.refresh()
         onPauseOrDispose { }
     }
     val accessRequest =
@@ -116,20 +115,22 @@ fun DownloadsScreen(
                 (context as? Activity)?.canStillAsk() == false -> context.openAppPermissionSettings()
             }
         }
-    val recoveredMessage = { count: Int ->
-        if (count > 0) {
-            context.resources.getQuantityString(R.plurals.downloads_recovered_count, count, count)
-        } else {
-            context.getString(R.string.downloads_recovered_none)
+    LaunchedEffect(viewModel) { viewModel.recovered.collect { snackbarHostState.showSnackbar(context.recoveredDownloadsMessage(it)) } }
+    DownloadsUndoEffect(viewModel, snackbarHostState)
+    val deletePrompt =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { imagesViewModel.refresh() }
+    LaunchedEffect(viewModel, imagesViewModel) {
+        merge(viewModel.deleteConsent, imagesViewModel.deleteConsent).collect {
+            deletePrompt.launch(IntentSenderRequest.Builder(it).build())
         }
     }
-    LaunchedEffect(viewModel) { viewModel.recovered.collect { snackbarHostState.showSnackbar(recoveredMessage(it)) } }
-    DownloadsUndoEffect(viewModel, snackbarHostState)
-    val deletePrompt = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
-    LaunchedEffect(viewModel) { viewModel.deleteConsent.collect { deletePrompt.launch(IntentSenderRequest.Builder(it).build()) } }
-    var selectedKind by rememberSaveable { mutableStateOf(MediaKind.Videos) }
+    val allImages by imagesViewModel.images.collectAsStateWithLifecycle()
+    val images = remember(allImages, uiState.query, uiState.sort) { allImages.filterAndSortImages(uiState.query, uiState.sort) }
+    val tabs = DownloadsTab.available(hasImages = allImages.isNotEmpty())
+    var chosenTab by rememberSaveable { mutableStateOf(DownloadsTab.VIDEOS) }
+    val selectedTab = chosenTab.takeIf { it in tabs } ?: DownloadsTab.VIDEOS
     var pendingDeletion by remember { mutableStateOf<PendingDeletion?>(null) }
-    var removeIncompleteOf by remember { mutableStateOf<MediaKind?>(null) }
+    var removeIncompleteOf by remember { mutableStateOf<Boolean?>(null) }
     var removingCollection by remember { mutableStateOf<DownloadCollectionSummary?>(null) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
     var selectedIds by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(emptySet<String>()) }
@@ -140,7 +141,7 @@ fun DownloadsScreen(
         selectedIds = emptySet()
     }
     val delete = { deletion: PendingDeletion ->
-        if (confirmDelete) {
+        if (confirmDelete || selectedTab == DownloadsTab.IMAGES) {
             pendingDeletion = deletion
         } else {
             viewModel.deleteDownloads(deletion.ids)
@@ -152,12 +153,10 @@ fun DownloadsScreen(
         viewModel.deleteDownloads(setOf(id))
     }
     val shownIds =
-        if (selectedKind ==
-            MediaKind.Videos
-        ) {
-            uiState.downloadedVideos.map { it.video.id }
-        } else {
-            uiState.downloadedMusic.map { it.track.videoId }
+        when (selectedTab) {
+            DownloadsTab.VIDEOS -> uiState.downloadedVideos.map { it.video.id }
+            DownloadsTab.MUSIC -> uiState.downloadedMusic.map { it.track.videoId }
+            DownloadsTab.IMAGES -> images.map { it.id }
         }
 
     BackHandler(enabled = selectionMode) { exitSelection() }
@@ -173,7 +172,7 @@ fun DownloadsScreen(
             onResume = viewModel::resumeVideoDownload,
             onRetry = viewModel::retryVideoDownload,
             onCancel = { id, title -> pendingDeletion = PendingDeletion(setOf(id), title, undoable = false) },
-            onCancelAll = { removeIncompleteOf = selectedKind },
+            onCancelAll = { removeIncompleteOf = selectedTab == DownloadsTab.MUSIC },
         )
     val sortChip: @Composable () -> Unit = {
         FlowSortChip(
@@ -189,7 +188,12 @@ fun DownloadsScreen(
     val listHeader: @Composable () -> Unit = {
         Column {
             if (showStorageCard) {
-                DownloadsStorageCard(uiState.storage.videoBytes, uiState.storage.musicBytes, uiState.storage.freeBytes)
+                DownloadsStorageCard(
+                    videoBytes = uiState.storage.videoBytes,
+                    musicBytes = uiState.storage.musicBytes,
+                    freeBytes = uiState.storage.freeBytes,
+                    imageBytes = allImages.sumOf { it.sizeBytes },
+                )
             }
             if (!sortInHeader) {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -234,10 +238,11 @@ fun DownloadsScreen(
                     query = uiState.query,
                     onQueryChange = viewModel::setQuery,
                     placeholder = stringResource(R.string.downloads_search_hint),
-                    selectedKind = selectedKind,
-                    onKindSelected = {
+                    options = tabs.map { FlowToggleOption(it, stringResource(it.labelRes), it.icon) },
+                    selected = selectedTab,
+                    onSelected = {
                         exitSelection()
-                        selectedKind = it
+                        chosenTab = it
                     },
                     trailing = if (sortInHeader) sortChip else null,
                 )
@@ -266,13 +271,13 @@ fun DownloadsScreen(
                 }
                 val musicColumns = flowGridColumns(compact = 1, medium = 1, expanded = 2)
                 Crossfade(
-                    targetState = selectedKind,
+                    targetState = selectedTab,
                     animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                     label = "downloads_kind",
                     modifier = Modifier.weight(1f).dismissKeyboardOnPress { focusManager.clearFocus() },
-                ) { kind ->
-                    when (kind) {
-                        MediaKind.Videos -> {
+                ) { tab ->
+                    when (tab) {
+                        DownloadsTab.VIDEOS -> {
                             VideosDownloadsList(
                                 header = listHeader,
                                 shelf = { inset ->
@@ -295,7 +300,17 @@ fun DownloadsScreen(
                             )
                         }
 
-                        MediaKind.Music -> {
+                        DownloadsTab.IMAGES -> {
+                            DownloadedImagesGrid(
+                                header = listHeader,
+                                images = images,
+                                columns = flowGridColumns(compact = 3, medium = 5, expanded = 7),
+                                query = uiState.query,
+                                selection = selection,
+                            )
+                        }
+
+                        DownloadsTab.MUSIC -> {
                             MusicDownloadsList(
                                 header = listHeader,
                                 shelf = { inset ->
@@ -323,7 +338,10 @@ fun DownloadsScreen(
                 visible = selectionMode && selectedIds.isNotEmpty(),
                 summary = pluralStringResource(R.plurals.selected_count_template, selectedIds.size, selectedIds.size),
                 actions =
-                    listOf(
+                    listOfNotNull(
+                        FlowSelectionAction(Icons.Outlined.Share, stringResource(R.string.share)) {
+                            context.shareMediaFiles(images.filter { it.id in selectedIds }.map { it.uri }, "image/*")
+                        }.takeIf { selectedTab == DownloadsTab.IMAGES },
                         FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
                             delete(PendingDeletion(selectedIds, title = null))
                         },
@@ -339,7 +357,11 @@ fun DownloadsScreen(
             onDismiss = { pendingDeletion = null },
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                if (deletion.undoable) viewModel.deleteDownloads(deletion.ids) else viewModel.cancelDownloads(deletion.ids)
+                when {
+                    selectedTab == DownloadsTab.IMAGES -> imagesViewModel.delete(deletion.ids)
+                    deletion.undoable -> viewModel.deleteDownloads(deletion.ids)
+                    else -> viewModel.cancelDownloads(deletion.ids)
+                }
                 pendingDeletion = null
                 exitSelection()
             },
@@ -359,21 +381,14 @@ fun DownloadsScreen(
         )
     }
 
-    removeIncompleteOf?.let { kind ->
-        val count = if (kind == MediaKind.Videos) uiState.incompleteVideoDownloads.size else uiState.incompleteMusicDownloads.size
-        FlowAlertDialog(
-            onDismissRequest = { removeIncompleteOf = null },
-            title = { Text(stringResource(R.string.remove_incomplete_downloads)) },
-            text = { Text(pluralStringResource(R.plurals.remove_incomplete_downloads_message, count, count)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.removeIncompleteDownloads(audioOnly = kind == MediaKind.Music)
-                        removeIncompleteOf = null
-                    },
-                ) { Text(stringResource(R.string.remove)) }
+    removeIncompleteOf?.let { audioOnly ->
+        RemoveIncompleteDialog(
+            count = if (audioOnly) uiState.incompleteMusicDownloads.size else uiState.incompleteVideoDownloads.size,
+            onDismiss = { removeIncompleteOf = null },
+            onConfirm = {
+                viewModel.removeIncompleteDownloads(audioOnly)
+                removeIncompleteOf = null
             },
-            dismissButton = { TextButton(onClick = { removeIncompleteOf = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

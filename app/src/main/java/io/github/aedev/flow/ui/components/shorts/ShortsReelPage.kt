@@ -328,6 +328,12 @@ internal fun ShortsReelPage(
             modifier = Modifier.align(Alignment.Center),
         )
 
+        ShortsReplayButton(
+            visible = showsShortsReplay(settings.playbackMode, pageState.hasEnded, sheetOpen, isInPip),
+            onClick = ::togglePlaybackWithFeedback,
+            modifier = Modifier.align(Alignment.Center),
+        )
+
         ShortsLikeBurst(
             visible = pageState.showLikeAnimation,
             onFinished = { pageState.showLikeAnimation = false },

@@ -52,6 +52,13 @@ internal object DownloadsIndex {
             R.string.settings_section_download_defaults,
             summary = R.string.settings_quick_download_quality_summary,
         )
+    val videoAudioQuality =
+        entry(
+            "video_audio_quality",
+            R.string.settings_video_download_audio_quality,
+            R.string.settings_section_download_defaults,
+            summary = R.string.settings_video_download_audio_quality_summary,
+        )
     val codec = entry("codec", R.string.default_download_codec_label, R.string.settings_section_download_defaults)
     val musicQuality =
         entry(
@@ -166,6 +173,7 @@ internal object DownloadsIndex {
             artworkCache,
             otherCache,
             quickQuality,
+            videoAudioQuality,
             codec,
             musicQuality,
             menuStyle,

@@ -112,6 +112,7 @@ private suspend fun downloadDefaultChoice(
             DownloadStreamPolicy.pickAacAudio(
                 DownloadStreamPolicy.buildDownloadAudioFormats(audioFormats),
                 prefs.preferredAudioLanguage.first(),
+                prefs.videoDownloadAudioQuality.first(),
             ),
         subtitleOptions = subtitleOptions,
         subtitleChoice = defaultDownloadSubtitle(subtitleOptions, prefs.lastDownloadSubtitleLanguage.first()),

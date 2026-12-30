@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.library
 
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -69,6 +70,30 @@ internal fun DeleteDownloadsDialog(
                 Text(text = stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
             }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** What a scan for an earlier install's downloads found. */
+internal fun Context.recoveredDownloadsMessage(count: Int): String =
+    if (count > 0) {
+        resources.getQuantityString(R.plurals.downloads_recovered_count, count, count)
+    } else {
+        getString(R.string.downloads_recovered_none)
+    }
+
+/** Asks before cancelling every download of a tab that hasn't finished. */
+@Composable
+internal fun RemoveIncompleteDialog(
+    count: Int,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    FlowAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.remove_incomplete_downloads)) },
+        text = { Text(pluralStringResource(R.plurals.remove_incomplete_downloads_message, count, count)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.remove)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

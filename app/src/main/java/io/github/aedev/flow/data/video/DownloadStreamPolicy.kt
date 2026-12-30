@@ -185,6 +185,29 @@ object DownloadStreamPolicy {
         }
     }
 
+    /** What tells one audio track of a video from another, whatever its bitrate. */
+    private fun trackKey(format: Format): List<String> =
+        listOf(format.audioTrack?.id.orEmpty(), audioLocale(format)?.toLanguageTag().orEmpty(), format.isOriginal.toString())
+
+    /** The AAC copies [selected]'s track comes in, best first; a video usually has two, near 128 and 48 kbps. */
+    fun audioQualityChoices(
+        streams: List<Format>,
+        selected: Format?,
+    ): List<Format> {
+        val key = trackKey(selected ?: return emptyList())
+        return streams
+            .filter { isAacFormat(it) && trackKey(it) == key }
+            .sortedByDescending(::audioBitrate)
+            .distinctBy(::audioBitrateKbps)
+    }
+
+    /** [track] in the copy closest to [current]'s bitrate, so switching language keeps the quality chosen. */
+    fun sameQualityIn(
+        streams: List<Format>,
+        track: Format,
+        current: Format?,
+    ): Format = current?.let { audioQualityChoices(streams, track).minByOrNull { abs(audioBitrate(it) - audioBitrate(current)) } } ?: track
+
     /**
      * The tracks a video download can pair with: one entry per track, its best AAC, in
      * [buildDownloadAudioFormats] order so the original comes first. A video with one track gives one
@@ -193,7 +216,7 @@ object DownloadStreamPolicy {
     fun audioTrackChoices(streams: List<Format>): List<Format> =
         streams
             .filter(::isAacFormat)
-            .groupBy { listOf(it.audioTrack?.id.orEmpty(), audioLocale(it)?.toLanguageTag().orEmpty(), it.isOriginal.toString()) }
+            .groupBy(::trackKey)
             .values
             .map { track -> track.maxBy(::audioBitrate) }
 

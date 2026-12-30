@@ -272,6 +272,33 @@ class DownloadStreamPolicyTest {
     }
 
     @Test
+    fun `a video's audio is offered in the qualities its own track has, best first`() {
+        val en = audio(140, averageBitrate = 129_477, trackId = "en.4", trackName = "English original")
+        val enLow = audio(139, averageBitrate = 48_000, trackId = "en.4", trackName = "English original")
+        val ar = audio(140, averageBitrate = 129_483, trackId = "ar.3", trackName = "Arabic")
+        val arLow = audio(139, averageBitrate = 48_000, trackId = "ar.3", trackName = "Arabic")
+        val opus = audio(251, mimeType = OPUS, bitrate = 160_000, trackId = "en.4", trackName = "English original")
+        val streams = listOf(arLow, opus, ar, enLow, en)
+
+        assertThat(DownloadStreamPolicy.audioQualityChoices(streams, enLow)).containsExactly(en, enLow).inOrder()
+        assertThat(DownloadStreamPolicy.audioQualityChoices(streams, null)).isEmpty()
+        assertThat(DownloadStreamPolicy.audioQualityChoices(listOf(en), en)).hasSize(1)
+    }
+
+    @Test
+    fun `switching language keeps the audio quality chosen`() {
+        val en = audio(140, averageBitrate = 129_477, trackId = "en.4", trackName = "English original")
+        val enLow = audio(139, averageBitrate = 48_000, trackId = "en.4", trackName = "English original")
+        val ar = audio(140, averageBitrate = 129_483, trackId = "ar.3", trackName = "Arabic")
+        val arLow = audio(139, averageBitrate = 48_000, trackId = "ar.3", trackName = "Arabic")
+        val streams = listOf(en, enLow, ar, arLow)
+
+        assertThat(DownloadStreamPolicy.sameQualityIn(streams, track = ar, current = enLow)).isEqualTo(arLow)
+        assertThat(DownloadStreamPolicy.sameQualityIn(streams, track = ar, current = en)).isEqualTo(ar)
+        assertThat(DownloadStreamPolicy.sameQualityIn(listOf(en, enLow, ar), track = ar, current = enLow)).isEqualTo(ar)
+    }
+
+    @Test
     fun `an audio-only download defaults to the original when every dub shares its bitrate`() {
         val streams =
             DownloadStreamPolicy.buildDownloadAudioFormats(

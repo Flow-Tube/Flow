@@ -157,6 +157,7 @@ internal class WatchSessionTracker(
     private val shortsEnabled: () -> Boolean,
     private val relatedVideosFor: (String) -> List<Video>,
     private val richVideoFor: (String) -> Video?,
+    private val onWatchedHeld: (String?) -> Unit = {},
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private inner class Session(
@@ -190,6 +191,10 @@ internal class WatchSessionTracker(
     // The video the viewer marked watched as it plays (#2632): its saves would pull the full-length
     // mark back to a partial bar.
     private var heldWatchedId: String? = null
+        set(value) {
+            field = value
+            onWatchedHeld(value)
+        }
     private var selfStartedId: String? = null
     private val prewarmedVideoIds = ConcurrentHashMap.newKeySet<String>()
 

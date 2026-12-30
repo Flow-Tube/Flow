@@ -22,6 +22,7 @@ class PlaybackTracker(
     private val onBufferingDetected: () -> Unit,
     private val onSmoothPlayback: () -> Unit,
     private val onBandwidthCheckNeeded: () -> Unit,
+    private val onAutoSave: () -> Unit = {},
     private val onLivePlaybackTick: (ExoPlayer) -> Unit = {},
 ) {
     companion object {
@@ -102,8 +103,8 @@ class PlaybackTracker(
             // Periodic auto-save signal (every 30 seconds)
             val currentTime = System.currentTimeMillis()
             if (currentTime - lastSaveTime >= PlayerConfig.AUTO_SAVE_INTERVAL_MS && player.isPlaying) {
-                Log.d(TAG, "Auto-save trigger: at ${currentPos}ms")
                 lastSaveTime = currentTime
+                onAutoSave()
             }
 
             onSponsorBlockTick(currentPos)

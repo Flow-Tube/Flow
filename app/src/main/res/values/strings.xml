@@ -1318,6 +1318,16 @@
     <string name="player_appearance_paid_promotion_subtitle">Say when a creator declared paid promotion</string>
     <string name="paid_promotion_label">Includes paid promotion</string>
     <string name="stats_for_nerds">Stats for nerds</string>
+    <string name="post_image_save">Save image</string>
+    <string name="post_images_save_all">Save all images</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Image saved to Pictures/Flow/Posts</item>
+        <item quantity="other">%d images saved to Pictures/Flow/Posts</item>
+    </plurals>
+    <plurals name="post_images_save_failed">
+        <item quantity="one">Couldn\'t save the image</item>
+        <item quantity="other">Couldn\'t save some of the images</item>
+    </plurals>
     <string name="player_frame_save">Save frame</string>
     <string name="player_frame_saved">Frame saved to Pictures/Flow</string>
     <string name="player_frame_save_failed">Couldn\'t save the frame</string>
@@ -1881,6 +1891,7 @@
     <string name="player_settings_shorts_playback_mode_title">Shorts Playback Mode</string>
     <string name="shorts_playback_mode">Playback mode</string>
     <string name="player_settings_shorts_playback_mode_loop">Loop (repeat current short)</string>
+    <string name="player_settings_shorts_playback_mode_once">Play once (stop at the end)</string>
     <string name="player_settings_shorts_playback_mode_auto_next">Auto Play Next (advance to next short)</string>
     <string name="player_settings_shorts_playback_mode_auto_interval">Auto-scroll after custom time</string>
     <plurals name="player_settings_shorts_playback_mode_auto_interval_summary">
@@ -3378,6 +3389,7 @@
         <item quantity="other">Remove %1$d paused, failed, or partial downloads? Completed downloads will not be touched.</item>
     </plurals>
     <string name="audio_track">Audio Track</string>
+    <string name="download_audio_quality">Audio quality</string>
     <string name="audio_track_number_template">%1$s %2$d</string>
     <string name="audio_track_unsupported">Not supported on this device</string>
     <string name="subtitle_auto_generated_template">%1$s (%2$s)</string>
@@ -4893,6 +4905,8 @@
     <string name="downloads_storage_used">%1$s in Flow</string>
     <string name="downloads_storage_free">%1$s free</string>
     <string name="downloads_storage_videos">Videos %1$s</string>
+    <string name="downloads_storage_images">Images %1$s</string>
+    <string name="downloads_tab_images">Images</string>
     <string name="downloads_storage_music">Music %1$s</string>
     <string name="downloads_section_in_progress">In progress</string>
     <string name="downloads_section_downloaded">Downloaded</string>
@@ -5358,6 +5372,8 @@
     <string name="settings_keywords_backup">export, import, restore, migrate, transfer, takeout, newpipe, libretube, freetube</string>
     <string name="settings_quick_download_quality">Download quality</string>
     <string name="settings_quick_download_quality_summary">Selected first when you download</string>
+    <string name="settings_video_download_audio_quality">Audio quality in videos</string>
+    <string name="settings_video_download_audio_quality_summary">Used when downloading a video</string>
     <string name="settings_music_download_quality">Song download quality</string>
     <string name="settings_music_download_quality_summary">Used for songs, albums and music playlists</string>
     <string name="download_retag_title">Tags for older downloads</string>

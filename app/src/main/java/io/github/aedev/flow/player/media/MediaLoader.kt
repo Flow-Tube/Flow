@@ -2,7 +2,6 @@ package io.github.aedev.flow.player.media
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -26,7 +25,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.player.analytics.VideoStartupTrace
 import io.github.aedev.flow.player.cache.PlayerCacheManager
 import io.github.aedev.flow.player.config.PlayerConfig
-import io.github.aedev.flow.player.datasource.PlatformCaptionTransport
+import io.github.aedev.flow.player.datasource.platformCaptionTransportOrNull
 import io.github.aedev.flow.player.renderer.subtitle.Srv3SubtitleParser
 import io.github.aedev.flow.player.resolver.VideoPlaybackResolver
 import io.github.aedev.flow.player.sabr.integration.SabrMediaSourceFactory
@@ -54,9 +53,8 @@ class MediaLoader(
     private val cacheManager: PlayerCacheManager?,
     private val surfaceManager: SurfaceManager?,
 ) {
-    // Android 13 and older have no platform Cronet, and bundling one adds ~6 MB to each APK.
-    private val platformCaptions =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) PlatformCaptionTransport(appContext) else null
+    // Null where Android has no Cronet of its own: bundling one adds ~6 MB to each APK.
+    private val platformCaptions = platformCaptionTransportOrNull(appContext)
 
     companion object {
         private const val TAG = "MediaLoader"

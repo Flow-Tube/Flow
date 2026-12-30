@@ -7,6 +7,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import okhttp3.MediaType.Companion.toMediaType
@@ -25,6 +26,7 @@ class OriginalTitleRepositoryTest {
 
     private fun repository(
         gate: CountDownLatch? = null,
+        playerTitle: suspend (String) -> Result<String?> = { Result.failure(IOException("no player")) },
         answer: (String) -> Pair<Int, String>,
     ): OriginalTitleRepository {
         val client =
@@ -50,7 +52,7 @@ class OriginalTitleRepositoryTest {
                         .body(body.toResponseBody("application/json".toMediaType()))
                         .build()
                 }.build()
-        return OriginalTitleRepository(client, Dispatchers.IO)
+        return OriginalTitleRepository(client, Dispatchers.IO, playerTitle, log = {})
     }
 
     @Test
@@ -113,12 +115,83 @@ class OriginalTitleRepositoryTest {
         }
 
     @Test
-    fun `embedding turned off is remembered as no original`() =
+    fun `a video that can't be embedded gets its title from the player once`() =
         runBlocking {
-            val titles = repository { 401 to "Unauthorized" }
+            val asked = AtomicInteger()
+            val titles =
+                repository(playerTitle = {
+                    asked.incrementAndGet()
+                    Result.success("Original")
+                }) { 401 to "Unauthorized" }
+
+            repeat(2) { assertThat(titles.originalTitle("abc123def45")).isEqualTo("Original") }
+            assertThat(requests.get()).isEqualTo(1)
+            assertThat(asked.get()).isEqualTo(1)
+        }
+
+    @Test
+    fun `a network oEmbed turns away or fails on still gets titles`() =
+        runBlocking {
+            for (code in listOf(403, 429, 500, -1)) {
+                val titles = repository(playerTitle = { Result.success("Original") }) { code to "" }
+
+                assertThat(titles.originalTitle("abc123def45")).isEqualTo("Original")
+            }
+        }
+
+    @Test
+    fun `the player is not asked when oEmbed answers or the video is gone`() =
+        runBlocking {
+            val asked = AtomicInteger()
+            val player: suspend (String) -> Result<String?> = {
+                asked.incrementAndGet()
+                Result.success("x")
+            }
+
+            assertThat(repository(playerTitle = player) { 200 to """{"title":"t"}""" }.originalTitle("abc123def45")).isEqualTo("t")
+            val gone = repository(playerTitle = player) { 404 to "" }
+            assertThat(gone.originalTitle("abc123def45")).isNull()
+            assertThat(gone.isAnswered("abc123def45")).isTrue()
+            assertThat(asked.get()).isEqualTo(0)
+        }
+
+    @Test
+    fun `a video neither knows is remembered as no original`() =
+        runBlocking {
+            val titles = repository(playerTitle = { Result.success(null) }) { 401 to "" }
 
             assertThat(titles.originalTitle("abc123def45")).isNull()
-            assertThat(titles.originalTitle("abc123def45")).isNull()
+            assertThat(titles.isAnswered("abc123def45")).isTrue()
+        }
+
+    @Test
+    fun `a card on screen asks again until it gets an answer`() =
+        runTest {
+            val asked = AtomicInteger()
+            val titles =
+                repository(playerTitle = {
+                    if (asked.incrementAndGet() < 3) Result.failure(IOException("bot check")) else Result.success("Original")
+                }) { 429 to "" }
+
+            assertThat(titles.originalTitleWithRetry("abc123def45")).isEqualTo("Original")
+            assertThat(asked.get()).isEqualTo(3)
+        }
+
+    @Test
+    fun `a card gives up after two more tries`() =
+        runTest {
+            val titles = repository { -1 to "" }
+
+            assertThat(titles.originalTitleWithRetry("abc123def45")).isNull()
+            assertThat(requests.get()).isEqualTo(3)
+        }
+
+    @Test
+    fun `a card does not ask again once it is answered`() =
+        runTest {
+            val titles = repository { 200 to """{"title":"t"}""" }
+
+            assertThat(titles.originalTitleWithRetry("abc123def45")).isEqualTo("t")
             assertThat(requests.get()).isEqualTo(1)
         }
 

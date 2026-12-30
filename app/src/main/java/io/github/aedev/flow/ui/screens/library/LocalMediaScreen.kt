@@ -49,6 +49,7 @@ import io.github.aedev.flow.ui.components.library.LibrarySelection
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
+import io.github.aedev.flow.ui.components.shared.FlowToggleOption
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.dismissKeyboardOnPress
 import io.github.aedev.flow.ui.components.shared.flowGridColumns
@@ -245,8 +246,9 @@ fun LocalMediaScreen(
                                 else -> R.string.local_search_music_hint
                             },
                         ),
-                    selectedKind = state.selection.kind,
-                    onKindSelected = {
+                    options = MediaKind.entries.map { FlowToggleOption(it, stringResource(it.labelRes), it.icon) },
+                    selected = state.selection.kind,
+                    onSelected = {
                         exitSelection()
                         viewModel.selectKind(it)
                     },

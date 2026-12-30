@@ -148,7 +148,7 @@ fun MediaPostCard(
         }
 
         post.attachment?.let { attachment ->
-            MediaPostAttachment(attachment = attachment, onVideoClick = onVideoClick, compact = compact)
+            MediaPostAttachment(attachment = attachment, post = post, onVideoClick = onVideoClick, compact = compact)
         }
 
         Row(
