@@ -271,6 +271,8 @@ class PlayerPreferences(
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
         val IMMERSIVE_MOVING_REFLECTION = booleanPreferencesKey("immersive_moving_reflection")
+        val IMMERSIVE_REFLECTION_MOTION = stringPreferencesKey("immersive_reflection_motion")
+        val IMMERSIVE_REFLECTION_BLUR = booleanPreferencesKey("immersive_reflection_blur")
         val IMMERSIVE_LOOK = stringPreferencesKey("immersive_look")
         val IMMERSIVE_SHADE = booleanPreferencesKey("immersive_shade")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
@@ -6459,12 +6461,22 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_BEHIND_ART] = behind.name }
     }
 
-    /** Whether the Reflection look's mirror follows animated artwork as it plays, instead of mirroring the still cover. */
-    val immersiveMovingReflection: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_MOVING_REFLECTION] ?: false }
+    /** How the Reflection look's mirror follows animated artwork; the older on/off switch decides until it is saved. */
+    val immersiveReflectionMotion: Flow<ReflectionMotion> =
+        context.playerPreferencesDataStore.data.map {
+            ReflectionMotion.resolve(it[Keys.IMMERSIVE_REFLECTION_MOTION], it[Keys.IMMERSIVE_MOVING_REFLECTION] ?: false)
+        }
 
-    suspend fun setImmersiveMovingReflection(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_MOVING_REFLECTION] = enabled }
+    suspend fun setImmersiveReflectionMotion(motion: ReflectionMotion) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_REFLECTION_MOTION] = motion.name }
+    }
+
+    /** Whether the Reflection look's mirror softens under the controls. */
+    val immersiveReflectionBlur: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_REFLECTION_BLUR] ?: true }
+
+    suspend fun setImmersiveReflectionBlur(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_REFLECTION_BLUR] = enabled }
     }
 
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
@@ -7449,6 +7461,21 @@ enum class ImmersiveBehindArt {
 
     companion object {
         fun fromStored(stored: String?): ImmersiveBehindArt = entries.firstOrNull { it.name == stored } ?: BLUR
+    }
+}
+
+/** Whether the Reflection look's mirror stays still, follows animated artwork a few times a second, or on every frame. */
+enum class ReflectionMotion {
+    OFF,
+    SLOW,
+    REAL_TIME,
+    ;
+
+    companion object {
+        fun resolve(
+            stored: String?,
+            legacyMoving: Boolean,
+        ): ReflectionMotion = entries.firstOrNull { it.name == stored } ?: if (legacyMoving) SLOW else OFF
     }
 }
 

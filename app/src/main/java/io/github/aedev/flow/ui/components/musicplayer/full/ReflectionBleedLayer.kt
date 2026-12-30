@@ -34,6 +34,9 @@ import kotlin.math.roundToInt
 /** The mirror is built at this width at most and drawn scaled up: it is soft everywhere but its first rows. */
 private const val WORK_WIDTH = 360
 
+/** Without its blur the whole mirror is sharp, so it needs more of the cover. */
+private const val SHARP_WORK_WIDTH = 720
+
 private const val CACHE_SIZE = 4
 
 private data class BleedKey(
@@ -122,7 +125,7 @@ private suspend fun buildBleed(
     context: Context,
     key: BleedKey,
 ): ImageBitmap? {
-    val work = minOf(WORK_WIDTH, key.side)
+    val work = minOf(if (key.style.blur) WORK_WIDTH else SHARP_WORK_WIDTH, key.side)
     val request =
         ImageRequest
             .Builder(context)

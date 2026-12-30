@@ -239,6 +239,11 @@
     <string name="player_appearance_behind_art_blur_gradient_detail">The blurred cover under a tinted gradient</string>
     <string name="player_appearance_moving_reflection_title">Moving reflection</string>
     <string name="player_appearance_moving_reflection_subtitle">The mirror follows animated artwork. Uses more battery</string>
+    <string name="player_appearance_moving_reflection_off">Off</string>
+    <string name="player_appearance_moving_reflection_slow">Slow</string>
+    <string name="player_appearance_moving_reflection_real_time">Real time</string>
+    <string name="player_appearance_reflection_blur_title">Blur the reflection</string>
+    <string name="player_appearance_reflection_blur_subtitle">Soften the mirror under the controls</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
     <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
     <string name="player_appearance_accent_title_title">Coloured song title</string>

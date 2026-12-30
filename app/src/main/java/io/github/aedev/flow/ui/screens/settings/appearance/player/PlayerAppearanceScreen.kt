@@ -162,8 +162,7 @@ internal fun PlayerAppearanceScreen(
     val fullscreenSummary = stringResource(R.string.player_fullscreen_seekbar_width_subtitle, fullscreenPadding)
     val sliderLabel = stringResource(sliderStyleLabel(sliderStyle))
     val backgroundLabel = stringResource(musicBackgroundLabel(musicBackground))
-    val lookLabel = stringResource(immersiveLookLabel(immersiveLook))
-    val behindArtLabel = stringResource(immersiveBehindArtLabel(behindArt))
+    val immersiveLabels = rememberImmersiveLabels(immersiveLook, behindArt)
     val pictureSizeLabel = stringResource(pictureSizeLabel(pictureSize))
     val gestureLabel = stringResource(gestureOverlayLabel(gestureOverlay))
     val swipeLeftLabel = stringResource(miniBarSwipeLeft.labelRes)
@@ -224,25 +223,12 @@ internal fun PlayerAppearanceScreen(
                 switch(PlayerAppearanceIndex.followLightTheme, followLightTheme, viewModel::setFollowLightTheme)
             }
             if (musicBackground == MusicPlayerBackgroundStyle.IMMERSIVE) {
-                nav(
-                    PlayerAppearanceIndex.immersiveLook,
-                    value = lookLabel,
-                    onClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
-                )
-                if (immersiveLook != ImmersiveArtworkLook.FILL) {
-                    switch(PlayerAppearanceIndex.immersiveShade, viewModel.immersiveShade, viewModel::setImmersiveShade)
-                }
-                if (immersiveLook == ImmersiveArtworkLook.REFLECTION) {
-                    switch(
-                        PlayerAppearanceIndex.immersiveMovingReflection,
-                        viewModel.immersiveMovingReflection,
-                        viewModel::setImmersiveMovingReflection,
-                    )
-                }
-                nav(
-                    PlayerAppearanceIndex.immersiveBehindArt,
-                    value = behindArtLabel,
-                    onClick = { sheet = PreviewSheet.BEHIND_ART },
+                immersiveRows(
+                    viewModel = viewModel,
+                    look = immersiveLook,
+                    labels = immersiveLabels,
+                    onLookClick = { sheet = PreviewSheet.IMMERSIVE_LOOK },
+                    onBehindArtClick = { sheet = PreviewSheet.BEHIND_ART },
                 )
             }
             switch(PlayerAppearanceIndex.hideTitle, viewModel.hideTitle, viewModel::setHideTitle)

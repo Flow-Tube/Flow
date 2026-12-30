@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -225,14 +226,17 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
 /**
  * The motion loop cropped to the whole cover's square, so a tall loop never covers the mirror below it. Its bottom
  * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line. It copies its
- * frames into [frames] for a mirror of its own.
+ * frames into [frames] for a mirror of its own, and records itself into [live] for one that follows every frame.
  */
 @Composable
 internal fun ReflectionLoopLayer(
     animatedArtwork: @Composable () -> Unit,
     frames: ReflectionFrames? = null,
+    live: GraphicsLayer? = null,
 ) {
-    Box(modifier = Modifier.wholeCoverBox(atStart = false).reflectionSeamFade()) {
+    // A mirror of the very same frame meets the loop with no line, so only a slower one needs the seam faded.
+    val edge = if (live != null) Modifier.recordedIn(live) else Modifier.reflectionSeamFade()
+    Box(modifier = Modifier.wholeCoverBox(atStart = false).then(edge)) {
         CompositionLocalProvider(LocalReflectionFrames provides frames) { animatedArtwork() }
     }
 }

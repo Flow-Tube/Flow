@@ -87,4 +87,11 @@ class ReflectionBleedTest {
     fun `the art above the seam stays clear of the mirror but for a sliver`() {
         assertTrue(ReflectionBleed.leadRows(1080) in 1..54)
     }
+
+    @Test
+    fun `without its blur the mirror is the cover's own rows`() {
+        val out = ReflectionBleed.render(cover, width, height, belowRows = 60, style = ReflectionStyle(tint = false, blur = false))
+        val lead = ReflectionBleed.leadRows(height)
+        assertTrue(close(out[(lead + 50) * width + 7], cover[(height - 1 - 20) * width + 7], tolerance = 2))
+    }
 }

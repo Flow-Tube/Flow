@@ -239,7 +239,9 @@ internal fun PlayerAnimatedArtwork(
         }
     }
     LocalReflectionFrames.current?.let { frames ->
-        ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bars = { letterbox.bars }) { letterbox.view }
+        val drawing = running && hasFrame && shown && !leaving
+        LiveFrameCounter(frames, player, drawing)
+        ReflectionSampling(frames, video, drawing, bars = { letterbox.bars }) { letterbox.view }
     }
 
     DisposableEffect(player, video) {

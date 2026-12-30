@@ -16,9 +16,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.ImmersiveBehindArt
+import io.github.aedev.flow.data.local.ReflectionMotion
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 
@@ -67,11 +69,13 @@ internal fun ImmersiveBackground(
         }
 
         else -> {
-            val reflectionStyle = ReflectionStyle(tint = layers.shade)
+            val reflectionStyle = ReflectionStyle(tint = layers.shade, blur = immersiveArt.reflectionBlur)
+            val live = immersiveArt.reflectionMotion == ReflectionMotion.REAL_TIME && liveReflectionSupported
+            val slowMotion = immersiveArt.reflectionMotion != ReflectionMotion.OFF && !live
             val loopFrames =
                 if (layers.reflection && animatedArtwork != null) {
-                    remember(cover, immersiveArt.movingReflection, reflectionStyle) {
-                        ReflectionFrames(immersiveArt.movingReflection, reflectionStyle)
+                    remember(cover, slowMotion, live, reflectionStyle) {
+                        ReflectionFrames(slowMotion, reflectionStyle, live)
                     }
                 } else {
                     null
@@ -85,14 +89,19 @@ internal fun ImmersiveBackground(
             )
             // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
             if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover, style = reflectionStyle)
-            if (loopFrames != null) LoopReflectionLayer(loopFrames)
+            val liveLoop = if (loopFrames != null && live) rememberGraphicsLayer() else null
+            if (loopFrames != null && liveLoop != null) {
+                LiveReflectionLayer(liveLoop, loopFrames)
+            } else if (loopFrames != null) {
+                LoopReflectionLayer(loopFrames)
+            }
             when {
                 animatedArtwork == null -> {
                     Unit
                 }
 
                 layers.reflection -> {
-                    ReflectionLoopLayer(animatedArtwork, loopFrames)
+                    ReflectionLoopLayer(animatedArtwork, loopFrames, liveLoop)
                 }
 
                 else -> {

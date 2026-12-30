@@ -6,10 +6,11 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** How the Reflection look's mirror is drawn: a [tint] settles it into a dark shade of the cover, off with the Shade switch. */
+/** How the Reflection look's mirror is drawn: a [tint] settles it into a dark shade of the cover, off with the Shade switch, and a [blur] grows down it. */
 @Immutable
 internal data class ReflectionStyle(
     val tint: Boolean = true,
+    val blur: Boolean = true,
 )
 
 /**
@@ -24,7 +25,7 @@ internal object ReflectionBleed {
     const val LEAD = 0.04f
 
     /** Cover rows reflected per mirror row: the mirror recedes slowly, so only the cover's bottom shows in it. */
-    private const val RECEDE = 0.4f
+    const val RECEDE = 0.4f
 
     /** The rows over which the image fades in on top of the sharp cover, as a share of the width. */
     private const val FADE_IN = 0.04f
@@ -67,7 +68,7 @@ internal object ReflectionBleed {
         val rows = lead + belowRows
         val canvas = mirrored(cover, width, coverHeight, lead, belowRows)
         val tone = tone(cover, width, coverHeight)
-        val radii = FloatArray(rows) { blurRadius(it, width) }
+        val radii = FloatArray(rows) { if (style.blur) blurRadius(it, width) else 0f }
         val levelRadii = FloatArray(LEVELS.size) { LEVELS[it] * width }
         val upper = IntArray(rows) { row -> levelRadii.indexOfFirst { it >= radii[row] }.let { if (it < 0) LEVELS.lastIndex else it } }
         val lower = IntArray(rows) { max(upper[it] - 1, 0) }
@@ -83,7 +84,7 @@ internal object ReflectionBleed {
             val high = upper[row]
             val span = levelRadii[high] - levelRadii[low]
             val mix = if (span <= 0f) 0f else ((radii[row] - levelRadii[low]) / span).coerceIn(0f, 1f)
-            val toneMix = if (style.tint) TONE_STRENGTH * smootherstep((row - lead) / (TONE_SPAN * width)) else 0f
+            val toneMix = if (style.tint) toneShare((row - lead) / width.toFloat()) else 0f
             val alpha = if (fadeIn) (smootherstep((row + 0.5f) / fadeRows) * 255).roundToInt() else 255
             val lowRow = levels[low]!!
             val highRow = levels[high]!!
@@ -100,6 +101,9 @@ internal object ReflectionBleed {
         }
         return out
     }
+
+    /** How much the tone has taken over [widths] widths of the cover below its edge. */
+    fun toneShare(widths: Float): Float = TONE_STRENGTH * smootherstep(widths / TONE_SPAN)
 
     /** The blur radius in pixels at [row]: none where the image begins, growing on a curve to the largest level. */
     fun blurRadius(
