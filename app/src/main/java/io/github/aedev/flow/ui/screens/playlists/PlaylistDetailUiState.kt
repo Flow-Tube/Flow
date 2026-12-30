@@ -20,6 +20,8 @@ data class PlaylistDetailUiState(
     val description: String = "",
     val isPrivate: Boolean = false,
     val videos: List<Video> = emptyList(),
+    /** About when each video only the account has was added: its rows show no date, as YouTube gives none. */
+    val addedAbout: Map<String, Long> = emptyMap(),
     val thumbnailUrl: String = "",
     /** The cover you chose for your own playlist, drawn over its first video's. */
     val customCover: String? = null,

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.ViewAgenda
@@ -40,8 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
-import io.github.aedev.flow.data.account.PlaylistPrivacy
-import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.backup.ExportKind
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -55,10 +51,7 @@ import io.github.aedev.flow.ui.components.library.PlaylistCreationTarget
 import io.github.aedev.flow.ui.components.library.PlaylistLibraryFilterRow
 import io.github.aedev.flow.ui.components.library.PlaylistOwnershipFilter
 import io.github.aedev.flow.ui.components.library.message
-import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
-import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MediaKind
-import io.github.aedev.flow.ui.components.shared.PlaylistPrivacyPicker
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlaylistsViewModel
 import io.github.aedev.flow.ui.utils.rememberPickerLauncher
@@ -127,10 +120,12 @@ fun PlaylistsScreen(
         remember(ownedPlaylists, savedPlaylists, accountPlaylists, ownershipFilter, listOrder) {
             val (own, saved) = accountPlaylists.partition { it.isOwn }
             orderedPlaylists(
-                ownedPlaylists.withAccountItems(own.map { it.playlist }, PlaylistInfo::id),
-                savedPlaylists.withAccountItems(saved.map { it.playlist }, PlaylistInfo::id),
+                ownedPlaylists,
+                savedPlaylists,
                 ownershipFilter,
                 listOrder,
+                accountOwned = own.map { it.playlist },
+                accountSaved = saved.map { it.playlist },
             )
         }
     val ownedMusicPlaylistIds =
@@ -360,31 +355,7 @@ fun PlaylistsScreen(
         }
     }
 
-    creationTarget?.let { target ->
-        val isVideo = target == PlaylistCreationTarget.Video
-        val onAccount by viewModel.createsOnAccount.collectAsStateWithLifecycle()
-        var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
-        CollectionEditDialog(
-            title =
-                stringResource(
-                    if (isVideo) R.string.create_new_playlist else R.string.new_playlist_button,
-                ),
-            confirmLabel = stringResource(R.string.create),
-            icon = if (isVideo) Icons.Default.VideoLibrary else Icons.Default.MusicNote,
-            extra = if (onAccount) ({ PlaylistPrivacyPicker(privacy, onSelect = { privacy = it }) }) else null,
-            onDismiss = { creationTarget = null },
-            onConfirm = { name, description ->
-                viewModel.createOnAccount(name, description, music = !isVideo, privacy = privacy) {
-                    if (isVideo) {
-                        viewModel.createPlaylist(name, description)
-                    } else {
-                        musicViewModel.createPlaylist(name, description)
-                    }
-                }
-                creationTarget = null
-            },
-        )
-    }
+    creationTarget?.let { PlaylistCreateDialog(it, viewModel, musicViewModel, onDismiss = { creationTarget = null }) }
 
     if (merging && selectedPlaylists.isNotEmpty()) {
         MergePlaylistsDialog(
@@ -406,55 +377,18 @@ fun PlaylistsScreen(
         )
     }
 
-    videoToDelete?.let { playlist ->
-        DeleteCollectionDialog(
-            collectionName = playlist.name,
-            onDismiss = { videoToDelete = null },
-            onConfirm = {
-                if (playlist.id in
-                    accountIds
-                ) {
-                    viewModel.removeFromAccount(playlist.id, playlist.id in accountOwnIds)
-                } else {
-                    viewModel.deletePlaylist(playlist.id)
-                }
-                videoToDelete = null
-            },
-        )
-    }
-
-    musicToDelete?.let { playlist ->
-        DeleteCollectionDialog(
-            collectionName = playlist.name,
-            onDismiss = { musicToDelete = null },
-            onConfirm = {
-                if (playlist.id in accountIds) {
-                    viewModel.removeFromAccount(playlist.id, playlist.id in accountOwnIds)
-                } else {
-                    musicViewModel.deletePlaylist(playlist.id)
-                }
-                musicToDelete = null
-            },
-        )
-    }
-
-    musicToRename?.let { playlist ->
-        CollectionEditDialog(
-            title = stringResource(R.string.rename_playlist_title),
-            confirmLabel = stringResource(R.string.action_rename),
-            initialName = playlist.name,
-            showDescription = false,
-            onDismiss = { musicToRename = null },
-            onConfirm = { name, _ ->
-                if (playlist.id in
-                    accountOwnIds
-                ) {
-                    viewModel.renameOnAccount(playlist.id, name)
-                } else {
-                    musicViewModel.renamePlaylist(playlist.id, name)
-                }
-                musicToRename = null
-            },
-        )
-    }
+    PlaylistsChangeDialogs(
+        videoToDelete = videoToDelete,
+        musicToDelete = musicToDelete,
+        musicToRename = musicToRename,
+        accountIds = accountIds,
+        accountOwnIds = accountOwnIds,
+        viewModel = viewModel,
+        musicViewModel = musicViewModel,
+        onDismiss = {
+            videoToDelete = null
+            musicToDelete = null
+            musicToRename = null
+        },
+    )
 }

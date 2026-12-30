@@ -48,11 +48,14 @@ enum class PlaylistSortOrder(
 }
 
 // A live stream or a row saved without its length has no duration; it sorts last by length either way.
-internal fun List<Video>.sortedForPlaylist(sortOrder: PlaylistSortOrder): List<Video> =
+internal fun List<Video>.sortedForPlaylist(
+    sortOrder: PlaylistSortOrder,
+    addedAbout: Map<String, Long> = emptyMap(),
+): List<Video> =
     when (sortOrder) {
         PlaylistSortOrder.MANUAL -> this
-        PlaylistSortOrder.DATE_ADDED_NEWEST -> sortedByDateAdded()
-        PlaylistSortOrder.DATE_ADDED_OLDEST -> sortedByDateAdded().asReversed()
+        PlaylistSortOrder.DATE_ADDED_NEWEST -> sortedByDateAdded(addedAbout)
+        PlaylistSortOrder.DATE_ADDED_OLDEST -> sortedByDateAdded(addedAbout).asReversed()
         PlaylistSortOrder.MOST_POPULAR -> sortedByDescending { it.viewCount }
         PlaylistSortOrder.DATE_PUBLISHED_NEWEST -> sortedByPublishDate(descending = true)
         PlaylistSortOrder.DATE_PUBLISHED_OLDEST -> sortedByPublishDate(descending = false)
@@ -61,7 +64,8 @@ internal fun List<Video>.sortedForPlaylist(sortOrder: PlaylistSortOrder): List<V
     }
 
 // Rows without an add time predate every timed one; those and any ties go by position, latest first.
-private fun List<Video>.sortedByDateAdded(): List<Video> = asReversed().sortedByDescending { it.addedAtInPlaylist ?: 0L }
+private fun List<Video>.sortedByDateAdded(addedAbout: Map<String, Long>): List<Video> =
+    asReversed().sortedByDescending { it.addedAtInPlaylist ?: addedAbout[it.id] ?: 0L }
 
 private fun List<Video>.sortedByPublishDate(descending: Boolean): List<Video> {
     val now = System.currentTimeMillis()

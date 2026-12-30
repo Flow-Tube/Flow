@@ -78,4 +78,18 @@ class PlaylistListOrderTest {
 
             assertThat(seen).containsExactly(listOf("b", "c", "a"), listOf("a", "c", "b")).inOrder()
         }
+
+    @Test
+    fun `the account's playlists lead by date, join by name and follow an arranged list`() {
+        val account = listOf(playlist("x", name = "Blues"), playlist("a", name = "rock"))
+
+        fun ids(order: PlaylistListOrder) = playlists.sortedWithAccount(order, account).map { it.id }
+
+        assertThat(ids(PlaylistListOrder.NEWEST)).containsExactly("x", "a", "b", "c").inOrder()
+        assertThat(ids(PlaylistListOrder.NAME)).containsExactly("b", "x", "c", "a").inOrder()
+        assertThat(ids(PlaylistListOrder.CUSTOM)).containsExactly("b", "a", "c", "x").inOrder()
+        assertThat(
+            playlists.sortedWithAccount(PlaylistListOrder.NEWEST, emptyList()).map { it.id },
+        ).containsExactly("b", "c", "a").inOrder()
+    }
 }

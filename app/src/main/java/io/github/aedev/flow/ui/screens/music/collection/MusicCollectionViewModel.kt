@@ -61,7 +61,6 @@ import java.util.Optional
 import javax.inject.Inject
 import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
 
-private const val REMOTE_TIMEOUT_MS = 12_000L
 private const val TAG = "MusicCollectionVM"
 
 private const val SHARING_TIMEOUT_MS = 5_000L
@@ -79,7 +78,7 @@ class MusicCollectionViewModel
         savedStateHandle: SavedStateHandle,
         private val playlists: PlaylistRepository,
         private val dailyMixes: DailyMixStore,
-        private val musicGraph: MusicGraphStore,
+        musicGraph: MusicGraphStore,
         private val likes: LikedVideosRepository,
         private val musicLibrary: MusicLibrary,
         private val likedMedia: LikedMediaUseCase,
@@ -96,6 +95,7 @@ class MusicCollectionViewModel
 
         val collectionId: String = checkNotNull(savedStateHandle[MUSIC_COLLECTION_ARG])
 
+        private val graph = MusicCollectionGraph(musicGraph, collectionId)
         private val detailsRequest = PlaylistDetailsRequest(context)
         private val _state = MutableStateFlow(MusicCollectionUiState())
         val state: StateFlow<MusicCollectionUiState> = _state.asStateFlow()
@@ -136,7 +136,6 @@ class MusicCollectionViewModel
 
         private var loadJob: Job? = null
         private var moreJob: Job? = null
-        private var graphRecorded = false
 
         internal val downloads = MusicCollectionDownloads(viewModelScope, collectionId, queuer, collections, _messages::send)
 
@@ -154,6 +153,7 @@ class MusicCollectionViewModel
 
         init {
             load()
+            viewModelScope.launch(PerformanceDispatcher.networkIO) { account?.let { _state.refreshOnReturn(it, collectionId) } }
         }
 
         /** Downloads every song here, all pages of them, or just [songs]; it carries on after the page closes. */
@@ -525,11 +525,11 @@ class MusicCollectionViewModel
                     isPodcast = isShow,
                 )
             }
-            val remote = fetchRemote() ?: return
+            val remote = fetchCollection(collectionId) ?: return
             val isPodcast = remote.isPodcast()
             _state.update { it.copy(details = remote, isPodcast = it.isPodcast || isPodcast) }
             if (isPodcast) playlists.keepShow(remote, podcasts)
-            recordInGraph(remote)
+            graph.record(remote)
             val savedIds = videos.map { it.id }
             val complete =
                 when {
@@ -557,7 +557,7 @@ class MusicCollectionViewModel
                 .getOrNull()
 
         private suspend fun loadRemote() {
-            val remote = (fetchRemote() ?: collections.offline(collectionId)?.toPlaylistDetails())?.withWholeCount()
+            val remote = (fetchCollection(collectionId) ?: collections.offline(collectionId)?.toPlaylistDetails())?.withWholeCount()
             if (remote == null) {
                 _state.update { it.copy(isLoading = false, failed = true) }
                 return
@@ -572,7 +572,7 @@ class MusicCollectionViewModel
                 )
             }
             onAccount.check()
-            recordInGraph(remote)
+            graph.record(remote)
         }
 
         /**
@@ -591,24 +591,6 @@ class MusicCollectionViewModel
             }
             val details = section.toPlaylistDetails(collectionId, context.getString(R.string.daily_mix_page_description))
             _state.update { it.copy(kind = MusicCollectionKind.DAILY_MIX, details = details, isLoading = false) }
-        }
-
-        private suspend fun fetchRemote(): PlaylistDetails? =
-            runCatching {
-                withTimeoutOrNull(REMOTE_TIMEOUT_MS) { YouTubeMusicService.fetchPlaylistDetails(collectionId) }
-            }.onFailure { Log.w(TAG, "Remote load failed for $collectionId", it) }
-                .getOrNull()
-
-        /** Albums and curated playlists teach the music graph, once per page. */
-        private suspend fun recordInGraph(details: PlaylistDetails) {
-            if (graphRecorded) return
-            graphRecorded = true
-            runCatching {
-                when {
-                    collectionId.startsWith("MPREb") -> musicGraph.recordAlbum(details)
-                    !collectionId.startsWith("RD") && !collectionId.startsWith("OLAK") -> musicGraph.recordPlaylist(details)
-                }
-            }.onFailure { Log.w(TAG, "Music graph write failed for $collectionId", it) }
         }
     }
 

@@ -3,7 +3,7 @@ package io.github.aedev.flow.data.local
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
-import io.github.aedev.flow.data.account.withAccountItems
+import io.github.aedev.flow.data.account.mixedWithAccount
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.di.ApplicationScope
@@ -33,7 +33,7 @@ class SavedShorts
 
         val videos: Flow<List<Video>> =
             combine(playlists.getSavedShortsFlow(), library?.read(AccountList.SAVED_SHORTS) ?: flowOf(AccountListRead())) { own, account ->
-                own.withAccountItems(account.videos, Video::id)
+                own.mixedWithAccount(account)
             }
 
         fun loadMore() = library?.loadMore(AccountList.SAVED_SHORTS)

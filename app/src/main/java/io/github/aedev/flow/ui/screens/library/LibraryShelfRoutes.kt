@@ -96,6 +96,7 @@ internal fun LibraryPlaylistsShelf(
         title = title,
         icon = section.icon,
         onTitleClick = onTitleClick,
+        firstKey = videoPlaylists?.firstOrNull()?.id,
     ) { cardWidth ->
         items(
             items = videoPlaylists.orEmpty(),
@@ -150,6 +151,7 @@ internal fun LibraryVideoShelf(
                 icon = section.icon,
                 onTitleClick = onTitleClick,
                 smallCards = smallThumbnails(),
+                firstKey = videos?.firstOrNull()?.id,
             ) { cardWidth ->
                 items(
                     items = videos.orEmpty(),

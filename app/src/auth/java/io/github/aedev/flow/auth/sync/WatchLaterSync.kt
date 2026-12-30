@@ -6,6 +6,7 @@ import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.add
@@ -26,6 +27,7 @@ class WatchLaterSync
         private val accounts: YouTubeAccounts,
         private val settings: AccountSettings,
         private val playlists: PlaylistRepository,
+        private val pages: YouTubePlaylistRepository,
         private val state: WatchLaterSyncState,
     ) {
         private val running = Mutex()
@@ -49,12 +51,16 @@ class WatchLaterSync
             if (own.isEmpty()) return emptySet()
             val record = state.read(account)
             val held = HashMap<String, Boolean>()
-            for (videoId in watchLaterToAsk(own, record, MAX_QUESTIONS)) held[videoId] = ask(videoId) ?: break
+            val top = pages.firstPage(WATCH_LATER_ID)
+            val listed = top?.videos.orEmpty().mapTo(HashSet()) { it.id }
+            val missing = missingFromTop(own, record, listed, isWholeList = listed.isNotEmpty() && top?.continuation == null)
+            listed.filter { it in own }.associateWithTo(held) { true }
+            for (videoId in watchLaterToAsk(own - listed, record, MAX_QUESTIONS, missing)) held[videoId] = ask(videoId) ?: break
             val now = System.currentTimeMillis()
             val plan = planWatchLaterSync(own, held, record, now)
             plan.remove.forEach { playlists.removeFromWatchLater(it) }
             val askedAt = record?.askedAt.orEmpty().filterKeys { it in own && it !in plan.remove } + held.keys.associateWith { now }
-            state.write(account) { WatchLaterSyncRecord(plan.seen, askedAt - plan.remove) }
+            state.write(account) { it.orEmpty().copy(seen = plan.seen, askedAt = askedAt - plan.remove) }
             return plan.remove
         }
 
@@ -66,5 +72,6 @@ class WatchLaterSync
 
         private companion object {
             const val MAX_QUESTIONS = 12
+            const val WATCH_LATER_ID = "WL"
         }
     }

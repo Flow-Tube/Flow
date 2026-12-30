@@ -90,10 +90,7 @@ class PlaylistRepository
             playlistDao.removeVideoFromPlaylist(SAVED_SHORTS_ID, videoId)
         }
 
-        fun getSavedShortsFlow(): Flow<List<Video>> =
-            playlistDao.getVideosForPlaylist(SAVED_SHORTS_ID).map { entities ->
-                entities.map { it.toDomain() }
-            }
+        fun getSavedShortsFlow(): Flow<List<Video>> = getPlaylistVideosWithAddedAtFlow(SAVED_SHORTS_ID)
 
         fun getVideoOnlySavedShortsFlow(): Flow<List<Video>> = getSavedShortsFlow().map { list -> list.filter { !it.isMusic } }
 
@@ -197,10 +194,7 @@ class PlaylistRepository
             playlistDao.deletePlaylist(WATCH_LATER_ID)
         }
 
-        fun getWatchLaterVideosFlow(): Flow<List<Video>> =
-            playlistDao.getVideosForPlaylist(WATCH_LATER_ID).map { entities ->
-                entities.map { it.toDomain() }
-            }
+        fun getWatchLaterVideosFlow(): Flow<List<Video>> = getPlaylistVideosWithAddedAtFlow(WATCH_LATER_ID)
 
         fun getVideoOnlyWatchLaterFlow(): Flow<List<Video>> = getWatchLaterVideosFlow().map { list -> list.filter { !it.isMusic } }
 

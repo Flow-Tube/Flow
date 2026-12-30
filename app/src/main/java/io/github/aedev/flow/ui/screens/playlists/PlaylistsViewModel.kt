@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountLibraryPlaylist
 import io.github.aedev.flow.data.account.AccountPlaylists
@@ -173,7 +174,9 @@ class PlaylistsViewModel
             own: Boolean,
         ) {
             val account = accountEdits ?: return
-            viewModelScope.launch { if (own) account.delete(playlistId) else account.setInLibrary(playlistId, saved = false) }
+            viewModelScope.launch {
+                tellIfRefused(if (own) account.delete(playlistId) else account.setInLibrary(playlistId, saved = false))
+            }
         }
 
         fun renameOnAccount(
@@ -181,7 +184,11 @@ class PlaylistsViewModel
             name: String,
         ) {
             val account = accountEdits ?: return
-            viewModelScope.launch { account.edit(playlistId, name, description = null) }
+            viewModelScope.launch { tellIfRefused(account.edit(playlistId, name, description = null)) }
+        }
+
+        private suspend fun tellIfRefused(done: Boolean) {
+            if (!done) _messages.send(PlaylistUiMessage(stringRes = R.string.auth_playlist_change_refused))
         }
 
         fun deletePlaylist(playlistId: String) {

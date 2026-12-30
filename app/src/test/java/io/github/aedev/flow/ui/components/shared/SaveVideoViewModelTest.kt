@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.shared
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.account.AccountPlaylistChoice
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.account.FakeAccountPlaylists
 import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -13,6 +14,7 @@ import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -37,6 +39,7 @@ class SaveVideoViewModelTest {
         mockk(relaxed = true) {
             every { playlistListOrder } returns flowOf(PlaylistListOrder.NEWEST)
         }
+    private val watchLater: AccountWatchLater = mockk(relaxed = true)
     private val queue = listOf(video("a"), video("b"))
 
     @Before
@@ -48,7 +51,7 @@ class SaveVideoViewModelTest {
     @Test
     fun `a list picked twice gets the videos once`() =
         runTest(testDispatcher) {
-            val viewModel = SaveVideoViewModel(repository, preferences)
+            val viewModel = SaveVideoViewModel(repository, preferences, accountWatchLater = watchLater)
 
             viewModel.addAll(queue, "road")
             viewModel.addAll(queue, "road")
@@ -61,7 +64,7 @@ class SaveVideoViewModelTest {
     @Test
     fun `Watch Later is filled through its own order`() =
         runTest(testDispatcher) {
-            val viewModel = SaveVideoViewModel(repository, preferences)
+            val viewModel = SaveVideoViewModel(repository, preferences, accountWatchLater = watchLater)
 
             viewModel.addAll(queue, PlaylistRepository.WATCH_LATER_ID)
             testDispatcher.scheduler.advanceUntilIdle()
@@ -74,7 +77,7 @@ class SaveVideoViewModelTest {
     fun `a failed save can be tried again`() =
         runTest(testDispatcher) {
             coEvery { repository.addVideosToPlaylist("road", queue) } throws IllegalStateException("disk full")
-            val viewModel = SaveVideoViewModel(repository, preferences)
+            val viewModel = SaveVideoViewModel(repository, preferences, accountWatchLater = watchLater)
 
             viewModel.addAll(queue, "road")
             testDispatcher.scheduler.advanceUntilIdle()
@@ -85,7 +88,7 @@ class SaveVideoViewModelTest {
     @Test
     fun `a new playlist is created before the videos go in`() =
         runTest(testDispatcher) {
-            val viewModel = SaveVideoViewModel(repository, preferences)
+            val viewModel = SaveVideoViewModel(repository, preferences, accountWatchLater = watchLater)
 
             viewModel.createAndAddAll(queue, "Trip", "")
             testDispatcher.scheduler.advanceUntilIdle()
@@ -103,7 +106,7 @@ class SaveVideoViewModelTest {
         )
 
     private fun signedIn() =
-        SaveVideoViewModel(repository, preferences, Optional.of(account)).also {
+        SaveVideoViewModel(repository, preferences, Optional.of(account), accountWatchLater = watchLater).also {
             it.startSavingSeveral(queue)
             testDispatcher.scheduler.advanceUntilIdle()
         }
@@ -126,6 +129,18 @@ class SaveVideoViewModelTest {
 
             assertThat(account.added).containsExactly("WL" to listOf("a", "b"))
             coVerify(exactly = 1) { repository.addVideosToWatchLater(queue, any()) }
+        }
+
+    @Test
+    fun `Watch Later goes to the account even before its lists have loaded`() =
+        runTest(testDispatcher) {
+            val viewModel = SaveVideoViewModel(repository, preferences, accountWatchLater = watchLater)
+            viewModel.loadMembership("a")
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.toggle(queue.first(), PlaylistRepository.WATCH_LATER_ID)
+
+            verify { watchLater.set(listOf("a"), saved = true) }
         }
 
     @Test

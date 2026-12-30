@@ -31,6 +31,7 @@ import io.github.aedev.flow.ui.components.rememberFeedGridLayout
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
+import io.github.aedev.flow.ui.utils.StayAtStart
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -67,6 +68,7 @@ fun SavedShortsGridScreen(
             BoxWithConstraints(modifier = Modifier.padding(padding)) {
                 val sidePadding = ShortCardDefaults.gridPadding(rememberFeedGridLayout(maxWidth), compactPadding = GridPadding)
                 val gridState = rememberLazyGridState()
+                gridState.StayAtStart(savedShorts.first().id)
                 LaunchedEffect(gridState, viewModel) {
                     snapshotFlow {
                         val layout = gridState.layoutInfo

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import io.github.aedev.flow.ui.components.shared.ShimmerBone
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
 import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.components.shared.dpadShelfRow
+import io.github.aedev.flow.ui.utils.StayAtStart
 
 private const val PLACEHOLDER_CARD_COUNT = 2
 private const val PLACEHOLDER_STAGGER_MS = 120
@@ -99,10 +101,13 @@ internal fun LibraryShelf(
     modifier: Modifier = Modifier,
     horizontalInset: Dp = 16.dp,
     smallCards: Boolean = false,
+    firstKey: Any? = null,
     content: LazyListScope.(cardWidth: Dp) -> Unit,
 ) {
     val headerFocus = remember { FocusRequester() }
     var headerHasFocus by remember { mutableStateOf(false) }
+    val rowState = rememberLazyListState()
+    rowState.StayAtStart(firstKey)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val cardWidth = libraryShelfCardWidth(maxWidth, smallCards)
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -123,6 +128,7 @@ internal fun LibraryShelf(
             )
 
             LazyRow(
+                state = rowState,
                 modifier = if (onTitleClick != null) Modifier.dpadShelfRow(headerFocus) { headerHasFocus } else Modifier,
                 contentPadding = PaddingValues(horizontal = horizontalInset),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -186,7 +192,13 @@ internal fun LibraryMediaShelf(
             items.mapNotNull { (it as? LibraryMediaItem.DownloadedMusicItem)?.download }
         }
 
-    LibraryShelf(title = title, icon = icon, onTitleClick = onTitleClick, smallCards = smallThumbnails()) { cardWidth ->
+    LibraryShelf(
+        title = title,
+        icon = icon,
+        onTitleClick = onTitleClick,
+        smallCards = smallThumbnails(),
+        firstKey = items.firstOrNull()?.key,
+    ) { cardWidth ->
         val artworkSize = cardWidth * 9f / 16f
         items(
             items = items,
@@ -268,7 +280,7 @@ internal fun LibraryShortsShelf(
     onTitleClick: () -> Unit,
     onShortClick: (Video) -> Unit,
 ) {
-    LibraryShelf(title = title, icon = icon, onTitleClick = onTitleClick) {
+    LibraryShelf(title = title, icon = icon, onTitleClick = onTitleClick, firstKey = shorts.firstOrNull()?.id) {
         items(shorts, key = Video::id, contentType = { "short" }) { short ->
             MediaShortCard(video = short, onClick = { onShortClick(short) }, removableFromSavedShorts = true)
         }

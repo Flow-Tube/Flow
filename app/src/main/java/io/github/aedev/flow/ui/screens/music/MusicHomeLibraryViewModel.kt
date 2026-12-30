@@ -9,7 +9,6 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.librarySongsCard
-import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -21,7 +20,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.podcast.ContinueEpisode
 import io.github.aedev.flow.data.music.podcast.MusicPodcastLibrary
 import io.github.aedev.flow.data.music.similarity.SimilarDiscovery
-import io.github.aedev.flow.data.playlist.sortedFor
+import io.github.aedev.flow.data.playlist.sortedWithAccount
 import io.github.aedev.flow.ui.components.music.section.MusicHomeShelf
 import io.github.aedev.flow.ui.components.music.section.likedMusicCard
 import kotlinx.coroutines.Job
@@ -82,7 +81,7 @@ class MusicHomeLibraryViewModel
                 accountPlaylists,
                 podcastLibrary.shows,
             ) { playlists, order, own, shows ->
-                playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id).partition { it.id in shows }.let { (podcasts, others) ->
+                playlists.sortedWithAccount(order, own).partition { it.id in shows }.let { (podcasts, others) ->
                     podcasts.map { it.toShelfPlaylist() } to others.take(SHELF_LIMIT).map { it.toShelfPlaylist() }
                 }
             }.stateIn(viewModelScope, sharing, emptyList<MusicPlaylist>() to emptyList())
