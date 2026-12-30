@@ -3384,6 +3384,7 @@
         <item quantity="other">Remove %1$d paused, failed, or partial downloads? Completed downloads will not be touched.</item>
     </plurals>
     <string name="audio_track">Audio Track</string>
+    <string name="download_audio_quality">Audio quality</string>
     <string name="audio_track_number_template">%1$s %2$d</string>
     <string name="audio_track_unsupported">Not supported on this device</string>
     <string name="subtitle_auto_generated_template">%1$s (%2$s)</string>
@@ -5366,6 +5367,8 @@
     <string name="settings_keywords_backup">export, import, restore, migrate, transfer, takeout, newpipe, libretube, freetube</string>
     <string name="settings_quick_download_quality">Download quality</string>
     <string name="settings_quick_download_quality_summary">Selected first when you download</string>
+    <string name="settings_video_download_audio_quality">Audio quality in videos</string>
+    <string name="settings_video_download_audio_quality_summary">Used when downloading a video</string>
     <string name="settings_music_download_quality">Song download quality</string>
     <string name="settings_music_download_quality_summary">Used for songs, albums and music playlists</string>
     <string name="download_retag_title">Tags for older downloads</string>

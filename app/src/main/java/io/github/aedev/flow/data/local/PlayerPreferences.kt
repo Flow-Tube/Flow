@@ -616,6 +616,7 @@ class PlayerPreferences(
         val DEFAULT_DOWNLOAD_QUALITY = device(stringPreferencesKey("default_download_quality"))
         val DEFAULT_DOWNLOAD_CODEC = device(stringPreferencesKey("default_download_codec"))
         val MUSIC_DOWNLOAD_QUALITY = device(stringPreferencesKey("music_download_quality"))
+        val VIDEO_DOWNLOAD_AUDIO_QUALITY = device(stringPreferencesKey("video_download_audio_quality"))
         val DOWNLOAD_RETAG_RESULT = device(stringPreferencesKey("download_retag_result"))
         val DOWNLOAD_LOCATION = device(stringPreferencesKey("download_location"))
         val MUSIC_DOWNLOAD_LOCATION = device(stringPreferencesKey("music_download_location"))
@@ -6131,6 +6132,20 @@ class PlayerPreferences(
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.MUSIC_DOWNLOAD_QUALITY] = quality.label
         }
+    }
+
+    /** The sound a video download takes (#3104); playback has its own [videoAudioQuality]. */
+    val videoDownloadAudioQuality: Flow<MusicAudioQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_DOWNLOAD_AUDIO_QUALITY]
+                    ?.let(MusicAudioQuality::fromString)
+                    ?.takeIf { it != MusicAudioQuality.AUTO }
+                    ?: MusicAudioQuality.HIGH
+            }
+
+    suspend fun setVideoDownloadAudioQuality(quality: MusicAudioQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.VIDEO_DOWNLOAD_AUDIO_QUALITY] = quality.label }
     }
 
     /** What the one pass that tagged older downloads did, once it has run; null before. */
