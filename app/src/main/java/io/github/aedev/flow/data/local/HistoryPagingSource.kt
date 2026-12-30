@@ -88,7 +88,8 @@ private val NoUnfinishedBounds =
 /**
  * The History list a page at a time (#2836), so the screen never holds the whole table. Keys are
  * keyset cursors read from the raw rows, so [present] may drop rows without breaking the paging.
- * A refresh starts half a load above where the viewer is, and pages load both ways from there.
+ * A refresh starts half a load above where the viewer is, and pages load both ways from there. Near the top it starts at
+ * the top itself, so rows that are new there come with it instead of dropping in a page later.
  */
 internal class HistoryPagingSource<T : Any>(
     private val oldestFirst: Boolean,
@@ -100,7 +101,9 @@ internal class HistoryPagingSource<T : Any>(
 
     override fun getRefreshKey(state: PagingState<HistoryCursor, T>): HistoryCursor? {
         val anchor = state.anchorPosition ?: return null
-        return state.closestItemToPosition((anchor - state.config.initialLoadSize / 2).coerceAtLeast(0))?.let(cursorOf)
+        val from = anchor - state.config.initialLoadSize / 2
+        if (from <= 0 && state.pages.firstOrNull()?.prevKey == null) return null
+        return state.closestItemToPosition(from.coerceAtLeast(0))?.let(cursorOf)
     }
 
     override suspend fun load(params: LoadParams<HistoryCursor>): LoadResult<HistoryCursor, T> {

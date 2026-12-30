@@ -16,6 +16,9 @@ enum class AccountList {
     LIKED_VIDEOS,
     LIKED_MUSIC,
     HISTORY,
+
+    /** Songs played in YouTube Music, which keeps a history of its own; read when History opens. */
+    MUSIC_HISTORY,
     SAVED_SHORTS,
 
     /** Songs added to the account's YouTube Music library, apart from its likes. */

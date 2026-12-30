@@ -220,11 +220,15 @@ class QuickActionsViewModel
         fun removeFromHistory(video: Video) {
             viewModelScope.launch {
                 runAction {
-                    val entry = viewHistory.getVideoHistory(video.id).first() ?: return@runAction
-                    viewHistory.clearVideoHistory(video.id)
-                    musicPlaylists.removeFromHistory(video.id)
-                    accountLibrary.ifPresent { viewModelScope.launch { it.removeFromHistory(video.id, entry.isMusic) } }
-                    emit(R.string.removed_from_history, undo = QuickActionUndo.HistoryRemoval(entry))
+                    val entry = viewHistory.getVideoHistory(video.id).first()
+                    // A card can show a watch only the account has.
+                    if (entry == null && !accountLibrary.isPresent) return@runAction
+                    if (entry != null) {
+                        viewHistory.clearVideoHistory(video.id)
+                        musicPlaylists.removeFromHistory(video.id)
+                    }
+                    accountLibrary.ifPresent { viewModelScope.launch { it.removeFromHistory(video.id, entry?.isMusic ?: video.isMusic) } }
+                    emit(R.string.removed_from_history, undo = entry?.let(QuickActionUndo::HistoryRemoval))
                 }
             }
         }

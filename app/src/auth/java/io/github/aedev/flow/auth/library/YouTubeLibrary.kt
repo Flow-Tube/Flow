@@ -267,6 +267,7 @@ class YouTubeLibrary
                         AccountList.SAVED_SHORTS -> savedShorts.remove(videoId)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
                         AccountList.HISTORY -> history.remove(videoId)
+                        AccountList.MUSIC_HISTORY -> history.removeSong(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
                     }
                 }
@@ -279,7 +280,7 @@ class YouTubeLibrary
             videoId: String,
             isMusic: Boolean,
         ) {
-            if (isMusic) history.removeSong(videoId) else remove(AccountList.HISTORY, setOf(videoId))
+            remove(if (isMusic) AccountList.MUSIC_HISTORY else AccountList.HISTORY, setOf(videoId))
         }
 
         override val historyPaused: Flow<Boolean?> =
@@ -406,6 +407,10 @@ class YouTubeLibrary
 
                 AccountList.HISTORY -> {
                     history.page(token)
+                }
+
+                AccountList.MUSIC_HISTORY -> {
+                    history.songs()
                 }
 
                 AccountList.LIBRARY_SONGS -> {
