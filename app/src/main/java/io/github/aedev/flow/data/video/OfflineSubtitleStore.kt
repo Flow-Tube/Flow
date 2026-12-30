@@ -5,13 +5,12 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
+import io.github.aedev.flow.player.datasource.CaptionTextFetcher
 import io.github.aedev.flow.player.stream.CaptionFormat
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.ResolvedCaption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -31,7 +30,7 @@ class OfflineSubtitleStore
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
-        private val httpClient: OkHttpClient,
+        private val captionText: CaptionTextFetcher,
     ) {
         private val rootDir: File
             get() = File(context.filesDir, ROOT_DIR)
@@ -185,24 +184,7 @@ class OfflineSubtitleStore
             return true
         }
 
-        private fun fetchVttBody(url: String): String? =
-            try {
-                httpClient
-                    .newCall(Request.Builder().url(url).build())
-                    .execute()
-                    .use { response ->
-                        val body = response.body?.string()
-                        if (!response.isSuccessful || body.isNullOrBlank() || !body.startsWith(VTT_MAGIC)) {
-                            Log.w(TAG, "Caption fetch rejected (${response.code})")
-                            null
-                        } else {
-                            body
-                        }
-                    }
-            } catch (e: Exception) {
-                Log.w(TAG, "Caption fetch failed: ${e.message}")
-                null
-            }
+        private fun fetchVttBody(url: String): String? = captionText.fetch(url)?.takeIf { it.startsWith(VTT_MAGIC) }
 
         private fun captionFileName(
             languageTag: String,

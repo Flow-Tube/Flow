@@ -7,6 +7,7 @@ import io.github.aedev.flow.data.video.downloader.tags.DownloadKind
 import io.github.aedev.flow.data.video.downloader.tags.DownloadTags
 import io.github.aedev.flow.player.stream.CaptionFormat
 import io.github.aedev.flow.player.stream.ResolvedCaption
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class DownloadSubtitlePickTest {
@@ -37,6 +38,24 @@ class DownloadSubtitlePickTest {
         assertThat(pickDownloadCaption(tracks, DownloadSubtitle(DownloadSubtitle.ANY_LANGUAGE))).isEqualTo(tracks[1])
         assertThat(pickDownloadCaption(tracks, DownloadSubtitle.OFF)).isNull()
     }
+
+    @Test
+    fun `a translation the known tracks lack is asked for again`() =
+        runTest {
+            val known = tracks.filterNot { it.isTranslated }
+            val french = DownloadSubtitle("fr", translated = true)
+
+            assertThat(findDownloadCaption(french, known, allowTranslation = false) { tracks }).isEqualTo(tracks[3])
+            assertThat(findDownloadCaption(french, known, allowTranslation = false) { emptyList() }).isNull()
+        }
+
+    @Test
+    fun `a track already known is not asked for again`() =
+        runTest {
+            val found = findDownloadCaption(DownloadSubtitle("en"), tracks, allowTranslation = false) { error("asked again") }
+
+            assertThat(found).isEqualTo(tracks[1])
+        }
 
     @Test
     fun `the choice and the written file survive the stored request`() {
