@@ -116,6 +116,7 @@ class DownloadStreamResolver
                         ?.codecKey,
                 language = preferences.preferredAudioLanguage.first(),
                 musicQuality = preferences.musicDownloadQuality.first(),
+                videoAudioQuality = preferences.videoDownloadAudioQuality.first(),
             )
 
         internal data class SelectionDefaults(
@@ -123,6 +124,7 @@ class DownloadStreamResolver
             val codec: String?,
             val language: String?,
             val musicQuality: MusicAudioQuality = MusicAudioQuality.HIGH,
+            val videoAudioQuality: MusicAudioQuality = MusicAudioQuality.HIGH,
         )
 
         internal companion object {
@@ -152,8 +154,7 @@ class DownloadStreamResolver
                         .filterNot { it.itag in avoidItags }
                 val language = request.audioLanguage ?: defaults.language
                 val durationMs = result.durationMs()
-                // A song is only its audio, so it is the one download the song quality setting shapes.
-                val quality = if (request.wantsAudioOnly) defaults.musicQuality else MusicAudioQuality.HIGH
+                val quality = if (request.wantsAudioOnly) defaults.musicQuality else defaults.videoAudioQuality
 
                 // Every dub of a video shares one itag (140 for AAC), so a picked track is found by its
                 // track id first, or the itag alone lands on whichever dub sorts first (#1444).

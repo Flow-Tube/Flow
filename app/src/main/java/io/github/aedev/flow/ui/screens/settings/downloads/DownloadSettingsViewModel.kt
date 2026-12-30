@@ -92,6 +92,7 @@ class DownloadSettingsViewModel
 
         val quickQuality = preferences.defaultDownloadQuality.asState(VideoQuality.Q_720P)
         val codec = preferences.defaultDownloadCodec.asState(VideoCodec.AUTO)
+        val videoAudioQuality = preferences.videoDownloadAudioQuality.asState(MusicAudioQuality.HIGH)
         val musicQuality = preferences.musicDownloadQuality.asState(MusicAudioQuality.HIGH)
         val menuStyle = preferences.downloadDialogStyle.asState(DownloadDialogStyle.FULL)
         val askEveryTime = preferences.downloadAskEveryTime.asState(true)
@@ -174,6 +175,8 @@ class DownloadSettingsViewModel
         fun setQuickQuality(value: VideoQuality) = write { preferences.setDefaultDownloadQuality(value) }
 
         fun setCodec(value: VideoCodec) = write { preferences.setDefaultDownloadCodec(value) }
+
+        fun setVideoAudioQuality(value: MusicAudioQuality) = write { preferences.setVideoDownloadAudioQuality(value) }
 
         fun setMusicQuality(value: MusicAudioQuality) = write { preferences.setMusicDownloadQuality(value) }
 

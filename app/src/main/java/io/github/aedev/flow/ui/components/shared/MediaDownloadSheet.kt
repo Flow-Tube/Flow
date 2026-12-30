@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoCodec
 import io.github.aedev.flow.data.local.VideoQuality
@@ -78,6 +79,7 @@ fun MediaDownloadSheet(
     val preferredLang by prefs.preferredAudioLanguage.collectAsState(initial = "")
     val defaultQuality by prefs.defaultDownloadQuality.collectAsState(initial = null)
     val defaultCodec by prefs.defaultDownloadCodec.collectAsState(initial = VideoCodec.AUTO)
+    val videoAudioQuality by prefs.videoDownloadAudioQuality.collectAsState(initial = MusicAudioQuality.HIGH)
     val lastSubtitleLanguage by prefs.lastDownloadSubtitleLanguage.collectAsState(initial = null)
 
     val qualities =
@@ -85,16 +87,16 @@ fun MediaDownloadSheet(
             DownloadSheetChoices.qualities(DownloadStreamPolicy.buildDownloadVideoFormats(innerTubeVideoFormats))
         }
     val audioStreams = remember(innerTubeAudioFormats) { DownloadStreamPolicy.buildDownloadAudioFormats(innerTubeAudioFormats) }
-    val audioTracks = remember(audioStreams) { DownloadStreamPolicy.audioTrackChoices(audioStreams) }
     val subtitleOptions = remember(subtitles) { downloadableSubtitles(subtitles) }
     val preferredCodec = defaultCodec.takeIf { it != VideoCodec.AUTO }?.codecKey
 
     var chosenHeight by remember(qualities) { mutableStateOf<Int?>(null) }
     var chosenOption by remember(qualities) { mutableStateOf<DownloadFormatOption?>(null) }
     var chosenAudio by remember(audioStreams) { mutableStateOf<Format?>(null) }
-    var videoAudio by remember(audioStreams, preferredLang) {
-        mutableStateOf(DownloadStreamPolicy.pickAacAudio(audioStreams, preferredLang))
+    var videoAudio by remember(audioStreams, preferredLang, videoAudioQuality) {
+        mutableStateOf(DownloadStreamPolicy.pickAacAudio(audioStreams, preferredLang, videoAudioQuality))
     }
+    val sizes = rememberDownloadSizes(streamSizes, innerTubeVideoFormats, videoAudio, video.duration)
     var allLanguages by remember(audioStreams) { mutableStateOf(false) }
     val primaryAudio =
         remember(audioStreams, preferredLang) {
@@ -129,7 +131,7 @@ fun MediaDownloadSheet(
             else -> {
                 listOfNotNull(
                     VideoCodecUtils.qualityLabelWithFrameRate(quality.height, quality.fps),
-                    approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(quality.height, option.codecKey)]),
+                    approxDownloadSizeLabel(sizes[VideoCodecUtils.streamSizeKey(quality.height, option.codecKey)]),
                 ).joinToString(separator)
             }
         }
@@ -192,7 +194,7 @@ fun MediaDownloadSheet(
             val stutters = stringResource(R.string.download_may_stutter)
             DownloadTileGrid(items = qualities, columns = VIDEO_COLUMNS) { item, modifier ->
                 val tileOption = DownloadSheetChoices.option(item, option, preferredCodec) { smoothItags.playsSmoothly(item.format(it)) }
-                val size = tileOption?.let { approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(item.height, it.codecKey)]) }
+                val size = tileOption?.let { approxDownloadSizeLabel(sizes[VideoCodecUtils.streamSizeKey(item.height, it.codecKey)]) }
                 DownloadChoiceTile(
                     title = VideoCodecUtils.qualityLabelWithFrameRate(item.height, item.fps),
                     detail =
@@ -218,13 +220,14 @@ fun MediaDownloadSheet(
                     modifier = Modifier.padding(start = DownloadSheetPadding, end = DownloadSheetPadding, top = SectionGap),
                 )
             }
-            if (audioOnly == null && (audioTracks.size > 1 || subtitleOptions.isNotEmpty())) {
+            val asksAudio = hasAudioChoice(audioStreams, videoAudio)
+            if (audioOnly == null && (asksAudio || subtitleOptions.isNotEmpty())) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(DownloadRowGap),
                     modifier = Modifier.padding(start = DownloadSheetPadding, end = DownloadSheetPadding, top = SectionGap),
                 ) {
-                    if (audioTracks.size > 1) {
-                        DownloadAudioTrackRow(tracks = audioTracks, selected = videoAudio, onSelect = { videoAudio = it })
+                    if (asksAudio) {
+                        DownloadAudioRows(audioStreams, videoAudio, onSelect = { videoAudio = it })
                     }
                     if (subtitleOptions.isNotEmpty()) {
                         DownloadSubtitleRow(options = subtitleOptions, selected = subtitleChoice, onSelect = { subtitleChoice = it })
@@ -297,32 +300,6 @@ internal fun startVideo(
     DownloadLauncher.startVideoDownload(context, video, format, audio, subtitle = subtitle)
     if (subtitleOptions.isNotEmpty()) rememberDownloadSubtitleChoice(prefs, subtitleChoice)
     return true
-}
-
-/** The language the video downloads with: the original or one of its dubs. */
-@Composable
-internal fun DownloadAudioTrackRow(
-    tracks: List<Format>,
-    selected: Format?,
-    onSelect: (Format) -> Unit,
-) {
-    DownloadDropdownRow(
-        label = stringResource(R.string.audio_track),
-        value = selected?.let { audioTrackLabel(it) }.orEmpty(),
-        options = tracks.map { track -> audioTrackLabel(track) to { onSelect(track) } },
-    )
-}
-
-/** YouTube already names the original track "… original"; a track named only by its locale gets the word added. */
-@Composable
-private fun audioTrackLabel(track: Format): String {
-    val original = stringResource(R.string.audio_track_original)
-    val language = DownloadStreamPolicy.audioLanguageLabel(track) ?: return original
-    return if (track.isOriginal && !language.contains(original, ignoreCase = true)) {
-        listOf(language, original).joinToString(stringResource(R.string.list_separator_dot))
-    } else {
-        language
-    }
 }
 
 internal fun resolutionBadge(height: Int): Int? =
