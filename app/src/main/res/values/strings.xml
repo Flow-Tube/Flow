@@ -4896,6 +4896,8 @@
     <string name="downloads_storage_used">%1$s in Flow</string>
     <string name="downloads_storage_free">%1$s free</string>
     <string name="downloads_storage_videos">Videos %1$s</string>
+    <string name="downloads_storage_images">Images %1$s</string>
+    <string name="downloads_tab_images">Images</string>
     <string name="downloads_storage_music">Music %1$s</string>
     <string name="downloads_section_in_progress">In progress</string>
     <string name="downloads_section_downloaded">Downloaded</string>

@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.library
 
 import androidx.annotation.StringRes
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.images.SavedPostImage
 import io.github.aedev.flow.data.music.DownloadedTrack
 import io.github.aedev.flow.data.video.DownloadedVideo
 
@@ -52,6 +53,20 @@ internal fun List<DownloadedTrack>.filterAndSortTracks(
                 DownloadSort.LARGEST -> compareByDescending { it.fileSize }
                 DownloadSort.TITLE -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.track.title }
                 DownloadSort.CHANNEL -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.track.artist }
+            },
+        )
+
+internal fun List<SavedPostImage>.filterAndSortImages(
+    query: String,
+    sort: DownloadSort,
+): List<SavedPostImage> =
+    filter { matches(query, it.channelName) }
+        .sortedWith(
+            when (sort) {
+                DownloadSort.NEWEST -> compareByDescending<SavedPostImage> { it.savedAtSeconds }.thenBy { it.name }
+                DownloadSort.OLDEST -> compareBy({ it.savedAtSeconds }, { it.name })
+                DownloadSort.LARGEST -> compareByDescending { it.sizeBytes }
+                DownloadSort.TITLE, DownloadSort.CHANNEL -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }
             },
         )
 

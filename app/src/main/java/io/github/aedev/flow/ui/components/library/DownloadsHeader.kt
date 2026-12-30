@@ -28,9 +28,10 @@ internal fun DownloadsStorageCard(
     musicBytes: Long,
     freeBytes: Long,
     modifier: Modifier = Modifier,
+    imageBytes: Long = 0L,
 ) {
     val context = LocalContext.current
-    val used = videoBytes + musicBytes
+    val used = videoBytes + musicBytes + imageBytes
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,
@@ -59,9 +60,12 @@ internal fun DownloadsStorageCard(
             val separator = stringResource(R.string.metadata_separator)
             Text(
                 text =
-                    listOf(
+                    listOfNotNull(
                         stringResource(R.string.downloads_storage_videos, Formatter.formatShortFileSize(context, videoBytes)),
                         stringResource(R.string.downloads_storage_music, Formatter.formatShortFileSize(context, musicBytes)),
+                        imageBytes
+                            .takeIf { it > 0L }
+                            ?.let { stringResource(R.string.downloads_storage_images, Formatter.formatShortFileSize(context, it)) },
                     ).joinToString(" $separator "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

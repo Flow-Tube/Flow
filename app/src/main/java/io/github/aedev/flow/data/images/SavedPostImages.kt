@@ -2,6 +2,7 @@ package io.github.aedev.flow.data.images
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.IntentSender
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -40,6 +41,7 @@ data class SavedPostImage(
     val sizeBytes: Long,
     val savedAtSeconds: Long,
 ) {
+    val id: String get() = uri.toString()
     val channelName: String get() = channelOfPostImage(name)
 }
 
@@ -123,6 +125,17 @@ class SavedPostImages
                             }
                         }.orEmpty()
                 }.onFailure { Log.w(TAG, "Listing saved post images failed: ${it.message}") }.getOrDefault(emptyList())
+            }
+
+        /** Deletes [images], or returns the system prompt to show when some belong to an earlier install. */
+        suspend fun delete(images: List<SavedPostImage>): IntentSender? =
+            withContext(Dispatchers.IO) {
+                val refused =
+                    images.filter { image ->
+                        runCatching { context.contentResolver.delete(image.uri, null, null) }.exceptionOrNull() is SecurityException
+                    }
+                if (refused.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@withContext null
+                runCatching { MediaStore.createDeleteRequest(context.contentResolver, refused.map { it.uri }).intentSender }.getOrNull()
             }
 
         private companion object {
