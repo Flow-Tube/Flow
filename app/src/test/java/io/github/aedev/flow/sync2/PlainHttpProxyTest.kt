@@ -1,5 +1,7 @@
 package io.github.aedev.flow.sync2
 
+import io.github.aedev.flow.network.AppProxyConfig
+import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.sync2.linking.LanEndpoint
 import io.github.aedev.flow.sync2.linking.dial
 import io.github.aedev.flow.sync2.store.storeClient
@@ -30,6 +32,7 @@ class PlainHttpProxyTest {
     @After
     fun restore() {
         ProxySelector.setDefault(system)
+        AppProxyManager.update(AppProxyConfig())
     }
 
     /** Answers every connection with a 204, counting them. */
@@ -99,5 +102,16 @@ class PlainHttpProxyTest {
         assertNull(storeClient("https://example.com/".toHttpUrl()).proxy)
         assertEquals(Proxy.NO_PROXY, storeClient("http://10.0.0.1/".toHttpUrl()).proxy)
         assertEquals(Proxy.NO_PROXY, storeClient("http://printer.local/".toHttpUrl()).proxy)
+    }
+
+    @Test
+    fun a_remote_https_store_follows_the_app_s_proxy_and_a_local_one_does_not() {
+        AppProxyManager.update(AppProxyConfig(enabled = true, host = "proxy.example.test", port = 3128))
+
+        val remote = storeClient("https://dav.example.com/".toHttpUrl()).proxy
+
+        assertEquals("proxy.example.test", (remote?.address() as InetSocketAddress).hostString)
+        assertNull(storeClient("https://192.168.1.20/".toHttpUrl()).proxy)
+        assertEquals(Proxy.NO_PROXY, storeClient("http://10.0.0.1/".toHttpUrl()).proxy)
     }
 }

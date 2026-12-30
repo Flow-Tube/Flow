@@ -1843,7 +1843,7 @@
     <!-- Player Settings -->
     <string name="player_settings_title">Player Settings</string>
     <string name="proxy_settings_title">Proxy Settings</string>
-    <string name="proxy_settings_description">Route remote traffic through an HTTP or SOCKS5 proxy. Casting and local devices stay direct.</string>
+    <string name="proxy_settings_description">Route remote traffic through an HTTP or SOCKS5 proxy. Devices on your network stay direct.</string>
     <string name="proxy_settings_enabled">Enable Proxy</string>
     <string name="proxy_settings_enabled_subtitle">Use the configured proxy for remote network traffic</string>
     <string name="proxy_settings_type">Proxy Type</string>
