@@ -27,7 +27,7 @@ fun rememberOriginalTitle(
         when {
             !active || titles == null -> null
             titles.isAnswered(videoId) -> titles.cached(videoId)
-            else -> produceState<String?>(initialValue = null, videoId) { value = titles.originalTitle(videoId) }.value
+            else -> produceState<String?>(initialValue = null, videoId) { value = titles.originalTitleWithRetry(videoId) }.value
         }
     }
 }
