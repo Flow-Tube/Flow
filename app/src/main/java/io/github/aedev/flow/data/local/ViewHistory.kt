@@ -298,6 +298,9 @@ class ViewHistory private constructor(
 
     // ── Reads ────────────────────────────────────────────────────────────────
 
+    /** When the first video still in the history was watched, or null when it is empty. */
+    suspend fun oldestTimestamp(): Long? = dao.oldestTimestamp()
+
     fun getPlaybackPosition(videoId: String): Flow<Long> = dao.getEntry(videoId).map { it?.position ?: 0L }
 
     fun getVideoHistory(videoId: String): Flow<VideoHistoryEntry?> = dao.getEntry(videoId).map { it?.toDomain() }

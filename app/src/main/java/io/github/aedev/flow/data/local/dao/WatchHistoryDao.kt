@@ -23,6 +23,9 @@ interface WatchHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entries: List<WatchHistoryEntity>)
 
+    @Query("SELECT MIN(timestamp) FROM watch_history")
+    suspend fun oldestTimestamp(): Long?
+
     @Query("DELETE FROM watch_history WHERE videoId = :videoId")
     suspend fun deleteEntry(videoId: String)
 
