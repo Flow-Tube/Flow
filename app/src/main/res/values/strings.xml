@@ -609,6 +609,16 @@
     </plurals>
     <string name="filter_timed">Timed</string>
     <string name="no_timed_comments">No comments with a timestamp yet</string>
+    <string name="comments_search">Search comments</string>
+    <string name="comments_search_close">Close search</string>
+    <string name="comments_search_note">Searches the comments loaded so far</string>
+    <plurals name="comments_search_matches">
+        <item quantity="one">%1$d match in %2$d loaded comments</item>
+        <item quantity="other">%1$d matches in %2$d loaded comments</item>
+    </plurals>
+    <string name="comments_search_none">No loaded comments match</string>
+    <string name="comments_search_more">Keep searching</string>
+    <string name="comments_search_all_read">Every comment was searched</string>
     <string name="comments_load_more">Load more comments</string>
     <string name="comments_timed_follow">Follow the video</string>
     <string name="comments_timed_waiting">Comments about what you\'re watching show up here as the video plays. The next one is at %1$s.</string>
