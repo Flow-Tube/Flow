@@ -76,6 +76,15 @@ fun FlowCommentItem(
             onChannel = onAuthorClick,
         )
     val commentText = translation.shown(rememberCommentText(comment, linkActions, accent))
+    val searchTerms = LocalCommentSearchTerms.current
+    val shownText =
+        commentText.annotated.withFinds(
+            terms = searchTerms,
+            background = MaterialTheme.colorScheme.primaryContainer,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    // A find past the fold would be hidden, so a comment with one is shown whole.
+    val showsWhole = isExpanded || shownText !== commentText.annotated
     val expand by rememberUpdatedState(onExpand)
 
     if (showFullSizeImage) {
@@ -146,13 +155,13 @@ fun FlowCommentItem(
                 Box(modifier = Modifier.animateContentSize()) {
                     SelectionContainer {
                         BasicText(
-                            text = commentText.annotated,
+                            text = shownText,
                             inlineContent = commentText.inlineContent,
                             style =
                                 MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 ),
-                            maxLines = if (isExpanded) Int.MAX_VALUE else 4,
+                            maxLines = if (showsWhole) Int.MAX_VALUE else 4,
                             overflow = TextOverflow.Ellipsis,
                             onTextLayout = { result ->
                                 commentTextLayoutResult = result
@@ -167,7 +176,7 @@ fun FlowCommentItem(
                                     ).then(
                                         // Links are child nodes and consume their own taps, so this
                                         // only sees a tap on plain text.
-                                        if (isExpanded) {
+                                        if (showsWhole) {
                                             Modifier
                                         } else {
                                             Modifier.pointerInput(Unit) {
@@ -179,7 +188,7 @@ fun FlowCommentItem(
                     }
                 }
 
-                if (isOverflowing && !isExpanded) {
+                if (isOverflowing && !showsWhole) {
                     Text(
                         text = stringResource(R.string.read_more),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -21,11 +21,11 @@ class QualityAndPlaybackOptionsTest {
     }
 
     @Test
-    fun `AV1 is listed only with a hardware decoder or while it is the choice`() {
-        assertFalse(VideoCodec.AV1 in codecChoices(hardwareAv1 = false, selected = VideoCodec.H264))
-        assertEquals(VideoCodec.entries, codecChoices(hardwareAv1 = true, selected = VideoCodec.H264))
-        assertEquals(VideoCodec.entries, codecChoices(hardwareAv1 = false, selected = VideoCodec.AV1))
-        assertFalse(VideoCodec.AV1 in fallbackCodecs(VideoCodec.VP9, codecChoices(hardwareAv1 = false, selected = VideoCodec.AUTO)))
+    fun `AV1 is listed only when the device plays it or while it is the choice`() {
+        assertFalse(VideoCodec.AV1 in codecChoices(playsAv1 = false, selected = VideoCodec.H264))
+        assertEquals(VideoCodec.entries, codecChoices(playsAv1 = true, selected = VideoCodec.H264))
+        assertEquals(VideoCodec.entries, codecChoices(playsAv1 = false, selected = VideoCodec.AV1))
+        assertFalse(VideoCodec.AV1 in fallbackCodecs(VideoCodec.VP9, codecChoices(playsAv1 = false, selected = VideoCodec.AUTO)))
     }
 
     @Test

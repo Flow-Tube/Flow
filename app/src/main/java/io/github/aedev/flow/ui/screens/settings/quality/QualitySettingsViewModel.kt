@@ -10,11 +10,14 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.ThumbnailQuality
 import io.github.aedev.flow.data.local.VideoCodec
 import io.github.aedev.flow.data.local.VideoQuality
+import io.github.aedev.flow.player.quality.DecoderKind
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 @HiltViewModel
@@ -39,10 +42,11 @@ class QualitySettingsViewModel
         val thumbnailsMobile = preferences.thumbnailQualityCellular.asState(ThumbnailQuality.HIGH)
         val codec = preferences.defaultVideoCodec.asState(VideoCodec.H264)
         val fallbackCodec = preferences.fallbackVideoCodec.asState(VideoCodec.AUTO)
-        val hardwareAv1 =
-            flow { emit(VideoDecoderSupport.hasHardwareDecoder(MimeTypes.VIDEO_AV1)) }
-                .flowOn(Dispatchers.Default)
-                .asState(false)
+        private val av1Decoder =
+            flow { emit(VideoDecoderSupport.decoderKind(MimeTypes.VIDEO_AV1)) }.flowOn(Dispatchers.Default)
+        val softwareAv1 = preferences.softwareAv1.asState(false)
+        val av1NeedsSoftware = av1Decoder.map { it == DecoderKind.SOFTWARE }.asState(false)
+        val playsAv1 = combine(av1Decoder, preferences.softwareAv1) { decoder, allowed -> decoder.playsAv1(allowed) }.asState(false)
 
         fun setVideoWifi(value: VideoQuality) = write { preferences.setDefaultQualityWifi(value) }
 
@@ -76,6 +80,8 @@ class QualitySettingsViewModel
                 val fallback = fallbackAfterPreferredChange(value, fallbackCodec.value)
                 if (fallback != fallbackCodec.value) preferences.setFallbackVideoCodec(fallback)
             }
+
+        fun setSoftwareAv1(enabled: Boolean) = write { preferences.setSoftwareAv1(enabled) }
 
         fun setFallbackCodec(value: VideoCodec) = write { preferences.setFallbackVideoCodec(value) }
     }

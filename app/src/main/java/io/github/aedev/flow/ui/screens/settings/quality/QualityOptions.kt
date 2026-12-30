@@ -68,11 +68,11 @@ internal fun musicQualityLabel(quality: MusicAudioQuality): Int =
         MusicAudioQuality.LOW -> R.string.music_quality_low
     }
 
-/** The codecs the setting lists: AV1 only on a device that decodes it in hardware, or while it is [selected]. */
+/** The codecs the setting lists: AV1 only when this device [playsAv1], or while it is [selected]. */
 internal fun codecChoices(
-    hardwareAv1: Boolean,
+    playsAv1: Boolean,
     selected: VideoCodec,
-): List<VideoCodec> = VideoCodec.entries.filter { it != VideoCodec.AV1 || hardwareAv1 || it == selected }
+): List<VideoCodec> = VideoCodec.entries.filter { it != VideoCodec.AV1 || playsAv1 || it == selected }
 
 /** The fallback choices for [preferred]: every listed codec but the preferred one. */
 internal fun fallbackCodecs(

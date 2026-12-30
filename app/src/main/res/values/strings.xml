@@ -609,6 +609,16 @@
     </plurals>
     <string name="filter_timed">Timed</string>
     <string name="no_timed_comments">No comments with a timestamp yet</string>
+    <string name="comments_search">Search comments</string>
+    <string name="comments_search_close">Close search</string>
+    <string name="comments_search_note">Searches the comments loaded so far</string>
+    <plurals name="comments_search_matches">
+        <item quantity="one">%1$d match in %2$d loaded comments</item>
+        <item quantity="other">%1$d matches in %2$d loaded comments</item>
+    </plurals>
+    <string name="comments_search_none">No loaded comments match</string>
+    <string name="comments_search_more">Keep searching</string>
+    <string name="comments_search_all_read">Every comment was searched</string>
     <string name="comments_load_more">Load more comments</string>
     <string name="comments_timed_follow">Follow the video</string>
     <string name="comments_timed_waiting">Comments about what you\'re watching show up here as the video plays. The next one is at %1$s.</string>
@@ -2486,8 +2496,9 @@
         <item quantity="one">%d ad removed from history</item>
         <item quantity="other">%d ads removed from history</item>
     </plurals>
+    <string name="video_title_unavailable">Title not available</string>
     <string name="import_yt_playlist">Import YouTube Playlist</string>
-    <string name="import_yt_playlist_desc">Import a playlist from YouTube Takeout CSV (Playlist-&lt;name&gt;.csv).</string>
+    <string name="import_yt_playlist_desc">Import a playlist from a YouTube Takeout CSV, or from a text file with one YouTube link per line.</string>
     <string name="import_yt_watch_later">Import Watch Later</string>
     <string name="import_yt_watch_later_desc">Import a YouTube Takeout CSV straight into your Watch Later list, whatever the file is named.</string>
     <string name="import_yt_music_playlist">Import YouTube Music Playlist</string>
@@ -2499,7 +2510,7 @@
     </plurals>
     <string name="import_yt_playlist_failed_template">Failed to import playlist: %1$s</string>
     <string name="import_yt_history_empty_error">No watch history entries found in this file. Make sure it is a YouTube Takeout watch-history.html file.</string>
-    <string name="import_yt_playlist_empty_error">No videos found in this CSV. Make sure it is a YouTube Takeout playlist CSV file.</string>
+    <string name="import_yt_playlist_empty_error">No videos found in this file. Use a YouTube Takeout playlist CSV, or a text file with one YouTube link per line.</string>
     <!-- Download Settings Screen -->
     <string name="download_settings_title">Download Settings</string>
     <string name="permissions_header">Permissions</string>
@@ -5257,6 +5268,8 @@
     <string name="settings_quality_metered_wifi">Metered Wi-Fi uses mobile data quality</string>
     <string name="settings_quality_metered_wifi_summary">Hotspots and networks marked metered in Android</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
+    <string name="settings_quality_software_av1">AV1 without hardware support</string>
+    <string name="settings_quality_software_av1_summary">Uses less data, but more battery. May stutter</string>
     <string name="settings_quality_sizes">Show sizes in the quality menu</string>
     <string name="settings_quality_sizes_summary">About how much data each quality uses</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>

@@ -1,25 +1,10 @@
 package io.github.aedev.flow.ui.components.shared
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,12 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -121,6 +103,18 @@ fun FlowCommentsBottomSheet(
             val posted = if (listed) edits.posted.filter { it.videoId == videoId } else emptyList()
             comments.withPosted(posted).withEdits(edits)
         }
+    val search =
+        rememberCommentSearch(
+            key = videoId,
+            filter = selectedFilter,
+            source = SearchedComments(shownComments, hasMore, isLoadingMore, onLoadMore),
+        )
+    val found = remember(search, search.terms, shownComments) { search.filter(shownComments) }
+    LaunchedEffect(search, search.terms) {
+        if (!search.isSearching) return@LaunchedEffect
+        listState.scrollToItem(0)
+        search.foundInReplies(shownComments).forEach { if (!threads.isRepliesOpen(it.id)) threads.toggleReplies(it.id) }
+    }
     val composerEvents =
         remember(accountViewModel, threads, listState, scope) {
             CommentComposerEvents(
@@ -161,8 +155,6 @@ fun FlowCommentsBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         onProgressChange = onSheetProgressChange,
         header = { dragModifier ->
-            // Not FlowSheetHeader: the sort chips sit under the title row, inside the same padding
-            // and above the divider, which no header parameter can express.
             CommentsSheetHeader(
                 selectedFilter = selectedFilter,
                 sortOptions = sortOptions,
@@ -174,12 +166,15 @@ fun FlowCommentsBottomSheet(
                 onClose = { sheetState.dismiss() },
                 dragModifier = dragModifier,
                 saves = saves,
+                search = search.takeIf { it.isOpen || (!isLoading && shownComments.isNotEmpty()) },
+                foundCount = found.size,
+                loadedCount = shownComments.size,
             )
         },
     ) {
-        CompositionLocalProvider(LocalCommentActions provides actions) {
+        CompositionLocalProvider(LocalCommentActions provides actions, LocalCommentSearchTerms provides search.terms) {
             FlowCommentsList(
-                comments = shownComments,
+                comments = found,
                 isLoading = isLoading,
                 listState = listState,
                 selectedFilter = selectedFilter,
@@ -196,6 +191,7 @@ fun FlowCommentsBottomSheet(
                 threadState = threads,
                 isDisabled = isDisabled,
                 saves = saves,
+                search = search.takeIf { it.isSearching },
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -209,83 +205,5 @@ fun FlowCommentsBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CommentsSheetHeader(
-    selectedFilter: CommentSortFilter,
-    sortOptions: List<VideoCommentSort>,
-    sortNote: String?,
-    totalText: String?,
-    showTimed: Boolean,
-    timedFollow: CommentsTimedFollow?,
-    onFilterChanged: (CommentSortFilter) -> Unit,
-    onClose: () -> Unit,
-    dragModifier: Modifier,
-    saves: CommentSaves?,
-) {
-    Column(modifier = dragModifier) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            BottomSheetDefaults.DragHandle()
-        }
-
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 6.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.comments),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (!totalText.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = totalText,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
-                }
-            }
-            CommentSortChips(
-                selected = selectedFilter,
-                onSelect = onFilterChanged,
-                sortOptions = sortOptions,
-                showTimed = showTimed,
-                note = sortNote,
-                saves = saves,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        if (selectedFilter == CommentSortFilter.TIMED && timedFollow != null) {
-            CommentsTimedFollowRow(timedFollow)
-        }
-        HorizontalDivider(
-            color =
-                MaterialTheme.colorScheme.outlineVariant
-                    .copy(alpha = FlowSheetHeaderDefaults.DividerAlpha),
-        )
     }
 }
