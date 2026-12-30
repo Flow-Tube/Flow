@@ -1313,6 +1313,16 @@
     <string name="player_appearance_paid_promotion_subtitle">Say when a creator declared paid promotion</string>
     <string name="paid_promotion_label">Includes paid promotion</string>
     <string name="stats_for_nerds">Stats for nerds</string>
+    <string name="post_image_save">Save image</string>
+    <string name="post_images_save_all">Save all images</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Image saved to Pictures/Flow/Posts</item>
+        <item quantity="other">%d images saved to Pictures/Flow/Posts</item>
+    </plurals>
+    <plurals name="post_images_save_failed">
+        <item quantity="one">Couldn\'t save the image</item>
+        <item quantity="other">Couldn\'t save some of the images</item>
+    </plurals>
     <string name="player_frame_save">Save frame</string>
     <string name="player_frame_saved">Frame saved to Pictures/Flow</string>
     <string name="player_frame_save_failed">Couldn\'t save the frame</string>
@@ -4888,6 +4898,8 @@
     <string name="downloads_storage_used">%1$s in Flow</string>
     <string name="downloads_storage_free">%1$s free</string>
     <string name="downloads_storage_videos">Videos %1$s</string>
+    <string name="downloads_storage_images">Images %1$s</string>
+    <string name="downloads_tab_images">Images</string>
     <string name="downloads_storage_music">Music %1$s</string>
     <string name="downloads_section_in_progress">In progress</string>
     <string name="downloads_section_downloaded">Downloaded</string>

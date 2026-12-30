@@ -160,6 +160,14 @@ class ThumbnailUrlResolverTest {
     }
 
     @Test
+    fun `an original post image drops every option for the full size`() {
+        assertThat(
+            ThumbnailUrlResolver.originalPostImage("//yt3.ggpht.com/abc=s640-c-fcrop64=1,0,0"),
+        ).isEqualTo("https://yt3.ggpht.com/abc=s0")
+        assertThat(ThumbnailUrlResolver.originalPostImage("https://example.com/a.jpg")).isEqualTo("https://example.com/a.jpg")
+    }
+
+    @Test
     fun `post image keeps the feed crop by default`() {
         assertThat(ThumbnailUrlResolver.resolveCommunityPostImage(POST_IMAGE))
             .isEqualTo("$POST_IMAGE_BASE=w2048-c-fcrop64=1,00001ba6ffffe872-rw-nd-v1")

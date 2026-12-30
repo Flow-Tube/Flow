@@ -287,7 +287,7 @@ private fun DownloadsSectionHeader(
 }
 
 @Composable
-private fun NoResults(query: String) {
+internal fun NoResults(query: String) {
     FlowEmptyState(
         title = stringResource(R.string.downloads_no_results, query.trim()),
         icon = Icons.Outlined.SearchOff,
