@@ -1,15 +1,12 @@
 package io.github.aedev.flow.data.transcript
 
-import android.util.Log
 import android.util.LruCache
+import io.github.aedev.flow.player.datasource.CaptionTextFetcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "TranscriptRepository"
 private const val CACHE_SIZE = 4
 
 /**
@@ -22,7 +19,7 @@ private const val CACHE_SIZE = 4
 class TranscriptRepository
     @Inject
     constructor(
-        private val httpClient: OkHttpClient,
+        private val captions: CaptionTextFetcher,
     ) {
         private val cache = LruCache<String, List<TranscriptCue>>(CACHE_SIZE)
 
@@ -31,19 +28,7 @@ class TranscriptRepository
                 if (trackUrl.isBlank()) return@withContext emptyList()
                 cache.get(trackUrl)?.let { return@withContext it }
                 val requestUrl = transcriptFormatUrl(trackUrl)
-                val body =
-                    try {
-                        httpClient.newCall(Request.Builder().url(requestUrl).build()).execute().use { response ->
-                            if (!response.isSuccessful) {
-                                Log.w(TAG, "Caption track returned HTTP ${response.code}")
-                                return@withContext emptyList()
-                            }
-                            response.body?.string().orEmpty()
-                        }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Caption track fetch failed: ${e.message}")
-                        return@withContext emptyList()
-                    }
+                val body = captions.fetch(requestUrl) ?: return@withContext emptyList()
                 VideoTranscript.parse(body).also { cues ->
                     if (cues.isNotEmpty()) cache.put(trackUrl, cues)
                 }
