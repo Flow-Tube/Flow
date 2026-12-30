@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
@@ -38,6 +39,8 @@ import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.platform.AppIconController
 import io.github.aedev.flow.platform.AppUiRoot
 import io.github.aedev.flow.platform.PlayerKeyboardShortcutHelp
+import io.github.aedev.flow.platform.shortcuts.ProfileShortcuts
+import io.github.aedev.flow.platform.shortcuts.followProfileShortcuts
 import io.github.aedev.flow.player.BackgroundPlaybackPolicy
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
@@ -49,6 +52,7 @@ import io.github.aedev.flow.sync2.service.LinkedSyncWorker
 import io.github.aedev.flow.ui.IncomingIntents
 import io.github.aedev.flow.ui.IncomingLinks
 import io.github.aedev.flow.ui.components.profiles.AccountPrompts
+import io.github.aedev.flow.ui.components.profiles.ProfileSwitchViewModel
 import io.github.aedev.flow.ui.components.shared.HardwareKeyboardState
 import io.github.aedev.flow.ui.components.shared.LocalHardwareKeyboard
 import io.github.aedev.flow.ui.components.shared.LocalOwnChannelId
@@ -129,6 +133,11 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var liveChatAccount: Optional<LiveChatAccount>
+
+    @Inject
+    lateinit var profileShortcuts: dagger.Lazy<ProfileShortcuts>
+
+    private val profileSwitch: ProfileSwitchViewModel by viewModels()
 
     @Inject
     lateinit var nowPlayingWidgetPublisher: dagger.Lazy<io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher>
@@ -213,6 +222,7 @@ class MainActivity : ComponentActivity() {
                 links.openVideo(it)
             }
         }
+        followProfileShortcuts(profileShortcuts, appLock) { profileSwitch.switchTo(it) }
         hideFromRecentsWhenAsked(appLock)
 
         // Snapshot lives in the process, not the activity: onUserLeaveHint/onStop read it

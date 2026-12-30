@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +58,7 @@ internal fun ProfileEditActions(
     onCreate: (andSwitch: Boolean) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onAddToHome: (() -> Unit)? = null,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(ButtonSpacing)) {
@@ -70,6 +72,17 @@ internal fun ProfileEditActions(
         } else {
             Button(onClick = onSave, enabled = canSave, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.profiles_save))
+            }
+            if (onAddToHome != null) {
+                FilledTonalButton(onClick = onAddToHome, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.AddToHomeScreen,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.profiles_add_to_home))
+                }
             }
         }
         when (deletion) {

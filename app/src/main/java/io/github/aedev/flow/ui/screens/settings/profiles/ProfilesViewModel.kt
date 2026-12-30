@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.profile.ProfileRepository
 import io.github.aedev.flow.data.profile.ProfileSwitcher
 import io.github.aedev.flow.data.profile.SwitchRefusal
 import io.github.aedev.flow.data.profile.SwitchResult
+import io.github.aedev.flow.platform.shortcuts.ProfileShortcuts
 import io.github.aedev.flow.sync2.service.LinkedProfiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +51,7 @@ internal class ProfilesViewModel
         private val profiles: ProfileRepository,
         private val switcher: ProfileSwitcher,
         linked: LinkedProfiles,
+        private val shortcuts: ProfileShortcuts,
     ) : ViewModel() {
         val state: StateFlow<ProfileRegistryState?> = profiles.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -68,6 +70,12 @@ internal class ProfilesViewModel
 
         fun consumeMessage() {
             _message.value = null
+        }
+
+        fun canAddToHomeScreen(): Boolean = shortcuts.canPin()
+
+        fun addToHomeScreen(profile: Profile) {
+            viewModelScope.launch { shortcuts.pin(profile) }
         }
 
         fun setAskWhosWatching(ask: Boolean) {

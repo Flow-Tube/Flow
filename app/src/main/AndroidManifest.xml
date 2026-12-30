@@ -350,6 +350,14 @@
             android:launchMode="singleInstance"
             android:taskAffinity="${applicationId}.lockscreen"
             android:theme="@style/Theme.Flow" />
+        <!-- Where a launcher's profile shortcut lands (#2446). The system starts it as Flow itself. -->
+        <activity
+            android:name=".platform.shortcuts.ProfileShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <activity
             android:name=".widget.config.WidgetConfigActivity"
             android:exported="true"

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager.ComponentEnabledSetting
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.platform.shortcuts.ProfileShortcuts
 import io.github.aedev.flow.util.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,7 @@ class AppIconController
     constructor(
         @ApplicationContext private val context: Context,
         private val playerPreferences: PlayerPreferences,
+        private val profileShortcuts: dagger.Lazy<ProfileShortcuts>,
     ) {
         /** Saved alias selection; emits on switch. */
         val selected: Flow<String?> = playerPreferences.selectedAppIcon
@@ -68,6 +70,7 @@ class AppIconController
                 }
             }
             playerPreferences.setSelectedAppIcon(suffix)
+            profileShortcuts.get().refresh()
         }
 
         /**

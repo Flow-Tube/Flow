@@ -4086,6 +4086,8 @@
     <string name="profiles_in_use">In use</string>
     <string name="profiles_default_syncs">Syncs with your other devices</string>
     <string name="profiles_settings_for">Profile settings, %1$s</string>
+    <string name="profiles_add_to_home">Add to home screen</string>
+    <string name="profiles_shortcut_deleted">This profile was deleted</string>
     <string name="profiles_delete">Delete</string>
     <string name="profiles_delete_profile">Delete profile</string>
     <string name="profiles_delete_running">Switch to another profile to delete this one</string>
