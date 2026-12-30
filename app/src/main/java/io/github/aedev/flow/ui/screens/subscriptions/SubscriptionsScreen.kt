@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
@@ -59,6 +60,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowScrollAwayLayout
 import io.github.aedev.flow.ui.components.layout.topbar.FlowSearchTopBar
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.layout.topbar.rememberFlowScrollAwayState
+import io.github.aedev.flow.ui.components.shared.AccountRefreshViewModel
 import io.github.aedev.flow.ui.utils.reachUnderStatusBar
 import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import kotlinx.coroutines.launch
@@ -74,6 +76,7 @@ fun SubscriptionsScreen(
     openMusicSubscriptions: Boolean = false,
     onMusicSubscriptionsOpened: () -> Unit = {},
     viewModel: SubscriptionsViewModel = sharedSubscriptionsViewModel(),
+    accountRefresh: AccountRefreshViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -299,7 +302,10 @@ fun SubscriptionsScreen(
                                 topChannels = topChannels,
                                 gridState = feedGridState,
                                 columnPreference = columnPreference,
-                                onRefresh = viewModel::pullToRefresh,
+                                onRefresh = {
+                                    viewModel.pullToRefresh()
+                                    accountRefresh.refreshSubscriptions()
+                                },
                                 onVideoClick = onVideoClick,
                                 onShortClick = onShortClick,
                                 onChannelClick = onChannelClick,

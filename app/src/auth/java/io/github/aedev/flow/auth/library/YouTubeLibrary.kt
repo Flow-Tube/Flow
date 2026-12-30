@@ -6,6 +6,7 @@ import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
 import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
@@ -327,6 +328,18 @@ class YouTubeLibrary
             }
         }
 
+        override suspend fun refresh(
+            lists: Set<AccountList>,
+            playlists: Boolean,
+        ) {
+            val account = accounts.current?.accountKey ?: return
+            if (playlists) forgetPlaylists()
+            lists.forEach(::forget)
+            lists.forEach { startLoading(account, it) }
+            if (playlists) playlistSplit().first()
+            lists.forEach { listLoads.join(it) }
+        }
+
         /** Reads [list] again, after Flow changed it on YouTube; what was read stays shown until the new read arrives. */
         fun forget(list: AccountList) {
             listLoads.cancel(list)
@@ -470,7 +483,7 @@ class YouTubeLibrary
         }
 
         private suspend fun musicPlaylists(account: String): List<AccountLibraryPlaylist>? {
-            val playlists = musicLibraryPages(MUSIC_PLAYLISTS_BROWSE_ID)?.flatMap(::parseMusicLibraryPlaylists) ?: return null
+            val playlists = accounts.musicLibraryPages(MUSIC_PLAYLISTS_BROWSE_ID)?.flatMap(::parseMusicLibraryPlaylists) ?: return null
             signer.rememberPlaylists(account, playlists.map { it.playlist.id })
             return playlists.distinctBy { it.playlist.id }
         }
@@ -478,12 +491,13 @@ class YouTubeLibrary
         private fun albums(): Flow<List<LibraryAlbum>> = cached(MUSIC_ALBUMS, emptyList()) { readAlbums() }
 
         private suspend fun readAlbums(): List<LibraryAlbum>? =
-            musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums)
+            accounts.musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums)
 
         private fun podcasts(): Flow<List<AccountLibraryPlaylist>> = cached(MUSIC_PODCASTS, emptyList(), ::readPodcasts)
 
         private suspend fun readPodcasts(account: String): List<AccountLibraryPlaylist>? =
-            musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
+            accounts
+                .musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
                 ?.flatMap(::parseMusicLibraryPodcasts)
                 ?.also { podcasts -> signer.rememberPlaylists(account, podcasts.map { it.playlist.id }) }
 
@@ -492,28 +506,6 @@ class YouTubeLibrary
 
         /** The playlist id that saves or unsaves the library album [browseId]; null when the library does not hold it. */
         suspend fun albumPlaylistId(browseId: String): String? = albums().first().firstOrNull { it.browseId == browseId }?.playlistId
-
-        /** A YouTube Music library page and the pages after it, as far as [MAX_PLAYLIST_PAGES]; null when the first failed. */
-        private suspend fun musicLibraryPages(browseId: String): List<JsonObject>? {
-            val pages = mutableListOf<JsonObject>()
-            var fields = buildJsonObject { put("browseId", browseId) }
-            repeat(MAX_PLAYLIST_PAGES) {
-                val body =
-                    (
-                        accounts.call(
-                            "browse",
-                            fields,
-                            CallPurpose.PERSONAL,
-                            YouTubeClient.WEB_REMIX,
-                            YouTubeAccounts.MUSIC_HOST,
-                        ) as? SignedResult.Ok
-                    )?.body ?: return pages.takeIf { it.isNotEmpty() }
-                pages += body
-                val next = libraryContinuation(body) ?: return pages
-                fields = buildJsonObject { put("continuation", next) }
-            }
-            return pages
-        }
 
         private suspend fun playlistPage(
             playlistId: String,
@@ -579,7 +571,6 @@ class YouTubeLibrary
             const val AWAY_MS = 30_000L
             const val JUST_STARTED_MS = 1_000L
             const val MUSIC_FILTER_CAP = 1_000
-            const val MAX_PLAYLIST_PAGES = 5
             const val PLAYLISTS = "playlists"
             const val MUSIC_ALBUMS = "music_albums"
             const val MUSIC_PODCASTS = "music_podcasts"

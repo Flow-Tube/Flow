@@ -167,6 +167,8 @@ class MusicCollectionViewModel
             }
         }
 
+        internal suspend fun refreshOwn() = _state.refreshOwn(collectionId)
+
         fun retry() {
             _state.update { it.copy(isLoading = true, failed = false) }
             load()

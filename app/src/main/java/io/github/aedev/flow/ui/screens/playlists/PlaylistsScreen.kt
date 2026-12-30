@@ -51,6 +51,7 @@ import io.github.aedev.flow.ui.components.library.PlaylistCreationTarget
 import io.github.aedev.flow.ui.components.library.PlaylistLibraryFilterRow
 import io.github.aedev.flow.ui.components.library.PlaylistOwnershipFilter
 import io.github.aedev.flow.ui.components.library.message
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlaylistsViewModel
@@ -269,7 +270,7 @@ fun PlaylistsScreen(
                     )
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                AccountRefreshBox(emptySet(), Modifier.fillMaxSize(), playlists = !isReordering) {
                     when {
                         isLoading || contentKind == null -> {
                             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))

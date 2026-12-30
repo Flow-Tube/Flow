@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  * Every pull-to-refresh surface in the app, on the M3 Expressive loading indicator, or on the circular
  * one while [LocalClassicLoadingIndicator] is on. A remote can't pull, so on a D-pad a refresh shows as
  * a thin bar along the top edge instead. [indicatorTopPadding] keeps the indicator below a header laid
- * over the content.
+ * over the content. While not [enabled] the content only scrolls.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -32,6 +32,7 @@ fun FlowPullToRefreshBox(
     state: PullToRefreshState = rememberPullToRefreshState(),
     contentAlignment: Alignment = Alignment.TopStart,
     indicatorTopPadding: Dp = 0.dp,
+    enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     if (LocalDpadNavigation.current) {
@@ -49,6 +50,7 @@ fun FlowPullToRefreshBox(
         modifier = modifier,
         state = state,
         contentAlignment = contentAlignment,
+        enabled = enabled,
         indicator = {
             if (LocalClassicLoadingIndicator.current) {
                 PullToRefreshDefaults.Indicator(

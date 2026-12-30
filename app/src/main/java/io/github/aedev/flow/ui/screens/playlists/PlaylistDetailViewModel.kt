@@ -192,6 +192,9 @@ class PlaylistDetailViewModel
             }
         }
 
+        /** Reads the account's own playlist again, for a pull on its page; null on any other page. */
+        internal fun refreshOwn(state: PlaylistDetailUiState): (suspend () -> Unit)? = if (state.isAccountOwn) remote::refresh else null
+
         fun retry() {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, isGone = false) }
             loadPlaylist()

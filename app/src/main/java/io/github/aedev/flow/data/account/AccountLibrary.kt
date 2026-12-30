@@ -75,6 +75,12 @@ interface AccountLibrary {
     /** Reads the next page of [list], when there is one and none is on its way. */
     fun loadMore(list: AccountList)
 
+    /** Reads the first page of each of [lists] again, and with [playlists] the account's playlists, returning once they are in. */
+    suspend fun refresh(
+        lists: Set<AccountList>,
+        playlists: Boolean = false,
+    ) = Unit
+
     /** Takes [videoIds] out of [list] on YouTube; for the liked lists that unlikes them. */
     suspend fun remove(
         list: AccountList,

@@ -25,9 +25,13 @@ internal suspend fun MutableStateFlow<MusicCollectionUiState>.refreshOnReturn(
     collectionId: String,
 ) = account.returns.collectLatest {
     subscriptionCount.first { it > 0 }
-    val shown = value.details?.takeIf { value.isAccountOwn && !value.isLoadingMore } ?: return@collectLatest
-    val fresh =
-        fetchCollection(collectionId)?.takeUnless { it.sameStartAs(shown) }?.withPagesUpTo(shown.tracks.size) ?: return@collectLatest
+    refreshOwn(collectionId)
+}
+
+/** Shows what changed on YouTube in the account's own playlist since it was read, as far as it had been scrolled. */
+internal suspend fun MutableStateFlow<MusicCollectionUiState>.refreshOwn(collectionId: String) {
+    val shown = value.details?.takeIf { value.isAccountOwn && !value.isLoadingMore } ?: return
+    val fresh = fetchCollection(collectionId)?.takeUnless { it.sameStartAs(shown) }?.withPagesUpTo(shown.tracks.size) ?: return
     update { state ->
         if (state.details !== shown) return@update state
         val count = maxOf(fresh.trackCount, fresh.totalTrackCount ?: 0)

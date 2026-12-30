@@ -38,6 +38,7 @@ import io.github.aedev.flow.ui.components.music.common.rememberMusicCollectionCo
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.musicCollectionShareUrl
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
 import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
@@ -286,7 +287,8 @@ private fun CollectionContent(
             contentWindowInsets = WindowInsets(0.dp),
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+            val refreshOwn: (suspend () -> Unit)? = if (state.isAccountOwn) viewModel::refreshOwn else null
+            AccountRefreshBox(state.accountLists, Modifier.fillMaxSize().padding(padding), onRefresh = refreshOwn) {
                 val toggle: (String) -> Unit = { key -> selectedKeys = selected.orEmpty().let { if (key in it) it - key else it + key } }
                 val list: @Composable (header: (@Composable () -> Unit)?) -> Unit = { header ->
                     MusicCollectionList(

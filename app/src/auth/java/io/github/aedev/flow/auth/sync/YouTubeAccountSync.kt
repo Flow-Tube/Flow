@@ -10,6 +10,7 @@ import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.history.WatchProgressSync
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.activeSession
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.di.ApplicationScope
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -118,6 +120,15 @@ class YouTubeAccountSync
         }
 
         private fun AccountSession.isNew(): Boolean = System.currentTimeMillis() / 1_000 - createdAtEpochSeconds < JUST_SIGNED_IN_S
+
+        override suspend fun refresh(lists: Set<AccountList>) =
+            withContext(PerformanceDispatcher.networkIO) {
+                if (AccountList.LIKED_VIDEOS in lists || AccountList.LIKED_MUSIC in lists) likes.run()
+                if (AccountList.WATCH_LATER in lists) watchLater.run()
+                if (AccountList.SAVED_SHORTS in lists) savedShorts.run()
+            }
+
+        override suspend fun refreshSubscriptions() = withContext(PerformanceDispatcher.networkIO) { subscriptions.run() }
 
         private companion object {
             const val JUST_SIGNED_IN_S = 60L

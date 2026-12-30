@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.DownloadedTrack
 import io.github.aedev.flow.data.music.model.MusicTrack
@@ -38,6 +39,7 @@ import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.library.LibraryNavigationRow
 import io.github.aedev.flow.ui.components.library.LibrarySection
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowMaxContentWidth
 import io.github.aedev.flow.ui.components.shared.MediaKind
@@ -47,6 +49,8 @@ import java.time.format.TextStyle
 private val ListVerticalPadding = 12.dp
 private val ShelfSpacing = 24.dp
 private val RecapCardPadding = 16.dp
+
+private val ShelfAccountLists = AccountList.entries.toSet() - AccountList.MUSIC_HISTORY
 
 @Composable
 fun LibraryScreen(
@@ -106,103 +110,104 @@ fun LibraryScreen(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = { FlowTopBar(title = stringResource(R.string.library)) },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(top = ListVerticalPadding, bottom = flowBottomContentPadding(ListVerticalPadding)),
-            verticalArrangement = Arrangement.spacedBy(ShelfSpacing),
-        ) {
-            item(key = "recap", contentType = "recap") {
-                RecapEntryCard(
-                    readyLabel =
-                        when (val ready = recapReady) {
-                            is RecapPeriod.Month -> "${ready.month.month.getDisplayName(
-                                TextStyle.FULL_STANDALONE,
-                                locale,
-                            )} ${ready.month.year}"
+        AccountRefreshBox(ShelfAccountLists, Modifier.padding(padding), playlists = true) {
+            LazyColumn(
+                state = listState,
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                contentPadding = PaddingValues(top = ListVerticalPadding, bottom = flowBottomContentPadding(ListVerticalPadding)),
+                verticalArrangement = Arrangement.spacedBy(ShelfSpacing),
+            ) {
+                item(key = "recap", contentType = "recap") {
+                    RecapEntryCard(
+                        readyLabel =
+                            when (val ready = recapReady) {
+                                is RecapPeriod.Month -> "${ready.month.month.getDisplayName(
+                                    TextStyle.FULL_STANDALONE,
+                                    locale,
+                                )} ${ready.month.year}"
 
-                            is RecapPeriod.Year -> ready.year.toString()
+                                is RecapPeriod.Year -> ready.year.toString()
 
-                            else -> null
+                                else -> null
+                            },
+                        onOpen = {
+                            val period = recapReady
+                            viewModel.onRecapHandled()
+                            onOpenRecap(period)
                         },
-                    onOpen = {
-                        val period = recapReady
-                        viewModel.onRecapHandled()
-                        onOpenRecap(period)
-                    },
-                    onDismiss = viewModel::onRecapHandled,
-                    modifier = Modifier.padding(horizontal = RecapCardPadding),
-                )
-            }
-            val hidden = hiddenSections ?: return@LazyColumn
-            val contentSections = visibleContentSections(hidden, separatePlaylistKinds, shortsEnabled)
-            val settingsSections = visibleSettingsSections(hidden, notesEnabled = notesCount != null)
-            if (shelfPreviewsEnabled && isLibraryEmpty) {
-                item(key = "library-empty", contentType = "empty") {
-                    FlowEmptyState(
-                        title = stringResource(R.string.library_empty_title),
-                        subtitle = stringResource(R.string.library_empty_body),
-                        icon = Icons.Outlined.VideoLibrary,
+                        onDismiss = viewModel::onRecapHandled,
+                        modifier = Modifier.padding(horizontal = RecapCardPadding),
                     )
                 }
-            } else if (shelfPreviewsEnabled) {
-                libraryShelves(
-                    viewModel = viewModel,
-                    sections = contentSections,
-                    onOpenSection = openSection,
-                    onVideoClick = onVideoClick,
-                    onHistoryVideoClick = onHistoryVideoClick,
-                    onMusicClick = onMusicClick,
-                    onPlaylistClick = onPlaylistClick,
-                    onMusicPlaylistClick = onMusicPlaylistClick,
-                    onDownloadedVideoClick = onDownloadedVideoClick,
-                    onDownloadedMusicClick = onDownloadedMusicClick,
-                    onSavedShortClick = onSavedShortClick,
-                )
-            } else if (contentSections.isNotEmpty()) {
-                item(key = "sections", contentType = "navigation-section") {
-                    val counts by viewModel.counts.collectAsStateWithLifecycle()
-                    LibrarySectionList(sections = contentSections, counts = counts, onOpenSection = openSection)
+                val hidden = hiddenSections ?: return@LazyColumn
+                val contentSections = visibleContentSections(hidden, separatePlaylistKinds, shortsEnabled)
+                val settingsSections = visibleSettingsSections(hidden, notesEnabled = notesCount != null)
+                if (shelfPreviewsEnabled && isLibraryEmpty) {
+                    item(key = "library-empty", contentType = "empty") {
+                        FlowEmptyState(
+                            title = stringResource(R.string.library_empty_title),
+                            subtitle = stringResource(R.string.library_empty_body),
+                            icon = Icons.Outlined.VideoLibrary,
+                        )
+                    }
+                } else if (shelfPreviewsEnabled) {
+                    libraryShelves(
+                        viewModel = viewModel,
+                        sections = contentSections,
+                        onOpenSection = openSection,
+                        onVideoClick = onVideoClick,
+                        onHistoryVideoClick = onHistoryVideoClick,
+                        onMusicClick = onMusicClick,
+                        onPlaylistClick = onPlaylistClick,
+                        onMusicPlaylistClick = onMusicPlaylistClick,
+                        onDownloadedVideoClick = onDownloadedVideoClick,
+                        onDownloadedMusicClick = onDownloadedMusicClick,
+                        onSavedShortClick = onSavedShortClick,
+                    )
+                } else if (contentSections.isNotEmpty()) {
+                    item(key = "sections", contentType = "navigation-section") {
+                        val counts by viewModel.counts.collectAsStateWithLifecycle()
+                        LibrarySectionList(sections = contentSections, counts = counts, onOpenSection = openSection)
+                    }
                 }
-            }
 
-            // An empty library has no shelves, but downloads from an earlier install can still be found.
-            val emptyLibraryDownloads = shelfPreviewsEnabled && isLibraryEmpty && LibrarySection.DOWNLOADS in contentSections
-            if (emptyLibraryDownloads || settingsSections.isNotEmpty()) {
-                item(key = "settings-data", contentType = "navigation-section") {
-                    Column(modifier = Modifier.widthIn(max = FlowMaxContentWidth).padding(horizontal = 16.dp)) {
-                        LibrarySectionHeader(stringResource(R.string.library_settings_data_header))
-                        if (emptyLibraryDownloads) {
-                            LibraryNavigationRow(
-                                icon = LibrarySection.DOWNLOADS.icon,
-                                title = LibrarySection.DOWNLOADS.title,
-                                subtitle = stringResource(R.string.empty_downloads),
-                                onClick = onNavigateToDownloads,
-                            )
-                        }
-                        settingsSections.forEach { section ->
-                            val (countRes, count) =
-                                when (section) {
-                                    LibrarySection.NOTES -> R.plurals.notes_count to (notesCount ?: 0)
-                                    LibrarySection.SAVED_COMMENTS -> R.plurals.saved_comments_count to savedCommentsCount
-                                    else -> 0 to 0
-                                }
-                            if (count > 0) {
+                // An empty library has no shelves, but downloads from an earlier install can still be found.
+                val emptyLibraryDownloads = shelfPreviewsEnabled && isLibraryEmpty && LibrarySection.DOWNLOADS in contentSections
+                if (emptyLibraryDownloads || settingsSections.isNotEmpty()) {
+                    item(key = "settings-data", contentType = "navigation-section") {
+                        Column(modifier = Modifier.widthIn(max = FlowMaxContentWidth).padding(horizontal = 16.dp)) {
+                            LibrarySectionHeader(stringResource(R.string.library_settings_data_header))
+                            if (emptyLibraryDownloads) {
                                 LibraryNavigationRow(
-                                    icon = section.icon,
-                                    title = section.title,
-                                    subtitle = pluralStringResource(countRes, count, count),
-                                    onClick = { openSection(section) },
+                                    icon = LibrarySection.DOWNLOADS.icon,
+                                    title = LibrarySection.DOWNLOADS.title,
+                                    subtitle = stringResource(R.string.empty_downloads),
+                                    onClick = onNavigateToDownloads,
                                 )
-                            } else {
-                                LibrarySectionRow(section = section, counts = null, onClick = { openSection(section) })
                             }
+                            settingsSections.forEach { section ->
+                                val (countRes, count) =
+                                    when (section) {
+                                        LibrarySection.NOTES -> R.plurals.notes_count to (notesCount ?: 0)
+                                        LibrarySection.SAVED_COMMENTS -> R.plurals.saved_comments_count to savedCommentsCount
+                                        else -> 0 to 0
+                                    }
+                                if (count > 0) {
+                                    LibraryNavigationRow(
+                                        icon = section.icon,
+                                        title = section.title,
+                                        subtitle = pluralStringResource(countRes, count, count),
+                                        onClick = { openSection(section) },
+                                    )
+                                } else {
+                                    LibrarySectionRow(section = section, counts = null, onClick = { openSection(section) })
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
