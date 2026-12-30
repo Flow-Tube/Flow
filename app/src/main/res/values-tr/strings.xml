@@ -3828,7 +3828,7 @@
     <string name="settings_music_folder_label">Müzik / Flow</string>
     <string name="settings_keywords_downloads">çevrimdışı kaydet, klasör, depolama, sd kart</string>
     <string name="settings_section_notification_types">Şunlar için bildirim gönder</string>
-    <string name="settings_keywords_notifications">uyarılar, anlık bildirim, yeni yüklemeler, arka plan kontrolleri, shorts</string>
+    <string name="settings_keywords_notifications">uyarılar, anlık bildirimler, yeni yüklemeler, arka plan kontrolleri, kısa videolar, canlı yayın, yaklaşan içerikler</string>
     <string name="settings_section_proxy_server">Sunucu</string>
     <string name="settings_section_proxy_sign_in">Oturum açma</string>
     <string name="settings_keywords_network">proxy, socks, http, vpn, bağlantı</string>
@@ -5135,7 +5135,7 @@
     </plurals>
     <string name="settings_keywords_nav_labels">etiketler, adlar, yalnızca simgeler, metin</string>
     <string name="settings_nav_labels_title">Sekme etiketleri</string>
-    <string name="settings_nav_labels_summary">Alt çubuktaki simgelerin altındaki adlar</string>
+    <string name="settings_nav_labels_summary">Gezinme çubuğundaki simgelerin altındaki adlar</string>
     <string name="settings_nav_labels_always">Her zaman</string>
     <string name="settings_nav_labels_selected">Seçili</string>
     <string name="settings_nav_labels_never">Asla</string>
@@ -6157,4 +6157,9 @@
     <string name="auth_keep_progress">Çalma listeleri kaydediliyor: %1$d / %2$d</string>
     <string name="auth_keep_failed_title">Yine de oturum kapatılsın mı?</string>
     <string name="auth_keep_failed_body">Bazı YouTube çalma listeleri Flow\'da kaydedilemedi. Flow\'dan kaybolacaklar ama YouTube\'da kalacaklar.</string>
+    <string name="notif_type_scheduled">Planlanmış yayınlar ve prömiyerler</string>
+    <string name="notif_type_scheduled_subtitle">Kapalı olduğunda yalnızca başladıklarında bir uyarı alırsınız</string>
+    <string name="settings_nav_tap_goes_back_title">Geri dönmek için açık sekmeye dokunun</string>
+    <string name="settings_nav_tap_goes_back_summary">Bir sayfadan sekmenin ilk ekranına dönün</string>
+    <string name="subscribe_menu_live_streams">Canlı yayınlar</string>
 </resources>
