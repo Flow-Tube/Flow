@@ -129,17 +129,24 @@ class HistoryPagingSourceTest {
 
     @Test
     fun `the refresh key sits half a load above the anchor`() {
-        val loaded = table.sortedWith(newestFirst)
-        val state =
-            PagingState(
-                pages = listOf(PagingSource.LoadResult.Page<HistoryCursor, WatchHistoryEntity>(loaded, prevKey = null, nextKey = null)),
-                anchorPosition = 7,
-                config = PagingConfig(pageSize = 2, initialLoadSize = 6, enablePlaceholders = false),
-                leadingPlaceholderCount = 0,
-            )
-
-        assertThat(source().getRefreshKey(state)).isEqualTo(HistoryCursor(70, "e"))
+        assertThat(source().getRefreshKey(stateAt(7))).isEqualTo(HistoryCursor(70, "e"))
     }
+
+    @Test
+    fun `a refresh near the top starts at the top, unless more rows wait above`() {
+        assertThat(source().getRefreshKey(stateAt(2))).isNull()
+        assertThat(source().getRefreshKey(stateAt(2, prevKey = HistoryCursor(100, "a")))).isEqualTo(HistoryCursor(100, "a"))
+    }
+
+    private fun stateAt(
+        anchor: Int,
+        prevKey: HistoryCursor? = null,
+    ) = PagingState(
+        pages = listOf(PagingSource.LoadResult.Page(table.sortedWith(newestFirst), prevKey = prevKey, nextKey = null)),
+        anchorPosition = anchor,
+        config = PagingConfig(pageSize = 2, initialLoadSize = 6, enablePlaceholders = false),
+        leadingPlaceholderCount = 0,
+    )
 
     private fun row(
         id: String,

@@ -24,13 +24,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.rememberFeedGridLayout
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.MediaShortCard
 import io.github.aedev.flow.ui.components.shared.ShortCardDefaults
+import io.github.aedev.flow.ui.utils.StayAtStart
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -64,41 +67,44 @@ fun SavedShortsGridScreen(
                 icon = Icons.Default.PlayArrow,
             )
         } else {
-            BoxWithConstraints(modifier = Modifier.padding(padding)) {
-                val sidePadding = ShortCardDefaults.gridPadding(rememberFeedGridLayout(maxWidth), compactPadding = GridPadding)
-                val gridState = rememberLazyGridState()
-                LaunchedEffect(gridState, viewModel) {
-                    snapshotFlow {
-                        val layout = gridState.layoutInfo
-                        (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - LOAD_MORE_AHEAD
-                    }.combine(viewModel.savedShorts) { nearEnd, shorts -> nearEnd to shorts.size }
-                        .distinctUntilChanged()
-                        .collect { (nearEnd, _) -> if (nearEnd) viewModel.loadMore() }
-                }
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Adaptive(ShortCardDefaults.gridMinWidth()),
-                    contentPadding =
-                        PaddingValues(
-                            start = sidePadding,
-                            top = GridPadding,
-                            end = sidePadding,
-                            bottom = flowBottomContentPadding(GridPadding),
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(ShortCardDefaults.Spacing),
-                    verticalArrangement = Arrangement.spacedBy(ShortCardDefaults.Spacing),
-                ) {
-                    items(
-                        items = savedShorts,
-                        key = Video::id,
-                        contentType = { "short" },
-                    ) { video ->
-                        MediaShortCard(
-                            video = video,
-                            onClick = { onVideoClick(video.id) },
-                            modifier = Modifier.fillMaxSize(),
-                            removableFromSavedShorts = true,
-                        )
+            AccountRefreshBox(setOf(AccountList.SAVED_SHORTS), Modifier.padding(padding)) {
+                BoxWithConstraints {
+                    val sidePadding = ShortCardDefaults.gridPadding(rememberFeedGridLayout(maxWidth), compactPadding = GridPadding)
+                    val gridState = rememberLazyGridState()
+                    gridState.StayAtStart(savedShorts.first().id)
+                    LaunchedEffect(gridState, viewModel) {
+                        snapshotFlow {
+                            val layout = gridState.layoutInfo
+                            (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - LOAD_MORE_AHEAD
+                        }.combine(viewModel.savedShorts) { nearEnd, shorts -> nearEnd to shorts.size }
+                            .distinctUntilChanged()
+                            .collect { (nearEnd, _) -> if (nearEnd) viewModel.loadMore() }
+                    }
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Adaptive(ShortCardDefaults.gridMinWidth()),
+                        contentPadding =
+                            PaddingValues(
+                                start = sidePadding,
+                                top = GridPadding,
+                                end = sidePadding,
+                                bottom = flowBottomContentPadding(GridPadding),
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(ShortCardDefaults.Spacing),
+                        verticalArrangement = Arrangement.spacedBy(ShortCardDefaults.Spacing),
+                    ) {
+                        items(
+                            items = savedShorts,
+                            key = Video::id,
+                            contentType = { "short" },
+                        ) { video ->
+                            MediaShortCard(
+                                video = video,
+                                onClick = { onVideoClick(video.id) },
+                                modifier = Modifier.fillMaxSize(),
+                                removableFromSavedShorts = true,
+                            )
+                        }
                     }
                 }
             }

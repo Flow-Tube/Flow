@@ -1,14 +1,12 @@
 package io.github.aedev.flow.auth.library
 
-import android.os.SystemClock
-import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.AuthRequestSigner
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.feed.YouTubeAccountFeeds
 import io.github.aedev.flow.auth.playlists.AccountPlaylistKinds
 import io.github.aedev.flow.auth.playlists.editPlaylist
@@ -31,9 +29,7 @@ import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.toWebGridPage
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -59,7 +55,6 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -86,6 +81,8 @@ class YouTubeLibrary
         internal val history: AccountHistory,
         private val savedShorts: SavedShortRemoval,
         private val kept: KeptPlaylists,
+        private val flowReturns: FlowReturns,
+        private val arrivals: ListArrivals,
     ) : AccountLibrary {
         override val librarySongsTitle: Int = R.string.auth_library_songs
 
@@ -104,44 +101,38 @@ class YouTubeLibrary
             val atMs: Long,
             val days: Map<String, LocalDate> = emptyMap(),
             val positions: Map<String, Long> = emptyMap(),
+            val seenAt: Map<String, Long> = emptyMap(),
         )
 
         private val reads = ConcurrentHashMap<String, Read>()
         private val locks = ConcurrentHashMap<String, Mutex>()
         private val lists = ConcurrentHashMap<AccountList, MutableStateFlow<ListRead?>>()
-        private val listLoads = ConcurrentHashMap<AccountList, Job>()
+        private val listLoads = ListLoads(scope)
         private val changes = MutableStateFlow(0)
-        private val watchingForeground = AtomicBoolean(false)
+
+        override val returns: Flow<Unit> get() = flowReturns.returns
 
         /**
-         * Changes made in YouTube's own apps reach Flow when it comes back after [AWAY_MS] or more: every list is read
-         * again, the screens collecting one at once and the rest when next opened. Starts with the first read.
+         * Changes made in YouTube's own apps reach Flow when it comes back: the screens collecting a list read it again at
+         * once and the rest when next opened. The playlists, which take several requests, wait for [AWAY_MS] away.
          */
-        private val foreground =
-            object : DefaultLifecycleObserver {
-                private var stoppedAtMs = 0L
-
-                override fun onStop(owner: LifecycleOwner) {
-                    stoppedAtMs = SystemClock.elapsedRealtime()
-                }
-
-                override fun onStart(owner: LifecycleOwner) {
-                    if (stoppedAtMs != 0L && SystemClock.elapsedRealtime() - stoppedAtMs >= AWAY_MS) forgetAll()
-                }
+        private fun watchForeground() =
+            flowReturns.watch { awayMs ->
+                if (awayMs >= AWAY_MS) reads.clear()
+                forgetLists(exceptNewestMs = JUST_STARTED_MS)
             }
-
-        private fun watchForeground() {
-            if (watchingForeground.compareAndSet(false, true)) {
-                scope.launch(Dispatchers.Main) { ProcessLifecycleOwner.get().lifecycle.addObserver(foreground) }
-            }
-        }
 
         /** Reads every list again, as coming back to Flow after a while does. */
         internal fun forgetAll() {
             reads.clear()
+            forgetLists()
+        }
+
+        /** [exceptNewestMs] spares the loads the screens started as Flow came back, which already read what changed. */
+        private fun forgetLists(exceptNewestMs: Long = 0L) {
             playlistPages.trimMemory()
             lists.keys.forEach { list ->
-                listLoads.remove(list)?.cancel()
+                listLoads.cancel(list, exceptNewestMs)
                 listState(list).update { it?.copy(atMs = 0L) }
             }
             changes.update { it + 1 }
@@ -248,6 +239,7 @@ class YouTubeLibrary
                                         it.days,
                                         heldByFlow(account, list),
                                         it.positions,
+                                        it.seenAt,
                                     )
                                 }
                                 ?: AccountListRead()
@@ -276,6 +268,7 @@ class YouTubeLibrary
                         AccountList.SAVED_SHORTS -> savedShorts.remove(videoId)
                         AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC -> unlike(videoId)
                         AccountList.HISTORY -> history.remove(videoId)
+                        AccountList.MUSIC_HISTORY -> history.removeSong(videoId)
                         AccountList.LIBRARY_SONGS -> removeFromMusicLibrary(videoId)
                     }
                 }
@@ -288,7 +281,7 @@ class YouTubeLibrary
             videoId: String,
             isMusic: Boolean,
         ) {
-            if (isMusic) history.removeSong(videoId) else remove(AccountList.HISTORY, setOf(videoId))
+            remove(if (isMusic) AccountList.MUSIC_HISTORY else AccountList.HISTORY, setOf(videoId))
         }
 
         override val historyPaused: Flow<Boolean?> =
@@ -307,6 +300,23 @@ class YouTubeLibrary
             return cleared
         }
 
+        /** Takes the likes the account's lists show among [videoIds] off the account, where likes are not kept in step. */
+        internal suspend fun unlikeShown(videoIds: Set<String>) {
+            val shown =
+                LIKED_LISTS.flatMapTo(HashSet()) { list ->
+                    listState(list)
+                        .value
+                        ?.videos
+                        .orEmpty()
+                        .map { it.id }
+                }
+            remove(AccountList.LIKED_VIDEOS, videoIds intersect shown)
+            dropLikes(videoIds)
+        }
+
+        /** Stops showing [videoIds] in either liked list. */
+        internal fun dropLikes(videoIds: Set<String>) = LIKED_LISTS.forEach { dropShown(it, videoIds) }
+
         /** Stops showing [videoIds] in what was read of [list], after Flow took them out of it on YouTube. */
         fun dropShown(
             list: AccountList,
@@ -318,9 +328,21 @@ class YouTubeLibrary
             }
         }
 
+        override suspend fun refresh(
+            lists: Set<AccountList>,
+            playlists: Boolean,
+        ) {
+            val account = accounts.current?.accountKey ?: return
+            if (playlists) forgetPlaylists()
+            lists.forEach(::forget)
+            lists.forEach { startLoading(account, it) }
+            if (playlists) playlistSplit().first()
+            lists.forEach { listLoads.join(it) }
+        }
+
         /** Reads [list] again, after Flow changed it on YouTube; what was read stays shown until the new read arrives. */
         fun forget(list: AccountList) {
-            listLoads.remove(list)?.cancel()
+            listLoads.cancel(list)
             listState(list).update { it?.copy(atMs = 0L) }
             changes.update { it + 1 }
         }
@@ -338,8 +360,8 @@ class YouTubeLibrary
         override fun loadMore(list: AccountList) {
             val read = listState(list).value ?: return
             val token = read.next ?: return
-            launchLoad(list) {
-                val page = pageOf(list, token) ?: return@launchLoad
+            listLoads.launch(list) {
+                val page = pageOf(list, token) ?: return@launch
                 listState(list).update { current ->
                     current?.takeIf { it.account == read.account && it.next == token }?.copy(
                         videos = (current.videos + page.videos).distinctBy { it.id },
@@ -356,23 +378,19 @@ class YouTubeLibrary
             list: AccountList,
         ) {
             val read = listState(list).value
-            if (read != null && read.account == account && System.currentTimeMillis() - read.atMs < KEEP_MS) return
-            launchLoad(list) {
-                val startedMs = System.currentTimeMillis()
-                val page = pageOf(list, null) ?: return@launchLoad
-                listState(list).value =
-                    ListRead(account, page.videos.distinctBy { it.id }, page.total, page.next, startedMs, page.days, page.positions)
+            if (read != null && read.account == account &&
+                System.currentTimeMillis() - read.atMs < flowReturns.keepMs(read.atMs, KEEP_MS)
+            ) {
+                return
             }
-        }
-
-        /** One load per list at a time: a second screen collecting the list, or a second scroll, waits for the first. */
-        @Synchronized
-        private fun launchLoad(
-            list: AccountList,
-            block: suspend () -> Unit,
-        ) {
-            if (listLoads[list]?.isActive == true) return
-            listLoads[list] = scope.launch { runCatching { block() } }
+            listLoads.launch(list) {
+                val startedMs = System.currentTimeMillis()
+                val page = pageOf(list, null) ?: return@launch
+                val videos = page.videos.distinctBy { it.id }
+                val seenAt = arrivals.noted(account, list, videos.map { it.id })
+                listState(list).value =
+                    ListRead(account, videos, page.total, page.next, startedMs, page.days, page.positions, seenAt)
+            }
         }
 
         private suspend fun pageOf(
@@ -402,6 +420,10 @@ class YouTubeLibrary
 
                 AccountList.HISTORY -> {
                     history.page(token)
+                }
+
+                AccountList.MUSIC_HISTORY -> {
+                    history.songs()
                 }
 
                 AccountList.LIBRARY_SONGS -> {
@@ -461,7 +483,7 @@ class YouTubeLibrary
         }
 
         private suspend fun musicPlaylists(account: String): List<AccountLibraryPlaylist>? {
-            val playlists = musicLibraryPages(MUSIC_PLAYLISTS_BROWSE_ID)?.flatMap(::parseMusicLibraryPlaylists) ?: return null
+            val playlists = accounts.musicLibraryPages(MUSIC_PLAYLISTS_BROWSE_ID)?.flatMap(::parseMusicLibraryPlaylists) ?: return null
             signer.rememberPlaylists(account, playlists.map { it.playlist.id })
             return playlists.distinctBy { it.playlist.id }
         }
@@ -469,12 +491,13 @@ class YouTubeLibrary
         private fun albums(): Flow<List<LibraryAlbum>> = cached(MUSIC_ALBUMS, emptyList()) { readAlbums() }
 
         private suspend fun readAlbums(): List<LibraryAlbum>? =
-            musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums)
+            accounts.musicLibraryPages(MUSIC_ALBUMS_BROWSE_ID)?.flatMap(::parseMusicLibraryAlbums)
 
         private fun podcasts(): Flow<List<AccountLibraryPlaylist>> = cached(MUSIC_PODCASTS, emptyList(), ::readPodcasts)
 
         private suspend fun readPodcasts(account: String): List<AccountLibraryPlaylist>? =
-            musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
+            accounts
+                .musicLibraryPages(MUSIC_PODCASTS_BROWSE_ID)
                 ?.flatMap(::parseMusicLibraryPodcasts)
                 ?.also { podcasts -> signer.rememberPlaylists(account, podcasts.map { it.playlist.id }) }
 
@@ -483,28 +506,6 @@ class YouTubeLibrary
 
         /** The playlist id that saves or unsaves the library album [browseId]; null when the library does not hold it. */
         suspend fun albumPlaylistId(browseId: String): String? = albums().first().firstOrNull { it.browseId == browseId }?.playlistId
-
-        /** A YouTube Music library page and the pages after it, as far as [MAX_PLAYLIST_PAGES]; null when the first failed. */
-        private suspend fun musicLibraryPages(browseId: String): List<JsonObject>? {
-            val pages = mutableListOf<JsonObject>()
-            var fields = buildJsonObject { put("browseId", browseId) }
-            repeat(MAX_PLAYLIST_PAGES) {
-                val body =
-                    (
-                        accounts.call(
-                            "browse",
-                            fields,
-                            CallPurpose.PERSONAL,
-                            YouTubeClient.WEB_REMIX,
-                            YouTubeAccounts.MUSIC_HOST,
-                        ) as? SignedResult.Ok
-                    )?.body ?: return pages.takeIf { it.isNotEmpty() }
-                pages += body
-                val next = libraryContinuation(body) ?: return pages
-                fields = buildJsonObject { put("continuation", next) }
-            }
-            return pages
-        }
 
         private suspend fun playlistPage(
             playlistId: String,
@@ -568,8 +569,8 @@ class YouTubeLibrary
         private companion object {
             const val KEEP_MS = 10 * 60_000L
             const val AWAY_MS = 30_000L
+            const val JUST_STARTED_MS = 1_000L
             const val MUSIC_FILTER_CAP = 1_000
-            const val MAX_PLAYLIST_PAGES = 5
             const val PLAYLISTS = "playlists"
             const val MUSIC_ALBUMS = "music_albums"
             const val MUSIC_PODCASTS = "music_podcasts"
@@ -582,6 +583,7 @@ class YouTubeLibrary
             const val WATCH_LATER_ID = "WL"
             const val SAVED_SHORTS_ID = "YS"
             const val LIKED_MUSIC_ID = "LM"
+            val LIKED_LISTS = listOf(AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC)
             val ACCOUNT_LISTS = setOf(LIKED_ID, WATCH_LATER_ID, SAVED_SHORTS_ID, LIKED_MUSIC_ID)
         }
     }

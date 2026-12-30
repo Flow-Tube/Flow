@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -114,8 +115,8 @@ class PlaylistDetailViewModel
             playerPreferences.playlistSwipeActions.stateIn(viewModelScope, sharing, PlaylistSwipes())
 
         val sortedVideos: StateFlow<List<Video>> =
-            combine(_uiState.map { it.videos }, sortOrder) { videos, order ->
-                videos.sortedForPlaylist(order)
+            combine(_uiState.map { it.videos to it.addedAbout }, sortOrder) { (videos, addedAbout), order ->
+                videos.sortedForPlaylist(order, addedAbout)
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, sharing, emptyList())
 
@@ -176,6 +177,12 @@ class PlaylistDetailViewModel
 
         init {
             loadPlaylist()
+            viewModelScope.launch {
+                accountLibrary.orElse(null)?.returns?.collectLatest {
+                    _uiState.subscriptionCount.first { it > 0 }
+                    if (_uiState.value.isAccountOwn) remote.refresh()
+                }
+            }
         }
 
         fun setSortOrder(order: PlaylistSortOrder) {
@@ -184,6 +191,9 @@ class PlaylistDetailViewModel
                 playerPreferences.setPlaylistSortOrder(playlistId, order.storageValue)
             }
         }
+
+        /** Reads the account's own playlist again, for a pull on its page; null on any other page. */
+        internal fun refreshOwn(state: PlaylistDetailUiState): (suspend () -> Unit)? = if (state.isAccountOwn) remote::refresh else null
 
         fun retry() {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, isGone = false) }
@@ -225,11 +235,11 @@ class PlaylistDetailViewModel
 
         fun removeVideos(videoIds: Set<String>) {
             if (videoIds.isEmpty() || accountEdits.remove(videoIds)) return
-            accountItems.removeFromAccount(videoIds)
             if (_uiState.value.isLikes) {
                 unlikeVideos(videoIds)
                 return
             }
+            accountItems.removeFromAccount(videoIds)
             viewModelScope.launch {
                 val removed = repository.takeVideosFromPlaylist(playlistId, videoIds)
                 if (removed.isEmpty()) return@launch

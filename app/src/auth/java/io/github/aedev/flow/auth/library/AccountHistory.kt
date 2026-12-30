@@ -124,11 +124,21 @@ class AccountHistory
             return accounts.sendFeedback(token).also { if (it) removeTokens.remove(videoId) }
         }
 
-        /** YouTube Music keeps songs in a history of its own, a song once for each day it was played. */
-        internal suspend fun removeSong(songId: String): Boolean {
+        private suspend fun readMusic(): JsonObject? {
             val fields = buildJsonObject { put("browseId", MUSIC_HISTORY_BROWSE_ID) }
             val page = accounts.call("browse", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
-            val tokens = (page as? SignedResult.Ok)?.body?.let { parseMusicHistoryRemoveTokens(it, songId) }.orEmpty()
+            return (page as? SignedResult.Ok)?.body
+        }
+
+        /** The songs YouTube Music lists under a day; it files older ones by week or month, which name none. */
+        internal suspend fun songs(): ListPage? {
+            val played = parseMusicHistory(readMusic() ?: return null, LocalDate.now())
+            return ListPage(played.map { it.first }, next = null, total = null, days = played.associate { (song, day) -> song.id to day })
+        }
+
+        /** YouTube Music keeps songs in a history of its own, a song once for each day it was played. */
+        internal suspend fun removeSong(songId: String): Boolean {
+            val tokens = readMusic()?.let { parseMusicHistoryRemoveTokens(it, songId) }.orEmpty()
             if (tokens.isEmpty()) return false
             val removal = buildJsonObject { putJsonArray("feedbackTokens") { tokens.forEach { add(it) } } }
             return accounts.call("feedback", removal, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST) is

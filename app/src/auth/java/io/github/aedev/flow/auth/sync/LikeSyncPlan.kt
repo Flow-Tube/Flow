@@ -3,7 +3,12 @@ package io.github.aedev.flow.auth.sync
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.pages.objectOrNull
+import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** A rating Flow sent to the account that no read has shown yet; [atMs] is when it was made. */
 @Serializable
@@ -54,7 +59,11 @@ internal class LikeSyncPlan(
     val absentOnce: Set<String>,
     /** The first page to remember, with likes missing once kept where they were, so the next read can confirm them. */
     val top: List<String>,
-)
+) {
+    /** This plan with [gone], likes YouTube itself said are no longer there, dropped now. */
+    fun dropping(gone: Set<String>) =
+        LikeSyncPlan(like, drop + gone, resend, settled, seen - gone, absentOnce - gone, top.filterNot { it in gone })
+}
 
 /**
  * Brings Flow's likes in step with a read of the account's: [account] as read, [complete] when every page arrived,
@@ -219,4 +228,47 @@ internal fun likeCorrections(
             .copy(isMusic = like.isMusic || like.videoId in songs, likedAt = dates[like.videoId] ?: like.likedAt)
             .takeIf { it != like }
     }
+}
+
+/**
+ * After YouTube took the [rating] of [videoId] made at [atMs]. A like counts as seen on the account from then on, on top of
+ * its list, so one removed in YouTube's apps before any read listed it is still missed.
+ */
+internal fun LikeSyncRecord?.afterSent(
+    videoId: String,
+    rating: VideoRating,
+    atMs: Long,
+): LikeSyncRecord {
+    val current = this ?: LikeSyncRecord()
+    val liked = rating == VideoRating.LIKE
+    val top = current.top - videoId
+    return current.copy(
+        pending = current.pending.filterNot { (id, vote) -> id == videoId && vote.atMs == atMs },
+        seen = if (liked) current.seen + videoId else current.seen - videoId,
+        absentOnce = current.absentOnce - videoId,
+        top = if (liked) listOf(videoId) + top else top,
+    )
+}
+
+/** How many likes gone from one full read are asked about one by one; more than that wait for the next full read. */
+internal const val LIKE_QUESTIONS_MAX = 10
+
+/** Whether the account likes the video a YouTube Music `next` answer is for; null when it does not say. */
+internal fun accountLikes(body: JsonObject): Boolean? {
+    fun statuses(node: JsonElement): Sequence<String?> =
+        when (node) {
+            is JsonObject -> {
+                val own = node["likeButtonRenderer"].objectOrNull()?.get("likeStatus").stringOrNull()
+                sequenceOf(own) + node.values.asSequence().flatMap(::statuses)
+            }
+
+            is JsonArray -> {
+                node.asSequence().flatMap(::statuses)
+            }
+
+            else -> {
+                emptySequence()
+            }
+        }
+    return statuses(body["playerOverlays"] ?: return null).firstNotNullOfOrNull { it }?.let { it == "LIKE" }
 }

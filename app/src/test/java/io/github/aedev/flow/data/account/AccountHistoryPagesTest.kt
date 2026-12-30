@@ -32,9 +32,9 @@ class AccountHistoryPagesTest {
     private fun HistoryPageReader.with(
         account: AccountHistoryRows,
         query: HistoryListQuery = everything,
-        inFlow: Set<String> = emptySet(),
+        inFlow: Map<String, Long> = emptyMap(),
         onNeedMore: () -> Unit = {},
-    ) = withAccount(account, query, { ids -> ids.filterTo(HashSet()) { it in inFlow } }, onNeedMore)
+    ) = withAccount(account, query, { ids -> inFlow.filterKeys { it in ids } }, onNeedMore)
 
     @Test
     fun `pages hold both histories in order, each row once`() =
@@ -61,10 +61,52 @@ class AccountHistoryPagesTest {
     @Test
     fun `a row that reached Flow since is not listed twice`() =
         runTest {
-            val pages = reader(row("b", 200), row("a", 100)).with(AccountHistoryRows(listOf(row("b", 90))), inFlow = setOf("b"))
+            val pages = reader(row("b", 200), row("a", 100)).with(AccountHistoryRows(listOf(row("b", 90))), inFlow = mapOf("b" to 200L))
 
             assertThat(pages.read(top, inclusive = false, older = true, limit = 10).map { it.videoId }).containsExactly("b", "a").inOrder()
         }
+
+    @Test
+    fun `a video watched again elsewhere is listed once, at the later watch, and its page stays full`() =
+        runTest {
+            val pages =
+                reader(row("b", 100), row("a", 90), row("c", 80))
+                    .with(AccountHistoryRows(listOf(row("a", 200))), inFlow = mapOf("a" to 90L))
+
+            val first = pages.read(top, inclusive = false, older = true, limit = 2)
+            val second = pages.read(first.last().cursor(), inclusive = false, older = true, limit = 2)
+
+            assertThat(first.map { it.videoId }).containsExactly("a", "b").inOrder()
+            assertThat(second.map { it.videoId }).containsExactly("c")
+        }
+
+    @Test
+    fun `rows Flow lists elsewhere do not cut a page short`() =
+        runTest {
+            val pages =
+                reader(row("a", 100), row("b", 90), row("c", 80), row("d", 70))
+                    .with(AccountHistoryRows(listOf(row("a", 300), row("b", 200))), inFlow = mapOf("a" to 100L, "b" to 90L))
+
+            val page = pages.read(HistoryCursor(150, ""), inclusive = false, older = true, limit = 2)
+
+            assertThat(page.map { it.videoId }).containsExactly("c", "d").inOrder()
+        }
+
+    @Test
+    fun `a watch on a later day than Flow's takes that day, with Flow's own details`() {
+        val day = LocalDate.of(2026, 12, 20)
+        val start = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val now = start + 50_000
+        val read = AccountListRead(videos = listOf(video("again"), video("same")), days = mapOf("again" to day, "same" to day))
+        val again = VideoHistoryEntry("again", 0, 0, start - 1, "Flow's title", "")
+        val same = VideoHistoryEntry("same", 0, 0, start + 1, "same", "")
+
+        val rows = accountHistoryRows(listOf(again, same), read, now, ZoneOffset.UTC).rows
+
+        assertThat(rows.map { it.videoId }).containsExactly("again")
+        assertThat(rows.single().title).isEqualTo("Flow's title")
+        assertThat(rows.single().timestamp).isAtLeast(start)
+    }
 
     @Test
     fun `the account's rows follow the chips and the search`() =

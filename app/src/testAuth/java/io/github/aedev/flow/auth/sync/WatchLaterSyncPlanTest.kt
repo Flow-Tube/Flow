@@ -66,4 +66,26 @@ class WatchLaterSyncPlanTest {
         assertThat(watchLaterHeld(body(row("PL1", "ALL") + "," + row("WL", "NONE")))).isFalse()
         assertThat(watchLaterHeld(body(row("PL1", "ALL")))).isNull()
     }
+
+    @Test
+    fun `videos new at the top of the account's list are dated, and ones that only moved up are not`() {
+        val first = WatchLaterSyncRecord().withArrivals(listOf("a", "b"), nowMs = 1)
+        assertThat(first.arrivedAt).isEmpty()
+
+        val second = first.withArrivals(listOf("new", "a", "from the next page"), nowMs = 2)
+        assertThat(second.arrivedAt).containsExactly("new", 2L)
+        assertThat(second.withArrivals(second.listed.orEmpty(), nowMs = 3)).isEqualTo(second)
+    }
+
+    @Test
+    fun `a video gone from the newest of the account's list is asked about first`() {
+        val own = mapOf("gone" to 90L, "listed" to 80L, "flow only" to 85L, "older" to 10L)
+        val record = WatchLaterSyncRecord(seen = setOf("gone", "listed", "older"))
+
+        val missing = missingFromTop(own, record, listed = setOf("listed"), isWholeList = false)
+
+        assertThat(missing).containsExactly("gone")
+        assertThat(missingFromTop(own, record, setOf("listed"), isWholeList = true)).containsExactly("gone", "older").inOrder()
+        assertThat(watchLaterToAsk(own - "listed", record, budget = 1, first = missing)).containsExactly("gone")
+    }
 }

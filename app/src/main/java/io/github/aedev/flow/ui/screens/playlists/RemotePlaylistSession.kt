@@ -23,6 +23,7 @@ internal class RemotePlaylistSession(
     private var pager: RemotePlaylistPager? = null
     private var moreJob: Job? = null
     private var allJob: Job? = null
+    private var editedAtMs = 0L
 
     /** Shows [page], the first page or a whole cached list, and makes the rest loadable. */
     fun start(page: RemotePlaylistPage) {
@@ -52,8 +53,36 @@ internal class RemotePlaylistSession(
 
     /** Shows the list as the viewer changed it on YouTube, and keeps it that way as more pages load. */
     fun edited(transform: (List<Video>) -> List<Video>) {
+        editedAtMs = System.currentTimeMillis()
         pager?.edited(transform)
         uiState.update { it.copy(videos = transform(it.videos)) }
+    }
+
+    /**
+     * Shows what changed on YouTube since the list was read, as far as the viewer had scrolled it. Right after a change of
+     * the viewer's own YouTube can still answer with the older list, so that is left alone.
+     */
+    suspend fun refresh() {
+        val shown = pager ?: return
+        if (moreJob?.isActive == true || allJob?.isActive == true) return
+        if (System.currentTimeMillis() - editedAtMs < EDIT_SETTLE_MS) return
+        val page = playlists.firstPage(playlistId) ?: return
+        if (page.title == first?.title && page.sameStartAs(shown.videos)) return
+        val fresh =
+            RemotePlaylistPager(page.videos, page.continuation, YouTubePlaylistRepository.PAGE_LIMIT) { playlists.nextPage(playlistId, it) }
+        while (fresh.hasMore && fresh.videos.size < shown.videos.size) if (!fresh.loadNext()) return
+        if (pager !== shown) return
+        first = page
+        pager = fresh
+        uiState.update {
+            it.copy(
+                playlistName = page.title,
+                description = page.description,
+                videoCount = page.videoCount,
+                thumbnailUrl = page.thumbnailUrl,
+            )
+        }
+        publish(fresh)
     }
 
     /** The page token after the first [count] videos, for a queue that holds them. */
@@ -103,4 +132,12 @@ internal class RemotePlaylistSession(
         val page = first ?: return
         if (complete && page.continuation != null) playlists.rememberComplete(playlistId, page.copy(videos = pager.videos))
     }
+}
+
+private const val EDIT_SETTLE_MS = 60_000L
+
+/** Whether [shown] starts with this page's videos, and is no longer than them when this page is the whole list. */
+internal fun RemotePlaylistPage.sameStartAs(shown: List<Video>): Boolean {
+    val ids = videos.map { it.id }.distinct()
+    return shown.take(ids.size).map { it.id } == ids && (continuation != null || shown.size == ids.size)
 }

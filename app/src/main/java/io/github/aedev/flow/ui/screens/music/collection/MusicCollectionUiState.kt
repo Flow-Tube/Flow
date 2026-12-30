@@ -1,5 +1,7 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
+import io.github.aedev.flow.data.account.ACCOUNT_LIBRARY_SONGS_ID
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.coverUrl
@@ -45,6 +47,14 @@ data class MusicCollectionUiState(
     fun loadsPages(searching: Boolean): Boolean = !isLoadingMore && !moreFailed && (!searching || songList == SongList.Unavailable)
 
     val isOwn: Boolean get() = kind == MusicCollectionKind.OWN
+
+    /** The signed-in account's lists this page shows. */
+    val accountLists: Set<AccountList> get() =
+        when {
+            kind == MusicCollectionKind.LIKED -> setOf(AccountList.LIKED_MUSIC)
+            details?.id == ACCOUNT_LIBRARY_SONGS_ID -> setOf(AccountList.LIBRARY_SONGS)
+            else -> emptySet()
+        }
 
     /** Your playlist, in Flow or on the account, whose songs, name and order can change. */
     val canEdit: Boolean get() = isOwn || isAccountOwn

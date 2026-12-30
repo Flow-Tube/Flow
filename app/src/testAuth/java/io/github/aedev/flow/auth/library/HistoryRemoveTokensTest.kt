@@ -3,6 +3,7 @@ package io.github.aedev.flow.auth.library
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.json.Json
 import org.junit.Test
+import java.time.LocalDate
 
 class HistoryRemoveTokensTest {
     private fun removeCommand(token: String) =
@@ -38,5 +39,27 @@ class HistoryRemoveTokensTest {
 
         assertThat(parseMusicHistoryRemoveTokens(body, "a")).containsExactly("A1", "A2").inOrder()
         assertThat(parseMusicHistoryRemoveTokens(body, "c")).isEmpty()
+    }
+
+    @Test
+    fun `songs played are read by day, once each, and a section without a day is left out`() {
+        fun row(id: String) =
+            """{"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"$id"},"flexColumns":[
+            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song $id"}]}}}]}}"""
+
+        fun shelf(
+            title: String,
+            vararg ids: String,
+        ) = """{"musicShelfRenderer":{"title":{"runs":[{"text":"$title"}]},"contents":[${ids.joinToString(transform = ::row)}]}}"""
+        val body =
+            Json.parseToJsonElement("[${shelf("Today", "a", "b")},${shelf("Yesterday", "a", "c")},${shelf("November 2026", "d")}]")
+        val today = LocalDate.of(2026, 12, 30)
+
+        val played = parseMusicHistory(body, today)
+
+        assertThat(played.map { it.first.id to it.second })
+            .containsExactly("a" to today, "b" to today, "c" to today.minusDays(1))
+            .inOrder()
+        assertThat(played.first().first.isMusic).isTrue()
     }
 }

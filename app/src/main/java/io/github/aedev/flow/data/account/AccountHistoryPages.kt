@@ -14,28 +14,39 @@ import java.time.ZoneId
 private val NewestFirst = compareByDescending<WatchHistoryEntity> { it.timestamp }.thenBy { it.videoId }
 
 /**
- * The account's watches Flow does not have, newest first. [readTo] is the end of the oldest day read so far: a page
- * that reaches below it needs the account's next one. Null once the account has no more.
+ * The account's watches Flow does not have, or has from an earlier day only, newest first. [readTo] is the end of the
+ * oldest day read so far: a page that reaches below it needs the account's next one. Null once the account has no more.
  */
 internal data class AccountHistoryRows(
     val rows: List<WatchHistoryEntity> = emptyList(),
     val readTo: Long? = null,
 ) {
     val ids: Set<String> = rows.mapTo(HashSet()) { it.videoId }
+
+    /** These rows with [other]'s, each video once where it was watched last; only this side pages. */
+    operator fun plus(other: AccountHistoryRows): AccountHistoryRows =
+        if (other.rows.isEmpty()) this else copy(rows = (rows + other.rows).sortedWith(NewestFirst).distinctBy { it.videoId })
 }
 
-/** Places [read] among Flow's watches as [withAccountHistory] does; [shared] are Flow's own entries of its videos. */
+/**
+ * Places [read] among Flow's watches as [withAccountHistory] does; [shared] are Flow's own entries of its videos. One the
+ * account watched again on a later day than Flow did is placed there too, with what Flow knows of it.
+ */
 internal fun accountHistoryRows(
     shared: List<VideoHistoryEntry>,
     read: AccountListRead,
     nowMs: Long,
     zone: ZoneId = ZoneId.systemDefault(),
 ): AccountHistoryRows {
-    val known = shared.mapTo(HashSet()) { it.videoId }
+    val (again, current) = shared.partition { entry -> read.days[entry.videoId]?.let { entry.timestamp < it.startMillis(zone) } == true }
+    val known = current.mapTo(HashSet()) { it.videoId }
+    val earlier = again.associateBy { it.videoId }
     val rows =
-        withAccountHistory(shared, read.videos, nowMs, read.days, zone, read.positions)
+        withAccountHistory(current, read.videos, nowMs, read.days, zone, read.positions)
             .filterNot { it.videoId in known }
-            .map(VideoHistoryEntry::toEntity)
+            .map { row ->
+                earlier[row.videoId]?.copy(timestamp = row.timestamp, position = read.positions[row.videoId] ?: 0L) ?: row
+            }.map(VideoHistoryEntry::toEntity)
             .sortedWith(NewestFirst)
     val lastDay = read.videos.asReversed().firstNotNullOfOrNull { read.days[it.id] }
     val readTo = lastDay?.endMillis(zone) ?: rows.lastOrNull()?.timestamp ?: Long.MAX_VALUE
@@ -43,28 +54,46 @@ internal fun accountHistoryRows(
 }
 
 /**
- * This reader's pages with the account's rows that match [query] in their places. A row that has reached Flow's history
- * since, as [inFlow] says, is left out. [onNeedMore] fires when a page goes past what was read of the account.
+ * This reader's pages with the account's rows that match [query] in their places. A video on both sides is listed once,
+ * where it was watched last: [inFlow] gives when Flow has the ones asked about. [onNeedMore] fires when a page goes past what was read of the account.
  */
 internal fun HistoryPageReader.withAccount(
     account: AccountHistoryRows,
     query: HistoryListQuery,
-    inFlow: suspend (List<String>) -> Set<String>,
+    inFlow: suspend (List<String>) -> Map<String, Long>,
     onNeedMore: () -> Unit,
 ): HistoryPageReader {
     val matching = account.rows.filter(query::matches)
+    val placedAt = matching.associate { it.videoId to it.timestamp }
     return HistoryPageReader { cursor, inclusive, older, limit ->
-        val own = read(cursor, inclusive, older, limit)
+        val own = readWithout(cursor, inclusive, older, limit) { row -> (placedAt[row.videoId] ?: Long.MIN_VALUE) > row.timestamp }
         val candidates = matching.from(cursor, inclusive, older, limit)
-        val taken = if (candidates.isEmpty()) emptySet() else inFlow(candidates.map { it.videoId })
+        val ownAt = if (candidates.isEmpty()) emptyMap() else inFlow(candidates.map { it.videoId })
         val page =
-            (own + candidates.filterNot { it.videoId in taken })
+            (own + candidates.filterNot { row -> ownAt[row.videoId]?.let { it >= row.timestamp } == true })
                 .sortedWith(if (older) NewestFirst else NewestFirst.reversed())
                 .take(limit)
         val reached = if (page.size < limit) Long.MIN_VALUE else page.last().timestamp
         if (older && account.readTo != null && reached < account.readTo) onNeedMore()
         page
     }
+}
+
+/** A page without the rows [left] out, read on until it is full or nothing is left, since a short page ends the list. */
+private suspend fun HistoryPageReader.readWithout(
+    cursor: HistoryCursor,
+    inclusive: Boolean,
+    older: Boolean,
+    limit: Int,
+    left: (WatchHistoryEntity) -> Boolean,
+): List<WatchHistoryEntity> {
+    var rows = read(cursor, inclusive, older, limit)
+    val kept = rows.filterNot(left).toMutableList()
+    while (rows.size == limit && kept.size < limit) {
+        rows = read(rows.last().let { HistoryCursor(it.timestamp, it.videoId) }, false, older, limit)
+        kept += rows.filterNot(left)
+    }
+    return kept.take(limit)
 }
 
 private fun List<WatchHistoryEntity>.from(
@@ -111,4 +140,6 @@ private fun UnfinishedBounds.lists(row: WatchHistoryEntity): Boolean {
     }
 }
 
-private fun LocalDate.endMillis(zone: ZoneId): Long = plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+private fun LocalDate.startMillis(zone: ZoneId): Long = atStartOfDay(zone).toInstant().toEpochMilli()
+
+private fun LocalDate.endMillis(zone: ZoneId): Long = plusDays(1).startMillis(zone)

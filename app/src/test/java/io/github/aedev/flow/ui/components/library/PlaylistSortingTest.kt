@@ -100,4 +100,13 @@ class PlaylistSortingTest {
     )
 
     private fun List<Video>.idsSortedBy(order: PlaylistSortOrder) = sortedForPlaylist(order).map { it.id }
+
+    @Test
+    fun `a video without a date of its own sorts by about when it was added`() {
+        val playlist = listOf(video("youtube"), video("flow", addedAt = 20), video("old", addedAt = 10))
+
+        val sorted = playlist.sortedForPlaylist(PlaylistSortOrder.DATE_ADDED_NEWEST, mapOf("youtube" to 21L)).map { it.id }
+
+        assertThat(sorted).containsExactly("youtube", "flow", "old").inOrder()
+    }
 }

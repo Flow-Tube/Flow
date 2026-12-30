@@ -9,7 +9,6 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.librarySongsCard
-import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.comments.SavedCommentsRepository
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -17,7 +16,7 @@ import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.notes.NotesRepository
-import io.github.aedev.flow.data.playlist.sortedFor
+import io.github.aedev.flow.data.playlist.sortedWithAccount
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.stats.RecapPeriod
 import io.github.aedev.flow.data.stats.RecapReadiness
@@ -136,7 +135,7 @@ class LibraryViewModel
         private val playlistOrder = playerPreferences.playlistListOrder
         private val allVideoPlaylists =
             combine(playlistRepository.getAllPlaylistsFlow(), playlistOrder, accountPlaylists(music = false)) { playlists, order, own ->
-                playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
+                playlists.sortedWithAccount(order, own)
             }.shared()
         private val accountSongs: Flow<PlaylistInfo?> =
             account?.let { it.librarySongsCard(context.getString(it.librarySongsTitle)) } ?: flowOf(null)
@@ -147,7 +146,7 @@ class LibraryViewModel
                 own,
                 songs,
                 ->
-                listOfNotNull(songs) + playlists.sortedFor(order).withAccountItems(own, PlaylistInfo::id)
+                listOfNotNull(songs) + playlists.sortedWithAccount(order, own)
             }.shared()
         private val allWatchLater =
             combine(playlistRepository.getVideoOnlyWatchLaterFlow(), accountList(AccountList.WATCH_LATER), ::mergedVideos).shared()

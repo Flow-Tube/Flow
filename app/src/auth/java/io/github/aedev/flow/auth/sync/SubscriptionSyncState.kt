@@ -33,6 +33,31 @@ class SubscriptionSyncState
             write(account) { record -> (record ?: SubscriptionSyncRecord()).let { it.copy(aliases = it.aliases + (accountId to flowId)) } }
         }
 
+        /** YouTube took a follow of [channelId] made in Flow, or a drop of it; the reads after it know the account had it. */
+        internal suspend fun sent(
+            account: String,
+            channelId: String,
+            subscribed: Boolean,
+            atMs: Long = System.currentTimeMillis(),
+        ) = write(account) { record ->
+            (record ?: SubscriptionSyncRecord()).let {
+                if (subscribed) {
+                    it.copy(sentAt = it.sentAt + (channelId to atMs), dropSentAt = it.dropSentAt - channelId)
+                } else {
+                    it.copy(sentAt = it.sentAt - channelId, dropSentAt = it.dropSentAt + (channelId to atMs))
+                }
+            }
+        }
+
+        /** Counts [channels] as the first complete read of the account, unless there was one already. */
+        internal suspend fun startFrom(
+            account: String,
+            channels: Set<String>,
+        ) = write(account) { record ->
+            val current = record ?: SubscriptionSyncRecord()
+            if (current.lastScanAtMs != null) current else current.copy(seen = channels, scanAtMs = System.currentTimeMillis())
+        }
+
         suspend fun clear() = store.clear()
 
         private companion object {

@@ -2,6 +2,7 @@ package io.github.aedev.flow.auth.sync
 
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -40,21 +41,28 @@ class SubscriptionImport
     constructor(
         private val accounts: YouTubeAccounts,
         private val subscriptions: SubscriptionRepository,
+        private val state: SubscriptionSyncState,
     ) {
         suspend fun run(): ImportResult =
             when (val read = read()) {
-                is ChannelsRead.Complete -> add(read.channels)
+                is ChannelsRead.Complete -> add(read.channels).also { noteFirstRead(read.channels) }
                 is ChannelsRead.Partial -> add(read.channels)
                 ChannelsRead.SignedOut -> ImportResult.SignedOut
                 ChannelsRead.Failed -> ImportResult.Failed
             }
+
+        /** The sync goes on from here, so a channel dropped on YouTube right after the import is dropped in Flow too. */
+        private suspend fun noteFirstRead(channels: List<Channel>) {
+            val account = accounts.current?.accountKey ?: return
+            if (channels.isNotEmpty()) state.startFrom(account, channels.mapTo(HashSet()) { it.id })
+        }
 
         /** Every channel the account follows, page by page; [ChannelsRead.Complete] only when the last page was reached. */
         internal suspend fun read(): ChannelsRead {
             val channels = LinkedHashMap<String, Channel>()
             val bells = HashMap<String, AccountBell>()
             var fields = buildJsonObject { put("browseId", CHANNELS_BROWSE_ID) }
-            repeat(MAX_PAGES) {
+            repeat(MAX_PAGES) { index ->
                 val body =
                     when (val result = accounts.call("browse", fields, CallPurpose.PERSONAL)) {
                         is SignedResult.Ok -> result.body
@@ -72,7 +80,7 @@ class SubscriptionImport
                 val page = subscribedChannels(body)
                 page.channels.forEach { channels.putIfAbsent(it.id, it) }
                 bells += page.bells
-                if (page.continuation == null) return ChannelsRead.Complete(channels.values.toList(), bells)
+                if (page.continuation == null) return ChannelsRead.Complete(channels.values.toList(), bells, pages = index + 1)
                 fields = buildJsonObject { put("continuation", page.continuation) }
             }
             return ChannelsRead.Partial(channels.values.toList())
@@ -107,6 +115,7 @@ internal sealed interface ChannelsRead {
     class Complete(
         val channels: List<Channel>,
         val bells: Map<String, AccountBell>,
+        val pages: Int,
     ) : ChannelsRead
 
     class Partial(

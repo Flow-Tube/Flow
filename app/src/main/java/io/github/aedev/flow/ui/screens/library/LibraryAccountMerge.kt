@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.library
 
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.mergedCount
+import io.github.aedev.flow.data.account.mixedWithAccount
 import io.github.aedev.flow.data.account.withAccountHistory
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.local.LikedVideoInfo
@@ -12,7 +13,7 @@ import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.ui.components.library.LibraryMediaItem
 import io.github.aedev.flow.ui.components.library.toLibraryMediaItem
 
-/** One Library list with the account's items after Flow's own, and the whole list's length for its count. */
+/** One Library list with the account's items among Flow's own, and the whole list's length for its count. */
 internal data class LibraryList<T>(
     val items: List<T>,
     val count: Int,
@@ -22,14 +23,17 @@ internal fun mergedVideos(
     own: List<Video>,
     account: AccountListRead,
 ): LibraryList<Video> {
-    val merged = own.withAccountItems(account.videos, Video::id)
+    val merged = own.mixedWithAccount(account)
     return LibraryList(merged, mergedCount(merged.size, account))
 }
 
 internal fun mergedLikedVideos(
     liked: List<LikedVideoInfo>,
     account: AccountListRead,
-): LibraryList<Video> = mergedVideos(liked.filterNot { it.isMusic }.map { it.toVideo() }, account)
+): LibraryList<Video> {
+    val merged = liked.filterNot { it.isMusic }.map { it.toVideo() }.withAccountItems(account.videos, Video::id)
+    return LibraryList(merged, mergedCount(merged.size, account))
+}
 
 internal fun mergedLikedMusic(
     liked: List<LikedVideoInfo>,

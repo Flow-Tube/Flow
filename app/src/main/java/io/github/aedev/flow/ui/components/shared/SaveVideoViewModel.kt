@@ -8,8 +8,9 @@ import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountPlaylists
 import io.github.aedev.flow.data.account.AccountSaveChoices
+import io.github.aedev.flow.data.account.AccountWatchLater
 import io.github.aedev.flow.data.account.mergedCount
-import io.github.aedev.flow.data.account.withAccountItems
+import io.github.aedev.flow.data.account.mixedWithAccount
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
@@ -44,6 +45,7 @@ class SaveVideoViewModel
         playerPreferences: PlayerPreferences,
         accountPlaylists: Optional<AccountPlaylists> = Optional.empty(),
         accountLibrary: Optional<AccountLibrary> = Optional.empty(),
+        private val accountWatchLater: AccountWatchLater,
     ) : ViewModel() {
         /** The account's YouTube playlists for the video, listed with Flow's own; empty without an account. */
         val account = AccountSaveChoices(accountPlaylists.orElse(null), viewModelScope)
@@ -78,7 +80,7 @@ class SaveVideoViewModel
                 repository.getWatchLaterVideosFlow(),
                 accountLibrary.orElse(null)?.read(AccountList.WATCH_LATER) ?: flowOf(AccountListRead()),
             ) { own, onAccount ->
-                val videos = own.withAccountItems(onAccount.videos, Video::id)
+                val videos = own.mixedWithAccount(onAccount)
                 WatchLaterSummary(mergedCount(videos.size, onAccount), videos.firstOrNull()?.thumbnailUrl.orEmpty())
             }.distinctUntilChanged()
                 .stateIn(
@@ -119,10 +121,9 @@ class SaveVideoViewModel
                 } else {
                     collectionId in _savedIds.value
                 }
-            if (collectionId == PlaylistRepository.WATCH_LATER_ID && account.has(AccountSaveChoices.WATCH_LATER_ID)) {
-                if (account.isSaved(AccountSaveChoices.WATCH_LATER_ID) == wasSaved) {
-                    account.set(video.id, AccountSaveChoices.WATCH_LATER_ID, saved = !wasSaved)
-                }
+            if (collectionId == PlaylistRepository.WATCH_LATER_ID) {
+                account.show(AccountSaveChoices.WATCH_LATER_ID, saved = !wasSaved)
+                accountWatchLater.set(listOf(video.id), saved = !wasSaved)
             }
             if ((collectionId in _savedIds.value) == wasSaved) setLocal(video, collectionId, wasSaved)
         }
@@ -174,8 +175,14 @@ class SaveVideoViewModel
                 return
             }
             if (collectionId in _filledIds.value) return
-            if (collectionId == PlaylistRepository.WATCH_LATER_ID && account.has(AccountSaveChoices.WATCH_LATER_ID)) {
-                account.addAll(videos.map { it.id }, AccountSaveChoices.WATCH_LATER_ID)
+            if (collectionId == PlaylistRepository.WATCH_LATER_ID) {
+                val ids = videos.map { it.id }
+                // The account's lists may still be loading; the last one saved goes on top, so the first goes last.
+                if (account.has(AccountSaveChoices.WATCH_LATER_ID)) {
+                    account.addAll(ids, AccountSaveChoices.WATCH_LATER_ID)
+                } else {
+                    accountWatchLater.set(ids.asReversed(), saved = true)
+                }
             }
             _filledIds.update { it + collectionId }
             viewModelScope.launch {

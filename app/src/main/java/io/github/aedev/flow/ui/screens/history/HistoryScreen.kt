@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
@@ -46,6 +47,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBarMenuItem
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBarOverflow
 import io.github.aedev.flow.ui.components.library.HistoryFilterRow
 import io.github.aedev.flow.ui.components.library.HistoryList
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
@@ -183,15 +185,17 @@ fun HistoryScreen(
             val refresh = history.loadState.refresh
             when {
                 history.itemCount > 0 -> {
-                    HistoryList(
-                        pages = history,
-                        selectedFilter = contentFilter,
-                        onVideoClick = onVideoClick,
-                        onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
-                        onMusicClick = onMusicClick,
-                        onRemove = onRemove,
-                        query = "$searchQuery|$contentFilter|$sortOrder|$yearFilter",
-                    )
+                    AccountRefreshBox(setOf(AccountList.HISTORY, AccountList.MUSIC_HISTORY)) {
+                        HistoryList(
+                            pages = history,
+                            selectedFilter = contentFilter,
+                            onVideoClick = onVideoClick,
+                            onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
+                            onMusicClick = onMusicClick,
+                            onRemove = onRemove,
+                            query = "$searchQuery|$contentFilter|$sortOrder|$yearFilter",
+                        )
+                    }
                 }
 
                 refresh is LoadState.Loading -> {

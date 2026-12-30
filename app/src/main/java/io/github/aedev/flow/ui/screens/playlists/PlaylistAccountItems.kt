@@ -4,7 +4,9 @@ import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountListRead
 import io.github.aedev.flow.data.account.AccountWatchLater
+import io.github.aedev.flow.data.account.datesByPlace
 import io.github.aedev.flow.data.account.mergedCount
+import io.github.aedev.flow.data.account.mixedWithAccount
 import io.github.aedev.flow.data.account.withAccountItems
 import io.github.aedev.flow.data.model.Video
 import kotlinx.coroutines.CoroutineScope
@@ -14,7 +16,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
- * The account's Watch later or Liked videos that Flow's own list shows after its items, paged as the list scrolls, and
+ * The account's Watch later or Liked videos that Flow's own list shows with its items, paged as the list scrolls, and
  * taken out on YouTube when removed. Without an account the list is Flow's alone.
  */
 internal class PlaylistAccountItems(
@@ -27,6 +29,8 @@ internal class PlaylistAccountItems(
         val hasMore: Boolean,
         /** The whole list's size, null while it is just [videos]. */
         val videoCount: Int?,
+        /** About when each video without a date of its own was added, for an order by date. */
+        val dates: Map<String, Long> = emptyMap(),
     )
 
     private var list: AccountList? = null
@@ -34,7 +38,7 @@ internal class PlaylistAccountItems(
     /** Ids in the account's own list on YouTube, whether or not Flow's list has them too. */
     private var accountIds: Set<String> = emptySet()
 
-    /** Each value of [own] with the account's [list] after its videos, again whenever either changes. */
+    /** Each value of [own] with the account's [list] among its videos, again whenever either changes. */
     fun <T> merged(
         list: AccountList,
         own: Flow<T>,
@@ -44,9 +48,15 @@ internal class PlaylistAccountItems(
         val read = account?.read(list) ?: flowOf(AccountListRead())
         return combine(own, read) { value, onAccount ->
             val ownVideos = videosOf(value)
-            val shown = ownVideos.withAccountItems(onAccount.videos, Video::id)
+            val shown =
+                if (list == AccountList.LIKED_VIDEOS) {
+                    ownVideos.withAccountItems(onAccount.videos, Video::id)
+                } else {
+                    ownVideos.mixedWithAccount(onAccount)
+                }
+            val dates = if (shown.size == ownVideos.size) emptyMap() else shown.datesByPlace(onAccount.seenAt)
             accountIds = onAccount.videos.mapTo(HashSet(), Video::id)
-            value to Merged(shown, onAccount.hasMore, onAccount.total?.let { mergedCount(shown.size, onAccount) })
+            value to Merged(shown, onAccount.hasMore, onAccount.total?.let { mergedCount(shown.size, onAccount) }, dates)
         }
     }
 
@@ -67,7 +77,7 @@ internal class PlaylistAccountItems(
     }
 }
 
-/** The list as [merged] shows it, Flow's videos first, with the account's count when it gave one. */
+/** The list as [merged] shows it, with the account's count when it gave one. */
 internal fun PlaylistDetailUiState.showing(merged: PlaylistAccountItems.Merged): PlaylistDetailUiState =
     copy(
         videos = merged.videos,
@@ -78,4 +88,5 @@ internal fun PlaylistDetailUiState.showing(merged: PlaylistAccountItems.Merged):
                 .orEmpty(),
         hasMorePages = merged.hasMore,
         videoCount = merged.videoCount,
+        addedAbout = merged.dates,
     )

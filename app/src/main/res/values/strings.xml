@@ -6211,8 +6211,8 @@
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
     <string name="auth_sync_header">Sync with YouTube</string>
-    <string name="auth_mirror_title">Send likes and subscriptions</string>
-    <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
+    <string name="auth_mirror_title">Sync likes and subscriptions</string>
+    <string name="auth_mirror_summary">Changes in Flow or YouTube show up in both</string>
     <string name="auth_history_title">Add to YouTube history</string>
     <string name="auth_history_summary">Videos, Shorts and songs you play in Flow show up in your YouTube history</string>
     <string name="auth_history_paused_summary">Your YouTube history is paused, so nothing is added</string>

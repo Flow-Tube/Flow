@@ -351,7 +351,7 @@ class MusicCollectionViewModelTest {
             )
         every { likes.getLikedMusicFlow() } returns flowOf(liked)
         every { musicLibrary.favorites } returns flowOf(emptyList())
-        coEvery { likedMedia.unlike(setOf("a")) } returns liked.takeLast(1)
+        coEvery { likedMedia.unlike(setOf("a"), music = true) } returns liked.takeLast(1)
         val viewModel = viewModel(PlaylistRepository.LIKED_MUSIC_ID)
 
         val state = viewModel.settled()

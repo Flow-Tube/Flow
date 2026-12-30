@@ -1,5 +1,6 @@
 package io.github.aedev.flow.auth.library
 
+import io.github.aedev.flow.data.account.historyDay
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.arrayOrNull
 import io.github.aedev.flow.innertube.pages.objectOrNull
@@ -7,6 +8,7 @@ import io.github.aedev.flow.innertube.pages.stringOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import java.time.LocalDate
 
 /** A song in the account's YouTube Music library, and the token that takes it out again. */
 internal data class LibrarySong(
@@ -167,4 +169,18 @@ private fun JsonElement.eachString(action: (String, String) -> Unit) {
             Unit
         }
     }
+}
+
+/** The songs of an `FEmusic_history` page whose section names a day, newest first, each once under the day it was last played. */
+internal fun parseMusicHistory(
+    body: JsonElement,
+    today: LocalDate,
+): List<Pair<Video, LocalDate>> {
+    val played = mutableListOf<Pair<Video, LocalDate>>()
+    body.each("musicShelfRenderer") { shelf ->
+        val title = shelf["title"]?.firstString("text") ?: return@each
+        val day = historyDay(title, today) ?: return@each
+        shelf["contents"]?.let(::parseLibrarySongs).orEmpty().mapTo(played) { it.video to day }
+    }
+    return played.distinctBy { it.first.id }
 }

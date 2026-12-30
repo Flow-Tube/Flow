@@ -58,6 +58,7 @@ import io.github.aedev.flow.ui.components.shared.card.smallThumbnails
 import io.github.aedev.flow.ui.screens.history.HistoryContentFilter
 import io.github.aedev.flow.ui.screens.history.HistoryRow
 import io.github.aedev.flow.ui.screens.history.HistorySort
+import io.github.aedev.flow.ui.utils.StayAtStart
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -179,6 +180,15 @@ internal fun HistoryList(
         }
     val today = remember(loaded) { startOfDay(System.currentTimeMillis()) }
     val listState = rememberLazyListState()
+    listState.StayAtStart(
+        sections
+            .firstOrNull()
+            ?.rows
+            ?.first()
+            ?.value
+            ?.entry
+            ?.videoId,
+    )
     var listedQuery by rememberSaveable { mutableStateOf(query) }
     LaunchedEffect(query) {
         if (query != listedQuery) {
@@ -219,9 +229,9 @@ internal fun HistoryList(
                     key = { it.value.entry.videoId },
                     contentType = { if (it.value.entry.isMusic) "track" else "video" },
                 ) { row ->
-                    val entry = pages[row.index]?.entry ?: row.value.entry
+                    pages.notePlace(row.index)
                     HistoryEntryRow(
-                        entry = entry,
+                        entry = row.value.entry,
                         musicQueue = musicQueue,
                         onVideoClick = onVideoClick,
                         onMusicClick = onMusicClick,
@@ -233,7 +243,7 @@ internal fun HistoryList(
 
                 if (shorts.isNotEmpty()) {
                     item(key = "shorts-${section.key}", contentType = "shorts") {
-                        pages[shorts.last().index]
+                        pages.notePlace(shorts.last().index)
                         ShortsHistoryRow(
                             rows = shorts.map { it.value },
                             onShortClick = onShortClick,
@@ -265,6 +275,11 @@ internal fun HistoryList(
             },
         )
     }
+}
+
+/** Tells paging how far the list has come; a refresh can leave it shorter than the rows still on screen. */
+private fun LazyPagingItems<HistoryRow>.notePlace(index: Int) {
+    if (index < itemCount) get(index)
 }
 
 @Composable

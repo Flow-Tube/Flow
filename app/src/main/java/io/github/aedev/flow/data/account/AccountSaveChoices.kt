@@ -96,6 +96,12 @@ class AccountSaveChoices(
         scope.launch { if (!account.addAll(playlistId, videoIds)) mark(playlistId, saved = false) }
     }
 
+    /** Marks [playlistId] as holding the video, or not, for a change made elsewhere. */
+    fun show(
+        playlistId: String,
+        saved: Boolean,
+    ) = mark(playlistId, saved)
+
     private fun mark(
         playlistId: String,
         saved: Boolean,

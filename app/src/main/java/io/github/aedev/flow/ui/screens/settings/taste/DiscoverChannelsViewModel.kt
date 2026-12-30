@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.notifyingIds
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 private const val SEARCH_DEBOUNCE_MS = 400L
@@ -74,7 +76,9 @@ internal class DiscoverChannelsViewModel
         private val channelMemory: ChannelMemoryRepository,
         private val neighbourChannels: NeighbourChannelsRepository,
         private val avatars: ChannelAvatarRepository,
+        accountActions: Optional<AccountActions> = Optional.empty(),
     ) : ViewModel() {
+        private val accountActions = accountActions.orElse(null)
         private val _query = MutableStateFlow("")
         val query: StateFlow<String> = _query.asStateFlow()
 
@@ -157,6 +161,7 @@ internal class DiscoverChannelsViewModel
                 } else {
                     subscriptions.subscribe(ChannelSubscription(channelId = channelId, channelName = name, channelThumbnail = thumbnailUrl))
                 }
+                accountActions?.onSubscriptionChanged(channelId, !subscribed)
             }
         }
 

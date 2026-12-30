@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.playlists
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.PlaylistPrivacy
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionUndo
@@ -20,6 +21,8 @@ data class PlaylistDetailUiState(
     val description: String = "",
     val isPrivate: Boolean = false,
     val videos: List<Video> = emptyList(),
+    /** About when each video only the account has was added: its rows show no date, as YouTube gives none. */
+    val addedAbout: Map<String, Long> = emptyMap(),
     val thumbnailUrl: String = "",
     /** The cover you chose for your own playlist, drawn over its first video's. */
     val customCover: String? = null,
@@ -51,4 +54,12 @@ data class PlaylistDetailUiState(
     val errorMessage: String? = null,
     /** YouTube says the playlist does not exist, so [errorMessage] is final and retrying cannot help. */
     val isGone: Boolean = false,
-)
+) {
+    /** The signed-in account's lists this page shows with Flow's own. */
+    val accountLists: Set<AccountList> get() =
+        when {
+            isWatchLater -> setOf(AccountList.WATCH_LATER)
+            isLikes -> setOf(AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC)
+            else -> emptySet()
+        }
+}

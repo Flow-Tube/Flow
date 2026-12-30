@@ -48,7 +48,7 @@ class SavedShortsSync
             val key = savedShortsKey(account)
             val plan = planWatchLaterSync(own, own.keys.associateWith { it in onAccount }, state.read(key), System.currentTimeMillis())
             plan.remove.forEach { playlists.removeFromSavedShorts(it) }
-            state.write(key) { WatchLaterSyncRecord(plan.seen) }
+            state.write(key) { it.orEmpty().copy(seen = plan.seen) }
             return plan.remove
         }
     }
