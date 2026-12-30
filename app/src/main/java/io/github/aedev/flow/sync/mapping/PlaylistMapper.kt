@@ -47,7 +47,7 @@ object PlaylistMapper {
                 CanonicalPlaylistItem(
                     videoId = src.crossRef.videoId,
                     position = idx.toLong(),
-                    addedAtMs = if (src.crossRef.position < 0) -src.crossRef.position else 0L,
+                    addedAtMs = addedAtOf(src.crossRef),
                     deleted = false,
                     title = v?.title ?: "",
                     channelName = v?.channelName ?: "",
@@ -73,6 +73,14 @@ object PlaylistMapper {
             items = ranked,
         )
     }
+
+    /** When a video was added. Rows from before the date was stored may still hold it in a newest-first position. */
+    private fun addedAtOf(ref: PlaylistVideoCrossRef): Long =
+        when {
+            ref.addedAt > 0L -> ref.addedAt
+            ref.position < 0L -> -ref.position
+            else -> 0L
+        }
 
     /**
      * The refs a merge drops from a playlist: those the merged copy no longer holds. Device files
@@ -108,13 +116,21 @@ object PlaylistMapper {
             ?.thumbnailUrl
             .orEmpty()
 
-    /** Cross-refs for a merged canonical playlist; canonical rank → ascending Android position. */
+    /**
+     * Cross-refs for a merged canonical playlist; canonical rank → ascending Android position. A date no
+     * device knows is stored as 0, which playlists show as no date, never as the time of the sync (#3103).
+     */
     fun toCrossRefs(
         c: CanonicalPlaylist,
         localId: String,
     ): List<PlaylistVideoCrossRef> =
         c.items.filter { !it.deleted }.map {
-            PlaylistVideoCrossRef(playlistId = localId, videoId = it.videoId, position = it.position)
+            PlaylistVideoCrossRef(
+                playlistId = localId,
+                videoId = it.videoId,
+                position = it.position,
+                addedAt = it.addedAtMs,
+            )
         }
 
     /** Stub video rows so the cross-ref FK is satisfied and the playlist shows item metadata. */
@@ -131,6 +147,8 @@ object PlaylistMapper {
                 uploadDate = "",
                 description = "",
                 channelThumbnailUrl = "",
+                // Sync carries no publish date; the default would show every synced video as published now.
+                timestamp = 0L,
                 isMusic = it.isMusic,
             )
         }

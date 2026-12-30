@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.local.entity.PlaylistVideoCrossRef
 import io.github.aedev.flow.sync.canonical.CanonicalPlaylist
+import io.github.aedev.flow.sync.canonical.CanonicalPlaylistItem
+import io.github.aedev.flow.sync.merge.PlaylistMerger
 import org.junit.Test
 
 class PlaylistMapperTest {
@@ -72,5 +74,52 @@ class PlaylistMapperTest {
         val stale = PlaylistMapper.staleRefs(existing, merged = setOf("dQw4w9WgXcQ"))
 
         assertThat(stale.map { it.videoId }).containsExactly("aaaaaaaaaaa")
+    }
+
+    private fun ref(
+        videoId: String,
+        position: Long,
+        addedAt: Long,
+    ) = PlaylistMapper.ItemSource(PlaylistVideoCrossRef("p", videoId, position, addedAt), null)
+
+    private fun sent(vararg refs: PlaylistMapper.ItemSource) =
+        PlaylistMapper.toCanonical(playlist("p", isUserCreated = true), refs.toList(), hlc)
+
+    @Test
+    fun the_added_date_is_sent_whatever_the_order() {
+        val dates = sent(ref("aaaaaaaaaaa", 0L, 5_000L), ref("bbbbbbbbbbb", 1L, 9_000L)).items.associate { it.videoId to it.addedAtMs }
+
+        assertThat(dates).containsExactly("aaaaaaaaaaa", 5_000L, "bbbbbbbbbbb", 9_000L)
+    }
+
+    @Test
+    fun an_undated_row_uses_its_newest_first_position_or_nothing() {
+        val dates = sent(ref("aaaaaaaaaaa", -7_000L, 0L), ref("bbbbbbbbbbb", 1L, 0L)).items.associate { it.videoId to it.addedAtMs }
+
+        assertThat(dates).containsExactly("aaaaaaaaaaa", 7_000L, "bbbbbbbbbbb", 0L)
+    }
+
+    @Test
+    fun a_sync_never_stamps_its_own_time_on_a_video() {
+        val stored = PlaylistMapper.toCrossRefs(sent(ref("aaaaaaaaaaa", 0L, 5_000L), ref("bbbbbbbbbbb", 1L, 0L)), "p")
+
+        assertThat(stored.map { it.addedAt }).containsExactly(5_000L, 0L).inOrder()
+    }
+
+    @Test
+    fun a_merge_with_an_older_version_that_sends_no_date_keeps_the_known_one() {
+        val mine = sent(ref("aaaaaaaaaaa", 0L, 5_000L))
+        val theirs = mine.copy(items = mine.items.map { it.copy(addedAtMs = 0L, hlc = "2000:0:bbbbbbbb") }, updatedHlc = "2000:0:bbbbbbbb")
+
+        val stored = PlaylistMapper.toCrossRefs(PlaylistMerger.mergeOne(mine, theirs), "p")
+
+        assertThat(stored.single().addedAt).isEqualTo(5_000L)
+    }
+
+    @Test
+    fun `a synced video has no publish date, not the time of the sync`() {
+        val playlist = CanonicalPlaylist(syncId = "s", items = listOf(CanonicalPlaylistItem(videoId = "v", title = "t")))
+
+        assertThat(PlaylistMapper.toVideoEntities(playlist).single().timestamp).isEqualTo(0L)
     }
 }
