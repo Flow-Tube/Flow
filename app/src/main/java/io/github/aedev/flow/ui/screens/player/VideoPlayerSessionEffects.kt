@@ -120,14 +120,15 @@ internal fun VideoPlayerSessionEffects(
         viewModel = playerViewModel,
     )
 
-    // Short video prompt
-    ShortVideoPromptEffect(
-        videoDuration = video.duration,
-        screenState = screenState,
-        isInQueue = playerState.queueSize > 1,
-        disableShortsPlayer = prefs.disableShortsPlayer,
-        showShortsPlayerPrompt = prefs.showShortsPlayerPrompt,
-    )
+    if (!playerUiState.isRestoredSession) {
+        ShortVideoPromptEffect(
+            videoDuration = video.duration,
+            screenState = screenState,
+            isInQueue = playerState.queueSize > 1,
+            disableShortsPlayer = prefs.disableShortsPlayer,
+            showShortsPlayerPrompt = prefs.showShortsPlayerPrompt,
+        )
+    }
 
     SponsorSkipEffect(context, showSkipNotice = prefs.sbSkipNoticeEnabled, onSkipped = playerViewModel::onSponsorSegmentSkipped)
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { playerViewModel.checkpointWatchSession() }

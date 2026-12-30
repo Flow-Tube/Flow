@@ -20,13 +20,15 @@ private val QueueJson = Json { ignoreUnknownKeys = true }
 
 /**
  * A video queue as it was left: its videos, the one playing, the title it was started under, and
- * where its later videos load from when it was still loading its playlist.
+ * where its later videos load from when it was still loading its playlist. [savedAtMs] is 0 for a
+ * queue saved before Flow kept the time.
  */
 data class SavedVideoQueue(
     val videos: List<Video>,
     val index: Int,
     val title: String?,
     val source: QueueSourceSpec? = null,
+    val savedAtMs: Long = 0L,
 )
 
 @Serializable
@@ -35,6 +37,7 @@ internal data class StoredQueue(
     val index: Int,
     val title: String? = null,
     val source: QueueSourceSpec? = null,
+    val savedAtMs: Long = 0L,
 )
 
 @Serializable
@@ -70,7 +73,7 @@ class VideoQueueStore
                 if ((videos.size < 2 && source == null) || index !in videos.indices) {
                     prefs.remove(QueueKey)
                 } else {
-                    val stored = videos.toStoredQueue(index, title, source)
+                    val stored = videos.toStoredQueue(index, title, source).copy(savedAtMs = System.currentTimeMillis())
                     prefs[QueueKey] = QueueJson.encodeToString(StoredQueue.serializer(), stored)
                 }
             }
@@ -98,7 +101,7 @@ internal fun List<Video>.toStoredQueue(
     )
 }
 
-internal fun StoredQueue.toSavedQueue() = SavedVideoQueue(items.map { it.toVideo() }, index, title, source)
+internal fun StoredQueue.toSavedQueue() = SavedVideoQueue(items.map { it.toVideo() }, index, title, source, savedAtMs)
 
 private fun Video.toStored() =
     StoredQueueItem(

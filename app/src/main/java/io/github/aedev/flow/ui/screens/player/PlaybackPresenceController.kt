@@ -60,20 +60,29 @@ internal class PlaybackPresenceController(
         _fullscreenOpen.compareAndSet(videoId, null)
     }
 
-    /** Brings the last unfinished video back as a mini player, unless music already owns it. */
+    /** Brings the last queue or unfinished video back as a mini player, unless music already owns it. */
     fun restoreLastWatchedSession() {
         scope.launch {
             if (!playerPreferences.miniPlayerContinueWatchingEnabled.first()) return@launch
             if (EnhancedMusicPlayerManager.currentTrack.value != null || MusicServiceState.isRunning) return@launch
-            val lastVideo = withContext(ioDispatcher) { viewHistory.getLatestUnfinishedVideo() } ?: return@launch
+            val session = withContext(ioDispatcher) { sessionToRestore() } ?: return@launch
             val dismissed = playerPreferences.continueWatchingDismissed.first()
-            if (RestorePopupPolicy.isDismissed(dismissed, lastVideo.videoId, lastVideo.position)) return@launch
+            if (RestorePopupPolicy.isDismissed(dismissed, session.video.id, session.positionMs)) return@launch
             if (uiState.value.cachedVideo != null) return@launch
-            restoredEntry = RestorePopupPolicy.dismissKey(lastVideo.videoId, lastVideo.position)
-            uiState.update { it.copy(cachedVideo = lastVideo.toVideo(), isRestoredSession = true) }
-            restoredQueue =
-                withContext(ioDispatcher) { savedQueue() }?.takeIf { it.videos.getOrNull(it.index)?.id == lastVideo.videoId }
+            restoredEntry = RestorePopupPolicy.dismissKey(session.video.id, session.positionMs)
+            restoredQueue = session.queue
+            uiState.update { it.copy(cachedVideo = session.video, isRestoredSession = true) }
         }
+    }
+
+    private suspend fun sessionToRestore(): RestoredSession? {
+        val queue = savedQueue()
+        val queued = queue?.videos?.getOrNull(queue.index)
+        return RestoredSessionPolicy.choose(
+            queue = queue,
+            queueProgress = queued?.let { viewHistory.getWatchProgress(it.id) },
+            lastUnfinished = viewHistory.getLatestUnfinishedVideo(),
+        )
     }
 
     /** The media notification every playback start arms, with the one title fallback it uses. */
