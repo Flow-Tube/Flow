@@ -12,8 +12,21 @@ import java.util.Locale
 /** Tags that repeat dozens of times per video surface and push real errors out of a report. */
 private val SILENCED_LOG_TAGS = listOf("BufferQueueProducer", "Codec2Client")
 
-/** Mali driver lines log under the process name, so they cannot be silenced by tag. */
-internal fun withoutDriverNoise(logs: String): String = logs.lineSequence().filterNot { "MALI DEBUG" in it }.joinToString("\n")
+/**
+ * The newest [maxLines] of [lines], without the Mali driver's, which log under the process name and so
+ * cannot be silenced by tag. Holds only that many at a time.
+ */
+internal fun newestLogLines(
+    lines: Sequence<String>,
+    maxLines: Int,
+): String {
+    val newest = ArrayDeque<String>()
+    lines.filterNot { "MALI DEBUG" in it }.forEach { line ->
+        if (newest.size == maxLines) newest.removeFirst()
+        newest.addLast(line)
+    }
+    return newest.joinToString("\n")
+}
 
 /**
  * On-demand diagnostics helper.
@@ -39,17 +52,18 @@ object FlowDiagnostics {
     fun readSessionLogs(maxLines: Int = 600): String =
         try {
             val pid = android.os.Process.myPid()
-            // --pid restricts output to this process only; *:W = WARN level and above.
+            // --pid restricts output to this process only; *:W = WARN level and above. No -t: logcat
+            // counts its lines before the level filter, so a busy app kept only seconds (#2450).
             val process =
                 ProcessBuilder(
-                    listOf("logcat", "--pid=$pid", "-d", "-t", maxLines.toString()) +
+                    listOf("logcat", "--pid=$pid", "-d") +
                         SILENCED_LOG_TAGS.map { "$it:S" } +
                         "*:W",
                 ).redirectErrorStream(true)
                     .start()
-            val output = process.inputStream.bufferedReader(Charsets.UTF_8).readText()
+            val output = process.inputStream.bufferedReader(Charsets.UTF_8).useLines { newestLogLines(it, maxLines) }
             process.waitFor()
-            withoutDriverNoise(output).ifBlank { "No warnings or errors found in this session." }
+            output.ifBlank { "No warnings or errors found in this session." }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to read session logcat", e)
             "Unable to read session logs: ${e.message}\n\n" +
