@@ -676,6 +676,7 @@ class PlayerPreferences(
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
+        val PIP_SEEK_BUTTONS = device(booleanPreferencesKey("pip_seek_buttons"))
         val NOTIF_SEEK_BUTTONS = device(booleanPreferencesKey("notif_seek_buttons"))
         val NOTIF_VIDEO_BUTTONS = device(stringPreferencesKey("notif_video_buttons"))
         val NOTIF_MUSIC_BUTTONS = device(stringPreferencesKey("notif_music_buttons"))
@@ -3449,6 +3450,17 @@ class PlayerPreferences(
     suspend fun setNotifDownloadsEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.NOTIF_DOWNLOADS_ENABLED] = enabled
+        }
+    }
+
+    /** Picture-in-picture shows rewind and forward in place of background and next. */
+    val pipSeekButtons: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.PIP_SEEK_BUTTONS] ?: false }
+
+    suspend fun setPipSeekButtons(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.PIP_SEEK_BUTTONS] = enabled
         }
     }
 

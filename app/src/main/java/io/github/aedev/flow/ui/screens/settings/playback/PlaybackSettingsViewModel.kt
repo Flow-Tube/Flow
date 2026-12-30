@@ -119,6 +119,7 @@ class PlaybackSettingsViewModel
         val musicNotificationButtons = preferences.musicNotificationButtons.asState(NotificationButtonPair.musicDefault())
 
         val autoPip = preferences.autoPipEnabled.asState(true)
+        val pipSeekButtons = preferences.pipSeekButtons.asState(false)
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
         val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
@@ -353,6 +354,8 @@ class PlaybackSettingsViewModel
         fun setMusicNotificationButtons(value: NotificationButtonPair) = write { preferences.setMusicNotificationButtons(value) }
 
         fun setAutoPip(value: Boolean) = write { preferences.setAutoPipEnabled(value) }
+
+        fun setPipSeekButtons(value: Boolean) = write { preferences.setPipSeekButtons(value) }
 
         fun setContinueWatchingMiniPlayer(value: Boolean) = write { preferences.setMiniPlayerContinueWatchingEnabled(value) }
 
