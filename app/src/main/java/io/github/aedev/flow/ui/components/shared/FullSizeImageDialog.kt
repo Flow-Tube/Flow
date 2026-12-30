@@ -4,8 +4,11 @@ import androidx.compose.foundation.gestures.animateZoomBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,12 +62,16 @@ fun FullSizeImageDialog(
     FullSizeImageDialog(imageUrls = listOf(imageUrl), initialIndex = 0, onDismiss = onDismiss)
 }
 
-/** Full-screen images at their own shape: pinch or double-tap to zoom, swipe between several, tap to close. */
+/**
+ * Full-screen images at their own shape: pinch or double-tap to zoom, swipe between several, tap to
+ * close. [actions] are buttons for the image on screen, at the end of the top row.
+ */
 @Composable
 fun FullSizeImageDialog(
     imageUrls: List<String>,
     initialIndex: Int,
     onDismiss: () -> Unit,
+    actions: @Composable RowScope.(shownIndex: Int) -> Unit = {},
 ) {
     if (imageUrls.isEmpty()) return
     val pagerState =
@@ -96,6 +103,7 @@ fun FullSizeImageDialog(
                             .windowInsetsPadding(WindowInsets.safeDrawing)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilledTonalIconButton(onClick = onDismiss) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
@@ -105,9 +113,11 @@ fun FullSizeImageDialog(
                             text = stringResource(R.string.channel_post_image_count, pagerState.currentPage + 1, imageUrls.size),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 12.dp),
+                            modifier = Modifier.padding(start = 4.dp),
                         )
                     }
+                    Spacer(Modifier.weight(1f))
+                    actions(pagerState.currentPage)
                 }
             }
         }

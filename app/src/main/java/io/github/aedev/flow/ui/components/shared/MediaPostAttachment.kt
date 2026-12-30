@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.images.PostImage
+import io.github.aedev.flow.data.images.PostImageSource
 import io.github.aedev.flow.data.model.Playlist
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.pages.renderer.CommunityPost
 import io.github.aedev.flow.innertube.pages.renderer.PostAttachment
 import io.github.aedev.flow.ui.components.PlaylistCard
 import io.github.aedev.flow.ui.components.PlaylistCardLayout
@@ -49,14 +51,15 @@ import io.github.aedev.flow.utils.formatDuration
 import io.github.aedev.flow.utils.formatViewCount
 
 @Composable
-fun MediaPostAttachment(
+internal fun MediaPostAttachment(
     attachment: PostAttachment,
+    post: CommunityPost,
     onVideoClick: (Video) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
     when (attachment) {
-        is PostAttachment.Images -> PostImages(attachment.urls, modifier, compact)
+        is PostAttachment.Images -> PostImages(attachment.urls, post, modifier, compact)
         is PostAttachment.Poll -> MediaPostPoll(attachment, modifier)
         is PostAttachment.SharedVideo -> PostSharedVideo(attachment.video, onVideoClick, modifier)
         is PostAttachment.SharedPlaylist -> PostSharedPlaylist(attachment.playlist, modifier)
@@ -81,6 +84,7 @@ private fun PostSharedPlaylist(
 @Composable
 private fun PostImages(
     urls: List<String>,
+    post: CommunityPost,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -90,7 +94,10 @@ private fun PostImages(
 
     var fullSizeIndex by rememberSaveable { mutableIntStateOf(-1) }
     if (fullSizeIndex in whole.indices) {
-        FullSizeImageDialog(imageUrls = whole, initialIndex = fullSizeIndex, onDismiss = { fullSizeIndex = -1 })
+        val sources = urls.mapIndexed { index, url -> PostImageSource(url, post.authorName, post.id, index + 1) }
+        FullSizeImageDialog(imageUrls = whole, initialIndex = fullSizeIndex, onDismiss = { fullSizeIndex = -1 }) { shown ->
+            MediaPostImageActions(sources, shown)
+        }
     }
 
     // A lone image runs edge to edge; a gallery insets so the next page peeks, which is the only cue
