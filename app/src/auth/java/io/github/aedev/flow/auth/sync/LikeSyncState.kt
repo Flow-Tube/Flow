@@ -31,22 +31,20 @@ class LikeSyncState
             rating: VideoRating,
             music: Boolean,
             atMs: Long,
-        ) = write(account) { record ->
-            val current = record ?: LikeSyncRecord()
-            current.copy(pending = current.pending + (videoId to PendingVote(rating, music, atMs)))
-        }
+        ) = votes(account, mapOf(videoId to PendingVote(rating, music, atMs)))
+
+        internal suspend fun votes(
+            account: String,
+            votes: Map<String, PendingVote>,
+        ) = write(account) { record -> (record ?: LikeSyncRecord()).let { it.copy(pending = it.pending + votes) } }
 
         /** YouTube took the rating of [videoId] made at [atMs]; a newer one made meanwhile stays. */
         suspend fun sent(
             account: String,
-            votes: Map<String, Long>,
-        ) {
-            if (votes.isEmpty()) return
-            write(account) { record ->
-                val current = record ?: LikeSyncRecord()
-                current.copy(pending = current.pending.filterNot { (id, vote) -> votes[id] == vote.atMs })
-            }
-        }
+            videoId: String,
+            rating: VideoRating,
+            atMs: Long,
+        ) = write(account) { it.afterSent(videoId, rating, atMs) }
 
         /** The account dislikes [videoId], or no longer does. */
         suspend fun disliked(

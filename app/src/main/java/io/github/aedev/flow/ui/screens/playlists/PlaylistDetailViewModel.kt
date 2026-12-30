@@ -225,11 +225,11 @@ class PlaylistDetailViewModel
 
         fun removeVideos(videoIds: Set<String>) {
             if (videoIds.isEmpty() || accountEdits.remove(videoIds)) return
-            accountItems.removeFromAccount(videoIds)
             if (_uiState.value.isLikes) {
                 unlikeVideos(videoIds)
                 return
             }
+            accountItems.removeFromAccount(videoIds)
             viewModelScope.launch {
                 val removed = repository.takeVideosFromPlaylist(playlistId, videoIds)
                 if (removed.isEmpty()) return@launch

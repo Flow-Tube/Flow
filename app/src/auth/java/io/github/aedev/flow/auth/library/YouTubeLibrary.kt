@@ -307,6 +307,23 @@ class YouTubeLibrary
             return cleared
         }
 
+        /** Takes the likes the account's lists show among [videoIds] off the account, where likes are not kept in step. */
+        internal suspend fun unlikeShown(videoIds: Set<String>) {
+            val shown =
+                LIKED_LISTS.flatMapTo(HashSet()) { list ->
+                    listState(list)
+                        .value
+                        ?.videos
+                        .orEmpty()
+                        .map { it.id }
+                }
+            remove(AccountList.LIKED_VIDEOS, videoIds intersect shown)
+            dropLikes(videoIds)
+        }
+
+        /** Stops showing [videoIds] in either liked list. */
+        internal fun dropLikes(videoIds: Set<String>) = LIKED_LISTS.forEach { dropShown(it, videoIds) }
+
         /** Stops showing [videoIds] in what was read of [list], after Flow took them out of it on YouTube. */
         fun dropShown(
             list: AccountList,
@@ -582,6 +599,7 @@ class YouTubeLibrary
             const val WATCH_LATER_ID = "WL"
             const val SAVED_SHORTS_ID = "YS"
             const val LIKED_MUSIC_ID = "LM"
+            val LIKED_LISTS = listOf(AccountList.LIKED_VIDEOS, AccountList.LIKED_MUSIC)
             val ACCOUNT_LISTS = setOf(LIKED_ID, WATCH_LATER_ID, SAVED_SHORTS_ID, LIKED_MUSIC_ID)
         }
     }

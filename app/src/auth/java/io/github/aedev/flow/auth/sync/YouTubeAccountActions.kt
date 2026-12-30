@@ -1,11 +1,13 @@
 package io.github.aedev.flow.auth.sync
 
+import dagger.Lazy
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.feed.HomeFeedback
 import io.github.aedev.flow.auth.history.WatchHistoryReporter
+import io.github.aedev.flow.auth.library.YouTubeLibrary
 import io.github.aedev.flow.auth.signing.CallPurpose
 import io.github.aedev.flow.data.account.AccountActions
 import io.github.aedev.flow.data.account.VideoRating
@@ -44,6 +46,7 @@ class YouTubeAccountActions
         private val likeState: LikeSyncState,
         private val pendingWrites: PendingWrites,
         private val homeFeedback: HomeFeedback,
+        private val library: Lazy<YouTubeLibrary>,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountActions {
         private val pending = ConcurrentHashMap<String, Job>()
@@ -64,8 +67,36 @@ class YouTubeAccountActions
             if (account != null) scope.launch { if (settings.mirrorActions.first()) likeState.vote(account, videoId, rating, music, atMs) }
             settle("v:$videoId") {
                 if (sendRating(videoId, rating, music) && account != null) {
-                    likeState.sent(account, mapOf(videoId to atMs))
+                    likeState.sent(account, videoId, rating, atMs)
                     likeState.disliked(account, videoId, rating == VideoRating.DISLIKE)
+                    if (rating != VideoRating.LIKE) library.get().dropLikes(setOf(videoId))
+                }
+            }
+        }
+
+        override fun onLikesChanged(
+            videos: Map<String, Boolean>,
+            liked: Boolean,
+        ) {
+            val account = accounts.current?.accountKey ?: return
+            val rating = if (liked) VideoRating.LIKE else VideoRating.NONE
+            val atMs = System.currentTimeMillis()
+            videos.keys.forEach { id ->
+                rated[id] = atMs
+                pending.remove("v:$id")?.cancel()
+            }
+            scope.launch {
+                if (!settings.mirrorActions.first()) {
+                    if (!liked) library.get().unlikeShown(videos.keys)
+                    return@launch
+                }
+                likeState.votes(account, videos.mapValues { (_, music) -> PendingVote(rating, music, atMs) })
+                if (!liked) library.get().dropLikes(videos.keys)
+                delay(SETTLE_MS)
+                for ((id, music) in videos) {
+                    // Rated again meanwhile, such as by an Undo, which sends its own.
+                    if (rated[id] != atMs || accounts.current?.accountKey != account) continue
+                    if (sendRating(id, rating, music)) likeState.sent(account, id, rating, atMs)
                 }
             }
         }

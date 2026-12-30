@@ -276,7 +276,7 @@ class MusicCollectionViewModel
                         }
 
                         MusicCollectionKind.LIKED -> {
-                            val removed = likedMedia.unlike(videoIds)
+                            val removed = likedMedia.unlike(videoIds, music = true)
                             if (removed.isEmpty()) return@launch
                             CollectionMessage(
                                 pluralRes = R.plurals.songs_unliked,

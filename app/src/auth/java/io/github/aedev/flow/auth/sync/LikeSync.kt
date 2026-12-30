@@ -1,16 +1,22 @@
 package io.github.aedev.flow.auth.sync
 
 import io.github.aedev.flow.auth.account.AccountSettings
+import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
+import io.github.aedev.flow.auth.signing.CallPurpose
+import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.innertube.models.YouTubeClient
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 import javax.inject.Singleton
 import io.github.aedev.flow.data.music.PlaylistRepository as MusicLibrary
@@ -62,14 +68,16 @@ class LikeSync
             accounts.ensureRestoring()
             accounts.awaitRestored()
             val account = accounts.current?.accountKey ?: return
-            val record = state.read(account)
             val read = read(if (full) MAX_PAGES else 1) ?: return
+            // Read after the lists, so a vote made while they loaded counts.
+            val record = state.read(account)
             val now = System.currentTimeMillis()
             val liked = likes.getAllLikedVideos().first()
             val local =
                 liked.associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
                     likes.dislikedVideoIds().associateWith { LocalRating.DISLIKED }
-            val plan = planLikeSync(read.likes, read.complete, read.top, local, record, now)
+            val asked = if (read.complete) emptySet() else record?.absentOnce.orEmpty()
+            val plan = confirmed(planLikeSync(read.likes, read.complete, read.top, local, record, now), asked)
             val fixOrder = read.complete && record?.ordered != true
             val dates = likeDates(read.likes, liked.associate { it.videoId to it.likedAt }, now, fixOrder)
             apply(plan, local, dates)
@@ -78,8 +86,9 @@ class LikeSync
             val taken = plan.settled + resent.mapValues { it.value.atMs }
             state.write(account) { latest ->
                 val pending = latest?.pending.orEmpty().filterNot { (id, vote) -> taken[id] == vote.atMs }
+                val sentNow = resent.filterValues { it.rating == VideoRating.LIKE }.keys
                 LikeSyncRecord(
-                    seen = plan.seen,
+                    seen = plan.seen + sentNow + (latest?.seen.orEmpty() - record?.seen.orEmpty()),
                     absentOnce = plan.absentOnce,
                     scanAtMs = if (read.complete) now else latest?.scanAtMs ?: 0L,
                     pending = pending,
@@ -89,6 +98,23 @@ class LikeSync
                 )
             }
             lastRun = LikeSyncResult(read.likes.size, read.complete, plan.like.size, plan.drop.size, resent.size, plan.resend.size)
+        }
+
+        /** The next read can be minutes away, or hours after a full one, so the few likes newly missing are asked about one by one. */
+        private suspend fun confirmed(
+            plan: LikeSyncPlan,
+            asked: Set<String>,
+        ): LikeSyncPlan {
+            val missing = plan.absentOnce - asked
+            if (missing.size > LIKE_QUESTIONS_MAX) return plan
+            val gone = missing.filterTo(HashSet()) { asksLiked(it) == false }
+            return plan.dropping(gone)
+        }
+
+        private suspend fun asksLiked(videoId: String): Boolean? {
+            val fields = buildJsonObject { put("videoId", videoId) }
+            val answer = accounts.call("next", fields, CallPurpose.PERSONAL, YouTubeClient.WEB_REMIX, YouTubeAccounts.MUSIC_HOST)
+            return (answer as? SignedResult.Ok)?.body?.let(::accountLikes)
         }
 
         /** What the last run did, for the debug probe. */

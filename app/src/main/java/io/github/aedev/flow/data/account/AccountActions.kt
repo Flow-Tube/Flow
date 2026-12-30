@@ -30,6 +30,15 @@ interface AccountActions {
     )
 
     /**
+     * The viewer liked or unliked several videos from a list, or took that back; each id with whether it is a song's like.
+     * They are sent one after another.
+     */
+    fun onLikesChanged(
+        videos: Map<String, Boolean>,
+        liked: Boolean,
+    ) = videos.forEach { (id, music) -> onVideoRated(id, if (liked) VideoRating.LIKE else VideoRating.NONE, music) }
+
+    /**
      * [music] is an artist followed from Flow's music pages, which goes to the account's YouTube Music. [flowChannelId] is
      * the channel Flow keeps the follow under, when the artist page names another one ([channelId]) to subscribe to.
      */

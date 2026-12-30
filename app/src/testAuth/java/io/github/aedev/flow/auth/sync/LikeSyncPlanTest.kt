@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.model.Video
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
 class LikeSyncPlanTest {
@@ -173,5 +175,62 @@ class LikeSyncPlanTest {
         assertThat(order(dates - "song")).containsExactly("flow", "first go 1", "first go 2", "second go 1", "second go 2").inOrder()
         assertThat(dates).containsAtLeast("flow", 100L, "song", 700L)
         assertThat(likeDates(account, dates, now, fixOrder = true)).isEqualTo(dates)
+    }
+
+    @Test
+    fun `a like YouTube took is dropped once it is gone there, though no read ever listed it`() {
+        val sent = LikeSyncRecord(seen = setOf("a"), top = listOf("a")).afterSent("new", VideoRating.LIKE, now)
+        val local = mapOf("a" to LocalRating.LIKED, "new" to LocalRating.LIKED)
+
+        val first = plan(listOf(like("a")), local, sent, complete = false)
+        assertThat(first.absentOnce).containsExactly("new")
+        val after = LikeSyncRecord(seen = first.seen, absentOnce = first.absentOnce, top = first.top)
+        assertThat(plan(listOf(like("a")), local, after, complete = false).drop).containsExactly("new")
+    }
+
+    @Test
+    fun `a sent unlike is forgotten, and a newer vote made meanwhile stays`() {
+        val newer = PendingVote(VideoRating.LIKE, music = false, atMs = now)
+        val record = LikeSyncRecord(seen = setOf("a", "b"), pending = mapOf("a" to newer), top = listOf("a", "b"))
+
+        val after = record.afterSent("a", VideoRating.NONE, now - 1)
+
+        assertThat(after.pending).containsExactly("a", newer)
+        assertThat(after.seen).containsExactly("b")
+        assertThat(after.top).containsExactly("b")
+    }
+
+    @Test
+    fun `an unlike taken back in Flow and sent again is kept`() {
+        val record = LikeSyncRecord(seen = setOf("a", "b"), top = listOf("a", "b"))
+        val undone = record.afterSent("a", VideoRating.NONE, 1).afterSent("a", VideoRating.LIKE, 2)
+
+        val result = plan(listOf(like("a"), like("b")), mapOf("a" to LocalRating.LIKED, "b" to LocalRating.LIKED), undone)
+
+        assertThat(result.drop).isEmpty()
+        assertThat(result.absentOnce).isEmpty()
+    }
+
+    @Test
+    fun `a like YouTube says is gone is dropped without waiting for another full read`() {
+        val local = mapOf("a" to LocalRating.LIKED, "b" to LocalRating.LIKED)
+        val result = plan(listOf(like("b")), local, LikeSyncRecord(seen = setOf("a", "b"))).dropping(setOf("a"))
+
+        assertThat(result.drop).containsExactly("a")
+        assertThat(result.absentOnce).isEmpty()
+        assertThat(result.seen).containsExactly("b")
+    }
+
+    @Test
+    fun `whether a video is liked is read from the player's like button`() {
+        fun answer(status: String) =
+            Json
+                .parseToJsonElement(
+                    """{"playerOverlays":{"playerOverlayRenderer":{"actions":[{"likeButtonRenderer":{"likeStatus":"$status"}}]}}}""",
+                ).jsonObject
+
+        assertThat(accountLikes(answer("LIKE"))).isTrue()
+        assertThat(accountLikes(answer("INDIFFERENT"))).isFalse()
+        assertThat(accountLikes(Json.parseToJsonElement("{}").jsonObject)).isNull()
     }
 }
