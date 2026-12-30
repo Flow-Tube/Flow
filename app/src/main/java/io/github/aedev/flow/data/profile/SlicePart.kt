@@ -22,6 +22,7 @@ private val ProfileStateKeys =
     setOf(
         "upcoming_video_reminder_ids",
         "upcoming_video_reminders",
+        "notif_waiting_videos",
         "deep_flow_active",
         "deep_flow_activated_at",
         "app_icon_suffix",

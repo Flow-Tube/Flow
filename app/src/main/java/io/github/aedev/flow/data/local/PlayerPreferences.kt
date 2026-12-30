@@ -33,6 +33,7 @@ import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
+import io.github.aedev.flow.notification.WaitingVideo
 import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.musicvideo.resolveMusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -531,6 +532,7 @@ class PlayerPreferences(
         val CHANNEL_AUTO_DOWNLOAD_PENDING = stringSetPreferencesKey("channel_auto_download_pending")
         val UPCOMING_VIDEO_REMINDER_IDS = stringSetPreferencesKey("upcoming_video_reminder_ids")
         val UPCOMING_VIDEO_REMINDERS = stringPreferencesKey("upcoming_video_reminders")
+        val NOTIF_WAITING_VIDEOS = stringPreferencesKey("notif_waiting_videos")
 
         // Newest-first, newline-delimited so the list can be trimmed to a bounded size.
         val HIDE_UNPLAYABLE_SUBSCRIPTIONS = booleanPreferencesKey("hide_unplayable_subscriptions")
@@ -5389,6 +5391,24 @@ class PlayerPreferences(
     suspend fun saveUpcomingReminder(reminder: UpcomingReminder) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences.writeReminders(preferences.readReminders().filterNot { it.videoId == reminder.videoId } + reminder)
+        }
+    }
+
+    /** New videos whose alert waits until the next check can tell what they are. */
+    internal val waitingVideos: Flow<List<WaitingVideo>> =
+        context.playerPreferencesDataStore.data.map { preferences ->
+            preferences[Keys.NOTIF_WAITING_VIDEOS]
+                ?.let { runCatching { ReminderJson.decodeFromString<List<WaitingVideo>>(it) }.getOrNull() }
+                .orEmpty()
+        }
+
+    internal suspend fun setWaitingVideos(videos: List<WaitingVideo>) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            if (videos.isEmpty()) {
+                preferences.remove(Keys.NOTIF_WAITING_VIDEOS)
+            } else {
+                preferences[Keys.NOTIF_WAITING_VIDEOS] = ReminderJson.encodeToString(videos)
+            }
         }
     }
 
