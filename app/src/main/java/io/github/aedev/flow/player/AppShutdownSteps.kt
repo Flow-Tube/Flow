@@ -22,6 +22,7 @@ class AppShutdownSteps
     constructor(
         @ApplicationContext private val context: Context,
         private val musicResumeTracker: MusicResumeTracker,
+        private val videoResumeTracker: VideoResumeTracker,
         private val scrobbler: Scrobbler,
         private val musicBrainEngine: MusicBrainEngine,
         private val neuroEngine: FlowNeuroEngine,
@@ -45,6 +46,7 @@ class AppShutdownSteps
         // The music brain goes after the service has stopped: stopping finalizes the listen session it learns from.
         override suspend fun awaitWrites() {
             musicResumeTracker.awaitWrites()
+            videoResumeTracker.awaitWrites()
             scrobbler.awaitWrites()
             musicBrainEngine.awaitWrites()
             neuroEngine.awaitWrites()

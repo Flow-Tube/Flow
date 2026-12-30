@@ -164,6 +164,7 @@ internal class PlayerCollaborators(
             shortsEnabled = { loads.shortsEnabled },
             relatedVideosFor = ::relatedVideosFor,
             richVideoFor = { videoId -> uiState.value.richVideoFor(videoId) },
+            onWatchedHeld = { videoId -> playerManager.videoPlaceListener?.onWatchedHeld(videoId) },
         )
 
     val liveChat =

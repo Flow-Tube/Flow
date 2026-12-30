@@ -20,6 +20,7 @@ import io.github.aedev.flow.player.LocalCaptions
 import io.github.aedev.flow.player.LocalCopySource
 import io.github.aedev.flow.player.PlaybackResumePolicy
 import io.github.aedev.flow.player.ResumePositionSource
+import io.github.aedev.flow.player.VideoResumeTracker
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.player.WatchedSuggestionsSource
 import io.github.aedev.flow.player.dlna.StreamProxyServer
@@ -55,6 +56,7 @@ object PlayerManagerModule {
         offlineSubtitleStore: Lazy<OfflineSubtitleStore>,
         watchedSuggestions: Lazy<WatchedSuggestions>,
         viewHistory: Lazy<ViewHistory>,
+        videoResume: VideoResumeTracker,
         accountWatch: Optional<Lazy<AccountWatch>>,
     ): EnhancedPlayerManager =
         EnhancedPlayerManager.getInstance().also {
@@ -75,6 +77,7 @@ object PlayerManagerModule {
                     subscribed = { subscriptionRepository.get().getAllSubscriptionIds() },
                 )
             it.watchedSuggestionsSource = WatchedSuggestionsSource { videos -> watchedSuggestions.get().watchedAmong(videos) }
+            it.videoPlaceListener = videoResume
             it.resumePositionSource =
                 ResumePositionSource { videoId ->
                     val history = viewHistory.get()
