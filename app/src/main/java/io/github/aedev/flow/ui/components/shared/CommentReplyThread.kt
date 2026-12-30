@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
@@ -60,6 +61,7 @@ internal fun ReplyThread(
     onAvatarClick: (String) -> Unit,
     onLoadMore: () -> Unit,
     saves: CommentSaves? = null,
+    profileTap: CommentProfileTap = CommentProfileTap.TAP,
 ) {
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val tree = remember(replies) { buildCommentReplyTree(replies) }
@@ -79,6 +81,7 @@ internal fun ReplyThread(
                             tint = tint,
                             creatorAvatar = creatorAvatar,
                             saves = saves,
+                            profileTap = profileTap,
                             modifier =
                                 Modifier
                                     .commentThreadLines(lines, lineColor)

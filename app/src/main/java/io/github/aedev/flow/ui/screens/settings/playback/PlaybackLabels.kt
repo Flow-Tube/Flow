@@ -5,6 +5,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.NotificationButton
 import io.github.aedev.flow.data.local.NotificationButtonPair
@@ -50,6 +51,16 @@ internal fun speedSwipeSideLabel(side: SpeedSwipeSide): String =
             SpeedSwipeSide.OFF -> R.string.player_settings_speed_swipe_off
             SpeedSwipeSide.LEFT -> R.string.player_settings_speed_swipe_left
             SpeedSwipeSide.RIGHT -> R.string.player_settings_speed_swipe_right
+        },
+    )
+
+@Composable
+internal fun commentProfileTapLabel(tap: CommentProfileTap): String =
+    stringResource(
+        when (tap) {
+            CommentProfileTap.TAP -> R.string.settings_comment_profile_tap_single
+            CommentProfileTap.DOUBLE_TAP -> R.string.settings_comment_profile_tap_double
+            CommentProfileTap.OFF -> R.string.settings_comment_profile_tap_off
         },
     )
 

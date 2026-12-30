@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.components.shared
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,11 +21,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.CommentProfileTap
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Comment
+
+/** How a commenter's name opens their channel, read once by the list the comments are in. */
+@Composable
+internal fun rememberCommentProfileTap(): CommentProfileTap {
+    val context = LocalContext.current
+    val setting = remember(context) { PlayerPreferences(context).commentProfileTap }
+    return setting.collectAsStateWithLifecycle(initialValue = CommentProfileTap.TAP).value
+}
 
 /** "@handle ✓ · 3h ago", with the video creator's handle in a filled pill the way YouTube marks it. */
 @Composable
@@ -32,14 +47,10 @@ internal fun CommentAuthorRow(
     comment: Comment,
     onAuthorClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    profileTap: CommentProfileTap = CommentProfileTap.TAP,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        val openChannel =
-            Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(),
-                onClick = { onAuthorClick(commentAuthorChannelRef(comment)) },
-            )
+        val openChannel = Modifier.opensProfile(profileTap) { onAuthorClick(commentAuthorChannelRef(comment)) }
         if (comment.isCreator) {
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -70,6 +81,38 @@ internal fun CommentAuthorRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
+    }
+}
+
+/** A remote and a screen reader have no double tap of their own, so their single action opens the channel too. */
+@Composable
+private fun Modifier.opensProfile(
+    tap: CommentProfileTap,
+    open: () -> Unit,
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    return when {
+        tap == CommentProfileTap.OFF -> {
+            this
+        }
+
+        tap == CommentProfileTap.TAP || LocalDpadNavigation.current -> {
+            clickable(interactionSource = interactionSource, indication = ripple(), onClick = open)
+        }
+
+        else -> {
+            semantics {
+                onClick {
+                    open()
+                    true
+                }
+            }.combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onDoubleClick = open,
+                onClick = {},
+            )
+        }
     }
 }
 

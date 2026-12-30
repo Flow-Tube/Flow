@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
@@ -152,6 +153,7 @@ class PlaybackSettingsViewModel
         val liveChat = preferences.liveChatEnabled.asState(true)
         val liveChatInBackground = preferences.liveChatInBackground.asState(false)
         val commentsPreview = preferences.commentsPreviewEnabled.asState(true)
+        val commentProfileTap = preferences.commentProfileTap.asState(CommentProfileTap.TAP)
         val commentGifs = preferences.commentGifsEnabled.asState(true)
         val commentGifsWifiOnly = preferences.commentGifsWifiOnly.asState(false)
 
@@ -389,6 +391,8 @@ class PlaybackSettingsViewModel
         fun setLiveChatInBackground(value: Boolean) = write { preferences.setLiveChatInBackground(value) }
 
         fun setCommentsPreview(value: Boolean) = write { preferences.setCommentsPreviewEnabled(value) }
+
+        fun setCommentProfileTap(value: CommentProfileTap) = write { preferences.setCommentProfileTap(value) }
 
         fun setCommentGifs(value: Boolean) = write { preferences.setCommentGifsEnabled(value) }
 

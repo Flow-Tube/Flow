@@ -1734,6 +1734,10 @@
     <string name="content_settings_comments_enabled_subtitle">Show comments under videos</string>
     <string name="content_settings_comments_preview_title">Comments preview</string>
     <string name="content_settings_comments_preview_subtitle">Show the latest comment inside the comments card</string>
+    <string name="settings_comment_profile_tap_title">Open profiles from comments</string>
+    <string name="settings_comment_profile_tap_single">Tap the name</string>
+    <string name="settings_comment_profile_tap_double">Double tap the name</string>
+    <string name="settings_comment_profile_tap_off">Off</string>
     <string name="content_settings_comment_gifs_title">GIFs in comments</string>
     <string name="content_settings_comment_gifs_subtitle">Show GIFs people attach to comments</string>
     <string name="content_settings_comment_gifs_wifi_title">GIFs on Wi-Fi only</string>

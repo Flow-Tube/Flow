@@ -345,6 +345,13 @@ internal object PlaybackIndex {
             section = R.string.settings_section_watch_page,
             destination = page,
         )
+    val commentProfileTap =
+        SettingEntry(
+            key = "playback.comment_profile_tap",
+            title = R.string.settings_comment_profile_tap_title,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+        )
     val commentGifs =
         SettingEntry(
             key = "playback.comment_gifs",
@@ -527,6 +534,7 @@ internal object PlaybackIndex {
                 watchActions,
                 comments,
                 commentsPreview,
+                commentProfileTap,
                 commentGifs,
                 commentGifsWifiOnly,
                 liveChat,

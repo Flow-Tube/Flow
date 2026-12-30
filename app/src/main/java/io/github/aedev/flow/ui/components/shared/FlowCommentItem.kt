@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
@@ -57,6 +58,7 @@ fun FlowCommentItem(
     onAvatarClick: (String) -> Unit = {},
     tint: MediaArtworkTint? = null,
     saves: CommentSaves? = null,
+    profileTap: CommentProfileTap = CommentProfileTap.TAP,
 ) {
     var isOverflowing by remember { mutableStateOf(false) }
     var commentTextLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -145,6 +147,7 @@ fun FlowCommentItem(
                 CommentAuthorRow(
                     comment = comment,
                     onAuthorClick = onAuthorClick,
+                    profileTap = profileTap,
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -243,6 +246,7 @@ fun FlowCommentItem(
                 creatorAvatar = creatorAvatar,
                 tint = tint,
                 saves = saves,
+                profileTap = profileTap,
                 onSeekMs = onSeekMs,
                 onAuthorClick = onAuthorClick,
                 onAvatarClick = onAvatarClick,

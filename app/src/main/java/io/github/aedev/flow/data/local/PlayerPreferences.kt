@@ -516,6 +516,7 @@ class PlayerPreferences(
         val LIVE_CHAT_ENABLED = booleanPreferencesKey("live_chat_enabled")
         val LIVE_CHAT_IN_BACKGROUND = booleanPreferencesKey("live_chat_in_background")
         val COMMENTS_PREVIEW_ENABLED = booleanPreferencesKey("comments_preview_enabled")
+        val COMMENT_PROFILE_TAP = stringPreferencesKey("comment_profile_tap")
         val COMMENT_GIFS_ENABLED = booleanPreferencesKey("comment_gifs_enabled")
         val TIMED_COMMENTS_FOLLOW = booleanPreferencesKey("timed_comments_follow")
 
@@ -4916,6 +4917,17 @@ class PlayerPreferences(
     suspend fun setCommentsPreviewEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.COMMENTS_PREVIEW_ENABLED] = enabled
+        }
+    }
+
+    val commentProfileTap: Flow<CommentProfileTap> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> CommentProfileTap.fromStored(preferences[Keys.COMMENT_PROFILE_TAP]) }
+            .distinctUntilChanged()
+
+    suspend fun setCommentProfileTap(value: CommentProfileTap) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.COMMENT_PROFILE_TAP] = value.name
         }
     }
 
