@@ -492,6 +492,7 @@ class PlaybackSettingsViewModel
 /** The stored values of the Shorts playback mode preference. */
 object ShortsPlaybackModes {
     const val LOOP = "loop"
+    const val PLAY_ONCE = "play_once"
     const val AUTO_NEXT = "auto_next"
     const val AUTO_INTERVAL = "auto_interval"
 }

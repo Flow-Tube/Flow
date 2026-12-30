@@ -1876,6 +1876,7 @@
     <string name="player_settings_shorts_playback_mode_title">Shorts Playback Mode</string>
     <string name="shorts_playback_mode">Playback mode</string>
     <string name="player_settings_shorts_playback_mode_loop">Loop (repeat current short)</string>
+    <string name="player_settings_shorts_playback_mode_once">Play once (stop at the end)</string>
     <string name="player_settings_shorts_playback_mode_auto_next">Auto Play Next (advance to next short)</string>
     <string name="player_settings_shorts_playback_mode_auto_interval">Auto-scroll after custom time</string>
     <plurals name="player_settings_shorts_playback_mode_auto_interval_summary">

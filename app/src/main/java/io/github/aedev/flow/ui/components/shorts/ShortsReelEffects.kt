@@ -158,6 +158,8 @@ internal fun ShortsReelPlaybackEffects(
             if (pageState.isPlaying != playing) pageState.isPlaying = playing
             val buffering = player.playbackState == Player.STATE_BUFFERING
             if (pageState.isBuffering != buffering) pageState.isBuffering = buffering
+            val ended = player.playbackState == Player.STATE_ENDED
+            if (pageState.hasEnded != ended) pageState.hasEnded = ended
             val duration = player.duration.coerceAtLeast(0L)
             if (duration != pageState.duration) pageState.duration = duration
             if (playing && !pageState.hasStartedPlaying) pageState.hasStartedPlaying = true
