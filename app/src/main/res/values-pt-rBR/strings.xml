@@ -6121,4 +6121,15 @@
     <string name="settings_seek_crossfade_title">Transição ao avançar</string>
     <string name="settings_seek_crossfade_summary">Mescla com o novo local da música quando você avança ou retrocede</string>
     <string name="settings_seek_crossfade_duration_title">Tamanho da transição ao avançar ou retroceder</string>
+    <string name="lyrics_animation_vibrato">Vibrato</string>
+    <string name="lyrics_animation_vibrato_detail">Uma linha ondulada passa debaixo da palavra cantada</string>
+    <string name="lyrics_animation_marcato_detail">Uma marcação sólida salta entre cada palavra</string>
+    <string name="lyrics_animation_legato_detail">As letras crescem enquanto a voz passa</string>
+    <string name="lyrics_animation_pizzicato_detail">As palavras tremem como cordas tocadas</string>
+    <string name="lyrics_animation_apple_music_detail">As palavras sobem suavemente e as notas prolongadas expandem</string>
+    <string name="lyrics_colour_controls_detail">Combinar com o botão de pause</string>
+    <string name="lyrics_colour_neutral_detail">A cor do texto do reprodutor</string>
+    <string name="player_appearance_shade_title">Sombreado</string>
+    <string name="music_keep_screen_on_summary">Enquanto o reprodutor de música estiver aberto e uma música estiver tocando</string>
+    <string name="save_queue">Salvar a fila em uma playlist</string>
 </resources>
