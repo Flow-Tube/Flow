@@ -1,5 +1,7 @@
 package io.github.aedev.flow.sync2.store
 
+import io.github.aedev.flow.network.AppProxyManager
+import io.github.aedev.flow.network.isLocalHost
 import io.github.aedev.flow.sync.qr.LocalNetworkAddress
 import okhttp3.Dns
 import okhttp3.HttpUrl
@@ -28,7 +30,8 @@ private val LOCAL_ONLY_DNS =
 
 /**
  * The client for a store at [base] (spec/store.md, Transport security): HTTPS anywhere, plain HTTP
- * only to a private address or a `.local` name and never through a proxy, and redirects refused.
+ * only to a private address or a `.local` name and never through a proxy, and redirects refused. HTTPS to
+ * a remote store follows the app's own proxy when one is set.
  */
 internal fun storeClient(base: HttpUrl): OkHttpClient {
     val builder =
@@ -47,6 +50,10 @@ internal fun storeClient(base: HttpUrl): OkHttpClient {
         else -> throw StoreException.Insecure()
     }
     // A system proxy would see plain traffic, login included, and the checks above wouldn't reach where it connects.
-    if (!base.isHttps) builder.proxy(Proxy.NO_PROXY)
+    if (!base.isHttps) {
+        builder.proxy(Proxy.NO_PROXY)
+    } else if (!isLocalHost(base.host)) {
+        AppProxyManager.applyTo(builder)
+    }
     return builder.build()
 }

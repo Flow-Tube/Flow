@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.util.Log
 import android.webkit.MimeTypeMap
+import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.player.datasource.GoogleVideoRequestPolicy
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import kotlinx.coroutines.CoroutineScope
@@ -75,13 +76,14 @@ class StreamProxyServer private constructor() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val http =
-        OkHttpClient
-            .Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .build()
+        AppProxyManager.buildLive(
+            OkHttpClient
+                .Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true),
+        )
 
     private var serverSocket: ServerSocket? = null
     private val isRunning = AtomicBoolean(false)
