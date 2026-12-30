@@ -24,6 +24,7 @@ class PendingWrites
     constructor(
         private val accounts: YouTubeAccounts,
         private val state: PendingWritesState,
+        private val follows: SubscriptionSyncState,
     ) {
         /** Keeps [write] for the signed-in account until the network takes it. */
         internal suspend fun add(write: PendingWrite) {
@@ -71,9 +72,19 @@ class PendingWrites
 
         private suspend fun send(write: PendingWrite): Boolean? {
             write.playlistId?.let { return accounts.editPlaylist(it, write.videoId, write.saved) }
-            write.channelId?.let { return accounts.follow(it, write.saved, write.music) }
+            write.channelId?.let { return sendFollow(it, write) }
             val url = write.pingUrl?.toHttpUrlOrNull() ?: return false
             return accounts.ping(url, write.videoId, write.music)
+        }
+
+        private suspend fun sendFollow(
+            channelId: String,
+            write: PendingWrite,
+        ): Boolean? {
+            val account = accounts.current?.accountKey
+            val taken = accounts.follow(channelId, write.saved, write.music)
+            if (taken == true && account != null) follows.sent(account, channelId, write.saved)
+            return taken
         }
     }
 

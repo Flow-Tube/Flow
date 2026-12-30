@@ -86,8 +86,11 @@ class YouTubeAccountActions
             val write = PendingWrite(atMs = System.currentTimeMillis(), saved = subscribed, music = music, channelId = channelId)
             scope.launch { if (settings.mirrorActions.first()) pendingWrites.add(write) }
             settle("c:$channelId") {
-                accounts.current?.accountKey?.let { syncState.alias(it, channelId, flowChannelId) }
-                if (accounts.follow(channelId, subscribed, music) != null) pendingWrites.done(write)
+                val account = accounts.current?.accountKey
+                account?.let { syncState.alias(it, channelId, flowChannelId) }
+                val taken = accounts.follow(channelId, subscribed, music)
+                if (taken == true && account != null) syncState.sent(account, channelId, subscribed)
+                if (taken != null) pendingWrites.done(write)
             }
         }
 

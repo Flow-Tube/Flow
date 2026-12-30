@@ -5,7 +5,11 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.aedev.flow.auth.account.PremiumPlan
+import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.history.WatchProgressSync
+import io.github.aedev.flow.auth.session.AccountSession
+import io.github.aedev.flow.auth.session.activeSession
 import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.di.ApplicationScope
@@ -14,6 +18,12 @@ import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +46,7 @@ class YouTubeAccountSync
         private val pendingWrites: PendingWrites,
         private val progress: WatchProgressSync,
         private val premiumPlan: PremiumPlan,
+        private val accounts: YouTubeAccounts,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountSync {
         private var lastRunMs = 0L
@@ -51,7 +62,10 @@ class YouTubeAccountSync
                         lastProgressMs = now
                         scope.launch(PerformanceDispatcher.networkIO) { progress.run() }
                     }
-                    if (lastRunMs != 0L && now - lastRunMs < EVERY_MS) return
+                    if (lastRunMs != 0L && now - lastRunMs < EVERY_MS) {
+                        scope.launch(PerformanceDispatcher.networkIO) { subscriptions.runShortListWhenDue() }
+                        return
+                    }
                     lastRunMs = now
                     val wait = if (started) 0L else COLD_START_WAIT_MS
                     val coldStart = !started
@@ -76,6 +90,16 @@ class YouTubeAccountSync
             premiumPlan.start()
             ProcessLifecycleOwner.get().lifecycle.addObserver(foreground)
             scope.launch(PerformanceDispatcher.networkIO) {
+                accounts.state
+                    .map { it.activeSession }
+                    .distinctUntilChangedBy { it?.accountKey }
+                    .filterNotNull()
+                    .withIndex()
+                    // The first is mostly the stored account, restored as Flow starts, which the start's own run covers.
+                    .filter { (index, session) -> index > 0 || session.isNew() }
+                    .collectLatest { runAfterSignIn() }
+            }
+            scope.launch(PerformanceDispatcher.networkIO) {
                 follows.bellsTapped.collect { tap ->
                     if (!bells.onTap(tap)) {
                         // A channel just followed in Flow has to reach the account before its bell can be read there.
@@ -86,7 +110,17 @@ class YouTubeAccountSync
             }
         }
 
+        /** Follows go first: they are what a viewer checks after signing in, and the first read is what later ones compare with. */
+        private suspend fun runAfterSignIn() {
+            subscriptions.run()
+            likes.run()
+            likes.runFullWhenDue()
+        }
+
+        private fun AccountSession.isNew(): Boolean = System.currentTimeMillis() / 1_000 - createdAtEpochSeconds < JUST_SIGNED_IN_S
+
         private companion object {
+            const val JUST_SIGNED_IN_S = 60L
             const val EVERY_MS = 10 * 60_000L
 
             /** One page of history, about two megabytes before compression. */
