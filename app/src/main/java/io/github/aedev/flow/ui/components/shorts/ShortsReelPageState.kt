@@ -14,6 +14,7 @@ import io.github.aedev.flow.data.local.ShortsPlayerUiMode
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
 
 internal const val SHORTS_PLAYBACK_LOOP = "loop"
+internal const val SHORTS_PLAYBACK_ONCE = "play_once"
 internal const val SHORTS_PLAYBACK_AUTO_NEXT = "auto_next"
 internal const val SHORTS_PLAYBACK_AUTO_INTERVAL = "auto_interval"
 
@@ -47,6 +48,7 @@ internal class ShortsReelPageState {
     var currentPosition by mutableLongStateOf(0L)
     var duration by mutableLongStateOf(0L)
     var isBuffering by mutableStateOf(false)
+    var hasEnded by mutableStateOf(false)
     var showPauseIndicator by mutableStateOf(false)
     var showLikeAnimation by mutableStateOf(false)
     var isFastForwarding by mutableStateOf(false)
@@ -54,6 +56,19 @@ internal class ShortsReelPageState {
     var isDragging by mutableStateOf(false)
     var dragProgress by mutableFloatStateOf(0f)
 }
+
+/** Whether a Short that reached its end waits for a replay, rather than moving on by itself. */
+internal fun showsShortsReplay(
+    playbackMode: String,
+    hasEnded: Boolean,
+    sheetOpen: Boolean,
+    isInPip: Boolean,
+): Boolean =
+    hasEnded &&
+        !sheetOpen &&
+        !isInPip &&
+        playbackMode != SHORTS_PLAYBACK_AUTO_NEXT &&
+        playbackMode != SHORTS_PLAYBACK_AUTO_INTERVAL
 
 @Stable
 internal class ShortsReelSessionState {
