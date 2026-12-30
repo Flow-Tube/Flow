@@ -32,4 +32,12 @@ class ImmersiveLookSettingsTest {
     fun `an unknown saved look falls back to the old settings`() {
         assertEquals(ImmersiveArtworkLook.FADE, ImmersiveLookSettings.look("SQUARE", "FILL", legacyFull = false))
     }
+
+    @Test
+    fun `the old moving reflection switch becomes slow until a motion is saved`() {
+        assertEquals(ReflectionMotion.SLOW, ReflectionMotion.resolve(null, legacyMoving = true))
+        assertEquals(ReflectionMotion.OFF, ReflectionMotion.resolve(null, legacyMoving = false))
+        assertEquals(ReflectionMotion.REAL_TIME, ReflectionMotion.resolve("REAL_TIME", legacyMoving = false))
+        assertEquals(ReflectionMotion.OFF, ReflectionMotion.resolve("OFF", legacyMoving = true))
+    }
 }

@@ -17,12 +17,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -36,10 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -75,29 +71,12 @@ private const val NEXT_COVER_WAIT_MS = 500
 /** How long after a clip starts its frame is measured for bars. */
 private const val BAR_SAMPLE_DELAY_MS = 250L
 
-/** How often, and how many times, a clip that opens on black is looked at again for its bars. */
+/** How often, and how many times, a clip is looked at again for its bars, as many open on black. */
 private const val BAR_RETRY_MS = 500L
 private const val BAR_SAMPLE_TRIES = 12
 
 /** How long a held frame outlives the move it was taken for: past the end of the cover's slide. */
 private const val MOVE_HOLD_MS = 1_500L
-
-/**
- * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, under
- * [fill] at full width, covering the whole screen for [fillScreen], or centred and faded for [ambient].
- */
-@Immutable
-internal class WholeLoop(
-    val atStart: Boolean,
-    val fade: Boolean,
-    val still: StillUnderLoop,
-    val fill: Boolean = false,
-    val fillScreen: Boolean = false,
-    val ambient: Boolean = false,
-)
-
-/** Set by the art layer that shows the loop whole; elsewhere the loop fills its box. Read where the loop is placed, so it follows a move. */
-internal val LocalWholeLoop = compositionLocalOf<WholeLoop?> { null }
 
 /**
  * The [loop] and, for the place it is about to reach or has just left, its [heldFrame]: the frame from the
@@ -162,7 +141,7 @@ internal fun rememberAnimatedArtwork(
         }
     return AnimatedArtwork(
         loop = { content(video, running, shown, quality) },
-        heldFrame = { if (shown) HeldFrame(hold, Modifier.fillMaxSize()) },
+        heldFrame = { if (shown) HeldFrame(hold, Modifier.fillMaxSize().loopPlacement(LocalWholeLoop.current, hold.aspect)) },
     )
 }
 
@@ -233,7 +212,7 @@ internal fun PlayerAnimatedArtwork(
     var videoSize by remember(video) { mutableStateOf(VideoSize.UNKNOWN) }
     val letterbox = remember(video) { LetterboxProbe() }
     // Shown without its bars: the box takes the picture's own shape, and a zoom pushes the bars past its edges.
-    val shownAspect = if (letterbox.bar > 0f) aspect / (1f - 2f * letterbox.bar) else aspect
+    val shownAspect = letterbox.bars.pictureAspect(aspect)
     val whole = LocalWholeLoop.current
     val player =
         remember(dataSourceFactory) {
@@ -255,11 +234,14 @@ internal fun PlayerAnimatedArtwork(
     SideEffect {
         if (!leaving) {
             hold?.drawn = hasFrame
-            hold?.bar = letterbox.bar
+            hold?.bars = letterbox.bars
+            hold?.aspect = shownAspect
         }
     }
     LocalReflectionFrames.current?.let { frames ->
-        ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bar = { letterbox.bar }) { letterbox.view }
+        val drawing = running && hasFrame && shown && !leaving
+        LiveFrameCounter(frames, player, drawing)
+        ReflectionSampling(frames, video, drawing, bars = { letterbox.bars }) { letterbox.view }
     }
 
     DisposableEffect(player, video) {
@@ -283,7 +265,7 @@ internal fun PlayerAnimatedArtwork(
                     }
                 }
 
-                // Each clip once, a moment after it starts so its own picture is on the surface. Many music videos
+                // Each clip a moment after it starts, so its own picture is on the surface. Many music videos
                 // open on black, which can't show the bars, so it tries again until the picture comes in.
                 private fun measureBars() {
                     if (video.musicVideo == null || !hasFrame) return
@@ -362,20 +344,7 @@ internal fun PlayerAnimatedArtwork(
                     }.setMaxVideoSize(if (video.hasOneSize) Int.MAX_VALUE else quality.maxWidth, Int.MAX_VALUE)
                     .build()
         }
-        val loopRect =
-            whole?.let {
-                when {
-                    it.ambient -> ImmersiveArtGeometry.ambientRect(widthPx, heightPx, shownAspect)
-                    it.fill -> ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, shownAspect, it.fillScreen, it.atStart)
-                    else -> ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
-                }
-            }
-        val loopBox =
-            when {
-                whole == null || loopRect == null -> Modifier.fillMaxSize()
-                whole.ambient -> Modifier.placedIn(loopRect, whole).ambientFade()
-                else -> Modifier.placedIn(loopRect, whole)
-            }
+        val loopBox = Modifier.fillMaxSize().loopPlacement(whole, shownAspect)
         if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = if (hold.loopBlank) alpha else 0f })
         AndroidView(
             factory = { viewContext ->
@@ -408,7 +377,7 @@ internal fun PlayerAnimatedArtwork(
                             size.height,
                             videoSize.width * videoSize.pixelWidthHeightRatio,
                             videoSize.height.toFloat(),
-                            letterbox.bar,
+                            letterbox.bars,
                         )
                     scaleX = zoom
                     scaleY = zoom
@@ -416,13 +385,3 @@ internal fun PlayerAnimatedArtwork(
         )
     }
 }
-
-/** Sized and placed at [rect] of the parent, fading out at its own edge the way the still does. */
-private fun Modifier.placedIn(
-    rect: IntRect,
-    whole: WholeLoop,
-): Modifier =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
-    }.then(if (whole.fade) Modifier.immersiveFade(whole.atStart, whole = !whole.fill) else Modifier)

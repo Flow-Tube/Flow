@@ -10,25 +10,28 @@ class ImmersiveLayersTest {
     private val backdrop = fade.copy(shadeLook = ImmersiveShadeLook.WHOLE_COVER)
 
     @Test
-    fun `fade and backdrop keep the blur, shade and fade, but a landscape backdrop never fades`() {
-        assertEquals(fade, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FADE), atStart = false))
+    fun `fade and backdrop keep the blur and shade, and in landscape only fade melts its art`() {
+        assertEquals(fade.copy(cropped = true), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FADE), atStart = false))
         assertEquals(backdrop, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = false))
-        assertEquals(fade, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FADE), atStart = true))
+        assertEquals(backdrop, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FADE), atStart = true))
         assertEquals(backdrop.copy(fade = false), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true))
     }
 
     @Test
-    fun `fill covers a portrait screen with nothing behind it, no shade or fade, and draws as fade in landscape`() {
+    fun `fill covers a portrait screen with nothing behind it, no shade or fade, and keeps its cropped box in landscape`() {
         assertEquals(
-            ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = true),
+            ImmersiveLayers(blur = false, shade = false, fade = false, fillScreen = true, cropped = true),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL), atStart = false),
         )
-        assertEquals(fade, immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL, shade = false), atStart = true))
+        assertEquals(fade.copy(cropped = true), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FILL, shade = false), atStart = true))
     }
 
     @Test
     fun `the shade switch turns off only the shade, for every look but fill`() {
-        assertEquals(fade.copy(shade = false), immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FADE, shade = false), atStart = false))
+        assertEquals(
+            fade.copy(shade = false, cropped = true),
+            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.FADE, shade = false), atStart = false),
+        )
         assertEquals(
             backdrop.copy(shade = false),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER, shade = false), atStart = false),
@@ -40,7 +43,7 @@ class ImmersiveLayersTest {
     }
 
     @Test
-    fun `ambient centres the cover over what is behind it, and shows as backdrop in landscape`() {
+    fun `ambient centres the cover over what is behind it, in landscape too`() {
         assertEquals(
             ImmersiveLayers(
                 blur = true,
@@ -53,7 +56,7 @@ class ImmersiveLayersTest {
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.AMBIENT), atStart = false),
         )
         assertEquals(
-            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true),
+            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.AMBIENT), atStart = false),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.AMBIENT), atStart = true),
         )
     }
@@ -77,9 +80,9 @@ class ImmersiveLayersTest {
     }
 
     @Test
-    fun `reflection shows as backdrop in landscape`() {
+    fun `reflection mirrors its cover in landscape too`() {
         assertEquals(
-            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.WHOLE_COVER), atStart = true),
+            immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.REFLECTION), atStart = false),
             immersiveLayers(ImmersiveArt(ImmersiveArtworkLook.REFLECTION), atStart = true),
         )
     }

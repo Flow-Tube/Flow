@@ -25,8 +25,14 @@ internal object ImmersiveArtGeometry {
     /** Where the art starts fading across its box in a landscape window: late, so most of it stays solid (#2439). */
     const val START_FADE_START = 0.85f
 
-    /** A whole cover in a landscape window ends before the details start, so only its far edge fades. */
-    const val WHOLE_START_FADE_START = 0.85f
+    /** Where Fade's whole art starts melting towards a landscape window's details. */
+    const val WHOLE_START_FADE_START = 0.6f
+
+    /** Ambient centres its art in this much of a landscape window, from the start edge to the details. */
+    const val AMBIENT_START_FRACTION = 0.5f
+
+    /** Art wider than this is a video frame or its thumbnail, which Fade crops to a square and no further (#2439). */
+    private const val WIDE_ASPECT = 1.2f
 
     /** Ambient centres the cover in a band at most this many times the window's width tall. */
     const val AMBIENT_BAND_RATIO = 1.6f
@@ -42,11 +48,12 @@ internal object ImmersiveArtGeometry {
         maxOf((height * FILL_START_HEIGHT_RATIO).toInt(), (width * START_WIDTH_FRACTION).toInt())
             .coerceAtMost((width * FILL_START_MAX_WIDTH_FRACTION).toInt())
 
-    /** Full width at the 3:4 of the album's tall loop, unless the window is too short for it. */
+    /** Full width at the 3:4 of the album's tall loop, or square for wide art, unless the window is too short for it. */
     fun fillHeight(
         width: Int,
         height: Int,
-    ): Int = minOf(width * 4 / 3, (height * MAX_HEIGHT_FRACTION).toInt())
+        aspect: Float = 0f,
+    ): Int = minOf(if (aspect > WIDE_ASPECT) width else width * 4 / 3, (height * MAX_HEIGHT_FRACTION).toInt())
 
     /**
      * The square a whole still cover takes: full width at the top of a tall window, the window's height at the
@@ -64,13 +71,14 @@ internal object ImmersiveArtGeometry {
         }
 
     /**
-     * Whether a whole cover at the top of a [width] x [height] window leaves room on both sides of it, as on a tablet
-     * or in a landscape full screen, where Reflection's mirror is no wider than the cover (#2439).
+     * Whether a whole cover in a [width] x [height] window leaves room beside its mirror, as on a tablet, where
+     * Reflection's mirror is no wider than the cover (#2439).
      */
     fun coverLeavesSides(
         width: Int,
         height: Int,
-    ): Boolean = wholeCoverSide(width, height, atStart = false) < width
+        atStart: Boolean = false,
+    ): Boolean = wholeCoverSide(width, height, atStart) < if (atStart) height else width
 
     /**
      * Where Immersive's shade comes in across a landscape window, measured from the art's side: from nothing at
@@ -82,29 +90,51 @@ internal object ImmersiveArtGeometry {
         height: Int,
         look: ImmersiveArtworkLook,
     ): IntRange {
-        if (look.fills()) {
+        if (look == ImmersiveArtworkLook.FILL) {
             val art = fillStartWidth(width, height)
             return (art * START_FADE_START).toInt()..art
         }
         val cover = wholeCoverSide(width, height, atStart = true)
+        if (look == ImmersiveArtworkLook.FADE) return (cover * WHOLE_START_FADE_START).toInt()..cover
         return cover..cover + ((width - cover) * SHADE_RAMP_FRACTION).toInt()
     }
 
     /**
      * Ambient's art of [aspect] (width over height; unknown takes a square) in a tall window: whole, as wide as fits,
-     * centred in a band from the top as tall as [AMBIENT_BAND_RATIO] widths, or the window if it is shorter.
+     * centred in a band from the top as tall as [AMBIENT_BAND_RATIO] widths, or the window if it is shorter. With
+     * [atStart] it is centred in the start [AMBIENT_START_FRACTION] of a landscape one.
      */
     fun ambientRect(
         width: Int,
         height: Int,
         aspect: Float,
+        atStart: Boolean = false,
     ): IntRect {
         val shape = if (aspect > 0f) aspect else 1f
+        if (atStart) {
+            val room = (width * AMBIENT_START_FRACTION).toInt()
+            val wide = minOf(room.toFloat(), height * shape)
+            val tall = minOf(height, (wide / shape).toInt())
+            return IntRect(IntOffset((room - wide.toInt()) / 2, (height - tall) / 2), IntSize(wide.toInt(), tall))
+        }
         val band = minOf(height, (width * AMBIENT_BAND_RATIO).toInt())
         val itemWidth = minOf(width.toFloat(), band * shape).toInt()
         val itemHeight = minOf(band, (itemWidth / shape).toInt())
         return IntRect(IntOffset((width - itemWidth) / 2, (band - itemHeight) / 2), IntSize(itemWidth, itemHeight))
     }
+
+    /** Where whole art of [aspect] shows in the window: its own shape, in the room a whole square cover may take. */
+    fun wholeArtRect(
+        width: Int,
+        height: Int,
+        aspect: Float,
+        atStart: Boolean,
+    ): IntRect =
+        if (atStart) {
+            wholeLoopRect((width * START_WIDTH_FRACTION).toInt(), height, aspect, atStart = true)
+        } else {
+            wholeLoopRect(width, (height * MAX_HEIGHT_FRACTION).toInt(), aspect, atStart = false)
+        }
 
     /** Centred across a tall window and down a landscape one, so a capped square never hugs one side. */
     fun wholeCoverOffset(
@@ -144,11 +174,12 @@ internal object ImmersiveArtGeometry {
         height: Int,
         fillScreen: Boolean,
         atStart: Boolean = false,
+        aspect: Float = 0f,
     ): IntRect =
         when {
             atStart -> IntRect(0, 0, fillStartWidth(width, height), height)
             fillScreen -> IntRect(0, 0, width, height)
-            else -> IntRect(0, 0, width, fillHeight(width, height))
+            else -> IntRect(0, 0, width, fillHeight(width, height, aspect))
         }
 
     /**
@@ -165,7 +196,7 @@ internal object ImmersiveArtGeometry {
         fillScreen: Boolean,
         atStart: Boolean = false,
     ): IntRect {
-        val still = fillStillRect(width, height, fillScreen, atStart)
+        val still = fillStillRect(width, height, fillScreen, atStart, aspect)
         if (aspect <= 0f || atStart || fillScreen) return still
         return IntRect(0, 0, width, minOf(height, maxOf(still.height, (width / aspect).toInt())))
     }

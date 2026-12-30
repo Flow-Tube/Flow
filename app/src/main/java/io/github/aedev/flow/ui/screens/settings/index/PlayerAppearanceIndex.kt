@@ -128,6 +128,14 @@ internal object PlayerAppearanceIndex {
             R.string.settings_section_music_player,
             revealVia = immersiveLook.key,
         )
+    val reflectionBlur =
+        entry(
+            "music_immersive_reflection_blur",
+            R.string.player_appearance_reflection_blur_title,
+            R.string.player_appearance_reflection_blur_subtitle,
+            R.string.settings_section_music_player,
+            revealVia = immersiveLook.key,
+        )
     val hideTitle =
         entry(
             "music_player_hide_title",
@@ -507,6 +515,7 @@ internal object PlayerAppearanceIndex {
             immersiveShade,
             immersiveBehindArt,
             immersiveMovingReflection,
+            reflectionBlur,
             hideTitle,
             accentTitle,
             lyricLine,

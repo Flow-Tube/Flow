@@ -14,16 +14,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.media3.ui.PlayerView
 import io.github.aedev.flow.data.music.artwork.LoopVideo
 import kotlinx.coroutines.Dispatchers
@@ -35,14 +32,17 @@ import kotlin.math.roundToInt
 /** About eight mirrors a second: enough for a soft mirror to follow the loop, far below its frame rate. */
 private const val SAMPLE_INTERVAL_MS = 125L
 
-/** The square the loop's frame is copied into; the mirror is soft everywhere but its first rows, so this is enough. */
-private const val SAMPLE_PX = 128
+/** The square the loop's frame is copied into: fine enough for the mirror's sharp first rows to meet the loop. */
+private const val SAMPLE_PX = 192
+
+/** The same for a mirror without its blur, which stays sharp all the way down. */
+private const val SHARP_SAMPLE_PX = 480
 
 /** How many samples a still mirror waits for a frame that isn't black, as a music video's first often is. */
 private const val DARK_FRAME_TRIES = 12
 
 /** Long enough for a music video's bars to have been measured, so they stay out of its mirror. */
-private const val MUSIC_VIDEO_SETTLE_MS = 400L
+private const val MUSIC_VIDEO_SETTLE_MS = 900L
 
 /**
  * The Reflection look's mirror built from the loop's frames instead of the still cover, which a Canvas or a music
@@ -53,7 +53,11 @@ private const val MUSIC_VIDEO_SETTLE_MS = 400L
 @Stable
 internal class ReflectionFrames(
     val moving: Boolean,
+    val style: ReflectionStyle,
+    val live: Boolean = false,
 ) {
+    val samplePx = if (style.blur) SAMPLE_PX else SHARP_SAMPLE_PX
+
     var image: ImageBitmap? by mutableStateOf(null)
         private set
 
@@ -61,50 +65,61 @@ internal class ReflectionFrames(
     var source: Any? by mutableStateOf(null)
         private set
 
-    /** The room below the cover as a share of its side, set where the mirror is drawn. */
+    /** The calm dark colour the mirror settles into, from the same frame as [image]. */
+    var tone by mutableIntStateOf(0)
+        private set
+
+    /** Counts the loop's frames as they show, for a mirror that draws the loop itself and must redraw with it. */
+    var shownFrames by mutableIntStateOf(0)
+
+    /** The room past the cover as a share of its side and the edge it is past, set where the mirror is drawn. */
+    var edge = ReflectionEdge.BOTTOM
+
     var belowRatio = 0f
 
     private var frame: Bitmap? = null
 
     /** The bar that was left out of [image], so a mirror made before the bars were measured is made again. */
-    private var sourceBar = 0f
+    private var sourceBars = FrameBars.NONE
 
     /**
-     * Copies the centre square of the loop's frame, as the cover's square shows it without the [bar] at its top and
-     * bottom, into [pixels] at [SAMPLE_PX].
+     * Copies the centre square of the loop's frame, as the cover's square shows it without its [bars],
+     * into [pixels] at [samplePx].
      */
     fun capture(
         view: PlayerView?,
-        bar: Float,
+        bars: FrameBars,
         pixels: IntArray,
     ): Boolean {
         val texture = view?.videoSurfaceView as? TextureView ?: return false
         if (!texture.isAvailable || texture.width == 0 || texture.height == 0) return false
-        val scale = SAMPLE_PX / minOf(texture.width.toFloat(), texture.height * (1f - 2f * bar))
-        val width = (texture.width * scale).roundToInt().coerceAtLeast(SAMPLE_PX)
-        val height = (texture.height * scale).roundToInt().coerceAtLeast(SAMPLE_PX)
+        val scale = samplePx / minOf(texture.width * (1f - 2f * bars.columns), texture.height * (1f - 2f * bars.rows))
+        val width = (texture.width * scale).roundToInt().coerceAtLeast(samplePx)
+        val height = (texture.height * scale).roundToInt().coerceAtLeast(samplePx)
         val target =
             frame?.takeIf { it.width == width && it.height == height }
                 ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { frame = it }
         val copy = texture.getBitmap(target)
-        copy.getPixels(pixels, 0, SAMPLE_PX, (width - SAMPLE_PX) / 2, (height - SAMPLE_PX) / 2, SAMPLE_PX, SAMPLE_PX)
+        copy.getPixels(pixels, 0, samplePx, (width - samplePx) / 2, (height - samplePx) / 2, samplePx, samplePx)
         return true
     }
 
     fun publish(
         loop: Any,
         mirror: ImageBitmap,
-        bar: Float,
+        bars: FrameBars,
+        newTone: Int,
     ) {
         image = mirror
+        tone = newTone
         source = loop
-        sourceBar = bar
+        sourceBars = bars
     }
 
     fun holds(
         loop: Any,
-        bar: Float,
-    ): Boolean = source == loop && sourceBar == bar
+        bars: FrameBars,
+    ): Boolean = source == loop && sourceBars == bars
 
     /** Hands back to the cover's own mirror, unless another loop has taken over by now. */
     fun release(loop: Any) {
@@ -125,32 +140,32 @@ internal fun ReflectionSampling(
     frames: ReflectionFrames,
     loop: LoopVideo,
     running: Boolean,
-    bar: () -> Float,
+    bars: () -> FrameBars,
     view: () -> PlayerView?,
 ) {
     val currentView by rememberUpdatedState(view)
-    val currentBar by rememberUpdatedState(bar)
-    val barNow = bar()
+    val currentBars by rememberUpdatedState(bars)
+    val barsNow = bars()
     DisposableEffect(frames, loop) { onDispose { frames.release(loop) } }
-    LaunchedEffect(frames, loop, running, barNow) {
+    LaunchedEffect(frames, loop, running, barsNow) {
         if (!running) return@LaunchedEffect
         if (loop.musicVideo != null) delay(MUSIC_VIDEO_SETTLE_MS)
-        val pixels = IntArray(SAMPLE_PX * SAMPLE_PX)
+        val side = frames.samplePx
+        val pixels = IntArray(side * side)
         var darkFrames = 0
-        while (isActive && (frames.moving || !frames.holds(loop, currentBar()))) {
+        while (isActive && (frames.moving || !frames.holds(loop, currentBars()))) {
             val ratio = frames.belowRatio
-            val barUsed = currentBar()
-            val captured = ratio > 0f && frames.capture(currentView(), barUsed, pixels)
+            val barsUsed = currentBars()
+            val captured = ratio > 0f && frames.capture(currentView(), barsUsed, pixels)
             val tooDark = captured && !frames.moving && darkFrames < DARK_FRAME_TRIES && LetterboxTrim.isDark(pixels)
             if (tooDark) darkFrames++
             if (captured && !tooDark) {
                 val mirror =
                     withContext(Dispatchers.Default) {
-                        val below = (ratio * SAMPLE_PX).roundToInt().coerceAtLeast(1)
-                        val out = ReflectionBleed.render(pixels, SAMPLE_PX, SAMPLE_PX, below, fadeIn = false)
-                        Bitmap.createBitmap(out, SAMPLE_PX, out.size / SAMPLE_PX, Bitmap.Config.ARGB_8888).asImageBitmap()
+                        val below = (ratio * side).roundToInt().coerceAtLeast(1)
+                        mirrorImage(pixels, side, below, frames.edge, fadeIn = false, frames.style)
                     }
-                frames.publish(loop, mirror, barUsed)
+                frames.publish(loop, mirror, barsUsed, ReflectionBleed.tone(pixels, side, side))
             }
             delay(SAMPLE_INTERVAL_MS)
         }
@@ -159,14 +174,16 @@ internal fun ReflectionSampling(
 
 /** The loop's mirror, fading in over the still cover's mirror and placed as it is. */
 @Composable
-internal fun LoopReflectionLayer(frames: ReflectionFrames) {
+internal fun LoopReflectionLayer(
+    frames: ReflectionFrames,
+    atStart: Boolean,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val side = ImmersiveArtGeometry.wholeCoverSide(width, height, atStart = false)
-        val offset = ImmersiveArtGeometry.wholeCoverOffset(width, height, atStart = false)
-        val ratio = if (side > 0) (height - offset.y - side) / side.toFloat() else 0f
-        SideEffect { frames.belowRatio = ratio }
+        val place = reflectionPlace(atStart)
+        SideEffect {
+            frames.edge = place.edge
+            frames.belowRatio = if (place.side > 0) place.room / place.side.toFloat() else 0f
+        }
         val alpha =
             animateFloatAsState(
                 targetValue = if (frames.source != null) 1f else 0f,
@@ -177,15 +194,7 @@ internal fun LoopReflectionLayer(frames: ReflectionFrames) {
             modifier =
                 Modifier.fillMaxSize().drawBehind {
                     val image = frames.image ?: return@drawBehind
-                    val scale = side / image.width.toFloat()
-                    val lead = (ReflectionBleed.leadRows(image.width) * scale).roundToInt()
-                    drawImage(
-                        image = image,
-                        dstOffset = IntOffset(offset.x, offset.y + side - lead),
-                        dstSize = IntSize(side, (image.height * scale).roundToInt()),
-                        alpha = alpha.value,
-                        filterQuality = FilterQuality.Low,
-                    )
+                    drawMirror(image, place, alpha.value.coerceIn(0f, 1f))
                 },
         )
     }

@@ -75,4 +75,23 @@ class ReflectionBleedTest {
         val tone = channels(ReflectionBleed.tone(white, width, height))
         assertTrue(tone.all { it in 15..75 })
     }
+
+    @Test
+    fun `without its tint the mirror keeps the cover's brightness`() {
+        val bright = IntArray(width * height) { 0xFFE0C0A0.toInt() }
+        val out = ReflectionBleed.render(bright, width, height, belowRows = 300, style = ReflectionStyle(tint = false))
+        assertTrue(close(out[out.size - width / 2], bright[0], tolerance = 2))
+    }
+
+    @Test
+    fun `the art above the seam stays clear of the mirror but for a sliver`() {
+        assertTrue(ReflectionBleed.leadRows(1080) in 1..54)
+    }
+
+    @Test
+    fun `without its blur the mirror is the cover's own rows`() {
+        val out = ReflectionBleed.render(cover, width, height, belowRows = 60, style = ReflectionStyle(tint = false, blur = false))
+        val lead = ReflectionBleed.leadRows(height)
+        assertTrue(close(out[(lead + 50) * width + 7], cover[(height - 1 - 20) * width + 7], tolerance = 2))
+    }
 }

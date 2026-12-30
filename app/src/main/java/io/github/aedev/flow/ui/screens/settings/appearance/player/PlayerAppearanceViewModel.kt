@@ -34,6 +34,7 @@ import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRowButton
 import io.github.aedev.flow.data.local.QueueSwipeAction
+import io.github.aedev.flow.data.local.ReflectionMotion
 import io.github.aedev.flow.data.local.ScrubPreviewStyle
 import io.github.aedev.flow.data.local.SeekbarPaddingMode
 import io.github.aedev.flow.data.local.ShortsPlayerUiMode
@@ -73,7 +74,8 @@ class PlayerAppearanceViewModel
         val immersiveLook = preferences.immersiveArtworkLook.asState(ImmersiveArtworkLook.FADE)
         val immersiveShade = preferences.immersiveShade.asState(true)
         val immersiveBehindArt = preferences.immersiveBehindArt.asState(ImmersiveBehindArt.BLUR)
-        val immersiveMovingReflection = preferences.immersiveMovingReflection.asState(false)
+        val reflectionMotion = preferences.immersiveReflectionMotion.asState(ReflectionMotion.OFF)
+        val reflectionBlur = preferences.immersiveReflectionBlur.asState(true)
         val lyricLine = preferences.musicPlayerLyricLine.asState(false)
         val hideTitle = preferences.musicPlayerHideTitle.asState(false)
         val accentTitle = preferences.musicPlayerAccentTitle.asState(false)
@@ -163,7 +165,9 @@ class PlayerAppearanceViewModel
 
         fun setImmersiveBehindArt(value: ImmersiveBehindArt) = write { preferences.setImmersiveBehindArt(value) }
 
-        fun setImmersiveMovingReflection(value: Boolean) = write { preferences.setImmersiveMovingReflection(value) }
+        fun setReflectionMotion(value: ReflectionMotion) = write { preferences.setImmersiveReflectionMotion(value) }
+
+        fun setReflectionBlur(value: Boolean) = write { preferences.setImmersiveReflectionBlur(value) }
 
         fun setLyricLine(value: Boolean) = write { preferences.setMusicPlayerLyricLine(value) }
 
