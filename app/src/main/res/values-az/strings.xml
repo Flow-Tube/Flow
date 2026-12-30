@@ -1134,13 +1134,13 @@
     <string name="import_yt_watch_history">İzləmə Tarixçəsini İdxal Et</string>
     <string name="import_yt_watch_history_desc">İzləmə tarixçənizi YouTube Takeout-dan (watch-history.html) idxal edin.</string>
     <string name="import_yt_playlist">YouTube İzləmə Siyahısını İdxal Et</string>
-    <string name="import_yt_playlist_desc">YouTube Takeout CSV-dən (Playlist-&lt;name&gt;.csv) izləmə siyahısı idxal edin.</string>
+    <string name="import_yt_playlist_desc">YouTube Takeout CSV faylından və ya hər sətirdə bir YouTube keçidi olan mətn faylından pleylist idxal edin.</string>
     <string name="import_yt_music_playlist">YouTube Music İzləmə Siyahısını İdxal Et</string>
     <string name="import_yt_music_playlist_desc">YouTube Music Takeout CSV-dən musiqi izləmə siyahısı idxal edin. Musiqi İzləmə Siyahıları altında görünür.</string>
     <string name="import_yt_history_failed_template">İzləmə tarixçəsini idxal etmək alınmadı: %1$s</string>
     <string name="import_yt_playlist_failed_template">İzləmə siyahısını idxal etmək alınmadı: %1$s</string>
     <string name="import_yt_history_empty_error">Bu faylda heç bir izləmə tarixçəsi qeydi tapılmadı. Bunun YouTube Takeout watch-history.html faylı olduğundan əmin olun.</string>
-    <string name="import_yt_playlist_empty_error">Bu CSV-də heç bir video tapılmadı. Bunun YouTube Takeout izləmə siyahısı CSV faylı olduğundan əmin olun.</string>
+    <string name="import_yt_playlist_empty_error">Bu faylda video tapılmadı. YouTube Takeout pleylist CSV faylından və ya hər sətirdə bir YouTube keçidi olan mətn faylından istifadə edin.</string>
     <string name="download_settings_title">Yükləmə Tənzimləmələri</string>
     <string name="permissions_header">İcazələr</string>
     <string name="files_access_title">Fayllara giriş</string>
@@ -3996,7 +3996,7 @@
     <string name="settings_music_folder_label">Musiqi / Flow</string>
     <string name="settings_keywords_downloads">oflayn saxla, qovluq, yaddaş, sd kart</string>
     <string name="settings_section_notification_types">Haqqımda bildiriş göndər</string>
-    <string name="settings_keywords_notifications">xəbərdarlıqlar, təkan bildirişi, yeni yükləmələr, fon yoxlamaları, shorts</string>
+    <string name="settings_keywords_notifications">xəbərdarlıqlar, push, yeni yükləmələr, arxa plan yoxlamaları, shorts, canlı, qarşıdan gələn</string>
     <string name="settings_section_proxy_server">Server</string>
     <string name="settings_section_proxy_sign_in">Daxil ol</string>
     <string name="settings_keywords_network">proksi, socks, http, vpn, bağlantı</string>
@@ -5124,7 +5124,7 @@
     <string name="notification_new_video_premiere">Premyera %1$s-də: %2$s</string>
     <string name="settings_keywords_nav_labels">etiketlər, adlar, yalnız simvollar, mətn</string>
     <string name="settings_nav_labels_title">Səhifə etiketləri</string>
-    <string name="settings_nav_labels_summary">Alt zolaqdakı simvolların altındakı adlar</string>
+    <string name="settings_nav_labels_summary">Fəaliyyət zolağındakı simvolların altındakı adlar</string>
     <string name="settings_nav_labels_always">Həmişə</string>
     <string name="settings_nav_labels_selected">Seçilmiş</string>
     <string name="settings_nav_labels_never">Heç vaxt</string>
@@ -6011,8 +6011,8 @@
     <string name="auth_login_failed">Daxil olma tamamlanmadı. Yenidən cəhd edin.</string>
     <string name="auth_login_not_supported">Bu hesab burada istifadə edilə bilməz.</string>
     <string name="auth_sync_header">YouTube ilə sinxronlaşdır</string>
-    <string name="auth_mirror_title">Bəyənmələri və abunəlikləri göndər</string>
-    <string name="auth_mirror_summary">Flow-da bəyəndiyiniz və ya izlədiyiniz şeylər YouTube-da da bəyənilir və ya izlənir</string>
+    <string name="auth_mirror_title">Bəyənmələri və abunəlikləri sinxronlaşdır</string>
+    <string name="auth_mirror_summary">Flow və ya YouTube-dakı dəyişikliklər hər ikisində görünür</string>
     <string name="auth_history_title">YouTube tarixçəsinə əlavə et</string>
     <string name="auth_history_summary">Flow-da oynatdığınız videolar, Shorts-lar və mahnılar YouTube tarixçənizdə görünür</string>
     <string name="auth_history_paused_summary">YouTube tarixçəniz dayandırılıb, ona görə heç nə əlavə olunmur</string>
@@ -6151,4 +6151,29 @@
     <string name="no_picker_app">Bu cihazdakı heç bir tətbiq burada faylları aça bilməz</string>
     <string name="plays_count_short_template">%1$s oynatma</string>
     <string name="audio_track_unsupported">Bu cihazda dəstəklənmir</string>
+    <string name="comments_search">Şərhlərdə axtar</string>
+    <string name="comments_search_close">Axtarışı bağla</string>
+    <string name="comments_search_note">İndiyədək yüklənmiş şərhlərdə axtarır</string>
+    <plurals name="comments_search_matches">
+        <item quantity="one">%2$d yüklənmiş şərhdə %1$d uyğunluq</item>
+        <item quantity="other">%2$d yüklənmiş şərhdə %1$d uyğunluq</item>
+    </plurals>
+    <string name="comments_search_none">Yüklənmiş şərhlərdə uyğunluq yoxdur</string>
+    <string name="comments_search_more">Axtarmağa davam et</string>
+    <string name="comments_search_all_read">Bütün şərhlər axtarıldı</string>
+    <string name="notif_type_scheduled">Planlaşdırılan yayımlar və premyeralar</string>
+    <string name="notif_type_scheduled_subtitle">Söndürüldükdə yalnız başladıqda xəbərdarlıq alırsınız</string>
+    <string name="settings_comment_profile_tap_title">Şərhlərdən profilləri aç</string>
+    <string name="settings_comment_profile_tap_single">Ada toxun</string>
+    <string name="settings_comment_profile_tap_double">Ada iki dəfə toxun</string>
+    <string name="settings_comment_profile_tap_off">Sönülü</string>
+    <string name="import_libretube_history">LibreTube izləmə tarixçəsini idxal et</string>
+    <string name="import_libretube_history_desc">LibreTube ehtiyat nüsxə faylından (JSON) videolar və nə qədər irəlilədiyiniz.</string>
+    <string name="import_label_libretube_watch_history">LibreTube izləmə tarixçəsi</string>
+    <string name="video_title_unavailable">Başlıq mövcud deyil</string>
+    <string name="settings_quality_software_av1">Aparat dəstəyi olmadan AV1</string>
+    <string name="settings_quality_software_av1_summary">Daha az trafik, amma daha çox batareya sərf edir. Kəsilmələr ola bilər</string>
+    <string name="subscribe_menu_live_streams">Canlı yayımlar</string>
+    <string name="settings_nav_tap_goes_back_title">Geri qayıtmaq üçün açıq səhifəyə toxun</string>
+    <string name="settings_nav_tap_goes_back_summary">Səhifədən vərəqin ilk ekranına qayıt</string>
 </resources>
