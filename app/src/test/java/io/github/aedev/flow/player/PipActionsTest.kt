@@ -136,4 +136,29 @@ class PipActionsTest {
         assertEquals(PipStop.ENDED, pipStopOf(ended = true, failed = false))
         assertEquals(null, pipStopOf(ended = false, failed = false))
     }
+
+    @Test
+    fun `seek buttons take the place of background and next`() {
+        val playing = pipActionSpecs(true, null, 3, offerBackground = true, videoHasNext = true, seekButtons = true)
+        val ended = pipActionSpecs(false, null, 3, offerBackground = true, videoStop = PipStop.ENDED, seekButtons = true)
+
+        assertEquals(listOf(PipControl.REWIND, PipControl.PAUSE, PipControl.FORWARD), playing.map { it.control })
+        assertEquals(listOf(PipControl.REWIND, PipControl.REPLAY, PipControl.FORWARD), ended.map { it.control })
+    }
+
+    @Test
+    fun `a right-to-left system still shows rewind on the left`() {
+        val specs = pipActionSpecs(true, null, 3, offerBackground = true, systemRtl = true, seekButtons = true)
+
+        assertEquals(listOf(PipControl.FORWARD, PipControl.PAUSE, PipControl.REWIND), specs.map { it.control })
+    }
+
+    @Test
+    fun `a reel queue and a window without room for three buttons ignore the seek buttons`() {
+        val reels = pipActionSpecs(true, PipQueueNavigation(hasPrevious = true, hasNext = true), 3, seekButtons = true)
+        val small = pipActionSpecs(true, null, 2, offerBackground = true, seekButtons = true)
+
+        assertEquals(listOf(PipControl.PREVIOUS, PipControl.PAUSE, PipControl.NEXT), reels.map { it.control })
+        assertEquals(listOf(PipControl.BACKGROUND, PipControl.PAUSE), small.map { it.control })
+    }
 }

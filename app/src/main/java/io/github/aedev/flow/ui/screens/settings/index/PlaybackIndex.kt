@@ -206,6 +206,16 @@ internal object PlaybackIndex {
             section = R.string.settings_section_pip,
             destination = page,
         )
+    val pipSeekButtons =
+        SettingEntry(
+            key = "playback.pip_seek_buttons",
+            title = R.string.player_settings_pip_seek,
+            summary = R.string.player_settings_pip_seek_subtitle,
+            keywords = R.string.settings_keywords_pip_seek,
+            section = R.string.settings_section_pip,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val continueWatchingMiniPlayer =
         SettingEntry(
             key = "playback.continue_watching_mini_player",
@@ -517,6 +527,7 @@ internal object PlaybackIndex {
             PlaybackButtonsIndex.all +
             listOf(
                 autoPip,
+                pipSeekButtons,
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,
                 audioBarTap,

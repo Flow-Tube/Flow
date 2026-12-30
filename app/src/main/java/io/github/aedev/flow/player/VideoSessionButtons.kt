@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NotificationButton
 import io.github.aedev.flow.data.local.NotificationButtonPair
+import androidx.media3.session.R as SessionR
 
 /** What the video notification's seek, repeat and shuffle buttons show and do. */
 internal object VideoSessionControls {
@@ -72,6 +73,16 @@ internal object VideoSessionControls {
             15 -> SeekIcons(CommandButton.ICON_SKIP_BACK_15, CommandButton.ICON_SKIP_FORWARD_15)
             30 -> SeekIcons(CommandButton.ICON_SKIP_BACK_30, CommandButton.ICON_SKIP_FORWARD_30)
             else -> SeekIcons(CommandButton.ICON_SKIP_BACK, CommandButton.ICON_SKIP_FORWARD)
+        }
+
+    /** The same icons as [seekIcons], as the drawables a picture-in-picture button takes. */
+    fun seekDrawables(seconds: Int): SeekIcons =
+        when (seconds) {
+            5 -> SeekIcons(SessionR.drawable.media3_icon_skip_back_5, SessionR.drawable.media3_icon_skip_forward_5)
+            10 -> SeekIcons(SessionR.drawable.media3_icon_skip_back_10, SessionR.drawable.media3_icon_skip_forward_10)
+            15 -> SeekIcons(SessionR.drawable.media3_icon_skip_back_15, SessionR.drawable.media3_icon_skip_forward_15)
+            30 -> SeekIcons(SessionR.drawable.media3_icon_skip_back_30, SessionR.drawable.media3_icon_skip_forward_30)
+            else -> SeekIcons(SessionR.drawable.media3_icon_skip_back, SessionR.drawable.media3_icon_skip_forward)
         }
 
     /** [positionMs] moved by [deltaMs], kept inside the video when its length is known ([durationMs] < 0 when not). */
