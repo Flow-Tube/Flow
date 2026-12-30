@@ -38,12 +38,20 @@ class VideoDecoderSupportTest {
     }
 
     @Test
-    fun `AV1 is offered only with a hardware decoder, other codecs always`() {
+    fun `AV1 is offered only when allowed, other codecs always`() {
         assertThat(codecOffered("av1") { false }).isFalse()
         assertThat(codecOffered("AV1") { true }).isTrue()
         assertThat(codecOffered("vp9") { false }).isTrue()
         assertThat(codecOffered("h264") { false }).isTrue()
         assertThat(codecOffered(null) { false }).isTrue()
+    }
+
+    @Test
+    fun `AV1 plays in hardware always, in software only when the user allows it`() {
+        assertThat(DecoderKind.HARDWARE.playsAv1(allowsSoftware = false)).isTrue()
+        assertThat(DecoderKind.SOFTWARE.playsAv1(allowsSoftware = false)).isFalse()
+        assertThat(DecoderKind.SOFTWARE.playsAv1(allowsSoftware = true)).isTrue()
+        assertThat(DecoderKind.NONE.playsAv1(allowsSoftware = true)).isFalse()
     }
 
     @Test

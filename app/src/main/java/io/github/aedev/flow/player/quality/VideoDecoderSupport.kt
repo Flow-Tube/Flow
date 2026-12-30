@@ -40,13 +40,24 @@ internal fun decodableForAuto(
     return answers.any { it.supported && (it.hardware || softwareCanKeepUp) }
 }
 
-/** Whether a quality in [codecKey] is listed and picked: AV1 only on a device that decodes it in hardware. */
+/** Whether a quality in [codecKey] is listed and picked: AV1 only when [av1Allowed]. */
 internal fun codecOffered(
     codecKey: String?,
-    hardwareAv1: () -> Boolean,
-): Boolean = !codecKey.equals(AV1_CODEC_KEY, ignoreCase = true) || hardwareAv1()
+    av1Allowed: () -> Boolean,
+): Boolean = !codecKey.equals(AV1_CODEC_KEY, ignoreCase = true) || av1Allowed()
 
 private const val AV1_CODEC_KEY = "av1"
+
+/** The decoders a device has for one codec. */
+internal enum class DecoderKind {
+    HARDWARE,
+    SOFTWARE,
+    NONE,
+    ;
+
+    /** Whether AV1 plays on this device: in hardware, or in software once the user [allowsSoftware]. */
+    fun playsAv1(allowsSoftware: Boolean): Boolean = this == HARDWARE || (this == SOFTWARE && allowsSoftware)
+}
 
 /**
  * Auto's candidates for a screen that does or does not show HDR. On an SDR screen an HDR stream is
@@ -72,7 +83,11 @@ internal object VideoDecoderSupport {
     private val PrewarmMimeTypes = listOf(MimeTypes.VIDEO_H264, MimeTypes.VIDEO_VP9, MimeTypes.VIDEO_AV1, MimeTypes.VIDEO_H265)
 
     private val answers = ConcurrentHashMap<String, Boolean>()
-    private val hardwareDecoders = ConcurrentHashMap<String, Boolean>()
+    private val decoderKinds = ConcurrentHashMap<String, DecoderKind>()
+
+    /** Whether the user lets AV1 play without a hardware decoder. */
+    @Volatile
+    var softwareAv1 = false
 
     @Volatile
     private var appContext: Context? = null
@@ -110,19 +125,24 @@ internal object VideoDecoderSupport {
         PrewarmMimeTypes.forEach { mime -> runCatching { MediaCodecUtil.getDecoderInfos(mime, false, false) } }
     }
 
-    /** Whether any decoder for [mime] is hardware; true when the device cannot be asked, so nothing is hidden on a guess. */
-    fun hasHardwareDecoder(mime: String): Boolean =
-        hardwareDecoders.getOrPut(mime) {
+    /** The best kind of decoder for [mime]; hardware when the device cannot be asked, so nothing is hidden on a guess. */
+    fun decoderKind(mime: String): DecoderKind =
+        decoderKinds.getOrPut(mime) {
             try {
-                MediaCodecUtil.getDecoderInfos(mime, false, false).any { it.hardwareAccelerated }
+                val decoders = MediaCodecUtil.getDecoderInfos(mime, false, false)
+                when {
+                    decoders.any { it.hardwareAccelerated } -> DecoderKind.HARDWARE
+                    decoders.isNotEmpty() -> DecoderKind.SOFTWARE
+                    else -> DecoderKind.NONE
+                }
             } catch (e: MediaCodecUtil.DecoderQueryException) {
                 Log.w(TAG, "Decoder query failed for $mime", e)
-                true
+                DecoderKind.HARDWARE
             }
         }
 
     /** Whether qualities in [codecKey] are listed in the quality pickers and taken by a pick by height. */
-    fun offers(codecKey: String?): Boolean = codecOffered(codecKey) { hasHardwareDecoder(MimeTypes.VIDEO_AV1) }
+    fun offers(codecKey: String?): Boolean = codecOffered(codecKey) { decoderKind(MimeTypes.VIDEO_AV1).playsAv1(softwareAv1) }
 
     fun offers(stream: VideoStream): Boolean = offers(VideoCodecUtils.codecKeyFromStream(stream))
 
@@ -142,7 +162,10 @@ internal object VideoDecoderSupport {
         val mime = MimeTypes.getVideoMediaMimeType(codecs)?.takeIf { it != MimeTypes.VIDEO_UNKNOWN } ?: return true
         if (width <= 0 || height <= 0) return true
         val rate = fps.coerceAtLeast(0)
-        return answers.getOrPut("$mime|$codecs|${width}x$height@$rate") { query(context, mime, codecs, width, height, rate) }
+        val needsHardware = mime == MimeTypes.VIDEO_AV1 && !softwareAv1
+        return answers.getOrPut("$mime|$codecs|${width}x$height@$rate|$needsHardware") {
+            query(context, mime, codecs, width, height, rate, needsHardware)
+        }
     }
 
     private fun query(
@@ -152,6 +175,7 @@ internal object VideoDecoderSupport {
         width: Int,
         height: Int,
         fps: Int,
+        needsHardware: Boolean,
     ): Boolean =
         try {
             val format =
@@ -169,7 +193,7 @@ internal object VideoDecoderSupport {
                 width,
                 height,
                 fps,
-                needsHardware = mime == MimeTypes.VIDEO_AV1,
+                needsHardware = needsHardware,
             )
         } catch (e: MediaCodecUtil.DecoderQueryException) {
             Log.w(TAG, "Decoder query failed for $mime", e)

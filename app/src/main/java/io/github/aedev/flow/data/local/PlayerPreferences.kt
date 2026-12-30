@@ -577,6 +577,7 @@ class PlayerPreferences(
         val REMEMBER_VIDEO_QUALITY = device(booleanPreferencesKey("remember_video_quality"))
         val LOWER_QUALITY_WHEN_SMALL = device(booleanPreferencesKey("lower_quality_when_small"))
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
+        val SOFTWARE_AV1 = device(booleanPreferencesKey("software_av1"))
         val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
@@ -2726,6 +2727,17 @@ class PlayerPreferences(
     suspend fun setDefaultVideoCodec(codec: VideoCodec) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DEFAULT_VIDEO_CODEC] = codec.label
+        }
+    }
+
+    /** Whether AV1 may play on a device that only decodes it in software. */
+    val softwareAv1: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.SOFTWARE_AV1] ?: false }
+
+    suspend fun setSoftwareAv1(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SOFTWARE_AV1] = enabled
         }
     }
 

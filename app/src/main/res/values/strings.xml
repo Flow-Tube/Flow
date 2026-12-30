@@ -5253,6 +5253,8 @@
     <string name="settings_quality_metered_wifi">Metered Wi-Fi uses mobile data quality</string>
     <string name="settings_quality_metered_wifi_summary">Hotspots and networks marked metered in Android</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
+    <string name="settings_quality_software_av1">AV1 without hardware support</string>
+    <string name="settings_quality_software_av1_summary">Uses less data, but more battery. May stutter</string>
     <string name="settings_quality_sizes">Show sizes in the quality menu</string>
     <string name="settings_quality_sizes_summary">About how much data each quality uses</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>

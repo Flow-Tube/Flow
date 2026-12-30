@@ -89,6 +89,16 @@ internal object QualityIndex {
             keywords = R.string.settings_keywords_codec,
             revealVia = "quality.video.codec",
         )
+    val softwareAv1 =
+        entry(
+            "video.software_av1",
+            R.string.settings_quality_software_av1,
+            SettingsTabs.QUALITY_VIDEO,
+            R.string.settings_quality_tab_video,
+            keywords = R.string.settings_keywords_codec,
+            revealVia = "quality.video.codec",
+            summary = R.string.settings_quality_software_av1_summary,
+        )
     val shortsWifi = entry("shorts.wifi", R.string.settings_quality_wifi, SettingsTabs.QUALITY_SHORTS, R.string.settings_quality_tab_shorts)
     val shortsMobile =
         entry("shorts.mobile", R.string.settings_quality_mobile, SettingsTabs.QUALITY_SHORTS, R.string.settings_quality_tab_shorts)
@@ -122,6 +132,7 @@ internal object QualityIndex {
             audio,
             codec,
             fallbackCodec,
+            softwareAv1,
             thumbnailsWifi,
             thumbnailsMobile,
             shortsWifi,

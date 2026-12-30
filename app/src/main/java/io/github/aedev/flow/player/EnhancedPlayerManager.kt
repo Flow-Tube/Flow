@@ -177,6 +177,7 @@ class EnhancedPlayerManager private constructor() {
     private var bandwidthMeter: DefaultBandwidthMeter? = null
     private var bandwidthSeedRecorder: BandwidthSeedRecorder? = null
     private var viewportJob: Job? = null
+    private var softwareAv1Job: Job? = null
     private var analyticsLogger: PlaybackAnalyticsLogger? = null
     private var videoEqualizer: EqualizerAudioProcessor? = null
     private var eqObserver: Job? = null
@@ -752,6 +753,7 @@ class EnhancedPlayerManager private constructor() {
         scope.launch(Dispatchers.IO) { VideoDecoderSupport.prewarm(applicationContext) }
         withContext(Dispatchers.IO) {
             playerFactory.preloadPreferences(applicationContext)
+            VideoDecoderSupport.softwareAv1 = PlayerPreferences(applicationContext).softwareAv1.first()
             PlayerCacheManager.preload(applicationContext)
         }
         withContext(Dispatchers.Main) { initialize(applicationContext) }
@@ -776,6 +778,11 @@ class EnhancedPlayerManager private constructor() {
         videoSizeCap = VideoSizeCap.forDevice(context)
         trackSelector = playerFactory.createTrackSelector(context, videoSizeCap)
         VideoDecoderSupport.attach(context)
+        softwareAv1Job =
+            PlayerPreferences(context)
+                .softwareAv1
+                .onEach { VideoDecoderSupport.softwareAv1 = it }
+                .launchIn(scope)
         viewportJob =
             combine(
                 GlobalPlayerState.miniPlayerExpansionState,
@@ -4064,6 +4071,8 @@ class EnhancedPlayerManager private constructor() {
         bandwidthSeedRecorder = null
         viewportJob?.cancel()
         viewportJob = null
+        softwareAv1Job?.cancel()
+        softwareAv1Job = null
         player?.release()
         player = null
         playerFactory.clearPreferences()
