@@ -42,7 +42,7 @@ private const val SAMPLE_PX = 128
 private const val DARK_FRAME_TRIES = 12
 
 /** Long enough for a music video's bars to have been measured, so they stay out of its mirror. */
-private const val MUSIC_VIDEO_SETTLE_MS = 400L
+private const val MUSIC_VIDEO_SETTLE_MS = 900L
 
 /**
  * The Reflection look's mirror built from the loop's frames instead of the still cover, which a Canvas or a music
@@ -67,20 +67,20 @@ internal class ReflectionFrames(
     private var frame: Bitmap? = null
 
     /** The bar that was left out of [image], so a mirror made before the bars were measured is made again. */
-    private var sourceBar = 0f
+    private var sourceBars = FrameBars.NONE
 
     /**
-     * Copies the centre square of the loop's frame, as the cover's square shows it without the [bar] at its top and
-     * bottom, into [pixels] at [SAMPLE_PX].
+     * Copies the centre square of the loop's frame, as the cover's square shows it without its [bars],
+     * into [pixels] at [SAMPLE_PX].
      */
     fun capture(
         view: PlayerView?,
-        bar: Float,
+        bars: FrameBars,
         pixels: IntArray,
     ): Boolean {
         val texture = view?.videoSurfaceView as? TextureView ?: return false
         if (!texture.isAvailable || texture.width == 0 || texture.height == 0) return false
-        val scale = SAMPLE_PX / minOf(texture.width.toFloat(), texture.height * (1f - 2f * bar))
+        val scale = SAMPLE_PX / minOf(texture.width * (1f - 2f * bars.columns), texture.height * (1f - 2f * bars.rows))
         val width = (texture.width * scale).roundToInt().coerceAtLeast(SAMPLE_PX)
         val height = (texture.height * scale).roundToInt().coerceAtLeast(SAMPLE_PX)
         val target =
@@ -94,17 +94,17 @@ internal class ReflectionFrames(
     fun publish(
         loop: Any,
         mirror: ImageBitmap,
-        bar: Float,
+        bars: FrameBars,
     ) {
         image = mirror
         source = loop
-        sourceBar = bar
+        sourceBars = bars
     }
 
     fun holds(
         loop: Any,
-        bar: Float,
-    ): Boolean = source == loop && sourceBar == bar
+        bars: FrameBars,
+    ): Boolean = source == loop && sourceBars == bars
 
     /** Hands back to the cover's own mirror, unless another loop has taken over by now. */
     fun release(loop: Any) {
@@ -125,22 +125,22 @@ internal fun ReflectionSampling(
     frames: ReflectionFrames,
     loop: LoopVideo,
     running: Boolean,
-    bar: () -> Float,
+    bars: () -> FrameBars,
     view: () -> PlayerView?,
 ) {
     val currentView by rememberUpdatedState(view)
-    val currentBar by rememberUpdatedState(bar)
-    val barNow = bar()
+    val currentBars by rememberUpdatedState(bars)
+    val barsNow = bars()
     DisposableEffect(frames, loop) { onDispose { frames.release(loop) } }
-    LaunchedEffect(frames, loop, running, barNow) {
+    LaunchedEffect(frames, loop, running, barsNow) {
         if (!running) return@LaunchedEffect
         if (loop.musicVideo != null) delay(MUSIC_VIDEO_SETTLE_MS)
         val pixels = IntArray(SAMPLE_PX * SAMPLE_PX)
         var darkFrames = 0
-        while (isActive && (frames.moving || !frames.holds(loop, currentBar()))) {
+        while (isActive && (frames.moving || !frames.holds(loop, currentBars()))) {
             val ratio = frames.belowRatio
-            val barUsed = currentBar()
-            val captured = ratio > 0f && frames.capture(currentView(), barUsed, pixels)
+            val barsUsed = currentBars()
+            val captured = ratio > 0f && frames.capture(currentView(), barsUsed, pixels)
             val tooDark = captured && !frames.moving && darkFrames < DARK_FRAME_TRIES && LetterboxTrim.isDark(pixels)
             if (tooDark) darkFrames++
             if (captured && !tooDark) {
@@ -150,7 +150,7 @@ internal fun ReflectionSampling(
                         val out = ReflectionBleed.render(pixels, SAMPLE_PX, SAMPLE_PX, below, fadeIn = false)
                         Bitmap.createBitmap(out, SAMPLE_PX, out.size / SAMPLE_PX, Bitmap.Config.ARGB_8888).asImageBitmap()
                     }
-                frames.publish(loop, mirror, barUsed)
+                frames.publish(loop, mirror, barsUsed)
             }
             delay(SAMPLE_INTERVAL_MS)
         }

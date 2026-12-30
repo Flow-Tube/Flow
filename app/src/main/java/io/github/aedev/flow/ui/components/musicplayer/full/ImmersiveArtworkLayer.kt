@@ -147,24 +147,28 @@ private fun ImmersiveStill(
         transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(durationMillis = 1, delayMillis = 400)) },
         label = "playerImmersiveArt",
     ) { targetUrl ->
-        val context = LocalContext.current
-        val model =
-            remember(targetUrl) {
-                targetUrl?.let {
-                    ImageRequest
-                        .Builder(context)
-                        .data(it)
-                        .withoutStillBars(it)
-                        .build()
-                }
-            }
         AsyncImage(
-            model = model,
+            model = rememberStillModel(targetUrl),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             alignment = alignment,
         )
+    }
+}
+
+/** The request for the still at [url], without a video thumbnail's black bars. */
+@Composable
+internal fun rememberStillModel(url: String?): ImageRequest? {
+    val context = LocalContext.current
+    return remember(url) {
+        url?.let {
+            ImageRequest
+                .Builder(context)
+                .data(it)
+                .withoutStillBars(it)
+                .build()
+        }
     }
 }
 

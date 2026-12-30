@@ -58,7 +58,7 @@ private fun AmbientStill(thumbnailUrl: String?) {
         var aspect by remember(targetUrl) { mutableFloatStateOf(1f) }
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
-                model = targetUrl,
+                model = rememberStillModel(targetUrl),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 onSuccess = { state ->

@@ -25,7 +25,7 @@ internal class LoopFrameHold {
     var drawn = false
 
     /** The bars the loop is zoomed past, which the copy still has. */
-    var bar = 0f
+    var bars = FrameBars.NONE
     var frame by mutableStateOf<ImageBitmap?>(null)
 
     /**
@@ -89,7 +89,7 @@ internal fun HeldFrame(
         contentScale = ContentScale.Crop,
         modifier =
             modifier.clipToBounds().graphicsLayer {
-                val zoom = LetterboxTrim.extraScale(size.width, size.height, frame.width.toFloat(), frame.height.toFloat(), hold.bar)
+                val zoom = LetterboxTrim.extraScale(size.width, size.height, frame.width.toFloat(), frame.height.toFloat(), hold.bars)
                 scaleX = zoom
                 scaleY = zoom
             },

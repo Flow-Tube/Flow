@@ -6,27 +6,35 @@ import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.Transformation
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
+import kotlin.math.ceil
 
 /**
- * Crops a video thumbnail's baked-in black bars off its top and bottom, each edge found on its own by
- * [LetterboxTrim.pictureRows]. Without it the still cover ends in a black strip, which its Reflection
- * mirror then opens with.
+ * Crops a video thumbnail's baked-in black bars, its top and bottom edges found on their own by
+ * [LetterboxTrim.pictureRows] and its side bars by [LetterboxTrim.sideFraction]. Without it the still cover ends in
+ * a black strip, which its Reflection mirror then opens with.
  */
 internal object StillLetterboxCrop : Transformation() {
-    private const val SAMPLE_ROWS = 180
-
-    override val cacheKey: String = "stillLetterboxCrop"
+    override val cacheKey: String = "stillLetterboxCrop2"
 
     override suspend fun transform(
         input: Bitmap,
         size: Size,
     ): Bitmap {
-        val sample = Bitmap.createScaledBitmap(input, LetterboxTrim.SAMPLE_WIDTH, SAMPLE_ROWS, true)
-        val rows = LetterboxTrim.rowLevels(sample)
-        if (sample !== input) sample.recycle()
-        val picture = LetterboxTrim.pictureRows(rows, input.height)
-        if (picture.first == 0 && picture.last == input.height - 1) return input
-        return Bitmap.createBitmap(input, 0, picture.first, input.width, picture.last - picture.first + 1)
+        val rowLevels = input.levels(LetterboxTrim.SAMPLE_ACROSS, LetterboxTrim.SAMPLE_LENGTH, LetterboxTrim::rowLevels)
+        val columnLevels = input.levels(LetterboxTrim.SAMPLE_LENGTH, LetterboxTrim.SAMPLE_ACROSS, LetterboxTrim::columnLevels)
+        val rows = LetterboxTrim.pictureRows(rowLevels, input.height)
+        val side = ceil(input.width * (LetterboxTrim.sideFraction(columnLevels) ?: 0f)).toInt()
+        if (rows.first == 0 && rows.last == input.height - 1 && side == 0) return input
+        return Bitmap.createBitmap(input, side, rows.first, input.width - 2 * side, rows.last - rows.first + 1)
+    }
+
+    private fun Bitmap.levels(
+        width: Int,
+        height: Int,
+        read: (Bitmap) -> IntArray,
+    ): IntArray {
+        val sample = Bitmap.createScaledBitmap(this, width, height, true)
+        return read(sample).also { if (sample !== this) sample.recycle() }
     }
 }
 

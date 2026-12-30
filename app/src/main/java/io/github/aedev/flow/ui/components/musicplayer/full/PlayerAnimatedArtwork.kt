@@ -75,7 +75,7 @@ private const val NEXT_COVER_WAIT_MS = 500
 /** How long after a clip starts its frame is measured for bars. */
 private const val BAR_SAMPLE_DELAY_MS = 250L
 
-/** How often, and how many times, a clip that opens on black is looked at again for its bars. */
+/** How often, and how many times, a clip is looked at again for its bars, as many open on black. */
 private const val BAR_RETRY_MS = 500L
 private const val BAR_SAMPLE_TRIES = 12
 
@@ -233,7 +233,7 @@ internal fun PlayerAnimatedArtwork(
     var videoSize by remember(video) { mutableStateOf(VideoSize.UNKNOWN) }
     val letterbox = remember(video) { LetterboxProbe() }
     // Shown without its bars: the box takes the picture's own shape, and a zoom pushes the bars past its edges.
-    val shownAspect = if (letterbox.bar > 0f) aspect / (1f - 2f * letterbox.bar) else aspect
+    val shownAspect = letterbox.bars.pictureAspect(aspect)
     val whole = LocalWholeLoop.current
     val player =
         remember(dataSourceFactory) {
@@ -255,11 +255,11 @@ internal fun PlayerAnimatedArtwork(
     SideEffect {
         if (!leaving) {
             hold?.drawn = hasFrame
-            hold?.bar = letterbox.bar
+            hold?.bars = letterbox.bars
         }
     }
     LocalReflectionFrames.current?.let { frames ->
-        ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bar = { letterbox.bar }) { letterbox.view }
+        ReflectionSampling(frames, video, running && hasFrame && shown && !leaving, bars = { letterbox.bars }) { letterbox.view }
     }
 
     DisposableEffect(player, video) {
@@ -283,7 +283,7 @@ internal fun PlayerAnimatedArtwork(
                     }
                 }
 
-                // Each clip once, a moment after it starts so its own picture is on the surface. Many music videos
+                // Each clip a moment after it starts, so its own picture is on the surface. Many music videos
                 // open on black, which can't show the bars, so it tries again until the picture comes in.
                 private fun measureBars() {
                     if (video.musicVideo == null || !hasFrame) return
@@ -408,7 +408,7 @@ internal fun PlayerAnimatedArtwork(
                             size.height,
                             videoSize.width * videoSize.pixelWidthHeightRatio,
                             videoSize.height.toFloat(),
-                            letterbox.bar,
+                            letterbox.bars,
                         )
                     scaleX = zoom
                     scaleY = zoom
