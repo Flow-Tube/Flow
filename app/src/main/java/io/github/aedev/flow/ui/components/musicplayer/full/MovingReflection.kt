@@ -20,11 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.media3.ui.PlayerView
 import io.github.aedev.flow.data.music.artwork.LoopVideo
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +72,9 @@ internal class ReflectionFrames(
     /** Counts the loop's frames as they show, for a mirror that draws the loop itself and must redraw with it. */
     var shownFrames by mutableIntStateOf(0)
 
-    /** The room below the cover as a share of its side, set where the mirror is drawn. */
+    /** The room past the cover as a share of its side and the edge it is past, set where the mirror is drawn. */
+    var edge = ReflectionEdge.BOTTOM
+
     var belowRatio = 0f
 
     private var frame: Bitmap? = null
@@ -165,8 +163,7 @@ internal fun ReflectionSampling(
                 val mirror =
                     withContext(Dispatchers.Default) {
                         val below = (ratio * side).roundToInt().coerceAtLeast(1)
-                        val out = ReflectionBleed.render(pixels, side, side, below, fadeIn = false, style = frames.style)
-                        Bitmap.createBitmap(out, side, out.size / side, Bitmap.Config.ARGB_8888).asImageBitmap()
+                        mirrorImage(pixels, side, below, frames.edge, fadeIn = false, frames.style)
                     }
                 frames.publish(loop, mirror, barsUsed, ReflectionBleed.tone(pixels, side, side))
             }
@@ -177,14 +174,16 @@ internal fun ReflectionSampling(
 
 /** The loop's mirror, fading in over the still cover's mirror and placed as it is. */
 @Composable
-internal fun LoopReflectionLayer(frames: ReflectionFrames) {
+internal fun LoopReflectionLayer(
+    frames: ReflectionFrames,
+    atStart: Boolean,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val side = ImmersiveArtGeometry.wholeCoverSide(width, height, atStart = false)
-        val offset = ImmersiveArtGeometry.wholeCoverOffset(width, height, atStart = false)
-        val ratio = if (side > 0) (height - offset.y - side) / side.toFloat() else 0f
-        SideEffect { frames.belowRatio = ratio }
+        val place = reflectionPlace(atStart)
+        SideEffect {
+            frames.edge = place.edge
+            frames.belowRatio = if (place.side > 0) place.room / place.side.toFloat() else 0f
+        }
         val alpha =
             animateFloatAsState(
                 targetValue = if (frames.source != null) 1f else 0f,
@@ -195,15 +194,7 @@ internal fun LoopReflectionLayer(frames: ReflectionFrames) {
             modifier =
                 Modifier.fillMaxSize().drawBehind {
                     val image = frames.image ?: return@drawBehind
-                    val scale = side / image.width.toFloat()
-                    val lead = (ReflectionBleed.leadRows(image.width) * scale).roundToInt()
-                    drawImage(
-                        image = image,
-                        dstOffset = IntOffset(offset.x, offset.y + side - lead),
-                        dstSize = IntSize(side, (image.height * scale).roundToInt()),
-                        alpha = alpha.value,
-                        filterQuality = FilterQuality.Low,
-                    )
+                    drawMirror(image, place, alpha.value.coerceIn(0f, 1f))
                 },
         )
     }

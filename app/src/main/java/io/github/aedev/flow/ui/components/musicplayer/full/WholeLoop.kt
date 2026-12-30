@@ -27,9 +27,9 @@ internal class WholeLoop(
         aspect: Float,
     ): IntRect =
         when {
-            ambient -> ImmersiveArtGeometry.ambientRect(width, height, aspect)
+            ambient -> ImmersiveArtGeometry.ambientRect(width, height, aspect, atStart)
             fill -> ImmersiveArtGeometry.fillLoopRect(width, height, aspect, fillScreen, atStart)
-            else -> ImmersiveArtGeometry.wholeLoopRect(width, height, aspect, atStart)
+            else -> ImmersiveArtGeometry.wholeArtRect(width, height, aspect, atStart)
         }
 }
 
@@ -49,10 +49,10 @@ internal fun Modifier.loopPlacement(
         layout { measurable, constraints ->
             val rect = whole.rect(constraints.maxWidth, constraints.maxHeight, aspect)
             val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
-            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
+            layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(rect.left, rect.top) }
         }
     return when {
-        whole.ambient -> placed.ambientFade()
+        whole.ambient -> placed.ambientFade(whole.atStart)
         whole.fade -> placed.immersiveFade(whole.atStart, whole = !whole.fill)
         else -> placed
     }

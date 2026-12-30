@@ -51,9 +51,10 @@ internal fun ImmersiveBackground(
     if (layers.blur) {
         BehindArt(immersiveArt.behind, cover, backdrop, behindRunning)
     } else if (layers.reflection) {
-        BesideReflection { BehindArt(immersiveArt.behind, cover, backdrop, behindRunning) }
+        BesideReflection(artworkAtStart) { BehindArt(immersiveArt.behind, cover, backdrop, behindRunning) }
     }
     when {
+        // Fade stays in this one layer as the phone turns: moving its loop to another would blank the video.
         immersiveArt.look.fills() -> {
             ImmersiveArtworkLayer(
                 thumbnailUrl = cover,
@@ -61,11 +62,12 @@ internal fun ImmersiveBackground(
                 animatedArtwork = animatedArtwork,
                 fade = layers.fade,
                 fillScreen = layers.fillScreen,
+                cropped = layers.cropped,
             )
         }
 
         layers.ambient -> {
-            AmbientArtworkLayer(thumbnailUrl = cover, animatedArtwork = animatedArtwork)
+            AmbientArtworkLayer(thumbnailUrl = cover, atStart = artworkAtStart, animatedArtwork = animatedArtwork)
         }
 
         else -> {
@@ -74,7 +76,7 @@ internal fun ImmersiveBackground(
             val slowMotion = immersiveArt.reflectionMotion != ReflectionMotion.OFF && !live
             val loopFrames =
                 if (layers.reflection && animatedArtwork != null) {
-                    remember(cover, slowMotion, live, reflectionStyle) {
+                    remember(cover, slowMotion, live, reflectionStyle, artworkAtStart) {
                         ReflectionFrames(slowMotion, reflectionStyle, live)
                     }
                 } else {
@@ -85,15 +87,16 @@ internal fun ImmersiveBackground(
                 thumbnailUrl = cover,
                 atStart = artworkAtStart,
                 fade = layers.fade,
+                square = layers.reflection,
                 stillUnderLoop = stillUnderLoop,
             )
-            // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
-            if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover, style = reflectionStyle)
+            // Over the cover: the mirror fades in across its edge, so the two meet with no line.
+            if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover, atStart = artworkAtStart, style = reflectionStyle)
             val liveLoop = if (loopFrames != null && live) rememberGraphicsLayer() else null
             if (loopFrames != null && liveLoop != null) {
-                LiveReflectionLayer(liveLoop, loopFrames)
+                LiveReflectionLayer(liveLoop, loopFrames, artworkAtStart)
             } else if (loopFrames != null) {
-                LoopReflectionLayer(loopFrames)
+                LoopReflectionLayer(loopFrames, artworkAtStart)
             }
             when {
                 animatedArtwork == null -> {
@@ -101,7 +104,7 @@ internal fun ImmersiveBackground(
                 }
 
                 layers.reflection -> {
-                    ReflectionLoopLayer(animatedArtwork, loopFrames, liveLoop)
+                    ReflectionLoopLayer(animatedArtwork, artworkAtStart, loopFrames, liveLoop)
                 }
 
                 else -> {
@@ -150,9 +153,12 @@ private fun BehindArt(
 
 /** Reflection's mirror is only as wide as the cover, so a wider window shows [content] on both sides of it. */
 @Composable
-private fun BesideReflection(content: @Composable () -> Unit) {
+private fun BesideReflection(
+    atStart: Boolean,
+    content: @Composable () -> Unit,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (ImmersiveArtGeometry.coverLeavesSides(constraints.maxWidth, constraints.maxHeight)) content()
+        if (ImmersiveArtGeometry.coverLeavesSides(constraints.maxWidth, constraints.maxHeight, atStart)) content()
     }
 }
 

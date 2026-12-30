@@ -52,7 +52,7 @@ class FullscreenCoverTest {
         )
         assertEquals(
             ImmersiveArtGeometry.wholeLoopRect(1080, 1680, aspect, atStart = false),
-            WholeLoop(atStart = false, fade = true, still = still).rect(1080, 1680, aspect),
+            WholeLoop(atStart = false, fade = true, still = still).rect(1080, 2400, aspect),
         )
     }
 }

@@ -102,14 +102,15 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `the landscape shade comes in past the whole cover, and where fill's art fades out`() {
+    fun `the landscape shade comes in past the whole cover, and where fill's and fade's art fades out`() {
         assertEquals(1080..1344, ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.WHOLE_COVER))
         assertEquals(1264..1488, ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FILL))
+        assertEquals(648..1080, ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FADE))
     }
 
     @Test
     fun `a loop shorter than the fill box fills the box instead of leaving a band under it`() {
-        assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = false))
+        assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 1.1f, fillScreen = false))
         assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 1f, fillScreen = false))
     }
 
@@ -148,10 +149,28 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `fade takes fill's landscape shade`() {
-        assertEquals(
-            ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FILL),
-            ImmersiveArtGeometry.landscapeShadeRamp(2400, 1080, ImmersiveArtworkLook.FADE),
-        )
+    fun `under Fade a wide still or video is cropped to a square and no further`() {
+        assertEquals(IntRect(0, 0, 1080, 1080), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = false, aspect = 16f / 9f))
+        assertEquals(IntRect(0, 0, 1080, 1080), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 16f / 9f, fillScreen = false))
+        assertEquals(IntRect(0, 0, 1080, 1440), ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = false, aspect = 1f))
+    }
+
+    @Test
+    fun `whole art keeps its own shape, and a square lands where the whole cover does`() {
+        assertEquals(IntRect(0, 0, 1080, 1080), ImmersiveArtGeometry.wholeArtRect(1080, 2400, 1f, atStart = false))
+        assertEquals(IntRect(0, 0, 1080, 1080), ImmersiveArtGeometry.wholeArtRect(2400, 1080, 1f, atStart = true))
+        assertEquals(1488, ImmersiveArtGeometry.wholeArtRect(2400, 1080, 16f / 9f, atStart = true).width)
+    }
+
+    @Test
+    fun `in a landscape window ambient centres the art in the start half`() {
+        assertEquals(IntRect(60, 0, 1140, 1080), ImmersiveArtGeometry.ambientRect(2400, 1080, 1f, atStart = true))
+        assertEquals(IntRect(0, 202, 1200, 877), ImmersiveArtGeometry.ambientRect(2400, 1080, 16f / 9f, atStart = true))
+    }
+
+    @Test
+    fun `beside the details the mirror has room next to it only when the cover is shorter than the window`() {
+        assertEquals(false, ImmersiveArtGeometry.coverLeavesSides(2400, 1080, atStart = true))
+        assertEquals(true, ImmersiveArtGeometry.coverLeavesSides(1600, 1200, atStart = true))
     }
 }

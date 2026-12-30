@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
@@ -64,6 +66,7 @@ internal fun Modifier.recordedIn(layer: GraphicsLayer): Modifier =
 internal fun LiveReflectionLayer(
     loop: GraphicsLayer,
     frames: ReflectionFrames,
+    atStart: Boolean,
 ) {
     val mirror = rememberGraphicsLayer()
     val blurred = BlurSteps.map { rememberGraphicsLayer() }
@@ -77,18 +80,18 @@ internal fun LiveReflectionLayer(
         modifier =
             Modifier.fillMaxSize().drawBehind {
                 if (frames.shownFrames == 0) return@drawBehind
-                val width = size.width.toInt()
-                val height = size.height.toInt()
-                val side = ImmersiveArtGeometry.wholeCoverSide(width, height, atStart = false)
-                val offset = ImmersiveArtGeometry.wholeCoverOffset(width, height, atStart = false)
-                val below = height - offset.y - side
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val place = ReflectionPlace.of(size.width.toInt(), size.height.toInt(), atStart, rtl)
+                val side = place.side
+                val below = place.room
                 if (side <= 0 || below <= 0) return@drawBehind
+                frames.edge = place.edge
                 frames.belowRatio = below / side.toFloat()
                 val work = minOf(side, if (style.blur) LIVE_WIDTH else SHARP_LIVE_WIDTH)
                 val shrink = work / side.toFloat()
                 val room = IntSize(work, (below * shrink).roundToInt().coerceAtLeast(1))
                 mirror.compositingStrategy = CompositingStrategy.Offscreen
-                mirror.record(size = room) { mirrorOf(loop, side, shrink) }
+                mirror.record(size = room) { mirrorOf(loop, place, shrink) }
                 if (style.blur) {
                     BlurSteps.forEachIndexed { i, step ->
                         val radius = step.radius * work
@@ -108,7 +111,7 @@ internal fun LiveReflectionLayer(
                         }
                     }
                 }
-                translate(offset.x.toFloat(), (offset.y + side).toFloat()) {
+                fromEdge(place) {
                     scale(1f / shrink, pivot = Offset.Zero) {
                         drawLayer(mirror)
                         if (style.blur) masked.forEach { drawLayer(it) }
@@ -154,11 +157,34 @@ internal fun LiveFrameCounter(
 /** The bottom of [loop]'s square of [side], upside down and stretched as [ReflectionBleed] recedes it. */
 private fun DrawScope.mirrorOf(
     loop: GraphicsLayer,
-    side: Int,
+    place: ReflectionPlace,
     shrink: Float,
 ) {
     withTransform({
         scale(shrink, -shrink / ReflectionBleed.RECEDE, Offset.Zero)
-        translate(0f, -side.toFloat())
+        translate(0f, -place.side.toFloat())
+        transform(place.edgeToBottom())
     }) { drawLayer(loop) }
+}
+
+/** Draws in the mirror's own space, which starts at the cover's edge and runs down, wherever that edge is. */
+private fun DrawScope.fromEdge(
+    place: ReflectionPlace,
+    block: DrawScope.() -> Unit,
+) = withTransform({
+    translate(place.cover.x.toFloat(), place.cover.y.toFloat())
+    transform(place.edgeToBottom().apply { invert() })
+    translate(0f, place.side.toFloat())
+}, block)
+
+/** Turns the cover's square so the mirrored edge is its bottom one, the way [ReflectionEdge.toBottom] turns its pixels. */
+private fun ReflectionPlace.edgeToBottom(): Matrix {
+    val matrix = Matrix()
+    if (edge == ReflectionEdge.BOTTOM) return matrix
+    matrix[0, 0] = 0f
+    matrix[1, 1] = 0f
+    matrix[1, 0] = 1f
+    matrix[0, 1] = if (edge == ReflectionEdge.RIGHT) 1f else -1f
+    if (edge == ReflectionEdge.LEFT) matrix[3, 1] = side.toFloat()
+    return matrix
 }
