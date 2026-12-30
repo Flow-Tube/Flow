@@ -111,6 +111,7 @@ import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoAudioQuality
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.VideoStallLog
+import io.github.aedev.flow.player.stream.instance.InstanceStreams
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.stream.model.VideoStream
@@ -367,6 +368,7 @@ class EnhancedPlayerManager private constructor() {
             playDownload = ::playDownloadAfterDenial,
             extract = { videoId ->
                 InnerTubeVideoStreamExtractor.forgetReusable(videoId)
+                InstanceStreams.onStreamsRefused(videoId)
                 withTimeoutOrNull(DENIAL_RELOAD_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extract(videoId) }
             },
             prepare = { videoId, extraction, startPositionMs ->

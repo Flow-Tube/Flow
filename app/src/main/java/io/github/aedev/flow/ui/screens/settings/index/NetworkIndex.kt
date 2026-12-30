@@ -43,5 +43,16 @@ internal object NetworkIndex {
             keywords = R.string.settings_keywords_stream_client,
         )
 
-    val all = listOf(streamClient, enabled, type, bypassOnVpn, host, port, username, password)
+    val videoInstance =
+        entry(
+            "video_instance",
+            R.string.video_instance_title,
+            R.string.settings_section_video_instance,
+            keywords = R.string.settings_keywords_video_instance,
+        )
+
+    /** Shown only once an instance is set, so it is left out of search. */
+    val videoInstanceUse = entry("video_instance_use", R.string.video_instance_use, R.string.settings_section_video_instance)
+
+    val all = listOf(streamClient, videoInstance, enabled, type, bypassOnVpn, host, port, username, password)
 }

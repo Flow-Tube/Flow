@@ -1,6 +1,7 @@
 package io.github.aedev.flow.player.stream
 
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
+import io.github.aedev.flow.player.stream.instance.YouTubeFailure
 import java.io.IOException
 
 private val StatusPattern = Regex("""status=(\w+)""")
@@ -15,6 +16,7 @@ private val MembersOrPaidReason =
     )
 private const val HAS_DETAILS = "details=yes"
 private const val AGE_VERIFICATION_REQUIRED = "AGE_VERIFICATION_REQUIRED"
+private val NetworkBlocks = setOf(PlaybackBlock.BOT_WALL, PlaybackBlock.NETWORK_WALL, PlaybackBlock.RATE_LIMITED)
 private val LastingBlocks = setOf(PlaybackBlock.REGION, PlaybackBlock.MEMBERS_OR_PAID, PlaybackBlock.LOGIN_REQUIRED)
 
 // Clients the ladder skipped without asking say nothing about the video.
@@ -189,6 +191,17 @@ internal object PlayabilityVerdict {
         isGone: Boolean,
         block: PlaybackBlock?,
     ): Boolean = isGone || block in LastingBlocks
+
+    /** What a failed extraction means for asking the user's own instance; see [YouTubeFailure]. */
+    fun failure(
+        isGone: Boolean,
+        block: PlaybackBlock?,
+    ): YouTubeFailure =
+        when {
+            isGone || block == PlaybackBlock.MEMBERS_OR_PAID -> YouTubeFailure.FINAL
+            block in NetworkBlocks -> YouTubeFailure.NETWORK
+            else -> YouTubeFailure.VIDEO
+        }
 
     /**
      * Whether one `/player` answer, asked in English, refuses the video to this viewer for their

@@ -175,7 +175,7 @@ class MusicVideoArtwork internal constructor(
         ): MusicVideoStream? {
             val result =
                 withTimeoutOrNull(PlaybackLoadResolver.INNERTUBE_TIMEOUT_MS) {
-                    InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false)
+                    InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false, mayAskInstance = false)
                 } ?: return null
             if (result.isLive) return null
             val format = selectShortVideoFormat(result.playableVideoFormats(), maxHeight, codecPriority) ?: return null
