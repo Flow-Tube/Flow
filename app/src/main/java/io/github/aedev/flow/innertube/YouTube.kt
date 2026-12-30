@@ -166,6 +166,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
 import java.net.Proxy
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -1951,6 +1952,24 @@ object YouTube {
         }
 
     /**
+     * [videoId]'s title in its own language, which a player response carries whatever the request language.
+     * Null when YouTube says there is no such video. An answer without either, such as a bot check, fails.
+     */
+    suspend fun videoTitle(videoId: String): Result<String?> =
+        runCatching {
+            innerTube
+                .player(
+                    webClients.current(YouTubeClient.WEB),
+                    videoId,
+                    playlistId = null,
+                    signatureTimestamp = null,
+                    apiUrl = YouTubeClient.API_URL_YOUTUBE,
+                    fieldMask = VIDEO_TITLE_FIELDS,
+                ).body<JsonObject>()
+                .toVideoTitle()
+        }
+
+    /**
      * What YouTube Music holds [videoId] to be, and its length: a search lists a music video that is also
      * in a podcast as an episode, without either. Only the two fields are asked for.
      */
@@ -2336,6 +2355,7 @@ object YouTube {
     const val MAX_GET_QUEUE_SIZE = 1000
 
     private const val VIDEO_CATEGORY_FIELDS = "microformat.playerMicroformatRenderer.category"
+    private const val VIDEO_TITLE_FIELDS = "videoDetails.title,playabilityStatus.status"
     private const val MUSIC_VIDEO_FIELDS = "videoDetails(musicVideoType,lengthSeconds)"
 
     /**
@@ -2400,6 +2420,20 @@ object YouTube {
                 .parsedJson()
                 .toCommentRepliesPage(ownVideoId)
         }
+}
+
+/** The title out of a player response masked to [YouTube.videoTitle]'s fields. */
+internal fun JsonObject.toVideoTitle(): String? {
+    this["videoDetails"]
+        .objectOrNull()
+        ?.get("title")
+        .stringOrNull()
+        ?.trim()
+        ?.takeIf(String::isNotEmpty)
+        ?.let { return it }
+    val status = this["playabilityStatus"].objectOrNull()?.get("status").stringOrNull()
+    if (status == "ERROR") return null
+    throw IOException("no title in the player response: $status")
 }
 
 /** The category out of a player response, whole or masked to [YouTube.videoCategory]'s field. */
