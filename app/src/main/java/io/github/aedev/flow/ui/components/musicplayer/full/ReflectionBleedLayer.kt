@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -70,14 +72,26 @@ private fun ReflectionBleedImage(url: String) {
         if (side <= 0 || below <= 0) return@BoxWithConstraints
         val key = BleedKey(url, side, below)
         val context = LocalContext.current
-        val bleed by produceState(bleedCache[key], key) {
-            if (value != null) return@produceState
-            value =
-                buildBleed(context, url, side, below)?.also { built ->
-                    bleedCache[key] = built
+        // Another size's mirror of the same cover stands in while this one is built, so opening the full screen never
+        // blinks (#2439).
+        val bleed by produceState(bleedCache[key] ?: bleedCache.entries.lastOrNull { it.key.url == url }?.value, key) {
+            bleedCache[key]?.let {
+                value = it
+                return@produceState
+            }
+            val built =
+                buildBleed(context, url, side, below)?.also {
+                    bleedCache[key] = it
                     if (bleedCache.size > CACHE_SIZE) bleedCache.remove(bleedCache.keys.first())
                 }
+            if (built != null) value = built
         }
+        val alpha =
+            animateFloatAsState(
+                targetValue = if (bleed != null) 1f else 0f,
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                label = "reflectionReady",
+            )
         Canvas(modifier = Modifier.fillMaxSize()) {
             val image = bleed ?: return@Canvas
             val scale = side / image.width.toFloat()
@@ -86,6 +100,7 @@ private fun ReflectionBleedImage(url: String) {
                 image = image,
                 dstOffset = IntOffset(offset.x, offset.y + side - lead),
                 dstSize = IntSize(side, (image.height * scale).roundToInt()),
+                alpha = alpha.value.coerceIn(0f, 1f),
                 filterQuality = FilterQuality.Low,
             )
         }

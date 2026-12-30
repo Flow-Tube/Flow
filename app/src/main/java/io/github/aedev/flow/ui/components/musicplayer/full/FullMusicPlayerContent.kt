@@ -211,7 +211,13 @@ internal fun FullMusicPlayerContent(
         val queueCoversArtwork by remember(queueState) { derivedStateOf { queueState.fraction() > QUEUE_COVERS_ARTWORK } }
         val playerCovered = queueCoversArtwork || coverFullscreen
         val artworkAtStart = isWide || layout == MusicPlayerLayout.SPLIT
-        val coverOverPlayerArt = coverSharesBackground(backgroundStyle, artworkAtStart, colorScheme.surface.luminance() > 0.5f)
+        val coverOverPlayerArt =
+            coverSharesBackground(
+                backgroundStyle,
+                immersiveArt.look,
+                artworkAtStart,
+                colorScheme.surface.luminance() > 0.5f,
+            )
         val animatedArtwork =
             rememberAnimatedArtwork(
                 track = uiState.currentTrack,
@@ -422,6 +428,7 @@ internal fun FullMusicPlayerContent(
             animatedArtwork = animatedArtwork.takeUnless { coverOverPlayerArt }.placedAt(cover.holdsLoop),
             immersiveArt = immersiveArt,
             controlScheme = controlScheme,
+            lyricLine = lyricLine,
             lyricsColour = lyricsColour,
             accentTitle = accentTitle,
             lyricsAccent = lyricsAccent,

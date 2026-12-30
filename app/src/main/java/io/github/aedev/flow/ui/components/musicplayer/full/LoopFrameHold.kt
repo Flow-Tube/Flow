@@ -26,6 +26,9 @@ internal class LoopFrameHold {
 
     /** The bars the loop is zoomed past, which the copy still has. */
     var bars = FrameBars.NONE
+
+    /** The shape of the loop's picture, so the copy is placed where the loop is. */
+    var aspect = 0f
     var frame by mutableStateOf<ImageBitmap?>(null)
 
     /**

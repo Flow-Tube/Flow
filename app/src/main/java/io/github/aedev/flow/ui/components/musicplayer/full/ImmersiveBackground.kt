@@ -202,6 +202,9 @@ private val WholeCoverShadeBrush =
             ),
     )
 
+/** The same shade under the full-screen cover's text in a landscape window. */
+internal fun Modifier.coverTextShade(): Modifier = drawBehind { drawRect(WholeCoverShadeBrush) }
+
 /** Reflection's mirror already fades into the ground, so its shade only starts at the title, and stays light. */
 private val ReflectionShadeBrush =
     Brush.verticalGradient(
