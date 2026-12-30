@@ -993,13 +993,13 @@
     <string name="import_yt_watch_history">İzleme Geçmişini İçe Aktar</string>
     <string name="import_yt_watch_history_desc">İzleme geçmişini YouTube Takeout\'tan (watch-history.html) içe aktar.</string>
     <string name="import_yt_playlist">YouTube Oynatma Listesini İçe Aktar</string>
-    <string name="import_yt_playlist_desc">YouTube Takeout\'un CSV\'sinden (Playlist-.csv) bir oynatma listesini içe aktar.</string>
+    <string name="import_yt_playlist_desc">YouTube Takeout CSV dosyasından veya her satırda bir YouTube bağlantısı bulunan bir metin dosyasından çalma listesi içe aktarın.</string>
     <string name="import_yt_music_playlist">YouTube Music Oynatma Listesini İçe Aktar</string>
     <string name="import_yt_music_playlist_desc">YouTube Music Takeout\'un CSV\'sinden bir müzik oynatma listesini içe aktar. Müzik Oynatma Listeleri altında görünür.</string>
     <string name="import_yt_history_failed_template">İzleme geçmişi içe aktarılamadı: %1$s</string>
     <string name="import_yt_playlist_failed_template">Oynatma listesi içe aktarılamadı: %1$s</string>
     <string name="import_yt_history_empty_error">Dosyada hiçbir izleme geçmişi kaydı bulunamadı. YouTube Takeout\'tan watch-history.html dosyası olduğundan emin ol.</string>
-    <string name="import_yt_playlist_empty_error">Bu CSV\'de hiç video bulunamadı. YouTube Takeout\'tan oynatma listesi CSV dosyası olduğundan emin ol.</string>
+    <string name="import_yt_playlist_empty_error">Bu dosyada video bulunamadı. Bir YouTube Takeout çalma listesi CSV\'si veya her satırda bir YouTube bağlantısı olan bir metin dosyası kullanın.</string>
     <string name="download_settings_title">İndirme Ayarları</string>
     <string name="permissions_header">İzinler</string>
     <string name="files_access_title">Dosya erişimi</string>
@@ -6162,4 +6162,24 @@
     <string name="settings_nav_tap_goes_back_title">Geri dönmek için açık sekmeye dokunun</string>
     <string name="settings_nav_tap_goes_back_summary">Bir sayfadan sekmenin ilk ekranına dönün</string>
     <string name="subscribe_menu_live_streams">Canlı yayınlar</string>
+    <string name="comments_search">Yorumlarda ara</string>
+    <string name="comments_search_close">Aramayı kapat</string>
+    <string name="comments_search_note">Şu ana kadar yüklenen yorumlarda arama yapar</string>
+    <plurals name="comments_search_matches">
+        <item quantity="one">%2$d yüklenmiş yorumda %1$d eşleşme</item>
+        <item quantity="other">%2$d yüklenmiş yorumda %1$d eşleşme</item>
+    </plurals>
+    <string name="comments_search_none">Yüklenmiş yorumlarda eşleşme yok</string>
+    <string name="comments_search_more">Aramaya devam et</string>
+    <string name="comments_search_all_read">Tüm yorumlar arandı</string>
+    <string name="settings_comment_profile_tap_title">Yorumlardan profilleri aç</string>
+    <string name="settings_comment_profile_tap_single">İsme dokun</string>
+    <string name="settings_comment_profile_tap_double">İsme çift dokun</string>
+    <string name="settings_comment_profile_tap_off">Kapalı</string>
+    <string name="import_libretube_history">LibreTube izleme geçmişini içe aktar</string>
+    <string name="import_libretube_history_desc">Bir LibreTube yedek dosyasından (JSON) videolar ve izleme ilerlemeniz.</string>
+    <string name="import_label_libretube_watch_history">LibreTube izleme geçmişi</string>
+    <string name="video_title_unavailable">Başlık kullanılamıyor</string>
+    <string name="settings_quality_software_av1">Donanım desteği olmadan AV1</string>
+    <string name="settings_quality_software_av1_summary">Daha az veri kullanır, ancak daha fazla pil tüketir. Takılma olabilir</string>
 </resources>
