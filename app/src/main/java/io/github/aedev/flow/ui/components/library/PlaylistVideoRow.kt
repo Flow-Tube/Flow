@@ -44,6 +44,7 @@ internal fun PlaylistVideoRow(
     showAddedDate: Boolean,
     isWatchLater: Boolean,
     onRemove: () -> Unit,
+    titleUnavailable: Boolean = false,
     isLikes: Boolean = false,
     onMoveToTop: (() -> Unit)? = null,
     onMoveToBottom: (() -> Unit)? = null,
@@ -88,6 +89,7 @@ internal fun PlaylistVideoRow(
     ) {
         PlaylistVideoRowContent(
             video = video,
+            titleUnavailable = titleUnavailable && video.title.isEmpty(),
             isSelected = isSelected,
             inSelectionMode = inSelectionMode,
             dragHandleModifier = dragHandleModifier,
@@ -135,6 +137,7 @@ internal fun PlaylistVideoRow(
 @Composable
 private fun PlaylistVideoRowContent(
     video: Video,
+    titleUnavailable: Boolean,
     isSelected: Boolean,
     inSelectionMode: Boolean,
     dragHandleModifier: Modifier,
@@ -148,12 +151,12 @@ private fun PlaylistVideoRowContent(
 ) {
     val state = rememberVideoCardState(video)
     MediaRow(
-        title = state.title,
+        title = if (titleUnavailable) stringResource(R.string.video_title_unavailable) else state.title,
         modifier = modifier,
         titleStyle = MaterialTheme.typography.cardTitle,
-        titlePending = video.title.isEmpty(),
-        subtitle = video.channelName,
-        supporting = video.playlistMetadataLine(showAddedDate, isLikes),
+        titlePending = video.title.isEmpty() && !titleUnavailable,
+        subtitle = if (titleUnavailable) video.id else video.channelName,
+        supporting = video.playlistMetadataLine(showAddedDate, isLikes).takeUnless { titleUnavailable && !showAddedDate },
         supportingColor =
             if (video.viewCount < 0L && !showAddedDate) {
                 MaterialTheme.colorScheme.primary

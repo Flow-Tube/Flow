@@ -2492,8 +2492,9 @@
         <item quantity="one">%d ad removed from history</item>
         <item quantity="other">%d ads removed from history</item>
     </plurals>
+    <string name="video_title_unavailable">Title not available</string>
     <string name="import_yt_playlist">Import YouTube Playlist</string>
-    <string name="import_yt_playlist_desc">Import a playlist from YouTube Takeout CSV (Playlist-&lt;name&gt;.csv).</string>
+    <string name="import_yt_playlist_desc">Import a playlist from a YouTube Takeout CSV, or from a text file with one YouTube link per line.</string>
     <string name="import_yt_watch_later">Import Watch Later</string>
     <string name="import_yt_watch_later_desc">Import a YouTube Takeout CSV straight into your Watch Later list, whatever the file is named.</string>
     <string name="import_yt_music_playlist">Import YouTube Music Playlist</string>
@@ -2505,7 +2506,7 @@
     </plurals>
     <string name="import_yt_playlist_failed_template">Failed to import playlist: %1$s</string>
     <string name="import_yt_history_empty_error">No watch history entries found in this file. Make sure it is a YouTube Takeout watch-history.html file.</string>
-    <string name="import_yt_playlist_empty_error">No videos found in this CSV. Make sure it is a YouTube Takeout playlist CSV file.</string>
+    <string name="import_yt_playlist_empty_error">No videos found in this file. Use a YouTube Takeout playlist CSV, or a text file with one YouTube link per line.</string>
     <!-- Download Settings Screen -->
     <string name="download_settings_title">Download Settings</string>
     <string name="permissions_header">Permissions</string>

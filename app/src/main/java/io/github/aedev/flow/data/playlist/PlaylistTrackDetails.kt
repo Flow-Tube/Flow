@@ -16,6 +16,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +36,11 @@ class PlaylistTrackDetails
         private val youtube: YouTubeRepository,
         private val playlists: PlaylistRepository,
     ) {
+        private val _unnamed = MutableStateFlow<Set<String>>(emptySet())
+
+        /** The stored videos the last lookup had no title for: deleted, private, or not answered for. */
+        val unnamed: StateFlow<Set<String>> = _unnamed.asStateFlow()
+
         /** The songs among [ids] the music service names. */
         suspend fun songs(ids: List<String>): List<MusicTrack> =
             withContext(PerformanceDispatcher.networkIO) {
@@ -51,6 +60,7 @@ class PlaylistTrackDetails
         suspend fun fill(ids: List<String>): Int {
             val tracks = tracks(ids)
             playlists.updateVideosMetadata(tracks.values.map { it.toVideo() })
+            _unnamed.update { it - tracks.keys + (ids - tracks.keys) }
             Log.d(TAG, "Named ${tracks.size} of ${ids.size}")
             return tracks.size
         }
