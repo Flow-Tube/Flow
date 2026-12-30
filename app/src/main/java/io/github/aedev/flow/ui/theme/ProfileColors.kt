@@ -45,9 +45,16 @@ fun profileTones(colorKey: String): ProfileTones {
     return if (dark) {
         ProfileTones(container = seed.withTone(DARK_CONTAINER_TONE), content = seed.withTone(DARK_CONTENT_TONE))
     } else {
-        ProfileTones(container = seed.withTone(LIGHT_CONTAINER_TONE), content = seed.withTone(LIGHT_CONTENT_TONE))
+        lightTones(seed)
     }
 }
+
+/** [profileTones] for a launcher icon, which has no scheme to follow and stays the same in light and dark. */
+internal fun lightProfileTones(colorKey: String): ProfileTones =
+    lightTones(ProfileColors.seed(colorKey) ?: ProfileColors.seeds.first().second)
+
+private fun lightTones(seed: Color) =
+    ProfileTones(container = seed.withTone(LIGHT_CONTAINER_TONE), content = seed.withTone(LIGHT_CONTENT_TONE))
 
 private const val MID_TONE = 50.0
 private const val LIGHT_CONTAINER_TONE = 90.0

@@ -90,6 +90,7 @@ internal fun ProfileEditScreen(
             }
         }
     val canPickPhoto = !LocalDpadNavigation.current || ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)
+    val canPin = remember { viewModel.canAddToHomeScreen() }
     val pendingPhoto = photo?.let(Uri::parse)
     val others = state?.profiles.orEmpty().filterNot { it.id == profileId }
     val issue =
@@ -214,6 +215,7 @@ internal fun ProfileEditScreen(
                     existing?.let { viewModel.delete(it.id) }
                     onBack?.invoke()
                 },
+                onAddToHome = existing?.takeIf { canPin }?.let { profile -> { viewModel.addToHomeScreen(profile) } },
             )
         }
     }
