@@ -67,9 +67,12 @@ internal fun ImmersiveBackground(
         }
 
         else -> {
+            val reflectionStyle = ReflectionStyle(tint = layers.shade)
             val loopFrames =
                 if (layers.reflection && animatedArtwork != null) {
-                    remember(cover, immersiveArt.movingReflection) { ReflectionFrames(immersiveArt.movingReflection) }
+                    remember(cover, immersiveArt.movingReflection, reflectionStyle) {
+                        ReflectionFrames(immersiveArt.movingReflection, reflectionStyle)
+                    }
                 } else {
                     null
                 }
@@ -81,7 +84,7 @@ internal fun ImmersiveBackground(
                 stillUnderLoop = stillUnderLoop,
             )
             // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
-            if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover)
+            if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover, style = reflectionStyle)
             if (loopFrames != null) LoopReflectionLayer(loopFrames)
             when {
                 animatedArtwork == null -> {

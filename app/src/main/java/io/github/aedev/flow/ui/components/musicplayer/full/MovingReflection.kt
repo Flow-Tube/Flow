@@ -35,8 +35,8 @@ import kotlin.math.roundToInt
 /** About eight mirrors a second: enough for a soft mirror to follow the loop, far below its frame rate. */
 private const val SAMPLE_INTERVAL_MS = 125L
 
-/** The square the loop's frame is copied into; the mirror is soft everywhere but its first rows, so this is enough. */
-private const val SAMPLE_PX = 128
+/** The square the loop's frame is copied into: fine enough for the mirror's sharp first rows to meet the loop. */
+private const val SAMPLE_PX = 192
 
 /** How many samples a still mirror waits for a frame that isn't black, as a music video's first often is. */
 private const val DARK_FRAME_TRIES = 12
@@ -53,6 +53,7 @@ private const val MUSIC_VIDEO_SETTLE_MS = 900L
 @Stable
 internal class ReflectionFrames(
     val moving: Boolean,
+    val style: ReflectionStyle,
 ) {
     var image: ImageBitmap? by mutableStateOf(null)
         private set
@@ -147,7 +148,7 @@ internal fun ReflectionSampling(
                 val mirror =
                     withContext(Dispatchers.Default) {
                         val below = (ratio * SAMPLE_PX).roundToInt().coerceAtLeast(1)
-                        val out = ReflectionBleed.render(pixels, SAMPLE_PX, SAMPLE_PX, below, fadeIn = false)
+                        val out = ReflectionBleed.render(pixels, SAMPLE_PX, SAMPLE_PX, below, fadeIn = false, style = frames.style)
                         Bitmap.createBitmap(out, SAMPLE_PX, out.size / SAMPLE_PX, Bitmap.Config.ARGB_8888).asImageBitmap()
                     }
                 frames.publish(loop, mirror, barsUsed)

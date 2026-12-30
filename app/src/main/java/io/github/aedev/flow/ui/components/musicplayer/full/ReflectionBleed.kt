@@ -1,9 +1,16 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.runtime.Immutable
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+
+/** How the Reflection look's mirror is drawn: a [tint] settles it into a dark shade of the cover, off with the Shade switch. */
+@Immutable
+internal data class ReflectionStyle(
+    val tint: Boolean = true,
+)
 
 /**
  * The Reflection look's mirror as one still image (#2439). It starts [LEAD] of the cover above the cover's bottom
@@ -13,14 +20,14 @@ import kotlin.math.roundToInt
  * Pixels are ARGB, row by row; everything here runs once per cover, off the main thread.
  */
 internal object ReflectionBleed {
-    /** The share of the cover above its bottom edge where the blur begins. */
-    const val LEAD = 0.16f
+    /** The share of the cover above its bottom edge where the blur begins: just enough to hide the seam, as anything more veils the art (#2439). */
+    const val LEAD = 0.04f
 
     /** Cover rows reflected per mirror row: the mirror recedes slowly, so only the cover's bottom shows in it. */
     private const val RECEDE = 0.4f
 
     /** The rows over which the image fades in on top of the sharp cover, as a share of the width. */
-    private const val FADE_IN = 0.05f
+    private const val FADE_IN = 0.04f
 
     /** The blur reaches its strongest this many widths below where it begins, on a curve steep at the start. */
     private const val BLUR_SPAN = 0.62f
@@ -54,6 +61,7 @@ internal object ReflectionBleed {
         coverHeight: Int,
         belowRows: Int,
         fadeIn: Boolean = true,
+        style: ReflectionStyle = ReflectionStyle(),
     ): IntArray {
         val lead = leadRows(coverHeight)
         val rows = lead + belowRows
@@ -75,7 +83,7 @@ internal object ReflectionBleed {
             val high = upper[row]
             val span = levelRadii[high] - levelRadii[low]
             val mix = if (span <= 0f) 0f else ((radii[row] - levelRadii[low]) / span).coerceIn(0f, 1f)
-            val toneMix = TONE_STRENGTH * smootherstep((row - lead) / (TONE_SPAN * width))
+            val toneMix = if (style.tint) TONE_STRENGTH * smootherstep((row - lead) / (TONE_SPAN * width)) else 0f
             val alpha = if (fadeIn) (smootherstep((row + 0.5f) / fadeRows) * 255).roundToInt() else 255
             val lowRow = levels[low]!!
             val highRow = levels[high]!!

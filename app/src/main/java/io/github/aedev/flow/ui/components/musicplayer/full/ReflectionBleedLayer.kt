@@ -40,6 +40,7 @@ private data class BleedKey(
     val url: String,
     val side: Int,
     val below: Int,
+    val style: ReflectionStyle,
 )
 
 // Reopening the player or turning back to a song finds its mirror built; touched from the main thread only.
@@ -51,18 +52,24 @@ private val bleedCache = LinkedHashMap<BleedKey, ImageBitmap>()
  * song, so nothing here redraws while the player plays.
  */
 @Composable
-internal fun ReflectionBleedLayer(thumbnailUrl: String?) {
+internal fun ReflectionBleedLayer(
+    thumbnailUrl: String?,
+    style: ReflectionStyle,
+) {
     AnimatedContent(
         targetState = thumbnailUrl,
         transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(450)) },
         label = "immersiveReflection",
     ) { url ->
-        if (url != null) ReflectionBleedImage(url)
+        if (url != null) ReflectionBleedImage(url, style)
     }
 }
 
 @Composable
-private fun ReflectionBleedImage(url: String) {
+private fun ReflectionBleedImage(
+    url: String,
+    style: ReflectionStyle,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -70,17 +77,20 @@ private fun ReflectionBleedImage(url: String) {
         val offset = ImmersiveArtGeometry.wholeCoverOffset(width, height, atStart = false)
         val below = height - offset.y - side
         if (side <= 0 || below <= 0) return@BoxWithConstraints
-        val key = BleedKey(url, side, below)
+        val key = BleedKey(url, side, below, style)
         val context = LocalContext.current
         // Another size's mirror of the same cover stands in while this one is built, so opening the full screen never
         // blinks (#2439).
-        val bleed by produceState(bleedCache[key] ?: bleedCache.entries.lastOrNull { it.key.url == url }?.value, key) {
+        val bleed by produceState(
+            bleedCache[key] ?: bleedCache.entries.lastOrNull { it.key.url == url && it.key.style == style }?.value,
+            key,
+        ) {
             bleedCache[key]?.let {
                 value = it
                 return@produceState
             }
             val built =
-                buildBleed(context, url, side, below)?.also {
+                buildBleed(context, key)?.also {
                     bleedCache[key] = it
                     if (bleedCache.size > CACHE_SIZE) bleedCache.remove(bleedCache.keys.first())
                 }
@@ -110,16 +120,14 @@ private fun ReflectionBleedImage(url: String) {
 /** The cover cropped to its square as the whole cover shows it, at [WORK_WIDTH] at most, made into its mirror. */
 private suspend fun buildBleed(
     context: Context,
-    url: String,
-    side: Int,
-    below: Int,
+    key: BleedKey,
 ): ImageBitmap? {
-    val work = minOf(WORK_WIDTH, side)
+    val work = minOf(WORK_WIDTH, key.side)
     val request =
         ImageRequest
             .Builder(context)
-            .data(url)
-            .withoutStillBars(url)
+            .data(key.url)
+            .withoutStillBars(key.url)
             .allowHardware(false)
             .size(work)
             .build()
@@ -131,8 +139,8 @@ private suspend fun buildBleed(
         val scaled = Bitmap.createScaledBitmap(square, work, work, true)
         val cover = IntArray(work * work)
         scaled.getPixels(cover, 0, work, 0, 0, work, work)
-        val belowRows = (below * work / side.toFloat()).roundToInt().coerceAtLeast(1)
-        val pixels = ReflectionBleed.render(cover, work, work, belowRows)
+        val belowRows = (key.below * work / key.side.toFloat()).roundToInt().coerceAtLeast(1)
+        val pixels = ReflectionBleed.render(cover, work, work, belowRows, style = key.style)
         val rows = pixels.size / work
         Bitmap.createBitmap(pixels, work, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
