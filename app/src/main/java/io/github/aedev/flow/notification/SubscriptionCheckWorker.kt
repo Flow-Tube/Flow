@@ -39,7 +39,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -85,7 +84,7 @@ class SubscriptionCheckWorker(
         /** How many channels are polled concurrently. */
         private const val CHANNEL_CHUNK_SIZE = 10
 
-        /** How long one new video's player lookup may take before it is announced as an upload. */
+        /** How long one new video's player lookup may take before it counts as unanswered. */
         private const val LOOKUP_TIMEOUT_MS = 5_000L
 
         /**
@@ -234,22 +233,28 @@ class SubscriptionCheckWorker(
                     }
                 }
 
+                val now = System.currentTimeMillis()
+                val storedWaiting = preferences.waitingVideos.first()
+                newVideos += waitingEntries(storedWaiting, subscriptions, now)
+
                 // A collaboration two followed channels both list must still notify once.
                 val alerts = newVideos.filter(plan::alert)
                 val downloads = newVideos.filter(plan::download).distinctBy { it.video.videoId }
-                val lookedUp = ConcurrentHashMap<String, Video>()
-                val streamIds = ConcurrentHashMap.newKeySet<String>()
-                val classified =
-                    classifyNewVideos(
+                val lookups =
+                    lookUpNewVideos(
                         (alerts + downloads).map { it.video }.distinctBy { it.videoId },
                         PerformanceDispatcher.networkIO,
-                    ) { entry ->
-                        val found = lookUp(entry)
-                        if (found?.isStream == true) streamIds += entry.videoId
-                        found?.enriched?.also { lookedUp[entry.videoId] = it }
-                    }
+                        ::lookUp,
+                    )
+                val classified = lookups.videos
+                val lookedUp = lookups.found.mapNotNull { (id, lookup) -> lookup.enriched?.let { id to it } }.toMap()
+                val streamIds = lookups.found.filterValues { it.isStream }.keys
+                val waiting = plan.waiting(alerts, answered = lookups.found.keys, now = now)
+                val nowWaiting = waiting.map { WaitingVideo.of(it, now) }
+                if (nowWaiting != storedWaiting) preferences.setWaitingVideos(nowWaiting)
+                if (waiting.isNotEmpty()) Log.d(TAG, "No answer about ${waiting.size} new video(s), leaving them for the next check")
                 foldLookupsIntoFeed(lookedUp.values)
-                val (covered, muted) = alerts.partition { plan.covers(it, isStream = it.video.videoId in streamIds) }
+                val (covered, muted) = (alerts - waiting.toSet()).partition { plan.covers(it, isStream = it.video.videoId in streamIds) }
                 val alertChannels = covered.associate { it.video.videoId to it.channelId }
                 // The feed listed them in the inbox before the lookup could tell they are streams.
                 dependencies.notificationRepository().removeVideos(muted.mapTo(HashSet()) { it.video.videoId } - alertChannels.keys)

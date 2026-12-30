@@ -2,12 +2,17 @@ package io.github.aedev.flow.notification
 
 import io.github.aedev.flow.data.local.ChannelSubscription
 
+/** How long an alert waits for YouTube to say what its video is before it goes out as an upload. */
+private const val MAX_WAIT_MS = 24L * 60L * 60L * 1000L
+
 /** A video the channel's feed lists as new since the last check, before anything is done with it. */
 internal data class CheckedEntry(
     val channelId: String,
     val belled: Boolean,
     val isShort: Boolean,
     val video: SubscriptionNotifications.NewVideoEntry,
+    /** When a check first got no answer about it, for one kept from an earlier check. */
+    val waitingSinceMs: Long? = null,
 )
 
 /** What one background subscription check polls, and what it does with each new video it finds. */
@@ -41,6 +46,24 @@ internal data class SubscriptionCheckPlan(
         entry: CheckedEntry,
         isStream: Boolean,
     ): Boolean = !isStream || entry.channelId !in mutedLive
+
+    /**
+     * The [alerts] to keep for the next check: YouTube gave no answer about them ([answered] lists the
+     * ones it did), and the viewer's settings leave out some of what they could be.
+     */
+    fun waiting(
+        alerts: List<CheckedEntry>,
+        answered: Set<String>,
+        now: Long,
+    ): List<CheckedEntry> =
+        alerts
+            .filterNot { it.video.videoId in answered }
+            .groupBy { it.video.videoId }
+            .values
+            .filter { listings -> listings.all { dependsOnKind(it) && now - (it.waitingSinceMs ?: now) < MAX_WAIT_MS } }
+            .flatten()
+
+    private fun dependsOnKind(entry: CheckedEntry): Boolean = !entry.isShort && (!notifyScheduled || entry.channelId in mutedLive)
 
     /** Whether a video [alert] let through is announced now that its [kind] is known. */
     fun announces(kind: NewVideoKind): Boolean = notifyScheduled || (kind != NewVideoKind.UpcomingStream && kind.startsAtMs == null)
