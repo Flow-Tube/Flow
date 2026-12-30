@@ -1,0 +1,9 @@
+- A separate Flow app with optional YouTube sign-in
+- New Immersive Artwork looks, player buttons and lyrics animations
+- Autoplay on Home, a mini player you can resize and finer seeking
+- Rewind live streams up to 12 hours
+- Automatic downloads from channels you choose
+- Podcasts, song credits and radio filters in Music
+- Import from Spotify and LibreTube, and merge playlists
+- Play through your own Invidious or Piped server
+- Smaller download and many fixes

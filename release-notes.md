@@ -1,236 +1,260 @@
-# Flow v3.0.5
+# Flow v3.1.0
 
-**Release date:** 2026-11-16
+**Release date:** 2026-12-31
 **Status:** Stable
 
 Enjoying Flow? Consider supporting its development on [Open Collective](https://opencollective.com/flow-tube) or [Patreon](https://patreon.com/A_EDev) to help keep the app free, open source, ad-free, and improving!
 
 ## Highlights
 
-- Profiles: up to five people can each have their own feed, history, subscriptions and settings in one app
-- Linked devices: keep your phones, tablets, TVs and Flow Desktop in sync over your Wi-Fi, your own Flow server or a WebDAV folder, end to end encrypted
-- Play on: move what you're watching or listening to onto another device, or control it from here
-- Android TV is redesigned on Material 3 Expressive, using the phone's own pages and players
-- Music crossfade, music casting, a customizable mini player and new player backgrounds
-- Lyrics: a new Cadence animation, faster lookups with more sources, lyrics on the lock screen and shareable lyric cards
-- Ambient and Immersive glow, 360° videos, related videos in fullscreen and a player you can scroll away
-- A Downloads tab, a new download sheet with audio track choice, and Buffer ahead on disk
-- App lock, a daily watch time limit, and switches to hide or label AI-generated content
+- A separate Flow app with YouTube sign-in, for those who want it. The regular and FOSS apps stay without sign-in
+- Immersive Artwork with five looks, a full screen cover, three button styles and buttons you can pick and order (#2439)
+- Seven new lyrics animations, lyric colors, and a lyric line in the player (#2439)
+- Autoplay on Home, bars that slide away as you scroll, and pages that follow your back swipe
+- Resize the mini player with a pinch, fine scrubbing on the seek bar, and a player that can stay sound only (#2289)
+- Rewind live streams up to 12 hours (#1385)
+- Automatic downloads of new uploads from the channels you choose, and downloads that wait for the network and resume by themselves (#2021)
+- Spotify, LibreTube and link list imports, and merging playlists (#1553, #2993, #3068, #2974)
+- Podcasts, song credits, play counts and radio filters in Music (#3053)
+- Play through your own Invidious or Piped server when YouTube blocks your network (#2739)
+- The app is much smaller to download
 
 ## Behavior changes
 
-- Stable Voice is replaced by Normalize volume, which is off by default, so videos play at their full volume (#1335, #1641)
-- Audio offload is now off by default, since it made songs play silently on some phones. Turn it on in the music player's Audio settings (#1417)
-- Picture-in-picture starts by itself when you leave a playing video, and closing its window pauses the video (#1349)
-- SponsorBlock's Ignore action is now called Show in seek bar (#1673)
-- Downloads no longer ask for access to all files (#1255)
-- Vibration in Appearance now turns vibration on or off across the whole app
-- Phones in landscape show the side navigation rail instead of the bottom bar (#1845)
+- Video quality is Auto by default, so it adapts to your connection. The mini player and picture-in-picture use a lower quality, which you can turn off (#2257)
+- Normalize volume is now on by default for videos and off by default for music (#2920)
+- The seek bar moves from where the video is as you drag, instead of jumping to your finger. Seek bar drag in Settings switches it back (#2823)
+- Autoplay plays the video YouTube picks as up next, shown first in related videos
+- Tapping the audio bar opens the whole player, sound only. You can choose a control card or turning the video on instead (#2289)
+- The screen stays on while the music player is open and a song plays. You can turn this off (#3019)
+- The notification inbox lists new uploads from all your subscriptions, not only channels with the bell on. You can switch it back (#2392, #2525)
+- Home learns from the titles of videos you watch. You can turn this off in Diagnostics (#907)
+- Metered Wi-Fi and phone hotspots use your mobile data quality, which you can turn off (#2152)
 
-## Profiles
+## Youtube sign-in app
 
-- Up to five people each get their own feed, history, subscriptions, settings and recommendations (#372, #1039)
-- Switch profiles from the profile button, now on every main tab, or on TV from the rail and a Who's watching? screen
-- Settings can move into the profile button's menu
-
-## Linked devices
-
-- Link phones, tablets, TVs and Flow Desktop into one group that stays in sync, end to end encrypted (#1075)
-- Keep the group on your own Flow sync server, in a WebDAV folder such as Nextcloud, or on your Wi-Fi network with no server at all
-- Devices on the same Wi-Fi sync directly when they meet, and changes arrive within seconds while both are open
-- A TV or other device without a camera joins by showing a code a linked phone scans, or by typing the server address
-- Choose which profiles sync and what each device syncs, and turn off Sync automatically to sync only when you tap Sync now
-- Recovery words bring the group back if every device is lost, and can be replaced from any device
-- Removing a device signs it out for good and lists the devices it added
-- Sync devices is redesigned: a status card with Sync now, your devices first, and setup that starts with Create a group or Join a group
-- Restoring a backup while linked makes this device leave the group instead of deleting data on your other devices
-
-## Play on
-
-- Move what plays to another linked device, or control it from here, with the devices button in the players and the mini player (#1412)
-- While you control another device, everything you play goes there, and the notification, lock screen, headset and car control it
-- The Play on sheet shows what plays where, with artwork, controls and volume, and your devices right below
-- When another device is playing and nothing plays here, the mini player shows it with Play here
-- The first time a device asks to play here you choose Allow always, Allow once or Decline
-- Android TV receives handoffs, and its rail shows which device you are playing on
-
-## Android tv
-
-- Home, Subscriptions, Library, Music, Settings and channels are the phone's pages, laid out for the big screen with a rail built from your own tabs
-- The video and music players match the phone's, with the expressive play button and a floating mini player
-- Search uses the TV's own keyboard and voice search, with a Videos or Music switch
-- Downloads and Downloads settings work on TV, and a new page explains the remote's buttons
-- Every card, tab, button and player control is reachable with the remote, and the Menu key or holding OK opens quick actions
-- Reorder tabs, playlists, groups, lyrics providers and the queue with Move up and Move down
-- A Now playing item sits in the rail while music plays, and going back from a video returns to the card you played
-- Open a channel from the video player, and links in channels and descriptions open inside Flow
-- Seeking with the remote shows only the progress bar, and Up next sits on its own panel (#998)
+- Installs next to your regular Flow as its own app. Use a secondary account, since YouTube may limit accounts used in other apps
+- See your YouTube home, playlists, history and notifications in Flow, and keep likes and subscriptions in sync both ways
+- Write comments and chat in live streams, and switch between your channels
+- What you play can be added to your YouTube history, which you can pause or clear from Flow
+- With YouTube Premium, music plays and downloads at 256 kbps when quality is High (#2999)
+- Your YouTube playlists, Watch Later and saved Shorts can stay in Flow after you sign out (#3069)
 
 ## Music player
 
-- Crossfade between songs for up to 12 seconds, with fade curves and a choice of when it runs; album tracks stay gapless (#1675)
-- Next and Previous keep the old song playing until the next one starts, so the gap between songs is mostly gone (#1761, #2076)
-- Cast music to your TV or speaker, including songs on your phone and downloads (#1380)
-- Five new backgrounds: Solid Color, Cover Colors, Moving Colors, Cover Shapes and True Black
-- Previous and next sit against play and pause as a split button, which you can turn off
-- Select several songs in the queue to play next, add to a playlist, download or remove (#2084)
-- Swipe on the left side for speed and on the right for volume, and speed now goes up to 4x (#1403, #1346)
-- Podcasts and long tracks can resume where you stopped, and a Resume from headphones setting (#1346, #1450)
-- An optional lock screen player with the cover and controls (#1859)
-- Tapping the artist lets you pick any credited artist (#1638)
-- Animated artwork shows the whole picture, keeps moving while paused and is found for more songs (#1702, #1711, #1764)
-- Seeking in a song no longer stops to load it again (#2167)
-
-## Music mini player
-
-- Pick up to three buttons from thirteen, and choose what tapping the cover or holding the bar does
-- The cover morphs through Material shapes as music plays, with the progress ring following its outline
-- Show progress as a fill, an edge line, or a straight or wavy line, and pick its background
-- It uses much less battery while it plays
+- Immersive Artwork has the looks Fill, Backdrop, Reflection, Fade and Ambient, each with its own landscape layout. Choose what sits behind the art, and let the reflection follow animated artwork, with or without blur (#2439)
+- Tap the cover to see it full screen with the lyric line and seek bar, or to switch to Immersive Artwork (#2439)
+- A new Liquid background, and Modern, Classic or Vintage buttons (#2439)
+- Pick and order the buttons under the controls, hide the Now playing title, or show the song title in the player's color (#2439, #2649)
+- Animated artwork can come from Apple Music, Spotify Canvas or YouTube music videos, in your own order and quality (#2379, #2439)
+- Choose the animated artwork for a single song, or keep its cover still (#2960)
+- Crossfade while you seek, fade on pause and play, or add a pause between songs (#2775, #2552, #2291)
+- Speed and volume swipes can be turned on separately, and music videos have their own quality setting (#2517, #2439)
+- The lock screen player follows your background and button style (#2208)
+- The next song starts sooner on a slow connection (#2182)
 
 ## Lyrics
 
-- New Cadence animation, where letters rise as they are sung and long notes swell. Classic and Calm are still there
-- YouTube Music's own timed lyrics come first, and lrc.red, Unison, NetEase and AMLL join the sources (#1782, #1817)
-- Lyrics appear much faster, the next song's lyrics load ahead, and songs without lyrics are remembered (#1782)
-- Lyrics match the right song and version more often, a source you pick stays picked, and your sync offset stays with each song (#1782)
-- Lyrics on the lock screen, in the notification and in the mini player (#1742, #1972)
-- Share lyrics as an image in Classic, Poster or Shape layouts and square or story sizes (#1940, #2005)
-- Colorful and Moving lyrics backgrounds, a switch for the blur, and lyrics over the cover in Immersive (#1739, #1453, #1278)
-- Romanization only, instrumental dots in line-synced lyrics, and (×2) on repeated lines (#1803, #1811)
-- Lyrics can fit music videos by skipping parts with no music, using SponsorBlock (#1742)
-- Load lyrics only when opened, and see which servers each provider contacts (#1860)
+- New animations: Apple Music, Braccato, Fermata, Vibrato, Marcato, Legato and Pizzicato. Cadence follows the voice more closely (#2439)
+- Sung lines can follow the artwork, match the controls or stay neutral (#2439)
+- An optional lyric line above the song title, and lyrics on the cover with every player background (#2439)
+- Search lyrics by title and artist, and Limusic joins the sources (#2750, #2439)
+- Lyrics stay sharp and scroll smoothly while you browse them (#2448)
+- Fewer songs show the lyrics of another version, and Pashto, Persian and Urdu titles match more often (#2867, #2750)
+
+## Music home and search
+
+- A Podcasts chip with shows, saved podcasts and unfinished episodes. Episodes always continue where you left off (#3053)
+- Artist pages show popular songs with play counts, the latest release, live performances, an About section and Download all for top songs (#2562)
+- Endless radio mixes in similar songs and has filters such as moods, decades and genres
+- Select two songs to start a radio that mixes both
+- Song credits show who performed, wrote and produced a song
+- Albums and playlists show their description, and search has See all for every type of result
+- Liked music comes first in Your playlists, with a switch to hide it (#2359)
+- Similar to what you play works for everyone, without a Last.fm account
+- Song recognition is quicker, and can identify the song in an audio or video file (#2803, #2750)
 
 ## Video player
 
-- Ambient glow lights the status bar and the page under the player, and Immersive glow lights the whole watch page (#1377, #1882)
-- 360° videos open in a view you drag or turn your phone to look around in, with pinch to zoom (#1295, #1967)
-- Swipe up in landscape fullscreen for related videos, and play one without leaving fullscreen (#1411)
-- Scroll the player away so comments and the description get the whole screen (#1348)
-- Zoom to fill, Open videos in fullscreen, Tilt for fullscreen and an adjustable side panel (#1374, #807, #1219, #1528)
-- Double tap with two fingers to jump between chapters (#1971)
-- Keyboard shortcuts and media keys in the video, music and Shorts players (#1401, #2012)
-- Stats for nerds, an optional paid promotion label, and a choice of where the thin progress bar sits (#1681, #1683, #1550)
-- The autoplay countdown shows on the mini player, and the next video keeps playing there (#1670, #1669)
-- Minimize to audio bar, pause when you mute, and hide watched videos from suggestions (#1513, #2087, #2054)
-- Chat replay for finished live streams (#1105)
-- The quality list shows HDR, the frame rate and what Auto is playing (#1726, #1725)
-- Copy a transcript or save it as a text file (#1985)
-- Tapping earbuds pauses and resumes videos and Shorts (#1922)
+- Pinch the mini player to any size, and pull it back from the screen edge by its tab
+- Pull up while dragging the seek bar for a strip of frames to scrub through, and seek swipes show the frame you will land on
+- Pinch in fullscreen to fill the screen or make the video smaller than it, and choose the size videos start in (#2590, #2753, #2990)
+- Swipe with two fingers to change speed, or slide sideways while holding the video (#2239, #2477)
+- Choose and reorder the buttons under a video, show only their icons, and add a row of them in fullscreen (#2327, #2588, #2842)
+- Save the frame on screen as a picture (#2522, #3033)
+- Stable volume evens out loud and quiet parts, and videos have their own audio quality setting (#3020)
+- Playback adapts better to your connection, and the next video in a queue starts loading early
+- Remember video quality, a 30 fps limit, AV1 on devices without hardware support, and data use per quality (#2178, #2260, #2942, #1519)
+- Rewind on resume jumps back a few seconds after a long pause (#2731)
+- Captions follow the audio track, can sit in a box, and can be moved to the top of the screen (#2752, #2584)
+- Choose how fast controls appear and the player opens, plus slimmer seek, volume and brightness indicators (#2254, #2068)
+- SponsorBlock can start every video with skipping off (#1925)
+- Hold Space or K on a keyboard to play faster (#2268)
+- Ambient mode follows the video more closely and has a Smooth or Responsive motion
 
-## Picture-in-picture
+## Picture-in-picture and notifications
 
-- Listen in background and Next buttons in the window (#1523, #1824)
-- The video slides straight into the window without a dark strip at the top (#1671)
+- The picture-in-picture window has Replay and Retry, and optional rewind and forward buttons (#1119)
+- The video keeps playing smoothly while the window opens and resizes, also for Shorts
+- Choose the extra buttons in the media notification, including rewind and forward for videos (#2893, #2996)
+- Turn off Shorts or live alerts for single channels, or alerts for scheduled streams (#3072, #3073)
 
-## Sponsorblock
+## Watch page and comments
 
-- New actions per segment type: Skip automatically once, Show a skip button, Show in seek bar and Disable (#1673)
-- Hook and Highlight segments, with a Jump to highlight button (#1685)
-- Any segment color, compact or icon only skip buttons, and a switch to hide the skip message (#1615, #1745, #1684)
+- Hashtags above the title, music credits, and cards for videos linked in the description (#2665)
+- Related videos keep loading as you scroll and include playlists, Mixes and Shorts, with a switch to hide them
+- Share opens one sheet with a start time, recent apps and Copy link, and videos can open in another player (#2589, #2733)
+- Replies are drawn as threads, with the creator's replies and hearts marked
+- Search comments and save them on your device (#2994, #2646)
+- Choose if a tap on a name in the comments opens the profile (#2957)
+- Videos YouTube refuses to play now say why
 
-## Comments
+## Live streams
 
-- Timed comments come from YouTube's Timed list, can follow the video, and show as dots on the seek bar (#1743, #2032, #1767)
-- GIFs in comments and replies (#1939)
-- Translate comments, replies and descriptions with your translator app or your own LibreTranslate or Lingva server (#892)
-- Comments keep your place until you open another video (#1560)
+- Preview frames while you scrub back, and a LIVE badge that shows how far behind you are and takes you back
+- Viewer and like counts stay current while you watch (#2817)
+- Live chat can keep loading while it is closed, and opening it shows what you missed right away (#3058)
+- Premieres and scheduled streams start by themselves once they are live
 
-## Home, search and subscriptions
+## Shorts
 
-- Tap the Flow logo to scroll Home to the top, and new videos wait behind a New videos button instead of swapping the feed (#1172, #1447)
-- The Home chip row and the New videos button can be turned off (#1913)
-- A Posts chip in Subscriptions, and GIF posts play (#1881)
-- Pin channels in Quick access, which also marks channels with new videos (#1776, #1755)
-- Most watched sort, an Ungrouped chip, hidden groups and a switch to hide upcoming videos (#1640, #1387, #1430)
-- Music search filters for Artists, Podcasts, Episodes, Profiles and Featured playlists
-- Back on Search returns to your results, and recent searches show the newest 8 with Show all (#1489, #1414)
-- Channel pages show the country, join date and total views
-- Add a note or a group to a channel from any channel menu (#1998)
-- Post images open whole, and you can zoom and swipe between them (#1585)
-- Hit "not a bot"? Flow retries with a fresh session, or resets it in one tap (#1354)
+- Captions, search, a description and the playback mode in the Shorts player (#2377, #2707)
+- Shorts can play once and stop with a replay button (#3101)
+- Auto quality adapts to your connection, and Shorts from links start right away
 
-## Ai content
+## Home and recommendations
 
-- Hide or label videos from channels on the AiSList list, use your own list server, and report AI channels (#865)
-- Hide AI music leaves AI artists out of Music Home, radio and search (#865)
+- Autoplay on Home plays the video you stop on, muted, right in the feed. It is off by default
+- With no connection, Home shows your last feed or your downloads, and tells you when you are back online
+- Mark as repetitive gives a subject a break for a few days without changing your taste (#1388)
+- All interests in Your taste lets you boost, remove or block what Flow learned, and Stay close to my interests keeps Home narrower
+- Recommendations follow what you really watch: interrupted and autoplayed videos count less (#907, #2563)
+- Undo Not interested, I like this and Mark as watched (#2599)
 
-## Downloads and storage
+## Subscriptions, channels and search
 
-- A Downloads tab, Download with Flow in the share menu, and swipe to delete with Undo (#1415)
-- A new download sheet with every quality, the codecs, subtitles and the audio track or dub to save (#1382, #1444)
-- Download all on a playlist lets you pick the videos (#2117)
-- Buffer ahead on disk saves the next minutes of a video so it keeps playing when the connection drops (#1696)
-- Set your own video and song cache sizes, from 50 MB to 50 GB (#1660)
-- After reinstalling, Flow finds your downloads again in the folder you choose (#1255)
+- Live streams stay at the top of Subscriptions, and upcoming ones are listed by how soon they start (#2837)
+- Refresh Subscriptions only when you pull or tap the tab, and hide channel groups (#2574, #2748)
+- Show only watched or unwatched videos on a channel, and open channels on the Videos tab (#2175, #2281)
+- Hide members-only videos everywhere (#2575)
+- Search says when YouTube corrected your query, and can search for exactly what you typed
+- Swipe in Explore to change category. Podcasts, Shopping, Originals and Courses are new, some only in certain countries (#2216)
+- Posts have tappable links and picture polls, and you can save their images (#2618)
 
-## Library, playlists and backups
+## Downloads
 
-- Choose what swiping a video in your playlists or a song in Up next does, with Undo (#1418)
-- Move to top and Move to bottom in your playlists (#1418)
-- Move any saved playlist between Music and Videos
-- Export all your playlists, Watch later and liked videos to one file, and import it back (#1525)
-- Imported YouTube history can count as watched (#2060)
-- Backups keep more of your settings, and large libraries back up without running out of memory
+- New songs and videos in a downloaded playlist can download by themselves (#2183)
+- Choose the audio quality of video downloads, and a quality or Audio only for a whole playlist (#3104, #2617)
+- Downloads keep their chapters, and you can switch to an online quality while watching one (#2546)
+- Flow picks a quality your device plays smoothly, checks for free space first, and long queues keep going in the background
+- Playback comes first, so what you watch or play no longer stutters while downloads run
 
-## Notifications and android auto
+## Library and playlists
 
-- Android Auto plays your video playlists and Watch later as audio (#1657)
-- The music media card has shuffle and repeat, and the video notification has repeat
-- Swipe a new video notification to save it to Watch Later (#1363)
-- Notifications for live and scheduled streams (#2112)
-- Android's media controls offer to resume your last song
+- Merge several playlists into one, without duplicates (#2974)
+- Choose a playlist cover from its videos or use your own image (#2734)
+- Copy a YouTube link to your playlist, and save the whole video queue as a playlist (#2771, #2995)
+- Import Spotify playlists from an Exportify file, a text file of YouTube links, or your LibreTube history (#1553, #3068, #2993)
+- Opening a video from History brings back the playlist it was played from
+- History has an Unfinished chip, and videos can count as watched from 70 percent (#2844, #2745)
+- Long YouTube playlists open sooner, load as you scroll and play all the way through
+- Repeat all in the video queue, and an optional queue button on the mini player (#941)
 
-## Settings and appearance
+## Local media
 
-- App lock with your fingerprint, face or screen lock (#1858)
-- A daily watch time limit, and tap a day on the Wellbeing chart to see it (#1855, #1740)
-- A floating navigation bar that can shrink to the open tab while you scroll, with the mini player beside it (#1396)
-- Hide the navigation bar labels, and keep the bar on other pages and on Search (#1489)
-- Highlight new settings marks what an update added (#1676)
-- The classic spinning loading indicator, gradient loading placeholders and a Scrolling text switch (#1815)
-- Captions use your app font, and variable fonts show proper bold and regular weights (#1427, #1428)
-- Choose whether playback keeps going after you swipe Flow away (#1468)
-- DeArrow shows a frame from the video when there is no submitted thumbnail, and works on Shorts cards (#1633)
+- Browse by album or artist, mark favorites, and pick which folders show (#2750, #2784, #2771)
+- Local media can be a tab in the navigation bar (#2496)
+- Choose the audio track of a video file (#3029)
+- Files you play from your device count in your recap (#2854)
+
+## Profiles and linked devices
+
+- Up to 20 profiles, each with its settings behind a cog (#2303)
+- Open Flow in a profile from the app icon or a home screen shortcut (#2446)
+- Open a video in another profile, or save it to that profile's Watch Later (#2989)
+- Recap and Digital wellbeing count the time on your linked devices (#2675)
+- Syncing with a WebDAV folder or server explains what went wrong (#2233)
+
+## Appearance and settings
+
+- Full width cards, small thumbnails, and playlist cards colored by their cover (#2813, #2769)
+- Optional blur behind the bars, a bouncy tab highlight, and a bar that takes the music player's colors (#2186, #2439)
+- Drag along the bottom bar to change tabs, and choose what tapping the open tab does (#2186, #2678)
+- 14 new app icons (#2683)
+- Choose how loading placeholders move, and keep animations when the system turns them off (#2393, #2643)
+- Choose which YouTube client Flow asks first for video streams (#2235)
+- DeArrow can change titles only (#2841)
+- Open Search without the keyboard, hide the notifications button, and stop the update page opening at launch (#2304, #2773, #2549)
+- See which AI channels and artists were hidden, and report one from under the video (#2181, #2518)
+- Send your listens to your own webhooks, and customize your Discord status (#2209, #2671)
+- Certificates you installed for school or work Wi-Fi now work (#2284)
+- Less memory, battery and data use across the app (#2204)
+
+## Android tv
+
+- Smoother playback on older TVs: automatic quality stops at 1080p on low memory devices (#2311, #2205)
+- Settings leaves out touch-only options, and player panels take less of the screen
+- Fix the playback error buttons and the device linking codes on TV (#2189, #2192, #2799)
+- Fix queued videos stuck on loading, and Shorts from search and History not playing (#2788)
 
 ## Fixes: playback
 
-- Fix songs going silent after switching networks, or loading forever when their server can't be reached (#1809, #1974)
-- Fix a paused video coming back black or not playing after the screen was off. It resumes where it stopped (#1527)
-- Fix a video stopping after a decoder error. It recovers once, in your language, then offers Retry (#1897)
-- Fix Auto quality and live streams stopping at 1080p on higher resolution screens (#1617)
-- Fix live streams with auto captions, and auto-translated captions on Android 14 and newer (#1369)
-- Fix Loop video and turning autoplay off (#1912)
-- Fix the system equalizer having no effect, and long custom buffers being ignored (#1373, #1438)
-- Fix headphones starting music after you closed Flow (#1450)
-- Fix paused music keeping the phone awake when the equalizer is off
-- Fix chapters: YouTube generated ones now show, and tapping one lands on the exact time (#2000, #2149)
-- Fix videos cast over DLNA playing without sound, and casting to a TV on your phone's hotspot (#2121)
-- Fix the notification losing a song's artwork during long listening (#1637)
-- Fix the music player's buttons not responding to a keyboard, a remote or TalkBack
+- Fix videos and Shorts loading forever when a YouTube server can't be reached. Another one is tried, then Retry shows (#2965)
+- Fix made for kids videos not playing on some networks (#2585)
+- Fix a temporary YouTube block showing as Sign-in required and hiding the video (#2188)
+- Fix holding for 2x speed stopping when your finger moves (#2185)
+- Fix fullscreen turning on by itself on tablets and in split screen, and minimizing turning the screen (#2660, #2652, #2316)
+- Fix comments and live chat beside the video on tablets, and panels covering 4:3 and square videos (#2659, #2661, #2373)
+- Fix auto-generated captions that YouTube refuses to load, and translated captions, transcripts and subtitle downloads coming up empty (#2375, #1369)
+- Fix a speed picked for one video carrying over to the next when Remember playback speed is off (#2802)
+- Fix the video queue being lost after a restart or after closing the mini player (#1117, #2991)
+- Fix videos opened from the Continue watching widget or History starting from the beginning (#2737)
+- Fix videos losing their place when you pause and close Flow right after, or resume from the notification (#3110)
+- Fix music going silent after a pitch change, and short drops where a crossfade ends (#2586, #2450)
+- Fix endless radio stopping while Shuffle is on, and casting stopping after a song with the screen locked (#2883, #2891)
+- Fix Spatial sound adding an echo, and dubbed or downloaded audio playing at the wrong volume (#1980)
+- Fix headset buttons being ignored while a song loads
+- Fix the song title no longer scrolling after a tap on the seek bar, and the music notification missing the Flow icon (#2180, #2285)
+- Fix player buttons sitting under a camera cutout (#2749)
+- Fix Close app when the sleep timer ends leaving Flow running (#2945)
 
 ## Fixes: browsing
 
-- Fix the Shorts search filter, and Shorts showing up when Shorts are turned off (#1425, #1393, #1507)
-- Fix Shorts-only playlists not loading, and a partial load shortening your saved copy (#1358)
-- Fix music search showing no songs, Mixes showing 0 videos and the Podcasts chip being empty (#1379, #1720, #1814)
-- Fix search on Android 8, the back loop from Search, and repeat searches joined with + signs (#1695, #1697, #2048)
-- Fix upload dates, subscriber counts and channel search in languages other than English (#1997, #2058, #2057)
-- Fix premieres: dates in the description, the notification bell and premieres turning into normal videos (#1466, #1467)
-- Fix Google Takeout imports adding ads to your history, and crashing History on Android 10 and older (#1944, #1424)
-- Fix Metrolist playlist imports missing artist names (#1619)
-- Fix Open in YouTube when Flow handles YouTube links (#1420)
-- Fix recommendations reading Chinese and Japanese titles and descriptions (#1341, #1395)
+- Fix wrong view counts and dates when the app is not in English, and missing view counts on Shorts (#3071, #3030)
+- Fix original titles missing in related videos, the queue, downloads and notifications (#2676, #3098)
+- Fix comment sorting: Top, Newest and Oldest follow YouTube's order (#2176)
+- Fix Load more replies in Shorts comments, and comments jumping to the top after minimizing to the audio bar (#2992, #2865)
+- Fix LIVE badges on ended streams, and missing video lengths in Subscriptions (#1384, #2573)
+- Fix old uploads being announced as new, and channel groups dropping older videos (#2677, #2748)
+- Fix the same subject filling Home, and started videos coming back as recommendations (#2102, #2735, #2563)
+- Fix search on a channel's Playlists tab, and pull to refresh on Music (#2476, #2420)
+- Fix Don't show this channel on collaborations. It now asks which channel to hide (#1924)
+- Fix some searches showing no results because of YouTube's age check (#2231)
+- Fix Shorts links ignoring the turned off Shorts player (#2539)
+- Fix thumbnails staying blank after you come back to Flow (#2708)
+- Fix lyric lines overlapping, scrolling past the end, or splitting words with spaces (#2422, #2449, #2282)
+- Fix songs played in Deep Flow showing up on the Music home (#2889)
+
+## Fixes: library and downloads
+
+- Fix saved playlists showing 0 tracks or keeping only part of their songs, and albums stopping at 200 songs (#2972)
+- Fix some YouTube playlists opening as empty (#3010)
+- Fix songs YouTube Music moved to a new link not playing from your likes and playlists (#2306)
+- Fix imported playlists: names ending in "videos", missing titles, and sorting by date added (#2360, #2801, #2326)
+- Fix video downloads failing at the end on Android 11 and older (#2986)
+- Fix failed downloads not saying why, and starting over after running out of space (#2550)
+- Fix audio-only downloads ignoring the music folder (#2720)
+- Fix downloads missing from Local media on Android 8 to 10 (#2689)
 
 ## Fixes: app
 
-- Fix crashes on first launch, in Private Space, on the music home, in Library and when leaving a channel (#1355, #1357, #1386, #1439, #1338)
-- Fix status bar icons over the player and lyrics in light theme, and unreadable text with the phone dark and Flow light (#1375, #1836, #1517)
-- Fix the app flipping upside down in fullscreen, and keeping the landscape layout after rotating back (#1426, #1867)
-- Fix vertical videos covering the description on shorter phones (#1383)
-- Fix brightness and volume swipe haptics, and taps that had stopped vibrating (#1431, #1866)
-- Fix the break reminder counting time off screen and not stopping when turned off (#1700)
-- Fix Libre.fm sign in (#1658)
-- Fix a restored backup losing some settings, Liked music order and the auto backup schedule (#2037)
-- Fix lyrics in Bengali, Hindi and other joined scripts showing light lines (#1484, #2028)
-- Fix right-to-left layouts in the queue and on the TV rail (#1708, #1602)
+- Fix crashes when shuffling a long queue, looping a song, starting music, opening a long History and choosing a folder (#2378, #2591, #2283, #2704, #2836, #3054)
+- Fix crashes when swiping back from a menu, removing a saved playlist and showing some covers (#2190, #2232, #2706)
+- Fix System UI crashing on Android 11, and the screen locking on some Android 12 tablets when a song starts (#2160, #2553)
+- Fix syncing large libraries running out of memory, and syncing on Android 10 and older (#2497, #2674)
+- Fix removing a linked device when two share a name, and tell the removed device right away (#2184)
+- Fix automatic backups running out of memory on large libraries (#2258)
+- Fix SOCKS5 proxies with a password, and casting and device sync ignoring the proxy (#2651, #2739)
+- Fix the navigation bar highlighting the wrong tab, and tab labels showing in landscape when turned off (#2678, #3075)
+- Fix app updates failing without saying why (#2750)
+- Fix Open in YouTube with other YouTube apps (#2922)
