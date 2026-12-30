@@ -123,7 +123,7 @@
     <string name="subscriptions_search_placeholder">登録チャンネルを検索...</string>
     <string name="subscriptions_sort_label">チャンネルを並び替え</string>
     <string name="subscriptions_sort_name">名前（A～Z）</string>
-    <string name="subscriptions_sort_recent">最近更新された</string>
+    <string name="subscriptions_sort_recent">最近更新</string>
     <string name="empty_subscriptions_body">チャンネルを登録すると、ここに最新の動画が表示されます</string>
     <plurals name="subscriptions_refresh_progress_template">
         <item quantity="other">%2$d チャンネルのうち %1$d を更新中</item>
@@ -910,7 +910,7 @@
     <string name="icon_name_expressive_cookie">ナイトクッキー</string>
     <string name="icon_name_expressive_oval">オーバル (楕円)</string>
     <string name="icon_name_expressive_pill">ピル</string>
-    <string name="player_appearance_title">選手の外観</string>
+    <string name="player_appearance_title">プレイヤーの外観</string>
     <string name="player_appearance_header">プレーヤーのコントロールをカスタマイズする</string>
     <string name="player_appearance_style_title">音楽プログレスバースタイル</string>
     <string name="player_appearance_style_subtitle">シークバーの視覚スタイルを選択します</string>
@@ -942,7 +942,7 @@
     <string name="remove_from_saved_shorts">保存された Shorts から削除</string>
     <string name="shorts_showing_more_like_this">このようなものをさらに表示します</string>
     <string name="shorts_showing_less_like_this">わかりました、これより少なく表示します</string>
-    <string name="settings_item_player_appearance">選手の外観</string>
+    <string name="settings_item_player_appearance">プレイヤーの外観</string>
     <string name="settings_item_player_appearance_subtitle">プログレスバーのスタイルをカスタマイズする</string>
     <string name="style_default">表現力豊かな</string>
     <string name="style_thick">厚い</string>
@@ -4281,8 +4281,8 @@
     <string name="lyrics_romanization_only_summary">元の字幕をラテン文字で置き換える</string>
     <string name="lyrics_background">背景</string>
     <string name="lyrics_background_solid">単色</string>
-    <string name="lyrics_background_moving_detail">曲の再生中の柔らかい色</string>
-    <string name="lyrics_blur_other_lines_summary">歌詞の全ての行をぼかさない</string>
+    <string name="lyrics_background_moving_detail">再生中の曲の柔らかい色</string>
+    <string name="lyrics_blur_other_lines_summary">オフで歌詞の全ての行をぼかさない</string>
     <string name="lyrics_animation">歌詞アニメーション</string>
     <string name="lyrics_animation_summary">再生中の同期歌詞の動き</string>
     <string name="lyrics_animation_cadence">リズム</string>
@@ -4375,4 +4375,29 @@
     <string name="player_sound_only">音声のみ</string>
     <string name="player_action_mark_watched">視聴済みとしてマーク</string>
     <string name="player_action_watched">視聴済み</string>
+    <string name="music_refresh_failed">音楽を更新できません</string>
+    <string name="premiered_date_template">%1$s に公開済み</string>
+    <string name="auto_group_video_playlists">動画の再生リスト</string>
+    <string name="local_on_device">このデバイス上で</string>
+    <string name="history_unfinished_empty_body">再生を中断した動画はここに表示されます</string>
+    <string name="lyrics_open_page">歌詞ページを表示</string>
+    <string name="lyrics_on_cover_expand">歌詞を展開</string>
+    <string name="lyrics_on_cover_collapse">コントロールを表示</string>
+    <string name="lyrics_on_cover_menu">歌詞オプション</string>
+    <string name="lyrics_repeat_count">(×%1$d)</string>
+    <string name="lyrics_background_solid_detail">カバーの一つの色</string>
+    <string name="lyrics_background_colorful">カラフル</string>
+    <string name="lyrics_background_colorful_detail">カバーの柔らかい色</string>
+    <string name="lyrics_background_moving">動的</string>
+    <string name="lyrics_blur_other_lines">他の行をぼかす</string>
+    <string name="lyrics_animation_fermata">フェルマータ</string>
+    <string name="lyrics_animation_fermata_detail">伸ばす母音は次のように表記される: Staaay</string>
+    <string name="lyrics_animation_vibrato">ビブラート</string>
+    <string name="lyrics_animation_vibrato_detail">歌われた単語の下に波線を表示する</string>
+    <string name="lyrics_animation_marcato">マルカート</string>
+    <string name="lyrics_animation_legato">レガート</string>
+    <string name="lyrics_animation_legato_detail">声が伝わるにつれて文字が大きくなる</string>
+    <string name="lyrics_animation_pizzicato">ピッツィカート</string>
+    <string name="lyrics_animation_calm">穏やか</string>
+    <string name="lyrics_colour">歌詞の色</string>
 </resources>
