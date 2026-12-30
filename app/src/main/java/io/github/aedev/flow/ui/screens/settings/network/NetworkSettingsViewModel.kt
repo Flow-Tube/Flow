@@ -5,11 +5,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.StreamClient
+import io.github.aedev.flow.data.local.VideoInstance
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.network.VpnStateMonitor
+import io.github.aedev.flow.player.stream.instance.InstanceAnswer
+import io.github.aedev.flow.player.stream.instance.InstanceApi
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -103,6 +107,51 @@ class NetworkSettingsViewModel
 
         fun setStreamClient(client: StreamClient) = write { preferences.setStreamClient(client) }
 
+        val videoInstance = preferences.videoInstance.asState(null)
+
+        private val instanceApi = InstanceApi()
+        private var instanceJob: Job? = null
+        private val instanceCheckState = MutableStateFlow<InstanceCheck>(InstanceCheck.Idle)
+        internal val instanceCheck: StateFlow<InstanceCheck> = instanceCheckState.asStateFlow()
+
+        /** Plays a known video through [instance] and saves it when that works; otherwise says what is wrong. */
+        internal fun checkInstance(
+            instance: VideoInstance,
+            onSaved: () -> Unit,
+        ) {
+            instanceJob?.cancel()
+            instanceCheckState.value = InstanceCheck.Running
+            instanceJob =
+                viewModelScope.launch {
+                    val problem = problemOf(instance)
+                    if (problem == null) {
+                        setVideoInstance(instance)
+                        onSaved()
+                    } else {
+                        instanceCheckState.value = InstanceCheck.Problem(instance, problem)
+                    }
+                }
+        }
+
+        fun setVideoInstance(instance: VideoInstance?) {
+            clearInstanceCheck()
+            write { preferences.setVideoInstance(instance) }
+        }
+
+        fun clearInstanceCheck() {
+            instanceJob?.cancel()
+            instanceCheckState.value = InstanceCheck.Idle
+        }
+
+        private suspend fun problemOf(instance: VideoInstance): InstanceProblem? =
+            when (val answer = instanceApi.ask(instance, CHECK_VIDEO_ID)) {
+                is InstanceAnswer.Streams -> InstanceProblem.NOT_RELAYING.takeUnless { instanceApi.relays(answer.result) }
+                is InstanceAnswer.Refused -> InstanceProblem.REFUSED
+                InstanceAnswer.NoStreams -> InstanceProblem.NO_STREAMS
+                InstanceAnswer.NotAnInstance -> InstanceProblem.NOT_AN_INSTANCE
+                InstanceAnswer.Unreachable -> InstanceProblem.UNREACHABLE
+            }
+
         fun edit(transform: (ProxyDraft) -> ProxyDraft) = _draft.update { it?.let(transform) }
 
         /** Saves the draft when it is valid; reports whether it was. */
@@ -119,6 +168,9 @@ class NetworkSettingsViewModel
 
         private companion object {
             const val DEFAULT_PORT = 8080
+
+            /** YouTube's first video: short, public everywhere and never taken down. */
+            const val CHECK_VIDEO_ID = "jNQXAC9IVRw"
             const val STOP_TIMEOUT_MS = 5_000L
         }
     }

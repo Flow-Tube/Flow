@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.VideoInstanceUse
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.ui.components.settings.SettingEntry
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
@@ -66,6 +67,15 @@ internal fun NetworkSettingsScreen(
     val streamClient by viewModel.streamClient.collectAsStateWithLifecycle()
     var pickingStreamClient by rememberSaveable { mutableStateOf(false) }
     val streamClientLabel = stringResource(streamClient.label)
+    val videoInstance by viewModel.videoInstance.collectAsStateWithLifecycle()
+    val instanceCheck by viewModel.instanceCheck.collectAsStateWithLifecycle()
+    var editingInstance by rememberSaveable { mutableStateOf(false) }
+    val instanceLabel = videoInstance?.url?.substringAfter("://") ?: stringResource(R.string.video_instance_not_set)
+    val instanceUses =
+        listOf(
+            FlowToggleOption(VideoInstanceUse.WHEN_YOUTUBE_FAILS, stringResource(R.string.video_instance_use_fallback)),
+            FlowToggleOption(VideoInstanceUse.FIRST, stringResource(R.string.video_instance_use_first)),
+        )
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val savedMessage = stringResource(R.string.proxy_settings_saved)
@@ -97,6 +107,14 @@ internal fun NetworkSettingsScreen(
         // before the draft loads, because a page with no row yet can't take the remote's focus.
         group(key = "network.streams", header = R.string.settings_section_stream_client, footer = R.string.settings_stream_client_footer) {
             nav(NetworkIndex.streamClient, value = streamClientLabel, showChevron = false, onClick = { pickingStreamClient = true })
+        }
+        group(key = "network.instance", header = R.string.settings_section_video_instance, footer = R.string.video_instance_footer) {
+            nav(NetworkIndex.videoInstance, value = instanceLabel, showChevron = false, onClick = { editingInstance = true })
+            videoInstance?.let { instance ->
+                toggleGroup(NetworkIndex.videoInstanceUse, instanceUses, instance.use, { use ->
+                    viewModel.setVideoInstance(instance.copy(use = use))
+                })
+            }
         }
         val form = draft ?: return@SettingsPage
         notice("network.about", text = { stringResource(R.string.proxy_settings_description) }, icon = Icons.Outlined.Info)
@@ -148,6 +166,23 @@ internal fun NetworkSettingsScreen(
         notice("network.restart", text = { stringResource(R.string.proxy_settings_restart_notice) })
     }
 
+    if (editingInstance) {
+        val close = {
+            viewModel.clearInstanceCheck()
+            editingInstance = false
+        }
+        VideoInstanceDialog(
+            current = videoInstance,
+            check = instanceCheck,
+            onCheck = { viewModel.checkInstance(it, onSaved = close) },
+            onSave = {
+                viewModel.setVideoInstance(it)
+                editingInstance = false
+            },
+            onEdit = viewModel::clearInstanceCheck,
+            onDismiss = close,
+        )
+    }
     if (pickingStreamClient) {
         StreamClientDialog(
             selected = streamClient,

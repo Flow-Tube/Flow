@@ -16,6 +16,8 @@ import io.github.aedev.flow.player.sabr.core.SabrCpn
 import io.github.aedev.flow.player.sabr.integration.SabrClientIdentity
 import io.github.aedev.flow.player.sabr.integration.SabrStreamInfo
 import io.github.aedev.flow.player.sabr.integration.SabrUrlResolver
+import io.github.aedev.flow.player.stream.instance.InstanceStreams
+import io.github.aedev.flow.player.stream.instance.InstanceVideo
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
 import io.github.aedev.flow.utils.potoken.PagePoToken
@@ -65,6 +67,7 @@ object InnerTubeVideoStreamExtractor {
         val audioOnly: Boolean,
         val keepsSpareSession: Boolean,
         val preferred: PreferredStep?,
+        val mayAskInstance: Boolean,
     )
 
     // The token-free direct client. VISIONOS alone: it serves direct adaptive URLs with no PO Token
@@ -136,6 +139,8 @@ object InnerTubeVideoStreamExtractor {
      *   video ladder is not worth the SABR quality upgrade's wait.
      * @param sabrPlayable the caller can play a SABR session, so a web client the user chose may
      *   lead; false for callers that read direct URLs only.
+     * @param mayAskInstance whether the user's own Invidious or Piped server may answer instead (#2739); false for
+     *   extras nobody asked to play, which are not worth its bandwidth.
      */
     @OptIn(UnstableApi::class)
     suspend fun extract(
@@ -143,13 +148,23 @@ object InnerTubeVideoStreamExtractor {
         forceSabr: Boolean = false,
         audioOnly: Boolean = false,
         sabrPlayable: Boolean = true,
+        mayAskInstance: Boolean = true,
     ): VideoExtractionResult? {
         val choice = StreamClientChoice.await()
         val playsSession = sabrPlayable && !audioOnly && !forceSabr
         val preferred = if (forceSabr) null else preferredStep(choice, sabrPlayable = playsSession)
-        val key = ExtractionKey(videoId, forceSabr, audioOnly, playsSession, preferred)
+        val key = ExtractionKey(videoId, forceSabr, audioOnly, playsSession, preferred, mayAskInstance)
         return extractionCoalescer.run(key) {
-            selectStreams(videoId, forceSabr, audioOnly, choice, preferred, SpareWebSession().takeIf { playsSession })
+            val askYouTube =
+                suspend { selectStreams(videoId, forceSabr, audioOnly, choice, preferred, SpareWebSession().takeIf { playsSession }) }
+            if (!mayAskInstance) return@run askYouTube()
+            InstanceStreams
+                .resolve(
+                    videoId = videoId,
+                    hedged = !forceSabr,
+                    failure = { PlayabilityVerdict.failure(isGone(videoId), blockOf(videoId)) },
+                    askYouTube = askYouTube,
+                )?.also { if (InstanceVideo.isInstance(it.usedClient)) forgetRefusals(videoId) }
         }
     }
 
@@ -165,9 +180,7 @@ object InnerTubeVideoStreamExtractor {
             Log.w(TAG, "Extraction start for $videoId (forceSabr=$forceSabr, client=${choice.key})")
             PlayerDiagnostics.logWarning(TAG, "extract start $videoId forceSabr=$forceSabr client=${choice.key}")
             dropGatesOnIdentityChange()
-            blockedVideoIds.remove(videoId)
-            goneVideoIds.remove(videoId)
-            refusals.remove(videoId)
+            forgetRefusals(videoId)
             MovedCandidates.clear(videoId)
             if (forceSabr) {
                 val failureReasons = mutableListOf<String>()
@@ -434,6 +447,12 @@ object InnerTubeVideoStreamExtractor {
 
     /** The promoted window's extraction, once, when [videoId] is the video that was promoted. */
     internal fun takePromoted(videoId: String): VideoExtractionResult? = promotedHandoff.take(videoId)
+
+    private fun forgetRefusals(videoId: String) {
+        goneVideoIds.remove(videoId)
+        blockedVideoIds.remove(videoId)
+        refusals.remove(videoId)
+    }
 
     private fun recordBlock(
         videoId: String,

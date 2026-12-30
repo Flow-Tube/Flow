@@ -27,11 +27,12 @@ class VideoErrorMapperTest {
     }
 
     @Test
-    fun `a wall that held for a fresh visitor names the network, and no VPN unless one is on (#1354)`() {
+    fun `a wall that held for a fresh visitor names the network and the own-server way out, and no VPN unless one is on (#1354)`() {
         val error = VideoErrorMapper.from(context, PlaybackBlockedException(PlaybackBlock.NETWORK_WALL))
 
         assertThat(error.message).isEqualTo("string:${R.string.error_bot_wall}")
-        assertThat(error.hint).isEqualTo("string:${R.string.error_bot_wall_mobile_data_hint}")
+        assertThat(error.hint)
+            .isEqualTo("string:${R.string.error_bot_wall_mobile_data_hint} string:${R.string.error_bot_wall_instance_hint}")
         assertThat(error.offersSessionReset).isTrue()
     }
 

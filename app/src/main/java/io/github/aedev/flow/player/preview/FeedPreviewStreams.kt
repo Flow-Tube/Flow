@@ -126,7 +126,7 @@ internal class FeedPreviewStreams
                     // them there. Scrolling away still cancels the wait.
                     withTimeoutOrNull(
                         PlaybackLoadResolver.INNERTUBE_TIMEOUT_MS,
-                    ) { InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false) }
+                    ) { InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false, mayAskInstance = false) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

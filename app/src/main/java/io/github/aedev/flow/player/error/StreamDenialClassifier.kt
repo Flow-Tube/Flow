@@ -43,12 +43,19 @@ object StreamDenialClassifier {
     ): StreamDenialKind {
         val expire = queryParam(url, "expire")?.toLongOrNull() ?: return StreamDenialKind.UNKNOWN
         if (expire - nowSeconds <= EXPIRY_GRACE_SECONDS) return StreamDenialKind.URL_EXPIRED
+        if (isRelayed(url)) return StreamDenialKind.UNKNOWN
         return if (queryParam(url, "pot").isNullOrEmpty()) {
             StreamDenialKind.ATTESTATION_GATED
         } else {
             StreamDenialKind.TOKEN_REJECTED
         }
     }
+
+    /**
+     * Whether an Invidious or Piped server relays this stream. Both name the real server in `host`, which googlevideo
+     * never does. A refusal by the relay says nothing about the YouTube client in the url, so it must not demote it.
+     */
+    fun isRelayed(url: String?): Boolean = queryParam(url, "host")?.endsWith("googlevideo.com") == true
 
     /** Seconds left before the URL's deadline; negative once passed, null when there is no deadline. */
     fun expiresInSeconds(

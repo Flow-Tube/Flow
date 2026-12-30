@@ -88,7 +88,7 @@ object LiveSegmentSessions {
                 scope = refreshScope,
                 refreshUrls = { refreshedUrls(videoId) },
                 isStillLive = {
-                    InnerTubeVideoStreamExtractor.extract(videoId)?.let {
+                    InnerTubeVideoStreamExtractor.extract(videoId, mayAskInstance = false)?.let {
                         it.isLive ||
                             it.playerResponse.videoDetails?.isLive == true
                     }
@@ -128,7 +128,7 @@ object LiveSegmentSessions {
             }
 
     private suspend fun refreshedUrls(videoId: String): Map<Int, String>? {
-        val result = InnerTubeVideoStreamExtractor.extract(videoId) ?: return null
+        val result = InnerTubeVideoStreamExtractor.extract(videoId, mayAskInstance = false) ?: return null
         val urls = segmentFormats(result.playerResponse).associate { it.first.itag to it.second }
         PlayerDiagnostics.logWarning(TAG, "live URLs refreshed for $videoId via ${result.usedClient.clientName}: ${urls.size} formats")
         return urls

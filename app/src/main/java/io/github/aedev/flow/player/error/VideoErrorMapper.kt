@@ -79,7 +79,7 @@ object VideoErrorMapper {
                     hint =
                         context.getString(
                             networkWallHint(onVpn = context.appTrafficUsesVpn(), onWifi = NetworkState.isOnWifi(context)),
-                        ),
+                        ) + " " + context.getString(R.string.error_bot_wall_instance_hint),
                     isRetryable = true,
                     isUserActionable = true,
                     offersSessionReset = true,

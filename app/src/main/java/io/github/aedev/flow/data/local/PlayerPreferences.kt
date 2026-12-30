@@ -582,6 +582,9 @@ class PlayerPreferences(
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
         val SOFTWARE_AV1 = device(booleanPreferencesKey("software_av1"))
         val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
+        val VIDEO_INSTANCE_URL = device(stringPreferencesKey("video_instance_url"))
+        val VIDEO_INSTANCE_KIND = device(stringPreferencesKey("video_instance_kind"))
+        val VIDEO_INSTANCE_USE = device(stringPreferencesKey("video_instance_use"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
         val SIDE_PANE_COMMENTS = device(booleanPreferencesKey("side_pane_comments"))
@@ -2718,6 +2721,33 @@ class PlayerPreferences(
     suspend fun setStreamClient(client: StreamClient) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.STREAM_CLIENT] = client.key
+        }
+    }
+
+    /** The user's own Invidious or Piped server, or null when none is set (#2739). */
+    val videoInstance: Flow<VideoInstance?> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_INSTANCE_URL]?.let(VideoInstance::normalizeUrl)?.let { url ->
+                    VideoInstance(
+                        url = url,
+                        kind = VideoInstanceKind.fromKey(preferences[DeviceKeys.VIDEO_INSTANCE_KIND]),
+                        use = VideoInstanceUse.fromKey(preferences[DeviceKeys.VIDEO_INSTANCE_USE]),
+                    )
+                }
+            }
+
+    suspend fun setVideoInstance(instance: VideoInstance?) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            if (instance == null) {
+                preferences.remove(DeviceKeys.VIDEO_INSTANCE_URL)
+                preferences.remove(DeviceKeys.VIDEO_INSTANCE_KIND)
+                preferences.remove(DeviceKeys.VIDEO_INSTANCE_USE)
+            } else {
+                preferences[DeviceKeys.VIDEO_INSTANCE_URL] = instance.url
+                preferences[DeviceKeys.VIDEO_INSTANCE_KIND] = instance.kind.key
+                preferences[DeviceKeys.VIDEO_INSTANCE_USE] = instance.use.key
+            }
         }
     }
 

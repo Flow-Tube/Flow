@@ -48,6 +48,7 @@ import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.StreamClientChoice
+import io.github.aedev.flow.player.stream.instance.InstanceStreams
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
@@ -282,6 +283,9 @@ class FlowApplication :
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             playerPreferences.streamClient.distinctUntilChanged().collect(StreamClientChoice::set)
+        }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            playerPreferences.videoInstance.distinctUntilChanged().collect(InstanceStreams::set)
         }
 
         YouTube.onVisitorDataChanged = visitorIdentityStore::save
