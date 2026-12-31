@@ -61,7 +61,7 @@ class Mp4Remuxer
             val failure: Result.Failure,
         ) : Exception(failure.message)
 
-        /** [hasRoomFor] gets the length of one audio frame in microseconds and may refuse the merge before anything is written. */
+        /** [hasRoomFor] gets the length of one audio frame in microseconds and says whether Media3's index fits in memory. */
         fun remux(
             videoPath: String?,
             audioPath: String,
@@ -79,34 +79,14 @@ class Mp4Remuxer
                 videoPath?.let { inputs += open(it, isVideo = true) }
                 inputs += open(audioPath, isVideo = false)
                 val audioFrameUs = frameUs(inputs.last().extractor)
-                if (!hasRoomFor(audioFrameUs)) {
-                    throw Rejection(Result.Failure(Reason.OUT_OF_MEMORY, "No room for the index, audio frames of $audioFrameUs us"))
-                }
                 output.parentFile?.mkdirs()
-                FileOutputStream(output).use { stream ->
-                    // The index goes first when it fits, so a cast receiver or a network share can start
-                    // playing without reading to the end; tagRoomBytes leaves the tag writer space beside it.
-                    val muxer =
-                        Mp4Muxer
-                            .Builder(SeekableMuxerOutput.of(stream))
-                            .setAttemptStreamableOutputEnabled(true)
-                            .experimentalSetFreeSpaceAfterFileTypeBox(tagRoomBytes)
-                            .build()
-                    inputs.forEach { it.muxerTrack = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(it.format)) }
-                    tags?.let { FlowTagFields.encode(it) }?.forEach { (field, value) ->
-                        muxer.addMetadataEntry(
-                            MdtaMetadataEntry(
-                                FlowTagFields.mdtaKey(field),
-                                value.toByteArray(Charsets.UTF_8),
-                                MdtaMetadataEntry.TYPE_INDICATOR_STRING,
-                            ),
-                        )
+                val written =
+                    if (hasRoomFor(audioFrameUs)) {
+                        writeWithMedia3(inputs, output, tags, tagRoomBytes, isCancelled, onProgress)
+                    } else {
+                        writeWithPlatform(inputs, output, isCancelled, onProgress)
                     }
-                    val written = copyInterleaved(inputs, muxer, isCancelled, onProgress)
-                    if (written == 0L) throw Rejection(Result.Failure(Reason.NO_TRACK, "No samples to write"))
-                    // Only a finished file is closed through the muxer: closing builds the whole index in memory.
-                    muxer.close()
-                }
+                if (written == 0L) throw Rejection(Result.Failure(Reason.NO_TRACK, "No samples to write"))
                 onProgress?.invoke(1f)
                 completed = true
                 val audioMime = inputs.last().mime
@@ -127,6 +107,66 @@ class Mp4Remuxer
             } finally {
                 inputs.forEach { runCatching { it.extractor.release() } }
                 if (!completed) output.delete()
+            }
+        }
+
+        private fun writeWithMedia3(
+            inputs: List<Input>,
+            output: File,
+            tags: DownloadTags?,
+            tagRoomBytes: Int,
+            isCancelled: () -> Boolean,
+            onProgress: ((Float) -> Unit)?,
+        ): Long =
+            FileOutputStream(output).use { stream ->
+                // The index goes first when it fits, so a cast receiver or a network share can start
+                // playing without reading to the end; tagRoomBytes leaves the tag writer space beside it.
+                val muxer =
+                    Mp4Muxer
+                        .Builder(SeekableMuxerOutput.of(stream))
+                        .setAttemptStreamableOutputEnabled(true)
+                        .experimentalSetFreeSpaceAfterFileTypeBox(tagRoomBytes)
+                        .build()
+                inputs.forEach { it.muxerTrack = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(it.format)) }
+                tags?.let { FlowTagFields.encode(it) }?.forEach { (field, value) ->
+                    muxer.addMetadataEntry(
+                        MdtaMetadataEntry(
+                            FlowTagFields.mdtaKey(field),
+                            value.toByteArray(Charsets.UTF_8),
+                            MdtaMetadataEntry.TYPE_INDICATOR_STRING,
+                        ),
+                    )
+                }
+                val written =
+                    copyInterleaved(inputs, isCancelled, onProgress) { input, sample, timeUs, isKeyFrame ->
+                        val flags = if (isKeyFrame) C.BUFFER_FLAG_KEY_FRAME else 0
+                        muxer.writeSampleData(input.muxerTrack, sample, BufferInfo(timeUs, sample.remaining(), flags))
+                    }
+                // Only a finished file is closed through the muxer: closing builds the whole index in memory.
+                if (written > 0L) muxer.close()
+                written
+            }
+
+        private fun writeWithPlatform(
+            inputs: List<Input>,
+            output: File,
+            isCancelled: () -> Boolean,
+            onProgress: ((Float) -> Unit)?,
+        ): Long {
+            val platformWriter =
+                try {
+                    PlatformMp4Writer(output.path, inputs.map { it.format })
+                } catch (e: IllegalStateException) {
+                    Log.w(TAG, "Android's writer takes no ${inputs.first().mime}", e)
+                    throw Rejection(Result.Failure(Reason.OUT_OF_MEMORY, "No room for the index of ${inputs.first().mime}"))
+                }
+            return platformWriter.use { writer ->
+                val written =
+                    copyInterleaved(inputs, isCancelled, onProgress) { input, sample, timeUs, isKeyFrame ->
+                        writer.write(inputs.indexOf(input), sample, timeUs, isKeyFrame)
+                    }
+                if (written > 0L) writer.finish()
+                written
             }
         }
 
@@ -172,9 +212,9 @@ class Mp4Remuxer
 
         private fun copyInterleaved(
             inputs: List<Input>,
-            muxer: Mp4Muxer,
             isCancelled: () -> Boolean,
             onProgress: ((Float) -> Unit)?,
+            write: (input: Input, sample: ByteBuffer, timeUs: Long, isKeyFrame: Boolean) -> Unit,
         ): Long {
             val totalUs = inputs.maxOf { it.durationUs }.takeIf { it > 0 }
             var buffer = ByteBuffer.allocateDirect(INITIAL_BUFFER_BYTES)
@@ -204,8 +244,7 @@ class Mp4Remuxer
                     continue
                 }
                 buffer.position(0).limit(size)
-                val flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) C.BUFFER_FLAG_KEY_FRAME else 0
-                muxer.writeSampleData(next.muxerTrack, buffer, BufferInfo(timeUs, size, flags))
+                write(next, buffer, timeUs, extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0)
                 samples++
                 extractor.advance()
                 if (onProgress != null && totalUs != null) {

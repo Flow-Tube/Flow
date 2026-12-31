@@ -28,6 +28,7 @@ class Mp4TagWriter
             cover: ByteArray? = null,
         ) {
             val ilst = IlstAtoms.build(tags, cover)
+            if (Mp4MoovFile.append(file, UDTA, rebuildUdta(null, ilst))) return
             Mp4MoovFile.edit(file) { moov, headerSize -> rebuildMoov(moov, headerSize, ilst) }
         }
 
