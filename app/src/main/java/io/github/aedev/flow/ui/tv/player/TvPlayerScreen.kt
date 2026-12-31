@@ -37,6 +37,7 @@ import io.github.aedev.flow.ui.components.videoplayer.subtitle.Media3SubtitleOve
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.effects.KeepScreenOnEffect
 import io.github.aedev.flow.ui.screens.player.effects.PositionTrackingEffect
+import io.github.aedev.flow.ui.screens.player.effects.SubscriptionAndLikeEffect
 import io.github.aedev.flow.ui.screens.player.effects.WatchProgressSaveEffect
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentsUiState
@@ -119,6 +120,7 @@ fun TvPlayerScreen(
         viewModel = viewModel,
     )
     TvPageSyncEffect(video, viewModel)
+    SubscriptionAndLikeEffect(video.id, uiState, viewModel)
     TvPlayerSheetEffects(video.id, screenState, viewModel, prefs.commentsEnabled)
 
     fun openSheet(sheet: PlayerSheet) {
@@ -309,6 +311,7 @@ fun TvPlayerScreen(
             isLive = playerState.isLive,
             subtitlesAvailable = playerState.availableSubtitles.isNotEmpty(),
             subtitlesOn = playerState.selectedSubtitleUrl != null,
+            engagement = uiState.tvEngagement(video),
             positionMs = { screenState.currentPosition },
             durationMs = { screenState.duration },
             scrubTargetMs = scrubUiState.takeIf { it.isScrubbing }?.targetMs,
@@ -324,6 +327,11 @@ fun TvPlayerScreen(
                 ),
             utilityActions =
                 TvPlayerUtilityActions(
+                    onLike = { viewModel.toggleLike(video, video.title) },
+                    onSubscribe = {
+                        val avatar = uiState.channelAvatarUrl?.takeIf(String::isNotEmpty) ?: video.channelThumbnailUrl
+                        viewModel.toggleSubscription(video.channelId, video.channelName, avatar.orEmpty())
+                    },
                     onCaptions = { perform(TvPlayerAction.TOGGLE_CAPTIONS, 0) },
                     onSave = { showSave = true },
                     onComments = { openSheet(PlayerSheet.Comments(fullscreen = true)) },

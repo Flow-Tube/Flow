@@ -156,6 +156,7 @@ internal class PlaybackRequestController(
         GlobalPlayerState.setExplicitBackgroundPlaybackActive(false)
         GlobalPlayerState.hideMiniPlayer()
 
+        collaborators.engagementState.stop()
         uiState.update { it.clearedForNoVideo() }
 
         loads.clearHistory()

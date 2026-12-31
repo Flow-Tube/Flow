@@ -25,10 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -39,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -68,6 +73,7 @@ import io.github.aedev.flow.ui.components.shared.videoMetadataLine
 import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerControlActions
 import io.github.aedev.flow.ui.components.videoplayer.controls.ScrimEdge
 import io.github.aedev.flow.ui.components.videoplayer.controls.playerEdgeScrim
+import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.playon.PlayOnButton
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimContentSecondary
@@ -88,6 +94,8 @@ private val SeekLeadIn = 64.dp
 
 /** The panels and toggles the TV control row opens; the play actions come in [PlayerControlActions]. */
 internal class TvPlayerUtilityActions(
+    val onLike: () -> Unit,
+    val onSubscribe: () -> Unit,
     val onCaptions: () -> Unit,
     val onSave: () -> Unit,
     val onComments: () -> Unit,
@@ -111,6 +119,7 @@ internal fun BoxScope.TvPlayerControls(
     isLive: Boolean,
     subtitlesAvailable: Boolean,
     subtitlesOn: Boolean,
+    engagement: TvPlayerEngagement,
     positionMs: () -> Long,
     durationMs: () -> Long,
     scrubTargetMs: Long?,
@@ -235,6 +244,7 @@ internal fun BoxScope.TvPlayerControls(
                             isLive = isLive,
                             subtitlesAvailable = subtitlesAvailable,
                             subtitlesOn = subtitlesOn,
+                            engagement = engagement,
                             actions = utilityActions,
                         )
                     }
@@ -358,17 +368,53 @@ private fun TvPlayerTimes(
     }
 }
 
-/** The panels as one connected group of tonal M3E toggle buttons; captions stay checked while they show. */
+/** Where the video stands with the viewer, for the buttons that change it. */
+@Immutable
+internal data class TvPlayerEngagement(
+    val liked: Boolean = false,
+    val subscribed: Boolean = false,
+    val canSubscribe: Boolean = false,
+    val hasChatReplay: Boolean = false,
+)
+
+internal fun VideoPlayerUiState.tvEngagement(video: Video) =
+    TvPlayerEngagement(
+        liked = likeState == "LIKED",
+        subscribed = isSubscribed,
+        canSubscribe = video.channelId.isNotBlank(),
+        hasChatReplay = isLiveChatAvailable && !isLive,
+    )
+
+/** The panels as one connected group of tonal M3E toggle buttons; captions, a like and a subscription stay checked while they're on. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TvPlayerUtilities(
     isLive: Boolean,
     subtitlesAvailable: Boolean,
     subtitlesOn: Boolean,
+    engagement: TvPlayerEngagement,
     actions: TvPlayerUtilityActions,
 ) {
     val utilities =
         buildList {
+            add(
+                TvPlayerUtility(
+                    icon = if (engagement.liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                    labelRes = if (engagement.liked) R.string.unlike else R.string.like,
+                    onClick = actions.onLike,
+                    checked = engagement.liked,
+                ),
+            )
+            if (engagement.canSubscribe) {
+                add(
+                    TvPlayerUtility(
+                        icon = if (engagement.subscribed) Icons.Filled.Subscriptions else Icons.Outlined.Subscriptions,
+                        labelRes = if (engagement.subscribed) R.string.unsubscribe else R.string.subscribe,
+                        onClick = actions.onSubscribe,
+                        checked = engagement.subscribed,
+                    ),
+                )
+            }
             if (subtitlesAvailable) {
                 add(
                     TvPlayerUtility(Icons.Outlined.ClosedCaption, R.string.filter_subtitles, actions.onCaptions, subtitlesOn),
@@ -379,6 +425,7 @@ private fun TvPlayerUtilities(
                 add(TvPlayerUtility(Icons.Outlined.Forum, R.string.live_chat, actions.onLiveChat))
             } else {
                 add(TvPlayerUtility(Icons.AutoMirrored.Outlined.Comment, R.string.comments, actions.onComments))
+                if (engagement.hasChatReplay) add(TvPlayerUtility(Icons.Outlined.Forum, R.string.chat_replay, actions.onLiveChat))
             }
             add(TvPlayerUtility(Icons.Outlined.Info, R.string.description, actions.onInfo))
             add(TvPlayerUtility(Icons.Outlined.Settings, R.string.player_settings, actions.onSettings))

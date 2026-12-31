@@ -184,6 +184,8 @@ internal fun BoxScope.TvPlayerSheets(
                                 isLoading = uiState.isLiveChatLoading,
                                 onClose = onClose,
                                 modifier = Modifier.fillMaxSize(),
+                                isReplay = !uiState.isLive,
+                                videoId = video.id,
                             )
                         }
 
