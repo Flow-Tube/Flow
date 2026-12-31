@@ -29,6 +29,7 @@ import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shorts.ShortsAutoScrollSlider
 import io.github.aedev.flow.ui.components.shorts.shortsPlaybackModeChoices
+import io.github.aedev.flow.ui.components.videoplayer.settings.VideoDelayDialog
 import io.github.aedev.flow.utils.LanguageCatalog
 import io.github.aedev.flow.utils.formatMultiplierLabel
 import java.text.NumberFormat
@@ -44,6 +45,11 @@ internal fun PlaybackDialogs(
     onDismiss: () -> Unit,
 ) {
     when (dialog) {
+        PlaybackDialog.VIDEO_DELAY -> {
+            val delayMs by viewModel.videoDelayMs.collectAsStateWithLifecycle()
+            VideoDelayDialog(delayMs = delayMs, onConfirm = viewModel::setVideoDelayMs, onDismiss = onDismiss)
+        }
+
         PlaybackDialog.AUTOPLAY_COUNTDOWN -> {
             val seconds by viewModel.autoplayCountdown.collectAsStateWithLifecycle()
             FlowChoiceDialog(

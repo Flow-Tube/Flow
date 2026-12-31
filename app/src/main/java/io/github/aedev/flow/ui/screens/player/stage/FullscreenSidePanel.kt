@@ -294,6 +294,7 @@ internal fun BoxScope.FullscreenSidePanel(
                 uiState = playerUiState,
                 viewModel = playerViewModel,
                 playerPreferences = playerPreferences,
+                videoDelayMs = prefs.videoDelay.menuDelayMs,
                 scope = scope,
                 rememberPlaybackSpeed = prefs.rememberPlaybackSpeed,
                 ambientModeEnabled = prefs.ambientModeEnabled,

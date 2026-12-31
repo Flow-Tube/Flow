@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.aedev.flow.R
+import io.github.aedev.flow.ui.screens.player.VideoDelayUiState
 import io.github.aedev.flow.ui.screens.player.fakePlayerState
 import io.github.aedev.flow.ui.screens.player.fakeUiState
 import io.github.aedev.flow.ui.screens.player.fakeVideo
@@ -60,7 +61,7 @@ class PlayerBottomSheetsContainerTest {
                     showShortsPlayerPrompt = false,
                     viewModel = relaxedVideoPlayerViewModel(),
                     playerState = fakePlayerState(),
-                    prefs = rememberVideoPlayerPreferences(LocalContext.current),
+                    prefs = rememberVideoPlayerPreferences(LocalContext.current, VideoDelayUiState()),
                     commentsUiState = PlayerCommentsUiState(),
                     onPlayAsShort = {},
                     hostedInSidePanel = hostedInSidePanel,

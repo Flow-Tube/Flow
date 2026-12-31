@@ -75,7 +75,7 @@ class EnhancedVideoPlayerScreenLayoutTest {
                         alpha = { 1f },
                         screenState = screenState,
                         isFullscreenShown = screenState.isFullscreen,
-                        prefs = rememberVideoPlayerPreferences(LocalContext.current),
+                        prefs = rememberVideoPlayerPreferences(LocalContext.current, VideoDelayUiState()),
                         onVideoClick = {},
                         onChannelClick = {},
                         onPlaylistClick = {},

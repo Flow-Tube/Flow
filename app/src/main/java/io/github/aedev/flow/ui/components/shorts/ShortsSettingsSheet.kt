@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.ShortVideo
@@ -46,6 +47,8 @@ import io.github.aedev.flow.ui.components.shared.rememberFlowBottomSheetState
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsQualityPage
 import io.github.aedev.flow.ui.components.videoplayer.settings.PlayerSettingsSubtitlesPage
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleCustomizer
+import io.github.aedev.flow.ui.screens.player.VideoDelayRoute
+import io.github.aedev.flow.ui.screens.player.sharedVideoDelayViewModel
 import io.github.aedev.flow.ui.screens.shorts.ShortsViewModel
 import kotlinx.coroutines.launch
 
@@ -88,6 +91,7 @@ internal fun ShortsSettingsSheet(
             ShortsSettingsPage.Speed -> stringResource(R.string.shorts_playback_speed)
             ShortsSettingsPage.PlaybackMode -> stringResource(R.string.shorts_playback_mode)
             ShortsSettingsPage.Audio -> stringResource(R.string.shorts_audio_track)
+            ShortsSettingsPage.VideoDelay -> stringResource(R.string.video_delay)
             ShortsSettingsPage.Captions -> stringResource(R.string.captions)
             ShortsSettingsPage.CaptionStyle -> stringResource(R.string.subtitle_style)
         }
@@ -174,6 +178,7 @@ internal fun ShortsSettingsSheet(
         ) {
             when (state.page) {
                 ShortsSettingsPage.Main -> {
+                    val videoDelay by sharedVideoDelayViewModel().uiState.collectAsStateWithLifecycle()
                     ShortsSettingsMainPage(
                         settings = settings,
                         onWantMore = {
@@ -194,6 +199,8 @@ internal fun ShortsSettingsSheet(
                         onSpeed = { state.page = ShortsSettingsPage.Speed },
                         onPlaybackMode = { state.page = ShortsSettingsPage.PlaybackMode },
                         onAudio = ::openAudio,
+                        videoDelayMs = videoDelay.menuDelayMs,
+                        onVideoDelay = { state.page = ShortsSettingsPage.VideoDelay },
                         captionLabel = captions.selected?.label ?: stringResource(R.string.off),
                         onCaptions = { state.page = ShortsSettingsPage.Captions },
                         onAmbientModeToggle = { enabled -> scope.launch { playerPreferences.setVideoAmbientModeEnabled(enabled) } },
@@ -247,6 +254,10 @@ internal fun ShortsSettingsSheet(
                             sheetState.dismiss()
                         },
                     )
+                }
+
+                ShortsSettingsPage.VideoDelay -> {
+                    VideoDelayRoute()
                 }
 
                 ShortsSettingsPage.Captions -> {

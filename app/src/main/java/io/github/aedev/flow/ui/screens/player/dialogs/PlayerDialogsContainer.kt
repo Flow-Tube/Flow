@@ -57,6 +57,7 @@ internal fun PlayerDialogsContainer(
             uiState = uiState,
             viewModel = viewModel,
             playerPreferences = playerPreferences,
+            videoDelayMs = prefs.videoDelay.menuDelayMs,
             scope = coroutineScope,
             rememberPlaybackSpeed = prefs.rememberPlaybackSpeed,
             ambientModeEnabled = prefs.ambientModeEnabled,

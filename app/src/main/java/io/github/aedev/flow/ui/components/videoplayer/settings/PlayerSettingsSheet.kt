@@ -30,6 +30,7 @@ import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
 import io.github.aedev.flow.ui.components.shared.rememberFlowBottomSheetState
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleCustomizer
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
+import io.github.aedev.flow.ui.screens.player.VideoDelayRoute
 
 @Composable
 fun SettingsMenuDialog(
@@ -38,6 +39,7 @@ fun SettingsMenuDialog(
     subtitlesEnabled: Boolean,
     onDismiss: () -> Unit,
     initialPage: PlayerSettingsPage = PlayerSettingsPage.Main,
+    videoDelayMs: Int? = null,
     onQualitySelected: (QualityOption) -> Unit = {},
     onAudioTrackSelected: (Int) -> Unit = {},
     onSpeedSelected: (Float) -> Unit = {},
@@ -95,6 +97,7 @@ fun SettingsMenuDialog(
             PlayerSettingsPage.Quality -> stringResource(R.string.video_quality_title)
             PlayerSettingsPage.Speed -> stringResource(R.string.playback_speed)
             PlayerSettingsPage.Audio -> stringResource(R.string.audio_track)
+            PlayerSettingsPage.VideoDelay -> stringResource(R.string.video_delay)
             PlayerSettingsPage.Subtitles -> stringResource(R.string.filter_subtitles)
             PlayerSettingsPage.SubtitleStyle -> stringResource(R.string.subtitle_style)
             PlayerSettingsPage.Equalizer -> stringResource(R.string.equalizer)
@@ -158,6 +161,7 @@ fun SettingsMenuDialog(
                         playerState = playerState,
                         autoplayEnabled = autoplayEnabled,
                         subtitlesEnabled = subtitlesEnabled,
+                        videoDelayMs = videoDelayMs,
                         ambientModeEnabled = ambientModeEnabled,
                         onNavigateToPage = { currentPage = it },
                         onShowSubtitleStyle = {
@@ -245,6 +249,10 @@ fun SettingsMenuDialog(
                     )
                 }
 
+                PlayerSettingsPage.VideoDelay -> {
+                    VideoDelayRoute()
+                }
+
                 PlayerSettingsPage.Equalizer -> {
                     val navigator = LocalMediaNavigator.current
                     EqQuickPanel(
@@ -293,6 +301,7 @@ enum class PlayerSettingsPage {
     Quality,
     Speed,
     Audio,
+    VideoDelay,
     Subtitles,
     SubtitleStyle,
     Equalizer,

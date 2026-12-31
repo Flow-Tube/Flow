@@ -13,6 +13,10 @@ import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.renderer.subtitle.FlowSubtitleDecoderFactory
 import io.github.aedev.flow.player.subtitle.SubtitleDelay
@@ -73,6 +77,7 @@ open class CustomRenderersFactory(
                     .setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
                     .setEnableDurationToProgressUs(PlayerConfig.ENABLE_DYNAMIC_SCHEDULING),
                 speedHold,
+                EntryPointAccessors.fromApplication(context, VideoDelayEntryPoint::class.java).videoDelay(),
             ),
         )
     }
@@ -90,4 +95,10 @@ open class CustomRenderersFactory(
             },
         )
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface VideoDelayEntryPoint {
+    fun videoDelay(): VideoDelay
 }

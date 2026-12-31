@@ -198,6 +198,33 @@ internal object PlaybackIndex {
             section = R.string.eq_settings_section,
             destination = page,
         )
+    val videoDelay =
+        SettingEntry(
+            key = "playback.video_delay",
+            title = R.string.video_delay,
+            summary = R.string.video_delay_summary,
+            keywords = R.string.settings_keywords_video_delay,
+            section = R.string.eq_settings_section,
+            destination = page,
+        )
+    val videoDelayBluetoothOnly =
+        SettingEntry(
+            key = "playback.video_delay_bluetooth_only",
+            title = R.string.video_delay_bluetooth_only,
+            summary = R.string.video_delay_bluetooth_summary,
+            keywords = R.string.settings_keywords_video_delay,
+            section = R.string.eq_settings_section,
+            destination = page,
+        )
+    val videoDelayMenu =
+        SettingEntry(
+            key = "playback.video_delay_menu",
+            title = R.string.video_delay_player_menu,
+            summary = R.string.video_delay_player_menu_summary,
+            section = R.string.eq_settings_section,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val autoPip =
         SettingEntry(
             key = "playback.auto_pip",
@@ -515,6 +542,9 @@ internal object PlaybackIndex {
             resumeRewindMinPause,
             normalizeVolume,
             stableVolume,
+            videoDelay,
+            videoDelayBluetoothOnly,
+            videoDelayMenu,
             rememberSpeed,
             musicNormalSpeed,
             speedPerChannel,

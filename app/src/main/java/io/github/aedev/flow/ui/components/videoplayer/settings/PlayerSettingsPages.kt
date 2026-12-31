@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ import io.github.aedev.flow.player.state.SubtitleOrigin
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowRowGroup
+import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSelectionRow
 import io.github.aedev.flow.ui.components.shared.MediaAudioTrackRow
 import io.github.aedev.flow.ui.components.shared.MediaPlaybackSpeedPicker
@@ -153,6 +156,35 @@ internal fun PlayerSettingsSphericalDragSpeedPage(
                 selected = speed == currentSpeed,
                 shape = flowRowGroupShape(index, SPHERICAL_DRAG_SPEEDS.size),
                 onClick = { onSpeedSelected(speed) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PlayerSettingsAudioGroup(
+    title: String,
+    onAudio: () -> Unit,
+    delayMs: Int?,
+    onVideoDelay: () -> Unit,
+    selectedTrack: String? = null,
+) {
+    FlowSectionHeader(stringResource(R.string.audio_settings_title))
+    FlowRowGroup {
+        FlowNavRow(
+            leadingIcon = Icons.Filled.AudioFile,
+            title = title,
+            trailingText = selectedTrack,
+            shape = flowRowGroupShape(0, if (delayMs == null) 1 else 2),
+            onClick = onAudio,
+        )
+        delayMs?.let { milliseconds ->
+            FlowNavRow(
+                leadingIcon = Icons.Rounded.AvTimer,
+                title = stringResource(R.string.video_delay),
+                trailingText = stringResource(R.string.settings_milliseconds_value, milliseconds.toString()),
+                shape = flowRowGroupShape(1, 2),
+                onClick = onVideoDelay,
             )
         }
     }

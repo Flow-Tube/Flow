@@ -103,6 +103,12 @@ internal fun SettingsListScope.playbackSections(
         )
         switch(PlaybackIndex.normalizeVolume, viewModel.normalizeVolume, viewModel::setNormalizeVolume)
         switch(PlaybackIndex.stableVolume, viewModel.stableVolume, viewModel::setStableVolume)
+        choice(PlaybackIndex.videoDelay, onClick = { openDialog(PlaybackDialog.VIDEO_DELAY) }) {
+            val delayMs by viewModel.videoDelayMs.collectAsStateWithLifecycle()
+            stringResource(R.string.settings_milliseconds_value, delayMs.toString())
+        }
+        switch(PlaybackIndex.videoDelayBluetoothOnly, viewModel.videoDelayBluetoothOnly, viewModel::setVideoDelayBluetoothOnly)
+        switch(PlaybackIndex.videoDelayMenu, viewModel.videoDelayMenu, viewModel::setVideoDelayMenu)
     }
     group(key = "playback.speed", header = R.string.settings_section_speed) {
         switch(PlaybackIndex.rememberSpeed, viewModel.rememberSpeed, viewModel::setRememberSpeed)
@@ -207,6 +213,7 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackButtonsIndex.saveFrameButton, viewModel.saveFrameButton, viewModel::setSaveFrameButton)
         switch(PlaybackButtonsIndex.lockButton, viewModel.lockButton, viewModel::setLockButton)
         switch(PlaybackButtonsIndex.speedIndicator, viewModel.speedIndicator, viewModel::setSpeedIndicator)
+        switch(PlaybackButtonsIndex.videoDelayButton, viewModel.videoDelayButton, viewModel::setVideoDelayButton)
         switch(PlaybackButtonsIndex.commentsButton, viewModel.commentsButton, viewModel::setCommentsButton)
         switch(PlaybackButtonsIndex.fullscreenActionRow, viewModel.fullscreenActionRow, viewModel::setFullscreenActionRow)
         switch(PlaybackButtonsIndex.sponsorBlockButton, viewModel.sponsorBlockButton, viewModel::setSponsorBlockButton)

@@ -206,6 +206,9 @@ internal fun VideoStageControls(
             onSettingsClick = { screenState.open(PlayerSheet.Settings()) },
             onQualityClick = { screenState.open(PlayerSheet.Settings(PlayerSettingsPage.Quality)) },
             onSpeedClick = { screenState.open(PlayerSheet.Settings(PlayerSettingsPage.Speed)) },
+            onVideoDelayClick =
+                { screenState.open(PlayerSheet.Settings(PlayerSettingsPage.VideoDelay)) }
+                    .takeIf { prefs.videoDelay.showButton && !controlsState.isCasting && !controlsState.isSoundOnly },
             onFullscreenClick = { screenState.toggleFullscreen() },
             onResizeClick = {
                 screenState.onInteraction()

@@ -87,6 +87,15 @@ internal object PlaybackButtonsIndex {
             section = R.string.settings_section_player_buttons,
             destination = page,
         )
+    val videoDelayButton =
+        SettingEntry(
+            key = "playback.video_delay_button",
+            title = R.string.video_delay_player_button,
+            summary = R.string.video_delay_player_button_summary,
+            section = R.string.settings_section_player_buttons,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val commentsButton =
         SettingEntry(
             key = "playback.comments_button",
@@ -152,6 +161,7 @@ internal object PlaybackButtonsIndex {
             saveFrameButton,
             lockButton,
             speedIndicator,
+            videoDelayButton,
             commentsButton,
             fullscreenActionRow,
             sponsorBlockButton,
