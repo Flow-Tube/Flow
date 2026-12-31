@@ -27,13 +27,18 @@ internal enum class PlayerLayoutMode {
  * down one edge; upright it wants the full width and a grid, which is [PlayerLayoutMode.MEDIUM] and
  * is what YouTube does on the same device. The pane is for windows that are actually wider than
  * they are tall.
+ *
+ * A phone turned sideways never gets a detail layout: there it goes fullscreen, also when a small
+ * display size gives its window the room of a tablet's (#3133).
  */
 internal fun playerWindowLayoutModeFor(
     windowSizeClass: WindowSizeClass,
     isLandscapeWindow: Boolean,
+    isPhone: Boolean,
 ): PlayerLayoutMode =
     when {
         !windowSizeClass.isMediumHeight -> PlayerLayoutMode.COMPACT
+        isPhone && isLandscapeWindow -> PlayerLayoutMode.COMPACT
         windowSizeClass.isExpandedWidth && isLandscapeWindow -> PlayerLayoutMode.WIDE
         windowSizeClass.isMediumWidth -> PlayerLayoutMode.MEDIUM
         else -> PlayerLayoutMode.COMPACT
@@ -46,11 +51,12 @@ internal fun playerWindowLayoutModeFor(
 internal fun playerLayoutModeFor(
     windowSizeClass: WindowSizeClass,
     isLandscapeWindow: Boolean,
+    isPhone: Boolean,
     isFullscreen: Boolean,
     isInPipMode: Boolean,
 ): PlayerLayoutMode =
     if (isFullscreen || isInPipMode) {
         PlayerLayoutMode.COMPACT
     } else {
-        playerWindowLayoutModeFor(windowSizeClass, isLandscapeWindow)
+        playerWindowLayoutModeFor(windowSizeClass, isLandscapeWindow, isPhone)
     }

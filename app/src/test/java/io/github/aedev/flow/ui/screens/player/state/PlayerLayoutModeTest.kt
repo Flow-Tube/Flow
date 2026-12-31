@@ -13,9 +13,11 @@ class PlayerLayoutModeTest {
     private fun modeFor(
         widthDp: Int,
         heightDp: Int,
+        isPhone: Boolean = false,
     ) = playerLayoutModeFor(
         windowSizeClass = window(widthDp, heightDp),
         isLandscapeWindow = widthDp > heightDp,
+        isPhone = isPhone,
         isFullscreen = false,
         isInPipMode = false,
     )
@@ -60,13 +62,21 @@ class PlayerLayoutModeTest {
     }
 
     @Test
+    fun `a phone turned sideways never gets a detail layout, whatever its display size`() {
+        // A Pixel 9 Pro XL at the smallest display size, the phone the two panes were reported on (#3133).
+        assertThat(modeFor(1174, 527, isPhone = true)).isEqualTo(PlayerLayoutMode.COMPACT)
+        assertThat(modeFor(1174, 527, isPhone = false)).isEqualTo(PlayerLayoutMode.WIDE)
+        assertThat(modeFor(800, 590, isPhone = true)).isEqualTo(PlayerLayoutMode.COMPACT)
+    }
+
+    @Test
     fun `fullscreen and pip collapse every window to compact`() {
         val expandedLandscape = window(1280, 800)
         assertThat(
-            playerLayoutModeFor(expandedLandscape, isLandscapeWindow = true, isFullscreen = true, isInPipMode = false),
+            playerLayoutModeFor(expandedLandscape, isLandscapeWindow = true, isPhone = false, isFullscreen = true, isInPipMode = false),
         ).isEqualTo(PlayerLayoutMode.COMPACT)
         assertThat(
-            playerLayoutModeFor(expandedLandscape, isLandscapeWindow = true, isFullscreen = false, isInPipMode = true),
+            playerLayoutModeFor(expandedLandscape, isLandscapeWindow = true, isPhone = false, isFullscreen = false, isInPipMode = true),
         ).isEqualTo(PlayerLayoutMode.COMPACT)
     }
 
@@ -94,11 +104,11 @@ class PlayerLayoutModeTest {
 
     @Test
     fun `the window mode ignores fullscreen and pip`() {
-        assertThat(playerWindowLayoutModeFor(window(1280, 800), isLandscapeWindow = true))
+        assertThat(playerWindowLayoutModeFor(window(1280, 800), isLandscapeWindow = true, isPhone = false))
             .isEqualTo(PlayerLayoutMode.WIDE)
-        assertThat(playerWindowLayoutModeFor(window(840, 1200), isLandscapeWindow = false))
+        assertThat(playerWindowLayoutModeFor(window(840, 1200), isLandscapeWindow = false, isPhone = false))
             .isEqualTo(PlayerLayoutMode.MEDIUM)
-        assertThat(playerWindowLayoutModeFor(window(891, 411), isLandscapeWindow = true))
+        assertThat(playerWindowLayoutModeFor(window(891, 411), isLandscapeWindow = true, isPhone = false))
             .isEqualTo(PlayerLayoutMode.COMPACT)
     }
 }

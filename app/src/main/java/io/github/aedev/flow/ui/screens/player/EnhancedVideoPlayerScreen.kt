@@ -58,6 +58,7 @@ import io.github.aedev.flow.ui.screens.player.state.queueDockPlacement
 import io.github.aedev.flow.ui.screens.player.state.rememberPlayerCommentsUiState
 import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
+import io.github.aedev.flow.ui.utils.rememberIsPhoneScreen
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -95,6 +96,7 @@ internal fun EnhancedVideoPlayerScreen(
     val context = LocalContext.current
     val windowSizeClass = LocalWindowSizeClass.current
     val isLandscapeWindow = LocalWindowIsLandscape.current
+    val isPhone = rememberIsPhoneScreen()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -125,6 +127,7 @@ internal fun EnhancedVideoPlayerScreen(
             playerLayoutModeFor(
                 windowSizeClass = windowSizeClass,
                 isLandscapeWindow = isLandscapeWindow,
+                isPhone = isPhone,
                 isFullscreen = isFullscreenShown,
                 isInPipMode = isInPipMode,
             )
