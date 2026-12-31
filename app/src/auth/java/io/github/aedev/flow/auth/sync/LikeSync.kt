@@ -1,5 +1,6 @@
 package io.github.aedev.flow.auth.sync
 
+import android.os.SystemClock
 import io.github.aedev.flow.auth.account.AccountSettings
 import io.github.aedev.flow.auth.account.SignedResult
 import io.github.aedev.flow.auth.account.YouTubeAccounts
@@ -11,6 +12,7 @@ import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
+import io.github.aedev.flow.innertube.pages.VideoPlaylistPage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -27,6 +29,8 @@ internal class LikesRead(
     val complete: Boolean,
     /** The ids of Liked videos' first page, newest first. */
     val top: List<String>,
+    /** The ids of Liked music's first page, newest first. */
+    val topSongs: List<String>,
 )
 
 /**
@@ -53,10 +57,18 @@ class LikeSync
             if (likesReadInFull(state.read(account), System.currentTimeMillis())) run(full = true)
         }
 
+        @Volatile private var lastRunMs = 0L
+
+        /** Reads the first pages again on a return to Flow after [RETURN_EVERY_MS]. */
+        suspend fun runWhenDue() {
+            if (lastRunMs != 0L && SystemClock.elapsedRealtime() - lastRunMs >= RETURN_EVERY_MS) run()
+        }
+
         /** Brings likes in step from the first pages, or with [full] from every page. */
         suspend fun run(full: Boolean = false) {
             if (!running.tryLock()) return
             try {
+                lastRunMs = SystemClock.elapsedRealtime()
                 sync(full)
             } finally {
                 running.unlock()
@@ -77,7 +89,11 @@ class LikeSync
                 liked.associateTo(HashMap()) { it.videoId to LocalRating.LIKED } +
                     likes.dislikedVideoIds().associateWith { LocalRating.DISLIKED }
             val asked = if (read.complete) emptySet() else record?.absentOnce.orEmpty()
-            val plan = confirmed(planLikeSync(read.likes, read.complete, read.top, local, record, now), asked)
+            val first = planLikeSync(read.likes, read.complete, read.top, local, record, now)
+            val songs = if (read.complete) emptySet() else songsToAsk(read.likes, read.topSongs, local, record, first)
+            val songAnswers = songs.take(LIKE_QUESTIONS_MAX).associateWith { asksLiked(it) }
+            val plan = confirmed(first, record, asked).dropping(songAnswers.filterValues { it == false }.keys)
+            val unanswered = songs.filterTo(HashSet()) { songAnswers[it] == null }
             val fixOrder = read.complete && record?.ordered != true
             val dates = likeDates(read.likes, liked.associate { it.videoId to it.likedAt }, now, fixOrder)
             apply(plan, local, dates)
@@ -93,6 +109,7 @@ class LikeSync
                     scanAtMs = if (read.complete) now else latest?.scanAtMs ?: 0L,
                     pending = pending,
                     top = plan.top,
+                    topSongs = withMissing(read.topSongs, record?.topSongs.orEmpty(), unanswered),
                     ordered = latest?.ordered == true || fixOrder,
                     disliked = latest?.disliked.orEmpty(),
                 )
@@ -100,13 +117,23 @@ class LikeSync
             lastRun = LikeSyncResult(read.likes.size, read.complete, plan.like.size, plan.drop.size, resent.size, plan.resend.size)
         }
 
-        /** The next read can be minutes away, or hours after a full one, so the few likes newly missing are asked about one by one. */
+        /**
+         * The next read can be minutes away, or hours after a full one, so the few likes newly missing are asked about one
+         * by one. When many are gone at once a few of them are asked about first, as YouTube may have sent a short or empty
+         * list.
+         */
         private suspend fun confirmed(
             plan: LikeSyncPlan,
+            record: LikeSyncRecord?,
             asked: Set<String>,
         ): LikeSyncPlan {
+            val leaving = plan.absentOnce + plan.drop
+            if (leaving.size > LIKE_QUESTIONS_MAX) {
+                val newest = record?.top.orEmpty().filter { it in leaving }
+                val sample = (newest + leaving).distinct().take(LIKE_QUESTIONS_MAX)
+                return if (lossIsReal(sample.map { asksLiked(it) })) plan else plan.keeping(leaving)
+            }
             val missing = plan.absentOnce - asked
-            if (missing.size > LIKE_QUESTIONS_MAX) return plan
             val gone = missing.filterTo(HashSet()) { asksLiked(it) == false }
             return plan.dropping(gone)
         }
@@ -149,15 +176,16 @@ class LikeSync
                     all.map { AccountLike(it, music = it.id in musicIds) },
                     complete = videos.second && music.second,
                     top = videos.first.take(videos.third).map { it.id },
+                    topSongs = music.first.take(music.third).map { it.id },
                 )
             }
 
-        /** Every video of [playlistId] up to [maxPages] pages, and whether that was all of it; null when the first failed. */
+        /** Every video of [playlistId] up to [maxPages] pages, and whether that was all of it; null when the first failed or could not be read. */
         private suspend fun readAll(
             playlistId: String,
             maxPages: Int,
         ): Triple<List<Video>, Boolean, Int>? {
-            val first = YouTube.videoPlaylistPage(playlistId).getOrNull() ?: return null
+            val first = YouTube.videoPlaylistPage(playlistId).getOrNull()?.takeIf { it.isLikeList() } ?: return null
             val videos = first.videos.toMutableList()
             val firstPage = videos.size
             var next = first.continuation
@@ -187,8 +215,12 @@ class LikeSync
             const val LIKED_ID = "LL"
             const val LIKED_MUSIC_ID = "LM"
             const val MAX_PAGES = 100
+            const val RETURN_EVERY_MS = 2 * 60_000L
         }
     }
+
+/** Whether YouTube sent a list of likes, an empty one included, and not a page without one or one Flow can't read. */
+internal fun VideoPlaylistPage.isLikeList(): Boolean = !isUnreadable && (title != null || videos.isNotEmpty())
 
 /** One run of [LikeSync]: what it read and what it changed. */
 internal data class LikeSyncResult(

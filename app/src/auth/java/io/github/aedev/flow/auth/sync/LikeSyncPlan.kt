@@ -28,6 +28,8 @@ internal data class LikeSyncRecord(
     val pending: Map<String, PendingVote> = emptyMap(),
     /** The first page of Liked videos as last read, newest first. */
     val top: List<String> = emptyList(),
+    /** The first page of Liked music as last read, newest first: a song can sit far down in Liked videos. */
+    val topSongs: List<String> = emptyList(),
     /** Flow's likes were put in the account's order once; ones imported before that were all dated when they came in. */
     val ordered: Boolean = false,
     /** Videos the account is known to dislike; YouTube lists them nowhere, so each was seen on its own watch page or sent. */
@@ -60,6 +62,9 @@ internal class LikeSyncPlan(
     /** The first page to remember, with likes missing once kept where they were, so the next read can confirm them. */
     val top: List<String>,
 ) {
+    /** This plan with [ids] left as they are, when the read that missed them can't be believed. */
+    fun keeping(ids: Set<String>) = LikeSyncPlan(like, drop - ids, resend, settled, seen + ids, absentOnce - ids, top)
+
     /** This plan with [gone], likes YouTube itself said are no longer there, dropped now. */
     fun dropping(gone: Set<String>) =
         LikeSyncPlan(like, drop + gone, resend, settled, seen - gone, absentOnce - gone, top.filterNot { it in gone })
@@ -152,6 +157,28 @@ internal fun goneFromTop(
     val lastKept = before.indexOfLast { it in now }
     return before.take(lastKept.coerceAtLeast(0)).filterTo(HashSet()) { it !in onAccount }
 }
+
+/**
+ * Songs Flow has as liked that are gone from Liked music's first page, judged as [goneFromTop] does. They may still sit in
+ * Liked videos below what a short read reaches, so each is dropped only once YouTube itself says it is no longer liked.
+ */
+internal fun songsToAsk(
+    account: List<AccountLike>,
+    topSongs: List<String>,
+    local: Map<String, LocalRating>,
+    record: LikeSyncRecord?,
+    plan: LikeSyncPlan,
+): Set<String> {
+    val onAccount = account.mapTo(HashSet()) { it.video.id }
+    return goneFromTop(record?.topSongs.orEmpty(), topSongs.toHashSet(), onAccount)
+        .filterTo(HashSet()) {
+            local[it] == LocalRating.LIKED && it !in record?.pending.orEmpty() && it !in plan.drop &&
+                it !in plan.absentOnce
+        }
+}
+
+/** Whether many likes gone at once really are gone, from what YouTube says about a few of them: true, false, or null for no answer. */
+internal fun lossIsReal(answers: List<Boolean?>): Boolean = false in answers && true !in answers
 
 /** [now] with each of [missing] put back where it sat in [before]: just ahead of the first like below it still listed. */
 internal fun withMissing(
@@ -247,10 +274,11 @@ internal fun LikeSyncRecord?.afterSent(
         seen = if (liked) current.seen + videoId else current.seen - videoId,
         absentOnce = current.absentOnce - videoId,
         top = if (liked) listOf(videoId) + top else top,
+        topSongs = if (liked) current.topSongs else current.topSongs - videoId,
     )
 }
 
-/** How many likes gone from one full read are asked about one by one; more than that wait for the next full read. */
+/** How many likes gone from one read are asked about one by one; of more than that, this many are asked to check the read. */
 internal const val LIKE_QUESTIONS_MAX = 10
 
 /** Whether the account likes the video a YouTube Music `next` answer is for; null when it does not say. */
