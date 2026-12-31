@@ -32,6 +32,7 @@ import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.rememberIsInPipMode
 import io.github.aedev.flow.ui.utils.rememberIsInSplitOrFreeformWindow
+import io.github.aedev.flow.ui.utils.rememberIsPhoneScreen
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.launch
 
@@ -119,7 +120,8 @@ fun VideoPlayerHost(
     val isLandscape = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val windowSizeClass = LocalWindowSizeClass.current
     val isLandscapeWindow = LocalWindowIsLandscape.current
-    val windowLayoutMode = playerWindowLayoutModeFor(windowSizeClass, isLandscapeWindow)
+    val isPhone = rememberIsPhoneScreen()
+    val windowLayoutMode = playerWindowLayoutModeFor(windowSizeClass, isLandscapeWindow, isPhone)
     val isLargeWindow = windowLayoutMode != PlayerLayoutMode.COMPACT
     val isTwoPaneWindow = windowLayoutMode == PlayerLayoutMode.WIDE
     val windowShared = rememberIsInSplitOrFreeformWindow()
@@ -129,6 +131,7 @@ fun VideoPlayerHost(
         playerLayoutModeFor(
             windowSizeClass = windowSizeClass,
             isLandscapeWindow = isLandscapeWindow,
+            isPhone = isPhone,
             isFullscreen = screenState.isFullscreen,
             isInPipMode = localIsInPipMode,
         )

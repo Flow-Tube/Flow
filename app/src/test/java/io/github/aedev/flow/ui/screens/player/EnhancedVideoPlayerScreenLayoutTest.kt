@@ -289,11 +289,10 @@ class EnhancedVideoPlayerScreenLayoutTest {
 
     @Test
     @Config(qualifiers = "sw411dp-w960dp-h700dp-land")
-    fun aPhoneInAnExpandedWindowAddsTheSideColumn() {
+    fun aPhoneTurnedSidewaysStaysCompactInAnExpandedWindow() {
         setScreen()
 
-        rule.onNodeWithText(video.title).assertExists()
-        sideColumnCloseChat.assertExists()
+        assertSingleColumn()
     }
 
     @Test
