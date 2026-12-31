@@ -40,7 +40,8 @@ internal fun DownloadDropdownRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .dpadVerticalFocusExit(),
         )
         ExposedDropdownMenu(
             expanded = expanded,
