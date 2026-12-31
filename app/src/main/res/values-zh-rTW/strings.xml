@@ -548,7 +548,7 @@
     <string name="location_custom_manual_desc">輸入絕對路徑，例如：/storage/emulated/0/MyFolder</string>
     <string name="bedtime_notification_note">開始時會傳送通知。</string>
     <string name="deep_flow_duration_12h">12 小時</string>
-    <string name="proxy_settings_description">透過 HTTP 或 SOCKS5 Proxy 轉送遠端流量。投放和區域網路裝置仍會直接連線。</string>
+    <string name="proxy_settings_description">透過 HTTP 或 SOCKS5 Proxy 轉送遠端流量。區域網路中的裝置仍會直接連線。</string>
     <string name="buffer_profile_stable">穩定版（預設）</string>
     <string name="theme_name_deep_ocean">深海蔚藍</string>
     <string name="currently_blocked">目前已被阻止</string>
@@ -1895,7 +1895,7 @@
         <item quantity="other">%d 筆搜尋</item>
     </plurals>
     <string name="import_yt_playlist">匯入 YouTube 播放清單</string>
-    <string name="import_yt_playlist_desc">從 YouTube Takeout 的 CSV 檔（Playlist-&lt;name&gt;.csv） 匯入播放清單。</string>
+    <string name="import_yt_playlist_desc">從 YouTube Takeout 的 CSV 檔，或每行一個 YouTube 連結的文字檔匯入播放清單。</string>
     <string name="import_yt_watch_later">匯入稍後觀看</string>
     <string name="import_yt_watch_later_desc">將 YouTube Takeout 的 CSV 檔直接匯入你的「稍後觀看」清單，檔名不限。</string>
     <string name="import_yt_music_playlist">匯入 YouTube Music 播放清單</string>
@@ -1905,7 +1905,7 @@
     </plurals>
     <string name="import_yt_playlist_failed_template">無法匯入播放清單：%1$s</string>
     <string name="import_yt_history_empty_error">此檔案中找不到任何觀看記錄。請確認這是 YouTube Takeout 的 watch-history.html 檔案。</string>
-    <string name="import_yt_playlist_empty_error">此 CSV 檔中找不到任何影片。請確認這是 YouTube Takeout 的播放清單 CSV 檔。</string>
+    <string name="import_yt_playlist_empty_error">這個檔案中找不到任何影片。請使用 YouTube Takeout 的播放清單 CSV 檔，或每行一個 YouTube 連結的文字檔。</string>
     <string name="download_settings_title">下載設定</string>
     <string name="files_access_title">檔案存取權</string>
     <string name="files_access_granted_subtitle">已允許</string>
@@ -6000,7 +6000,7 @@
     <string name="auth_login_not_supported">這個帳戶無法在此使用。</string>
     <string name="auth_sync_header">與 YouTube 同步</string>
     <string name="auth_mirror_title">同步喜歡和訂閱</string>
-    <string name="auth_mirror_summary">在 Flow 中按喜歡或追蹤的內容，YouTube 上也會同步喜歡或訂閱</string>
+    <string name="auth_mirror_summary">在 Flow 或 YouTube 所做的變更會同步到兩邊</string>
     <string name="auth_history_title">加入 YouTube 觀看記錄</string>
     <string name="auth_history_summary">在 Flow 中播放的影片、Shorts 和歌曲會顯示在你的 YouTube 觀看記錄中</string>
     <string name="auth_history_paused_summary">你的 YouTube 觀看記錄已暫停，因此不會新增任何內容</string>
@@ -6101,4 +6101,74 @@
     <string name="notif_type_scheduled">預定直播和首播</string>
     <string name="notif_type_scheduled_subtitle">關閉後，只有開始時才會通知你</string>
     <string name="subscribe_menu_live_streams">直播</string>
+    <string name="settings_quality_software_av1">無硬體支援也使用 AV1</string>
+    <string name="settings_quality_software_av1_summary">可節省數據用量，但較耗電，播放可能會卡頓</string>
+    <string name="comments_search">搜尋留言</string>
+    <string name="comments_search_close">關閉搜尋</string>
+    <string name="comments_search_note">只搜尋目前已載入的留言</string>
+    <plurals name="comments_search_matches">
+        <item quantity="one">%1$d match in %2$d loaded comments</item>
+        <item quantity="other">在已載入的 %2$d 則留言中，有 %1$d 則相符</item>
+    </plurals>
+    <string name="comments_search_none">已載入的留言中沒有相符項目</string>
+    <string name="comments_search_more">繼續搜尋</string>
+    <string name="comments_search_all_read">已搜尋所有留言</string>
+    <string name="video_title_unavailable">無法取得標題</string>
+    <string name="import_libretube_history">匯入 LibreTube 觀看記錄</string>
+    <string name="import_libretube_history_desc">從 LibreTube 備份檔（JSON）匯入影片和觀看進度。</string>
+    <string name="import_label_libretube_watch_history">LibreTube 觀看記錄</string>
+    <string name="settings_comment_profile_tap_title">從留言開啟頻道</string>
+    <string name="settings_comment_profile_tap_single">輕觸名稱</string>
+    <string name="settings_comment_profile_tap_double">輕觸兩下名稱</string>
+    <string name="settings_comment_profile_tap_off">關閉</string>
+    <string name="error_bot_wall_instance_hint">你也可以透過自己的伺服器播放，請前往「設定」›「網路」。</string>
+    <string name="profiles_add_to_home">新增到主畫面</string>
+    <string name="profiles_shortcut_deleted">這個個人檔案已刪除</string>
+    <string name="settings_keywords_video_instance">invidious、piped、站台、實例、伺服器、網路遭封鎖、隱私、前端</string>
+    <string name="settings_section_video_instance">自己的伺服器</string>
+    <string name="video_instance_title">Invidious 或 Piped 伺服器</string>
+    <string name="video_instance_not_set">未設定</string>
+    <string name="video_instance_footer">當 YouTube 封鎖你的網路時，透過這部伺服器播放影片、Shorts、音樂和下載內容。伺服器擁有者可以看到你透過它播放的內容。</string>
+    <string name="video_instance_use">使用時機</string>
+    <string name="video_instance_use_fallback">YouTube 失敗時</string>
+    <string name="video_instance_use_first">一律優先</string>
+    <string name="video_instance_dialog_body">輸入你自行架設或信任的伺服器。許多公開伺服器會封鎖應用程式，所以 Flow 會先試播一部影片。</string>
+    <string name="video_instance_invidious">Invidious</string>
+    <string name="video_instance_piped">Piped</string>
+    <string name="video_instance_address">網址</string>
+    <string name="video_instance_address_piped">API 網址</string>
+    <string name="video_instance_invalid">請輸入類似 https://example.com 的網址</string>
+    <string name="video_instance_checking">正在試播影片…</string>
+    <string name="video_instance_check_save">測試並儲存</string>
+    <string name="video_instance_save_anyway">仍要儲存</string>
+    <string name="video_instance_remove">移除</string>
+    <string name="video_instance_problem_unreachable">無法連上這部伺服器</string>
+    <string name="video_instance_problem_not_instance">這個網址沒有 Invidious 或 Piped API 回應。請檢查類型和網址。</string>
+    <string name="video_instance_problem_refused">伺服器拒絕了這項要求，擁有者可能已停止開放應用程式存取。</string>
+    <string name="video_instance_problem_no_streams">伺服器有回應，但沒有提供影片。Invidious 需要搭配 companion 服務才能提供影片。</string>
+    <string name="video_instance_problem_not_relaying">這部伺服器能列出影片，但不會轉送影片內容</string>
+    <string name="player_settings_pip_seek">在子母畫面中倒轉和快轉</string>
+    <string name="player_settings_pip_seek_subtitle">取代「背景播放」和「下一部」按鈕</string>
+    <string name="settings_keywords_pip_seek">pip、浮動視窗、彈出視窗、跳過、跳轉、10 秒</string>
+    <string name="post_image_save">儲存圖片</string>
+    <string name="post_images_save_all">儲存所有圖片</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Görsel, Pictures/Flow/Posts klasörüne kaydedildi</item>
+        <item quantity="other">已將 %d 張圖片儲存到 Pictures/Flow/Posts</item>
+    </plurals>
+    <plurals name="post_images_save_failed">
+        <item quantity="one">Görsel kaydedilemedi</item>
+        <item quantity="other">有圖片無法儲存</item>
+    </plurals>
+    <string name="downloads_storage_images">圖片 %1$s</string>
+    <string name="downloads_tab_images">圖片</string>
+    <string name="player_settings_shorts_playback_mode_once">播放一次（結束時停止）</string>
+    <string name="download_audio_quality">音訊品質</string>
+    <string name="settings_video_download_audio_quality">影片的音訊品質</string>
+    <string name="settings_video_download_audio_quality_summary">下載影片時使用</string>
+    <string name="player_appearance_moving_reflection_off">關閉</string>
+    <string name="player_appearance_moving_reflection_slow">慢速</string>
+    <string name="player_appearance_moving_reflection_real_time">即時</string>
+    <string name="player_appearance_reflection_blur_title">模糊倒影</string>
+    <string name="player_appearance_reflection_blur_subtitle">柔化控制項下方的鏡面倒影</string>
 </resources>
