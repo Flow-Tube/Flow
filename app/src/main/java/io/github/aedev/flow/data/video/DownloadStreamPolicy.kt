@@ -2,6 +2,8 @@ package io.github.aedev.flow.data.video
 
 import android.os.Build
 import io.github.aedev.flow.data.local.MusicAudioQuality
+import io.github.aedev.flow.data.video.downloader.tags.PlatformMp4Writer
+import io.github.aedev.flow.data.video.downloader.tags.mergeHeapBytes
 import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.selectAudioVariants
@@ -57,6 +59,7 @@ object DownloadStreamPolicy {
     private const val AUDIO_MP4 = "audio/mp4"
     private const val AUDIO_WEBM = "audio/webm"
     private const val MEDIUM_BITRATE = 128_000
+    private const val AAC_FRAME_US = 23_220L
     private val VIDEO_CONTAINERS = setOf("video/mp4", "video/webm", "video/3gpp")
 
     /** Codecs the MP4 muxer takes only with AAC; the Matroska writer takes any audio. */
@@ -83,16 +86,20 @@ object DownloadStreamPolicy {
      * HDR), highest resolution first, [codecPriority] within a resolution, then SDR before
      * HDR and the higher frame rate first. Formats with no URL are dropped: selecting one can only
      * fail. So is av1 before Android 10, whose reader can't open YouTube's av1 file for the merge.
+     * A very long video keeps only the codecs [PlatformMp4Writer] takes, when it has one (#3134).
      */
     fun buildDownloadVideoFormats(
         formats: List<Format>,
         sdk: Int = Build.VERSION.SDK_INT,
+        heapBytes: Long = Runtime.getRuntime().maxMemory(),
     ): List<Format> {
         val priority = codecPriority(sdk)
         return formats
             .filter { videoCodecKey(it) != "av1" || readableByAndroid("av1", sdk) }
             .filter { !it.url.isNullOrBlank() && it.height != null && containerOf(it.mimeType) in VIDEO_CONTAINERS }
-            .distinctBy { listOf(videoHeight(it), videoCodecKey(it), it.fps ?: 0, isHdr(it)) }
+            .let { usable ->
+                usable.filter { !outgrowsMedia3(it, heapBytes) || PlatformMp4Writer.canWrite(videoCodecKey(it), sdk) }.ifEmpty { usable }
+            }.distinctBy { listOf(videoHeight(it), videoCodecKey(it), it.fps ?: 0, isHdr(it)) }
             .sortedWith(
                 compareByDescending<Format> { videoHeight(it) }
                     .thenBy { priority[videoCodecKey(it)] ?: UNRANKED_CODEC }
@@ -100,6 +107,12 @@ object DownloadStreamPolicy {
                     .thenByDescending { it.fps ?: 0 },
             )
     }
+
+    /** Half the heap, as the rest of the app has to fit beside the index. */
+    private fun outgrowsMedia3(
+        format: Format,
+        heapBytes: Long,
+    ): Boolean = mergeHeapBytes(format.approxDurationMs?.toLongOrNull() ?: 0L, format.fps ?: 0, AAC_FRAME_US) > heapBytes / 2
 
     private fun audioBitrate(format: Format): Int = format.averageBitrate ?: format.bitrate
 
