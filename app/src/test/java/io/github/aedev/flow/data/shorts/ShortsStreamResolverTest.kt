@@ -76,6 +76,19 @@ class ShortsStreamResolverTest {
         )
 
     @Test
+    fun `a forgotten reel is looked up again and the others are kept`() =
+        runBlocking {
+            resolver.resolve("short", 720, "original")
+            resolver.resolve("other", 720, "original")
+            resolver.forget("short")
+
+            resolver.resolve("other", 720, "original")
+            assertEquals(2, extractions.get())
+            resolver.resolve("short", 720, "original")
+            assertEquals(3, extractions.get())
+        }
+
+    @Test
     fun `resolving carries the reel's identity from the same player response`() =
         runBlocking {
             val streams = resolver.resolve("reel1234567", targetHeight = 720, preferredAudioLanguage = "")

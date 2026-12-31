@@ -8,19 +8,23 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -34,9 +38,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.ThumbnailQuality
@@ -67,6 +76,7 @@ internal object ShortsOverlayDefaults {
     val PauseIndicatorSize = 72.dp
     val PauseIndicatorIconSize = 40.dp
     val LikeBurstSize = 120.dp
+    val FailedNoticeMaxWidth = 240.dp
 
     /** Room left between captions and the title and channel rows under them. */
     val CaptionsGap = 8.dp
@@ -196,21 +206,65 @@ internal fun ShortsReplayButton(
         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier = modifier,
     ) {
-        FilledIconButton(
-            onClick = onClick,
-            colors =
-                IconButtonDefaults.filledIconButtonColors(
-                    containerColor = PlayerScrimImmersiveBackdrop,
-                    contentColor = PlayerScrimContent,
-                ),
-            modifier = Modifier.size(ShortsOverlayDefaults.PauseIndicatorSize),
+        ShortsCentreButton(icon = Icons.Rounded.Replay, label = stringResource(R.string.player_replay), onClick = onClick)
+    }
+}
+
+/** Says that the reel cannot go on by itself, over its last picture, and loads it again on a tap. */
+@Composable
+internal fun ShortsReelFailedNotice(
+    visible: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+        modifier = modifier,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Replay,
-                contentDescription = stringResource(R.string.player_replay),
-                modifier = Modifier.size(ShortsOverlayDefaults.PauseIndicatorIconSize),
-            )
+            ShortsCentreButton(icon = Icons.Rounded.Refresh, label = stringResource(R.string.action_retry), onClick = onRetry)
+            Surface(color = PlayerScrimPanel, shape = MaterialTheme.shapes.medium) {
+                Text(
+                    text = stringResource(R.string.shorts_playback_failed),
+                    color = PlayerScrimContent,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .widthIn(max = ShortsOverlayDefaults.FailedNoticeMaxWidth)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ShortsCentreButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    FilledIconButton(
+        onClick = onClick,
+        colors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = PlayerScrimImmersiveBackdrop,
+                contentColor = PlayerScrimContent,
+            ),
+        modifier = Modifier.size(ShortsOverlayDefaults.PauseIndicatorSize),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(ShortsOverlayDefaults.PauseIndicatorIconSize),
+        )
     }
 }
 

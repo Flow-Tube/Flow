@@ -21,8 +21,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.ShortVideo
+import io.github.aedev.flow.data.shorts.ShortPlaybackStreams
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
+import io.github.aedev.flow.player.shorts.ShortsSlotStreams
 import io.github.aedev.flow.ui.components.shared.LocalNetworkOnline
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -57,6 +60,7 @@ internal fun ShortsPagerPlaybackEffects(
     isWifi: Boolean,
     playerPreferences: PlayerPreferences,
     viewModel: ShortsViewModel,
+    failure: ShortsReelFailure,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -74,6 +78,7 @@ internal fun ShortsPagerPlaybackEffects(
         val height = targetHeight ?: return@LaunchedEffect
         val current = shorts.getOrNull(playPage) ?: return@LaunchedEffect
         preparedShortId.value = null
+        failure.start(current.id)
         playerPool.initialize(context)
         playerPool.setCurrentVideo(current)
         val preferredLang = playerPreferences.preferredAudioLanguage.first()
@@ -92,14 +97,22 @@ internal fun ShortsPagerPlaybackEffects(
         // Only while the app is visible: a reel found later would start playing in the background.
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             val online = snapshotFlow { networkOnline.value }
-            if (!prepared) {
+            while (!prepared) {
                 prepared =
                     retryReelLookup(online, isRefused = { viewModel.isReelRefused(current.id) }) {
                         prepareReel(playerPool, viewModel, playPage, current, height, preferredLang, shouldPlay = true)
                     }
+                if (prepared) break
+                failure.awaitRetry()
+                viewModel.forgetStreams(current.id)
+                prepared = prepareReel(playerPool, viewModel, playPage, current, height, preferredLang, shouldPlay = true)
             }
             val player = playerPool.ownedPlayer(playPage, current.id) ?: return@repeatOnLifecycle
-            reloadLostReel(player.connectionLost(), online, reload = player::prepare)
+            launch { reloadLostReel(player.connectionLost(), online, reload = player::prepare) }
+            recoverStoppedReel(player.stoppedForGood(), failure) {
+                viewModel.forgetStreams(current.id)
+                reloadStoppedReel(playerPool, viewModel, playPage, current.id, height, preferredLang)
+            }
         }
     }
 
@@ -182,14 +195,8 @@ private suspend fun prepareReel(
         playerPool.prepare(
             index = index,
             videoId = short.id,
-            videoUrl = streams.videoUrl,
-            audioUrl = streams.audioUrl,
+            streams = streams.forSlot(),
             shouldPlay = shouldPlay,
-            videoDashManifest = streams.videoDashManifest,
-            audioDashManifest = streams.audioDashManifest,
-            loudnessGainDb = streams.loudnessGainDb,
-            videoAdaptiveManifest = streams.videoAdaptiveManifest,
-            captions = streams.captions,
         )
         return true
     } catch (e: Exception) {
@@ -197,6 +204,35 @@ private suspend fun prepareReel(
         return false
     }
 }
+
+private suspend fun reloadStoppedReel(
+    playerPool: ShortsPlayerPool,
+    viewModel: ShortsViewModel,
+    index: Int,
+    shortId: String,
+    targetHeight: Int,
+    preferredLang: String,
+) {
+    try {
+        val streams = viewModel.getPlaybackStreams(shortId, targetHeight, preferredLang) ?: return
+        playerPool.reloadStreams(index, shortId, streams.forSlot())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to load $shortId again", e)
+    }
+}
+
+private fun ShortPlaybackStreams.forSlot() =
+    ShortsSlotStreams(
+        videoUrl = videoUrl,
+        audioUrl = audioUrl,
+        videoManifest = videoDashManifest,
+        audioManifest = audioDashManifest,
+        loudnessGainDb = loudnessGainDb,
+        adaptiveManifest = videoAdaptiveManifest,
+        captions = captions,
+    )
 
 private suspend fun reloadReel(
     playerPool: ShortsPlayerPool,

@@ -177,6 +177,7 @@ fun ShortsScreen(
                 }
 
                 val playPage by rememberShortsPlayPage(pagerState)
+                val failure = remember { ShortsReelFailure() }
                 ShortsPagerPlaybackEffects(
                     playPage = playPage,
                     shorts = uiState.shorts,
@@ -184,6 +185,7 @@ fun ShortsScreen(
                     isWifi = isWifi,
                     playerPreferences = playerPreferences,
                     viewModel = viewModel,
+                    failure = failure,
                 )
 
                 VerticalPager(
@@ -211,6 +213,7 @@ fun ShortsScreen(
                         screenSheetOpen = screenSheetOpen,
                         bottomNavOverlayPadding = bottomNavOverlayPadding,
                         keyHoldActive = keyHoldActive && page == playPage,
+                        hasFailed = page == playPage && failure.failedShortId == short.id,
                         actions =
                             ShortsReelActions(
                                 onChannelClick = { onChannelClick(short.channelId) },
@@ -225,6 +228,7 @@ fun ShortsScreen(
                                 },
                                 onShareClick = { shareVideo(short.id, short.title, true) },
                                 onMoreClick = { settingsSheet.open(page, short.id) },
+                                onRetry = failure::retry,
                                 onVideoEnded = {
                                     scope.launch {
                                         if (page < pagerState.pageCount - 1) pagerState.animateScrollToPage(page + 1)

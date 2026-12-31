@@ -26,6 +26,7 @@ internal data class ShortsReelActions(
     val onShareClick: () -> Unit,
     val onMoreClick: () -> Unit,
     val onVideoEnded: () -> Unit = {},
+    val onRetry: () -> Unit = {},
 )
 
 @Immutable
