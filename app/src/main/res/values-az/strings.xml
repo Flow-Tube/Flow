@@ -6226,4 +6226,8 @@
     <string name="player_appearance_reflection_blur_subtitle">İdarəetmələrin altındakı güzgünü yumşalt</string>
     <string name="player_settings_shorts_playback_mode_once">Bir dəfə oynat (sonda dayandır)</string>
     <string name="downloads_tab_images">Şəkillər</string>
+    <string name="shorts_playback_failed">Bu Short hazırda oxudula bilməz</string>
+    <string name="download_failed_too_long">Bu yükləmə bu telefonda birləşdirmək üçün çox uzundur. H264 və ya daha aşağı keyfiyyəti sına.</string>
+    <string name="auth_login_load_failed">Giriş səhifəsi yüklənmədi. Bağlantınızı yoxlayın və yenidən cəhd edin.</string>
+    <string name="auth_login_no_webview">Daxil olmaq Android Sistemi WebView tələb edir, bu cihazda yoxdur və ya qapalıdır.</string>
 </resources>
