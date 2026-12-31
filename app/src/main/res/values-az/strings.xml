@@ -6202,4 +6202,28 @@
     <string name="video_instance_problem_refused">Bu server sorğunu rədd etdi. Sahibi tətbiq girişini söndürmüş ola bilər.</string>
     <string name="video_instance_problem_no_streams">Bu server cavab verir, amma video təqdim etmir. Bunun üçün Invidious-un müşayiətçi xidməti lazımdır.</string>
     <string name="video_instance_problem_not_relaying">Bu server videoları siyahılayır, amma ötürmür</string>
+    <string name="post_image_save">Şəkli saxla</string>
+    <string name="post_images_save_all">Bütün şəkilləri saxla</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Şəkil Pictures/Flow/Posts qovluğunda saxlanıldı</item>
+        <item quantity="other">%d şəkil Pictures/Flow/Posts qovluğunda saxlanıldı</item>
+    </plurals>
+    <plurals name="post_images_save_failed">
+        <item quantity="one">Şəkli saxlamaq mümkün olmadı</item>
+        <item quantity="other">Bəzi şəkilləri saxlamaq mümkün olmadı</item>
+    </plurals>
+    <string name="download_audio_quality">Səs keyfiyyəti</string>
+    <string name="player_settings_pip_seek">Şəkil içində şəkil rejimində geri və irəli çəkmək</string>
+    <string name="player_settings_pip_seek_subtitle">Arxa plan və növbəti əvəzinə</string>
+    <string name="downloads_storage_images">Şəkillər %1$s</string>
+    <string name="settings_keywords_pip_seek">pip, üzən pəncərə, popup, ötür, irəli çək, geri çək, 10 saniyə</string>
+    <string name="settings_video_download_audio_quality">Videolarda səs keyfiyyəti</string>
+    <string name="settings_video_download_audio_quality_summary">Video yükləyərkən istifadə olunur</string>
+    <string name="player_appearance_moving_reflection_off">Qapat</string>
+    <string name="player_appearance_moving_reflection_slow">Yavaş</string>
+    <string name="player_appearance_moving_reflection_real_time">Real vaxt</string>
+    <string name="player_appearance_reflection_blur_title">Əksini bulanıqlaşdır</string>
+    <string name="player_appearance_reflection_blur_subtitle">İdarəetmələrin altındakı güzgünü yumşalt</string>
+    <string name="player_settings_shorts_playback_mode_once">Bir dəfə oynat (sonda dayandır)</string>
+    <string name="downloads_tab_images">Şəkillər</string>
 </resources>
