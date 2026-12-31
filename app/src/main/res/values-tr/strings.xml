@@ -6208,4 +6208,28 @@
     <string name="video_instance_problem_refused">Bu sunucu isteği reddetti. Sahibi uygulama erişimini kapatmış olabilir.</string>
     <string name="video_instance_problem_no_streams">Bu sunucu yanıt veriyor ancak video vermiyor. Invidious bunun için yardımcı hizmetine ihtiyaç duyar.</string>
     <string name="video_instance_problem_not_relaying">Bu sunucu videoları listeliyor ancak bunları iletmiyor</string>
+    <string name="player_appearance_moving_reflection_off">Kapalı</string>
+    <string name="player_appearance_moving_reflection_slow">Yavaş</string>
+    <string name="player_appearance_moving_reflection_real_time">Gerçek zamanlı</string>
+    <string name="player_appearance_reflection_blur_title">Yansımayı bulanıklaştır</string>
+    <string name="player_appearance_reflection_blur_subtitle">Kontrollerin altındaki aynayı yumuşat</string>
+    <string name="post_image_save">Görseli kaydet</string>
+    <string name="post_images_save_all">Tüm görselleri kaydet</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Görsel, Pictures/Flow/Posts klasörüne kaydedildi</item>
+        <item quantity="other">%d görsel Pictures/Flow/Posts klasörüne kaydedildi</item>
+    </plurals>
+    <plurals name="post_images_save_failed">
+        <item quantity="one">Görsel kaydedilemedi</item>
+        <item quantity="other">Bazı görseller kaydedilemedi</item>
+    </plurals>
+    <string name="player_settings_shorts_playback_mode_once">Bir kez oynat (sonunda durdur)</string>
+    <string name="download_audio_quality">Ses kalitesi</string>
+    <string name="player_settings_pip_seek">Resim içinde resimde geri ve ileri sarma</string>
+    <string name="player_settings_pip_seek_subtitle">Arka plan ve sonraki düğmeleri yerine</string>
+    <string name="downloads_storage_images">Görseller %1$s</string>
+    <string name="downloads_tab_images">Görseller</string>
+    <string name="settings_keywords_pip_seek">pip, kayan pencere, açılır pencere, atla, ileri sar, 10 saniye</string>
+    <string name="settings_video_download_audio_quality">Videolarda ses kalitesi</string>
+    <string name="settings_video_download_audio_quality_summary">Bir video indirilirken kullanılır</string>
 </resources>
