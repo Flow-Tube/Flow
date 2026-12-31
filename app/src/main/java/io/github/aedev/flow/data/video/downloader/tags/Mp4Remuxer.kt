@@ -43,7 +43,7 @@ class Mp4Remuxer
             ) : Result
         }
 
-        enum class Reason { INPUT_MISSING, NO_TRACK, UNSUPPORTED_AUDIO, UNSUPPORTED_VIDEO, CANCELLED, MUX_FAILED, DISK_FULL }
+        enum class Reason { INPUT_MISSING, NO_TRACK, UNSUPPORTED_AUDIO, UNSUPPORTED_VIDEO, CANCELLED, MUX_FAILED, DISK_FULL, OUT_OF_MEMORY }
 
         private class Input(
             val extractor: MediaExtractor,
@@ -61,12 +61,14 @@ class Mp4Remuxer
             val failure: Result.Failure,
         ) : Exception(failure.message)
 
+        /** [hasRoomFor] gets the length of one audio frame in microseconds and may refuse the merge before anything is written. */
         fun remux(
             videoPath: String?,
             audioPath: String,
             outputPath: String,
             tags: DownloadTags? = null,
             tagRoomBytes: Int = 0,
+            hasRoomFor: (audioFrameUs: Long) -> Boolean = { true },
             isCancelled: () -> Boolean = { false },
             onProgress: ((Float) -> Unit)? = null,
         ): Result {
@@ -76,6 +78,10 @@ class Mp4Remuxer
             return try {
                 videoPath?.let { inputs += open(it, isVideo = true) }
                 inputs += open(audioPath, isVideo = false)
+                val audioFrameUs = frameUs(inputs.last().extractor)
+                if (!hasRoomFor(audioFrameUs)) {
+                    throw Rejection(Result.Failure(Reason.OUT_OF_MEMORY, "No room for the index, audio frames of $audioFrameUs us"))
+                }
                 output.parentFile?.mkdirs()
                 FileOutputStream(output).use { stream ->
                     // The index goes first when it fits, so a cast receiver or a network share can start
@@ -86,25 +92,20 @@ class Mp4Remuxer
                             .setAttemptStreamableOutputEnabled(true)
                             .experimentalSetFreeSpaceAfterFileTypeBox(tagRoomBytes)
                             .build()
-                    var closed = false
-                    try {
-                        inputs.forEach { it.muxerTrack = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(it.format)) }
-                        tags?.let { FlowTagFields.encode(it) }?.forEach { (field, value) ->
-                            muxer.addMetadataEntry(
-                                MdtaMetadataEntry(
-                                    FlowTagFields.mdtaKey(field),
-                                    value.toByteArray(Charsets.UTF_8),
-                                    MdtaMetadataEntry.TYPE_INDICATOR_STRING,
-                                ),
-                            )
-                        }
-                        val written = copyInterleaved(inputs, muxer, isCancelled, onProgress)
-                        if (written == 0L) throw Rejection(Result.Failure(Reason.NO_TRACK, "No samples to write"))
-                        muxer.close()
-                        closed = true
-                    } finally {
-                        if (!closed) runCatching { muxer.close() }
+                    inputs.forEach { it.muxerTrack = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(it.format)) }
+                    tags?.let { FlowTagFields.encode(it) }?.forEach { (field, value) ->
+                        muxer.addMetadataEntry(
+                            MdtaMetadataEntry(
+                                FlowTagFields.mdtaKey(field),
+                                value.toByteArray(Charsets.UTF_8),
+                                MdtaMetadataEntry.TYPE_INDICATOR_STRING,
+                            ),
+                        )
                     }
+                    val written = copyInterleaved(inputs, muxer, isCancelled, onProgress)
+                    if (written == 0L) throw Rejection(Result.Failure(Reason.NO_TRACK, "No samples to write"))
+                    // Only a finished file is closed through the muxer: closing builds the whole index in memory.
+                    muxer.close()
                 }
                 onProgress?.invoke(1f)
                 completed = true
@@ -120,6 +121,9 @@ class Mp4Remuxer
             } catch (e: Exception) {
                 Log.e(TAG, "Remux failed", e)
                 Result.Failure(if (DiskFull.isCause(e)) Reason.DISK_FULL else Reason.MUX_FAILED, e.message ?: e.javaClass.simpleName)
+            } catch (e: OutOfMemoryError) {
+                Log.e(TAG, "Remux ran out of memory", e)
+                Result.Failure(Reason.OUT_OF_MEMORY, e.message ?: e.javaClass.simpleName)
             } finally {
                 inputs.forEach { runCatching { it.extractor.release() } }
                 if (!completed) output.delete()
@@ -155,6 +159,15 @@ class Mp4Remuxer
                 extractor.release()
                 throw e
             }
+        }
+
+        /** The gap between the first two samples: YouTube's 48 kbps audio has frames twice as long as its other audio. */
+        private fun frameUs(extractor: MediaExtractor): Long {
+            val first = extractor.sampleTime
+            extractor.advance()
+            val gap = extractor.sampleTime - first
+            extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            return gap.coerceAtLeast(SHORTEST_AUDIO_FRAME_US)
         }
 
         private fun copyInterleaved(
@@ -240,12 +253,32 @@ internal fun indexRoomBytes(
     videoFps: Int,
     coverBytes: Int,
 ): Int {
-    val samples = durationMs / 1000.0 * (videoFps + AUDIO_FRAMES_PER_SECOND)
-    val needed = (samples * BYTES_PER_SAMPLE).toLong() + coverBytes + TEXT_TAG_BYTES
+    val samples = durationMs.coerceAtLeast(0L) * (videoFps + AUDIO_FRAMES_PER_SECOND) / 1000
+    val needed = samples * BYTES_PER_SAMPLE + coverBytes + TEXT_TAG_BYTES
     return (needed - MUXER_RESERVED_BYTES).coerceIn(0L, MAX_INDEX_ROOM_BYTES).toInt()
 }
 
+/**
+ * Java heap the merge needs at its peak: Mp4Muxer keeps a record of every sample and builds the index
+ * from them in memory. Measured on Android 17 with media3-muxer 1.11.0: 3 hours of 30 fps video with
+ * audio needed 82 to 88 MB, 10 hours of 48 kbps audio 102 to 110 MB. Too high a guess refuses
+ * downloads that would have finished, so it stays close to those.
+ */
+internal fun mergeHeapBytes(
+    durationMs: Long,
+    videoFps: Int,
+    audioFrameUs: Long,
+): Long {
+    val length = durationMs.coerceAtLeast(0L)
+    return length * videoFps / 1000 * HEAP_BYTES_PER_VIDEO_SAMPLE + length * 1000 / audioFrameUs * HEAP_BYTES_PER_AUDIO_SAMPLE
+}
+
+private const val HEAP_BYTES_PER_VIDEO_SAMPLE = 80
+private const val HEAP_BYTES_PER_AUDIO_SAMPLE = 145
 private const val AUDIO_FRAMES_PER_SECOND = 48
+
+/** 1024 samples at 48 kHz. */
+private const val SHORTEST_AUDIO_FRAME_US = 21_333L
 private const val BYTES_PER_SAMPLE = 20
 private const val TEXT_TAG_BYTES = 64 * 1024
 private const val MUXER_RESERVED_BYTES = 400_000L
