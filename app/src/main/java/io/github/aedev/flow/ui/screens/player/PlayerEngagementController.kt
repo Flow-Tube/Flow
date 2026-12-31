@@ -91,6 +91,12 @@ internal class PlayerEngagementController(
         }
     }
 
+    /** The screen's state was cleared, so the same video opened again has to be read again. */
+    fun stop() {
+        job?.cancel()
+        job = null
+    }
+
     fun observe(
         channelId: String,
         videoId: String,
