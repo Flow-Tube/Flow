@@ -6232,4 +6232,8 @@
     <string name="settings_keywords_pip_seek">pip, kayan pencere, açılır pencere, atla, ileri sar, 10 saniye</string>
     <string name="settings_video_download_audio_quality">Videolarda ses kalitesi</string>
     <string name="settings_video_download_audio_quality_summary">Bir video indirilirken kullanılır</string>
+    <string name="shorts_playback_failed">Bu Shorts şu anda oynatılamıyor</string>
+    <string name="download_failed_too_long">Bu indirme, bu telefonda birleştirilemeyecek kadar uzun. H264 veya daha düşük bir kalite deneyin.</string>
+    <string name="auth_login_load_failed">Oturum açma sayfası yüklenmedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="auth_login_no_webview">Oturum açma, bu cihazda eksik veya kapalı olan Android System WebView\'e ihtiyaç duyuyor.</string>
 </resources>
