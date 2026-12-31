@@ -6220,4 +6220,10 @@
     <string name="animated_artwork_search_failed">Certaines sources n\'ont pas répondu. Réessayez.</string>
     <string name="animated_artwork_search_no_loop">Aucune illustration animée ici</string>
     <string name="animated_artwork_search_check_failed">Impossible de vérifier celui-ci. Réessayez.</string>
+    <string name="lyrics_animation_fermata">Fermata</string>
+    <string name="lyrics_animation_fermata_detail">Les voyelles prolongées s\'écrivent comme suit : Staaay</string>
+    <string name="lyrics_animation_vibrato">Vibrato</string>
+    <string name="lyrics_animation_vibrato_detail">Une ligne ondulée passe sous le mot chanté</string>
+    <string name="lyrics_animation_marcato">Marcato</string>
+    <string name="lyrics_animation_marcato_detail">Une marque bien visible apparaît sur chaque mot</string>
 </resources>
