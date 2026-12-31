@@ -31,6 +31,8 @@ object TvRoutes {
 
     const val HISTORY = "history"
 
+    const val NOTIFICATIONS = "notifications"
+
     const val DOWNLOADS = "downloads"
 
     const val PLAYLISTS_KIND_ARG = "kind"

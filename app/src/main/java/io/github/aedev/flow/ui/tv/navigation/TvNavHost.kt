@@ -22,12 +22,15 @@ import io.github.aedev.flow.data.shorts.queue.openAtVideoId
 import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
+import io.github.aedev.flow.ui.components.settings.SettingsDestination
+import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.screens.channel.ChannelScreen
 import io.github.aedev.flow.ui.screens.history.HistoryScreen
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import io.github.aedev.flow.ui.screens.library.DownloadsScreen
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
+import io.github.aedev.flow.ui.screens.notifications.NotificationScreen
 import io.github.aedev.flow.ui.screens.playlists.PlaylistDetailScreen
 import io.github.aedev.flow.ui.screens.playlists.PlaylistsScreen
 import io.github.aedev.flow.ui.screens.search.SearchViewModel
@@ -145,6 +148,15 @@ fun TvNavHost(
                     onBackClick = { navController.popBackStack() },
                     onShortsQueue = { source -> source.openAtVideoId?.let(onPlayVideoId) },
                     onMusicClick = { track, queue -> musicPlayerViewModel.loadAndPlayTrack(track, queue) },
+                )
+            }
+        }
+        composable(TvRoutes.NOTIFICATIONS) {
+            TvScreenFrame {
+                NotificationScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onNotificationClick = onPlayVideoId,
+                    onOpenSettings = { navController.navigate(TvRoutes.settingsPage(SettingsTarget(SettingsDestination.NOTIFICATIONS))) },
                 )
             }
         }
