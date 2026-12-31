@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 
 class Mp4TagWriterTest {
     @get:Rule
@@ -82,6 +83,32 @@ class Mp4TagWriterTest {
         val covr = Mp4Fixtures.ilstData(ilst, "covr")!!
         assertThat(covr.first).isEqualTo(13)
         assertThat(covr.second).isEqualTo(jpeg)
+    }
+
+    @Test
+    fun `an index too large to load still gets its tags`() {
+        val index = 65L * 1024 * 1024
+        val file = folder.newFile("long.mp4")
+        file.writeBytes(Mp4Fixtures.ftyp())
+        val start = file.length()
+        RandomAccessFile(file, "rw").use {
+            it.seek(start)
+            it.writeInt((index + 8).toInt())
+            it.write("moov".toByteArray())
+            it.writeInt(index.toInt())
+            it.write("trak".toByteArray())
+            it.setLength(start + 8 + index)
+        }
+
+        writer.write(file, tags, jpeg)
+
+        RandomAccessFile(file, "r").use {
+            val moov = Mp4Boxes.topLevel(it.channel).last()
+            assertThat(moov.end).isEqualTo(file.length())
+            val children = Mp4Boxes.spans(it.channel, moov.payloadStart, moov.end)
+            assertThat(children.map { child -> child.type }).containsExactly("trak", "udta").inOrder()
+            assertThat(children.first().size).isEqualTo(index)
+        }
     }
 
     @Test

@@ -26,19 +26,25 @@ internal object Mp4Boxes {
         val payloadStart: Long get() = start + headerSize
     }
 
-    fun topLevel(channel: FileChannel): List<Span> {
-        val fileSize = channel.size()
+    fun topLevel(channel: FileChannel): List<Span> = spans(channel, 0L, channel.size())
+
+    /** The boxes between [from] and [to], reading only their headers. */
+    fun spans(
+        channel: FileChannel,
+        from: Long,
+        to: Long,
+    ): List<Span> {
         val spans = mutableListOf<Span>()
-        var position = 0L
+        var position = from
         val header = ByteBuffer.allocate(LARGE_HEADER_SIZE)
-        while (position < fileSize) {
-            if (fileSize - position < HEADER_SIZE) throw IOException("Trailing bytes after the last box at $position")
+        while (position < to) {
+            if (to - position < HEADER_SIZE) throw IOException("Trailing bytes after the last box at $position")
             header.clear()
-            header.limit(minOf(LARGE_HEADER_SIZE.toLong(), fileSize - position).toInt())
+            header.limit(minOf(LARGE_HEADER_SIZE.toLong(), to - position).toInt())
             while (header.hasRemaining()) {
                 if (channel.read(header, position + header.position()) < 0) break
             }
-            val span = parseHeader(header.array(), 0, header.position(), position, fileSize)
+            val span = parseHeader(header.array(), 0, header.position(), position, to)
             spans += span
             position = span.end
         }

@@ -53,6 +53,31 @@ internal object Mp4MoovFile {
         }
     }
 
+    /**
+     * Adds [box] to the end of a `moov` that closes the file without loading it, as the index of a
+     * very long video takes tens of megabytes. False, with the file untouched, when `moov` is not
+     * last, already has a box of that type, or could move to the front instead.
+     */
+    @Throws(IOException::class)
+    fun append(
+        file: File,
+        type: String,
+        box: ByteArray,
+    ): Boolean =
+        RandomAccessFile(file, "rw").use { raf ->
+            val channel = raf.channel
+            val boxes = Mp4Boxes.topLevel(channel)
+            val moov = boxes.lastOrNull()?.takeIf { it.type == MOOV && it.headerSize == Mp4Boxes.HEADER_SIZE } ?: return false
+            val newSize = moov.size + box.size
+            val (roomStart, roomEnd) = frontRoom(boxes)
+            if (newSize <= roomEnd - roomStart || newSize > UINT32_MAX) return false
+            if (Mp4Boxes.spans(channel, moov.payloadStart, moov.end).any { it.type == type }) return false
+            writeFully(channel, moov.end, box)
+            writeFully(channel, moov.start, ByteBuffer.allocate(4).putInt(newSize.toInt()).array())
+            channel.force(false)
+            true
+        }
+
     /** The widest run of `free` boxes ahead of `mdat`, where a trailing `moov` moves to; empty when there is none. */
     private fun frontRoom(boxes: List<Span>): Pair<Long, Long> {
         val mdat = boxes.indexOfFirst { it.type == MDAT }.takeIf { it >= 0 } ?: return 0L to 0L
