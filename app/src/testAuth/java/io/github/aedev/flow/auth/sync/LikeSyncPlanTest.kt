@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.account.VideoRating
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.pages.VideoPlaylistPage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
@@ -122,6 +123,54 @@ class LikeSyncPlanTest {
 
         val twice = plan(firstPage, local, lastRead.copy(absentOnce = once.absentOnce, top = once.top), complete = false)
         assertThat(twice.drop).containsExactly("b")
+    }
+
+    @Test
+    fun `a song gone from the first page of Liked music is asked about, however deep it was in Liked videos`() {
+        val local = listOf("a", "gone", "b", "video").associateWith { LocalRating.LIKED }
+        val record = LikeSyncRecord(seen = local.keys, scanAtMs = 1L, top = listOf("video"), topSongs = listOf("a", "gone", "b"))
+        val page = listOf(like("a", music = true), like("b", music = true), like("video"))
+        val short = plan(page, local, record, complete = false, top = listOf("video"))
+
+        assertThat(short.absentOnce).isEmpty()
+        assertThat(songsToAsk(page, listOf("a", "b"), local, record, short)).containsExactly("gone")
+        val newer = record.copy(pending = mapOf("gone" to PendingVote(VideoRating.LIKE, music = true, atMs = now)))
+        assertThat(songsToAsk(page, listOf("a", "b"), local, newer, short)).isEmpty()
+        assertThat(songsToAsk(page, listOf("new", "a"), local, record, short)).isEmpty()
+    }
+
+    @Test
+    fun `many likes gone at once are kept unless YouTube says so itself`() {
+        val ids = (1..300).map { "v$it" }
+        val local = ids.associateWith { LocalRating.LIKED }
+        val record = LikeSyncRecord(seen = ids.toSet(), absentOnce = ids.toSet(), top = ids.take(100))
+        val empty = plan(emptyList(), local, record)
+        assertThat(empty.drop).hasSize(300)
+
+        val kept = empty.keeping(empty.absentOnce + empty.drop)
+        assertThat(kept.drop).isEmpty()
+        assertThat(kept.absentOnce).isEmpty()
+        assertThat(kept.seen).containsExactlyElementsIn(ids)
+
+        assertThat(lossIsReal(listOf(false, null, false))).isTrue()
+        assertThat(lossIsReal(listOf(false, true))).isFalse()
+        assertThat(lossIsReal(listOf(null, null))).isFalse()
+    }
+
+    @Test
+    fun `an empty list of likes is a list, a page without one or one Flow can't read is not`() {
+        assertThat(VideoPlaylistPage(title = "Liked videos").isLikeList()).isTrue()
+        assertThat(VideoPlaylistPage().isLikeList()).isFalse()
+        assertThat(VideoPlaylistPage(title = "Liked videos", isUnreadable = true).isLikeList()).isFalse()
+    }
+
+    @Test
+    fun `the last like removed in the official apps leaves Flow`() {
+        val record = LikeSyncRecord(seen = setOf("only"), scanAtMs = 1L, top = listOf("only"), topSongs = listOf("only"))
+        val read = plan(emptyList(), mapOf("only" to LocalRating.LIKED), record)
+
+        assertThat(read.absentOnce).containsExactly("only")
+        assertThat(read.dropping(setOf("only")).drop).containsExactly("only")
     }
 
     @Test

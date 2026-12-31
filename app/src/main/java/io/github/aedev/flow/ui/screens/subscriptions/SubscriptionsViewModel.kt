@@ -501,10 +501,16 @@ class SubscriptionsViewModel
             }
         }
 
-        /** A pull: shows the uploads waiting behind New videos when it is up (#2574), otherwise refreshes. */
+        /**
+         * A pull: shows the uploads waiting behind New videos when it is up (#2574), otherwise refreshes, unless a
+         * refresh is already loading.
+         */
         fun pullToRefresh() {
             groupBacklog.reset()
-            if (_uiState.value.hasHeldVideos) feed.showHeld() else refreshFeed()
+            when {
+                _uiState.value.hasHeldVideos -> feed.showHeld()
+                !_uiState.value.isLoading -> refreshFeed()
+            }
         }
 
         fun showNewVideos() {

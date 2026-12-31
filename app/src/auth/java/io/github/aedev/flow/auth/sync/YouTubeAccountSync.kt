@@ -65,7 +65,10 @@ class YouTubeAccountSync
                         scope.launch(PerformanceDispatcher.networkIO) { progress.run() }
                     }
                     if (lastRunMs != 0L && now - lastRunMs < EVERY_MS) {
-                        scope.launch(PerformanceDispatcher.networkIO) { subscriptions.runShortListWhenDue() }
+                        scope.launch(PerformanceDispatcher.networkIO) {
+                            likes.runWhenDue()
+                            subscriptions.runShortListWhenDue()
+                        }
                         return
                     }
                     lastRunMs = now
