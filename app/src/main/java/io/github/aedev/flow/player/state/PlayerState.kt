@@ -25,6 +25,8 @@ data class EnhancedPlayerState(
     val error: String? = null,
     val recoveryAttempted: Boolean = false,
     val playbackSpeed: Float = 1.0f,
+    /** How far the sound is shifted, in semitones. */
+    val playbackPitch: Float = 0f,
     val isSkipSilenceEnabled: Boolean = false,
     val isVolumeNormalizationEnabled: Boolean = DEFAULT_VIDEO_VOLUME_NORMALIZATION,
     val isStableVolumeEnabled: Boolean = DEFAULT_VIDEO_STABLE_VOLUME,

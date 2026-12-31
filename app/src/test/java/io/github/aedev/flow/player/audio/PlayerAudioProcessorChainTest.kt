@@ -14,7 +14,7 @@ import java.nio.ByteOrder
 import kotlin.math.pow
 import kotlin.math.sin
 
-class MusicAudioProcessorChainTest {
+class PlayerAudioProcessorChainTest {
     private val format = AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT)
 
     @Test
@@ -22,7 +22,7 @@ class MusicAudioProcessorChainTest {
         val stuck = mutableListOf<Pair<Int, Int>>()
         for (semitones in -1 downTo -12) {
             for (buffers in 1..60) {
-                val chain = MusicAudioProcessorChain(EqualizerAudioProcessor())
+                val chain = PlayerAudioProcessorChain(EqualizerAudioProcessor())
                 chain.applyPlaybackParameters(PlaybackParameters(1f, pitch(semitones)))
                 val pipeline = pipeline(chain.audioProcessors.toList())
                 feed(pipeline, buffers)
@@ -48,7 +48,7 @@ class MusicAudioProcessorChainTest {
 
     @Test
     fun `speed and pitch still reach Sonic`() {
-        val chain = MusicAudioProcessorChain(EqualizerAudioProcessor())
+        val chain = PlayerAudioProcessorChain(EqualizerAudioProcessor())
         chain.applyPlaybackParameters(PlaybackParameters(1.25f, pitch(-10)))
         val pipeline = pipeline(chain.audioProcessors.toList())
         val fed = feed(pipeline, 40)
@@ -60,7 +60,7 @@ class MusicAudioProcessorChainTest {
 
     @Test
     fun `a flush lets the next stream end too`() {
-        val chain = MusicAudioProcessorChain(EqualizerAudioProcessor())
+        val chain = PlayerAudioProcessorChain(EqualizerAudioProcessor())
         chain.applyPlaybackParameters(PlaybackParameters(1f, pitch(-12)))
         val pipeline = pipeline(chain.audioProcessors.toList())
         feed(pipeline, 7)

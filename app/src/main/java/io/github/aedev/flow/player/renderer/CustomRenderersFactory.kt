@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
+import io.github.aedev.flow.player.audio.PlayerAudioProcessorChain
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.renderer.subtitle.FlowSubtitleDecoderFactory
 import io.github.aedev.flow.player.subtitle.SubtitleDelay
@@ -43,7 +44,7 @@ open class CustomRenderersFactory(
             .Builder(context)
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(audioProcessors)
+            .setAudioProcessorChain(PlayerAudioProcessorChain(*audioProcessors))
             .build()
     }
 

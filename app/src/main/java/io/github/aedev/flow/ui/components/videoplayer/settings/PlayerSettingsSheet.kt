@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.player.EnhancedPlayerState
 import io.github.aedev.flow.player.QualityOption
 import io.github.aedev.flow.ui.components.equalizer.EqQuickPanel
+import io.github.aedev.flow.ui.components.equalizer.TempoPitchPanel
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.shared.FlowBottomSheet
 import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
@@ -41,6 +43,7 @@ fun SettingsMenuDialog(
     onQualitySelected: (QualityOption) -> Unit = {},
     onAudioTrackSelected: (Int) -> Unit = {},
     onSpeedSelected: (Float) -> Unit = {},
+    onPitchChange: (Float) -> Unit = {},
     selectedSubtitleUrl: String? = null,
     onSubtitleSelected: (Int) -> Unit = {},
     onDisableSubtitles: () -> Unit = {},
@@ -144,12 +147,14 @@ fun SettingsMenuDialog(
             )
         },
     ) {
+        val mainPageScroll = rememberScrollState()
+        val pageScroll = if (currentPage == PlayerSettingsPage.Main) mainPageScroll else key(currentPage) { rememberScrollState() }
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(pageScroll)
                     .padding(vertical = SheetContentVerticalPadding),
         ) {
             when (currentPage) {
@@ -249,7 +254,17 @@ fun SettingsMenuDialog(
                     val navigator = LocalMediaNavigator.current
                     EqQuickPanel(
                         onEdit = { sheetState.dismiss { navigator.openEqualizer() } },
-                        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    TempoPitchPanel(
+                        speed = playerState.playbackSpeed,
+                        pitch = playerState.playbackPitch,
+                        onSpeedChange = onSpeedSelected,
+                        onPitchChange = onPitchChange,
+                        onReset = {
+                            onSpeedSelected(1f)
+                            onPitchChange(0f)
+                        },
                     )
                 }
 

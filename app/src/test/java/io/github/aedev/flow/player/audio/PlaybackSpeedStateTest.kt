@@ -1,5 +1,6 @@
 package io.github.aedev.flow.player.audio
 
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.player.state.EnhancedPlayerState
@@ -52,5 +53,31 @@ class PlaybackSpeedStateTest {
         manager.setPlayer(player())
 
         assertThat(stateFlow.value.playbackSpeed).isEqualTo(1.0f)
+    }
+
+    @Test
+    fun `a pitch goes to the player with the speed in force, and a new speed keeps it`() {
+        val player = player()
+        manager.setPlayer(player)
+        manager.setPlaybackSpeed(player, 1.5f)
+        manager.setPlaybackPitch(12f)
+        manager.setPlaybackSpeed(player, 2.0f)
+
+        assertThat(stateFlow.value.playbackPitch).isEqualTo(12f)
+        verify { player.setPlaybackParameters(PlaybackParameters(1.5f, 2f)) }
+        verify { player.setPlaybackParameters(PlaybackParameters(2f, 2f)) }
+    }
+
+    @Test
+    fun `a pitch alone is restored onto a fresh player and published`() {
+        manager.setPlayer(player())
+        manager.setPlaybackPitch(-12f)
+        stateFlow.value = EnhancedPlayerState()
+
+        val replacement = player()
+        manager.setPlayer(replacement)
+
+        assertThat(stateFlow.value.playbackPitch).isEqualTo(-12f)
+        verify { replacement.setPlaybackParameters(PlaybackParameters(1f, 0.5f)) }
     }
 }

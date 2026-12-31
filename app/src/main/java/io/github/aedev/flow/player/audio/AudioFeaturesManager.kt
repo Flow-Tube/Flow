@@ -52,6 +52,7 @@ class AudioFeaturesManager(
     private var pendingSkipSilence: Boolean? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var desiredPlaybackSpeed: Float = 1.0f
+    private var desiredPitch: Float = 0f
     private var boostGainMb: Int = 0
     private var userVolume: Float = 1f
     private var normalizationEnabled: Boolean = DEFAULT_VIDEO_VOLUME_NORMALIZATION
@@ -71,15 +72,15 @@ class AudioFeaturesManager(
      */
     fun setPlayer(player: ExoPlayer) {
         this.playerRef = player
-        if (desiredPlaybackSpeed != 1.0f) {
-            player.setPlaybackParameters(PlaybackParameters(desiredPlaybackSpeed))
+        if (desiredPlaybackSpeed != 1.0f || desiredPitch != 0f) {
+            player.setPlaybackParameters(desiredParameters())
             // Published as well as applied. Releasing the player resets the state flow to its
             // defaults while this manager keeps the speed the viewer chose, so re-applying it to the
             // new player without saying so left everything reading the state at 1x while the audio
             // genuinely ran faster: the speed pill showed the wrong figure, and the long-press boost
             // compared against 1x and stepped to a speed the player was already at, so holding did
             // nothing until the speed was picked from the menu again (#867).
-            stateFlow.value = stateFlow.value.copy(playbackSpeed = desiredPlaybackSpeed)
+            stateFlow.value = stateFlow.value.copy(playbackSpeed = desiredPlaybackSpeed, playbackPitch = desiredPitch)
             Log.d(TAG, "Re-applied playback speed on new player: ${desiredPlaybackSpeed}x")
         }
         pendingSkipSilence?.let { pending ->
@@ -148,12 +149,21 @@ class AudioFeaturesManager(
         stateFlow.value = stateFlow.value.copy(playbackSpeed = speed)
         val target = player ?: playerRef
         if (target != null) {
-            target.setPlaybackParameters(PlaybackParameters(speed))
+            target.setPlaybackParameters(desiredParameters())
             Log.d(TAG, "Playback speed set to: ${speed}x")
         } else {
             Log.d(TAG, "Player not ready, queued playback speed: ${speed}x")
         }
     }
+
+    /** Shifts the sound by [semitones] whatever the speed, until it is reset or Flow is closed; it is never saved. */
+    fun setPlaybackPitch(semitones: Float) {
+        desiredPitch = semitones
+        stateFlow.value = stateFlow.value.copy(playbackPitch = semitones)
+        playerRef?.setPlaybackParameters(desiredParameters())
+    }
+
+    private fun desiredParameters() = PlaybackParameters(desiredPlaybackSpeed, pitchFactor(desiredPitch))
 
     /**
      * Sets playback gain, including above unity.
