@@ -1,25 +1,17 @@
 package io.github.aedev.flow.auth.login
 
-import android.annotation.SuppressLint
-import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.CookieManager
-import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.R
@@ -59,10 +51,7 @@ class GoogleLoginActivity : ComponentActivity() {
                 AccountWindow {
                     var accepted by rememberSaveable { mutableStateOf(false) }
                     if (accepted) {
-                        AndroidView(
-                            factory = { context -> loginWebView(context) },
-                            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-                        )
+                        GoogleLoginPage(onYouTubePage = ::capture, onClose = ::finish)
                     } else {
                         SignInRiskDialog(onContinue = { accepted = true }, onCancel = ::finish)
                     }
@@ -70,30 +59,6 @@ class GoogleLoginActivity : ComponentActivity() {
             }
         }
     }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun loginWebView(context: android.content.Context) =
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            webViewClient =
-                object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView,
-                        request: WebResourceRequest,
-                    ): Boolean = !LoginCapture.mayOpen(request.url.scheme, request.url.host)
-
-                    override fun onPageFinished(
-                        view: WebView,
-                        url: String,
-                    ) {
-                        if (LoginCapture.isYouTubePage(Uri.parse(url).host)) capture(view)
-                    }
-                }
-            loadUrl(LoginCapture.START_URL)
-        }
 
     private fun capture(view: WebView) {
         if (capturing) return

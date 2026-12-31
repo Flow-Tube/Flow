@@ -6261,6 +6261,8 @@
     <string name="auth_risk_storage">Your sign-in stays on this device, encrypted, and is never backed up or synced.</string>
     <string name="auth_risk_continue">Continue</string>
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
+    <string name="auth_login_load_failed">The sign-in page didn\'t load. Check your connection and try again.</string>
+    <string name="auth_login_no_webview">Signing in needs Android System WebView, which is missing or turned off on this device.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
     <string name="auth_sync_header">Sync with YouTube</string>
     <string name="auth_mirror_title">Sync likes and subscriptions</string>

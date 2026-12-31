@@ -54,6 +54,7 @@ import io.github.aedev.flow.ui.screens.playon.PlayOnViewModel
 import io.github.aedev.flow.ui.theme.FlowFontFamily
 import io.github.aedev.flow.ui.tv.FlowTvApp
 import io.github.aedev.flow.ui.tv.screens.TvProfileGate
+import io.github.aedev.flow.ui.tv.theme.FlowTvTheme
 import io.github.aedev.flow.ui.utils.ProvideWindowSizeClass
 import io.github.aedev.flow.utils.FlowCrashHandler
 import kotlinx.coroutines.flow.StateFlow
@@ -61,7 +62,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Everything MainActivity shows: the theme gate, the phone or TV app, a crash report from the last session, and the
  * providers every screen reads. [onUiRoot] reports which of phone or TV is showing. [accountPrompts] shows a build's
- * account dialogs over the phone app; builds without sign-in pass none.
+ * account dialogs over the phone or TV app; builds without sign-in pass none.
  */
 @Composable
 internal fun FlowRoot(
@@ -198,7 +199,9 @@ internal fun FlowRoot(
                                         }
                                     }
                                 }
-                                if (appUiRoot == AppUiRoot.MOBILE) accountPrompts?.Content()
+                                if (accountPrompts != null) {
+                                    if (appUiRoot == AppUiRoot.TV) FlowTvTheme { accountPrompts.Content() } else accountPrompts.Content()
+                                }
                                 ProfileSwitchingOverlay(
                                     currentTone = splashTone.name,
                                     onSplashTone = { name ->
