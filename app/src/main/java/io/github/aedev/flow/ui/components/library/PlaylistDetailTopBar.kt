@@ -40,6 +40,7 @@ internal fun PlaylistDetailTopBar(
     onEnterSelection: () -> Unit,
     onClearSelection: () -> Unit,
     onSelectAll: () -> Unit,
+    refresh: @Composable () -> Unit,
 ) {
     if (search.query != null && !inSelectionMode) {
         FlowSearchTopBar(
@@ -69,6 +70,7 @@ internal fun PlaylistDetailTopBar(
                 }
                 return@FlowTopBar
             }
+            refresh()
             IconButton(onClick = search.onOpen) {
                 Icon(imageVector = Icons.Outlined.Search, contentDescription = stringResource(R.string.search_in_playlist))
             }

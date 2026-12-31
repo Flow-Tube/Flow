@@ -48,6 +48,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBarOverflow
 import io.github.aedev.flow.ui.components.library.HistoryFilterRow
 import io.github.aedev.flow.ui.components.library.HistoryList
 import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
+import io.github.aedev.flow.ui.components.shared.DpadAccountRefreshAction
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
@@ -55,6 +56,8 @@ import io.github.aedev.flow.ui.components.shared.FlowSearchField
 import kotlinx.coroutines.launch
 
 private val SearchFieldPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+private val HistoryAccountLists = setOf(AccountList.HISTORY, AccountList.MUSIC_HISTORY)
 
 @Composable
 fun HistoryScreen(
@@ -118,6 +121,7 @@ fun HistoryScreen(
                 title = stringResource(R.string.library_history_label),
                 onBack = onBackClick,
                 actions = {
+                    DpadAccountRefreshAction(HistoryAccountLists)
                     FlowTopBarOverflow(
                         items =
                             buildList {
@@ -185,7 +189,7 @@ fun HistoryScreen(
             val refresh = history.loadState.refresh
             when {
                 history.itemCount > 0 -> {
-                    AccountRefreshBox(setOf(AccountList.HISTORY, AccountList.MUSIC_HISTORY)) {
+                    AccountRefreshBox(HistoryAccountLists) {
                         HistoryList(
                             pages = history,
                             selectedFilter = contentFilter,

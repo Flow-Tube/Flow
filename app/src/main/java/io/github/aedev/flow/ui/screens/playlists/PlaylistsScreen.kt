@@ -52,6 +52,7 @@ import io.github.aedev.flow.ui.components.library.PlaylistLibraryFilterRow
 import io.github.aedev.flow.ui.components.library.PlaylistOwnershipFilter
 import io.github.aedev.flow.ui.components.library.message
 import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
+import io.github.aedev.flow.ui.components.shared.DpadAccountRefreshAction
 import io.github.aedev.flow.ui.components.shared.MediaKind
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlaylistsViewModel
@@ -228,6 +229,7 @@ fun PlaylistsScreen(
                     if (isReordering) {
                         TextButton(onClick = { reordering = false }) { Text(stringResource(R.string.done)) }
                     } else if (!selection.active) {
+                        DpadAccountRefreshAction(emptySet(), playlists = true)
                         if (visiblePlaylists.size > 1) {
                             IconButton(onClick = { selection = PlaylistSelection(active = true) }) {
                                 Icon(Icons.Default.Checklist, contentDescription = stringResource(R.string.select_videos))

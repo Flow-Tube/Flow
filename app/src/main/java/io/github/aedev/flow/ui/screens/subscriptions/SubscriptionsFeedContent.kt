@@ -172,6 +172,7 @@ internal fun SubscriptionsFeedContent(
                             lastRefreshText = state.lastRefreshText,
                             lastRefreshVideoCount = state.lastRefreshVideoCount,
                             showLastRefreshVideoCount = state.showLastRefreshVideoCount,
+                            onRefresh = onRefresh,
                         )
                     }
                 }
