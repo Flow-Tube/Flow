@@ -22,6 +22,7 @@ import io.github.aedev.flow.data.local.QueuePersistence
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicArtist
 import io.github.aedev.flow.data.music.model.MusicTrack
+import io.github.aedev.flow.player.audio.pitchFactor
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.musicvideo.MusicVideoItems
 import io.github.aedev.flow.player.musicvideo.MusicVideoPlanner
@@ -47,7 +48,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
-import kotlin.math.pow
 
 @OptIn(UnstableApi::class)
 object EnhancedMusicPlayerManager {
@@ -1467,9 +1467,7 @@ object EnhancedMusicPlayerManager {
         if (persist) scope.launch { audioSettingsPersistence?.savePitch(semitones) }
 
         player?.let { p ->
-            val pitch = 2.0.pow(semitones.toDouble() / 12.0).toFloat()
-            val currentSpeed = p.playbackParameters.speed
-            p.playbackParameters = PlaybackParameters(currentSpeed, pitch)
+            p.playbackParameters = PlaybackParameters(p.playbackParameters.speed, pitchFactor(semitones))
         }
     }
 
@@ -1483,8 +1481,7 @@ object EnhancedMusicPlayerManager {
             _playbackPitch.value = settings.pitch
 
             player?.let { p ->
-                val pitch = 2.0.pow(settings.pitch.toDouble() / 12.0).toFloat()
-                p.playbackParameters = PlaybackParameters(settings.speed, pitch)
+                p.playbackParameters = PlaybackParameters(settings.speed, pitchFactor(settings.pitch))
             }
         } catch (e: Exception) {
             Log.e("EnhancedMusicPlayer", "Failed to restore audio settings", e)

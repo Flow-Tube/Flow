@@ -3609,6 +3609,8 @@ class EnhancedPlayerManager private constructor() {
 
     fun setPlaybackSpeed(speed: Float) = audioFeaturesManager?.setPlaybackSpeed(player, speed)
 
+    fun setPlaybackPitch(semitones: Float) = audioFeaturesManager?.setPlaybackPitch(semitones)
+
     /**
      * A held boost keeps the surface's frame-rate vote and the decoder's operating rate at the normal speed.
      * Media3 re-sets both to fps × speed on every change: a 90 Hz panel then switches display modes, and some

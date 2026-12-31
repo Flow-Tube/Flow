@@ -12,7 +12,7 @@ import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
  * pitch) with Sonic behind [SingleEndOfStreamAudioProcessor].
  */
 @UnstableApi
-class MusicAudioProcessorChain(
+class PlayerAudioProcessorChain(
     vararg processors: AudioProcessor,
 ) : AudioProcessorChain {
     private val silenceSkipping = SilenceSkippingAudioProcessor()
