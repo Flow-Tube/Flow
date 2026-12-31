@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.tv
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +19,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -26,6 +28,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.queue.QueuePageSource
+import io.github.aedev.flow.ui.components.layout.LocalFlowSnackbarHostState
 import io.github.aedev.flow.ui.components.music.common.ProvideMusicPlaybackState
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.MusicMenuSheets
@@ -35,12 +38,14 @@ import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.shared.DpadReturnFocus
 import io.github.aedev.flow.ui.components.shared.LocalDpadReturnFocus
 import io.github.aedev.flow.ui.components.shared.LocalFlowSheetPresenter
+import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
 import io.github.aedev.flow.ui.mediaNavigationLocals
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.playon.PlayOnHost
 import io.github.aedev.flow.ui.tv.components.TvSheetPresenter
+import io.github.aedev.flow.ui.tv.components.TvShellMessages
 import io.github.aedev.flow.ui.tv.music.TvMusicNowPlaying
 import io.github.aedev.flow.ui.tv.navigation.TvMediaNavigator
 import io.github.aedev.flow.ui.tv.player.TvPlayerScreen
@@ -161,6 +166,7 @@ fun FlowTvApp(
     PlayOnHost(onManageDevices = { mediaNavigator.openSettings(SettingsTarget(SettingsDestination.SYNC)) })
 
     val musicMenus = rememberMusicMenus()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     FlowTvTheme {
         CompositionLocalProvider(
@@ -168,6 +174,7 @@ fun FlowTvApp(
             LocalDpadReturnFocus provides returnFocus,
             LocalFlowSheetPresenter provides TvSheetPresenter,
             LocalMusicMenus provides musicMenus,
+            LocalFlowSnackbarHostState provides snackbarHostState,
         ) {
             ProvideMusicPlaybackState(surfacesVisible = !musicExpanded && activeVideo == null) {
                 Surface(
@@ -221,6 +228,8 @@ fun FlowTvApp(
                 }
             }
             MusicMenuSheets(musicMenus)
+            val overMiniPlayer = activeVideo == null && !musicExpanded && musicSessionActive && activeMusicTrack != null
+            TvShellMessages(snackbarHostState, bottomOffset = if (overMiniPlayer) MediaMiniBarDefaults.Height else 0.dp)
         }
     }
 }

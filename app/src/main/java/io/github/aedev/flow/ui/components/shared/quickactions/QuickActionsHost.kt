@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.MediaDownloadPrompt
 import kotlinx.coroutines.flow.collectLatest
 
@@ -31,6 +32,7 @@ fun QuickActionsHost(
     viewModel: QuickActionsViewModel = sharedQuickActionsViewModel(),
 ) {
     val context = LocalContext.current
+    val dpad = LocalDpadNavigation.current
     val openQueue by rememberUpdatedState(onOpenQueue)
     val pending by viewModel.pendingDownload.collectAsStateWithLifecycle()
 
@@ -47,7 +49,7 @@ fun QuickActionsHost(
 
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
 
-    LaunchedEffect(snackbarHostState, viewModel) {
+    LaunchedEffect(snackbarHostState, viewModel, dpad) {
         viewModel.messages.collectLatest { message ->
             snackbarHostState.currentSnackbarData?.dismiss()
             val text =
@@ -64,7 +66,13 @@ fun QuickActionsHost(
                             message.opensQueue -> context.getString(R.string.queue_view)
                             else -> null
                         },
-                    duration = if (undo is QuickActionUndo.PlaylistDeletion) SnackbarDuration.Long else SnackbarDuration.Short,
+                    // A remote needs longer to get to the action than a finger does.
+                    duration =
+                        if (undo is QuickActionUndo.PlaylistDeletion || (dpad && (undo != null || message.opensQueue))) {
+                            SnackbarDuration.Long
+                        } else {
+                            SnackbarDuration.Short
+                        },
                 )
             if (undo == null && result == SnackbarResult.ActionPerformed) {
                 openQueue()

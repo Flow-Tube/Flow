@@ -35,6 +35,7 @@ import io.github.aedev.flow.data.profile.displayName
 import io.github.aedev.flow.ui.components.profiles.ProfileAvatar
 import io.github.aedev.flow.ui.components.profiles.ProfileSwitchSheet
 import io.github.aedev.flow.ui.components.profiles.ProfileSwitchViewModel
+import io.github.aedev.flow.ui.components.profiles.SwitchRefusals
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
@@ -56,6 +57,7 @@ fun TvRailProfile(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val running = state?.profiles?.firstOrNull { it.id == viewModel.runningId } ?: return
+    SwitchRefusals(viewModel)
     var open by rememberSaveable { mutableStateOf(false) }
     val name = running.displayName(context)
     val description = stringResource(R.string.profiles_action_description, name)
