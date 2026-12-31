@@ -97,3 +97,8 @@ internal class FakeStreamWall(
         }
     }
 }
+
+/** [http] behind this wall, or as it is when there is none. */
+@UnstableApi
+internal fun FakeStreamWall?.around(http: DataSource.Factory): DataSource.Factory =
+    this?.let { FakeStreamWallDataSource.Factory(http, it) } ?: http

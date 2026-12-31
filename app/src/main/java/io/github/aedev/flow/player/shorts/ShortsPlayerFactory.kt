@@ -27,8 +27,11 @@ import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.cache.StreamIdentityCacheKeyFactory
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.config.VideoSizeCap
+import io.github.aedev.flow.player.datasource.FakeStreamWall
+import io.github.aedev.flow.player.datasource.RefusedStreams
 import io.github.aedev.flow.player.datasource.ServerFallbackDataSource
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
+import io.github.aedev.flow.player.datasource.around
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.renderer.CustomRenderersFactory
 import io.github.aedev.flow.player.renderer.SpeedHold
@@ -40,17 +43,33 @@ internal object ShortsPlayerFactory {
     private const val TAG = "ShortsPlayerPool"
     private const val STATS_TAG = "FlowPlaybackStats"
 
-    fun cachedDataSourceFactory(
+    val MovieAudio: AudioAttributes =
+        AudioAttributes
+            .Builder()
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .setUsage(C.USAGE_MEDIA)
+            .build()
+
+    /** The network source of every reel; a stream YouTube refuses mid-play is swapped for the same file (#3130). */
+    fun networkDataSourceFactory(
         appContext: Context,
+        refusedStreams: RefusedStreams,
+    ): DataSource.Factory {
+        val fakeWall = if (BuildConfig.DEBUG) FakeStreamWall.forDebugBuild(appContext) else null
+        val http = fakeWall.around(YouTubeHttpDataSource.Factory())
+        return refusedStreams.swappingIn(DefaultDataSource.Factory(appContext, ServerFallbackDataSource.Factory(http)))
+    }
+
+    fun cachedDataSourceFactory(
+        network: DataSource.Factory,
         cache: Cache,
     ): DataSource.Factory =
         CacheDataSource
             .Factory()
             .setCache(cache)
             .setCacheKeyFactory(StreamIdentityCacheKeyFactory)
-            .setUpstreamDataSourceFactory(
-                DefaultDataSource.Factory(appContext, ServerFallbackDataSource.Factory(YouTubeHttpDataSource.Factory())),
-            ).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            .setUpstreamDataSourceFactory(network)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
     fun mediaSession(
         context: Context,
@@ -113,14 +132,8 @@ internal object ShortsPlayerFactory {
         return ExoPlayer
             .Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
-            .setAudioAttributes(
-                AudioAttributes
-                    .Builder()
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .setUsage(C.USAGE_MEDIA)
-                    .build(),
-                false,
-            ).setHandleAudioBecomingNoisy(true)
+            .setAudioAttributes(MovieAudio, false)
+            .setHandleAudioBecomingNoisy(true)
             .setLoadControl(loadControl)
             .setPriorityTaskManager(PlaybackPriority.tasks)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))

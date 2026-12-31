@@ -37,9 +37,12 @@ internal class ShortsSharedCache {
      * player has not already. Until that completes the pool keeps streaming uncached, so a cold
      * cache delays the benefit rather than the first frame.
      */
-    fun attach(appContext: Context) {
+    fun attach(
+        appContext: Context,
+        network: DataSource.Factory,
+    ) {
         SharedPlayerCacheProvider.existing()?.let {
-            dataSourceFactory = ShortsPlayerFactory.cachedDataSourceFactory(appContext, it)
+            dataSourceFactory = ShortsPlayerFactory.cachedDataSourceFactory(network, it)
             return
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scope = it }
@@ -49,7 +52,7 @@ internal class ShortsSharedCache {
                 SharedPlayerCacheProvider.existing()
             }.onSuccess { cache ->
                 if (cache != null) {
-                    dataSourceFactory = ShortsPlayerFactory.cachedDataSourceFactory(appContext, cache)
+                    dataSourceFactory = ShortsPlayerFactory.cachedDataSourceFactory(network, cache)
                     Log.d(TAG, "Shorts playback now reads through the shared media cache")
                 }
             }.onFailure { Log.w(TAG, "Shared cache unavailable; Shorts will stream uncached", it) }

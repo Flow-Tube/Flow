@@ -3,24 +3,20 @@ package io.github.aedev.flow.player.shorts
 import android.content.Context
 import android.util.Log
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
-import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.dash.manifest.DashManifest
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.session.MediaSession
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_VOLUME_NORMALIZATION
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.ShortVideo
 import io.github.aedev.flow.player.audio.LoudnessGain
-import io.github.aedev.flow.player.datasource.ServerFallbackDataSource
-import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
+import io.github.aedev.flow.player.datasource.RefusedStreams
 import io.github.aedev.flow.player.renderer.SpeedHold
-import io.github.aedev.flow.player.stream.ResolvedCaption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,12 +32,6 @@ class ShortsPlayerPool private constructor() {
     companion object {
         private const val TAG = "ShortsPlayerPool"
         private const val POOL_SIZE = 3
-        private val MovieAudio =
-            AudioAttributes
-                .Builder()
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .setUsage(C.USAGE_MEDIA)
-                .build()
 
         @Volatile
         private var instance: ShortsPlayerPool? = null
@@ -58,7 +48,8 @@ class ShortsPlayerPool private constructor() {
     private var audioEffects: ShortsPoolAudioEffects? = null
 
     private var isInitialized = false
-    private var dataSourceFactory: DefaultDataSource.Factory? = null
+    private var dataSourceFactory: DataSource.Factory? = null
+    private val refusedStreams = RefusedStreams()
 
     /**
      * One session for the whole pool, re-pointed at the active player on every settle, so headset
@@ -163,8 +154,8 @@ class ShortsPlayerPool private constructor() {
 
         val appContext = context.applicationContext
         Log.d(TAG, "Initializing 3-player pool for Shorts")
-        dataSourceFactory = DefaultDataSource.Factory(appContext, ServerFallbackDataSource.Factory(YouTubeHttpDataSource.Factory()))
-        sharedCache.attach(appContext)
+        val network = ShortsPlayerFactory.networkDataSourceFactory(appContext, refusedStreams).also { dataSourceFactory = it }
+        sharedCache.attach(appContext, network)
         val preferences = PlayerPreferences(appContext)
         preferenceObservers.start(
             preferredAudioLanguage = preferences.preferredAudioLanguage,
@@ -207,7 +198,7 @@ class ShortsPlayerPool private constructor() {
                         .player(
                             appContext,
                             audio.equalizerFor(i),
-                            dataSourceFactory!!,
+                            network,
                             preferredAudioLanguage,
                             slotVideoId = { slots.videoIds[i] },
                             onFirstFrame = {
@@ -293,21 +284,15 @@ class ShortsPlayerPool private constructor() {
     // MEDIA LOADING
 
     /**
-     * Prepare the player for a specific index with video + audio streams.
+     * Prepare the player for a specific index with its streams.
      * @param index The absolute list position of the video
      * @param shouldPlay If true, starts playback immediately (for current item). If false, just buffers (for next/prev).
      */
-    fun prepare(
+    internal fun prepare(
         index: Int,
         videoId: String,
-        videoUrl: String,
-        audioUrl: String?,
+        streams: ShortsSlotStreams,
         shouldPlay: Boolean,
-        videoDashManifest: String? = null,
-        audioDashManifest: String? = null,
-        loudnessGainDb: Float? = null,
-        videoAdaptiveManifest: DashManifest? = null,
-        captions: List<ResolvedCaption> = emptyList(),
     ) {
         if (!isInitialized || index < 0) return
         val slot = index % POOL_SIZE
@@ -329,15 +314,13 @@ class ShortsPlayerPool private constructor() {
         firstFrames.forget(slots.videoIds[slot])
         firstFrames.forget(videoId)
 
-        val streams =
-            ShortsSlotStreams(videoUrl, audioUrl, videoDashManifest, audioDashManifest, loudnessGainDb, videoAdaptiveManifest, captions)
         slots.assign(slot, index, videoId, streams)
         applyVolume(slot)
         bumpOwnership()
 
         // Load media
         if (shouldPlay) ShortsStartupTrace.onPrepared(videoId)
-        preparePlayerInternal(player, streams)
+        preparePlayerInternal(player, videoId, streams)
 
         // Set playback state
         player.setPlaybackSpeed(basePlaybackSpeed)
@@ -346,7 +329,7 @@ class ShortsPlayerPool private constructor() {
 
         if (shouldPlay) _currentVideoId.value = videoId
         // Only the reel on screen takes audio focus; the buffering neighbours must not.
-        player.setAudioAttributes(MovieAudio, shouldPlay)
+        player.setAudioAttributes(ShortsPlayerFactory.MovieAudio, shouldPlay)
         showCaptions()
     }
 
@@ -374,7 +357,7 @@ class ShortsPlayerPool private constructor() {
                     if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
                     player.playWhenReady = true
                     player.setPlaybackSpeed(basePlaybackSpeed)
-                    player.setAudioAttributes(MovieAudio, true)
+                    player.setAudioAttributes(ShortsPlayerFactory.MovieAudio, true)
                     _currentVideoId.value = slots.videoIds[i]
                 } else {
                     // The slot still holds another short until prepare() swaps it; it must not play meanwhile.
@@ -460,6 +443,13 @@ class ShortsPlayerPool private constructor() {
         it.copy(videoUrl = newVideoUrl, videoManifest = newVideoDashManifest, adaptiveManifest = null)
     }
 
+    /** Loads freshly looked up [streams] into a slot whose reel stopped on an error, where it stopped. */
+    internal fun reloadStreams(
+        index: Int,
+        videoId: String,
+        streams: ShortsSlotStreams,
+    ) = reload(index, videoId, keepPosition = true) { streams }
+
     private fun reload(
         index: Int,
         videoId: String,
@@ -479,7 +469,7 @@ class ShortsPlayerPool private constructor() {
         slots.streams[slot] = streams
         applyVolume(slot)
 
-        preparePlayerInternal(player, streams)
+        preparePlayerInternal(player, videoId, streams)
         player.playWhenReady = wasPlaying
         if (keepPosition) player.seekTo(position)
         player.repeatMode = repeatMode()
@@ -488,8 +478,10 @@ class ShortsPlayerPool private constructor() {
 
     private fun preparePlayerInternal(
         player: ExoPlayer,
+        videoId: String,
         streams: ShortsSlotStreams,
     ) {
+        refusedStreams.register(videoId, listOf(streams.videoUrl, streams.audioUrl))
         val factory = sharedCache.dataSourceFactory ?: dataSourceFactory ?: return
         ShortsMediaSources.load(player, factory, streams)
         player.setPlaybackSpeed(basePlaybackSpeed)

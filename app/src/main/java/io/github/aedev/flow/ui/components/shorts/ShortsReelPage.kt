@@ -97,6 +97,7 @@ internal fun ShortsReelPage(
     modifier: Modifier = Modifier,
     bottomNavOverlayPadding: Dp = 0.dp,
     keyHoldActive: Boolean = false,
+    hasFailed: Boolean = false,
 ) {
     val context = LocalContext.current
     val style = settings.style
@@ -259,10 +260,12 @@ internal fun ShortsReelPage(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(style, isLiked, sessionState.showOnDemandControls) {
+                    .pointerInput(style, isLiked, sessionState.showOnDemandControls, hasFailed) {
                         detectTapGestures(
                             onTap = { offset ->
-                                if (style.controlsOnDemand && isCentreTap(offset, size) && !sessionState.showOnDemandControls) {
+                                if (hasFailed) {
+                                    actions.onRetry()
+                                } else if (style.controlsOnDemand && isCentreTap(offset, size) && !sessionState.showOnDemandControls) {
                                     sessionState.showOnDemandControls = true
                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 } else {
@@ -323,14 +326,20 @@ internal fun ShortsReelPage(
         )
 
         ShortsPauseIndicator(
-            visible = pageState.showPauseIndicator && !pageState.isBuffering,
+            visible = pageState.showPauseIndicator && !pageState.isBuffering && !hasFailed,
             isPlaying = pageState.isPlaying,
             modifier = Modifier.align(Alignment.Center),
         )
 
         ShortsReplayButton(
-            visible = showsShortsReplay(settings.playbackMode, pageState.hasEnded, sheetOpen, isInPip),
+            visible = !hasFailed && showsShortsReplay(settings.playbackMode, pageState.hasEnded, sheetOpen, isInPip),
             onClick = ::togglePlaybackWithFeedback,
+            modifier = Modifier.align(Alignment.Center),
+        )
+
+        ShortsReelFailedNotice(
+            visible = hasFailed && !sheetOpen && !isInPip,
+            onRetry = actions.onRetry,
             modifier = Modifier.align(Alignment.Center),
         )
 

@@ -2229,6 +2229,7 @@
     <!-- Shorts Screen -->
     <string name="loading_shorts">Loading shorts…</string>
     <string name="error_short_load">An error occurred</string>
+    <string name="shorts_playback_failed">This Short can\'t be played right now</string>
     <string name="speed_2x">2x Speed</string>
     <string name="cd_liked">Liked</string>
     <string name="cd_pause">Pause</string>

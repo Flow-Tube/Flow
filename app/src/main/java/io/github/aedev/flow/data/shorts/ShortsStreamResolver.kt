@@ -140,6 +140,13 @@ class ShortsStreamResolver internal constructor(
         }
     }
 
+    /** Drops what is kept for [videoId], so the next lookup asks YouTube for new URLs. */
+    fun forget(videoId: String) {
+        synchronized(extractions) { extractions.remove(videoId) }
+        synchronized(streams) { streams.keys.removeAll { it.startsWith("$videoId|") } }
+        InnerTubeVideoStreamExtractor.forgetReusable(videoId)
+    }
+
     /** Whether YouTube answered the last lookup of [videoId] with a no, as opposed to not answering at all. */
     fun isRefused(videoId: String): Boolean =
         with(InnerTubeVideoStreamExtractor) { isGone(videoId) || refusalOf(videoId) != null || blockOf(videoId) != null }
