@@ -20,6 +20,7 @@ import io.github.aedev.flow.data.video.downloader.tags.Mp4ProjectionCopier
 import io.github.aedev.flow.data.video.downloader.tags.Mp4Remuxer
 import io.github.aedev.flow.data.video.downloader.tags.Mp4TagWriter
 import io.github.aedev.flow.data.video.downloader.tags.indexRoomBytes
+import io.github.aedev.flow.data.video.downloader.tags.mergeHeapBytes
 import io.github.aedev.flow.data.video.downloader.transfer.DownloadTrace
 import io.github.aedev.flow.data.video.downloader.transfer.RangeDownloader
 import io.github.aedev.flow.data.video.storage.DownloadCovers
@@ -38,6 +39,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -73,7 +76,11 @@ class DownloadRunner
         private val subtitles: OfflineSubtitleStore,
         private val subtitleFile: DownloadSubtitleFile,
         private val waits: DownloadWaits,
+        private val mergeMemory: MergeMemory,
     ) {
+        /** One merge at a time: each holds its whole index in memory. */
+        private val merging = Mutex()
+
         suspend fun run(videoId: String) {
             val row = downloadDao.getDownloadWithItems(videoId) ?: return
             val item = row.items.firstOrNull() ?: return
@@ -182,26 +189,7 @@ class DownloadRunner
 
             val extension = if (request.wantsAudioOnly) "m4a" else "mp4"
             val output = staging.output(extension)
-            val runJob = currentCoroutineContext().job
-            val remuxStarted = trace.now()
-            FlowCrashHandler.recordPhase("download", "remux ${request.videoId}")
-            val remuxed =
-                withContext(Dispatchers.IO) {
-                    remuxer.remux(
-                        videoPath = fetched.videoPart?.path,
-                        audioPath = fetched.audioPart.path,
-                        outputPath = output.path,
-                        tags = request.tags,
-                        tagRoomBytes =
-                            indexRoomBytes(
-                                durationMs = fetched.durationMs,
-                                videoFps = if (request.wantsAudioOnly) 0 else fetched.streams?.video?.fps ?: ASSUMED_FPS,
-                                coverBytes = cover?.size ?: 0,
-                            ),
-                        isCancelled = { !runJob.isActive },
-                    )
-                }
-            trace.remuxMs = (trace.now() - remuxStarted) / NANOS_PER_MS
+            val remuxed = merging.withLock { merge(request, fetched, output, cover, trace) }
             trace.peakStagingBytes = (fetched.videoPart?.length() ?: 0L) + fetched.audioPart.length() + output.length()
             if (remuxed is Mp4Remuxer.Result.Failure) {
                 currentCoroutineContext().ensureActive()
@@ -212,14 +200,13 @@ class DownloadRunner
                     val failed = FetchOutcome.Failed(FetchFailure.DISK_FULL, remuxed.message, partBytes, partBytes)
                     holdOrNull(request, itemId, DownloadWaitReason.STORAGE, failed, trace)?.let { return "waiting:STORAGE:${it.attempt}" }
                 }
-                fail(request, staging, itemId, DownloadFailure.MERGE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
+                if (remuxed.reason == Mp4Remuxer.Reason.OUT_OF_MEMORY) {
+                    // The parts are whole, and a later try can find more free memory.
+                    fail(request, staging, itemId, DownloadFailure.TOO_LONG, keepParts = true)
+                } else {
+                    fail(request, staging, itemId, DownloadFailure.MERGE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
+                }
                 return "failed:REMUX_${remuxed.reason}"
-            }
-            fetched.videoPart?.let { keepProjection(request.videoId, it, output) }
-            try {
-                tagWriter.write(output, request.tags, cover)
-            } catch (e: IOException) {
-                Log.w(TAG, "${request.videoId}: tags not written", e)
             }
             if (!validator.isPlayable(output, expectVideo = !request.wantsAudioOnly, expectedDurationMs = fetched.durationMs)) {
                 fail(request, staging, itemId, DownloadFailure.UNREADABLE, keepParts = keepPartsAfterMergeFailure(trace.bytesFetched))
@@ -257,6 +244,52 @@ class DownloadRunner
             return placeAndCommit(request, staging, itemId, ready, cover, streams?.captions, trace)
         }
 
+        /** Joins the fetched streams into [output] and completes its index, unless its length needs more memory than is free. */
+        private suspend fun merge(
+            request: DownloadRequest,
+            fetched: FetchOutcome.Fetched,
+            output: File,
+            cover: ByteArray?,
+            trace: DownloadTrace,
+        ): Mp4Remuxer.Result {
+            val runJob = currentCoroutineContext().job
+            val remuxStarted = trace.now()
+            val videoFps = if (request.wantsAudioOnly) 0 else fetched.streams?.video?.fps ?: ASSUMED_FPS
+            FlowCrashHandler.recordPhase("download", "remux ${request.videoId}")
+            val remuxed =
+                withContext(Dispatchers.IO) {
+                    remuxer.remux(
+                        videoPath = fetched.videoPart?.path,
+                        audioPath = fetched.audioPart.path,
+                        outputPath = output.path,
+                        tags = request.tags,
+                        tagRoomBytes = indexRoomBytes(fetched.durationMs, videoFps, coverBytes = cover?.size ?: 0),
+                        hasRoomFor = { audioFrameUs -> mergeMemory.hasRoomFor(mergeHeapBytes(fetched.durationMs, videoFps, audioFrameUs)) },
+                        isCancelled = { !runJob.isActive },
+                    )
+                }
+            trace.remuxMs = (trace.now() - remuxStarted) / NANOS_PER_MS
+            if (remuxed is Mp4Remuxer.Result.Success) {
+                fetched.videoPart?.let { keepProjection(request.videoId, it, output) }
+                writeTags(request, output, cover)
+            }
+            return remuxed
+        }
+
+        private fun writeTags(
+            request: DownloadRequest,
+            output: File,
+            cover: ByteArray?,
+        ) {
+            try {
+                tagWriter.write(output, request.tags, cover)
+            } catch (e: IOException) {
+                Log.w(TAG, "${request.videoId}: tags not written", e)
+            } catch (e: OutOfMemoryError) {
+                Log.w(TAG, "${request.videoId}: no memory to write tags", e)
+            }
+        }
+
         private suspend fun placeAndCommit(
             request: DownloadRequest,
             staging: DownloadStaging,
@@ -292,6 +325,8 @@ class DownloadRunner
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "$videoId: 360° projection not kept", e)
+            } catch (e: OutOfMemoryError) {
+                Log.w(TAG, "$videoId: no memory to keep the 360° projection", e)
             }
         }
 

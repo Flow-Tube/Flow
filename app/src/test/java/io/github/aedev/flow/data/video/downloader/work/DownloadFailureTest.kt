@@ -11,6 +11,7 @@ class DownloadFailureTest {
     @Test
     fun `each failure names what its notification says`() {
         assertEquals(R.string.download_failed_merge, DownloadFailure.MERGE.message)
+        assertEquals(R.string.download_failed_too_long, DownloadFailure.TOO_LONG.message)
         assertEquals(R.string.download_failed_unreadable, DownloadFailure.UNREADABLE.message)
         assertEquals(R.string.download_failed_save, DownloadFailure.SAVE.message)
         assertEquals(R.string.download_status_failed, DownloadFailure.CRASHED.message)

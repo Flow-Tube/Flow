@@ -4948,6 +4948,7 @@
     <string name="download_failed_unreadable">The downloaded file could not be read</string>
     <string name="download_failed_save">Could not save to the download folder</string>
     <string name="download_failed_merge">Could not finish the file. Try again.</string>
+    <string name="download_failed_too_long">This download is too long to put together on this phone. Try a lower quality.</string>
     <string name="downloads_collections_title">Playlists and albums</string>
     <string name="download_collection_progress">%1$d of %2$d downloaded</string>
     <string name="download_collection_remove_title">Remove %1$s?</string>

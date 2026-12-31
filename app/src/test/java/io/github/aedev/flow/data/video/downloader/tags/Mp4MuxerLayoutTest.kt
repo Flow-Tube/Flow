@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
 import androidx.media3.muxer.SeekableMuxerOutput
+import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -87,5 +88,21 @@ class Mp4MuxerLayoutTest {
         val tenMinutes60 = indexRoomBytes(durationMs = 600_000, videoFps = 60, coverBytes = 100_000)
         assertThat(tenMinutes60).isGreaterThan(1_144_705 - 400_000)
         assertThat(indexRoomBytes(durationMs = 600_000, videoFps = 30, coverBytes = 100_000)).isLessThan(tenMinutes60)
+    }
+
+    @Test
+    fun `the memory a merge needs stays close to what the muxer was measured to use`() {
+        val videoWithAudio = mergeHeapBytes(durationMs = 3 * HOUR_MS, videoFps = 30, audioFrameUs = AAC_FRAME_US)
+        val lowBitrateAudio = mergeHeapBytes(durationMs = 36_738_240, videoFps = 0, audioFrameUs = 2 * AAC_FRAME_US)
+
+        assertThat(videoWithAudio).isIn(Range.closed(82L * MB, 92L * MB))
+        assertThat(lowBitrateAudio).isIn(Range.closed(102L * MB, 112L * MB))
+        assertThat(mergeHeapBytes(durationMs = -1, videoFps = 30, audioFrameUs = AAC_FRAME_US)).isEqualTo(0)
+    }
+
+    private companion object {
+        const val HOUR_MS = 3_600_000L
+        const val AAC_FRAME_US = 23_220L
+        const val MB = 1024 * 1024
     }
 }
