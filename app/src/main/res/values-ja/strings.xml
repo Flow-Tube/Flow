@@ -4555,4 +4555,23 @@
     <string name="stats_skip_silence">無音部分のスキップ</string>
     <string name="shorts_playback_mode">プレイバックモード</string>
     <string name="player_settings_shorts_playback_mode_once">一回だけ再生 (終了すると停止)</string>
+    <string name="settings_bar_blur_title">バーの後ろをぼかす</string>
+    <string name="settings_bar_blur_summary">上下のバーを通してページを表示します</string>
+    <string name="settings_bar_blur_keywords">ぼかす, グラス, 霜, 半透明, 透明, シースルー</string>
+    <string name="settings_keep_animations_title">システム設定に関わらずアニメーション</string>
+    <string name="settings_keep_animations_summary">システムのアニメーション設定がオフでもアニメーションします</string>
+    <string name="settings_keep_animations_keywords">アニメーション, 動き, 変化, アニメーションを削除, アニメーションの継続時間</string>
+    <string name="settings_playlist_cards_title">プレイリストのカード</string>
+    <string name="settings_playlist_cards_summary">コンパクトなプレイリストをカードとして表示します</string>
+    <string name="settings_top_bar_notifications_title">通知ボタン</string>
+    <string name="settings_top_bar_notifications_summary">トップバーにベルのアイコンを表示します</string>
+    <string name="settings_top_bar_hide_on_scroll_summary">「ホーム」「登録チャンネル」「音楽」タブを開いている時に</string>
+    <string name="settings_video_card_style_summary">「全幅」は動画サムネイルの角を丸くしません</string>
+    <string name="settings_video_card_style_rounded">角丸</string>
+    <string name="settings_video_card_style_full_width">全幅</string>
+    <string name="settings_thumbnail_size_title">サムネイルのサイズ</string>
+    <string name="settings_thumbnail_size_summary">リストの行とショートを小さく表示します</string>
+    <string name="settings_thumbnail_size_keywords">サムネイル, サイズ, 小, 小さく, コンパクト, ショート, リスト, 行</string>
+    <string name="settings_thumbnail_size_default">デフォルト</string>
+    <string name="settings_thumbnail_size_small">小</string>
 </resources>
