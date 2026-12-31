@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -35,6 +37,7 @@ import io.github.aedev.flow.ui.components.profiles.ProfileSwitchSheet
 import io.github.aedev.flow.ui.components.profiles.ProfileSwitchViewModel
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
+import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
 
 private val AvatarSize = 32.dp
 private val NameMaxWidth = 160.dp
@@ -65,7 +68,16 @@ fun TvRailProfile(
         color = Color.Transparent,
     ) {
         Row(modifier = Modifier.padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProfileAvatar(running, size = AvatarSize)
+            val accountAvatar = viewModel.sheetEntry?.avatarUrl()
+            if (accountAvatar != null) {
+                ChannelAvatarImage(
+                    url = accountAvatar,
+                    contentDescription = null,
+                    modifier = Modifier.size(AvatarSize).clip(CircleShape),
+                )
+            } else {
+                ProfileAvatar(running, size = AvatarSize)
+            }
             AnimatedVisibility(
                 visible = expanded,
                 enter = fadeIn(motion.defaultEffectsSpec()) + expandHorizontally(motion.defaultSpatialSpec()),
@@ -90,6 +102,7 @@ fun TvRailProfile(
             onAdd = { onOpenSettings(SettingsTarget(SettingsDestination.PROFILE_EDIT)) },
             onManage = { onOpenSettings(SettingsTarget(SettingsDestination.PROFILES)) },
             onDismiss = { open = false },
+            entry = viewModel.sheetEntry,
         )
     }
 }
