@@ -182,6 +182,11 @@ fun TvShell(
         selectRoot(route)
         pageFocusRequest = PageFocusRequest(route, afterScroll = reselect)
     }
+
+    fun openFromProfile(route: String) {
+        navController.navigate(route)
+        pageFocusRequest = PageFocusRequest(route, afterScroll = false)
+    }
     LaunchedEffect(pageFocusRequest) {
         val request = pageFocusRequest ?: return@LaunchedEffect
         if (request.afterScroll) {
@@ -285,7 +290,13 @@ fun TvShell(
             playingOnDevice = elsewhere?.name,
             playingOnTitle = elsewhere?.now?.title.orEmpty(),
             onOpenPlayOn = { playOn?.open?.value = true },
-            profile = { expanded -> TvRailProfile(expanded, onOpenSettings = { navController.navigate(TvRoutes.settingsPage(it)) }) },
+            profile = { expanded ->
+                TvRailProfile(
+                    expanded = expanded,
+                    onOpenSettings = { openFromProfile(TvRoutes.settingsPage(it)) },
+                    onOpenNotifications = { openFromProfile(TvRoutes.NOTIFICATIONS) },
+                )
+            },
             modifier =
                 Modifier
                     .align(Alignment.CenterStart)

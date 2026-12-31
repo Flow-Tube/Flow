@@ -48,6 +48,7 @@ private val NameMaxWidth = 160.dp
 fun TvRailProfile(
     expanded: Boolean,
     onOpenSettings: (SettingsTarget) -> Unit,
+    onOpenNotifications: () -> Unit,
     viewModel: ProfileSwitchViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -86,6 +87,7 @@ fun TvRailProfile(
         ProfileSwitchSheet(
             profiles = state?.profiles.orEmpty(),
             runningId = viewModel.runningId,
+            onOpenNotifications = onOpenNotifications,
             onSwitch = viewModel::switchTo,
             onAdd = { onOpenSettings(SettingsTarget(SettingsDestination.PROFILE_EDIT)) },
             onManage = { onOpenSettings(SettingsTarget(SettingsDestination.PROFILES)) },
