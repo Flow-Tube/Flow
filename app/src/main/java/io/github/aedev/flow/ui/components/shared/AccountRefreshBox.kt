@@ -1,14 +1,20 @@
 package io.github.aedev.flow.ui.components.shared
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.AccountLibrary
 import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.account.AccountPlaylists
@@ -92,4 +98,23 @@ fun AccountRefreshBox(
         enabled = isSignedIn && (lists.isNotEmpty() || playlists || onRefresh != null),
         content = content,
     )
+}
+
+/**
+ * [AccountRefreshBox]'s pull as a top bar button, for a remote, which can't pull. Shows only on a D-pad, and only where
+ * the pull would read something; the box around the page shows the progress.
+ */
+@Composable
+fun DpadAccountRefreshAction(
+    lists: Set<AccountList>,
+    playlists: Boolean = false,
+    onRefresh: (suspend () -> Unit)? = null,
+    viewModel: AccountRefreshViewModel = hiltViewModel(),
+) {
+    if (!LocalDpadNavigation.current || (lists.isEmpty() && !playlists && onRefresh == null)) return
+    val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
+    if (!isSignedIn) return
+    IconButton(onClick = { viewModel.refresh(lists, playlists, onRefresh) }) {
+        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.action_refresh))
+    }
 }

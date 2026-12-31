@@ -33,6 +33,7 @@ internal class CollectionTopBarActions(
     val onSelect: () -> Unit,
     val onClearSelection: () -> Unit,
     val onSelectAll: () -> Unit,
+    val refresh: @Composable () -> Unit,
 )
 
 /**
@@ -70,6 +71,7 @@ internal fun MusicCollectionTopBar(
                 }
                 return@FlowTopBar
             }
+            actions.refresh()
             if (state.hasSongs) {
                 IconButton(onClick = actions.onOpenSearch) {
                     Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.search_in_playlist))

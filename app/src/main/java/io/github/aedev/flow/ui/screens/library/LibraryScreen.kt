@@ -50,7 +50,7 @@ private val ListVerticalPadding = 12.dp
 private val ShelfSpacing = 24.dp
 private val RecapCardPadding = 16.dp
 
-private val ShelfAccountLists = AccountList.entries.toSet() - AccountList.MUSIC_HISTORY
+internal val ShelfAccountLists = AccountList.entries.toSet() - AccountList.MUSIC_HISTORY
 
 @Composable
 fun LibraryScreen(

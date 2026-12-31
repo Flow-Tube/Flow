@@ -13,10 +13,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.model.Channel
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.ui.OnTabReselected
+import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
+import io.github.aedev.flow.ui.components.shared.AccountRefreshViewModel
 import io.github.aedev.flow.ui.screens.subscriptions.SubscriptionGroupDialogsHost
 import io.github.aedev.flow.ui.screens.subscriptions.SubscriptionsEmptyState
 import io.github.aedev.flow.ui.screens.subscriptions.SubscriptionsFeedContent
@@ -40,6 +44,7 @@ fun TvSubscriptionsScreen(
     onVideoClick: (Video) -> Unit,
     onChannelClick: (Channel) -> Unit,
     modifier: Modifier = Modifier,
+    accountRefresh: AccountRefreshViewModel = hiltViewModel(),
 ) {
     val dimens = LocalTvDimens.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -56,6 +61,7 @@ fun TvSubscriptionsScreen(
         isManagingSubs = isManagingSubs,
         refreshWhenOpened = uiState.refreshWhenOpened,
     )
+    OnTabReselected(FlowTab.Subscriptions.route) { accountRefresh.refreshSubscriptions() }
     BackHandler(enabled = isManagingSubs) { isManagingSubs = false }
 
     Box(
@@ -92,7 +98,10 @@ fun TvSubscriptionsScreen(
                     topChannels = channels.quickAccess,
                     gridState = feedGridState,
                     columnPreference = HomeFeedColumns.AUTO,
-                    onRefresh = viewModel::refreshFeed,
+                    onRefresh = {
+                        viewModel.pullToRefresh()
+                        accountRefresh.refreshSubscriptions()
+                    },
                     onVideoClick = onVideoClick,
                     onShortClick = {},
                     onChannelClick = onChannelClick,
