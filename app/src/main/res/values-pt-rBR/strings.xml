@@ -6296,4 +6296,9 @@
     <string name="taste_topic_remove">Remover</string>
     <string name="taste_group_remove">Remover este grupo</string>
     <string name="taste_group_remove_title">Remover este grupo?</string>
+    <plurals name="taste_group_remove_body">
+        <item quantity="one">O Flow esquece %d tópico. Vídeos sobre ele ainda podem aparecer, e assistir um o traz de volta.</item>
+        <item quantity="many">O Flow esquece %d tópicos. Vídeos sobre eles ainda podem aparecer, e assistir um os traz de volta.</item>
+        <item quantity="other">O Flow esquece %d tópicos. Vídeos sobre eles ainda podem aparecer, e assistir um os traz de volta.</item>
+    </plurals>
 </resources>
