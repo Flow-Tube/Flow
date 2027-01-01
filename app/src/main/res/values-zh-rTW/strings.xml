@@ -6171,4 +6171,8 @@
     <string name="player_appearance_moving_reflection_real_time">即時</string>
     <string name="player_appearance_reflection_blur_title">模糊倒影</string>
     <string name="player_appearance_reflection_blur_subtitle">柔化控制項下方的鏡面倒影</string>
+    <string name="download_failed_too_long">這個下載內容太長，無法在這支手機上合併。請改用 H264 或較低的畫質。</string>
+    <string name="shorts_playback_failed">目前無法播放這部 Shorts</string>
+    <string name="auth_login_load_failed">登入頁面載入失敗。請檢查網路連線後再試一次。</string>
+    <string name="auth_login_no_webview">登入需要 Android System WebView，但這部裝置缺少或已停用這個元件。</string>
 </resources>
