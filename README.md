@@ -170,6 +170,8 @@ Each release has six APKs: three device types, each in a GitHub build and a FOSS
 
 Flow Nightly is built from every commit to `main`. It installs next to the stable app as a separate app called **Flow Nightly**, keeps its own data, and updates itself to each new nightly from inside the app.
 
+`flow-auth-nightly-<run>.apk` is the nightly with YouTube sign-in. It is a separate app too, and updates itself the same way.
+
 <div align="center">
   <a href="https://github.com/Flow-Tube/Flow/releases/tag/nightly"><picture><source media="(prefers-color-scheme: dark)" srcset="https://assets.flow-tube.org/v1/badges/pill/get-nightly-dark.svg"><img alt="Try the Nightly build" src="https://assets.flow-tube.org/v1/badges/pill/get-nightly-light.svg" height="60"></picture></a>
 </div>

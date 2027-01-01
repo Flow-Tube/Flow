@@ -28,7 +28,7 @@ env:
   EXPECTED_NIGHTLY_SIGNER_SHA256: e42225b5ab3ac68236e54567ef0c4878afbafcdd3d438fbaba343e2d70425bf0
 
 # Every job but the two that publish runs on its own runner at the same time. Both publish
-# jobs wait for checks, tests, lint and build, and a release also waits for auth and auth_tests.
+# jobs wait for all the others.
 # The CI Gradle properties replace the --max-workers=1 that #1011 needed when everything shared one runner.
 jobs:
   checks:
@@ -515,21 +515,55 @@ jobs:
         run: chmod +x gradlew
 
       - name: Decode Keystore
-        id: keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > release.keystore
-            echo "signed=true" >> "$GITHUB_OUTPUT"
           elif [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
             echo "::error::RELEASE_KEYSTORE_BASE64 is unavailable for a tag build. Refusing to publish unsigned APKs."
             exit 1
-          else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Decode nightly keystore
+        id: nightly_keystore
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          NIGHTLY_KEYSTORE_BASE64: ${{ secrets.NIGHTLY_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$NIGHTLY_KEYSTORE_BASE64" ]; then
+            echo "$NIGHTLY_KEYSTORE_BASE64" | base64 --decode > nightly.keystore
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            # Main publishes the nightly testers install; a debug-signed build
+            # could not update the previous one.
+            echo "::error::NIGHTLY_KEYSTORE_BASE64 is unavailable on a main push. Refusing to publish a debug-signed nightly."
+            exit 1
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Nightly keystore secret is not available. This run's nightly is debug-signed and is not published."
+          fi
+
+      # As in the build job, regular runs build nightly in place of release.
+      - name: Build auth nightly APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: >
+          ./gradlew :app:assembleAuthNightly
+          ${{ github.event_name == 'pull_request' && '-Pflow.prBuild=true' || '' }}
+          --build-cache --stacktrace
+          -Pkotlin.daemon.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g"
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          NIGHTLY_STORE_PASSWORD: ${{ secrets.NIGHTLY_STORE_PASSWORD }}
+          NIGHTLY_KEY_ALIAS: ${{ secrets.NIGHTLY_KEY_ALIAS }}
+          NIGHTLY_KEY_PASSWORD: ${{ secrets.NIGHTLY_KEY_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+
       - name: Build auth release APKs
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: >
           ./gradlew :app:assembleAuthRelease
           --build-cache --stacktrace
@@ -542,7 +576,7 @@ jobs:
           LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
 
       - name: Verify release signing certificate
-        if: ${{ steps.keystore.outputs.signed == 'true' }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           set -euo pipefail
           apksigner=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
@@ -556,10 +590,48 @@ jobs:
             echo "OK $(basename "$apk") -> $actual"
           done
 
+      - name: Verify and name auth nightly APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          NIGHTLY_SIGNED: ${{ steps.nightly_keystore.outputs.signed }}
+        run: |
+          set -euo pipefail
+          src=app/build/outputs/apk/auth/nightly/app-auth-universal-nightly.apk
+          test -f "$src"
+          if [ "$NIGHTLY_SIGNED" = "true" ]; then
+            apksigner=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
+            actual=$("$apksigner" verify --print-certs "$src" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+            if [ "$actual" != "$EXPECTED_NIGHTLY_SIGNER_SHA256" ]; then
+              echo "::error::The auth nightly is signed with '$actual', expected '$EXPECTED_NIGHTLY_SIGNER_SHA256'"
+              exit 1
+            fi
+            echo "OK auth nightly -> $actual"
+          fi
+          mkdir -p dist-nightly
+          cp "$src" "dist-nightly/flow-auth-nightly-${GITHUB_RUN_NUMBER}.apk"
+
       - name: Check R8 output
-        run: python3 .github/scripts/release_apk_guard.py app/build/outputs/apk/auth/release/app-auth-arm64-v8a-release*.apk
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apks=(
+            app/build/outputs/apk/auth/nightly/app-auth-arm64-v8a-nightly*.apk
+            app/build/outputs/apk/auth/release/app-auth-arm64-v8a-release*.apk
+          )
+          test ${#apks[@]} -gt 0
+          python3 .github/scripts/release_apk_guard.py "${apks[@]}"
+
+      - name: Upload auth nightly APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: flow-auth-nightly-apk
+          path: dist-nightly/*
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload auth APKs
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v7
         with:
           name: flow-auth-release-apk
@@ -575,7 +647,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: flow-auth-r8-mapping
-          path: app/build/outputs/mapping/authRelease/mapping.txt
+          path: app/build/outputs/mapping/auth*/mapping.txt
           if-no-files-found: warn
           retention-days: 90
 
@@ -633,7 +705,7 @@ jobs:
   # builds read it by tag (UpdateRepository).
   nightly:
     name: Publish nightly
-    needs: [checks, tests, lint, build]
+    needs: [checks, tests, lint, build, auth, auth_tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -652,11 +724,12 @@ jobs:
             .github/nightly-notes
             .github/scripts
 
-      - name: Download nightly APK
+      - name: Download nightly APKs
         uses: actions/download-artifact@v8
         with:
-          name: flow-nightly-apk
+          pattern: flow-*nightly-apk
           path: dist-nightly/
+          merge-multiple: true
 
       - name: Move the nightly tag and replace its assets
         env:
@@ -665,8 +738,9 @@ jobs:
         run: |
           set -euo pipefail
           apk="flow-nightly-${GITHUB_RUN_NUMBER}.apk"
+          auth_apk="flow-auth-nightly-${GITHUB_RUN_NUMBER}.apk"
           runs="nightly-note-runs.json"
-          test -f "dist-nightly/$apk"
+          (cd dist-nightly && sha256sum "$apk" "$auth_apk" | tee checksums.txt)
           mkdir -p nightly-state
           previous_run="$GITHUB_RUN_NUMBER"
           if gh release view nightly >/dev/null 2>&1; then
@@ -682,7 +756,7 @@ jobs:
           fi
           # Built before the tag moves, so a failure here leaves the previous nightly intact.
           python3 .github/scripts/nightly_notes.py \
-            --intro "Built from ${GITHUB_SHA::7} by run ${GITHUB_RUN_NUMBER}. Installs next to the stable app as Flow Nightly and updates itself from here." \
+            --intro "Built from ${GITHUB_SHA::7} by run ${GITHUB_RUN_NUMBER}. Installs next to the stable app as Flow Nightly and updates itself from here. flow-auth-nightly is the version with YouTube sign-in." \
             --run "$GITHUB_RUN_NUMBER" --previous-run "$previous_run" \
             --runs-in "nightly-state/$runs" --runs-out "dist-nightly/$runs" \
             > nightly-body.md
@@ -692,9 +766,9 @@ jobs:
             gh release create nightly --target "$GITHUB_SHA" --prerelease --latest=false \
               --title "Flow nightly" --notes "Rolling nightly build."
           fi
-          gh release upload nightly "dist-nightly/$apk" dist-nightly/checksums.txt "dist-nightly/$runs" --clobber
+          gh release upload nightly "dist-nightly/$apk" "dist-nightly/$auth_apk" dist-nightly/checksums.txt "dist-nightly/$runs" --clobber
           for old in $(gh release view nightly --json assets --jq '.assets[].name'); do
-            if [ "$old" != "$apk" ] && [ "$old" != "checksums.txt" ] && [ "$old" != "$runs" ]; then
+            if [ "$old" != "$apk" ] && [ "$old" != "$auth_apk" ] && [ "$old" != "checksums.txt" ] && [ "$old" != "$runs" ]; then
               gh release delete-asset nightly "$old" --yes
             fi
           done
