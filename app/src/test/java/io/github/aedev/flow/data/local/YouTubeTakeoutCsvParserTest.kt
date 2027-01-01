@@ -207,6 +207,25 @@ class YouTubeTakeoutCsvParserTest {
     }
 
     @Test
+    fun `one song with many artists does not lose the rest of the library`() {
+        val artists = (1..14).map { "Artist $it" }
+        val csv =
+            "Video ID,Song Title,Album Title,${(1..14).joinToString(",") { "Artist Name $it" }}\n" +
+                "kcxK1Tnwy5M,One More Time,Alive 2007,Daft Punk${",".repeat(13)}\n" +
+                "dQw4w9WgXcQ,Posse Cut,Compilation,${artists.joinToString(",")}"
+
+        assertThat(parse(csv))
+            .isEqualTo(
+                YouTubeTakeoutCsvContent.MusicLibrarySongs(
+                    listOf(
+                        TakeoutLibrarySong("kcxK1Tnwy5M", "One More Time", "Alive 2007", "Daft Punk"),
+                        TakeoutLibrarySong("dQw4w9WgXcQ", "Posse Cut", "Compilation", artists.joinToString(", ")),
+                    ),
+                ),
+            )
+    }
+
+    @Test
     fun `the account's own uploads are not mistaken for the music library`() {
         val channelId = "UC${"e".repeat(22)}"
         val uploads =
