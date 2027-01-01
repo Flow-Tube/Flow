@@ -6301,4 +6301,7 @@
         <item quantity="many">O Flow esquece %d tópicos. Vídeos sobre eles ainda podem aparecer, e assistir um os traz de volta.</item>
         <item quantity="other">O Flow esquece %d tópicos. Vídeos sobre eles ainda podem aparecer, e assistir um os traz de volta.</item>
     </plurals>
+    <string name="taste_interests_rebuilding">Lendo seu histórico de exibição para aprender seus interesses de novo</string>
+    <string name="taste_topic_blocked">Bloqueado</string>
+    <string name="subscribe_menu_live_streams">Transmissões ao vivo</string>
 </resources>
