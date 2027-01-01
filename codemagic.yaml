@@ -1,0 +1,130 @@
+workflows:
+  flow-ios-liquid-glass:
+    name: Flow iOS (Mac mini M2 — Unsigned IPA)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+      vars:
+        XCODE_SCHEME: "Flow"
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: "feat/ios-liquid-glass"
+          include: true
+          source: true
+        - pattern: "main"
+          include: true
+          source: true
+      cancel_previous_builds: false
+
+    scripts:
+      - name: Compute unique iOS version and tag
+        script: |
+          set -euo pipefail
+          SHORT_SHA="$(printf '%s' "$CM_COMMIT" | cut -c1-7)"
+          BUILD_NUM="${BUILD_NUMBER:-1}"
+          IOS_VERSION="3.1.${BUILD_NUM}"
+          TAG="ios-v${IOS_VERSION}-${SHORT_SHA}"
+          IPA_NAME="Flow-iOS-${IOS_VERSION}-${SHORT_SHA}.ipa"
+          {
+            echo "SHORT_SHA=${SHORT_SHA}"
+            echo "BUILD_NUM=${BUILD_NUM}"
+            echo "IOS_VERSION=${IOS_VERSION}"
+            echo "TAG=${TAG}"
+            echo "IPA_NAME=${IPA_NAME}"
+          } >> "$CM_ENV"
+          echo "Version: ${IOS_VERSION} (build ${BUILD_NUM}), tag: ${TAG}, asset: ${IPA_NAME}"
+
+      - name: Verify Xcode 26+ SDK (native Liquid Glass)
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen (fast, skip brew auto-update)
+        script: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        script: |
+          set -euo pipefail
+          cd ios
+          xcodegen generate
+
+      - name: Build and archive unsigned Release app
+        script: |
+          set -euo pipefail
+          cd ios
+          xcodebuild archive \
+            -project Flow.xcodeproj \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Flow.xcarchive \
+            MARKETING_VERSION="$IOS_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUM" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA for Sideloadly
+        script: |
+          set -euo pipefail
+          mkdir -p ios/build/Payload
+          cp -R ios/build/Flow.xcarchive/Products/Applications/Flow.app ios/build/Payload/
+          cd ios/build
+          zip -qry "$IPA_NAME" Payload
+          shasum -a 256 "$IPA_NAME" > checksums.txt
+          ls -lh "$IPA_NAME"
+          cat checksums.txt
+
+      - name: Publish GitHub tag & Release (if GITHUB_TOKEN is set)
+        script: |
+          set -euo pipefail
+          if [ -z "${GITHUB_TOKEN:-}" ]; then
+            echo "GITHUB_TOKEN is not set in Codemagic Environment variables."
+            echo "Skipping GitHub Release; IPA is still downloadable under Codemagic Artifacts."
+            exit 0
+          fi
+
+          if ! command -v gh >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install gh
+          fi
+
+          export GH_TOKEN="$GITHUB_TOKEN"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          cat > ios-release-notes.md <<EOF
+          # Flow iOS ${IOS_VERSION} (\`${SHORT_SHA}\`)
+
+          Unsigned iOS build generated on **Codemagic Mac mini M2** from branch \`${CM_BRANCH}\` (\`${CM_COMMIT}\`).
+
+          - **Version:** \`${IOS_VERSION}\` (build \`${BUILD_NUM}\`)
+          - **Commit:** ${COMMIT_MSG}
+          - **Asset:** \`${IPA_NAME}\` (verify against \`checksums.txt\`)
+
+          ### Install via Sideloadly
+          1. Download \`${IPA_NAME}\` below.
+          2. Drag it into **Sideloadly**, enter your Apple ID, and click **Start**.
+          3. On iPhone: **Settings → General → VPN & Device Management → Trust** your certificate (and enable **Developer Mode** on iOS 16+).
+          EOF
+
+          # --latest=false keeps Flow's Android release as the repository's "Latest".
+          gh release create "$TAG" \
+            "ios/build/${IPA_NAME}" \
+            "ios/build/checksums.txt" \
+            --target "$CM_COMMIT" \
+            --title "Flow iOS ${IOS_VERSION} (${SHORT_SHA})" \
+            --notes-file ios-release-notes.md \
+            --latest=false
+
+    artifacts:
+      - ios/build/Flow-iOS-*.ipa
+      - ios/build/checksums.txt

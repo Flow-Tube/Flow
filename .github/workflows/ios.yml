@@ -1,0 +1,154 @@
+name: iOS IPA Build & Release
+
+on:
+  push:
+    branches: [ main, feat/ios-liquid-glass ]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub macOS runner pool'
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
+          - macos-latest
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-ipa:
+    name: Build & Release Unsigned Flow iOS IPA
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute unique iOS version and tag
+        id: version
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILD_NUM="${GITHUB_RUN_NUMBER}"
+          IOS_VERSION="3.1.${BUILD_NUM}"
+          if [ "${GITHUB_RUN_ATTEMPT}" -gt 1 ]; then
+            TAG="ios-v${IOS_VERSION}-${SHORT_SHA}-r${GITHUB_RUN_ATTEMPT}"
+          else
+            TAG="ios-v${IOS_VERSION}-${SHORT_SHA}"
+          fi
+          IPA_NAME="Flow-iOS-${IOS_VERSION}-${SHORT_SHA}.ipa"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "build_num=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+          echo "ios_version=${IOS_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${IOS_VERSION} (build ${BUILD_NUM}), tag: ${TAG}, asset: ${IPA_NAME}"
+
+      - name: Select latest Xcode 26+ (for native Liquid Glass SDK)
+        run: |
+          set -euo pipefail
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app || true
+          LATEST_XCODE="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "${LATEST_XCODE}" ]; then
+            sudo xcode-select -s "${LATEST_XCODE}/Contents/Developer"
+          else
+            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen (fast, skip brew auto-update)
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build and archive unsigned Release app
+        working-directory: ios
+        run: |
+          xcodebuild archive \
+            -project Flow.xcodeproj \
+            -scheme Flow \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Flow.xcarchive \
+            MARKETING_VERSION="${{ steps.version.outputs.ios_version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build_num }}" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA for Sideloadly
+        working-directory: ios
+        run: |
+          mkdir -p build/Payload
+          cp -R build/Flow.xcarchive/Products/Applications/Flow.app build/Payload/
+          cd build
+          zip -qry "${{ steps.version.outputs.ipa_name }}" Payload
+          shasum -a 256 "${{ steps.version.outputs.ipa_name }}" > checksums.txt
+          ls -lh "${{ steps.version.outputs.ipa_name }}"
+          cat checksums.txt
+
+      - name: Upload IPA workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.ipa_name }}
+          path: |
+            ios/build/${{ steps.version.outputs.ipa_name }}
+            ios/build/checksums.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub tag and Release with downloadable IPA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          IOS_VERSION: ${{ steps.version.outputs.ios_version }}
+          BUILD_NUM: ${{ steps.version.outputs.build_num }}
+          SHORT_SHA: ${{ steps.version.outputs.short_sha }}
+          IPA_NAME: ${{ steps.version.outputs.ipa_name }}
+        run: |
+          set -euo pipefail
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          cat > ios-release-notes.md <<EOF
+          # Flow iOS ${IOS_VERSION} (\`${SHORT_SHA}\`)
+
+          Unsigned iOS build generated automatically on \`${GITHUB_REF_NAME}\` from commit \`${GITHUB_SHA}\`.
+
+          - **Version:** \`${IOS_VERSION}\` (build \`${BUILD_NUM}\`)
+          - **Commit:** ${COMMIT_MSG}
+          - **Asset:** \`${IPA_NAME}\` (verify against \`checksums.txt\`)
+
+          ### Install via Sideloadly
+          1. Download \`${IPA_NAME}\` below.
+          2. Drag it into **Sideloadly**, enter your Apple ID, and click **Start**.
+          3. On iPhone: **Settings → General → VPN & Device Management → Trust** your certificate (and enable **Developer Mode** on iOS 16+).
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "ios/build/${IPA_NAME}" \
+              "ios/build/checksums.txt" \
+              --clobber
+          else
+            # --latest=false keeps Flow's Android release as the repository's "Latest".
+            gh release create "${TAG}" \
+              "ios/build/${IPA_NAME}" \
+              "ios/build/checksums.txt" \
+              --target "${GITHUB_SHA}" \
+              --title "Flow iOS ${IOS_VERSION} (${SHORT_SHA})" \
+              --notes-file ios-release-notes.md \
+              --latest=false
+          fi
