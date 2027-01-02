@@ -30,11 +30,11 @@ internal fun PlayerBackEffects(
     playerSheetState: PlayerDraggableState,
     screenState: PlayerScreenState,
     isInPipMode: Boolean,
+    isTabletop: Boolean,
 ) {
-    // Portrait fullscreen leaves by sliding within the window, so Back can scrub that slide; landscape
-    // has to wait for the window to turn and keeps the instant exit.
+    // Only a centred portrait video slides back to the page. A tabletop video is above the hinge.
     val isLandscape = LocalWindowIsLandscape.current
-    val slidesOut = screenState.isFullscreen && screenState.isFullscreenPortrait && !isLandscape && !isInPipMode
+    val slidesOut = screenState.isFullscreen && screenState.isFullscreenPortrait && !isLandscape && !isInPipMode && !isTabletop
     BackHandler(enabled = screenState.isFullscreen && !slidesOut) {
         screenState.isFullscreen = false
         screenState.isFullscreenPortrait = false

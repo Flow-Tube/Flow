@@ -67,7 +67,8 @@ internal fun BoxScope.SponsorSkipLayer(
         Modifier.layout { measurable, constraints ->
             val bottom = expandedPlayerBottomPx().roundToInt()
             val height =
-                if (fullscreenShown || bottom <= 0) constraints.maxHeight else bottom.coerceIn(0, constraints.maxHeight)
+                session.tabletop?.videoHeight?.roundToPx()
+                    ?: if (fullscreenShown || bottom <= 0) constraints.maxHeight else bottom.coerceIn(0, constraints.maxHeight)
             val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
@@ -86,7 +87,7 @@ internal fun BoxScope.SponsorSkipLayer(
             currentPositionMs = sponsorButtonPositionMs,
             categoryActions = EnhancedPlayerManager.getInstance().sbCategoryActions,
             skippedOnceUuids = skippedOnce,
-            controlsVisible = screenState.showControls,
+            controlsVisible = session.controlsVisible,
             playbackEnded = playerState.hasEnded,
             style = style,
             onSkipClick = { endPositionMs ->
